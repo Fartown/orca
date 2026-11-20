@@ -77,7 +77,8 @@ export function WorkSessionCard(props: {
   const detail = [
     session.task ? sessionName : t('workTabs.sessions.noTask', 'No task'),
     session.agent ? formatAgentTypeLabel(session.agent) : null,
-    props.hostLabel
+    // Out of contact, the state word already names the host.
+    offline ? null : props.hostLabel
   ]
     .filter(Boolean)
     .join(' · ')

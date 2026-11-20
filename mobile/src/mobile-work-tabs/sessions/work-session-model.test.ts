@@ -6,6 +6,7 @@ import {
   historyWorkSessions,
   liveWorkSessions,
   sessionsInSegment,
+  withHostContact,
   withWorkSessionTasks,
   workSessionDay
 } from './work-session-model'
@@ -84,6 +85,26 @@ describe('live work sessions', () => {
     expect(session.bucket).toBeNull()
     expect(sessionsInSegment([session], 'all')).toHaveLength(1)
     expect(sessionsInSegment([session], 'running')).toHaveLength(0)
+  })
+})
+
+describe('host contact', () => {
+  it('files an out-of-contact host’s sessions under All only', () => {
+    const sessions = [
+      ...liveWorkSessions(
+        'near',
+        [{ worktreeId: 'wt', agents: [row(`tab1:${LEAF_A}`, 'waiting', 1)] }],
+        NOW
+      ),
+      ...liveWorkSessions(
+        'far',
+        [{ worktreeId: 'wt', agents: [row(`tab2:${LEAF_A}`, 'waiting', 2)] }],
+        NOW
+      )
+    ]
+    const filed = withHostContact(sessions, (hostId) => hostId === 'near')
+    expect(sessionsInSegment(filed, 'attention').map((s) => s.hostId)).toEqual(['near'])
+    expect(sessionsInSegment(filed, 'all')).toHaveLength(2)
   })
 })
 

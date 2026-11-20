@@ -221,6 +221,19 @@ export function liveTranscriptPaths(worktrees: readonly WorkSessionWorktree[]): 
   )
 }
 
+/**
+ * A host out of contact can vouch for none of its sessions: they stay listed (greyed) under All
+ * only, neither running nor waiting nor ended, until the host is back and read again.
+ */
+export function withHostContact(
+  sessions: readonly WorkSession[],
+  inContact: (hostId: string) => boolean
+): WorkSession[] {
+  return sessions.map((session) =>
+    session.bucket !== null && !inContact(session.hostId) ? { ...session, bucket: null } : session
+  )
+}
+
 /** Newest first: by when each session last ended its turn or changed state. */
 export function sessionsInSegment(
   sessions: readonly WorkSession[],

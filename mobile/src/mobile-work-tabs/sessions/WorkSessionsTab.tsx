@@ -36,6 +36,7 @@ import { useWorkSessions } from './use-work-sessions'
 import { WorkSessionCard } from './WorkSessionCard'
 import {
   sessionsInSegment,
+  withHostContact,
   workSessionDay,
   type WorkSession,
   type WorkSessionDay,
@@ -86,16 +87,17 @@ export function WorkSessionsTab(props: {
   const openHostStackRoute = useOpenHostStackRoute()
   const accountPicker = useConnectedHostPicker(data.connectedHosts)
 
-  const listed = useMemo(
-    () => sessionsInSegment(state.sessions, segment),
-    [state.sessions, segment]
+  const sessions = useMemo(
+    () => withHostContact(state.sessions, (hostId) => data.hostStates[hostId] === 'connected'),
+    [state.sessions, data.hostStates]
   )
+  const listed = useMemo(() => sessionsInSegment(sessions, segment), [sessions, segment])
   const counts = useMemo(
     () => ({
-      running: sessionsInSegment(state.sessions, 'running').length,
-      attention: sessionsInSegment(state.sessions, 'attention').length
+      running: sessionsInSegment(sessions, 'running').length,
+      attention: sessionsInSegment(sessions, 'attention').length
     }),
-    [state.sessions]
+    [sessions]
   )
   const { onAttentionCount } = props
   useEffect(() => onAttentionCount(counts.attention), [counts.attention, onAttentionCount])
