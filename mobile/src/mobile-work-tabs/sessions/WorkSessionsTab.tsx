@@ -17,7 +17,6 @@ import { useConnectedHostPicker } from '../../components/use-connected-host-pick
 import type { MobileHomeData } from '../../home/MobileHomeScreen'
 import { useNow } from '../../hooks/use-now'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { localTaskCardStyles } from '../../local-tasks/local-task-card'
 import {
   createLocalTaskOperationIds,
   sendLocalTaskWrite
@@ -264,13 +263,7 @@ export function WorkSessionsTab(props: {
                   {dayLabel[section.day]}
                 </Text>
               ) : null}
-              <View
-                style={[
-                  localTaskStyles.card,
-                  localTaskCardStyles.group,
-                  index > 0 && !section.day && styles.groupGap
-                ]}
-              >
+              <View>
                 {section.rows.map((session, at) => (
                   <WorkSessionCard
                     key={session.key}
@@ -371,15 +364,15 @@ const styles = themedStyleSheet(() => ({
   disabled: { opacity: 0.4 },
   segments: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   list: { paddingTop: spacing.xs, paddingBottom: spacing.lg },
+  // Like the desktop sidebar's section labels: quiet, above flat rows.
   dayHeading: {
-    color: colors.textPrimary,
-    fontSize: typography.bodySize,
+    color: colors.textSecondary,
+    fontSize: typography.metaSize + 1,
     fontWeight: '600',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.sm
+    paddingBottom: spacing.xs
   },
-  groupGap: { marginTop: spacing.sm },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

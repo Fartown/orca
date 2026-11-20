@@ -5204,6 +5204,8 @@
       "goal": "移动端首页改为会话、任务、项目三个 Tab，跨主机看会话、任务下看会话，现有首页放进项目 Tab",
       "journal": "docs/issue/移动端会话任务项目三Tab/journal.md",
       "dependsOn": [
+        "mobile/src/components/HostKindIcon.tsx",
+        "mobile/src/components/MobileAgentIcon.tsx",
         "mobile/src/accounts/mobile-accounts-route.ts",
         "mobile/src/agent-history/agent-history-capability.ts",
         "mobile/src/agent-history/mobile-agent-history-operations.ts",
@@ -5297,11 +5299,6 @@
           "file": "mobile/src/local-tasks/local-task-card.tsx",
           "mustContain": "facts.sessionRows?.length",
           "why": "Task cards list every session of the task (REQ-006)."
-        },
-        {
-          "file": "mobile/src/local-tasks/local-task-card.tsx",
-          "mustContain": "export { styles as localTaskCardPartStyles }",
-          "why": "Session cards reuse the task card's own styles (REQ-003)."
         },
         {
           "file": "mobile/src/local-tasks/use-local-tasks-library-model.ts",

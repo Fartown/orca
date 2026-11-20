@@ -1,21 +1,18 @@
 import { ClipboardList } from 'lucide-react-native'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '../../../../src/shared/agent-type-label'
-import { AgentStateDot } from '../../components/AgentStateDot'
+import { HostKindIcon } from '../../components/HostKindIcon'
+import { MobileAgentIcon } from '../../components/MobileAgentIcon'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import {
-  LocalTaskCardButton,
-  localTaskCardPartStyles as part,
-  localTaskCardStyles
-} from '../../local-tasks/local-task-card'
+import { LocalTaskCardButton, localTaskCardStyles } from '../../local-tasks/local-task-card'
 import { formatLocalTaskAgo, localTasksCopy } from '../../local-tasks/local-tasks-copy'
 import { localTaskSessionSummary } from '../../local-tasks/local-task-session-summary'
-import { localTaskStyles } from '../../local-tasks/local-tasks-styles'
-import { colors, spacing } from '../../theme/mobile-theme'
+import { colors, radii, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet } from '../../theme/themed-styles'
 import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
 import { agentStateLabel } from '../../worktree/agent-row-display'
 import type { WorkSession } from './work-session-model'
+import { WORK_QUESTION_COLOR, WorkStateGlyph } from './WorkStateGlyph'
 
 /** The local tasks' session words where they have one; the agent row's word otherwise. */
 function stateLabel(session: WorkSession, copy: ReturnType<typeof localTasksCopy>): string {
@@ -45,9 +42,10 @@ function stateLabel(session: WorkSession, copy: ReturnType<typeof localTasksCopy
 }
 
 /**
- * One session as the local tasks' "Needs you" card draws a task: the task's name leads (with the
- * task glyph), the state line carries the dot, the session's own name, agent and host, then its
- * last words. A session waiting on the user gets the card's own actions.
+ * One session, drawn in the desktop sidebar's agent-row language: the task's name leads (with the
+ * task glyph); under it the state glyph and word, the session's own name with its agent's mark,
+ * and the host as a chip; then its last words. A session waiting on the user gets the local task
+ * card's own actions. Flat on the screen: rows part by space, not by panels and rules.
  */
 export function WorkSessionCard(props: {
   session: WorkSession
@@ -60,100 +58,157 @@ export function WorkSessionCard(props: {
   onSnooze?: (session: WorkSession) => void
 }) {
   const t = useMobileTranslation()
-  useMobileColorScheme()
+  const scheme = useMobileColorScheme()
   const copy = localTasksCopy()
   const work = copy.work
   const { session, offline } = props
   const waiting = !offline && session.bucket === 'attention'
   const label =
     offline && props.hostLabel ? work.card.hostOffline(props.hostLabel) : stateLabel(session, copy)
-  const toneStyle =
-    !offline && (waiting || session.bucket === 'running')
-      ? part.attention
-      : session.dot === 'failed' && !offline
-        ? styles.failed
-        : part.muted
-  const sessionName = session.title || (session.agent ? formatAgentTypeLabel(session.agent) : '')
-  const detail = [
-    session.task ? sessionName : t('workTabs.sessions.noTask', 'No task'),
-    session.agent ? formatAgentTypeLabel(session.agent) : null,
-    // Out of contact, the state word already names the host.
-    offline ? null : props.hostLabel
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const toneStyle = offline
+    ? styles.toneMuted
+    : waiting
+      ? { color: WORK_QUESTION_COLOR[scheme] }
+      : session.bucket === 'running'
+        ? styles.toneWorking
+        : session.dot === 'failed'
+          ? styles.toneFailed
+          : session.dot === 'done'
+            ? styles.toneDone
+            : styles.toneMuted
+  const agentLabel = session.agent ? formatAgentTypeLabel(session.agent) : null
+  const sessionName = session.title || agentLabel || ''
   const message = session.message ? localTaskSessionSummary(session.message) : null
   return (
-    <View
-      style={[part.cardBlock, props.first && part.cardBlockFirst, offline && styles.offline]}
+    <Pressable
+      style={({ pressed }) => [
+        styles.row,
+        !props.first && styles.rowSpaced,
+        pressed && styles.pressed,
+        offline && styles.offline
+      ]}
+      onPress={() => props.onOpen(session)}
+      accessibilityRole="button"
+      accessibilityLabel={[session.task?.title ?? sessionName, label].join(', ')}
       testID={`work-session-${session.key}`}
     >
-      <View style={part.card}>
-        <Pressable
-          style={({ pressed }) => [part.cardMain, pressed && part.pressed]}
-          onPress={() => props.onOpen(session)}
-          accessibilityRole="button"
-          accessibilityLabel={[session.task?.title ?? sessionName, label].join(', ')}
-        >
-          <View style={styles.titleLine}>
+      <View style={styles.titleLine}>
+        {session.task ? (
+          <ClipboardList size={15} color={colors.textMuted} style={styles.taskIcon} />
+        ) : null}
+        <Text style={styles.title} numberOfLines={2}>
+          {session.task?.title ?? sessionName}
+        </Text>
+        <Text style={styles.time}>{formatLocalTaskAgo(copy, session.at, props.now)}</Text>
+      </View>
+      <View style={styles.stateLine}>
+        <WorkStateGlyph state={offline ? 'unverifiable' : session.dot} />
+        <Text style={[styles.state, toneStyle]} numberOfLines={1}>
+          {label}
+        </Text>
+        <View style={styles.who}>
+          {session.agent ? <MobileAgentIcon agentId={session.agent} size={13} /> : null}
+          <Text style={styles.sessionName} numberOfLines={1}>
             {session.task ? (
-              <ClipboardList size={16} color={colors.textSecondary} style={styles.taskIcon} />
-            ) : null}
-            <Text style={[part.title, styles.title]} numberOfLines={2}>
-              {session.task?.title ?? sessionName}
-            </Text>
-            <Text style={localTaskStyles.meta}>
-              {formatLocalTaskAgo(copy, session.at, props.now)}
-            </Text>
-          </View>
-          <View style={part.metaLine}>
-            <AgentStateDot state={offline ? 'unverifiable' : session.dot} />
-            <Text style={[part.kind, toneStyle]} numberOfLines={1}>
-              {label}
-            </Text>
-            {detail ? (
-              <Text style={[localTaskStyles.meta, part.shrink]} numberOfLines={1}>
-                · {detail}
+              <>
+                {sessionName}
+                {agentLabel && session.title ? (
+                  <Text style={styles.agentName}>{` - ${agentLabel}`}</Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={styles.agentName}>
+                {[agentLabel, t('workTabs.sessions.noTask', 'No task')].filter(Boolean).join(' · ')}
               </Text>
-            ) : null}
-          </View>
-          {message ? (
-            <Text
-              style={[
-                waiting ? localTaskCardStyles.question : part.body,
-                (session.kind === 'history' || offline) && part.dim
-              ]}
-              numberOfLines={waiting ? 3 : 2}
-            >
-              {message}
+            )}
+          </Text>
+        </View>
+        {props.hostLabel && !offline ? (
+          <View style={styles.hostChip}>
+            <HostKindIcon hostId={undefined} size={10} />
+            <Text style={styles.hostChipText} numberOfLines={1}>
+              {props.hostLabel}
             </Text>
-          ) : null}
-        </Pressable>
-        {waiting ? (
-          <View style={localTaskCardStyles.actions}>
-            <LocalTaskCardButton
-              label={work.card.openFullSession}
-              icon="open"
-              onPress={() => props.onOpen(session)}
-            />
-            {session.attention && props.onSnooze ? (
-              <LocalTaskCardButton
-                label={work.card.remindLater}
-                icon="later"
-                onPress={() => props.onSnooze?.(session)}
-              />
-            ) : null}
           </View>
         ) : null}
       </View>
-    </View>
+      {message ? (
+        <Text
+          style={[
+            styles.message,
+            waiting && styles.question,
+            (session.kind === 'history' || offline) && styles.dim
+          ]}
+          numberOfLines={waiting ? 3 : 2}
+        >
+          {message}
+        </Text>
+      ) : null}
+      {waiting ? (
+        <View style={localTaskCardStyles.actions}>
+          <LocalTaskCardButton
+            label={work.card.openFullSession}
+            icon="open"
+            onPress={() => props.onOpen(session)}
+          />
+          {session.attention && props.onSnooze ? (
+            <LocalTaskCardButton
+              label={work.card.remindLater}
+              icon="later"
+              onPress={() => props.onSnooze?.(session)}
+            />
+          ) : null}
+        </View>
+      ) : null}
+    </Pressable>
   )
 }
 
+// Desktop's question and completion hues (see WorkStateGlyph); the rest are mobile-theme tokens.
 const styles = themedStyleSheet(() => ({
-  titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  taskIcon: { marginTop: 1 },
-  title: { flex: 1, minWidth: 0 },
-  failed: { color: colors.statusRed },
-  offline: { opacity: 0.55 }
+  row: { paddingHorizontal: spacing.lg, paddingVertical: 10, gap: 5 },
+  rowSpaced: { marginTop: 2 },
+  pressed: { backgroundColor: colors.bgRaised },
+  offline: { opacity: 0.5 },
+  titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  taskIcon: { marginTop: 2 },
+  title: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.textPrimary,
+    fontSize: typography.bodySize + 1,
+    lineHeight: 20,
+    fontWeight: '600'
+  },
+  time: {
+    color: colors.textMuted,
+    fontSize: typography.metaSize,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums']
+  },
+  stateLine: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 18 },
+  state: { fontSize: typography.metaSize + 1, fontWeight: '600', flexShrink: 0 },
+  toneWorking: { color: colors.statusAmber },
+  toneDone: { color: colors.textSecondary },
+  toneFailed: { color: colors.statusRed },
+  toneMuted: { color: colors.textMuted },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, minWidth: 0 },
+  sessionName: { flexShrink: 1, color: colors.textSecondary, fontSize: typography.metaSize + 1 },
+  agentName: { color: colors.textMuted },
+  hostChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    flexShrink: 0,
+    maxWidth: 110,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: radii.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.inputBorder
+  },
+  hostChipText: { flexShrink: 1, color: colors.textSecondary, fontSize: typography.metaSize - 1 },
+  message: { color: colors.textSecondary, fontSize: typography.metaSize + 1, lineHeight: 19 },
+  question: { color: colors.textPrimary, fontSize: typography.bodySize, lineHeight: 20 },
+  dim: { color: colors.textMuted }
 }))

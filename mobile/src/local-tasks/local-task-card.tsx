@@ -348,6 +348,3 @@ const styles = themedStyleSheet(() => ({
   footText: { flex: 1, minWidth: 0, color: colors.textSecondary, fontSize: typography.metaSize },
   kids: { flexDirection: 'row', alignItems: 'center', gap: 4 }
 }))
-
-/** The card's own parts, reused by the work tabs' session cards (fork: mobile-work-tabs). */
-export { styles as localTaskCardPartStyles }
