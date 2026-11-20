@@ -1,7 +1,7 @@
 ---
 title: '移动端三 Tab 现状与技术链路'
 document_type: research
-status: draft
+status: ready
 created: 2026-11-20
 updated: 2026-11-20
 ---
@@ -64,6 +64,18 @@ updated: 2026-11-20
 - 账户：`mobile/src/accounts/mobile-accounts-route.ts` → `mobileAccountsRouteTarget(hostId)`，用 `useOpenHostStackRoute()` 打开；路由本身是网页壳页面。
 - 新建：`mobile/src/new-workspace/new-workspace-overlay-route.ts` → `newWorkspaceOverlayHref(hostIds)`，首页底部按钮已在用，多主机时浮层先选主机。
 
-## 8. 待补充
+## 8. 根页面改成 Tab 与网页壳嵌入
 
-- 根页面改成 Tab 容器对路由、通知跳转、配对流程的影响；网页壳能否嵌在 Tab 里；页面如何知道自己在 Tab 里（隐藏返回）；宽屏布局（另行调研中）。
+- 根导航：`mobile/app/_layout.tsx` 是一个 Stack，`index` 无头部。指向 `'/'` 的调用（`host-route-exit.ts` 的 `dismissTo('/')`、`NativeScreenRecovery` / `pair.tsx` / `pair-confirm.tsx` 的 `replace('/')`、通知凭据恢复的 `push('/')`、`ProtocolBlockScreen` 的「返回主机列表」）都只针对 `index` 路由；Tab 作为 `index` 内的本地状态不影响它们，`replace` 会回到默认 Tab，`dismissTo` 保留当前 Tab。
+- 仓库里没有用到 Tab 导航，也没有现成的底部 Tab 栏；`@react-navigation/bottom-tabs` 只是 expo-router 的间接依赖。唯一的底部栏是 `MobileHomeBottomBar`（新建工作区 / 配对），它负责底部安全区。
+- 网页壳可以挂在首页之外：`NewWorkspaceOverlay` 已这样做，并自己补上 `HostProtocolGate`（带 `blocked`）。要注意：
+  - 没有 `HostProtocolGate` 时 `useHostProtocolGates()` 会抛错；
+  - 安卓返回键：页面声明接管返回时，壳只看 `navigation.isFocused()`，首页在 Tab 隐藏时仍算聚焦，会把返回键交给看不见的页面；
+  - 页面里的「返回」最终走 `popShellStack`，在根页面无可弹出时只记 `navigate-back-refused`，按钮无效但不出错；
+  - 每次挂载都要读清单、检查网页包缓存、建 WebView、握手，应首次进入才挂载并隐藏保活；
+  - 键盘高度是原始值，Tab 栏在网页下方时应在键盘弹出时隐藏 Tab 栏。
+- 首页打开本地任务的主机选择：`MobileHomeLocalTasksCard` 用 `useConnectedHostPicker`，一台直接打开，多台弹 `PickerModal`；有「需要你」的库优先（`homeEntryTarget`）。页面内只能在同一台已配对电脑的库之间切换（自身与其转接的服务器），换另一台已配对电脑要换 `hostId`、重建网页壳。
+- 网页包只收录 `mobile/app/h` 下的路由，`app/index.tsx` 只在原生端。`local-task-card.tsx` 同时被原生首页卡片引用，所以它的导出在原生端随 App 发布、在任务网页里随电脑端发布。
+- 壳向页面传上下文：路由参数最合适（页面首帧前恢复 URL，`useLocalSearchParams` 可读；旧页面忽略未知参数）；`localTasksRouteParams` 目前会丢掉新参数，需要放行。
+- 宽屏：首页没有分栏形态，只把内容居中到 720；分栏侧栏只在 `/h` 下，与底部 Tab 栏不冲突。
+- 相关测试：根栈模型测试（`host-stack-navigation.test.ts` 等）不受影响；首页分区与本地任务卡片测试（`MobileHomeTasksAndAutomations.test.tsx`、`MobileHomeLocalTasksCard.test.tsx`）；网页壳返回相关测试（`use-shell-page-back.test.tsx`）在改 `inactive` 时要补。
