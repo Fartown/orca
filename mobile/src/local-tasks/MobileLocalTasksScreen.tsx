@@ -58,6 +58,7 @@ export function MobileLocalTasksScreen() {
     view?: string | string[]
     taskId?: string | string[]
     executionHost?: string | string[]
+    embedded?: string | string[]
   }>()
   const hostId = firstParam(params.hostId)
   const { client, state: connState } = useHostClient(hostId)
@@ -85,7 +86,8 @@ export function MobileLocalTasksScreen() {
     access === 'ready',
     `${hostId ?? ''}|${active.key}`
   )
-  const exit = () => router.back()
+  // In the phone's Tasks tab there is nothing to go back to (fork: mobile-work-tabs).
+  const exit = firstParam(params.embedded) === 'tab' ? undefined : () => router.back()
   const showOwn = active.executionHost ? () => setChosen(SELF_LOCAL_TASK_ENDPOINT) : undefined
 
   const screen = localTasksScreenState(copy, {
@@ -190,7 +192,8 @@ function LocalTasksGate(props: {
   /** Back to the paired host's own library from a server's that cannot open. */
   ownLabel?: string
   onShowOwn?: () => void
-  onBack: () => void
+  /** Absent in the phone's Tasks tab, where there is nowhere to go back to. */
+  onBack?: () => void
 }) {
   useMobileColorScheme()
   const copy = localTasksCopy()
@@ -199,14 +202,16 @@ function LocalTasksGate(props: {
   return (
     <View style={[localTaskStyles.screen, { paddingTop: insets.top }]}>
       <View style={localTaskStyles.topBar}>
-        <Pressable
-          style={localTaskStyles.backButton}
-          onPress={props.onBack}
-          accessibilityRole="button"
-        >
-          <ChevronLeft size={22} color={colors.textPrimary} />
-          <Text style={localTaskStyles.backLabel}>{copy.back}</Text>
-        </Pressable>
+        {props.onBack ? (
+          <Pressable
+            style={localTaskStyles.backButton}
+            onPress={props.onBack}
+            accessibilityRole="button"
+          >
+            <ChevronLeft size={22} color={colors.textPrimary} />
+            <Text style={localTaskStyles.backLabel}>{copy.back}</Text>
+          </Pressable>
+        ) : null}
       </View>
       <View style={localTaskStyles.centered}>
         {props.busy ? (

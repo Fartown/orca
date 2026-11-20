@@ -5176,5 +5176,36 @@
       "showMore": "Show more",
       "showLess": "Show less"
     }
+  },
+  "workTabs": {
+    "tabBar": {
+      "sessions": "Sessions",
+      "tasks": "Tasks",
+      "projects": "Projects",
+      "sessionsWaiting": "{{label}}, {{count}} waiting"
+    },
+    "sessions": {
+      "noTask": "No task",
+      "noWorkspaceTitle": "Workspace not open",
+      "noWorkspaceMessage": "Open the workspace this session ran in to resume it.",
+      "segmentAll": "All",
+      "segmentRunning": "Running {{count}}",
+      "segmentAttention": "Needs me {{count}}",
+      "segmentEnded": "Ended",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "earlier": "Earlier",
+      "newSession": "New session",
+      "accounts": "Accounts",
+      "empty": "No sessions yet. Tap + to start one.",
+      "emptySegment": "No sessions here.",
+      "loadingMore": "Loading more…",
+      "noMore": "No more sessions",
+      "accountsHostPicker": "Show accounts on"
+    },
+    "tasks": {
+      "connectFirst": "Connect a desktop to see its tasks."
+    }
   }
 }

@@ -4608,5 +4608,36 @@
       "showMore": "展开更多",
       "showLess": "收起"
     }
+  },
+  "workTabs": {
+    "tabBar": {
+      "sessions": "会话",
+      "tasks": "任务",
+      "projects": "项目",
+      "sessionsWaiting": "{{label}}，{{count}} 个等你处理"
+    },
+    "sessions": {
+      "noTask": "未关联任务",
+      "noWorkspaceTitle": "工作区未打开",
+      "noWorkspaceMessage": "打开这个会话所在的工作区后才能恢复它。",
+      "segmentAll": "全部",
+      "segmentRunning": "运行中 {{count}}",
+      "segmentAttention": "等我处理 {{count}}",
+      "segmentEnded": "已结束",
+      "today": "今天",
+      "yesterday": "昨天",
+      "thisWeek": "本周",
+      "earlier": "更早",
+      "newSession": "新建会话",
+      "accounts": "账户",
+      "empty": "还没有会话，点右上角 + 新建一个。",
+      "emptySegment": "这里没有会话。",
+      "loadingMore": "加载更多…",
+      "noMore": "没有更多了",
+      "accountsHostPicker": "查看哪台主机的账户"
+    },
+    "tasks": {
+      "connectFirst": "连接电脑后查看它的任务。"
+    }
   }
 }

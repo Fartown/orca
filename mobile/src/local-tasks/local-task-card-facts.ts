@@ -8,6 +8,7 @@ import type {
 } from '../../../src/shared/local-tasks/local-task-link-types'
 import { localTaskDescendantIds } from '../../../src/shared/local-tasks/local-task-tree'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
+import type { RuntimeWorktreeAgentRow } from '../../../src/shared/runtime-types'
 import { localTaskLatestProgress } from './local-task-latest-line'
 import {
   buildLocalTaskSessionLookup,
@@ -59,6 +60,8 @@ export type LocalTaskCardFacts = {
   sessionCount: number
   latest: LocalTaskCardLatest | null
   subtasks: LocalTaskCardSubtasks | null
+  /** The task's own sessions, one agent row each; the list page names them (fork: mobile-work-tabs). */
+  sessionRows?: RuntimeWorktreeAgentRow[]
 }
 
 const LEAD_ORDER: readonly LocalTaskSessionState[] = [

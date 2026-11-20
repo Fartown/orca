@@ -12,6 +12,7 @@ import type {
   LocalTaskStatusDef
 } from '../../../src/shared/local-tasks/local-task-types'
 import { AgentStateDot } from '../components/AgentStateDot'
+import { WorktreeAgentList } from '../components/WorktreeAgentList'
 import { colors, spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
@@ -240,7 +241,18 @@ export function LocalTaskCard(props: {
               </Text>
               <LocalTaskCardMeta task={task} facts={facts} />
               {closed ? null : <LocalTaskCardLatestLine facts={facts} />}
-              {closed ? null : <LocalTaskCardFoot facts={facts} now={props.now} />}
+              {closed ? null : facts.sessionRows?.length ? (
+                // Every session of the task, named, as a workspace card lists its agents (fork: mobile-work-tabs).
+                <WorktreeAgentList
+                  agents={facts.sessionRows}
+                  now={props.now}
+                  unvisited={false}
+                  statusLive
+                  fullList
+                />
+              ) : (
+                <LocalTaskCardFoot facts={facts} now={props.now} />
+              )}
             </View>
           </View>
         </Pressable>
@@ -336,3 +348,6 @@ const styles = themedStyleSheet(() => ({
   footText: { flex: 1, minWidth: 0, color: colors.textSecondary, fontSize: typography.metaSize },
   kids: { flexDirection: 'row', alignItems: 'center', gap: 4 }
 }))
+
+/** The card's own parts, reused by the work tabs' session cards (fork: mobile-work-tabs). */
+export { styles as localTaskCardPartStyles }

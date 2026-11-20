@@ -3472,6 +3472,7 @@
       "goal": "管理各主机的任务、会话与进展，支持直接派活、人工验收和需确认的总管提案",
       "journal": "docs/issue/本地任务管理/journal.md",
       "dependsOn": [
+        "mobile/src/components/WorktreeAgentList.tsx",
         "src/renderer/src/runtime/runtime-terminal-stream.ts",
         "src/shared/remote-runtime/remote-runtime-pty-id.ts",
         "src/shared/ssh-pty-id.ts",
@@ -5202,21 +5203,121 @@
       "title": "移动端会话任务项目三 Tab：首页以会话和任务为主",
       "goal": "移动端首页改为会话、任务、项目三个 Tab，跨主机看会话、任务下看会话，现有首页放进项目 Tab",
       "journal": "docs/issue/移动端会话任务项目三Tab/journal.md",
-      "dependsOn": [],
+      "dependsOn": [
+        "mobile/src/accounts/mobile-accounts-route.ts",
+        "mobile/src/agent-history/agent-history-capability.ts",
+        "mobile/src/agent-history/mobile-agent-history-operations.ts",
+        "mobile/src/components/ActionSheetModal.tsx",
+        "mobile/src/components/AgentStateDot.tsx",
+        "mobile/src/components/HostProtocolGate.tsx",
+        "mobile/src/components/LoadingSpinner.tsx",
+        "mobile/src/components/MobileSegmentedControl.tsx",
+        "mobile/src/components/PickerModal.tsx",
+        "mobile/src/components/use-connected-host-picker.ts",
+        "mobile/src/home/use-mobile-home-data.ts",
+        "mobile/src/hooks/use-now.ts",
+        "mobile/src/i18n/use-mobile-translation.ts",
+        "mobile/src/local-tasks/local-task-operation-ids.ts",
+        "mobile/src/local-tasks/local-task-session-summary.ts",
+        "mobile/src/local-tasks/local-task-work-navigation.ts",
+        "mobile/src/local-tasks/local-tasks-access.ts",
+        "mobile/src/local-tasks/local-tasks-api.ts",
+        "mobile/src/local-tasks/local-tasks-copy.ts",
+        "mobile/src/local-tasks/local-tasks-styles.ts",
+        "mobile/src/mobile-web-shell/PageRouteUnavailableScreen.tsx",
+        "mobile/src/mobile-web-shell/shell-screen-route.ts",
+        "mobile/src/navigation/use-open-host-stack-route.ts",
+        "mobile/src/new-workspace/new-workspace-overlay-route.ts",
+        "mobile/src/platform/haptics.ts",
+        "mobile/src/platform/keyboard-occlusion.ts",
+        "mobile/src/session/use-open-mobile-session.ts",
+        "mobile/src/tasks/mobile-task-runtime-operations.ts",
+        "mobile/src/theme/mobile-theme.ts",
+        "mobile/src/theme/themed-styles.ts",
+        "mobile/src/theme/use-mobile-color-scheme.ts",
+        "mobile/src/transport/host-connect-refetch-gate.ts",
+        "mobile/src/transport/rpc-client.ts",
+        "mobile/src/transport/types.ts",
+        "mobile/src/worktree/agent-row-display.ts",
+        "mobile/src/worktree/worktree-catalog-snapshot-client.ts",
+        "src/shared/agent-type-label.ts",
+        "src/shared/ai-vault-types.ts",
+        "src/shared/cross-platform-path.ts",
+        "src/shared/local-tasks/local-task-link-types.ts",
+        "src/shared/local-tasks/local-task-snooze-presets.ts",
+        "src/shared/runtime-types.ts",
+        "src/shared/stable-pane-id.ts"
+      ],
       "policyId": "mobile-work-tabs",
-      "ownedPaths": ["docs/issue/移动端会话任务项目三Tab/**"],
+      "ownedPaths": ["mobile/src/mobile-work-tabs/**", "docs/issue/移动端会话任务项目三Tab/**"],
       "requiredFiles": [
-        "docs/issue/移动端会话任务项目三Tab/requirements/移动端会话任务项目三Tab.md"
+        "docs/issue/移动端会话任务项目三Tab/requirements/移动端会话任务项目三Tab.md",
+        "mobile/src/mobile-work-tabs/MobileWorkTabsScreen.tsx",
+        "mobile/src/mobile-work-tabs/MobileWorkTabBar.tsx",
+        "mobile/src/mobile-work-tabs/sessions/WorkSessionsTab.tsx",
+        "mobile/src/mobile-work-tabs/sessions/WorkSessionCard.tsx",
+        "mobile/src/mobile-work-tabs/sessions/work-session-model.ts",
+        "mobile/src/mobile-work-tabs/sessions/work-session-host-reader.ts",
+        "mobile/src/mobile-work-tabs/tasks/WorkTasksTab.tsx",
+        "mobile/src/local-tasks/local-task-card-session-rows.ts",
+        "mobile/src/local-tasks/use-local-task-pane-rows.ts"
       ],
       "seams": [
         {
           "file": ".gitignore",
           "mustContain": "!docs/issue/移动端会话任务项目三Tab/**",
           "why": "Keep the feature's requirement documents tracked."
+        },
+        {
+          "file": "mobile/app/index.tsx",
+          "mustContain": "export default MobileWorkTabsScreen",
+          "why": "The root screen is the Sessions / Tasks / Projects tabs (REQ-001)."
+        },
+        {
+          "file": "mobile/src/home/MobileHomeScreen.tsx",
+          "mustContain": "export function MobileHomeScreenContent",
+          "why": "The Projects tab renders the former home with shared data and without New workspace (REQ-007)."
+        },
+        {
+          "file": "mobile/src/mobile-web-shell/MobileWebShellScreen.tsx",
+          "mustContain": "claimed: backClaimed && !inactive",
+          "why": "A hidden Tasks tab neither takes Android Back nor counts as focused (REQ-005)."
+        },
+        {
+          "file": "mobile/src/local-tasks/MobileLocalTasksScreen.tsx",
+          "mustContain": "firstParam(params.embedded) === 'tab'",
+          "why": "The local tasks page drops Back inside the Tasks tab (REQ-005)."
+        },
+        {
+          "file": "mobile/src/local-tasks/local-tasks-library-header.tsx",
+          "mustContain": "onExit?: () => void",
+          "why": "The library header renders without Back when the page has none (REQ-005)."
+        },
+        {
+          "file": "mobile/src/local-tasks/local-task-card.tsx",
+          "mustContain": "facts.sessionRows?.length",
+          "why": "Task cards list every session of the task (REQ-006)."
+        },
+        {
+          "file": "mobile/src/local-tasks/local-task-card.tsx",
+          "mustContain": "export { styles as localTaskCardPartStyles }",
+          "why": "Session cards reuse the task card's own styles (REQ-003)."
+        },
+        {
+          "file": "mobile/src/local-tasks/use-local-tasks-library-model.ts",
+          "mustContain": "sessionRows: localTaskCardSessionRows(",
+          "why": "The list page names each task's sessions from the library host's panes (REQ-006)."
         }
       ],
-      "tests": [],
-      "checks": []
+      "tests": [
+        "mobile/src/mobile-work-tabs/work-tabs-state.test.ts",
+        "mobile/src/mobile-work-tabs/sessions/work-session-model.test.ts",
+        "mobile/src/mobile-work-tabs/tasks/work-tasks-host.test.ts",
+        "mobile/src/local-tasks/local-task-card-session-rows.test.ts"
+      ],
+      "checks": [
+        "pnpm --dir mobile exec vitest run src/mobile-work-tabs src/local-tasks src/home src/mobile-web-shell"
+      ]
     }
   ]
 }

@@ -40,9 +40,21 @@ import { useMobileHomeData } from './use-mobile-home-data'
 import { newWorkspaceOverlayHref } from '../new-workspace/new-workspace-overlay-route'
 
 export function MobileHomeScreen() {
+  return <MobileHomeScreenContent data={useMobileHomeData()} />
+}
+
+export type MobileHomeData = ReturnType<typeof useMobileHomeData>
+
+/** The home's body; the work tabs pass their shared home data and drop New workspace (fork: mobile-work-tabs). */
+export function MobileHomeScreenContent({
+  data,
+  embeddedInTabs = false
+}: {
+  data: MobileHomeData
+  embeddedInTabs?: boolean
+}) {
   const t = useMobileTranslation()
   useMobileColorScheme()
-  const data = useMobileHomeData()
   const insets = useSafeAreaInsets()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const openMobileHostEdit = useOpenMobileHostEdit()
@@ -175,16 +187,20 @@ export function MobileHomeScreen() {
             }}
             onPairDesktop={pairDesktop}
           />
-          <MobileHomeBottomBar
-            bottomInset={insets.bottom}
-            contentMaxWidth={contentMaxWidth}
-            isWideLayout={isWideLayout}
-            connectedHosts={data.connectedHosts}
-            hostsConnecting={data.hostsConnecting}
-            onCreateWorkspace={() =>
-              data.router.push(newWorkspaceOverlayHref(data.connectedHosts.map((host) => host.id)))
-            }
-          />
+          {embeddedInTabs ? null : (
+            <MobileHomeBottomBar
+              bottomInset={insets.bottom}
+              contentMaxWidth={contentMaxWidth}
+              isWideLayout={isWideLayout}
+              connectedHosts={data.connectedHosts}
+              hostsConnecting={data.hostsConnecting}
+              onCreateWorkspace={() =>
+                data.router.push(
+                  newWorkspaceOverlayHref(data.connectedHosts.map((host) => host.id))
+                )
+              }
+            />
+          )}
         </>
       )}
       <ActionSheetModal

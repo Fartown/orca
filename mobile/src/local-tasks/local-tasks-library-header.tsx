@@ -43,7 +43,8 @@ export function LocalTasksLibraryHeader(props: {
   /** Absent where there is nothing to search ("Needs you"). */
   onSearch?: () => void
   searchActive: boolean
-  onExit: () => void
+  /** Absent in the phone's Tasks tab (fork: mobile-work-tabs). */
+  onExit?: () => void
   onSettings: () => void
   onView: (view: LocalTasksViewMode) => void
 }) {
@@ -115,14 +116,19 @@ export function LocalTasksLibraryHeader(props: {
   ]
   return (
     <View style={localTaskStyles.topBar}>
-      <Pressable
-        style={[localTaskStyles.backButton, styles.side]}
-        onPress={props.onExit}
-        accessibilityRole="button"
-      >
-        <ChevronLeft size={22} color={colors.textPrimary} />
-        <Text style={localTaskStyles.backLabel}>{copy.back}</Text>
-      </Pressable>
+      {props.onExit ? (
+        <Pressable
+          style={[localTaskStyles.backButton, styles.side]}
+          onPress={props.onExit}
+          accessibilityRole="button"
+        >
+          <ChevronLeft size={22} color={colors.textPrimary} />
+          <Text style={localTaskStyles.backLabel}>{copy.back}</Text>
+        </Pressable>
+      ) : (
+        // The Tasks tab has nowhere to go back to; the side keeps the title centred.
+        <View style={styles.side} />
+      )}
       <Pressable
         style={styles.title}
         disabled={!canOpen}

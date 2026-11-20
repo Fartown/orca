@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationContainerRef, useRouter } from 'expo-router'
@@ -61,6 +61,8 @@ export type MobileWebShellScreenProps = {
   // The caller compares the consumed one-shot value before clearing it; a newer tap may already have replaced it (ruling 34).
   onRouteParamClear?: (param: BridgeClearableRouteParam, value: string) => void
   runtime?: MobileWebShellRuntime
+  // Mounted but hidden (a work tab not in view): it neither takes Back nor counts as focused (fork: mobile-work-tabs).
+  inactive?: boolean
 }
 
 // Key the native view by session id so reducer-requested remounts rebuild the WebView and reinstall every fence; the view has no independent reload.
@@ -70,7 +72,8 @@ export function MobileWebShellScreen({
   appNamesRoute,
   onRouteParamClear,
   onOverlayLoad,
-  runtime
+  runtime,
+  inactive = false
 }: MobileWebShellScreenProps) {
   const colorScheme = useMobileColorScheme()
   const uiLocale = useMobileUiLocale()
@@ -176,9 +179,11 @@ export function MobileWebShellScreen({
     }
     return void (replace ? router.replace(href) : router.push(href))
   }
+  const inactiveRef = useRef(inactive)
+  inactiveRef.current = inactive
   const holdPageLocation = usePageLocationOnFold(
     isWideLayout,
-    () => navigation.isFocused(),
+    () => !inactiveRef.current && navigation.isFocused(),
     openPageRoute
   )
 
@@ -252,8 +257,8 @@ export function MobileWebShellScreen({
 
   // Use navigation screen options to disable this stack entry’s gesture; the router has no such option.
   useShellPageBack({
-    claimed: backClaimed,
-    isFocused: () => navigation.isFocused(),
+    claimed: backClaimed && !inactive,
+    isFocused: () => !inactiveRef.current && navigation.isFocused(),
     sendBack: bridge.sendBack,
     setOptions: navigation.setOptions,
     parent: navigation.getParent()

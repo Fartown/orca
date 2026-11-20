@@ -21,6 +21,8 @@ import {
   localTaskSessionViews
 } from './local-task-progress-projection'
 import { useLocalTaskCardContext } from './use-local-task-card-context'
+import { localTaskCardSessionRows } from './local-task-card-session-rows'
+import { useLocalTaskPaneRows } from './use-local-task-pane-rows'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
 
 /**
@@ -93,6 +95,12 @@ export function useLocalTasksLibraryModel(args: {
     [library.work.links, library.work.progress]
   )
   const tasksById = index.tasksById
+  const paneRows = useLocalTaskPaneRows({
+    client: site.client,
+    key: site.endpoint.executionHost ?? site.hostId,
+    links: library.work.links,
+    open: inContact
+  })
   const sessionsFor = (task: LocalTask) =>
     localTaskRowSessionStates({
       task,
@@ -102,8 +110,8 @@ export function useLocalTasksLibraryModel(args: {
       inContact,
       lookup: sessionLookup
     })
-  const factsFor = (task: LocalTask) =>
-    localTaskCardFacts({
+  const factsFor = (task: LocalTask) => ({
+    ...localTaskCardFacts({
       task,
       index,
       links: library.work.links,
@@ -112,7 +120,21 @@ export function useLocalTasksLibraryModel(args: {
       hostName: cards.context.hostName,
       hostConnected: cards.context.hostConnected,
       lookup: sessionLookup
-    })
+    }),
+    sessionRows: localTaskCardSessionRows(
+      task.id,
+      localTaskSessionViews({
+        task,
+        index,
+        links: library.work.links,
+        snapshot: library.work.progress,
+        inContact,
+        lookup: sessionLookup
+      }),
+      paneRows,
+      library.work.progress?.observedAt ?? 0
+    )
+  })
   const latestLineFor = (task: LocalTask) =>
     localTaskLatestLine(
       task,

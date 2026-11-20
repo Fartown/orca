@@ -57,7 +57,8 @@ type Props = {
   library: LocalTasksLibrary
   readOnly: boolean
   canRead: boolean
-  onExit: () => void
+  /** Absent in the phone's Tasks tab (fork: mobile-work-tabs). */
+  onExit?: () => void
   onNavigate: (href: string) => void
   /** From the page's route: home's "Needs you" lands on that view, a task link on its detail. */
   initialView?: 'attention'
