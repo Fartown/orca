@@ -5196,6 +5196,27 @@
       "checks": [
         "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/components/markdown-review-anchor-recovery src/renderer/src/components/editor/rich-markdown-review-rail-blocks.test.ts src/renderer/src/components/editor/rich-markdown-review-note-layout.test.ts src/renderer/src/components/editor/rich-markdown-comment-blocks.test.ts"
       ]
+    },
+    {
+      "id": "mobile-work-tabs",
+      "title": "移动端会话任务项目三 Tab：首页以会话和任务为主",
+      "goal": "移动端首页改为会话、任务、项目三个 Tab，跨主机看会话、任务下看会话，现有首页放进项目 Tab",
+      "journal": "docs/issue/移动端会话任务项目三Tab/journal.md",
+      "dependsOn": [],
+      "policyId": "mobile-work-tabs",
+      "ownedPaths": ["docs/issue/移动端会话任务项目三Tab/**"],
+      "requiredFiles": [
+        "docs/issue/移动端会话任务项目三Tab/requirements/移动端会话任务项目三Tab.md"
+      ],
+      "seams": [
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/移动端会话任务项目三Tab/**",
+          "why": "Keep the feature's requirement documents tracked."
+        }
+      ],
+      "tests": [],
+      "checks": []
     }
   ]
 }

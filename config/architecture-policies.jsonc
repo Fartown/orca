@@ -582,6 +582,7 @@
             "mobile/src/file-attachment-upload/**",
             "src/renderer/src/file-attachment-upload/**",
             "docs/issue/移动端上传任意文件/**",
+            "docs/issue/移动端会话任务项目三Tab/**",
             "src/main/runtime/runtime-rpc/fork-mobile-rpc-method-allowlist.ts",
             "src/main/runtime/runtime-rpc/fork-mobile-rpc-method-allowlist.test.ts",
             "src/main/runtime/rpc/rpc-caller-scope.ts",
@@ -2535,6 +2536,26 @@
             "docs/issue/README.md"
           ],
           "message": "Change is outside Markdown review anchor recovery."
+        }
+      ]
+    },
+    {
+      "id": "mobile-work-tabs",
+      "description": "Mobile home becomes Sessions / Tasks / Projects tabs built on existing screens and components.",
+      "rules": [
+        {
+          "id": "mobile-work-tabs-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": ["docs/issue/移动端会话任务项目三Tab/**"],
+          "allowedPaths": [
+            "docs/issue/移动端会话任务项目三Tab/**",
+            ".gitignore",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "docs/issue/README.md"
+          ],
+          "message": "Change is outside the mobile work tabs feature and its reviewed seams."
         }
       ]
     }
