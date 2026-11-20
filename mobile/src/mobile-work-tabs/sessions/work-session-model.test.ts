@@ -106,6 +106,26 @@ describe('host contact', () => {
     expect(sessionsInSegment(filed, 'attention').map((s) => s.hostId)).toEqual(['near'])
     expect(sessionsInSegment(filed, 'all')).toHaveLength(2)
   })
+
+  it('files a session on a server the desktop lost under All only, while the desktop is near', () => {
+    const pane = `tab1:${LEAF_A}`
+    const desktop = liveWorkSessions(
+      'host',
+      [{ worktreeId: 'wt', agents: [row(pane, 'working', 1)] }],
+      NOW
+    )
+    const ssh = liveWorkSessions(
+      'host',
+      [{ worktreeId: 'remote-wt', agents: [row(pane, 'working', 2)] }],
+      NOW,
+      { hostId: 'runtime:ssh-box', label: 'ssh-box', reachable: false }
+    )
+    const filed = withHostContact([...desktop, ...ssh], () => true)
+    // Same pane key on two machines stays two sessions.
+    expect(new Set(filed.map((s) => s.key)).size).toBe(2)
+    expect(sessionsInSegment(filed, 'running').map((s) => s.worktreeId)).toEqual(['wt'])
+    expect(sessionsInSegment(filed, 'all')).toHaveLength(2)
+  })
 })
 
 describe('session tasks', () => {

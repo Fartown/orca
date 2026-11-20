@@ -2571,6 +2571,7 @@
             "mobile/src/local-tasks/local-tasks-library-header.tsx",
             "mobile/src/local-tasks/local-tasks-library-screen.tsx",
             "mobile/src/local-tasks/local-task-card.tsx",
+            "mobile/src/local-tasks/local-task-attention-row.tsx",
             "mobile/src/local-tasks/local-task-card-facts.ts",
             "mobile/src/local-tasks/use-local-tasks-library-model.ts",
             "mobile/src/local-tasks/local-task-card-session-rows.ts",

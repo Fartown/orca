@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -30,6 +31,14 @@ export function MobileWorkTabsScreen() {
   const [visited, setVisited] = useState<ReadonlySet<WorkTabId>>(() => new Set([DEFAULT_WORK_TAB]))
   const [attention, setAttention] = useState(0)
   const [tasksReselect, setTasksReselect] = useState(0)
+  // Covered by a host or session screen: the lists stop their live reads.
+  const [focused, setFocused] = useState(true)
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true)
+      return () => setFocused(false)
+    }, [])
+  )
   const onAttentionCount = useCallback((count: number) => setAttention(count), [])
 
   if (!showsWorkTabs({ loaded: data.hostCatalogLoaded, hostCount: data.hostCatalog.length })) {
@@ -46,7 +55,7 @@ export function MobileWorkTabsScreen() {
         return (
           <WorkSessionsTab
             data={data}
-            inView={active === 'sessions'}
+            inView={focused && active === 'sessions'}
             onAttentionCount={onAttentionCount}
           />
         )

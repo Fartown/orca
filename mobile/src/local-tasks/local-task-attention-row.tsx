@@ -6,6 +6,7 @@ import type {
 } from '../../../src/shared/local-tasks/local-task-link-types'
 import type { LocalTaskStatusDef } from '../../../src/shared/local-tasks/local-task-types'
 import { AgentStateDot } from '../components/AgentStateDot'
+import { WorktreeAgentList } from '../components/WorktreeAgentList'
 import { colors, spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
@@ -280,6 +281,16 @@ export function LocalTaskAttentionCard(props: {
         {others.map((item) => (
           <OtherItemLine key={item.key} item={item} handlers={handlers} />
         ))}
+        {facts.sessionRows?.length ? (
+          // Every session of the task, the ones not waiting too (fork: mobile-work-tabs).
+          <WorktreeAgentList
+            agents={facts.sessionRows}
+            now={props.now}
+            unvisited={false}
+            statusLive
+            fullList
+          />
+        ) : null}
       </View>
     </View>
   )

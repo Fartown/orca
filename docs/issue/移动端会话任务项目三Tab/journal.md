@@ -1,7 +1,7 @@
 ---
 title: '移动端会话任务项目三 Tab'
 slug: '移动端会话任务项目三Tab'
-status: implementing
+status: testing
 created: 2026-11-20
 updated: 2026-11-20
 external_ids: ['Fartown/orca#150']
@@ -53,6 +53,15 @@ external_ids: ['Fartown/orca#150']
 - 影响范围：全部 REQ
 
 ## 3. 开发记录
+
+### 2026-11-20：真机验收与三项失败修复（testing）
+
+- 本轮目标：在原生 App 里验收组件渲染覆盖不到的部分（Tab 栏、键盘、安卓返回键、网页壳嵌入、本地工作区与 SSH 工作区），修掉发现的缺陷。
+- 完成内容：Codex 用 Dora 云真机（Android 16）+ 隔离电脑端实例 + 本机 root sshd 夹具完成验收，29 个细分点 22 PASS、3 FAIL、4 BLOCKED。三项失败与修复：① 「需要你」任务卡只列等待中的会话，漏掉运行中的那条 → 卡片底部同样列出该任务全部会话（`WorktreeAgentList`）；② 智能体状态变化后会话 Tab 不刷新，要重启 App → 正式发布的电脑端关着侧栏数据推送，状态变化没有通知；按主机页的现有做法，会话 Tab 可见、App 在前台、主机在线时每 3 秒读一次开着的会话（历史会话不随轮询重读），被别的页面盖住或 App 退到后台即停；③ SSH 工作区的会话没进会话 Tab → SSH 工作区由 SSH 主机上的托管运行时执行，电脑把它作为转发主机给手机，原方案 Q-2 把转发主机排除在外；改为复用 `relayHostsFeed` / `ServerRowSnapshots` 读取电脑报告在线的转发主机，失联的保留上次会话并置灰，点开带 `executionHost`。
+- 代码或文档变更：`work-session-host-reader.ts`（轮询、转发主机）、`work-session-model.ts`（`server` 字段、`workSessionInContact`）、`use-work-sessions.ts`（回到前台重读）、`MobileWorkTabsScreen.tsx`（页面失焦即不可见）、`WorkSessionsTab.tsx`（转发主机标签、失联判定、`executionHost`）、`local-task-attention-row.tsx`（新接缝）；功能登记 `dependsOn` 与接缝、`mobile-work-tabs` 范围规则；方案 Q-2 与机器归属表。
+- 验证证据：移动端 `typecheck`、`lint` 通过；`src/mobile-work-tabs src/local-tasks src/home src/mobile-web-shell` 180 个测试文件 1594 条通过（新增转发主机失联只留「全部」的用例）；`check:fork-features`、`check:fork-docs`、`check:architecture-policies --base Fartown/main` 通过。真机验收报告与截图在本机 `.docs/mobile-work-tabs-ui-validation/2026-11-20/device/`。
+- 未解决问题：三项修复尚未在真机复验；BLOCKED 4 项（真实会话标题数据、任务/项目长列表滚动保持、SSH 断开后的置灰与零请求）待复验时补测；转发主机上的历史会话不读。验收中 SSH 夹具的测试桩未生效，误启动过一次真实 Codex（已终止，未批准任何 hook，真实 `~/.codex/config.toml` 无该测试仓库的信任或 hook 记录）。
+- 下一步：真机复验三项修复与 BLOCKED 项；之后推分支开 PR。
 
 ### 2026-11-20：三 Tab 首版实现（implementing）
 

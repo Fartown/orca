@@ -5,6 +5,7 @@ import type {
   LocalTaskProgressSnapshot
 } from '../../../../src/shared/local-tasks/local-task-link-types'
 import { isPathInsideOrEqual } from '../../../../src/shared/cross-platform-path'
+import type { ExecutionHostId } from '../../../../src/shared/execution-host'
 import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/runtime-types'
 import { parsePaneKey } from '../../../../src/shared/stable-pane-id'
 import { localTaskSessionPaneKey } from '../../local-tasks/local-task-work-navigation'
@@ -13,10 +14,15 @@ import { agentDotState, agentRowTimeAt, type AgentDotState } from '../../worktre
 export type WorkSessionBucket = 'running' | 'attention' | 'ended'
 export type WorkSessionSegment = 'all' | WorkSessionBucket
 
+/** A server the desktop relays the phone to (an SSH host's managed runtime), as the desktop sees it now. */
+export type WorkSessionServer = { hostId: ExecutionHostId; label: string; reachable: boolean }
+
 export type WorkSession = {
   /** Unique across hosts: a live pane, or a closed history record. */
   key: string
   hostId: string
+  /** Where it runs when not on the paired desktop itself. */
+  server: WorkSessionServer | null
   kind: 'live' | 'history'
   worktreeId: string | null
   paneKey: string | null
@@ -77,7 +83,8 @@ export function workSessionBucket(
 export function liveWorkSessions(
   hostId: string,
   worktrees: readonly WorkSessionWorktree[],
-  now: number
+  now: number,
+  server: WorkSessionServer | null = null
 ): WorkSession[] {
   return worktrees.flatMap((worktree) =>
     (worktree.agents ?? [])
@@ -85,8 +92,9 @@ export function liveWorkSessions(
       .map((row): WorkSession => {
         const dot = agentDotState(row, now)
         return {
-          key: `${hostId}\u0000${row.paneKey}`,
+          key: [hostId, server?.hostId ?? '', row.paneKey].join('\u0000'),
           hostId,
+          server,
           kind: 'live',
           worktreeId: worktree.worktreeId,
           paneKey: row.paneKey,
@@ -196,6 +204,7 @@ export function historyWorkSessions(
       return {
         key: `${hostId}\u0000history\u0000${session.id}`,
         hostId,
+        server: null,
         kind: 'history',
         worktreeId: historyWorktreeId(session.cwd, worktrees),
         paneKey: null,
@@ -221,6 +230,14 @@ export function liveTranscriptPaths(worktrees: readonly WorkSessionWorktree[]): 
   )
 }
 
+/** Whether the phone can reach where the session runs: its desktop, and the server it relays to. */
+export function workSessionInContact(
+  session: Pick<WorkSession, 'hostId' | 'server'>,
+  inContact: (hostId: string) => boolean
+): boolean {
+  return inContact(session.hostId) && (session.server?.reachable ?? true)
+}
+
 /**
  * A host out of contact can vouch for none of its sessions: they stay listed (greyed) under All
  * only, neither running nor waiting nor ended, until the host is back and read again.
@@ -230,7 +247,9 @@ export function withHostContact(
   inContact: (hostId: string) => boolean
 ): WorkSession[] {
   return sessions.map((session) =>
-    session.bucket !== null && !inContact(session.hostId) ? { ...session, bucket: null } : session
+    session.bucket !== null && !workSessionInContact(session, inContact)
+      ? { ...session, bucket: null }
+      : session
   )
 }
 

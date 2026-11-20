@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 import type { RpcClient } from '../../transport/rpc-client'
 import { WorkSessionHostReader, type WorkSessionHostReading } from './work-session-host-reader'
 import type { WorkSession } from './work-session-model'
@@ -56,9 +57,19 @@ export function useWorkSessions(
     if (!inView) {
       return
     }
-    for (const reader of readers.current.values()) {
-      reader.refresh()
+    const refreshAll = () => {
+      for (const reader of readers.current.values()) {
+        reader.refresh()
+      }
     }
+    refreshAll()
+    // Back in front: the live reads stopped while the app was away.
+    const foreground = AppState.addEventListener('change', (next) => {
+      if (next === 'active') {
+        refreshAll()
+      }
+    })
+    return () => foreground.remove()
   }, [inView])
 
   useEffect(() => {

@@ -1,12 +1,20 @@
+import { AppState } from 'react-native'
 import type { AiVaultSession } from '../../../../src/shared/ai-vault-types'
+import type { ExecutionHostId } from '../../../../src/shared/execution-host'
+import { MOBILE_RELAY_HOST_WORKTREE_DELTAS_RUNTIME_CAPABILITY } from '../../../../src/shared/mobile-desktop-relay-contract'
+import type { MobileRelayHost } from '../../../../src/shared/mobile-relay-hosts-contract'
+import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../src/shared/sidebar-inputs-switch'
 import { MOBILE_AI_VAULT_CAPABILITY } from '../../agent-history/agent-history-capability'
 import { agentHistorySessionScan } from '../../agent-history/mobile-agent-history-operations'
 import { createLocalTasksApi } from '../../local-tasks/local-tasks-api'
 import { hostAdvertisesLocalTasks } from '../../local-tasks/local-tasks-access'
 import { taskRuntimeStatusRead } from '../../tasks/mobile-task-runtime-operations'
+import { relaysToServers } from '../../transport/execution-host-scoped-rpc-client'
 import { createHostConnectRefetchGate } from '../../transport/host-connect-refetch-gate'
 import type { RpcClient } from '../../transport/rpc-client'
 import type { ConnectionState } from '../../transport/types'
+import { relayHostsFeed } from '../../worktree/relay-hosts-feed'
+import { ServerRowSnapshots } from '../../worktree/server-workspaces'
 import { WorktreeCatalogSnapshotClient } from '../../worktree/worktree-catalog-snapshot-client'
 import {
   historyWorkSessions,
@@ -16,7 +24,11 @@ import {
   type WorkSessionTaskLibrary
 } from './work-session-model'
 
-/** Same pace as home's workspace refresh; agent status notices can arrive many times a second. */
+/**
+ * Same pace as home's workspace refresh; agent status notices can arrive many times a second.
+ * Shipped desktops send no notice when an agent's state changes (the sidebar feed is off there),
+ * so, as the host screen does, the list in view re-reads a host in contact at this pace.
+ */
 const REFRESH_MIN_INTERVAL_MS = 3000
 export const WORK_SESSION_HISTORY_PAGE = 60
 const HISTORY_LIMIT_MAX = 2000
@@ -56,6 +68,11 @@ export class WorkSessionHostReader {
   private trailing: ReturnType<typeof setTimeout> | null = null
   private lastReadAt = 0
   private historyLimit = WORK_SESSION_HISTORY_PAGE
+  private history: AiVaultSession[] | null = null
+  private serverRows: ServerRowSnapshots | null = null
+  /** Each relayed server's last sessions, kept (greyed) while the desktop cannot reach it. */
+  private servers = new Map<ExecutionHostId, WorkSession[]>()
+  private poll: ReturnType<typeof setTimeout> | null = null
   private generation = 0
 
   constructor(
@@ -79,12 +96,13 @@ export class WorkSessionHostReader {
       clearTimeout(this.trailing)
       this.trailing = null
     }
+    this.stopPoll()
   }
 
   /** Read now, if the host is in contact; the list coming into view asks for this. */
   refresh(): void {
     if (this.client.getState() === 'connected') {
-      void this.read()
+      void this.read({ history: true })
     }
   }
 
@@ -102,6 +120,7 @@ export class WorkSessionHostReader {
     if (state !== 'connected') {
       this.unsubscribeEvents?.()
       this.unsubscribeEvents = null
+      this.stopPoll()
       return
     }
     this.unsubscribeEvents ??= this.client.subscribe(
@@ -114,8 +133,35 @@ export class WorkSessionHostReader {
       }
     )
     if (reconnected) {
-      void this.read()
+      void this.read({ history: true })
     }
+  }
+
+  private stopPoll(): void {
+    if (this.poll) {
+      clearTimeout(this.poll)
+      this.poll = null
+    }
+  }
+
+  /** The next live read, only while the list is in view, the app in front and the host in contact. */
+  private schedulePoll(): void {
+    this.stopPoll()
+    if (ORCA_SIDEBAR_INPUTS_IS_MAIN || !this.livePollWanted()) {
+      return
+    }
+    this.poll = setTimeout(() => {
+      this.poll = null
+      if (this.livePollWanted()) {
+        void this.read({ history: false })
+      }
+    }, REFRESH_MIN_INTERVAL_MS)
+  }
+
+  private livePollWanted(): boolean {
+    return (
+      this.inView() && AppState.currentState === 'active' && this.client.getState() === 'connected'
+    )
   }
 
   private readSoon(): void {
@@ -124,41 +170,93 @@ export class WorkSessionHostReader {
     }
     const wait = this.lastReadAt + REFRESH_MIN_INTERVAL_MS - Date.now()
     if (wait <= 0) {
-      void this.read()
+      void this.read({ history: true })
       return
     }
     this.trailing = setTimeout(() => {
       this.trailing = null
       if (this.inView() && this.client.getState() === 'connected') {
-        void this.read()
+        void this.read({ history: true })
       }
     }, wait)
   }
 
-  private async read(): Promise<void> {
+  /** The live panes always; the closed history only when asked (a poll keeps the last one). */
+  private async read(options: { history: boolean }): Promise<void> {
     const generation = ++this.generation
     this.lastReadAt = Date.now()
+    this.stopPoll()
     const capabilities = await taskRuntimeStatusRead
       .requestSingleFlight(this.client, this.hostId)
       .then((reply) => taskRuntimeStatusRead.interpret(reply).capabilities ?? [])
       .catch((): string[] => [])
     const historyLimit = this.historyLimit
-    const [worktrees, library, history] = await Promise.all([
+    const readsHistory =
+      capabilities.includes(MOBILE_AI_VAULT_CAPABILITY) &&
+      (options.history || this.history === null)
+    const [worktrees, library, history, servers] = await Promise.all([
       this.catalog.read(this.client, this.hostId).catch(() => null),
       hostAdvertisesLocalTasks(capabilities) ? this.readLibrary() : null,
-      capabilities.includes(MOBILE_AI_VAULT_CAPABILITY) ? this.readHistory(historyLimit) : null
+      readsHistory ? this.readHistory(historyLimit) : this.history,
+      this.readServers(capabilities)
     ])
-    if (generation !== this.generation || worktrees === null) {
+    if (generation !== this.generation) {
       return
     }
+    if (worktrees === null) {
+      this.schedulePoll()
+      return
+    }
+    if (readsHistory) {
+      this.history = history
+    }
     const now = Date.now()
-    const live = liveWorkSessions(this.hostId, worktrees, now)
+    const live = [...liveWorkSessions(this.hostId, worktrees, now), ...servers]
     const named = library ? withWorkSessionTasks(live, library) : live
     const closed = history ? historyWorkSessions(this.hostId, history, worktrees) : []
     this.publish({
       sessions: [...named, ...closed],
       historyMayHaveMore: history !== null && history.length >= historyLimit
     })
+    this.schedulePoll()
+  }
+
+  /**
+   * Sessions on the servers this desktop relays the phone to: an SSH host's workspaces run there.
+   * Only a server the desktop reaches now is read; one it lost keeps its last sessions, unreachable.
+   */
+  private async readServers(capabilities: readonly string[]): Promise<WorkSession[]> {
+    if (!relaysToServers(this.client, capabilities)) {
+      this.servers.clear()
+      return []
+    }
+    const hosts = await relayHostsFeed(this.client)
+      .read()
+      .catch(() => null)
+    if (hosts === null) {
+      return [...this.servers.values()].flat()
+    }
+    const deltas = capabilities.includes(MOBILE_RELAY_HOST_WORKTREE_DELTAS_RUNTIME_CAPABILITY)
+    if (this.serverRows?.deltas !== deltas) {
+      this.serverRows = new ServerRowSnapshots(deltas)
+    }
+    const reachable = hosts.filter(serverReachable)
+    const rows = await this.serverRows.read(this.client, reachable).catch(() => null)
+    const now = Date.now()
+    const next = new Map<ExecutionHostId, WorkSession[]>()
+    for (const host of hosts) {
+      const at = reachable.indexOf(host)
+      const read = at === -1 ? null : (rows?.[at] ?? null)
+      const server = { hostId: host.hostId, label: host.label, reachable: at !== -1 }
+      next.set(
+        host.hostId,
+        read
+          ? liveWorkSessions(this.hostId, read, now, server)
+          : (this.servers.get(host.hostId) ?? []).map((session) => ({ ...session, server }))
+      )
+    }
+    this.servers = next
+    return [...next.values()].flat()
   }
 
   private async readLibrary(): Promise<WorkSessionTaskLibrary | null> {
@@ -185,4 +283,8 @@ export class WorkSessionHostReader {
       return null
     }
   }
+}
+
+function serverReachable(host: MobileRelayHost): boolean {
+  return host.relay === 'ready' && (host.health === 'available' || host.health === 'local')
 }

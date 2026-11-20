@@ -36,6 +36,7 @@ import { WorkSessionCard } from './WorkSessionCard'
 import {
   sessionsInSegment,
   withHostContact,
+  workSessionInContact,
   workSessionDay,
   type WorkSession,
   type WorkSessionDay,
@@ -119,12 +120,18 @@ export function WorkSessionsTab(props: {
     [data.sortedHostCatalog]
   )
   const multiHost = data.sortedHostCatalog.length > 1
-  const offline = (hostId: string) => data.hostStates[hostId] !== 'connected'
-  const hostLabel = (hostId: string) =>
-    multiHost || offline(hostId) ? (hostNames.get(hostId) ?? null) : null
+  const desktopOnline = (hostId: string) => data.hostStates[hostId] === 'connected'
+  const offline = (session: WorkSession) => !workSessionInContact(session, desktopOnline)
+  // A relayed server is another machine: always named, and named when it is the one lost.
+  const hostLabel = (session: WorkSession) =>
+    desktopOnline(session.hostId) && session.server
+      ? session.server.label
+      : multiHost || offline(session)
+        ? (hostNames.get(session.hostId) ?? null)
+        : null
 
   const open = (session: WorkSession) => {
-    if (offline(session.hostId)) {
+    if (offline(session)) {
       return
     }
     if (session.kind === 'live' && session.worktreeId) {
@@ -132,6 +139,7 @@ export function WorkSessionsTab(props: {
         hostId: session.hostId,
         worktreeId: session.worktreeId,
         ...(session.paneKey ? { paneKey: session.paneKey } : {}),
+        ...(session.server ? { executionHost: session.server.hostId } : {}),
         name: session.task?.title ?? session.title
       })
       return
@@ -270,8 +278,8 @@ export function WorkSessionsTab(props: {
                     session={session}
                     first={at === 0}
                     now={now}
-                    hostLabel={hostLabel(session.hostId)}
-                    offline={offline(session.hostId)}
+                    hostLabel={hostLabel(session)}
+                    offline={offline(session)}
                     onOpen={open}
                     onSnooze={setSnoozing}
                   />
