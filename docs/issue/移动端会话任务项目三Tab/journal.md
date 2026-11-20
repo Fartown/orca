@@ -54,6 +54,15 @@ external_ids: ['Fartown/orca#150']
 
 ## 3. 开发记录
 
+### 2026-11-20：三 Tab 首版实现（implementing）
+
+- 本轮目标：按方案实现 Tab 容器、会话 Tab、任务 Tab 嵌入、项目 Tab 与任务卡片会话列表。
+- 完成内容：根页面改为 `MobileWorkTabsScreen`，三 Tab 共用 `useMobileHomeData`，首次进入挂载后隐藏保活；会话 Tab 每台在线主机一个 `WorkSessionHostReader`（连上读一次、变更通知节流 3 秒、仅可见时），合并开着的会话、本地任务关联（等待项进「等我处理」）与 aiVault 历史（按记录文件去重、按工作目录归属工作区），分段、按日期分组、一屏 10 条分页；卡片用本地任务卡片零件，任务图标 + 任务名为标题，不显示编号；失联主机的会话只在「全部」置灰；任务 Tab 以 `embedded=tab` 嵌入本地任务网页，页头 `onExit` 可选，网页壳加 `inactive` 不接管返回键；项目 Tab 为原首页去掉底部新建按钮；本地任务卡片列出该任务全部会话（`WorktreeAgentList`，只显示标题）。历史会话点开进该工作区的会话历史页走现有恢复（Q-1/后续）。
+- 代码或文档变更：`mobile/src/mobile-work-tabs/**`；接缝 `mobile/app/index.tsx`、`MobileHomeScreen.tsx`、`MobileWebShellScreen.tsx`，本地任务 `MobileLocalTasksScreen.tsx`、`local-tasks-library-header.tsx`、`local-tasks-library-screen.tsx`、`local-task-card.tsx`、`local-task-card-facts.ts`、`use-local-tasks-library-model.ts`，新增 `local-task-card-session-rows.ts`、`use-local-task-pane-rows.ts`；中英文案；功能登记与两边范围规则。
+- 验证证据：移动端 `pnpm typecheck`、测试类型检查 ratchet、`pnpm lint`、`pnpm format:check` 通过；`src/mobile-work-tabs src/local-tasks src/home src/mobile-web-shell src/navigation src/new-workspace` 共 192 个测试文件 1689 条通过；`verify:mobile-localization`、`check:fork-features`、`check:fork-docs`、`check:architecture-policies --base Fartown/main` 通过；真实组件渲染逐屏截图见本机 `.docs/mobile-work-tabs-ui-validation/2026-11-20/`（发现并修复失联主机会话被计入分段的问题）。
+- 未解决问题：原生 App 内（Tab 栏、键盘、安卓返回键、网页壳嵌入、项目 Tab）与 SSH 工作区的真机验证未做；历史会话点开是进会话历史页再恢复，而非直接恢复。
+- 下一步：云真机 + 隔离电脑端实例 + SSH 夹具做真机验收；之后推分支开 PR。
+
 ### 2026-11-20：原型确认、需求登记（designing）
 
 - 本轮目标：把移动端三 Tab 的原型确认结果整理成需求，登记 issue 与 fork 功能，开分支。
