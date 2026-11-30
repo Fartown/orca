@@ -3,11 +3,20 @@ title: 集成分支自动出包
 slug: 集成分支自动出包
 status: testing
 created: 2026-09-12
-updated: 2026-11-17
-external_ids: ['Fartown/orca#85', 'Fartown/orca#131']
+updated: 2026-11-30
+external_ids: ['Fartown/orca#85', 'Fartown/orca#131', 'Fartown/orca#169']
 ---
 
 # 集成分支自动出包 开发 Journal
+
+## 2026-11-30 集成分支的完整类型检查纳入保留的测试夹具（Fartown/orca#169）
+
+- 本轮目标：恢复 REQ-412 合入流程中的完整类型检查。
+- 完成内容：Node 项目收录 main 和 shared 的 fork 测试夹具，Web 项目收录 renderer 夹具。
+- 代码或文档变更：两个组合项目的 include、对应的 fork 接缝与范围登记。
+- 验证证据：#166 与 #168 的 CI 报出相同的 18 个 TS6307 夹具与项目组合。使用 CI 的 `typecheck:ci` 命令验证修复。
+- 未解决问题：等待本次 PR 的远端检查。
+- 下一步：合入后更新受阻 PR 的基线。
 
 ## 2026-10-23：修复数据目录别名与安装验收误判（testing）
 

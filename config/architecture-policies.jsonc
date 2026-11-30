@@ -355,6 +355,8 @@
             "docs/issue/集成分支自动出包/**"
           ],
           "allowedPaths": [
+            "config/tsconfig.node.json",
+            "config/tsconfig.tc.web.json",
             "src/cli/integration-builds/**",
             "src/renderer/src/integration-builds/**",
             "src/main/updater/serve-update-handoff.ts",
@@ -413,6 +415,8 @@
           "baseRef": "$base",
           "requireBaseAncestor": false,
           "allowedPaths": [
+            "config/tsconfig.node.json",
+            "config/tsconfig.tc.web.json",
             "src/shared/rpc-contract/terminal/terminal-unary-params.ts",
             "src/main/runtime/rpc/methods/terminal/terminal-query-methods.ts",
             "src/main/runtime/session-tabs/chat/structured-session-tab-restoration.ts",

@@ -849,6 +849,16 @@
       ],
       "seams": [
         {
+          "file": "config/tsconfig.node.json",
+          "mustContain": "../src/fork-test-support/main/**/*",
+          "why": "Node CI checks retained fork fixtures in the composite project that imports them"
+        },
+        {
+          "file": "config/tsconfig.tc.web.json",
+          "mustContain": "../src/fork-test-support/renderer/**/*",
+          "why": "renderer CI checks retained fork fixtures in its own composite project"
+        },
+        {
           "file": "config/scripts/preflight/changed-checks/check-changed-code-quality.mjs",
           "mustContain": "forkScans.selectOxlintScans(OXLINT_SCANS)",
           "why": "Fork CI chooses which code-quality scans run through code-quality-scan-selection.mjs (ORCA_CODE_QUALITY_SCANS)"
