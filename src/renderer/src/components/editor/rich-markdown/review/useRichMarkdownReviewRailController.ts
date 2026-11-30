@@ -6,11 +6,9 @@ import {
   richMarkdownAnnotationHighlightPluginKey,
   type RichMarkdownAnnotationHighlightRange
 } from './rich-markdown-annotation-highlight'
-import { getRichMarkdownRangeBounds } from './rich-markdown-range-bounds'
-import {
-  clearRichMarkdownNotePositions,
-  getRichMarkdownAnnotationHighlightRangesForComment
-} from './rich-markdown-review-annotations'
+import { getRichMarkdownCommentBlocks } from './rich-markdown-comment-blocks'
+import { clearRichMarkdownNotePositions } from './rich-markdown-review-annotations'
+import { resolveMarkdownReviewScrollTarget } from '../../../markdown-review-anchor-recovery/review-anchor-position'
 import type { RichMarkdownReviewNotePosition } from './rich-markdown-review-note-layout'
 import { measureRichMarkdownReviewNotePositions } from './rich-markdown-review-note-positioning'
 import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
@@ -177,20 +175,20 @@ export function useRichMarkdownReviewRailController({
         return
       }
       const viewport = richMarkdownViewport(container)
-      const ranges = getRichMarkdownAnnotationHighlightRangesForComment(
+      const target = resolveMarkdownReviewScrollTarget({
         editor,
         comment,
-        markdownSourceLineOffsetRef.current
-      )
-      const bounds = getRichMarkdownRangeBounds(ranges)
-      if (!bounds) {
+        blocks: getRichMarkdownCommentBlocks(editor),
+        markdownSourceLineOffset: markdownSourceLineOffsetRef.current
+      })
+      if (!target) {
         return
       }
       setActiveReviewCommentId(comment.id)
       viewport.scroll(() => {
         const maxPos = editor.state.doc.content.size
-        const startCoords = editor.view.coordsAtPos(Math.max(1, Math.min(bounds.from, maxPos)))
-        const endCoords = editor.view.coordsAtPos(Math.max(1, Math.min(bounds.to, maxPos)))
+        const startCoords = editor.view.coordsAtPos(Math.max(1, Math.min(target.from, maxPos)))
+        const endCoords = editor.view.coordsAtPos(Math.max(1, Math.min(target.to, maxPos)))
         const containerRect = container.getBoundingClientRect()
         const sourceTop = startCoords.top - containerRect.top + container.scrollTop
         const sourceBottom = endCoords.bottom - containerRect.top + container.scrollTop
@@ -199,7 +197,9 @@ export function useRichMarkdownReviewRailController({
           container.scrollTo({ top, behavior: motionSafeScrollBehavior() })
         }
       })
-      pulseRichMarkdownSourceRange({ from: bounds.from, to: bounds.to })
+      if (target.pulse) {
+        pulseRichMarkdownSourceRange({ from: target.from, to: target.to })
+      }
     },
     [editorRef, markdownSourceLineOffsetRef, pulseRichMarkdownSourceRange, scrollContainerRef]
   )

@@ -4,8 +4,9 @@ document_type: journal
 status: done
 external_ids:
   - 'Fartown/orca#79'
+  - 'Fartown/orca#171'
 created: 2026-11-06
-updated: 2026-11-06
+updated: 2026-12-01
 ---
 
 # Markdown评论失效锚点恢复
@@ -34,6 +35,15 @@ updated: 2026-11-06
 - 机器归属：本地文件与评论归本地主机，SSH 场景归原执行主机；客户端仅对已加载文本计算位置，继续使用原主机 RPC。无新增配置、服务、端口、环境变量或定时器；验证中的 SSH localhost 端口属于测试主机，认证转发仅属于隔离测试。
 
 ## 3. 开发记录
+
+### 2026-12-01 多级评论定位与失效评论就近停靠（testing，Fartown/orca#171）
+
+- 本轮目标：解决失效评论统一堆在文档最顶部（`top: 0`）、重复词移位盲取第一处以及桌面端高亮/点击跳转与卡片定位分裂的问题（Fartown/orca#171）。
+- 完成内容：新增无 DOM/Tiptap 依赖的通用多级评论定位引擎（精确匹配与上下文/标题/就近行号消歧、局部原块优先防 >200 高频词截断、双侧前缀+后缀钳夹、2-gram/LCS 模糊重定位、单侧强上下文兜底、章节/原行号/最近邻块停靠，并区分纯图片/图表内容块与真正空文档）；桌面端富文本预览通过文档级索引与每评论结果缓存统一驱动卡片定位、正文高亮与点击卡片滚动（点击失效卡片也可滚到参考块且不误闪无关文字），空白归一化改为全量 Unicode `/\s/`。不改变存储格式与 RPC 协议。
+- 代码或文档变更：`src/renderer/src/components/markdown-review-anchor-recovery/` 新增 `markdown-review-anchor-document.ts`、`markdown-review-anchor-similarity.ts`、`markdown-review-anchor-exact.ts`、`markdown-review-anchor-pinch.ts`、`markdown-review-anchor-fuzzy.ts`、`markdown-review-anchor-matcher.ts`、`rich-markdown-anchor-document.ts` 及 `markdown-review-anchor-matcher.test.ts`，更新 `review-anchor-position.ts` 与 `review-anchor-position.test.ts`；新增 2 条上游接缝 `rich-markdown-review-annotations.ts` 与 `useRichMarkdownReviewRailController.ts` 并登记到 `config/fork-features.jsonc`、`config/architecture-policies.jsonc`；更新本记录与 `docs/issue/README.md`。
+- 验证证据：`markdown-review-anchor-recovery` 单元测试 2 文件 20 项通过；`pnpm check:changed --base=fork/integration` 全部门禁与四目标类型检查通过；`pnpm check:architecture-policies`、`pnpm check:fork-features`、`pnpm check:fork-docs` 通过。
+- 未解决问题：未新增桌面端存储字段 `anchorContext`（遵循既有协议不变约束）；Electron 完整 e2e 未在本轮执行。
+- 下一步：推送分支并创建 PR 关联 Fartown/orca#171，等待 CI 通过与合入。
 
 ### 2026-11-21 上游同步到 fa60d0a566（done）
 
