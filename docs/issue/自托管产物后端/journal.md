@@ -3,11 +3,20 @@ title: 自托管产物后端
 slug: 自托管产物后端
 status: testing
 created: 2026-09-05
-updated: 2026-11-12
-external_ids: ['Fartown/orca#84', 'Fartown/orca#87', 'Fartown/orca#93']
+updated: 2026-11-30
+external_ids: ['Fartown/orca#84', 'Fartown/orca#87', 'Fartown/orca#93', 'Fartown/orca#167']
 ---
 
 # 自托管产物后端 Journal
+
+## 2026-11-30 从文件命令和代理指南读取 Markdown 分享页评论（Fartown/orca#167）
+
+- 本轮目标：让代理在主机未报告发布能力时也能按路径读取已有评论。
+- 完成内容：`file comments` 和 `artifacts comments list` 复用同一读取操作。安装时的技能描述、默认指南、命令帮助和参考页均可发现入口。
+- 代码或文档变更：CLI 命令、派发、技能源与生成清单、REQ-312、AT-19。
+- 验证证据：构建后的 CLI 连到本机及两台通过 SSH 登录的主机。在没有发布说明的默认指南与参考页找到只读命令，三个运行时的新旧入口返回相同结果，其中一个返回含正文、引用与行号的评论。详见本地 `.docs/markdown-reader-comments-ui-validation/2026-11-30/`。
+- 未解决问题：本次仅验收读取分享页评论。
+- 下一步：随预览版分发新版 CLI 和技能指南。
 
 ## 2026-11-20 同步上游后删除折叠分享项的测试
 

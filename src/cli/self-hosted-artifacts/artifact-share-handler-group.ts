@@ -10,6 +10,7 @@ export const ARTIFACT_SHARE_HANDLER_GROUP: HandlerGroup = {
     'artifacts unshare',
     'artifacts delete',
     'artifacts service status',
+    'file comments',
     'artifacts comments list',
     'artifacts comments delete'
   ],
