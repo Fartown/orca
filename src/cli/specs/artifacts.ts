@@ -4,6 +4,18 @@ import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 // Why kept: `--api-url` is still parsed so the handler can explain that local network sharing has no API URL.
 const RETIRED_CLOUD_FLAGS = ['api-url']
 
+function readerComments(path: string[]): CommandSpec {
+  const command = `orca ${path.join(' ')}`
+  return {
+    path,
+    summary: 'Read comments left on a shared Markdown page, with source lines and quoted text',
+    usage: `${command} <file> [--json]`,
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'file'],
+    positionalArgs: ['file'],
+    examples: [`${command} ./notes.md --json`]
+  }
+}
+
 export const ARTIFACT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['artifacts', 'share'],
@@ -43,14 +55,8 @@ export const ARTIFACT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...LOCAL_COMMAND_FLAGS, ...RETIRED_CLOUD_FLAGS, 'id'],
     positionalArgs: ['id']
   },
-  {
-    path: ['artifacts', 'comments', 'list'],
-    summary: 'List reader comments on a shared Markdown file',
-    usage: 'orca artifacts comments list <file> [--json]',
-    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'file'],
-    positionalArgs: ['file'],
-    examples: ['orca artifacts comments list ./notes.md --json']
-  },
+  readerComments(['file', 'comments']),
+  readerComments(['artifacts', 'comments', 'list']),
   {
     path: ['artifacts', 'comments', 'delete'],
     aliases: [['artifacts', 'comments', 'rm']],

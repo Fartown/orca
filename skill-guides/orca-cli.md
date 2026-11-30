@@ -2,7 +2,7 @@
 name: orca-cli
 description: >-
   Operate Orca-managed worktrees, folder contexts, terminals, repos, automations, worktree
-  comments, and Orca's embedded browser through the `orca` CLI. Use when the user says
+  comments, Markdown reader comments, and Orca's embedded browser through the `orca` CLI. Use when the user says
   "$orca-cli", "Orca worktree", "child worktree", "spawn codex/claude in a worktree",
   "read/wait/send Orca terminal", "handoff" / "handover" / "give this to another agent",
   "ask/tell/message another agent" (including an agent on a paired Orca server), "Orca goal" /
@@ -250,6 +250,18 @@ ORCA orchestration send --to <terminal-from-find> --subject "Status" --body "Sta
 ORCA orchestration send --to <mailbox-from-find> --subject "Status" --body "Status?" --type question --json
 ```
 
+## Markdown reader comments
+
+When the user asks to read feedback on a Markdown document in Orca, run this in the workspace
+that holds the file. Use the source file path, including for a workspace on an SSH host.
+
+```text
+ORCA file comments <file> --json
+```
+
+Read `result.comments` for the readers' feedback and its source lines. Reading existing comments
+does not require sharing the file again. See `references/artifacts.md` for the result fields.
+
 ## Worktree Comments
 
 A worktree comment is the short status line on the workspace card. Update it at meaningful checkpoints:
@@ -352,8 +364,7 @@ A refused share fails before anything is recorded: `artifact_sharing_disabled` (
 `artifact_share_host_unreachable` (the SSH host is not connected). Do not retry; tell the user what
 the error names and re-run after they act.
 
-The `artifacts` commands, including reading and deleting reader comments, are in
-`references/artifacts.md`. Load it before sharing or handling comments.
+Load `references/artifacts.md` before sharing files or deleting reader comments.
 
 <!-- /host-capability -->
 

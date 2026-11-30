@@ -72,17 +72,24 @@ describe('orca artifacts runtime routing', () => {
 })
 
 describe('orca artifacts comments', () => {
-  it('asks the computer holding the file for its comments', async () => {
-    callMock.mockResolvedValue(okFixture('comments', { host: HOST, comments: [] }))
+  it.each(['file comments', 'artifacts comments list'])(
+    '%s reads from the computer holding the file',
+    async (command) => {
+      vi.stubEnv('ORCA_ENVIRONMENT', 'unrelated-environment')
+      runtimeClientConstructorMock.mockClear()
+      callMock.mockResolvedValue(okFixture('comments', { host: HOST, comments: [] }))
 
-    await main(['artifacts', 'comments', 'list', 'docs/plan.md', '--json'], '/work/site')
+      await main([...command.split(' '), 'docs/plan.md', '--json'], '/work/site')
 
-    expect(process.exitCode).not.toBe(1)
-    expect(callMock).toHaveBeenCalledWith('artifactShare.comments', {
-      executionHostId: 'local',
-      sourcePath: resolve('/work/site', 'docs/plan.md')
-    })
-  })
+      expect(runtimeClientConstructorMock).toHaveBeenCalledWith(null, null)
+
+      expect(process.exitCode).not.toBe(1)
+      expect(callMock).toHaveBeenCalledWith('artifactShare.comments', {
+        executionHostId: 'local',
+        sourcePath: resolve('/work/site', 'docs/plan.md')
+      })
+    }
+  )
 
   it('deletes the listed ids, or every comment with --all, but never both or neither', async () => {
     callMock.mockResolvedValue(

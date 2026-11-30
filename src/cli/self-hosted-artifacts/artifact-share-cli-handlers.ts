@@ -47,6 +47,15 @@ function fileTarget(ctx: HandlerContext) {
   return resolveArtifactShareCliFileTarget(process.env, ctx.cwd, stringFlag(ctx, 'file'))
 }
 
+async function readComments(ctx: HandlerContext): Promise<void> {
+  reject(ctx)
+  const response = await ctx.client.call<ArtifactShareCommentsResult>(
+    'artifactShare.comments',
+    fileTarget(ctx)
+  )
+  printResult(response, ctx.json, formatArtifactShareComments)
+}
+
 export const ARTIFACT_SHARE_CLI_HANDLERS: Record<string, CommandHandler> = {
   'artifacts share': async (ctx) => {
     reject(ctx)
@@ -118,14 +127,8 @@ export const ARTIFACT_SHARE_CLI_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult({ ...response, result: { stopped: true } }, ctx.json, () => 'Sharing stopped.')
   },
-  'artifacts comments list': async (ctx) => {
-    reject(ctx)
-    const response = await ctx.client.call<ArtifactShareCommentsResult>(
-      'artifactShare.comments',
-      fileTarget(ctx)
-    )
-    printResult(response, ctx.json, formatArtifactShareComments)
-  },
+  'file comments': readComments,
+  'artifacts comments list': readComments,
   'artifacts comments delete': async (ctx) => {
     reject(ctx)
     const commentIds = getRepeatedStringFlag(ctx.flags, 'id')

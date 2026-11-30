@@ -2476,6 +2476,31 @@
           "why": "orca artifacts commands share over the local network; the group lives in the feature folder"
         },
         {
+          "file": "src/cli/dispatch/remote-selection-scope.ts",
+          "mustContain": "'file comments'",
+          "why": "file comments uses the same file-owner routing as artifacts comments list"
+        },
+        {
+          "file": "resources/skills/current-manifest.json",
+          "mustContain": "skills/orca-cli",
+          "why": "installed agents match the updated orca-cli skill"
+        },
+        {
+          "file": "resources/skills/released-digests.json",
+          "mustContain": "\"orca-cli\"",
+          "why": "skill updates recognize previously shipped orca-cli stubs"
+        },
+        {
+          "file": "skills/orca-cli/SKILL.md",
+          "mustContain": "Markdown reader comments",
+          "why": "installed agents can discover Markdown reader comments"
+        },
+        {
+          "file": "src/main/skills/bundled-skill-install/bundled-skill-sources.ts",
+          "mustContain": "Markdown reader comments",
+          "why": "the app installs the generated discovery stub"
+        },
+        {
           "file": "src/cli/specs/artifacts.ts",
           "mustContain": "'service', 'status'",
           "why": "orca artifacts service status is a registered command"
