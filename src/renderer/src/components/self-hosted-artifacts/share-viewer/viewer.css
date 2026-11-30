@@ -1,21 +1,24 @@
 /* The app's own main.css, compiled for the classes this page renders (build-artifact-share-viewer.mjs). */
 @import 'orca-share-viewer-app-styles.css';
 
-.orca-share-body {
+.markdown-preview > .orca-share-body {
   position: relative;
-  box-sizing: content-box;
-  max-width: 920px;
-  margin: 0 auto;
+  box-sizing: border-box;
+  max-width: none;
+  margin: 0;
   font-size: 14px;
 }
 
-/* The rich editor's review rail: cards sit in a column beside the text, never between its blocks. */
-.orca-share-body-with-rail {
-  padding-right: clamp(252px, 28%, 308px);
+/* The rich editor's review rail: cards sit beside the reading column, never overlapping prose. */
+.markdown-preview > .orca-share-body.orca-share-body-with-rail {
+  /* Why: rich-markdown-editor.css reads --rich-md-card-width from .rich-markdown-editor-shell, which this page does not render. */
+  --rich-md-card-width: clamp(220px, 24%, 250px);
+  --md-rail-space: calc(32px + var(--rich-md-card-width));
 }
 
 .orca-share-body-with-rail > .rich-markdown-review-note-layer {
-  right: 0;
+  right: max(0px, calc(100% - var(--md-measure) - var(--md-pad-start) - var(--md-rail-space)));
+  width: var(--rich-md-card-width);
 }
 
 .orca-share-comment-block {

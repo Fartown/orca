@@ -40,7 +40,8 @@ export function ShareCommentPlacementsProvider({
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => setLayoutRevision((revision) => revision + 1))
     })
-    observer.observe(body)
+    // Why border-box: on wide viewports prose width stays capped at 60em while TOC/window resizes shift padding.
+    observer.observe(body, { box: 'border-box' })
     const onToggle = (): void => setLayoutRevision((revision) => revision + 1)
     body.addEventListener('toggle', onToggle, true)
     return () => {
@@ -59,7 +60,14 @@ export function ShareCommentPlacementsProvider({
     const page = new ShareCommentPage(body)
     const next = new Map<string, ShareCommentPlacement>()
     for (const comment of comments) {
-      next.set(comment.id, placeShareComment(page, { range: comment, quote: comment.quote }))
+      next.set(
+        comment.id,
+        placeShareComment(page, {
+          range: comment,
+          quote: comment.quote,
+          anchorContext: comment.anchorContext
+        })
+      )
     }
     if (draft) {
       next.set(SHARE_DRAFT_PLACEMENT_ID, placeShareComment(page, draft))
@@ -78,18 +86,25 @@ export function useShareCommentPlacements(): ShareCommentPlacements {
   return useContext(ShareCommentPlacementsContext)
 }
 
-/** The element a placed comment is about: its first text, or its block. */
+/** The element a placed comment is about: its first matched range, or its anchor/fallback block. */
 export function shareCommentPlacementElement(
   placement: ShareCommentPlacement | undefined
 ): Element | null {
-  if (!placement || placement.kind === 'unresolved') {
+  if (!placement) {
     return null
   }
   if (placement.kind === 'block') {
     return placement.block
   }
-  const node = placement.ranges[0]?.startContainer
-  return node instanceof Element ? node : (node?.parentElement ?? placement.block)
+  const firstRange = placement.kind === 'text' ? placement.ranges[0] : placement.anchorRanges?.[0]
+  const node = firstRange?.startContainer
+  if (node) {
+    if (node instanceof HTMLElement) {
+      return node
+    }
+    return node.parentElement instanceof HTMLElement ? node.parentElement : placement.block
+  }
+  return placement.block
 }
 
 /** A folded `<details>` hides its text; the comment then belongs to its summary line. */
@@ -98,7 +113,7 @@ export function shareCommentFoldedSummary(element: Element | null): HTMLElement 
   return folded?.querySelector<HTMLElement>(':scope > summary') ?? null
 }
 
-/** Viewport top of what a placed comment is about, for its card to sit level with. */
+/** Viewport top of what a placed comment is about (including fuzzy/nearby unresolved anchors). */
 export function shareCommentPlacementTop(
   placement: ShareCommentPlacement | undefined
 ): number | null {
@@ -107,9 +122,17 @@ export function shareCommentPlacementTop(
   if (folded) {
     return folded.getBoundingClientRect().top
   }
-  if (placement?.kind === 'text') {
-    const first = placement.ranges[0]
-    return (first?.getClientRects()[0] ?? first?.getBoundingClientRect())?.top ?? null
+  const firstRange =
+    placement?.kind === 'text'
+      ? placement.ranges[0]
+      : placement?.kind === 'unresolved'
+        ? placement.anchorRanges?.[0]
+        : undefined
+  if (firstRange) {
+    const rangeTop = (firstRange.getClientRects()[0] ?? firstRange.getBoundingClientRect())?.top
+    if (rangeTop !== undefined) {
+      return rangeTop
+    }
   }
   return element ? element.getBoundingClientRect().top : null
 }

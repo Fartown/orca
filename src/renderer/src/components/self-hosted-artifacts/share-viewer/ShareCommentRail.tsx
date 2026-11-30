@@ -63,8 +63,9 @@ export function ShareCommentRail({
     const bodyTop = body.getBoundingClientRect().top
     const anchored: RichMarkdownReviewNotePosition[] = []
     for (const comment of comments) {
-      const top = shareCommentPlacementTop(placements.get(comment.id))
-      // As in the app's rail: a note whose text is gone sits at the top, marked as changed.
+      const placement = placements.get(comment.id)
+      const top = shareCommentPlacementTop(placement)
+      const unresolved = placement?.kind === 'unresolved' || top === null
       anchored.push({
         comment: toReviewNote(
           comment.id,
@@ -73,7 +74,7 @@ export function ShareCommentRail({
           Date.parse(comment.createdAt)
         ),
         top: top === null ? 0 : top - bodyTop,
-        ...(top === null ? { anchorUnresolved: true } : {})
+        ...(unresolved ? { anchorUnresolved: true } : {})
       })
     }
     const draftTop = draft

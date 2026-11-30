@@ -2378,6 +2378,7 @@
         "src/renderer/src/components/editor/diagrams/use-mermaid-diagram-expand.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-range-bounds.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts",
         "src/shared/github/markdown/github-callouts.ts"
       ],
       "policyId": "self-hosted-artifacts",

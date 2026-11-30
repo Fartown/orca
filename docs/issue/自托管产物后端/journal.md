@@ -3,11 +3,21 @@ title: 自托管产物后端
 slug: 自托管产物后端
 status: testing
 created: 2026-09-05
-updated: 2026-11-30
-external_ids: ['Fartown/orca#84', 'Fartown/orca#87', 'Fartown/orca#93', 'Fartown/orca#167']
+updated: 2026-12-01
+external_ids:
+  ['Fartown/orca#84', 'Fartown/orca#87', 'Fartown/orca#93', 'Fartown/orca#167', 'Fartown/orca#172']
 ---
 
 # 自托管产物后端 Journal
+
+## 2026-12-01 修复分享页评论卡片塌缩与正文重叠，并接入多级评论定位（Fartown/orca#172）
+
+- 本轮目标：修复上游同步（#46198）引发的分享页右侧评论卡片塌缩与正文重叠，并将分享页评论定位升级为多级锚点 + 失效就近停靠，消除失效评论全堆顶部的问题（Fartown/orca#172）。
+- 完成内容：`viewer.css` 提升 `.markdown-preview > .orca-share-body.orca-share-body-with-rail` 优先级，显式定义 `--rich-md-card-width` 并接入 `--md-rail-space` 保证正文与卡片严格保持 `32px` 间距；`ShareCommentPlacements.tsx` 改用 `border-box` 监听避免宽屏缩放/目录切换时虚线下划线漂移；契约与存储新增向后兼容的可选 `anchorContext`（`prefix` / `suffix` / `heading`，懒加载 Zod schema）；`share-comment-anchors.ts` 采集上下文并复用 `markdown-review-anchor-matcher.ts`（按页面缓存 `docIndex`，并标记 DOM 块 `hasContent: true` 保护纯图片/图表页）；失效评论停靠在模糊匹配新位置或原章节/邻近块旁，支持点击滚动居中。
+- 代码或文档变更：`viewer.css`、`artifact-share-comments-contract.ts`、`store/artifact-share-comments.ts`、`share-comment-anchors.ts`、`ShareCommentPlacements.tsx`、`ShareCommentRail.tsx`、`ShareCommentBlock.tsx`、`share-viewer-comments-state.tsx`、`share-comment-anchors.test.ts`、`config/fork-features.jsonc`、`docs/issue/README.md` 与本记录。
+- 验证证据：`pnpm check:changed --base=fix/markdown-review-anchor-positioning` 全部门禁与四目标类型检查通过；`build-artifact-share-viewer.test.mjs` 通过；真实 Chromium（`agent-browser --cdp 9222`）验证 `2200px`/`1440px`/`1060px` 均保持 `32px` 间距、卡片宽 `220–250px`、`1600px -> 2000px` 缩放下划线偏差 `0px`、纯图片页 `+` 评论框可正常打开、改写/重复词/删句三类评论定位均符合预期。证据见 `.docs/share-viewer-anchor-ui-validation/2026-11-30/`。
+- 未解决问题：依赖前置 PR #173（`fix/markdown-review-anchor-positioning`）先合入；真机与手机实测待发布包验证。
+- 下一步：推送分支并创建 PR 关联 Fartown/orca#172，待 #173 合入后随 CI 合入 `fork/integration`。
 
 ## 2026-11-30 从文件命令和代理指南读取 Markdown 分享页评论（Fartown/orca#167）
 
