@@ -1,7 +1,10 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import type { ArtifactShareComment } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
+import type {
+  ArtifactShareComment,
+  ArtifactShareCommentAnchorContext
+} from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import {
   deleteShareComment,
   editShareComment,
@@ -12,10 +15,11 @@ import {
 
 export type ShareCommentRange = { startLine: number; endLine: number }
 
-/** A comment being written, as the app's review notes record one: its lines and selected text. */
+/** A comment being written, as the app's review notes record one: its lines, text and optional context. */
 export type ShareCommentDraft = {
   range: ShareCommentRange
   quote?: string
+  anchorContext?: ArtifactShareCommentAnchorContext
   /** Opened from a block's add button rather than a text selection; never sent. */
   wholeBlock?: boolean
 }
@@ -99,7 +103,8 @@ export function ShareCommentsProvider({
         body,
         startLine: draft.range.startLine,
         endLine: draft.range.endLine,
-        ...(draft.quote ? { quote: draft.quote } : {})
+        ...(draft.quote ? { quote: draft.quote } : {}),
+        ...(draft.anchorContext ? { anchorContext: draft.anchorContext } : {})
       })
       if ('failure' in result) {
         return result.failure

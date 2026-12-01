@@ -6,6 +6,7 @@ import { writeDurableSecureJsonFile } from '../../../shared/secure-storage/secur
 import {
   ARTIFACT_SHARE_COMMENT_LIMITS,
   ArtifactShareComment,
+  type ArtifactShareCommentAnchorContext,
   type ArtifactShareCommentInput
 } from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
@@ -88,6 +89,20 @@ export function readArtifactShareComments(
   return stored ? stored.comments : []
 }
 
+function compactAnchorContext(
+  context: ArtifactShareCommentAnchorContext | undefined
+): ArtifactShareCommentAnchorContext | undefined {
+  if (!context) {
+    return undefined
+  }
+  const compacted: ArtifactShareCommentAnchorContext = {
+    ...(context.prefix ? { prefix: context.prefix } : {}),
+    ...(context.suffix ? { suffix: context.suffix } : {}),
+    ...(context.heading ? { heading: context.heading } : {})
+  }
+  return Object.keys(compacted).length > 0 ? compacted : undefined
+}
+
 export function addArtifactShareComment(
   home: string,
   target: ArtifactShareCommentTarget,
@@ -98,6 +113,7 @@ export function addArtifactShareComment(
     if (file.comments.length >= ARTIFACT_SHARE_COMMENT_LIMITS.perFile) {
       throw new ArtifactShareCommentsFullError(`${target.relativePath} has too many comments`)
     }
+    const anchorContext = compactAnchorContext(input.anchorContext)
     const comment: ArtifactShareComment = {
       id: randomBytes(12).toString('base64url'),
       ...(input.author ? { author: input.author } : {}),
@@ -105,6 +121,7 @@ export function addArtifactShareComment(
       startLine: input.startLine,
       endLine: input.endLine,
       ...(input.quote ? { quote: input.quote } : {}),
+      ...(anchorContext ? { anchorContext } : {}),
       createdAt: now.toISOString()
     }
     file.comments.push(comment)

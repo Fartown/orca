@@ -6,9 +6,22 @@ export const ARTIFACT_SHARE_COMMENT_LIMITS = {
   body: 4_000,
   /** The exact text a reader selected; Orca highlights it in the page and in the review note. */
   quote: 2_000,
+  /** Surrounding visible text kept for disambiguation and fuzzy relocation after edits. */
+  anchorContextText: 64,
+  anchorHeading: 160,
   perFile: 500,
   requestBytes: 32 * 1024
 } as const
+
+/** Optional surrounding context that keeps comments anchored across repeated text and edits. */
+export const ArtifactShareCommentAnchorContext = z.lazy(() =>
+  z.object({
+    prefix: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.anchorContextText).optional(),
+    suffix: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.anchorContextText).optional(),
+    heading: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.anchorHeading).optional()
+  })
+)
+export type ArtifactShareCommentAnchorContext = z.infer<typeof ArtifactShareCommentAnchorContext>
 
 /** Readers post to `/_share/comments/<token>/<path>`; the page shares the path after its own token. */
 export const ARTIFACT_SHARE_COMMENTS_SEGMENT = 'comments'
@@ -22,7 +35,8 @@ export const ArtifactShareCommentInput = z
     body: z.string().trim().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.body),
     startLine: SourceLine,
     endLine: SourceLine,
-    quote: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.quote).optional()
+    quote: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.quote).optional(),
+    anchorContext: ArtifactShareCommentAnchorContext.optional()
   })
   .refine((input) => input.endLine >= input.startLine, { message: 'endLine before startLine' })
 export type ArtifactShareCommentInput = z.infer<typeof ArtifactShareCommentInput>
@@ -37,6 +51,7 @@ export const ArtifactShareComment = z.object({
   startLine: SourceLine,
   endLine: SourceLine,
   quote: z.string().max(ARTIFACT_SHARE_COMMENT_LIMITS.quote).optional(),
+  anchorContext: ArtifactShareCommentAnchorContext.optional(),
   createdAt: z.string(),
   /** Set when the author edits the text; Orca refreshes the review note it became. */
   updatedAt: z.string().optional()

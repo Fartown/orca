@@ -94,10 +94,10 @@ function isCardControl(target: EventTarget | null): boolean {
   )
 }
 
-/** As the app's review rail does: center the note's text in the view (opening folded sections). */
+/** As the app's review rail does: center the note's text or fallback block in the view. */
 function revealCommentSource(placement: ShareCommentPlacement | undefined): boolean {
   const element = shareCommentPlacementElement(placement)
-  if (!(element instanceof HTMLElement) || !placement || placement.kind === 'unresolved') {
+  if (!(element instanceof HTMLElement) || !placement) {
     return false
   }
   revealMarkdownNavigationDetails(element)
@@ -105,8 +105,14 @@ function revealCommentSource(placement: ShareCommentPlacement | undefined): bool
   if (!scroller) {
     return false
   }
-  const first = placement.kind === 'text' ? placement.ranges[0] : undefined
-  const last = placement.kind === 'text' ? placement.ranges.at(-1) : undefined
+  const ranges =
+    placement.kind === 'text'
+      ? placement.ranges
+      : placement.kind === 'unresolved'
+        ? placement.anchorRanges
+        : undefined
+  const first = ranges?.[0]
+  const last = ranges?.at(-1)
   const top = (first ?? element).getBoundingClientRect().top
   const bottom = (last ?? element).getBoundingClientRect().bottom
   const view = scroller.getBoundingClientRect()
