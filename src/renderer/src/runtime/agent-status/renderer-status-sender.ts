@@ -26,11 +26,14 @@ export class RendererStatusSender {
     private readonly requestGraph: () => void = () => undefined
   ) {}
 
-  graphAccepted(): void {
+  graphAccepted(snapshotRequired = false): void {
     if (this.stopped) {
       return
     }
     this.active = true
+    if (snapshotRequired) {
+      this.snapshot = true
+    }
     this.schedule()
   }
 

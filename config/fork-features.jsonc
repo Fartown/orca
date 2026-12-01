@@ -365,7 +365,15 @@
         "src/renderer/src/store/types.ts",
         "src/shared/terminal/pty/lifecycle/pty-listed-session.ts",
         "src/shared/workspace-layout/tab-groups/tab-types.ts",
-        "src/main/runtime/terminal/surface/mobile-session-terminal-retirement.ts"
+        "src/main/runtime/terminal/surface/mobile-session-terminal-retirement.ts",
+        "src/shared/agent-status/renderer-status-publication.ts",
+        "src/shared/agent-status/contracts/agent-status-types.ts",
+        "src/shared/agent-status/contracts/agent-status-ipc-payload.ts",
+        "src/shared/agent-status/contracts/agent-status-freshness.ts",
+        "src/shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts.ts",
+        "src/main/runtime/terminal/records/runtime-terminal-state-records.ts",
+        "src/main/runtime/workspaces/process-listing/hook-live-agent-row.ts",
+        "src/main/runtime/workspaces/process-listing/runtime-hook-agent-row-selection.ts"
       ],
       "policyId": "mobile-terminal-surface-recovery",
       "ownedPaths": [
@@ -473,6 +481,46 @@
           "file": "src/main/runtime/terminal/surface/workspace-session-membership-rewrites.ts",
           "mustContain": "activeGroupIdByWorktree",
           "why": "Report rebased activeGroupIdByWorktree rewrites to incremental session writers."
+        },
+        {
+          "file": "src/main/runtime/session-graph/renderer-status-replica.ts",
+          "mustContain": "unretireReenteredOccupants",
+          "why": "Unretire transiently dropped occupants on graph re-entry and request a recovery snapshot so subsequent status updates and idle rows are not permanently blocked."
+        },
+        {
+          "file": "src/main/runtime/session-graph/session-window-publisher.ts",
+          "mustContain": "rendererStatusSnapshotRequired",
+          "why": "Report whether renderer status membership reconciliation requires a recovery snapshot from the renderer."
+        },
+        {
+          "file": "src/main/runtime/session-graph/session-window-graph.ts",
+          "mustContain": "rendererStatusReply",
+          "why": "Forward replica snapshot recovery requests on the syncWindowGraph reply."
+        },
+        {
+          "file": "src/shared/remote-runtime/session-graph/runtime-session-contracts.ts",
+          "mustContain": "rendererStatusSnapshotRequired",
+          "why": "Type the optional rendererStatusSnapshotRequired flag on RuntimeSyncWindowGraphResult."
+        },
+        {
+          "file": "src/renderer/src/runtime/sync-runtime-graph/graph-publication.ts",
+          "mustContain": "result?.rendererStatusSnapshotRequired",
+          "why": "Pass main's replica snapshot recovery request to rendererStatusGraphAccepted."
+        },
+        {
+          "file": "src/renderer/src/runtime/agent-status/renderer-status-publication.ts",
+          "mustContain": "sender?.graphAccepted(snapshotRequired)",
+          "why": "Forward graph-reply snapshot recovery requests to RendererStatusSender."
+        },
+        {
+          "file": "src/renderer/src/runtime/agent-status/renderer-status-sender.ts",
+          "mustContain": "graphAccepted(snapshotRequired = false)",
+          "why": "Re-arm snapshot publication when graphAccepted reports that main needs a recovery snapshot for re-entered occupants."
+        },
+        {
+          "file": "src/main/runtime/session-lifecycle/projection/runtime-mobile-agent-status-builder.ts",
+          "mustContain": "resolveFallbackDoneAgentStatusFields",
+          "why": "Preserve providerSessionAgentType and confirmed done display metadata on main's fallback status path past the 30-minute live hook freshness window."
         }
       ],
       "tests": [
@@ -491,7 +539,10 @@
         "src/main/mobile-terminal-surface-recovery/folder-workspace-terminal-inventory.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/hibernation-sleep-session-write.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/host-rebound-pre-handler-exit.test.ts",
-        "src/main/mobile-terminal-surface-recovery/rebase-retained-tab-groups.test.ts"
+        "src/main/mobile-terminal-surface-recovery/rebase-retained-tab-groups.test.ts",
+        "src/main/mobile-terminal-surface-recovery/renderer-status-reentry-recovery.test.ts",
+        "src/main/mobile-terminal-surface-recovery/fallback-done-agent-status.test.ts",
+        "src/renderer/src/mobile-terminal-surface-recovery/renderer-status-snapshot-reentry.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/main/mobile-terminal-surface-recovery src/renderer/src/mobile-terminal-surface-recovery src/renderer/src/mobile-terminal-surface-recovery/notified-workspace-activation.test.ts"

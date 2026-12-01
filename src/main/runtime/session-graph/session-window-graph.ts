@@ -265,14 +265,12 @@ export abstract class OrcaRuntimeWithSyncWindowGraph extends OrcaRuntimeWithSlep
     if (rendererGeneration !== undefined) {
       this.rendererGeneration = rendererGeneration
     }
-    if (typeof rendererGeneration === 'string') {
-      this.reconcileRendererStatusMembership(
-        rendererGeneration,
-        rendererGraph,
-        rendererBindings,
-        changedMobileWorktrees
-      )
-    }
+    const rendererStatusReply = this.reconcileRendererStatusMembership(
+      rendererGeneration,
+      rendererGraph,
+      rendererBindings,
+      changedMobileWorktrees
+    )
     this.republishSessionTitleAuthorityChanges(previousTitleAuthority, changedMobileWorktrees)
     for (const worktreeId of changedMobileWorktrees) {
       if (this.mobileSessionTabsByWorktree.has(worktreeId)) {
@@ -325,7 +323,8 @@ export abstract class OrcaRuntimeWithSyncWindowGraph extends OrcaRuntimeWithSlep
           : {}),
         ...(mobileSessionResyncWorktrees.size > 0
           ? { mobileSessionResyncWorktrees: [...mobileSessionResyncWorktrees] }
-          : {})
+          : {}),
+        ...rendererStatusReply
       }
     }
     return options?.includeAgentSenders === false || windowId === HEADLESS_RUNTIME_WINDOW_ID

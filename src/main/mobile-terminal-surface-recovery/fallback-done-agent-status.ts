@@ -1,0 +1,77 @@
+import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
+import type { AgentType } from '../../shared/agent-status/contracts/agent-status-types'
+import type { HookLiveAgentRow } from '../runtime/workspaces/process-listing/hook-live-agent-row'
+import type { RuntimeAgentRowSnapshot } from '../runtime/workspaces/process-listing/runtime-hook-agent-row-selection'
+
+type FallbackDoneSegment = HookLiveAgentRow | RuntimeAgentRowSnapshot | AgentStatusIpcPayload | null
+
+export type FallbackDoneAgentStatusInput = {
+  ownerAgent: string | null
+  hookAgentType: string | null
+  providerSessionAgentType: string | null
+  state: 'working' | 'blocked' | 'done'
+  shownSegment: FallbackDoneSegment
+  hasRestatedDone: boolean
+  shellTitleBlocksAgent: boolean
+}
+
+export type FallbackDoneAgentStatusFields = {
+  prompt: string
+  agentType?: AgentType
+  model?: string
+  lastAssistantMessage?: string
+  lastAssistantMessageIsToolOutput?: boolean
+}
+
+/**
+ * Preserve provider agent identity and confirmed done display metadata on main's fallback path
+ * when a live idle agent's hook row aged past the 30-minute live freshness window.
+ */
+export function resolveFallbackDoneAgentStatusFields(
+  input: FallbackDoneAgentStatusInput
+): FallbackDoneAgentStatusFields {
+  const agentType =
+    input.ownerAgent ?? input.hookAgentType ?? input.providerSessionAgentType ?? undefined
+  if (
+    input.state !== 'done' ||
+    !input.hasRestatedDone ||
+    input.shellTitleBlocksAgent ||
+    !input.shownSegment
+  ) {
+    return {
+      prompt: '',
+      ...(agentType ? { agentType } : {})
+    }
+  }
+  const isUnconfirmedOrIdentityOnly =
+    ('providerSessionOnly' in input.shownSegment &&
+      input.shownSegment.providerSessionOnly === true) ||
+    ('restoredUnconfirmed' in input.shownSegment && input.shownSegment.restoredUnconfirmed === true)
+  if (isUnconfirmedOrIdentityOnly) {
+    return {
+      prompt: '',
+      ...(agentType ? { agentType } : {})
+    }
+  }
+  const payload = 'payload' in input.shownSegment ? input.shownSegment.payload : input.shownSegment
+  if (
+    payload.state !== 'done' ||
+    (input.ownerAgent && payload.agentType && payload.agentType !== input.ownerAgent)
+  ) {
+    return {
+      prompt: '',
+      ...(agentType ? { agentType } : {})
+    }
+  }
+  return {
+    prompt: payload.prompt ?? '',
+    ...(agentType ? { agentType } : {}),
+    ...(payload.model ? { model: payload.model } : {}),
+    ...(payload.lastAssistantMessage !== undefined
+      ? { lastAssistantMessage: payload.lastAssistantMessage }
+      : {}),
+    ...(payload.lastAssistantMessageIsToolOutput !== undefined
+      ? { lastAssistantMessageIsToolOutput: payload.lastAssistantMessageIsToolOutput }
+      : {})
+  }
+}

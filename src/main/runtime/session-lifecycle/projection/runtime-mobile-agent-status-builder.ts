@@ -23,6 +23,7 @@ import type {
 } from '../../terminal/records/runtime-terminal-state-records'
 import type { RuntimeAgentRowSnapshot } from '../../workspaces/process-listing/runtime-hook-agent-row-selection'
 import { restatedShownDone } from './restated-shown-done'
+import { resolveFallbackDoneAgentStatusFields } from '../../../mobile-terminal-surface-recovery/fallback-done-agent-status'
 import {
   classifyAgentTitle,
   getLatestAgentCandidate,
@@ -264,7 +265,6 @@ export function buildRuntimeMobileAgentStatus(
   // Rejected/stale/resume hook evidence proves identity only; title-derived done retires exited cards.
   // Date it by title evidence, not lastOutputAt, or every output byte outranks clients' live status.
   const evidenceAt = pty?.lastOscTitleEpochMs ?? hookRow.providerSessionReceivedAt ?? Date.now()
-  const agentType = ownerAgent ?? undefined
   const state =
     pty?.lastAgentStatus === 'working'
       ? 'working'
@@ -277,6 +277,15 @@ export function buildRuntimeMobileAgentStatus(
     state === 'done'
       ? restatedShownDone(shownSegment, pty?.lastAgentStatusWorkingStartedAtEpochMs ?? null)
       : null
+  const fallbackFields = resolveFallbackDoneAgentStatusFields({
+    ownerAgent,
+    hookAgentType: hookRow.agentType,
+    providerSessionAgentType: hookRow.providerSessionAgentType,
+    state,
+    shownSegment,
+    hasRestatedDone: restatedDone !== null,
+    shellTitleBlocksAgent: terminalTitleBlocksExplicitAgentStatus(ptyTitle)
+  })
   // Why: a title Done that no working status ended, title or hook, is an agent starting or leaving at rest; clients never announce a boundary.
   // A stale-spinner clear is no turn end either, as host push already treats it.
   const shownState =
@@ -289,14 +298,13 @@ export function buildRuntimeMobileAgentStatus(
   return {
     agentStatus: {
       state,
-      prompt: '',
+      ...fallbackFields,
       updatedAt: pty ? ptyStatusEvidenceAt(pty, evidenceAt) : evidenceAt,
       stateStartedAt: pty?.lastAgentStatusStartedAtEpochMs ?? evidenceAt,
       ...restatedDone,
       ...(atRest ? { sessionBoundary: true } : {}),
       paneKey,
       ...(terminalHandle ? { terminalHandle } : {}),
-      ...(agentType ? { agentType } : {}),
       ...(pty?.worktreeId ? { worktreeId: pty.worktreeId } : {}),
       tabId: tab.parentTabId,
       terminalTitle,

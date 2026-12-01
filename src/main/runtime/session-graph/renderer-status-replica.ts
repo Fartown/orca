@@ -9,6 +9,7 @@ import {
 } from '../../../shared/agent-status/renderer-status-publication'
 import { shapeMobileTerminalStatus } from '../../../shared/agent-status/mobile-terminal-status-shaping'
 import { structuralValuesEqual } from '../../../shared/collections/structural-value-equality'
+import { unretireReenteredOccupants } from '../../mobile-terminal-surface-recovery/renderer-status-reentry-recovery'
 
 export type RendererStatusMember = RendererStatusOccupant & {
   worktreeId: string
@@ -20,6 +21,7 @@ export class RendererStatusReplica {
   private epoch: string | null = null
   private seq = 0
   private seeded = false
+  private snapshotRequested = false
   private members = new Map<string, RendererStatusMember>()
   private membersByWorktree = new Map<string, Set<string>>()
   private pendingByPane = new Map<string, Set<string>>()
@@ -36,12 +38,17 @@ export class RendererStatusReplica {
     this.epoch = epoch
     this.seq = 0
     this.seeded = false
+    this.snapshotRequested = false
     this.rows.clear()
     this.pending.clear()
     this.retired.clear()
     this.active.clear()
     this.bound.clear()
     this.pendingByPane.clear()
+  }
+
+  needsSnapshot(): boolean {
+    return this.snapshotRequested
   }
 
   /** Only the generation that owes the seed holds phone frames; losing authority releases them. */
@@ -64,9 +71,11 @@ export class RendererStatusReplica {
     worktrees: ReadonlySet<string>
   ): Set<string> {
     const changed = new Set<string>()
+    const priorMembers = new Set<string>()
     for (const worktreeId of worktrees) {
       const previous = this.membersByWorktree.get(worktreeId) ?? new Set<string>()
       for (const paneKey of previous) {
+        priorMembers.add(paneKey)
         const old = this.members.get(paneKey)!
         const next = incoming.get(paneKey)
         const priorPty = this.bound.get(paneKey) ?? old.rendererPtyId
@@ -107,6 +116,12 @@ export class RendererStatusReplica {
       this.membersByWorktree.delete(worktreeId)
     }
     for (const [paneKey, member] of incoming) {
+      if (
+        unretireReenteredOccupants(this.retired, member, priorMembers.has(paneKey)) &&
+        this.seeded
+      ) {
+        this.snapshotRequested = true
+      }
       this.members.set(paneKey, member)
       const keys = this.membersByWorktree.get(member.worktreeId) ?? new Set<string>()
       keys.add(paneKey)
@@ -207,13 +222,14 @@ export class RendererStatusReplica {
       this.pending.clear()
       this.pendingByPane.clear()
       this.seeded = true
+      this.snapshotRequested = false
     } else {
       for (const record of batch.rows) {
         noteShown(record.paneKey)
       }
     }
     this.seq = batch.seq
-    let snapshotRequired = false
+    let snapshotRequired = this.snapshotRequested
     for (const record of batch.rows) {
       const key = rendererStatusOccupantKey(record)
       if (record.row !== null && this.retired.has(key)) {
