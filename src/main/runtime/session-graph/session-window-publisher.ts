@@ -53,11 +53,14 @@ export abstract class OrcaRuntimeWithAdmitWindowPublisher extends OrcaRuntimeWit
   }
 
   protected reconcileRendererStatusMembership(
-    rendererGeneration: string,
+    rendererGeneration: string | null | undefined,
     graph: RuntimeSyncWindowGraph,
     rawBindings: ReadonlyMap<string, string | null>,
     changedMobileWorktrees: Set<string>
-  ): void {
+  ): { rendererStatusSnapshotRequired?: true } {
+    if (typeof rendererGeneration !== 'string') {
+      return {}
+    }
     const replica = rendererStatusReplica(this)
     replica.beginEpoch(rendererGeneration)
     const members = new Map<string, RendererStatusMember>()
@@ -128,6 +131,7 @@ export abstract class OrcaRuntimeWithAdmitWindowPublisher extends OrcaRuntimeWit
       }
       changedMobileWorktrees.add(worktreeId)
     }
+    return replica.needsSnapshot() ? { rendererStatusSnapshotRequired: true } : {}
   }
 
   protected admitWindowPublisher(

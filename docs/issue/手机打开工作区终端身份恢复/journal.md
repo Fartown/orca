@@ -3,7 +3,7 @@ title: '手机打开工作区终端身份恢复'
 slug: '手机打开工作区终端身份恢复'
 status: testing
 created: 2026-10-24
-updated: 2026-11-28
+updated: 2026-12-01
 external_ids: ['STA-3859', 'Fartown/orca#92', 'Fartown/orca#148', 'Fartown/orca#165']
 ---
 
@@ -100,6 +100,21 @@ external_ids: ['STA-3859', 'Fartown/orca#92', 'Fartown/orca#148', 'Fartown/orca#
 - 影响范围：REQ-001～REQ-006；旧窄版批准只作为历史证据，新增范围须本地/SSH、Git/folder、多窗格、关闭竞态和旧 peer 的实际验证。
 
 ## 3. 开发记录
+
+### 2026-12-01 修复瞬态缺席重入导致 `RendererStatusReplica` 永久锁死与超龄 `done` 兜底退化
+
+- 本轮目标：修复 dbox 实证定位的两环叠加故障——（1）休眠唤醒出现瞬态 `tab_missing` 后，窗格带着同一 `(paneKey, leafId, rendererPtyId)` 重入 `RendererStatusReplica` 时因 `retired` 黑名单未解除而永久吞掉后续实时状态且不再同步静置 `done` 行；（2）跌落主进程 `buildRuntimeMobileAgentStatus` 兜底后，活进程 `done` hook 超过 30 分钟被新鲜度窗口剥空且漏回退 `providerSessionAgentType`，导致退化为无 `agentType` 的 `? 完成 - Agent`。
+- 完成内容：
+  1. 新增 `src/main/mobile-terminal-surface-recovery/renderer-status-reentry-recovery.ts`，在 `RendererStatusReplica.reconcileGraph` 成员重入时解除对应占位的 `retired` 标记（保留缺席期间防迟到旧包回魂以及 `A -> B` 原地替换隔离旧占位/unbound 的不变量），并在已 seeded 状态下置位 `snapshotRequested`。
+  2. 沿 `reconcileRendererStatusMembership` → `syncWindowGraph`（`RuntimeSyncWindowGraphResult.rendererStatusSnapshotRequired`）→ `graph-publication.ts` → `rendererStatusGraphAccepted(snapshotRequired)` → `RendererStatusSender.graphAccepted(snapshotRequired)` 回传快照恢复信号，并在 `RendererStatusReplica.apply` 上同步附带 `snapshotRequired` 直到恢复快照落地，确保无新 hook 的静置 `done` 窗格也立即恢复完整副本状态。
+  3. 新增 `src/main/mobile-terminal-surface-recovery/fallback-done-agent-status.ts`，在 `buildRuntimeMobileAgentStatus` 兜底分支补齐 `hookRow.providerSessionAgentType` 回退，并在 `state === 'done'`、无新标题工作回合（`restatedDone !== null`）、非 shell 标题且非 `providerSessionOnly`/`restoredUnconfirmed` 时保留 `prompt`、`model`、`lastAssistantMessage`、`lastAssistantMessageIsToolOutput`。
+- 代码或文档变更：新增 `src/main/mobile-terminal-surface-recovery/renderer-status-reentry-recovery.ts`、`src/main/mobile-terminal-surface-recovery/fallback-done-agent-status.ts` 及 3 份回归测试（`renderer-status-reentry-recovery.test.ts`、`fallback-done-agent-status.test.ts`、`renderer-status-snapshot-reentry.test.ts`）；最小接缝修改 `renderer-status-replica.ts`、`session-window-publisher.ts`、`session-window-graph.ts`、`runtime-session-contracts.ts`、`graph-publication.ts`、`renderer-status-publication.ts`、`renderer-status-sender.ts`、`runtime-mobile-agent-status-builder.ts`，并同步更新 `config/fork-features.jsonc`、`config/architecture-policies.jsonc`、需求 `REQ-010`、用例 `TC-025` 与本记录。
+- 验证证据：
+  - `ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/main/mobile-terminal-surface-recovery src/renderer/src/mobile-terminal-surface-recovery src/renderer/src/mobile-terminal-surface-recovery/notified-workspace-activation.test.ts --maxWorkers=2`：18 文件 55 用例全绿（含新增 `renderer-status-reentry-recovery.test.ts`、`fallback-done-agent-status.test.ts`、`renderer-status-snapshot-reentry.test.ts`）。
+  - `ORCA_BACKGROUND_LAUNCH=1 pnpm check:changed --base=fork/integration`：42/42 全绿（含 `format`、`oxlint`、`typecheck`、`unit tests`、3 项本地化门禁与全部架构 ratchet，含上游既有 `renderer-status-replica.test.ts` 与 `runtime-mobile-session-projection-lineage.test.ts`）。
+  - `pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies`（31 组策略）全绿。
+- 未解决问题：Desktop 侧“切回 Chat 视图门禁一致性与 `claude-agent-teams` 支持”按用户指示不纳入本轮修复；dbox 实机仍需待发包重启后复验。
+- 下一步：运行 `pnpm check:changed` 及 Fork 门禁确认全绿后提交并创建 PR（关联 `#165`）。
 
 ### 2026-11-28 修复休眠重连循环、旧退出墓碑误关活标签与 rebaseTabGroups 丢序
 

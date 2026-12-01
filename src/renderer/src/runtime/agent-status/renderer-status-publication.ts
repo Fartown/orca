@@ -14,8 +14,8 @@ import { RendererStatusSender } from './renderer-status-sender'
 
 const publicationCursor = { seq: 0 }
 let sender: RendererStatusSender | undefined
-export function rendererStatusGraphAccepted(): void {
-  sender?.graphAccepted()
+export function rendererStatusGraphAccepted(snapshotRequired = false): void {
+  sender?.graphAccepted(snapshotRequired)
 }
 
 export function startRendererStatusPublication(

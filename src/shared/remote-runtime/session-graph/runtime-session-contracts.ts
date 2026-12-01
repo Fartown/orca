@@ -205,6 +205,7 @@ export type RuntimeSyncWindowGraphResult = RuntimeStatus & {
   agentOrchestrationRevision?: number
   nativeChatLaunchDraftResolutions?: RuntimeNativeChatLaunchDraftResolution[]
   mobileSessionResyncWorktrees?: string[]
+  rendererStatusSnapshotRequired?: boolean
 }
 
 export type RuntimeMobileSessionTabGroup = {
