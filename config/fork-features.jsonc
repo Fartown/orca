@@ -5205,14 +5205,14 @@
         "tests/e2e/markdown-review-anchor-recovery.spec.ts"
       ],
       "requiredFiles": [
-        "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts"
+        "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts"
       ],
       "dependsOn": [
         "src/shared/file-review/diff-comment-types.ts",
-        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-annotations.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-comment-blocks.ts",
-        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-range-bounds.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
+        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
         "src/renderer/src/i18n/i18n.ts"
       ],
       "seams": [
@@ -5232,6 +5232,16 @@
           "why": "Keep saved review notes accessible when source anchors change."
         },
         {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-annotations.ts",
+          "mustContain": "resolveMarkdownReviewHighlightRanges",
+          "why": "Keep desktop highlight ranges aligned with multi-tier review note positioning."
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewRailController.ts",
+          "mustContain": "resolveMarkdownReviewScrollTarget",
+          "why": "Allow clicking moved or unresolved review cards to scroll to their resolved source or nearby block."
+        },
+        {
           "file": "src/renderer/src/i18n/locales/en.json",
           "mustContain": "markdownReviewAnchorRecovery",
           "why": "Keep saved review notes accessible when source anchors change."
@@ -5249,6 +5259,7 @@
       ],
       "tests": [
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.test.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.test.ts",
         "tests/e2e/markdown-review-anchor-recovery.spec.ts"
       ],
       "checks": [

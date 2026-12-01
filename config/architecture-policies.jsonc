@@ -1106,6 +1106,8 @@
             "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-positioning.ts",
             "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
             "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownReviewNoteLayer.tsx",
+            "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-annotations.ts",
+            "src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewRailController.ts",
             "docs/issue/README.md",
             "src/main/ipc/runtime.ts",
             "src/main/ipc/runtime-client/desktop-runtime-sender-lifecycle.ts",
@@ -2492,7 +2494,9 @@
             "tests/e2e/markdown-review-anchor-recovery.spec.ts",
             "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-positioning.ts",
             "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
-            "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownReviewNoteLayer.tsx"
+            "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownReviewNoteLayer.tsx",
+            "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-annotations.ts",
+            "src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewRailController.ts"
           ],
           "allowedPaths": [
             "src/renderer/src/components/markdown-review-anchor-recovery/**",
@@ -2501,6 +2505,8 @@
             "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-positioning.ts",
             "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
             "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownReviewNoteLayer.tsx",
+            "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-annotations.ts",
+            "src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewRailController.ts",
             "src/renderer/src/i18n/locales/en.json",
             "src/renderer/src/i18n/locales/zh.json",
             ".gitignore",
