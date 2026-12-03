@@ -60,6 +60,7 @@ export default function DiffViewer({
   filePath,
   relativePath,
   sideBySide,
+  useInlineViewWhenSpaceIsLimited = true,
   editable,
   worktreeId,
   noteSource = NO_RESOURCE_EVIDENCE,
@@ -128,23 +129,12 @@ export default function DiffViewer({
   useLayoutEffect(() => {
     propsRef.current = { relativePath, language, onSave, originalContent, modifiedContent }
   }, [relativePath, language, onSave, originalContent, modifiedContent])
-  const handleCreateComment = useCallback(
-    async ({
-      lineNumber,
-      startLine,
-      body
-    }: {
-      lineNumber: number
-      startLine?: number
-      body: string
-    }): Promise<boolean> => {
+  const handleCreateComment = useCallback<NonNullable<DiffViewerProps['onAddLineComment']>>(
+    async (comment) => {
       if (onAddLineComment) {
-        return onAddLineComment({
-          lineNumber,
-          startLine,
-          body
-        })
+        return onAddLineComment(comment)
       }
+      const { lineNumber, startLine, body } = comment
       if (!worktreeId) {
         return false
       }
@@ -367,6 +357,7 @@ export default function DiffViewer({
       readOnly: !editable,
       originalEditable: false,
       renderSideBySide: sideBySide,
+      useInlineViewWhenSpaceIsLimited,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       ...PLUGIN_SYNTAX_EDITOR_OPTIONS,
@@ -386,6 +377,7 @@ export default function DiffViewer({
       language,
       editable,
       sideBySide,
+      useInlineViewWhenSpaceIsLimited,
       diffTypography,
       diffWordWrap,
       diffShowWhitespace,
