@@ -1,16 +1,15 @@
 import { hasSavedMobileMentionRequest } from '../session/native-chat/composer/drafts/mobile-native-chat-draft-persistence'
 import { botMentionsAt } from '../../../src/shared/bots/bot-mention-context'
-import { useCallback, useContext, useEffect, useState } from 'react'
-import type {
-  MentionCandidate,
-  MentionMessage
-} from '../../../src/shared/workspace-session-mentions/contracts'
+import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import type { MentionCandidate } from '../../../src/shared/workspace-session-mentions/contracts'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { randomV4Uuid } from '../platform/random-v4-uuid'
 import { subscribeSharedClientEvents } from '../transport/connection/shared-client-events'
 import { mobileMentionDrafts } from '../session/native-chat/composer/drafts/mobile-native-chat-draft-store'
 import { MobileMentionHostContext, type MentionHost } from './MobileMentionHost'
 import { listMentions, mentionHistory, submitMention } from './mention-rpc'
+import { createMentionHistoryPager } from '../../../src/shared/workspace-session-mentions/history-pages'
+import { useMobileMentionView } from './use-mobile-mention-view'
 import type { MobileMentionDraft } from './mention-draft'
 
 const connectedRequest = { failWhenDisconnected: true, budgetSpansConnect: true, timeoutMs: 15_000 }
@@ -19,17 +18,17 @@ type Snapshot<T> = { host: MentionHost; values: T[] }
 export function useMobileMentions(scope: string | null) {
   const currentHost = useContext(MobileMentionHostContext)
   const host = scope ? currentHost : null
+  const view = useMobileMentionView(host)
+  const source = view.source
   const draft = mobileMentionDrafts.useDraft(scope)
   const t = useMobileTranslation()
   const [opened, setOpened] = useState(false)
   const [directory, setDirectory] = useState<Snapshot<MentionCandidate> | null>(null)
-  const [history, setHistory] = useState<Snapshot<MentionMessage> | null>(null)
   const [error, setError] = useState<{ scope: string; message: string } | null>(null)
-  const [historyError, setHistoryError] = useState<MentionHost | null>(null)
   const [readError, setReadError] = useState<MentionHost | null>(null)
   const [mailRevision, refreshMail] = useState(0)
   const [catalogRevision, refreshCatalog] = useState(0)
-  const online = host?.connected && host.supported ? host.client : null
+  const online = source ? host?.client : null
 
   useEffect(() => {
     if (!online || !host) {
@@ -58,14 +57,14 @@ export function useMobileMentions(scope: string | null) {
   }, [online, host, opened])
 
   useEffect(() => {
-    if (!online || !host || !opened) {
+    if (!online || !host || !source || !opened) {
       setDirectory(null)
       setReadError(null)
       return
     }
     let current = true
     void listMentions
-      .request(online, { source: host.source }, connectedRequest)
+      .request(online, { source }, connectedRequest)
       .then((response) => {
         if (current) {
           const { candidates } = listMentions.interpret(response)
@@ -81,37 +80,34 @@ export function useMobileMentions(scope: string | null) {
     return () => {
       current = false
     }
-  }, [online, host, opened, catalogRevision])
+  }, [online, host, source, opened, catalogRevision])
 
+  const pager = useMemo(
+    () =>
+      createMentionHistoryPager(async (before) => {
+        if (!online || !source || !scope || online.getState() !== 'connected') {
+          throw new Error('workspace_mention_source_changed')
+        }
+        const requestId = before ? undefined : mobileMentionDrafts.pendingRequestId(scope)
+        const response = await mentionHistory.request(
+          online,
+          { source, before, requestId },
+          connectedRequest
+        )
+        const page = mentionHistory.interpret(response)
+        if (requestId && page.storedRequestId === requestId) {
+          mobileMentionDrafts.settle(scope, requestId)
+        }
+        return page
+      }),
+    [online, source, scope]
+  )
+  const history = useSyncExternalStore(pager.subscribe, pager.snapshot, pager.snapshot)
   useEffect(() => {
-    if (!online || !host || !scope) {
-      return
+    if (online && source && scope) {
+      void pager.refresh()
     }
-    let current = true
-    void mentionHistory
-      .request(online, { source: host.source }, connectedRequest)
-      .then((response) => {
-        if (!current) {
-          return
-        }
-        const { messages } = mentionHistory.interpret(response)
-        setHistory({ host, values: messages })
-        setHistoryError(null)
-        for (const row of messages) {
-          if (row.direction === 'outgoing' && row.requestId) {
-            mobileMentionDrafts.settle(scope, row.requestId)
-          }
-        }
-      })
-      .catch(() => {
-        if (current) {
-          setHistoryError(host)
-        }
-      })
-    return () => {
-      current = false
-    }
-  }, [online, host, scope, mailRevision])
+  }, [online, source, scope, pager, mailRevision])
 
   const select = useCallback(
     (next?: MobileMentionDraft) => {
@@ -142,7 +138,7 @@ export function useMobileMentions(scope: string | null) {
         t('workspaceMentions.textOnly', 'Send plain text without attachments or commands.')
       )
     }
-    if (!online || !host || online.getState() !== 'connected') {
+    if (!online || !source || online.getState() !== 'connected') {
       return report(
         t('workspaceMentions.unavailable', 'This host cannot receive session messages right now.')
       )
@@ -168,7 +164,7 @@ export function useMobileMentions(scope: string | null) {
       const response = await submitMention.request(
         online,
         {
-          source: host.source,
+          source,
           requestId: pending.requestId,
           action: { ...draft.target, body: text.trim() }
         },
@@ -206,7 +202,7 @@ export function useMobileMentions(scope: string | null) {
     }
   }
   const candidates = directory?.host === host ? directory?.values : undefined
-  const messages = history?.host === host ? history?.values : undefined
+  const messages = history.messages
   return {
     enabled: !!host,
     placeholder: (hasBots: boolean) =>
@@ -223,11 +219,14 @@ export function useMobileMentions(scope: string | null) {
           : t('chat.composer.placeholder', 'Ask anything, @ to mention files, / for commands'),
     host,
     candidates,
-    failed: !!host && readError === host,
+    failed: view.failed || (!!host && readError === host),
+    nextBefore: history.nextBefore,
+    loadingEarlier: history.loadingEarlier,
+    loadEarlier: pager.loadEarlier,
     messages,
     error:
       (error?.scope === scope ? error?.message : null) ??
-      (historyError && historyError === host
+      (history.failed
         ? t('workspaceMentions.historyFailed', 'Could not load session messages.')
         : null),
     draft,

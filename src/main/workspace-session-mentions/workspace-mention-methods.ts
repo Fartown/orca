@@ -1,9 +1,11 @@
 import {
   mentionReadParams,
+  mentionHistoryParams,
   mentionSubmitParams,
   type MentionReceipt,
   type MentionSource
 } from '../../shared/workspace-session-mentions/contracts'
+import { MENTION_OPEN_VIEW, MENTION_CLOSE_VIEW, requireMentionView } from './mention-view'
 import { defineMethod, type RpcContext } from '../runtime/rpc/core'
 import { isAgentRpcCaller } from '../runtime/rpc/callers/rpc-caller-identity'
 import {
@@ -31,11 +33,12 @@ async function prepareContext(ctx: RpcContext): Promise<void> {
   await ctx.runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
 }
 
-function requireSource(ctx: RpcContext, locator: MentionSource) {
+function requireSource(ctx: RpcContext, locator: MentionSource & { viewId: string }) {
   const party = findMentionParty(ctx.runtime, locator)
   if (!party) {
     throw new Error('workspace_mention_source_changed')
   }
+  requireMentionView(ctx, locator.viewId, party)
   return party
 }
 
@@ -53,6 +56,8 @@ export function requireLivePair(ctx: RpcContext, source: MentionParty, target: M
 }
 
 export const WORKSPACE_MENTION_METHODS = [
+  MENTION_OPEN_VIEW,
+  MENTION_CLOSE_VIEW,
   defineMethod({
     name: 'workspaceMentions.list',
     permission: 'workspace',
@@ -82,12 +87,15 @@ export const WORKSPACE_MENTION_METHODS = [
   defineMethod({
     name: 'workspaceMentions.history',
     permission: 'workspace',
-    params: mentionReadParams,
-    handler: async ({ source }, ctx) => {
+    params: mentionHistoryParams,
+    handler: async ({ source, before, requestId }, ctx) => {
       await prepareContext(ctx)
-      return {
-        messages: mentionHistory(ctx.runtime.getOrchestrationDb(), requireSource(ctx, source))
-      }
+      return mentionHistory(
+        ctx.runtime.getOrchestrationDb(),
+        requireSource(ctx, source),
+        before,
+        requestId
+      )
     }
   }),
   defineMethod({
@@ -116,6 +124,7 @@ export const WORKSPACE_MENTION_METHODS = [
       if (partyBinding(sender) !== partyBinding(from)) {
         throw new Error('workspace_mention_source_changed')
       }
+      requireMentionView(ctx, source.viewId, sender)
       requireLivePair(ctx, from, to)
       const { message, inserted } = storeMention(db, {
         source: from,

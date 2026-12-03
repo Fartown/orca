@@ -70,6 +70,7 @@
         "src/main/runtime/rpc/callers/rpc-caller-identity.ts",
         "src/main/runtime/rpc/core.ts",
         "src/main/runtime/rpc/methods/orchestration/messaging/mailbox-message-receipt.ts",
+        "src/main/runtime/rpc/methods/session-tabs/session-tabs-client-projection.ts",
         "src/main/runtime/rpc/orchestration/mutations/orchestration-mutation-receipt.ts",
         "src/renderer/src/components/agent/icons/agent-type-icon.tsx",
         "src/renderer/src/components/agent/status/AgentStateDot.tsx",
@@ -87,6 +88,7 @@
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/lib/workspace/ownership/resolved-worktree-execution-host.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
+        "src/renderer/src/runtime/rpc/environment-revisions/runtime-environment-revision.ts",
         "src/renderer/src/runtime/rpc/subscriptions/runtime-rpc-subscribe.ts",
         "src/renderer/src/store/index.ts",
         "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
@@ -204,6 +206,11 @@
         {
           "file": "mobile/src/session/native-chat/composer/menus/use-mobile-native-chat-composer-menu.ts",
           "mustContain": "workspace-session-mentions/use-workspace-mention-menu",
+          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/transport/rpc/rpc-client-terminal-subscription.ts",
+          "mustContain": "workspaceMentions.openView",
           "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
         },
         {

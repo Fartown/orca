@@ -1191,7 +1191,13 @@ import {
   SkillUploadChunkRequestSchema,
   SkillUploadCommitRequestSchema
 } from '../skills/sharing/skill-upload-session-contract'
-import { mentionReadParams, mentionSubmitParams } from '../workspace-session-mentions/contracts'
+import {
+  mentionCloseViewParams,
+  mentionHistoryParams,
+  mentionOpenViewParams,
+  mentionReadParams,
+  mentionSubmitParams
+} from '../workspace-session-mentions/contracts'
 import { NetworkPortForwardAttachParams } from '../workspace/ports/port-forward-loopback-host'
 
 // Why: the host parses params with these schemas, so a client that matches this map
@@ -2436,8 +2442,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'workspaceCleanup.reportUnsavedEditors': WorkspaceCleanupReportUnsavedEditorsParams,
   'workspaceCleanup.runNow': WorkspaceCleanupRunNowParams,
   'workspaceCleanup.scan': WorkspaceCleanupScanParams,
-  'workspaceMentions.history': mentionReadParams,
+  'workspaceMentions.closeView': mentionCloseViewParams,
+  'workspaceMentions.history': mentionHistoryParams,
   'workspaceMentions.list': mentionReadParams,
+  'workspaceMentions.openView': mentionOpenViewParams,
   'workspaceMentions.submit': mentionSubmitParams,
   'workspacePorts.kill': WorkspacePortKillParams,
   'workspacePorts.killHost': WorkspacePortKillHostParams,

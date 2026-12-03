@@ -1,8 +1,10 @@
 import { MENTION_MESSAGE_PREFIX, mentionSenderSnapshot } from './mention-sender'
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import {
-  mentionHistoryResultSchema,
+  mentionMessageSchema,
   type MentionAction,
+  type MentionHistoryCursor,
+  type MentionHistoryPage,
   type MentionMessage
 } from '../../shared/workspace-session-mentions/contracts'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
@@ -83,21 +85,88 @@ function conversationKey(party: MentionParty): string {
   return JSON.stringify([party.worktreeId, party.host, party.sessionId])
 }
 
-export function mentionHistory(db: OrchestrationDb, party: MentionParty): MentionMessage[] {
+// Smaller than one mobile bridge frame including its envelope. JSON escaping and UTF-8 both count.
+const HISTORY_PAGE_BYTES = 384 * 1024
+const HISTORY_PAGE_ROWS = 100
+
+export function mentionHistory(
+  db: OrchestrationDb,
+  party: MentionParty,
+  before?: MentionHistoryCursor,
+  requestId?: string
+): MentionHistoryPage {
   mailboxKey(db)
   const key = conversationKey(party)
-  const messages = db.db
+  const storedRequestId =
+    requestId &&
+    db.db
+      .prepare('SELECT 1 FROM workspace_mentions WHERE source_id = ? AND request_id = ?')
+      .get(key, requestId)
+      ? requestId
+      : null
+  const messages: MentionMessage[] = []
+  let nextBefore: MentionHistoryCursor | null = null
+  // Reserve space for both bounded cursor integers, the receipt and punctuation outside the array.
+  let bytes = Buffer.byteLength(
+    JSON.stringify({
+      messages,
+      nextBefore: { sequence: Number.MAX_SAFE_INTEGER, bodyEnd: Number.MAX_SAFE_INTEGER },
+      storedRequestId
+    })
+  )
+  const rows = db.db
     .prepare(`
-    SELECT m.id AS messageId, COALESCE(m.thread_id,m.id) AS threadId, m.body, m.reply_to AS replyTo,
+    SELECT m.sequence, m.id AS messageId, COALESCE(m.thread_id,m.id) AS threadId, m.body, m.reply_to AS replyTo,
       CASE WHEN w.source_id = ? THEN 'outgoing' ELSE 'incoming' END AS direction,
-      json_extract(CASE WHEN w.source_id = ? THEN w.recipient ELSE w.sender END, '$.title') AS peerTitle,
+      substr(json_extract(CASE WHEN w.source_id = ? THEN w.recipient ELSE w.sender END, '$.title'),1,4096) AS peerTitle,
       CASE WHEN w.source_id = ? THEN w.request_id END AS requestId, unixepoch(m.created_at)*1000 AS createdAt
-    FROM workspace_mentions w JOIN messages m ON m.id = w.message_id
-    WHERE w.source_id = ? OR w.target_id = ? ORDER BY m.sequence DESC LIMIT 200
+    FROM messages m JOIN workspace_mentions w ON m.id = w.message_id
+    WHERE (w.source_id = ? OR w.target_id = ?) AND m.sequence ${before?.bodyEnd ? '<=' : '<'} ?
+    ORDER BY m.sequence DESC LIMIT ?
   `)
-    .all(key, key, key, key, key)
-    .toReversed()
-  return mentionHistoryResultSchema.parse({ messages }).messages
+    .iterate(
+      key,
+      key,
+      key,
+      key,
+      key,
+      before?.sequence ?? Number.MAX_SAFE_INTEGER,
+      HISTORY_PAGE_ROWS + 1
+    )
+  let oldest = 0
+  for (const raw of rows) {
+    const { sequence, ...fields } = raw
+    const row = mentionMessageSchema.parse(fields)
+    // A CLI agent can reply with more than one composer's worth of text. Page it losslessly.
+    const end =
+      before && before.sequence === sequence && before.bodyEnd
+        ? Math.min(before.bodyEnd, row.body.length)
+        : row.body.length
+    let start = Math.max(0, end - 32_768)
+    if (start && row.body.charCodeAt(start) >= 0xdc00 && row.body.charCodeAt(start) <= 0xdfff) {
+      start--
+    }
+    row.body = row.body.slice(start, end)
+    if (start) {
+      row.bodyStart = start
+    }
+    const size = Buffer.byteLength(JSON.stringify(row)) + 1
+    if (
+      messages.length &&
+      (bytes + size > HISTORY_PAGE_BYTES || messages.length === HISTORY_PAGE_ROWS)
+    ) {
+      nextBefore = { sequence: oldest }
+      break
+    }
+    messages.push(row)
+    bytes += size
+    oldest = Number(sequence)
+    if (start) {
+      nextBefore = { sequence: oldest, bodyEnd: start }
+      break
+    }
+  }
+  return { messages: messages.toReversed(), nextBefore, storedRequestId }
 }
 
 export function replyParties(

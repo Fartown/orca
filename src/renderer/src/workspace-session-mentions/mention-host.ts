@@ -1,4 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
+import {
+  getRuntimeEnvironmentRevision,
+  onRuntimeEnvironmentRevisionsPublished
+} from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
+import { useMentionView } from './use-mention-view'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import {
@@ -37,8 +42,8 @@ export type MentionChat = {
 
 export type MentionHost = {
   target: RuntimeClientTarget
-  source: MentionSource
-  state: 'ready' | 'offline' | 'unsupported'
+  source: MentionSource & { viewId?: string }
+  state: 'ready' | 'offline' | 'unsupported' | 'loading' | 'failed'
   beforeSend: () => void
 }
 
@@ -92,6 +97,9 @@ export function useWorkspaceMentionHost(
   const tabOwner = useMemo(() => createNativeChatTabOwnerSelector(tabId), [tabId])
   const worktreeId = useAppStore((s) => (chat?.visible ? (chat.worktreeId ?? tabOwner(s)) : null))
   const environmentId = chat?.environmentId ?? null
+  const pairingRevision = useSyncExternalStore(onRuntimeEnvironmentRevisionsPublished, () =>
+    environmentId ? getRuntimeEnvironmentRevision(environmentId) : undefined
+  )
   const hostId = useAppStore((s) =>
     worktreeId ? getResolvedExecutionHostIdForWorktree(s, worktreeId) : null
   )
@@ -102,7 +110,7 @@ export function useWorkspaceMentionHost(
   const terminal = chat?.terminal
   const visible = chat?.visible
   const structured = chat?.structured
-  return useMemo(
+  const host = useMemo<MentionHost | null>(
     () =>
       visible && worktreeId
         ? {
@@ -122,6 +130,8 @@ export function useWorkspaceMentionHost(
               const latestHostId = getResolvedExecutionHostIdForWorktree(latest, worktreeId)
               if (
                 latestHostId !== hostId ||
+                (environmentId &&
+                  getRuntimeEnvironmentRevision(environmentId) !== pairingRevision) ||
                 mentionHostState(
                   latest,
                   readRuntimeStatuses(),
@@ -135,6 +145,18 @@ export function useWorkspaceMentionHost(
             }
           }
         : null,
-    [visible, worktreeId, environmentId, structured, paneKey, sessionId, terminal, state, hostId]
+    [
+      visible,
+      worktreeId,
+      environmentId,
+      structured,
+      paneKey,
+      sessionId,
+      terminal,
+      state,
+      hostId,
+      pairingRevision
+    ]
   )
+  return useMentionView(host)
 }

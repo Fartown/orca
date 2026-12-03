@@ -30,7 +30,7 @@ import {
   workspaceRequestId
 } from './recipient-document'
 
-const EMPTY: MentionMessage[] = []
+import { createMentionHistoryPager } from '../../../shared/workspace-session-mentions/history-pages'
 
 function clearLetter(scope: string, draft: ReturnType<typeof readNativeChatComposerDraft>) {
   if (
@@ -47,9 +47,6 @@ export function useWorkspaceMail(
   setNotice: (value: string | null) => void
 ) {
   const t = useTranslate()
-  const [history, setHistory] = useState<{ host: MentionHost; messages: MentionMessage[] } | null>(
-    null
-  )
   const [sending, setSending] = useState(false)
   const lock = useRef(false)
   const currentHost = useRef(host)
@@ -68,65 +65,51 @@ export function useWorkspaceMail(
     () => (draft.text.includes('@') ? workspaceRecipientDraft(draft.document) : null),
     [draft]
   )
-  useEffect(() => {
-    if (host?.state !== 'ready') {
-      return
-    }
-    const refresh = { live: true, revision: 0 }
-    const read = async () => {
-      refresh.revision += 1
-      const version = refresh.revision
-      try {
-        const { messages } = mentionHistoryResultSchema.parse(
+  const pager = useMemo(
+    () =>
+      createMentionHistoryPager(async (before) => {
+        if (!host || host.state !== 'ready') {
+          throw new Error('workspace_mention_source_changed')
+        }
+        const saved = readNativeChatComposerDraft(scope)
+        const letter =
+          before || saved.images.length || !saved.text.includes('@')
+            ? null
+            : workspaceRecipientDraft(saved.document)
+        const requestId =
+          letter && !letter.unsupported && saved.text === letter.text
+            ? workspaceRequestId(letter.recipient.nonce, letter.body)
+            : undefined
+        const page = mentionHistoryResultSchema.parse(
           await callRuntimeRpc(
             host.target,
             'workspaceMentions.history',
-            { source: host.source },
+            { source: host.source, before, requestId },
             { background: true, wake: false, beforeSend: host.beforeSend }
           )
         )
-        if (!refresh.live || version !== refresh.revision) {
-          return
+        if (requestId && page.storedRequestId === requestId) {
+          clearLetter(scope, saved)
         }
-        setHistory({ host, messages })
-      } catch {
-        // A failed refresh leaves the last confirmed history in place.
-      }
+        return page
+      }),
+    [host, scope]
+  )
+  const history = useSyncExternalStore(pager.subscribe, pager.snapshot, pager.snapshot)
+  useEffect(() => {
+    if (host?.state !== 'ready') {
+      return
     }
     const stop = onWorkspaceMentionChange(
       host.target.kind === 'local' ? null : host.target.environmentId,
       host.source.worktreeId,
       () => {
-        void read()
+        void pager.refresh()
       }
     )
-    void read()
-    return () => {
-      refresh.live = false
-      stop()
-    }
-  }, [host, scope])
-  const messages = history?.host === host ? (history?.messages ?? EMPTY) : EMPTY
-
-  useEffect(() => {
-    if (
-      !display ||
-      display.unsupported ||
-      draft.images.length > 0 ||
-      display.text !== draft.text ||
-      !messages.some((message) => message.body === display.body && message.requestId)
-    ) {
-      return
-    }
-    const requestId = workspaceRequestId(display.recipient.nonce, display.body)
-    if (
-      messages.some(
-        (message) => message.direction === 'outgoing' && message.requestId === requestId
-      )
-    ) {
-      clearLetter(scope, draft)
-    }
-  }, [messages, display, draft, scope])
+    void pager.refresh()
+    return stop
+  }, [host, pager])
 
   const submit = (disabled: boolean, mixed: boolean): boolean => {
     const saved = readNativeChatComposerDraft(scope)
@@ -237,5 +220,12 @@ export function useWorkspaceMail(
     editor.current?.insertMention?.(0, 0, recipient.token, recipient)
     editor.current?.focus()
   }
-  return { messages, submit, reply, sending, recipient: display?.recipient }
+  return {
+    ...history,
+    loadEarlier: pager.loadEarlier,
+    submit,
+    reply,
+    sending,
+    recipient: display?.recipient
+  }
 }

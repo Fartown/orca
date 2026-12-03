@@ -15,6 +15,9 @@ export function bindMentionDrafts(
     notify()
   }
   return {
+    pendingRequestId(scope: string) {
+      return drafts.get(scope)?.mention?.pending?.requestId
+    },
     useDraft(scope: string | null) {
       const read = () => (scope ? drafts.get(scope)?.mention : undefined)
       return useSyncExternalStore(subscribe, read, read)

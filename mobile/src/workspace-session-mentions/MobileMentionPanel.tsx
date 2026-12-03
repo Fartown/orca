@@ -39,6 +39,17 @@ export function MobileMentionPanel({
             </Text>
           </Pressable>
           <ScrollView keyboardShouldPersistTaps="handled" style={styles.history}>
+            {expanded && mentions.nextBefore && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={mentions.loadingEarlier}
+                onPress={mentions.loadEarlier}
+              >
+                <Text style={styles.action}>
+                  {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
+                </Text>
+              </Pressable>
+            )}
             {(expanded ? messages : [newest]).map((row) => {
               const incoming = row.direction === 'incoming'
               const replied = messages.some(

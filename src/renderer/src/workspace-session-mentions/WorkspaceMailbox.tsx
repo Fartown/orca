@@ -10,8 +10,14 @@ export const WorkspaceSendLabel = createContext<string | undefined>(undefined)
 export function WorkspaceMailbox({
   messages,
   reply,
+  nextBefore,
+  loadEarlier,
+  loadingEarlier,
   canReply
 }: {
+  nextBefore: ReturnType<typeof useWorkspaceMail>['nextBefore']
+  loadEarlier: () => void
+  loadingEarlier: boolean
   messages: MentionMessage[]
   reply: (message: MentionMessage) => void
   canReply: boolean
@@ -64,6 +70,11 @@ export function WorkspaceMailbox({
             <p className="whitespace-pre-wrap break-words text-sm">{msg.body}</p>
           </div>
         ))}
+        {nextBefore && (
+          <Button size="sm" variant="ghost" disabled={loadingEarlier} onClick={loadEarlier}>
+            {t('components.native-chat.loadEarlier', 'Load earlier messages')}
+          </Button>
+        )}
       </div>
     </details>
   )
@@ -81,6 +92,9 @@ export function WorkspaceMailRoom({
     <WorkspaceSendLabel.Provider value={mail.recipient?.label}>
       <WorkspaceMailbox
         messages={mail.messages}
+        nextBefore={mail.nextBefore}
+        loadEarlier={mail.loadEarlier}
+        loadingEarlier={mail.loadingEarlier}
         reply={mail.reply}
         canReply={!disabled && !mail.recipient}
       />

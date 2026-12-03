@@ -42,6 +42,9 @@ export function buildStreamUnsubscribe(
   if (!params || typeof params !== 'object') {
     return null
   }
+  if (method === 'workspaceMentions.openView' && requestId) {
+    return { method: 'workspaceMentions.closeView', params: { subscriptionId: requestId } }
+  }
   if (method === 'session.tabs.subscribe') {
     const worktree = (params as { worktree?: unknown }).worktree
     return typeof worktree === 'string'

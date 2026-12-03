@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+import { createMentionHistoryPager } from '../../shared/workspace-session-mentions/history-pages'
 import { bindMentionMailbox, canTakeWorkspaceMention } from './mention-delivery'
 import { formatMessageBanner } from '../runtime/orchestration/mailbox/formatting/message-formatting'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
@@ -13,29 +14,30 @@ import {
   storeMention
 } from './mention-mailbox'
 
+const source = {
+  worktreeId: '中文工作区/'.repeat(200),
+  host: 'local',
+  address: 'term_a',
+  generation: 'pty-A:old',
+  sessionId: 'session-a',
+  paneKey: 'pane-a',
+  title: '开发'
+}
+const target = {
+  ...source,
+  address: 'term_b',
+  generation: 'pty-B:new',
+  sessionId: 'session-b',
+  paneKey: 'pane-b',
+  title: '测试'.repeat(200)
+}
+
 it('binds a saved selection to its source incarnation and commits a replayable mailbox record', () => {
   const dir = mkdtempSync(join(tmpdir(), 'orca-mention-'))
   const path = join(dir, 'mail.sqlite')
   const db = new OrchestrationDb(path)
   const second = new OrchestrationDb(path)
   try {
-    const source = {
-      worktreeId: '中文工作区/'.repeat(200),
-      host: 'local',
-      address: 'term_a',
-      generation: 'pty-A:old',
-      sessionId: 'session-a',
-      paneKey: 'pane-a',
-      title: '开发'
-    }
-    const target = {
-      ...source,
-      address: 'term_b',
-      generation: 'pty-B:new',
-      sessionId: 'session-b',
-      paneKey: 'pane-b',
-      title: '测试'.repeat(200)
-    }
     let occupyingSession = target.sessionId
     bindMentionMailbox(second, {
       getTerminalHandleForPaneKey: () => target.address,
@@ -90,8 +92,8 @@ it('binds a saved selection to its source incarnation and commits a replayable m
     expect(second.getAllMessagesForHandle(target.address)).toEqual([])
     expect(canTakeWorkspaceMention(second, first.message.id)).toBe(false)
     occupyingSession = target.sessionId
-    expect(mentionHistory(second, target)).toHaveLength(1)
-    expect(mentionHistory(second, { ...target, sessionId: 'replacement' })).toEqual([])
+    expect(mentionHistory(second, target).messages).toHaveLength(1)
+    expect(mentionHistory(second, { ...target, sessionId: 'replacement' }).messages).toEqual([])
     expect(second.getMessageById(first.message.id)?.read).toBe(0)
     storeMention(second, {
       source: target,
@@ -102,7 +104,12 @@ it('binds a saved selection to its source incarnation and commits a replayable m
       actionHash: 'hash-C'
     })
     expect(
-      mentionHistory(db, source).map((row) => [row.direction, row.body, row.replyTo, row.threadId])
+      mentionHistory(db, source).messages.map((row) => [
+        row.direction,
+        row.body,
+        row.replyTo,
+        row.threadId
+      ])
     ).toEqual([
       ['outgoing', '检查重连', null, first.message.id],
       ['incoming', '已通过', first.message.id, first.message.id]
@@ -111,5 +118,38 @@ it('binds a saved selection to its source incarnation and commits a replayable m
     second.close()
     db.close()
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+it('round-trips ordered mailbox text across byte-limited history pages', async () => {
+  const db = new OrchestrationDb(':memory:')
+  try {
+    const bodies = [
+      ...Array.from({ length: 5 }, (_, i) => i + '文'.repeat(32_767)),
+      '回复🚀'.repeat(20_000)
+    ]
+    const ids = bodies.map(
+      (body, index) =>
+        storeMention(db, { source, target, body, requestId: String(index), actionHash: 'hash' })
+          .message.id
+    )
+    const bytes: number[] = []
+    const pager = createMentionHistoryPager(async (before) => {
+      const page = mentionHistory(db, source, before)
+      bytes.push(Buffer.byteLength(JSON.stringify(page)))
+      return page
+    })
+    await pager.refresh()
+    expect(pager.snapshot().messages.at(-1)?.messageId).toBe(ids.at(-1))
+    expect(pager.snapshot().nextBefore).not.toBeNull()
+    for (let i = 0; i < 10 && pager.snapshot().nextBefore; i++) {
+      await pager.loadEarlier()
+    }
+    expect(pager.snapshot().nextBefore).toBeNull()
+    expect(Math.max(...bytes)).toBeLessThanOrEqual(384 * 1024)
+    expect(pager.snapshot().messages.map((row) => row.messageId)).toEqual(ids)
+    expect(pager.snapshot().messages.map((row) => row.body)).toEqual(bodies)
+  } finally {
+    db.close()
   }
 })
