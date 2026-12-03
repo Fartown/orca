@@ -1,3 +1,5 @@
+import { MENTION_MESSAGE_PREFIX } from '../../../../../workspace-session-mentions/mention-sender'
+import { replyToWorkspaceMention } from '../../../../../workspace-session-mentions/mention-agent-reply'
 import { acceptedAnswerSender } from '../../../../orchestration/mailbox/senders/accepted-answer-sender'
 import { resolveTerminalAgentRecipient } from './session-recipient'
 import { answerSenderRelayReport } from '../../../../orchestration/mailbox/senders/answer-sender-relay-report'
@@ -47,11 +49,12 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
     replayMutationNudge(runtime, nudge)
     return { receipt: stripMutationReplayNudge(replayedMutationReceipt) }
   },
-  handler: async (
-    params,
-    { orchestrationCaller, runtime, recordMutationReceipt, orchestrationMutation, signal },
-    access
-  ) => {
+  handler: async (params, ctx, access) => {
+    const { orchestrationCaller, runtime, recordMutationReceipt, orchestrationMutation, signal } =
+      ctx
+    if (access.original.id.startsWith(MENTION_MESSAGE_PREFIX)) {
+      return replyToWorkspaceMention(ctx, params)
+    }
     const db = runtime.getOrchestrationDb()
     const { original } = access
     if (access.kind === 'helper') {

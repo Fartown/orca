@@ -1,3 +1,4 @@
+import { MobileMentionChatOverlay } from '../workspace-session-mentions/MobileMentionChatOverlay'
 import { MobileSessionBotIdentity } from './native-chat/MobileSessionBotIdentity'
 import { MobileBotCardHostProvider } from './native-chat/transcript/bot-cards/MobileBotCardHostProvider'
 import { nativeChatTerminalRunner } from './native-chat/native-chat-terminal-runner'
@@ -11,7 +12,6 @@ import { View, Text, Pressable, ActivityIndicator } from 'react-native'
 import { MobileBrowserTabBody } from '../browser/MobileBrowserTabBody'
 import { TerminalPaneView } from '../terminal/session/pane-layout/TerminalPaneView'
 import { MountedTerminalPanes } from '../terminal/session/pane-layout/mounted-terminal-lru'
-import { MobileNativeChatOverlay } from './native-chat/MobileNativeChatOverlay'
 import { mobileSessionNativeChatHostOutage } from './native-chat/status/mobile-native-chat-host-outage'
 import { MobileAgentMessageProvider } from './native-chat/transcript/agent-messages/MobileAgentMessageProvider'
 import { MobileNativeChatForkProvider } from './MobileNativeChatForkProvider'
@@ -74,7 +74,6 @@ export function MobileSessionActiveContent({
     showToast,
     nativeChatSendError,
     nativeChatOverlayInputLockReason,
-    nativeChatController,
     dictation,
     chatDictationPreview,
     handleDictationToggle,
@@ -344,8 +343,8 @@ export function MobileSessionActiveContent({
             <MobileNativeChatForkProvider controller={controller}>
               <MobileBotCardHostProvider {...{ client, hostId, executionHost, hostTitle }}>
                 <MobileSessionBotIdentity controller={controller}>
-                  <MobileNativeChatOverlay
-                    controller={nativeChatController}
+                  <MobileMentionChatOverlay
+                    mentionRoute={controller}
                     imageSource={nativeChatImageSource}
                     worktreePath={controller.worktreePath}
                     connState={controller.connState}

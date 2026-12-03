@@ -1,3 +1,4 @@
+import { mentionDeliveryClause } from '../../../../workspace-session-mentions/mention-delivery'
 import type { MessageRow } from '../orchestration-records'
 import type { OrchestrationDb } from '../orchestration-db'
 import { ORCHESTRATION_DELIVERY_BATCH_LIMIT } from './mailbox-routing-page'
@@ -17,11 +18,12 @@ export function getPendingMailboxPointerMessages(
   this: OrchestrationDb,
   mailboxHandle: string
 ): MessageRow[] {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: selecting every column from messages returns a complete MessageRow.
   return this.db
     .prepare(
       `SELECT * FROM messages
        WHERE to_handle = ? AND read = 0 AND pointer_enter_pending > 0
-         AND delivery_contract = 'current_delivery'
+         AND delivery_contract = 'current_delivery'${mentionDeliveryClause(this, mailboxHandle)}
        ORDER BY sequence LIMIT ?`
     )
     .all(mailboxHandle, ORCHESTRATION_DELIVERY_BATCH_LIMIT) as MessageRow[]

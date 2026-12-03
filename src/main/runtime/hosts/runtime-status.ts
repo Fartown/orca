@@ -1,3 +1,4 @@
+import { WORKSPACE_SESSION_MENTIONS_CAPABILITY } from '../../../shared/workspace-session-mentions/contracts'
 import { DURABLE_CHAT_COMPOSER_CAPABILITY } from '../../../shared/native-chat-view-recovery/durable-chat-submit'
 import {
   BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY,
@@ -117,7 +118,10 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
         // Only hosts running their own usage poller can consume saved keys.
         (capability !== USAGE_CREDENTIALS_RUNTIME_CAPABILITY || this.getUsageRateLimits() !== null)
     )
-    capabilities.push(BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY)
+    capabilities.push(
+      BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY,
+      WORKSPACE_SESSION_MENTIONS_CAPABILITY
+    )
     if (hasOffscreen || hasHeadlessCommands) {
       capabilities.push(BROWSER_HEADLESS_RUNTIME_CAPABILITY)
     }

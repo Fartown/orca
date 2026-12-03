@@ -147,9 +147,9 @@ export function replayNativeChatComposerDraftJournal(
 /** Preserve other windows’ entries and journal unconfirmed changes within the whole-draft cap; omitted writes still go to storage. */
 export function journalNativeChatComposerDraftChanges(
   changes: ReadonlyMap<string, UnconfirmedDraftChange>
-): void {
+): boolean {
   if (changes.size === 0) {
-    return
+    return true
   }
   const kept = readEntries().filter((entry) => isAddition(entry) || !changes.has(entry.scopeKey))
   let used = JSON.stringify(kept.filter((entry) => !isAddition(entry) && entry.draft)).length
@@ -169,9 +169,7 @@ export function journalNativeChatComposerDraftChanges(
     added.push(entry)
     used += size
   }
-  if (added.length > 0) {
-    writeEntries([...kept, ...added])
-  }
+  return added.length > 0 && writeEntries([...kept, ...added]) && added.length === changes.size
 }
 
 /** Journal additions immediately; false means they need storage confirmation before their source can be deleted. */

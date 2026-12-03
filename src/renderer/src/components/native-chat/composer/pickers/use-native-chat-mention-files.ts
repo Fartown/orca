@@ -1,3 +1,4 @@
+import type { WorkspaceMenu } from '@/workspace-session-mentions/workspace-menu'
 import { useMemo } from 'react'
 import { useAppStore } from '@/store/index'
 import { useRuntimeFileListForWorktree } from '@/components/file-actions/quick-open/quick-open-file-list'
@@ -11,6 +12,7 @@ const MENTION_FILE_LIMIT = 20
 const NO_FILES: readonly string[] = []
 
 export type NativeChatMentionFiles = {
+  workspaceMenu?: WorkspaceMenu
   /** Workspace-relative paths, best match first; a folder's ends in `/`. */
   files: readonly string[]
   loading: boolean

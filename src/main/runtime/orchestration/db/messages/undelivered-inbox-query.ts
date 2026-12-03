@@ -1,3 +1,5 @@
+import { mentionDeliveryClause } from '../../../../workspace-session-mentions/mention-delivery'
+import type { OrchestrationDb } from '../orchestration-db'
 import type { MessageType } from '../orchestration-records'
 import { runOwnsDirectMessageSql } from '../runs/run-coordinator-mail-routing'
 
@@ -10,6 +12,7 @@ export type UndeliveredInboxOptions = {
 }
 
 export function undeliveredInboxQuery(
+  db: OrchestrationDb,
   toHandle: string,
   types?: MessageType[],
   options?: UndeliveredInboxOptions
@@ -40,7 +43,7 @@ export function undeliveredInboxQuery(
     params.push(Math.max(1, Math.floor(options.limit)))
   }
   return {
-    sql: `FROM messages WHERE ${conditions.join(' AND ')} ORDER BY sequence${options?.newestFirst ? ' DESC' : ''}${limitSql}`,
+    sql: `FROM messages WHERE ${conditions.join(' AND ')}${mentionDeliveryClause(db, toHandle)} ORDER BY sequence${options?.newestFirst ? ' DESC' : ''}${limitSql}`,
     params
   }
 }

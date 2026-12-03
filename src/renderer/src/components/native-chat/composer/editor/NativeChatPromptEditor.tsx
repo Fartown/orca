@@ -1,3 +1,4 @@
+import { updateWorkspaceMentionRequest } from '@/workspace-session-mentions/recipient-document'
 import { nativeChatCaretOnVisualEdge } from './native-chat-prompt-caret-edge'
 import { insertAgentReferences } from './native-chat-agent-reference'
 import {
@@ -242,6 +243,9 @@ function NativePromptEditor({
     () =>
       editor
         ? {
+            readDocument: () => editor.getJSON(),
+            updateMentionRequest: (nonce, requestId, submitted) =>
+              updateWorkspaceMentionRequest(editor, nonce, requestId, submitted),
             trackTextPosition: (offset, changed) =>
               textPositions.track(editor.state.doc, offset, changed),
             insertAgentReferences: (references) => insertAgentReferences(editor, references),

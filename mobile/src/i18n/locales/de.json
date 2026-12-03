@@ -1,4 +1,29 @@
 {
+  "workspaceMentions": {
+    "draftFailed": "Der Entwurf konnte nicht gespeichert werden. Versuche es erneut.",
+    "placeholder": "Stelle eine Frage, @ für Dateien oder Bots, # für Sitzungen, / für Befehle",
+    "reselect": "Die Sitzung hat sich geändert. Wähle den Empfänger erneut.",
+    "group": "Sitzungen im Arbeitsbereich",
+    "offline": "Host offline",
+    "update": "Aktualisiere Orca auf diesem Host, um eine Sitzung zu erwähnen.",
+    "listFailed": "Sitzungen konnten nicht geladen werden.",
+    "loading": "Sitzungen werden geladen…",
+    "empty": "Keine weiteren Sitzungen in diesem Arbeitsbereich",
+    "mail": "Sitzungsnachrichten ({{count}})",
+    "from": "Von {{name}}",
+    "to": "An {{name}}",
+    "replied": "Beantwortet",
+    "stored": "Im Posteingang des Empfängers",
+    "reply": "{{name}} antworten",
+    "sendTo": "An {{name}} senden",
+    "remove": "Empfänger {{name}} entfernen",
+    "pending": "Zustellung wird bestätigt",
+    "textOnly": "Sende reinen Text ohne Anhänge oder Befehle.",
+    "unavailable": "Dieser Host kann gerade keine Sitzungsnachrichten empfangen.",
+    "historyFailed": "Sitzungsnachrichten konnten nicht geladen werden.",
+    "sendAnother": "Neue Nachricht an {{name}} senden",
+    "pendingEdit": "Deine vorherige Nachricht wurde zugestellt. Wenn du diesen Entwurf sendest, wird eine neue Nachricht gesendet."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Agenteneigene Anmeldung verwenden",

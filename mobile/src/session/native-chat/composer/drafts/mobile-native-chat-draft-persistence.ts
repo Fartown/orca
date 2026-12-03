@@ -1,3 +1,7 @@
+import {
+  samePendingMention,
+  type PendingMention
+} from '../../../../workspace-session-mentions/mention-draft'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
   PAGE_STORAGE_MAX_VALUE_CHARS,
@@ -208,4 +212,23 @@ export function closeSavedMobileNativeChatDraft(scope: string): void {
     }
     tab.workspace.row.save('immediate')
   }
+}
+
+/** A directed send can be retried across a page reload only once its request id is durable. */
+export async function hasSavedMobileMentionRequest(
+  scope: string,
+  attempted: PendingMention
+): Promise<boolean> {
+  const tab = tabOf(scope)
+  if (!tab) {
+    return false
+  }
+  const { workspace, tabId } = tab
+  await workspace.row.load()
+  const legacyKey = workspaceScopedKey(LEGACY_PREFIX, workspace.hostId, workspace.worktreeId)
+  const saved = await deviceStoreBackend(workspace, legacyKey).read()
+  return (
+    saved.ok &&
+    samePendingMention(parseSavedDrafts(saved.value).get(tabId)?.mention?.pending, attempted)
+  )
 }

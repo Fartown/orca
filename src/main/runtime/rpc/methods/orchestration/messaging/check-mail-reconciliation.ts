@@ -1,3 +1,4 @@
+import { canTakeWorkspaceMention } from '../../../../../workspace-session-mentions/mention-delivery'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import type { MessageRow } from '../../../../orchestration/db/orchestration-records'
@@ -195,6 +196,7 @@ export class CheckMailReconciliation {
             const messages = args.selected.flatMap((original) => {
               const current = this.db.getMessageById(original.id)
               return current &&
+                canTakeWorkspaceMention(this.db, current.id) &&
                 !current.read &&
                 current.to_handle === original.to_handle &&
                 current.run_id === original.run_id

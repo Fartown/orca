@@ -16,7 +16,8 @@ export async function subscribeRuntimeRpc(
   target: RuntimeClientTarget,
   method: string,
   params: unknown,
-  handlers: RuntimeRpcSubscriptionHandlers
+  handlers: RuntimeRpcSubscriptionHandlers,
+  options?: { wake?: boolean }
 ): Promise<{ unsubscribe: () => void }> {
   const onResponse = (response: RuntimeRpcResponse<unknown>): void => {
     if (!response.ok) {
@@ -33,6 +34,7 @@ export async function subscribeRuntimeRpc(
       selector: target.environmentId,
       method,
       params,
+      ...options,
       timeoutMs: 15_000,
       expectedEnvironmentPairingRevision: getRuntimeEnvironmentRevision(target.environmentId)
     },

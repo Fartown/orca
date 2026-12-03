@@ -1,4 +1,29 @@
 {
+  "workspaceMentions": {
+    "draftFailed": "無法儲存草稿，請重新傳送。",
+    "placeholder": "隨意輸入，@ 提及檔案或機器人，# 選擇工作階段，/ 使用命令",
+    "reselect": "工作階段已變更，請重新選擇收件人。",
+    "group": "工作區工作階段",
+    "offline": "主機已離線",
+    "update": "請更新此主機上的 Orca，以提及工作階段。",
+    "listFailed": "無法載入工作區工作階段。",
+    "loading": "正在載入工作階段…",
+    "empty": "此工作區沒有其他工作階段",
+    "mail": "工作階段訊息（{{count}}）",
+    "from": "來自 {{name}}",
+    "to": "寄給 {{name}}",
+    "replied": "已回覆",
+    "stored": "已進入對方收件匣",
+    "reply": "回覆 {{name}}",
+    "sendTo": "傳送給 {{name}}",
+    "remove": "移除收件人 {{name}}",
+    "pending": "等候確認是否送達",
+    "textOnly": "請傳送純文字並移除附件和指令。",
+    "unavailable": "主機目前無法接收工作階段訊息。",
+    "historyFailed": "無法載入工作階段訊息。",
+    "sendAnother": "另傳一則訊息給 {{name}}",
+    "pendingEdit": "上一則訊息已送達。傳送這份草稿會另發一則訊息。"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用代理程式本身的登入資訊",

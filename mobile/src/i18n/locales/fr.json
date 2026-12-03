@@ -1,4 +1,29 @@
 {
+  "workspaceMentions": {
+    "draftFailed": "Impossible d’enregistrer le brouillon. Réessayez l’envoi.",
+    "placeholder": "Posez une question, @ pour les fichiers ou les bots, # pour les sessions, / pour les commandes",
+    "reselect": "La session a changé. Sélectionnez de nouveau le destinataire.",
+    "group": "Sessions de l’espace de travail",
+    "offline": "Hôte hors ligne",
+    "update": "Mettez à jour Orca sur cet hôte pour mentionner une session.",
+    "listFailed": "Impossible de charger les sessions.",
+    "loading": "Chargement des sessions…",
+    "empty": "Aucune autre session dans cet espace",
+    "mail": "Messages de session ({{count}})",
+    "from": "De {{name}}",
+    "to": "À {{name}}",
+    "replied": "Réponse reçue",
+    "stored": "Dans la boîte de réception",
+    "reply": "Répondre à {{name}}",
+    "sendTo": "Envoyer à {{name}}",
+    "remove": "Retirer le destinataire {{name}}",
+    "pending": "Livraison en attente de confirmation",
+    "textOnly": "Envoyez du texte sans pièce jointe ni commande.",
+    "unavailable": "Cet hôte ne peut pas recevoir de messages de session pour le moment.",
+    "historyFailed": "Impossible de charger les messages de session.",
+    "sendAnother": "Envoyer un nouveau message à {{name}}",
+    "pendingEdit": "Votre message précédent a été remis. Envoyer ce brouillon créera un nouveau message."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Utiliser l'authentification de l'agent",

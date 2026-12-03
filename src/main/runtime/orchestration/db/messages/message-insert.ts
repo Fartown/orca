@@ -15,7 +15,7 @@ import { callerMailProvenance, type OrcaAuthoredMail } from './message-orca-prov
 import { recordMessageSenderDispatch } from './message-sender-dispatch'
 
 const MESSAGE_INSERT_SAVEPOINT = 'message_insert_batch'
-const WORKER_DONE_MESSAGE_SAVEPOINT = 'worker_done_message_commit'
+const MAILBOX_MUTATION_SAVEPOINT = 'mailbox_mutation_commit'
 
 export type MessageInsert = {
   id?: string
@@ -110,20 +110,22 @@ export function insertMessages(this: OrchestrationDb, messages: MessageInsert[])
   }
 }
 
-export function commitWorkerDoneMessageMutation<T>(this: OrchestrationDb, mutation: () => T): T {
-  return runLifecycleWriteTransaction(this.db, WORKER_DONE_MESSAGE_SAVEPOINT, mutation)
+export function commitMailboxMutation<T>(this: OrchestrationDb, mutation: () => T): T {
+  return runLifecycleWriteTransaction(this.db, MAILBOX_MUTATION_SAVEPOINT, mutation)
 }
 
 export type MessageInsertMethods = {
   insertMessage: typeof insertMessage
   insertMessages: typeof insertMessages
-  commitWorkerDoneMessageMutation: typeof commitWorkerDoneMessageMutation
+  commitMailboxMutation: typeof commitMailboxMutation
+  commitWorkerDoneMessageMutation: typeof commitMailboxMutation
 }
 
 export function attachMessageInsert(ctor: { prototype: object }): void {
   Object.assign(ctor.prototype, {
     insertMessage,
     insertMessages,
-    commitWorkerDoneMessageMutation
+    commitMailboxMutation,
+    commitWorkerDoneMessageMutation: commitMailboxMutation
   })
 }

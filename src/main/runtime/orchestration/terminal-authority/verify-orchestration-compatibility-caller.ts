@@ -18,9 +18,34 @@ export abstract class OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller exte
     handle: string
   ): OrchestrationCompatibilityTerminalAuthority | null
 
+  private hasRestoredTerminalReceipt(
+    terminal: OrchestrationCompatibilityTerminalAuthority
+  ): boolean {
+    return restoredTerminalAuthorityMatches(
+      this.restoredOrchestrationAuthorityByPtyId.get(terminal.ptyId),
+      terminal,
+      (left, right) => this.orchestrationCompatibilityHostScopesEqual(left, right)
+    )
+  }
+
+  hasTerminalReplyCredential(terminal: OrchestrationCompatibilityTerminalAuthority): boolean {
+    if (!terminal.paneKey || !terminal.processIncarnation || terminal.hostScope.kind === 'ssh') {
+      return false
+    }
+    if (terminal.launchTokenHash) {
+      return true
+    }
+    if (!this.hasRestoredTerminalReceipt(terminal)) {
+      return false
+    }
+    return (
+      this.readHookReplyCredentialFn?.(terminal.paneKey, 'restored')?.paneKey === terminal.paneKey
+    )
+  }
+
   verifyOrchestrationCompatibilityCaller(
     evidence: OrchestrationCompatibilityEvidence | null | undefined,
-    options?: { currentRuntimeLaunchSufficient?: boolean }
+    options?: { currentRuntimeLaunchSufficient?: boolean; workspaceMentionReply?: boolean }
   ): OrchestrationCompatibilityCallerAuthority | null {
     const terminalHandle =
       typeof evidence?.terminalHandle === 'string' ? evidence.terminalHandle.trim() : ''
@@ -63,12 +88,7 @@ export abstract class OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller exte
       }
       terminalProvenance = 'current_runtime'
     } else {
-      const receipt = this.restoredOrchestrationAuthorityByPtyId.get(terminal.ptyId)
-      if (
-        !restoredTerminalAuthorityMatches(receipt, terminal, (left, right) =>
-          this.orchestrationCompatibilityHostScopesEqual(left, right)
-        )
-      ) {
+      if (!this.hasRestoredTerminalReceipt(terminal)) {
         return null
       }
       terminalProvenance = 'restored'
@@ -87,19 +107,27 @@ export abstract class OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller exte
         launchTokenHash
       )
     }
-    const attestation = this.attestAgentHookCompatibilityAuthorityFn?.({
-      paneKey: claimedPaneKey,
-      launchTokenHash,
-      connectionId: terminal.hostScope.kind === 'ssh' ? terminal.hostScope.targetId : null,
-      terminalProvenance
-    })
-    if (!attestation || attestation.paneKey !== terminal.paneKey) {
+    let attestedPaneKey: string | undefined
+    if (options?.workspaceMentionReply && terminal.hostScope.kind !== 'ssh') {
+      const credential = this.readHookReplyCredentialFn?.(claimedPaneKey, terminalProvenance)
+      if (credential?.launchTokenHash === launchTokenHash) {
+        attestedPaneKey = credential.paneKey
+      }
+    } else {
+      attestedPaneKey = this.attestAgentHookCompatibilityAuthorityFn?.({
+        paneKey: claimedPaneKey,
+        launchTokenHash,
+        connectionId: terminal.hostScope.kind === 'ssh' ? terminal.hostScope.targetId : null,
+        terminalProvenance
+      })?.paneKey
+    }
+    if (attestedPaneKey !== terminal.paneKey) {
       return null
     }
     return this.freezeOrchestrationCompatibilityCallerAuthority(
       terminal,
       terminal.processIncarnation,
-      attestation.paneKey,
+      attestedPaneKey,
       terminalHandle,
       launchTokenHash
     )

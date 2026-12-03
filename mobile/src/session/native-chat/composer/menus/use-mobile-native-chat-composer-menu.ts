@@ -1,3 +1,10 @@
+import type { MentionFileSearch } from '../../../../workspace-session-mentions/use-mention-file-query'
+import { confirmComposerSuggestion } from '../../../../workspace-session-mentions/mention-menu'
+import {
+  useMentionSearchPending,
+  useWorkspaceMentionMenu
+} from '../../../../workspace-session-mentions/use-workspace-mention-menu'
+import type { MobileMentions } from '../../../../workspace-session-mentions/use-mobile-mentions'
 import { prepareQueuedMessageEditText } from '../../../../../../src/shared/native-chat/input/queued-messages/queued-message-edit-command'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -20,7 +27,6 @@ import {
   draftAfterSkillEdit,
   narrowedMenuItems,
   leadingSkillToken,
-  MENU_ROWS_PER_GROUP,
   mobileComposerCatalog,
   mobileComposerSkillTokens,
   type MobileComposerStructuredCatalog
@@ -31,9 +37,7 @@ import {
   type ComposerRoomMention
 } from './MobileNativeChatComposerMenu'
 import type { SlashCommandSuggestion } from '../../../../../../src/shared/native-chat/input/commands/native-chat-slash-commands'
-import { rankNativeChatRoomMembers } from '../../../../../../src/shared/native-chat/input/native-chat-room-mentions'
 import { useBotMentionField } from './mobile-native-chat-bot-mention-display'
-import { useMobileNativeChatMentionBotMenu } from './use-mobile-native-chat-mention-bot-menu'
 import type { MentionBots } from './use-mobile-native-chat-mention-bots'
 
 const NO_COMMANDS: readonly SlashCommandSuggestion[] = []
@@ -42,6 +46,7 @@ type MenuKind = 'skill' | 'command'
 
 // Keep a picked skill’s leading token atomic in both draft text and field rendering.
 export function useMobileNativeChatComposerMenu(input: {
+  workspaceMentions?: MobileMentions
   value: string
   onChangeText: (text: string) => void
   agent: string | null
@@ -52,7 +57,7 @@ export function useMobileNativeChatComposerMenu(input: {
   roomMentions?: readonly ComposerRoomMention[]
   /** Outside a room, `@` lists the chat's host's bots above the files. */
   mentionBots?: MentionBots
-  onNeedFiles?: (query: string) => void
+  onNeedFiles?: MentionFileSearch
   /** How a picked file is written when the chat runs in a workspace sub-folder. */
   fileReference?: (path: string) => string | undefined
   skillDiscovery?: NativeChatSkillDiscoverySnapshot
@@ -131,8 +136,8 @@ export function useMobileNativeChatComposerMenu(input: {
     }
   }
 
-  const botMenu = useMobileNativeChatMentionBotMenu(input.mentionBots)
-  // Triggers read only the text before the caret, so edits after it rebuild nothing.
+  const workspaceMenu = useWorkspaceMentionMenu(input, setDraft, placeCaret)
+  const botMenu = workspaceMenu.bots
   const beforeCaret = value.slice(0, cursor)
   const autocomplete = useMemo(
     () =>
@@ -146,34 +151,31 @@ export function useMobileNativeChatComposerMenu(input: {
         null,
         catalog.sessionSkills,
         commandAvailable,
-        botMenu.nameMatches
+        botMenu.nameMatches,
+        workspaceMenu.sessionNameMatches
       ),
-    [beforeCaret, catalog, commandAvailable, input.skillsOnly, botMenu.nameMatches]
+    [
+      beforeCaret,
+      catalog,
+      commandAvailable,
+      input.skillsOnly,
+      botMenu.nameMatches,
+      workspaceMenu.sessionNameMatches
+    ]
   )
   const mention = autocomplete.mode === 'mention' ? autocomplete : null
-  botMenu.follow(mention)
+  const waitingForFiles = useMentionSearchPending(mention, !!roomMentions, input, botMenu)
   const rows = useMemo<ComposerMenuRow[]>(() => {
-    if (autocomplete.mode === 'mention' && roomMentions) {
-      const members = new Map(roomMentions.map((mention) => [mention.name, mention]))
-      return rankNativeChatRoomMembers([...members.values()], autocomplete.query)
-        .matches.slice(0, MENU_ROWS_PER_GROUP)
-        .map(({ name }) => ({
-          kind: 'member' as const,
-          id: `member:${name}`,
-          name,
-          icon: members.get(name)?.icon
-        }))
-    }
     if (autocomplete.mode === 'mention') {
-      return botMenu.listed(autocomplete, filePaths)
+      return workspaceMenu.rows(autocomplete, waitingForFiles ? [] : filePaths, roomMentions)
     }
     if (autocomplete.mode !== 'slash') {
       return []
     }
     return narrowedMenuItems(boundedMenuItems(autocomplete.items), menuKind)
-  }, [autocomplete, filePaths, menuKind, roomMentions, botMenu.listed])
+  }, [autocomplete, filePaths, menuKind, roomMentions, waitingForFiles, workspaceMenu.rows])
 
-  const { onNeedFiles, onNeedSkills, onSlashMenuOpen } = input
+  const { onNeedSkills, onSlashMenuOpen } = input
   // Scan disk skills only once a token needs them, as desktop does.
   const skillsTriggered = isSkillPickerTriggered(beforeCaret, catalog.profile)
   // A restored draft's leading skill was never typed here, yet its chip needs the catalog too.
@@ -187,15 +189,6 @@ export function useMobileNativeChatComposerMenu(input: {
       onNeedSkills?.()
     }
   }, [onNeedSkills, skillsTriggered, leadingSkillTriggered])
-  const openedBots = input.mentionBots?.opened
-  const botsOpen = mention !== null && !roomMentions
-  useEffect(() => openedBots?.(botsOpen), [openedBots, botsOpen])
-  const mentionQuery = mention && !roomMentions ? botMenu.fileQuery(mention) : null
-  useEffect(() => {
-    if (mentionQuery !== null) {
-      onNeedFiles?.(mentionQuery)
-    }
-  }, [onNeedFiles, mentionQuery])
   const { onSlashMenuDemand } = input
   const slashOpen = autocomplete.mode === 'slash'
   useEffect(() => {
@@ -212,6 +205,9 @@ export function useMobileNativeChatComposerMenu(input: {
   const pick = (row: ComposerMenuRow): void => {
     if (autocomplete.mode === 'none') {
       return
+    }
+    if (row.kind === 'workspace-session') {
+      return workspaceMenu.pick(row, mention, value, cursor)
     }
     if (row.kind === 'command' && input.refuseCommand?.(row.token)) {
       return
@@ -306,9 +302,11 @@ export function useMobileNativeChatComposerMenu(input: {
 
   return {
     onFieldChange,
+    commands: catalog.commands,
     skillToken,
     skillCount: skillTokens.size,
     rows,
+    confirmSuggestion: () => confirmComposerSuggestion(rows, waitingForFiles, pick),
     pick,
     openSlashMenu,
     openFileMenu,

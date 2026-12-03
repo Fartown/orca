@@ -1,3 +1,4 @@
+import { WORKSPACE_MENTION_RPC_NAMES } from '../../../../shared/workspace-session-mentions/contracts'
 import { MOBILE_AGENT_SESSION_RPC_METHODS } from './runtime-rpc-mobile-agent-session-methods'
 import { PAIRED_DESKTOP_METHODS } from './runtime-rpc-mobile-paired-desktop-methods'
 import { MOBILE_BOT_RPC_METHODS } from './runtime-rpc-mobile-bot-methods'
@@ -27,6 +28,7 @@ export const EXECUTION_HOST_METHODS = [
   'agent.launchReplay',
   // Agent ids, chat records and transcripts live on the host that runs the agent.
   'agent.list',
+  ...WORKSPACE_MENTION_RPC_NAMES,
   'agent.read',
   'agent.show',
   // Read state lives with the host whose worktree.ps reports it.

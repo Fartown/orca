@@ -1,4 +1,29 @@
 {
+  "workspaceMentions": {
+    "draftFailed": "No se pudo guardar el borrador. Intenta enviarlo de nuevo.",
+    "placeholder": "Pregunta lo que quieras, @ para archivos o bots, # para sesiones, / para comandos",
+    "reselect": "La sesión ha cambiado. Vuelve a seleccionar el destinatario.",
+    "group": "Sesiones del espacio de trabajo",
+    "offline": "Host sin conexión",
+    "update": "Actualiza Orca en este host para mencionar una sesión.",
+    "listFailed": "No se pudieron cargar las sesiones.",
+    "loading": "Cargando sesiones…",
+    "empty": "No hay otras sesiones en este espacio",
+    "mail": "Mensajes de sesión ({{count}})",
+    "from": "De {{name}}",
+    "to": "Para {{name}}",
+    "replied": "Con respuesta",
+    "stored": "En la bandeja del destinatario",
+    "reply": "Responder a {{name}}",
+    "sendTo": "Enviar a {{name}}",
+    "remove": "Quitar a {{name}} como destinatario",
+    "pending": "Entrega pendiente de confirmación",
+    "textOnly": "Envía texto sin archivos adjuntos ni comandos.",
+    "unavailable": "Este host no puede recibir mensajes de sesión ahora.",
+    "historyFailed": "No se pudieron cargar los mensajes de sesión.",
+    "sendAnother": "Enviar un mensaje nuevo a {{name}}",
+    "pendingEdit": "Tu mensaje anterior se entregó. Si envías este borrador, se enviará un mensaje nuevo."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Usar el inicio de sesión del propio agente",

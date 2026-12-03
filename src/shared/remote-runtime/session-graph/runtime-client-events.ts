@@ -21,6 +21,7 @@ export type RuntimeClientEvent =
       type: 'notificationAttentionAcknowledged'
       acknowledgement: NotificationAttentionAcknowledgement
     }
+  | { type: 'workspaceMentionsChanged'; worktreeId: string }
   | { type: 'reposChanged' }
   | { type: 'nativeChatQueueFollowUpsChanged'; queueFollowUps: boolean }
   | { type: 'nativeChatCiResultLinesChanged'; ciResultLines: boolean }

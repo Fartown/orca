@@ -23,6 +23,479 @@
   "dependsOnIgnore": ["src/renderer/src/components/ui/**"],
   "features": [
     {
+      "id": "workspace-session-mentions",
+      "title": "工作区会话互相提及",
+      "goal": "用 `#` 选择同工作区的其他会话并收发消息，`@` 保留原有行为",
+      "journal": "docs/issue/工作区会话互相提及/journal.md",
+      "policyId": "workspace-session-mentions",
+      "ownedPaths": [
+        "src/shared/workspace-session-mentions/**",
+        "src/main/workspace-session-mentions/**",
+        "src/renderer/src/workspace-session-mentions/**",
+        "mobile/src/workspace-session-mentions/**",
+        "docs/issue/工作区会话互相提及/**"
+      ],
+      "requiredFiles": [
+        "src/shared/workspace-session-mentions/contracts.ts",
+        "src/main/workspace-session-mentions/workspace-mention-methods.ts",
+        "src/renderer/src/workspace-session-mentions/workspace-menu.tsx",
+        "mobile/src/workspace-session-mentions/use-mobile-mentions.ts"
+      ],
+      "dependsOn": [
+        "mobile/src/components/composer-input/ComposerSendButton.tsx",
+        "mobile/src/session/native-chat/agent-session/mobile-structured-session-status-feed.ts",
+        "mobile/src/i18n/mobile-i18n.ts",
+        "mobile/src/i18n/use-mobile-translation.ts",
+        "mobile/src/platform/random-v4-uuid.ts",
+        "mobile/src/session/native-chat/MobileNativeChatOverlay.tsx",
+        "mobile/src/session/native-chat/composer/commands/MobileNativeChatComposerModeChip.tsx",
+        "mobile/src/session/native-chat/composer/menus/mobile-native-chat-composer-menu.ts",
+        "mobile/src/session/native-chat/composer/menus/use-mobile-native-chat-mention-bot-menu.ts",
+        "mobile/src/session/native-chat/composer/menus/use-mobile-native-chat-mention-bots.ts",
+        "mobile/src/session/tabs/mobile-session-tabs.ts",
+        "mobile/src/session/use-mobile-session-controller.ts",
+        "mobile/src/theme/mobile-theme.ts",
+        "mobile/src/theme/themed-styles.ts",
+        "mobile/src/theme/use-mobile-color-scheme.ts",
+        "mobile/src/transport/connection/shared-client-events.ts",
+        "mobile/src/transport/rpc/rpc-client-contract.ts",
+        "mobile/src/transport/rpc/rpc-operation-result-reader.ts",
+        "mobile/src/transport/rpc/rpc-operation.ts",
+        "mobile/src/worktree/execution-hosts/use-route-capability.ts",
+        "src/main/runtime/orca-runtime.ts",
+        "src/main/runtime/orchestration/addressing/orchestration-party.ts",
+        "src/main/runtime/orchestration/addressing/session-lineage/structured-session-lineage.ts",
+        "src/main/runtime/orchestration/db/orchestration-db.ts",
+        "src/main/runtime/orchestration/db/orchestration-records.ts",
+        "src/main/runtime/orchestration/mailbox/routing/structured-session-mail-address.ts",
+        "src/main/runtime/rpc/callers/rpc-caller-identity.ts",
+        "src/main/runtime/rpc/core.ts",
+        "src/main/runtime/rpc/methods/orchestration/messaging/mailbox-message-receipt.ts",
+        "src/main/runtime/rpc/methods/session-tabs/session-tabs-client-projection.ts",
+        "src/main/runtime/rpc/orchestration/mutations/orchestration-mutation-receipt.ts",
+        "src/renderer/src/components/agent/icons/agent-type-icon.tsx",
+        "src/renderer/src/components/agent/status/AgentStateDot.tsx",
+        "src/renderer/src/components/native-chat/NativeChatComposerRoomProvider.tsx",
+        "src/renderer/src/components/native-chat/composer/editor/NativeChatPromptPill.tsx",
+        "src/renderer/src/components/native-chat/composer/editor/native-chat-prompt-document-text.ts",
+        "src/renderer/src/components/native-chat/composer/pickers/NativeChatPickerParts.tsx",
+        "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-command-picker.ts",
+        "src/renderer/src/components/native-chat/composer/submit/native-chat-composer-send-intent.ts",
+        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-comparison.ts",
+        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-memory.ts",
+        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-persistence.ts",
+        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-store.ts",
+        "src/renderer/src/components/native-chat/pane/ownership/native-chat-tab-owner.ts",
+        "src/renderer/src/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/workspace/ownership/resolved-worktree-execution-host.ts",
+        "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
+        "src/renderer/src/runtime/rpc/environment-revisions/runtime-environment-revision.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
+        "src/renderer/src/store/slices/runtime-status/views/use-app-store-with-host-statuses.ts",
+        "src/renderer/src/store/slices/ssh/runtime-environment-ssh-selectors.ts",
+        "src/renderer/src/store/types.ts",
+        "src/shared/agent-session/identity/orca-session-address.ts",
+        "src/shared/agent-session/journal/agent-session-journal-types.ts",
+        "src/shared/agent-session/journal/answer-sender-snapshot.ts",
+        "src/shared/agent-session/view/structured-agent-session-composer.ts",
+        "src/shared/agent-session/view/structured-agent-session-projection.ts",
+        "src/shared/agent-session/view/structured-agent-session-tab-id.ts",
+        "src/shared/agent-status/contracts/agent-status-types.ts",
+        "src/shared/agent-status/presentation/agent-type-label.ts",
+        "src/shared/bots/bot-mention-context.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/hashing/orca-hook-content-hash.ts",
+        "src/shared/hashing/sha256.ts",
+        "src/shared/identifiers/non-secure-context-uuid.ts",
+        "src/shared/native-chat/input/commands/native-chat-slash-commands.ts",
+        "src/shared/native-chat/input/native-chat-room-mentions.ts",
+        "src/shared/orchestration/mailbox/reply-subject.ts",
+        "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
+        "src/shared/remote-runtime/host-status/runtime-host-status.ts",
+        "src/shared/remote-runtime/session-graph/session-tab-pane-key.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/workspace-layout/stable-pane-id.ts",
+        "src/shared/workspace-layout/terminal-surface-id.ts"
+      ],
+      "seams": [
+        {
+          "file": "mobile/src/bots/items/MobileBotItemCommentBox.tsx",
+          "mustContain": "menu.confirmSuggestion()",
+          "why": "Wait for file confirmation in the shared mobile comment composer."
+        },
+        {
+          "file": "mobile/src/i18n/locales/de.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/en.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/es.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/fr.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/ja.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/ko.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/pt.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/ru.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/tr.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/zh-Hant.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/i18n/locales/zh.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "mobile/src/session/MobileSessionActiveContent.tsx",
+          "mustContain": "workspace-session-mentions/MobileMentionChatOverlay",
+          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/MobileNativeChatComposer.tsx",
+          "mustContain": "useMobileMentions",
+          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/attachments/use-mobile-native-chat-file-search.ts",
+          "mustContain": "MentionFileSearch",
+          "why": "Keep the previous default selection until the file query settles."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/commands/use-mobile-native-chat-orca-commands.tsx",
+          "mustContain": "matchesCommand(",
+          "why": "Recognize the local composer's commands in directed mail without executing them."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/drafts/mobile-native-chat-draft-persistence.ts",
+          "mustContain": "mention",
+          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/drafts/mobile-native-chat-draft-store.ts",
+          "mustContain": "workspace-session-mentions/mention-draft-store",
+          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/drafts/mobile-native-chat-saved-drafts.ts",
+          "mustContain": "workspace-session-mentions/mention-draft",
+          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/menus/MobileNativeChatComposerMenu.tsx",
+          "mustContain": "workspace-session-mentions/mention-menu",
+          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/menus/use-mobile-native-chat-composer-menu.ts",
+          "mustContain": "workspace-session-mentions/use-workspace-mention-menu",
+          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/transport/rpc/rpc-client-terminal-subscription.ts",
+          "mustContain": "workspaceMentions.closeView",
+          "why": "Release a conversation view when its panel closes on a shared mobile socket."
+        },
+        {
+          "file": "src/main/agent-hooks/runtime/agent-hook-runtime-deps.ts",
+          "mustContain": "readHookReplyCredential",
+          "why": "Expose restored reply credentials to the execution host."
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-authority-evidence.ts",
+          "mustContain": "readHookReplyCredential(",
+          "why": "Read the attested commitment for a restored terminal replying to workspace mail."
+        },
+        {
+          "file": "src/main/runtime/construction/runtime-construction-dependencies.ts",
+          "mustContain": "readHookReplyCredential",
+          "why": "Carry the restored terminal credential reader into runtime construction."
+        },
+        {
+          "file": "src/main/runtime/construction/runtime-construction.ts",
+          "mustContain": "bindPaneAgentIdentitySources(deps)",
+          "why": "Attach the host-owned credential reader to the runtime."
+        },
+        {
+          "file": "src/main/runtime/construction/runtime-agent-status-sources.ts",
+          "mustContain": "readHookReplyCredentialFn",
+          "why": "Bind the execution host’s restored credential reader next to its pane identity source."
+        },
+        {
+          "file": "src/main/runtime/orchestration/terminal-authority/verify-orchestration-compatibility-caller.ts",
+          "mustContain": "hasTerminalReplyCredential(",
+          "why": "Use the same current or restored credential for candidate admission and terminal replies."
+        },
+        {
+          "file": "src/main/runtime/hosts/runtime-status.ts",
+          "mustContain": "WORKSPACE_SESSION_MENTIONS_CAPABILITY",
+          "why": "Register workspace-scoped conversation mail with its execution host."
+        },
+        {
+          "file": "src/main/runtime/orchestration/db/messages/mailbox-pointer-enter-state.ts",
+          "mustContain": "workspace-session-mentions/mention-delivery",
+          "why": "Recheck terminal custody before a pending workspace message can be read."
+        },
+        {
+          "file": "src/main/runtime/orchestration/db/messages/message-inbox.ts",
+          "mustContain": "workspace-session-mentions/mention-delivery",
+          "why": "Recheck terminal custody before a pending workspace message can be read."
+        },
+        {
+          "file": "src/main/runtime/orchestration/db/messages/message-insert.ts",
+          "mustContain": "commitMailboxMutation",
+          "why": "Commit workspace mail and delivery state in the existing atomic mailbox transaction."
+        },
+        {
+          "file": "src/main/runtime/orchestration/db/messages/undelivered-inbox-query.ts",
+          "mustContain": "workspace-session-mentions/mention-delivery",
+          "why": "Recheck terminal custody before a pending workspace message can be read."
+        },
+        {
+          "file": "src/main/runtime/orchestration/mailbox/formatting/message-formatting.ts",
+          "mustContain": "mentionSenderName",
+          "why": "Register workspace-scoped conversation mail with its execution host."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/orchestration/messaging/check-mail-reconciliation.ts",
+          "mustContain": "workspace-session-mentions/mention-delivery",
+          "why": "Recheck terminal custody before a pending workspace message can be read."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/orchestration/messaging/reply-method.ts",
+          "mustContain": "replyToWorkspaceMention",
+          "why": "Return an agent reply through the verified workspace conversation."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+          "mustContain": "WORKSPACE_MENTION_METHODS",
+          "why": "Register workspace-scoped conversation mail with its execution host."
+        },
+        {
+          "file": "src/main/runtime/rpc/server/runtime-rpc-mobile-method-routing.ts",
+          "mustContain": "workspace-session-mentions/contracts",
+          "why": "Register workspace-scoped conversation mail with its execution host."
+        },
+        {
+          "file": "src/main/runtime/workspaces/persisted-surfaces/orchestration-database-binding.ts",
+          "mustContain": "workspace-session-mentions/mention-delivery",
+          "why": "Register workspace-scoped conversation mail with its execution host."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatPickerGroupHeading.tsx",
+          "mustContain": "workspaceMentions.sessions",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatResolvedView.tsx",
+          "mustContain": "workspaceMentionChat",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx",
+          "mustContain": "workspaceMentionChat",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx",
+          "mustContain": "workspace-session-mentions/WorkspaceMailbox",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx",
+          "mustContain": "workspace-session-mentions/WorkspaceMailbox",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/editor/NativeChatPromptEditor.tsx",
+          "mustContain": "readDocument",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-journal.ts",
+          "mustContain": "added.length === changes.size",
+          "why": "Confirm when the native chat draft journal protects a pending directed message."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-picker-state.ts",
+          "mustContain": "workspaceSessionNameMatches",
+          "why": "Keep a multiword workspace session name in the active picker."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/editor/native-chat-composer-input.ts",
+          "mustContain": "workspace-session-mentions/recipient-document",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/editor/native-chat-prompt-document.ts",
+          "mustContain": "workspace-session-mentions/recipient-document",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/editor/native-chat-prompt-extensions.ts",
+          "mustContain": "workspace-session-mentions/WorkspaceRecipientPill",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/native-chat-composer-types.ts",
+          "mustContain": "workspace-session-mentions/mention-host",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/pickers/NativeChatAutocompleteMenus.tsx",
+          "mustContain": "workspace-session-mentions/workspace-menu",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-mention-files.ts",
+          "mustContain": "workspace-session-mentions/workspace-menu",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-picker-dismissal.ts",
+          "mustContain": "/^[@#]:/",
+          "why": "Track a dismissed hash shortcut against its original editor position."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/native-chat-composer-room.ts",
+          "mustContain": "sessionOnly",
+          "why": "Keep hash-triggered workspace sessions separate from existing room and bot mentions."
+        },
+        {
+          "file": "src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-window-events.ts",
+          "mustContain": "workspace-session-mentions/mention-events",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/de.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/es.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/fr.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/ja.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/ko.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/pt.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/ru.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/tr.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh-Hant.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ts",
+          "mustContain": "workspaceMentionsChanged",
+          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/runtime/rpc/subscriptions/runtime-rpc-subscribe.ts",
+          "mustContain": "options?: { wake?: boolean }",
+          "why": "Open the conversation view only through an already reachable runtime."
+        },
+        {
+          "file": "src/shared/agent-session/requests/structured-agent-session-first-prompt.ts",
+          "mustContain": "workspace-session-mentions/mention-naming-text",
+          "why": "Register workspace-scoped conversation mail with its execution host."
+        },
+        {
+          "file": "src/shared/native-chat/input/composer/native-chat-composer-autocomplete.ts",
+          "mustContain": "sessionOnly",
+          "why": "Recognize a hash-triggered session search and preserve at-sign mention insertion."
+        },
+        {
+          "file": "src/shared/remote-runtime/session-graph/runtime-client-events.ts",
+          "mustContain": "workspaceMentionsChanged",
+          "why": "Register workspace-scoped conversation mail with its execution host."
+        },
+        {
+          "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+          "mustContain": "workspace-session-mentions/contracts",
+          "why": "Register workspace-scoped conversation mail with its execution host."
+        }
+      ],
+      "tests": [
+        "src/main/workspace-session-mentions/mention-mailbox.test.ts",
+        "src/shared/workspace-session-mentions/session-mention-trigger.test.ts"
+      ],
+      "checks": [
+        "ORCA_BACKGROUND_LAUNCH=1 pnpm test src/main/workspace-session-mentions/mention-mailbox.test.ts src/shared/workspace-session-mentions/session-mention-trigger.test.ts --maxWorkers=2"
+      ]
+    },
+    {
       "id": "multihost-skills",
       "title": "多主机 Skill 管理",
       "goal": "在 Skills 中审阅、编辑并同步本机和远端主机的全局与项目技能包",

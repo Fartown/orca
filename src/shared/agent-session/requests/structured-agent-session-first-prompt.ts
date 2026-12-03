@@ -1,3 +1,4 @@
+import { mentionNamingText } from '../../workspace-session-mentions/mention-naming-text'
 import type { AgentJournalRenderItem } from '../journal/agent-session-journal-types'
 import { isRootAgentJournalItem } from '../journal/agent-session-journal-producer'
 import { connectorMessageShownBlocks } from '../../connector-asker-prompt'
@@ -28,7 +29,11 @@ export function firstStructuredAgentSessionPrompt(
       continue
     }
     let prompt = ''
-    const blocks = connectorMessageShownBlocks(body)
+    const mention = mentionNamingText(body)
+    const blocks =
+      mention === undefined
+        ? connectorMessageShownBlocks(body)
+        : [{ type: 'text' as const, text: mention }]
     const imageCount = blocks.filter((block) => block.type === 'image-ref').length
     for (const block of blocks) {
       if (block.type === 'text') {

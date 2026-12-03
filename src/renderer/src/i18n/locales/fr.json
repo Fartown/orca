@@ -1,4 +1,9 @@
 {
+  "workspaceMentions": {
+    "pendingEdit": "Le texte précédent a été remis. Votre brouillon modifié est prêt à être envoyé.",
+    "draftFailed": "Impossible d’enregistrer le brouillon. Réessayez l’envoi.",
+    "placeholder": "Posez une question, @ pour les fichiers ou les bots, # pour les sessions, / pour les commandes"
+  },
   "agentLaunch": {
     "connectSsh": "Connectez-vous à l’hôte SSH de cet espace de travail, puis réessayez.",
     "sshUnavailable": "Le lancement dans un terminal est indisponible sur cet hôte SSH. Ouvrez un terminal dans l’espace de travail et démarrez-y l’agent.",

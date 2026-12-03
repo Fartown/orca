@@ -1,3 +1,4 @@
+import { WorkspaceMenuGroup } from '@/workspace-session-mentions/workspace-menu'
 import { memo, useContext, useEffect, useRef, useState } from 'react'
 import { ChevronRight, Package, RotateCcw } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -229,7 +230,8 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
   useUiLanguageRevision()
   const activeItemRef = useRef<HTMLButtonElement | null>(null)
   const { files } = mention
-  const room = useContext(NativeChatRoomContext)
+  const roomContext = useContext(NativeChatRoomContext)
+  const room = mention.workspaceMenu ? null : roomContext
   const selectedIndex = Math.min(activeIndex, files.length - 1)
   const chats = room?.chats
   const drilled = chats?.drill.open ?? null
@@ -254,6 +256,21 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
     const timer = setTimeout(() => prefetch(botId), BOT_CHATS_PREFETCH_MS)
     return () => clearTimeout(timer)
   }, [prefetch, hovered, highlighted, drilled])
+
+  if (mention.workspaceMenu) {
+    return (
+      <PickerListbox id={listboxId}>
+        <WorkspaceMenuGroup
+          menu={mention.workspaceMenu}
+          activeIndex={selectedIndex}
+          listboxId={listboxId}
+          activeItemRef={activeItemRef}
+          onChoose={onChoose}
+          onHover={onHover}
+        />
+      </PickerListbox>
+    )
+  }
 
   if (chats && drilled) {
     const member = room?.mentions.find((entry) => entry.id === drilled.botId)

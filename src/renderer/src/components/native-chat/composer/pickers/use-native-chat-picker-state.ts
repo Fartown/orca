@@ -74,6 +74,7 @@ export function useNativeChatPickerState(args: {
   commandAvailable?: (name: string) => boolean
   sessionSkills?: readonly NativeChatSessionSkill[]
   /** A room's `@` query may hold spaces while this says a pickable member's name still matches. */
+  workspaceSessionNameMatches?: (query: string) => boolean
   mentionNameMatches?: (query: string) => boolean
   /** Refresh host catalogs on every / or $ menu opening, even in resting chats. */
   onPickerOpened?: () => void
@@ -98,6 +99,7 @@ export function useNativeChatPickerState(args: {
     sessionSkills,
     commandAvailable,
     mentionNameMatches,
+    workspaceSessionNameMatches,
     onPickerOpened,
     onPickerDemand,
     skillsChecking = false,
@@ -147,9 +149,18 @@ export function useNativeChatPickerState(args: {
         dismissedTriggerKey,
         sessionSkills,
         commandAvailable,
-        mentionNameMatches
+        mentionNameMatches,
+        workspaceSessionNameMatches
       ),
-    [discovery, pickerCommands, profile, sessionSkills, commandAvailable, mentionNameMatches]
+    [
+      discovery,
+      pickerCommands,
+      profile,
+      sessionSkills,
+      commandAvailable,
+      mentionNameMatches,
+      workspaceSessionNameMatches
+    ]
   )
   const derivedAutocomplete = useMemo<ComposerAutocomplete>(
     () =>

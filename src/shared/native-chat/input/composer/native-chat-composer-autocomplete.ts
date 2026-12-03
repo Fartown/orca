@@ -1,3 +1,4 @@
+import { AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH } from '../../../agent-session/conversation-naming/agent-session-conversation-name'
 import type { DiscoveredSkill } from '../../../skills/discovery/skills'
 import { formatNativeChatFileReference } from './agent-image-paste'
 import { skillDirectoryName } from './native-chat-reported-skill'
@@ -37,7 +38,7 @@ type PickerAutocomplete = {
 export type ComposerAutocomplete =
   | { mode: 'none' }
   | ({ mode: 'slash' } & PickerAutocomplete)
-  | { mode: 'mention'; query: string; triggerKey: string }
+  | { mode: 'mention'; query: string; triggerKey: string; sessionOnly?: true }
 
 const EMPTY_DISCOVERY: NativeChatSkillDiscoverySnapshot = { status: 'ready', skills: [] }
 
@@ -66,7 +67,8 @@ export function deriveComposerAutocomplete(
   dismissedTriggerKey: string | null = null,
   sessionSkills?: readonly NativeChatSessionSkill[],
   commandAvailable?: (name: string) => boolean,
-  mentionNameMatches?: (query: string) => boolean
+  mentionNameMatches?: (query: string) => boolean,
+  workspaceSessionNameMatches?: (query: string) => boolean
 ): ComposerAutocomplete {
   const before = draft.slice(0, caret)
   const leadingMatch = before.match(LEADING_SLASH_TRIGGER)
@@ -106,7 +108,7 @@ export function deriveComposerAutocomplete(
           sessionSkills,
           commandAvailable
         )
-  const mention = matchMentionTrigger(before, mentionNameMatches)
+  const mention = matchMentionTrigger(before, mentionNameMatches, workspaceSessionNameMatches)
   if (mention) {
     // A new `/` or `$` token after a spaced name opens its own menu when this agent has one;
     // otherwise it stays part of the name (`@costs $` still finds "Costs $ team").
@@ -120,10 +122,15 @@ export function deriveComposerAutocomplete(
         return menu
       }
     }
-    const triggerKey = `@:${mention.start}`
+    const triggerKey = `${mention.sessionOnly ? '#' : '@'}:${mention.start}`
     return dismissedTriggerKey === triggerKey
       ? { mode: 'none' }
-      : { mode: 'mention', query: mention.query, triggerKey }
+      : {
+          mode: 'mention',
+          query: mention.query,
+          triggerKey,
+          ...(mention.sessionOnly && { sessionOnly: true })
+        }
   }
   return midPrompt()
 }
@@ -233,34 +240,55 @@ export function editReplacesTriggerToken(
   return commonPrefix < tokenEnd && previous.length - commonSuffix > triggerPosition
 }
 
-// Room member names are short; a longer run after `@` is prose.
-const MAX_SPACED_MENTION = 64
+// A long run after a mention reads as prose.
+const MAX_SPACED_MEMBER_NAME = 64
 
-/** The `@` token before the caret: one word, or several while `nameMatches` says a pickable room
- *  member's name still matches them (`@eng n`). A space after a completed name ends the suggestion. */
+/** A spaced name stays in its own menu while a known candidate matches. */
 export function matchMentionTrigger(
   before: string,
-  nameMatches?: (query: string) => boolean
-): { query: string; start: number } | null {
-  const single = before.match(/(?:^|\s)@(\S*)$/)
+  nameMatches?: (query: string) => boolean,
+  sessionNameMatches?: (query: string) => boolean
+): { query: string; start: number; sessionOnly?: true } | null {
+  const spacedName = (sigil: '@' | '#') => {
+    const matches = sigil === '@' ? nameMatches : sessionNameMatches
+    if (!matches) {
+      return null
+    }
+    const limit =
+      sigil === '#' ? AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH : MAX_SPACED_MEMBER_NAME
+    let start = before.lastIndexOf(sigil)
+    while (start > 0 && before.length - start - 1 <= limit && !/\s/.test(before[start - 1])) {
+      start = before.lastIndexOf(sigil, start - 1)
+    }
+    if (
+      start < 0 ||
+      before.length - start - 1 > limit ||
+      (sigil === '#' && before[start + 1] === '#')
+    ) {
+      return null
+    }
+    const query = before.slice(start + 1)
+    return /^[^\s][^\n]*$/.test(query) && matches(query)
+      ? { query, start, ...(sigil === '#' && { sessionOnly: true as const }) }
+      : null
+  }
+  const single = before.match(/(?:^|\s)(@|#(?!#))(\S*)$/)
   if (single) {
-    return { query: single[1], start: before.length - single[1].length - 1 }
+    const [, sigil, query] = single
+    // A known multiword name can contain the other sigil, as in `@Ops #1`.
+    const enclosing = spacedName(sigil === '#' ? '@' : '#')
+    if (enclosing && enclosing.start < before.length - query.length - 1) {
+      return enclosing
+    }
+    return {
+      query,
+      start: before.length - query.length - 1,
+      ...(sigil === '#' && { sessionOnly: true })
+    }
   }
-  if (!nameMatches) {
-    return null
-  }
-  const start = before.lastIndexOf('@')
-  const query = before.slice(start + 1)
-  if (
-    start === -1 ||
-    query.length > MAX_SPACED_MENTION ||
-    (start > 0 && !/\s/.test(before[start - 1])) ||
-    !/^[^\s][^\n]*$/.test(query) ||
-    !nameMatches(query)
-  ) {
-    return null
-  }
-  return { query, start }
+  const member = spacedName('@')
+  const session = spacedName('#')
+  return member ?? session
 }
 
 export function applyMentionSuggestion(
@@ -273,7 +301,7 @@ export function applyMentionSuggestion(
   const before = draft.slice(0, caret)
   const after = draft.slice(caret)
   const match = matchMentionTrigger(before, mentionNameMatches)
-  if (!match) {
+  if (!match || match.sessionOnly) {
     return { draft, caret }
   }
   const tokenStart = match.start

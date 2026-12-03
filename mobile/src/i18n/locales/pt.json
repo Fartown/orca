@@ -1,4 +1,29 @@
 {
+  "workspaceMentions": {
+    "draftFailed": "Não foi possível salvar o rascunho. Tente enviar novamente.",
+    "placeholder": "Faça uma pergunta, @ para arquivos ou bots, # para sessões, / para comandos",
+    "reselect": "A sessão mudou. Selecione o destinatário novamente.",
+    "group": "Sessões do espaço de trabalho",
+    "offline": "Host offline",
+    "update": "Atualize o Orca neste host para mencionar uma sessão.",
+    "listFailed": "Não foi possível carregar as sessões.",
+    "loading": "Carregando sessões…",
+    "empty": "Não há outras sessões neste espaço",
+    "mail": "Mensagens de sessão ({{count}})",
+    "from": "De {{name}}",
+    "to": "Para {{name}}",
+    "replied": "Respondida",
+    "stored": "Na caixa de entrada do destinatário",
+    "reply": "Responder a {{name}}",
+    "sendTo": "Enviar para {{name}}",
+    "remove": "Remover destinatário {{name}}",
+    "pending": "Entrega aguardando confirmação",
+    "textOnly": "Envie texto simples sem anexos ou comandos.",
+    "unavailable": "Este host não pode receber mensagens de sessão agora.",
+    "historyFailed": "Não foi possível carregar as mensagens de sessão.",
+    "sendAnother": "Enviar uma nova mensagem para {{name}}",
+    "pendingEdit": "A mensagem anterior foi entregue. Enviar este rascunho enviará uma nova mensagem."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Usar o login do próprio agente",
