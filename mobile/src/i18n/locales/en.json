@@ -1,7 +1,7 @@
 {
   "workspaceMentions": {
     "draftFailed": "Could not save the draft. Try sending again.",
-    "placeholder": "Ask anything, @ to mention sessions or files, / for commands",
+    "placeholder": "Ask anything, @ for mentions, # for files, / for commands",
     "reselect": "The session changed. Select the recipient again.",
     "group": "Workspace sessions",
     "offline": "Host offline",

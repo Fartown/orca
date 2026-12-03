@@ -229,10 +229,11 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
   const t = useTranslate()
   useUiLanguageRevision()
   const activeItemRef = useRef<HTMLButtonElement | null>(null)
-  const offset = mention.workspaceMenu?.candidates.length ?? 0
-  const files = mention.files.slice(offset)
-  const room = useContext(NativeChatRoomContext)
-  const selectedIndex = Math.min(activeIndex, mention.files.length - 1) - offset
+  const sessions = mention.workspaceMenu?.candidates.length ?? 0
+  const files = sessions ? mention.files.slice(0, -sessions) : mention.files
+  const roomContext = useContext(NativeChatRoomContext)
+  const room = mention.fileOnly ? null : roomContext
+  const selectedIndex = Math.min(activeIndex, mention.files.length - 1)
   const chats = room?.chats
   const drilled = chats?.drill.open ?? null
 
@@ -285,7 +286,7 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
   }
 
   const statusText =
-    mention.files.length > 0
+    files.length > 0
       ? null
       : mention.loading
         ? t('components.native-chat.composer.loadingFiles', 'Loading files...')
@@ -306,12 +307,11 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
   const botsHeaded = grouped || agentCount > 0 || recent > 0
   // Paused bots are listed in the Bots group too, so they keep its heading when no other bot matches.
   const pausedListed = grouped && (room?.unavailable.length ?? 0) > 0
-  const headed = grouped || agentCount > 0 || !!mention.workspaceMenu
+  const headed = grouped || agentCount > 0
   const option = (path: string, index: number) => {
     const member = room ? memberOf(path) : undefined
     const selected = index === selectedIndex
     const opens = member?.id && chats?.picker.offers(member.id) ? member.id : null
-    index += offset
     const row = (
       <PickerOptionButton
         key={path}
@@ -364,16 +364,6 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
   // In a room the polite region counts what Enter can pick.
   return (
     <PickerListbox id={listboxId} maxHeight={room ? 'calc(var(--spacing) * 74)' : undefined}>
-      {mention.workspaceMenu && (
-        <WorkspaceMenuGroup
-          menu={mention.workspaceMenu}
-          activeIndex={selectedIndex + offset}
-          listboxId={listboxId}
-          activeItemRef={activeItemRef}
-          onChoose={onChoose}
-          onHover={onHover}
-        />
-      )}
       {recent > 0 ? <PickerGroupHeading kind="recent" /> : null}
       <div className="flex flex-col gap-0.5" onPointerLeave={() => setHovered(null)}>
         {files.slice(0, recent).map(option)}
@@ -395,6 +385,17 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
           {statusText}
         </PickerStatus>
       ) : null}
+      {mention.workspaceMenu && (
+        <WorkspaceMenuGroup
+          menu={mention.workspaceMenu}
+          startIndex={files.length}
+          activeIndex={selectedIndex}
+          listboxId={listboxId}
+          activeItemRef={activeItemRef}
+          onChoose={onChoose}
+          onHover={onHover}
+        />
+      )}
       <div aria-live="polite" className="sr-only">
         {nativeChatMentionAnnouncement(
           room?.withFiles,

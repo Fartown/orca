@@ -209,7 +209,7 @@ export function useMobileMentions(scope: string | null) {
       host?.supported
         ? t(
             'workspaceMentions.placeholder',
-            'Ask anything, @ to mention sessions or files, / for commands'
+            'Ask anything, @ for mentions, # for files, / for commands'
           )
         : hasBots
           ? t(

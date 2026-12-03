@@ -295,10 +295,7 @@ export function MobileBotItemCommentBox({
               menu.onSelectionChange(event.nativeEvent.selection)
             }}
             onKeyboardSubmit={() => {
-              const first = menu.rows[0]
-              if (first) {
-                menu.pick(first)
-              } else {
+              if (!menu.confirmSuggestion()) {
                 send()
               }
             }}

@@ -1,3 +1,4 @@
+import type { MentionFileSearch } from '../../../../workspace-session-mentions/use-mention-file-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import {
@@ -34,7 +35,7 @@ const WHOLE_WORKSPACE: WorkspaceInventoryParameters = {}
 export function useMobileNativeChatFileSearch(args: {
   client: RpcClient | null
   worktreeId: string
-}): { nativeChatFilePaths: string[]; loadNativeChatFiles: (query: string) => void } {
+}): { nativeChatFilePaths: string[]; loadNativeChatFiles: MentionFileSearch } {
   const { client, worktreeId } = args
   const [nativeChatFilePaths, setNativeChatFilePaths] = useState<string[]>([])
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -71,7 +72,7 @@ export function useMobileNativeChatFileSearch(args: {
   }, [client, inventory, worktreeId])
 
   const loadNativeChatFiles = useCallback(
-    (query: string) => {
+    (query: string, settled?: () => void) => {
       if (!client) {
         return
       }
@@ -174,8 +175,11 @@ export function useMobileNativeChatFileSearch(args: {
             searchSupportedRef.current = false
             await loadLegacyPaths()
           }
-        })().catch(() => {})
+        })()
+          .catch(() => {})
+          .finally(settled)
       }, FILE_SEARCH_DEBOUNCE_MS)
+      return true as const
     },
     [client, inventory, worktreeId]
   )

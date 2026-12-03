@@ -1,4 +1,7 @@
 {
+  "workspaceMentions": {
+    "placeholder": "質問を入力、@ でメンション、# でファイル検索、/ でコマンド"
+  },
   "agentLaunch": {
     "connectSsh": "このワークスペースのSSHホストに接続してから、もう一度お試しください。",
     "sshUnavailable": "この SSH ホストではターミナル起動を利用できません。ワークスペースでターミナルを開き、そこで Agent を起動してください。",

@@ -1,3 +1,4 @@
+import { useComposerFileSearch } from '../../../workspace-session-mentions/use-composer-file-search'
 import {
   MobileMentionPanel,
   mentionSendButton
@@ -125,6 +126,7 @@ export function MobileNativeChatComposer({
     clearDraft: () => onChangeText('')
   })
   const mentions = useMobileMentions(!editSession && !roomMentions ? (draftScopeKey ?? null) : null)
+  const search = useComposerFileSearch(filePaths, onNeedFiles)
   const menu = useMobileNativeChatComposerMenu({
     workspaceMentions: mentions.enabled ? mentions : undefined,
     value,
@@ -159,10 +161,9 @@ export function MobileNativeChatComposer({
       !mentions.draft &&
       sessionOptions?.controller.optionSurface?.admits?.('interactionMode', mode) === true,
     onPickInteractionMode: (mode) => sessionOptions?.controller.setOption('interactionMode', mode),
-    filePaths,
+    ...search,
     roomMentions,
     mentionBots,
-    onNeedFiles,
     fileReference,
     skillDiscovery,
     onNeedSkills,
@@ -288,12 +289,10 @@ export function MobileNativeChatComposer({
             skillToken={menu.skillToken}
             onChangeText={menu.onFieldChange}
             onKeyboardSubmit={() => {
-              const first = menu.rows.find(
-                (row) => row.kind !== 'workspace-session' || row.candidate
-              )
-              if (first) {
-                menu.pick(first)
-              } else if (editSession || value.trim() !== '' || attachmentCount > 0) {
+              if (menu.confirmSuggestion()) {
+                return
+              }
+              if (editSession || value.trim() !== '' || attachmentCount > 0) {
                 void handleSend(editSession ? undefined : { alternate: true }, true)
               } else {
                 // Nothing of its own to send, so the head card goes; the queue decides whether it may.

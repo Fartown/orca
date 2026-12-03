@@ -143,12 +143,12 @@ export function withWorkspaceMenu<T extends { files: readonly string[]; loading:
   files: T,
   workspaceMenu?: WorkspaceMenu
 ): T & { workspaceMenu?: WorkspaceMenu } {
-  return workspaceMenu
+  // A session cannot take the default Enter while a higher-priority file search is pending.
+  return workspaceMenu && (!files.loading || workspaceMenu.candidates.length === 0)
     ? {
         ...files,
         workspaceMenu,
-        files: [...workspaceMenu.candidates.map(keyOf), ...files.files],
-        loading: files.loading || workspaceMenu.state === 'loading'
+        files: [...files.files, ...workspaceMenu.candidates.map(keyOf)]
       }
     : files
 }
@@ -160,6 +160,7 @@ export function workspaceMenuPick(menu: WorkspaceMenu | undefined, value: string
 export function WorkspaceMenuGroup({
   menu,
   listboxId,
+  startIndex,
   activeIndex,
   activeItemRef,
   onChoose,
@@ -167,6 +168,7 @@ export function WorkspaceMenuGroup({
 }: {
   menu: WorkspaceMenu
   listboxId: string
+  startIndex: number
   activeIndex: number
   activeItemRef: MutableRefObject<HTMLButtonElement | null>
   onChoose: (value: string) => void
@@ -202,11 +204,11 @@ export function WorkspaceMenuGroup({
       {menu.candidates.map((row, i) => (
         <PickerOptionButton
           key={row.recipientRef}
-          id={`${listboxId}-option-${i}`}
-          selected={activeIndex === i}
+          id={`${listboxId}-option-${startIndex + i}`}
+          selected={activeIndex === startIndex + i}
           activeItemRef={activeItemRef}
           onChoose={() => onChoose(keyOf(row))}
-          onHover={onHover && (() => onHover(i))}
+          onHover={onHover && (() => onHover(startIndex + i))}
           title={
             menu.duplicates.has(row.title)
               ? `${row.title} · ${row.sessionId || row.paneKey}`

@@ -1,3 +1,4 @@
+import { useTranslate } from '@/i18n/use-translate'
 import { useNativeChatComposerCommandPicker } from '@/components/native-chat/composer/pickers/use-native-chat-composer-command-picker'
 import { useNativeChatComposerMentions } from '@/components/native-chat/native-chat-composer-room'
 import type { NativeChatComposerSendIntent } from '@/components/native-chat/composer/submit/native-chat-composer-send-intent'
@@ -14,6 +15,7 @@ export function useWorkspaceComposerPicker(
     notices: Parameters<typeof useNativeChatComposerMentions>[3]['notices']
   }
 ) {
+  const t = useTranslate()
   const controls = useNativeChatComposerCommandPicker(args)
   const { picker } = controls
   const mentions = useNativeChatComposerMentions(args.room, args.draft, picker, {
@@ -43,19 +45,33 @@ export function useWorkspaceComposerPicker(
   const { autocomplete } = mentions
   const menu = useWorkspaceMenu(
     host,
-    !mail.recipient && mentions.activeIndex === null && autocomplete.mode === 'mention'
+    !mail.recipient &&
+      mentions.activeIndex === null &&
+      autocomplete.mode === 'mention' &&
+      !autocomplete.fileOnly
       ? autocomplete.query
       : null
   )
+  const mentionFiles = withWorkspaceMenu(mentions.mentionFiles, menu)
   return {
     ...controls,
     mentions: {
       ...mentions,
+      hint:
+        host?.state === 'ready' && !args.room && !args.disabled
+          ? t(
+              'workspaceMentions.placeholder',
+              'Ask anything, @ for mentions, # for files, / for commands'
+            )
+          : mentions.hint,
       autocomplete:
         mail.recipient && autocomplete.mode === 'slash' ? { mode: 'none' as const } : autocomplete,
       mail,
       listed: withWorkspaceMenu(mentions.listed, menu),
-      mentionFiles: withWorkspaceMenu(mentions.mentionFiles, menu),
+      mentionFiles:
+        mentionFiles.files.length === 0 && menu?.state === 'loading'
+          ? { ...mentionFiles, loading: true }
+          : mentionFiles,
       sendButton: mail.recipient
         ? { sendButtonDisabled: args.disabled || mail.sending, alternateSend: undefined }
         : {},
@@ -71,8 +87,13 @@ export function useWorkspaceComposerPicker(
         }
       },
       handleKey(event: Parameters<typeof mentions.handleKey>[0], index: number) {
-        const offset = menu?.candidates.length ?? 0
-        return index >= offset && mentions.handleKey(event, index - offset)
+        if (
+          mentionFiles.workspaceMenu?.candidates.length &&
+          index >= mentions.mentionFiles.files.length
+        ) {
+          return false
+        }
+        return mentions.handleKey(event, index)
       },
       sender(
         send: (intent?: NativeChatComposerSendIntent) => void,

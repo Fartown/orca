@@ -37,7 +37,7 @@ type PickerAutocomplete = {
 export type ComposerAutocomplete =
   | { mode: 'none' }
   | ({ mode: 'slash' } & PickerAutocomplete)
-  | { mode: 'mention'; query: string; triggerKey: string }
+  | { mode: 'mention'; query: string; triggerKey: string; fileOnly?: true }
 
 const EMPTY_DISCOVERY: NativeChatSkillDiscoverySnapshot = { status: 'ready', skills: [] }
 
@@ -120,10 +120,15 @@ export function deriveComposerAutocomplete(
         return menu
       }
     }
-    const triggerKey = `@:${mention.start}`
+    const triggerKey = `${mention.fileOnly ? '#' : '@'}:${mention.start}`
     return dismissedTriggerKey === triggerKey
       ? { mode: 'none' }
-      : { mode: 'mention', query: mention.query, triggerKey }
+      : {
+          mode: 'mention',
+          query: mention.query,
+          triggerKey,
+          ...(mention.fileOnly && { fileOnly: true })
+        }
   }
   return midPrompt()
 }
@@ -236,15 +241,19 @@ export function editReplacesTriggerToken(
 // Room member names are short; a longer run after `@` is prose.
 const MAX_SPACED_MENTION = 64
 
-/** The `@` token before the caret: one word, or several while `nameMatches` says a pickable room
- *  member's name still matches them (`@eng n`). A space after a completed name ends the suggestion. */
+/** Files accept either sigil. Only @ names may extend across spaces while matching a member. */
 export function matchMentionTrigger(
   before: string,
   nameMatches?: (query: string) => boolean
-): { query: string; start: number } | null {
-  const single = before.match(/(?:^|\s)@(\S*)$/)
+): { query: string; start: number; fileOnly?: true } | null {
+  const single = before.match(/(?:^|\s)(@|#(?!#))(\S*)$/)
   if (single) {
-    return { query: single[1], start: before.length - single[1].length - 1 }
+    const [, sigil, query] = single
+    return {
+      query,
+      start: before.length - query.length - 1,
+      ...(sigil === '#' && { fileOnly: true })
+    }
   }
   if (!nameMatches) {
     return null

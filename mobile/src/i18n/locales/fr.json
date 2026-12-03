@@ -1,7 +1,7 @@
 {
   "workspaceMentions": {
     "draftFailed": "Impossible d’enregistrer le brouillon. Réessayez l’envoi.",
-    "placeholder": "Posez une question, @ pour les sessions ou fichiers, / pour les commandes",
+    "placeholder": "Posez une question, @ pour les mentions, # pour les fichiers, / pour les commandes",
     "reselect": "La session a changé. Sélectionnez de nouveau le destinataire.",
     "group": "Sessions de l’espace de travail",
     "offline": "Hôte hors ligne",

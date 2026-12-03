@@ -82,7 +82,6 @@
         "src/renderer/src/components/native-chat/composer/submit/native-chat-composer-send-intent.ts",
         "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-comparison.ts",
         "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-store.ts",
-        "src/renderer/src/components/native-chat/native-chat-composer-room.ts",
         "src/renderer/src/components/native-chat/pane/ownership/native-chat-tab-owner.ts",
         "src/renderer/src/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
@@ -107,7 +106,6 @@
         "src/shared/hashing/orca-hook-content-hash.ts",
         "src/shared/hashing/sha256.ts",
         "src/shared/identifiers/non-secure-context-uuid.ts",
-        "src/shared/native-chat/input/composer/native-chat-composer-autocomplete.ts",
         "src/shared/native-chat/input/native-chat-room-mentions.ts",
         "src/shared/orchestration/mailbox/reply-subject.ts",
         "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
@@ -118,6 +116,11 @@
         "src/shared/workspace-layout/terminal-surface-id.ts"
       ],
       "seams": [
+        {
+          "file": "mobile/src/bots/items/MobileBotItemCommentBox.tsx",
+          "mustContain": "menu.confirmSuggestion()",
+          "why": "Wait for file confirmation in the shared mobile comment composer."
+        },
         {
           "file": "mobile/src/i18n/locales/de.json",
           "mustContain": "\"workspaceMentions\": {",
@@ -182,6 +185,11 @@
           "file": "mobile/src/session/native-chat/composer/MobileNativeChatComposer.tsx",
           "mustContain": "useMobileMentions",
           "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+        },
+        {
+          "file": "mobile/src/session/native-chat/composer/attachments/use-mobile-native-chat-file-search.ts",
+          "mustContain": "MentionFileSearch",
+          "why": "Keep the previous default selection until the file query settles."
         },
         {
           "file": "mobile/src/session/native-chat/composer/drafts/mobile-native-chat-draft-persistence.ts",
@@ -329,12 +337,67 @@
           "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
         },
         {
+          "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-picker-dismissal.ts",
+          "mustContain": "/^[@#]:/",
+          "why": "Track a dismissed hash shortcut against its original editor position."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/native-chat-composer-room.ts",
+          "mustContain": "fileOnly",
+          "why": "Bypass room or bot matching for an explicit file search."
+        },
+        {
           "file": "src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-window-events.ts",
           "mustContain": "workspace-session-mentions/mention-events",
           "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
         },
         {
+          "file": "src/renderer/src/i18n/locales/de.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
           "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/es.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/fr.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/ja.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/ko.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/pt.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/ru.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/tr.json",
+          "mustContain": "\"workspaceMentions\": {",
+          "why": "Localize the session picker, directed send and reply."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh-Hant.json",
           "mustContain": "\"workspaceMentions\": {",
           "why": "Localize the session picker, directed send and reply."
         },
@@ -359,6 +422,11 @@
           "why": "Register workspace-scoped conversation mail with its execution host."
         },
         {
+          "file": "src/shared/native-chat/input/composer/native-chat-composer-autocomplete.ts",
+          "mustContain": "fileOnly",
+          "why": "Recognize the files-only hash shortcut and reuse existing file insertion."
+        },
+        {
           "file": "src/shared/remote-runtime/session-graph/runtime-client-events.ts",
           "mustContain": "workspaceMentionsChanged",
           "why": "Register workspace-scoped conversation mail with its execution host."
@@ -369,9 +437,12 @@
           "why": "Register workspace-scoped conversation mail with its execution host."
         }
       ],
-      "tests": ["src/main/workspace-session-mentions/mention-mailbox.test.ts"],
+      "tests": [
+        "src/main/workspace-session-mentions/mention-mailbox.test.ts",
+        "src/shared/workspace-session-mentions/file-mention-shortcut.test.ts"
+      ],
       "checks": [
-        "ORCA_BACKGROUND_LAUNCH=1 pnpm test src/main/workspace-session-mentions/mention-mailbox.test.ts --maxWorkers=2"
+        "ORCA_BACKGROUND_LAUNCH=1 pnpm test src/main/workspace-session-mentions/mention-mailbox.test.ts src/shared/workspace-session-mentions/file-mention-shortcut.test.ts --maxWorkers=2"
       ]
     },
     {

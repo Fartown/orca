@@ -1,5 +1,6 @@
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
 import type { MentionCandidate } from '../../../src/shared/workspace-session-mentions/contracts'
+import type { ComposerMenuRow } from '../session/native-chat/composer/menus/MobileNativeChatComposerMenu'
 import type { Translate } from '../i18n/mobile-i18n'
 import { MENU_ROWS_PER_GROUP } from '../session/native-chat/composer/menus/mobile-native-chat-composer-menu'
 import type { MobileMentions } from './use-mobile-mentions'
@@ -9,6 +10,7 @@ export type WorkspaceMentionRow = {
   id: string
   name: string
   detail?: string
+  loading?: boolean
   candidate?: MentionCandidate
 }
 
@@ -20,8 +22,8 @@ export function workspaceMentionRows(
   if (!mentions?.enabled) {
     return []
   }
-  const note = (name: string): WorkspaceMentionRow[] => [
-    { kind: 'workspace-session', id: 'workspace-session:status', name }
+  const note = (name: string, loading = false): WorkspaceMentionRow[] => [
+    { kind: 'workspace-session', id: 'workspace-session:status', name, loading }
   ]
   if (!mentions.host?.connected) {
     return note(t('workspaceMentions.offline', 'Host offline'))
@@ -33,7 +35,7 @@ export function workspaceMentionRows(
     return note(t('workspaceMentions.listFailed', 'Could not load workspace sessions.'))
   }
   if (!mentions.candidates) {
-    return note(t('workspaceMentions.loading', 'Loading sessions…'))
+    return note(t('workspaceMentions.loading', 'Loading sessions…'), true)
   }
   const term = query.trim().toLowerCase()
   const matches = mentions.candidates
@@ -71,4 +73,19 @@ export function workspaceMentionRows(
   return rows.length || term
     ? rows
     : note(t('workspaceMentions.empty', 'No other sessions in this workspace'))
+}
+
+export function confirmComposerSuggestion(
+  rows: readonly ComposerMenuRow[],
+  waitingForFiles: boolean,
+  pick: (row: ComposerMenuRow) => void
+): boolean {
+  const first = rows.find((row) => row.kind !== 'workspace-session' || row.candidate)
+  if (first) {
+    if (!waitingForFiles || first.kind !== 'workspace-session') {
+      pick(first)
+    }
+    return true
+  }
+  return waitingForFiles || rows.some((row) => row.kind === 'workspace-session' && row.loading)
 }

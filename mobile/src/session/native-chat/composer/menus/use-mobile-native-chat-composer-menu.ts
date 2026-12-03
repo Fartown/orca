@@ -1,3 +1,8 @@
+import {
+  useMentionFileQuery,
+  type MentionFileSearch
+} from '../../../../workspace-session-mentions/use-mention-file-query'
+import { confirmComposerSuggestion } from '../../../../workspace-session-mentions/mention-menu'
 import { useWorkspaceMentionMenu } from '../../../../workspace-session-mentions/use-workspace-mention-menu'
 import type { MobileMentions } from '../../../../workspace-session-mentions/use-mobile-mentions'
 import { prepareQueuedMessageEditText } from '../../../../../../src/shared/native-chat/input/queued-messages/queued-message-edit-command'
@@ -52,7 +57,7 @@ export function useMobileNativeChatComposerMenu(input: {
   roomMentions?: readonly ComposerRoomMention[]
   /** Outside a room, `@` lists the chat's host's bots above the files. */
   mentionBots?: MentionBots
-  onNeedFiles?: (query: string) => void
+  onNeedFiles?: MentionFileSearch
   /** How a picked file is written when the chat runs in a workspace sub-folder. */
   fileReference?: (path: string) => string | undefined
   skillDiscovery?: NativeChatSkillDiscoverySnapshot
@@ -151,18 +156,21 @@ export function useMobileNativeChatComposerMenu(input: {
     [beforeCaret, catalog, commandAvailable, input.skillsOnly, workspaceMenu.matches]
   )
   const mention = autocomplete.mode === 'mention' ? autocomplete : null
-  botMenu.follow(mention)
+  botMenu.follow(mention?.fileOnly ? null : mention)
+  const mentionQuery =
+    mention && (mention.fileOnly || !roomMentions) ? botMenu.fileQuery(mention) : null
+  const waitingForFiles = useMentionFileQuery(mentionQuery, input.onNeedFiles)
   const rows = useMemo<ComposerMenuRow[]>(() => {
     if (autocomplete.mode === 'mention') {
-      return workspaceMenu.rows(autocomplete, filePaths, roomMentions)
+      return workspaceMenu.rows(autocomplete, waitingForFiles ? [] : filePaths, roomMentions)
     }
     if (autocomplete.mode !== 'slash') {
       return []
     }
     return narrowedMenuItems(boundedMenuItems(autocomplete.items), menuKind)
-  }, [autocomplete, filePaths, menuKind, roomMentions, workspaceMenu.rows])
+  }, [autocomplete, filePaths, menuKind, roomMentions, waitingForFiles, workspaceMenu.rows])
 
-  const { onNeedFiles, onNeedSkills, onSlashMenuOpen } = input
+  const { onNeedSkills, onSlashMenuOpen } = input
   // Scan disk skills only once a token needs them, as desktop does.
   const skillsTriggered = isSkillPickerTriggered(beforeCaret, catalog.profile)
   // A restored draft's leading skill was never typed here, yet its chip needs the catalog too.
@@ -177,18 +185,12 @@ export function useMobileNativeChatComposerMenu(input: {
     }
   }, [onNeedSkills, skillsTriggered, leadingSkillTriggered])
   const openedBots = input.mentionBots?.opened
-  const botsOpen = mention !== null && !roomMentions
+  const botsOpen = mention !== null && !mention.fileOnly && !roomMentions
   useEffect(() => openedBots?.(botsOpen), [openedBots, botsOpen])
   useEffect(
     () => input.workspaceMentions?.opened(botsOpen),
     [input.workspaceMentions?.opened, botsOpen]
   )
-  const mentionQuery = mention && !roomMentions ? botMenu.fileQuery(mention) : null
-  useEffect(() => {
-    if (mentionQuery !== null) {
-      onNeedFiles?.(mentionQuery)
-    }
-  }, [onNeedFiles, mentionQuery])
   const { onSlashMenuDemand } = input
   const slashOpen = autocomplete.mode === 'slash'
   useEffect(() => {
@@ -294,7 +296,7 @@ export function useMobileNativeChatComposerMenu(input: {
 
   const openFileMenu = (): void => {
     const before = value.slice(0, cursor)
-    const lead = before.length === 0 || /\s$/.test(before) ? '@' : ' @'
+    const lead = before.length === 0 || /\s$/.test(before) ? '#' : ' #'
     setDraft(before + lead + value.slice(cursor))
     placeCaret(before.length + lead.length)
     input.focusField()
@@ -305,6 +307,7 @@ export function useMobileNativeChatComposerMenu(input: {
     skillToken,
     skillCount: skillTokens.size,
     rows,
+    confirmSuggestion: () => confirmComposerSuggestion(rows, waitingForFiles, pick),
     pick,
     openSlashMenu,
     openFileMenu,

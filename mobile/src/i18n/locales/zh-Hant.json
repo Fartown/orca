@@ -1,7 +1,7 @@
 {
   "workspaceMentions": {
     "draftFailed": "無法儲存草稿，請重新傳送。",
-    "placeholder": "輸入訊息，@ 提及工作階段或檔案，/ 使用指令",
+    "placeholder": "隨意輸入，@ 提及工作階段或檔案，# 僅搜尋檔案，/ 使用命令",
     "reselect": "工作階段已變更，請重新選擇收件人。",
     "group": "工作區工作階段",
     "offline": "主機已離線",

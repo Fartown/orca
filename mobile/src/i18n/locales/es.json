@@ -1,7 +1,7 @@
 {
   "workspaceMentions": {
     "draftFailed": "No se pudo guardar el borrador. Intenta enviarlo de nuevo.",
-    "placeholder": "Pregunta lo que quieras, @ para sesiones o archivos, / para comandos",
+    "placeholder": "Pregunta lo que quieras, @ para menciones, # para archivos, / para comandos",
     "reselect": "La sesión ha cambiado. Vuelve a seleccionar el destinatario.",
     "group": "Sesiones del espacio de trabajo",
     "offline": "Host sin conexión",

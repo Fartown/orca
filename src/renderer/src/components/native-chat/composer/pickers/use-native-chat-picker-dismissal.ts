@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { NativeChatComposerInput } from '../editor/native-chat-composer-input'
 
-function isMentionTriggerAt(value: string, at: number): boolean {
-  return value[at] === '@' && (at === 0 || /\s/.test(value[at - 1]))
+function isMentionTriggerAt(value: string, at: number, sigil: string): boolean {
+  return value[at] === sigil && (at === 0 || /\s/.test(value[at - 1]))
 }
 
 export function useNativeChatPickerDismissal(
@@ -29,13 +29,14 @@ export function useNativeChatPickerDismissal(
       clear()
       setDismissed({ context, triggerKey })
       const input = inputRef.current
-      if (input && triggerKey.startsWith('@:')) {
+      if (input && /^[@#]:/.test(triggerKey)) {
+        const sigil = triggerKey.charAt(0)
         release.current =
           input.trackTextPosition?.(Number(triggerKey.slice(2)), (at) => {
-            if (at === null || !isMentionTriggerAt(input.value, at)) {
+            if (at === null || !isMentionTriggerAt(input.value, at, sigil)) {
               clear()
             } else {
-              setDismissed({ context, triggerKey: `@:${at}` })
+              setDismissed({ context, triggerKey: `${sigil}:${at}` })
             }
           }) ?? null
       }
@@ -44,11 +45,14 @@ export function useNativeChatPickerDismissal(
   )
   const handleMentionChange = useCallback(
     (value: string, triggerKey: string): boolean => {
-      if (!triggerKey.startsWith('@:')) {
+      if (!/^[@#]:/.test(triggerKey)) {
         return false
       }
       // The editor owns occurrence identity, independently of query text and caret moves.
-      if (!release.current && !isMentionTriggerAt(value, Number(triggerKey.slice(2)))) {
+      if (
+        !release.current &&
+        !isMentionTriggerAt(value, Number(triggerKey.slice(2)), triggerKey.charAt(0))
+      ) {
         clear()
       }
       return true

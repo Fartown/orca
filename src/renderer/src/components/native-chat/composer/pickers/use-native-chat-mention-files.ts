@@ -12,6 +12,7 @@ const MENTION_FILE_LIMIT = 20
 const NO_FILES: readonly string[] = []
 
 export type NativeChatMentionFiles = {
+  fileOnly?: true
   workspaceMenu?: WorkspaceMenu
   /** Workspace-relative paths, best match first; a folder's ends in `/`. */
   files: readonly string[]

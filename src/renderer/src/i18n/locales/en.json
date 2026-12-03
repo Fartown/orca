@@ -8,6 +8,7 @@
     "loading": "Loading sessions…",
     "mail": "Session messages",
     "offline": "Session host is offline",
+    "placeholder": "Ask anything, @ for mentions, # for files, / for commands",
     "plainText": "Send one recipient and plain text. Remove attachments, references, and commands.",
     "remove": "Remove {{name}}",
     "replied": "Replied",

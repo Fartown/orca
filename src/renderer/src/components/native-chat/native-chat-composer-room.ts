@@ -90,6 +90,7 @@ export function useNativeChatComposerMentions(
   const t = useTranslate()
   const caret = caretAt ?? draft.length
   const { completeMention } = picker
+  const fileOnly = picker.autocomplete.mode === 'mention' && picker.autocomplete.fileOnly === true
   const typedQuery =
     picker.autocomplete.mode === 'mention' ? (picker.autocomplete.query ?? null) : null
   // Other chats list the owner's bots (a bot's own chat, its other bots); a group room brings its own members.
@@ -97,7 +98,7 @@ export function useNativeChatComposerMentions(
   const chatPicker = useContext(NativeChatBotChatPickerContext)
   const room = ownRoom ?? botChatRoom
   // A group room keeps its own `@name` recipients: its members' chats are never offered there.
-  const drillPicker = ownRoom ? undefined : chatPicker
+  const drillPicker = ownRoom || fileOnly ? undefined : chatPicker
   const complete = useCallback(
     (from: number, token: string) => completeMention('', token, from),
     [completeMention]
@@ -106,12 +107,12 @@ export function useNativeChatComposerMentions(
     picker: drillPicker,
     draft,
     caret,
-    mentionOpen: typedQuery !== null,
+    mentionOpen: !fileOnly && typedQuery !== null,
     mentionQuery: typedQuery,
     complete
   })
   // Back from a bot's chats, the bots show for the `@query` they were found by.
-  const query = drill.parent?.query ?? typedQuery
+  const query = fileOnly ? null : (drill.parent?.query ?? typedQuery)
   const opened = query !== null && !ownRoom ? botChatRoom?.opened : undefined
   useEffect(() => {
     opened?.()
@@ -121,7 +122,7 @@ export function useNativeChatComposerMentions(
   const fileQuery = query !== null && /\s/.test(query) ? null : query
   const workspaceFiles = useNativeChatMentionFiles({
     ...files,
-    query: room && !room.withFiles ? null : fileQuery
+    query: fileOnly ? typedQuery : room && !room.withFiles ? null : fileQuery
   })
   // The strip's own crew subscription: rows only while `@` is open, never a read per keystroke.
   const crew = useContext(NativeChatCrewContext)
@@ -152,6 +153,9 @@ export function useNativeChatComposerMentions(
     [ranked]
   )
   const mentionFiles = useMemo<NativeChatMentionFiles>(() => {
+    if (fileOnly) {
+      return { ...workspaceFiles, fileOnly: true }
+    }
     // The room's bots lead the list, above this chat's crew agents.
     if (!room) {
       return agents.length > 0
@@ -166,10 +170,13 @@ export function useNativeChatComposerMentions(
     return query === null
       ? NO_MATCHES
       : { files: [...pickable, ...agents], loading: false, failed: false }
-  }, [room, query, fileQuery, agents, pickable, workspaceFiles])
+  }, [room, query, fileQuery, fileOnly, agents, pickable, workspaceFiles])
   const botIdOf = useCallback((value: string) => memberOf(room, value)?.id ?? null, [room])
   const chooseMention = useCallback(
     (value: string) => {
+      if (fileOnly) {
+        return completeMention(value)
+      }
       const agent = crewAgents.references.get(value)
       if (agent) {
         completeMention(value, agent, drill.parent?.from)
@@ -195,7 +202,7 @@ export function useNativeChatComposerMentions(
         completeMention(value, picked)
       }
     },
-    [botIdOf, drillPicker, drill, completeMention, room, ownRoom, botChatRoom, crewAgents]
+    [botIdOf, drillPicker, drill, completeMention, room, ownRoom, botChatRoom, crewAgents, fileOnly]
   )
 
   const chosen = useBotChatPillChecks(draft, chatPicker)
@@ -229,6 +236,9 @@ export function useNativeChatComposerMentions(
 
   const handleKey = useCallback(
     (event: KeyboardEvent<HTMLElement>, activeSuggestion: number): boolean => {
+      if (fileOnly) {
+        return false
+      }
       // Alt+↓ opens the chat list of the bot pill beside the caret.
       if (event.key === 'ArrowDown' && event.altKey && !event.metaKey && !event.ctrlKey) {
         const index = chosen.pills.findIndex(
@@ -249,7 +259,7 @@ export function useNativeChatComposerMentions(
           : null
       return drill.onKey(event, highlighted)
     },
-    [botIdOf, caret, chatPicker, chosen, drill, mentionFiles.files, query]
+    [botIdOf, caret, chatPicker, chosen, drill, mentionFiles.files, query, fileOnly]
   )
 
   const notice = useMemo((): NativeChatComposerNotice | null => {
@@ -272,7 +282,7 @@ export function useNativeChatComposerMentions(
     }
   }, [chosen, t])
 
-  const drilled = drill.open !== null
+  const drilled = !fileOnly && drill.open !== null
   const parentFrom = drill.parent?.from ?? null
   // A bot's chats, and the bots after going back from them, keep the `@` list open while the text
   // after the `@` has spaces its trigger can't hold.

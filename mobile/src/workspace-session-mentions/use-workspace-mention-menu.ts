@@ -31,6 +31,11 @@ export function useWorkspaceMentionMenu(
       filePaths: readonly string[],
       roomMentions?: readonly ComposerRoomMention[]
     ) => {
+      if (mention.fileOnly) {
+        return filePaths
+          .slice(0, MENU_ROWS_PER_GROUP)
+          .map((path) => ({ kind: 'file' as const, id: `file:${path}`, path }))
+      }
       if (roomMentions) {
         const members = new Map(roomMentions.map((mention) => [mention.name, mention]))
         return rankNativeChatRoomMembers([...members.values()], mention.query)
@@ -46,7 +51,7 @@ export function useWorkspaceMentionMenu(
       const existing = bots.listed(mention, filePaths)
       return existing[0]?.kind === 'bot-back'
         ? existing
-        : [...workspaceMentionRows(mentions, mention.query, t), ...existing]
+        : [...existing, ...workspaceMentionRows(mentions, mention.query, t)]
     },
     [bots.listed, mentions, t]
   )

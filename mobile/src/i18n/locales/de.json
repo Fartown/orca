@@ -1,7 +1,7 @@
 {
   "workspaceMentions": {
     "draftFailed": "Der Entwurf konnte nicht gespeichert werden. Versuche es erneut.",
-    "placeholder": "Stelle eine Frage, @ für Sitzungen oder Dateien, / für Befehle",
+    "placeholder": "Stelle eine Frage, @ für Erwähnungen, # für Dateien, / für Befehle",
     "reselect": "Die Sitzung hat sich geändert. Wähle den Empfänger erneut.",
     "group": "Sitzungen im Arbeitsbereich",
     "offline": "Host offline",
