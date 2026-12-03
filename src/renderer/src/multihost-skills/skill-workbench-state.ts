@@ -235,7 +235,7 @@ export function useSkillPackage(
     revision: number
     data?: WorkbenchPackage
     error?: string
-  }>()
+  } | null>(null)
   useEffect(() => {
     if (!host?.workbenchSupported || !scope || !name || !canRead({ host, scope, workspaceId })) {
       return

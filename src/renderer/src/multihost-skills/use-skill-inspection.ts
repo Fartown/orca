@@ -95,25 +95,14 @@ export function useSkillInspection({
     setDraft(changeDraftFile(pkg.data, draft, at, file))
     setNotice('')
   }
-  async function operate(fn: () => Promise<void>) {
-    if (busy) {
+  async function runSave() {
+    if (!writeable || !draft || stale || busy) {
       return
     }
     setBusy(true)
     setError('')
     setNotice('')
     try {
-      await fn()
-    } catch (err) {
-      setError(failureText(err))
-    }
-    setBusy(false)
-  }
-  function save() {
-    if (!writeable || !draft || stale) {
-      return
-    }
-    void operate(async () => {
       await callSkillHost(
         location.host,
         {
@@ -130,7 +119,13 @@ export function useSkillInspection({
       }
       setNotice(t('multihostSkills.savedOn', 'Saved on {{host}}', { host: location.host.label }))
       refresh()
-    })
+    } catch (err) {
+      setError(failureText(err))
+    }
+    setBusy(false)
+  }
+  function save() {
+    void runSave()
   }
   const saveCommand = useEffectEvent(save)
   useEffect(() => {
@@ -147,8 +142,14 @@ export function useSkillInspection({
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   }, [])
-  function toggle(p: WorkbenchPlacement) {
-    void operate(async () => {
+  async function runToggle(p: WorkbenchPlacement) {
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
       await callSkillHost(
         location.host,
         {
@@ -161,15 +162,24 @@ export function useSkillInspection({
         location.workspaceId
       )
       refresh()
-    })
+    } catch (err) {
+      setError(failureText(err))
+    }
+    setBusy(false)
   }
-  function normalize() {
-    if (!agent || !left.data?.version || !pkg.data?.version) {
+  function toggle(p: WorkbenchPlacement) {
+    void runToggle(p)
+  }
+  async function runNormalize() {
+    if (!agent || !left.data?.version || !pkg.data?.version || busy) {
       return
     }
     const expectedVersion = left.data.version,
       canonicalVersion = pkg.data.version
-    void operate(async () => {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
       await callSkillHost(
         location.host,
         {
@@ -185,7 +195,13 @@ export function useSkillInspection({
       setConfirmNormalize(false)
       work({ tab: 'overview' })
       refresh()
-    })
+    } catch (err) {
+      setError(failureText(err))
+    }
+    setBusy(false)
+  }
+  function normalize() {
+    void runNormalize()
   }
   const listHosts = locations.map((l) => ({ value: l.host.id, label: l.host.label }))
   const tabs = {
