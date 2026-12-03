@@ -89,7 +89,6 @@
         "src/renderer/src/lib/workspace/ownership/resolved-worktree-execution-host.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/rpc/environment-revisions/runtime-environment-revision.ts",
-        "src/renderer/src/runtime/rpc/subscriptions/runtime-rpc-subscribe.ts",
         "src/renderer/src/store/index.ts",
         "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
         "src/renderer/src/store/slices/runtime-status/views/use-app-store-with-host-statuses.ts",
@@ -210,8 +209,8 @@
         },
         {
           "file": "mobile/src/transport/rpc/rpc-client-terminal-subscription.ts",
-          "mustContain": "workspaceMentions.openView",
-          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+          "mustContain": "workspaceMentions.closeView",
+          "why": "Release a conversation view when its panel closes on a shared mobile socket."
         },
         {
           "file": "src/main/runtime/hosts/runtime-status.ts",
@@ -347,6 +346,11 @@
           "file": "src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ts",
           "mustContain": "workspaceMentionsChanged",
           "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/runtime/rpc/subscriptions/runtime-rpc-subscribe.ts",
+          "mustContain": "options?: { wake?: boolean }",
+          "why": "Open the conversation view only through an already reachable runtime."
         },
         {
           "file": "src/shared/agent-session/requests/structured-agent-session-first-prompt.ts",

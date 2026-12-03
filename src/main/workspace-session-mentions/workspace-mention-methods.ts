@@ -5,9 +5,13 @@ import {
   type MentionReceipt,
   type MentionSource
 } from '../../shared/workspace-session-mentions/contracts'
-import { MENTION_OPEN_VIEW, MENTION_CLOSE_VIEW, requireMentionView } from './mention-view'
+import {
+  MENTION_OPEN_VIEW,
+  MENTION_CLOSE_VIEW,
+  requireMentionView,
+  requireMentionViewWorkspace
+} from './mention-view'
 import { defineMethod, type RpcContext } from '../runtime/rpc/core'
-import { isAgentRpcCaller } from '../runtime/rpc/callers/rpc-caller-identity'
 import {
   currentMentionParty,
   findMentionParty,
@@ -25,10 +29,11 @@ import {
   storeMention
 } from './mention-mailbox'
 
-async function prepareContext(ctx: RpcContext): Promise<void> {
-  if (!ctx.caller || ctx.plugin || isAgentRpcCaller(ctx.caller)) {
-    throw new Error('workspace_mention_person_required')
-  }
+async function prepareContext(
+  ctx: RpcContext,
+  source: MentionSource & { viewId: string }
+): Promise<void> {
+  requireMentionViewWorkspace(ctx, source.viewId, source.worktreeId)
   // Terminal mail remains available on hosts without a structured provider.
   await ctx.runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
 }
@@ -63,7 +68,7 @@ export const WORKSPACE_MENTION_METHODS = [
     permission: 'workspace',
     params: mentionReadParams,
     handler: async ({ source }, ctx) => {
-      await prepareContext(ctx)
+      await prepareContext(ctx, source)
       const parties = await openMentionParties(ctx.runtime, source.worktreeId)
       const current = requireSource(ctx, source)
       const sender =
@@ -89,7 +94,7 @@ export const WORKSPACE_MENTION_METHODS = [
     permission: 'workspace',
     params: mentionHistoryParams,
     handler: async ({ source, before, requestId }, ctx) => {
-      await prepareContext(ctx)
+      await prepareContext(ctx, source)
       return mentionHistory(
         ctx.runtime.getOrchestrationDb(),
         requireSource(ctx, source),
@@ -103,7 +108,7 @@ export const WORKSPACE_MENTION_METHODS = [
     permission: 'workspace',
     params: mentionSubmitParams,
     handler: async ({ source, action, requestId }, ctx): Promise<MentionReceipt> => {
-      await prepareContext(ctx)
+      await prepareContext(ctx, source)
       const sender = requireSource(ctx, source)
       const db = ctx.runtime.getOrchestrationDb()
       const actionHash = mentionActionHash(action)

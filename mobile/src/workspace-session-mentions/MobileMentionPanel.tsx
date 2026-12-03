@@ -22,6 +22,9 @@ export function MobileMentionPanel({
   const t = useMobileTranslation()
   const [expanded, setExpanded] = useState(false)
   const { messages, draft } = mentions
+  const repliedIds = new Set(
+    messages.filter((row) => row.direction === 'incoming').map((row) => row.replyTo)
+  )
   const newest = messages?.at(-1)
   return (
     <>
@@ -52,21 +55,20 @@ export function MobileMentionPanel({
             )}
             {(expanded ? messages : [newest]).map((row) => {
               const incoming = row.direction === 'incoming'
-              const replied = messages.some(
-                (reply) => reply.direction === 'incoming' && reply.replyTo === row.messageId
-              )
               return (
                 <View key={row.messageId} style={styles.record}>
                   <Text style={styles.caption}>
                     {incoming
                       ? t('workspaceMentions.from', 'From {{name}}', { name: row.peerTitle })
                       : t('workspaceMentions.to', 'To {{name}}', { name: row.peerTitle })}
-                    {incoming
-                      ? ''
-                      : ' · ' +
-                        (replied
+                    {!incoming && (
+                      <>
+                        {' · '}
+                        {repliedIds.has(row.messageId)
                           ? t('workspaceMentions.replied', 'Replied')
-                          : t('workspaceMentions.stored', 'In recipient’s inbox'))}
+                          : t('workspaceMentions.stored', 'In recipient’s inbox')}
+                      </>
+                    )}
                   </Text>
                   <Text selectable style={styles.body} numberOfLines={expanded ? undefined : 2}>
                     {row.body}

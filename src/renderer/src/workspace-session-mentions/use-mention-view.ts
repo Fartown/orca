@@ -31,7 +31,8 @@ export function useMentionView(host: MentionHost | null): MentionHost | null {
         },
         onError: lost,
         onClose: lost
-      }
+      },
+      { wake: false }
     ).then((subscription) => {
       close = subscription.unsubscribe
       if (!active) {

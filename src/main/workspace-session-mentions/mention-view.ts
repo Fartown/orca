@@ -13,7 +13,7 @@ import {
   structuredAgentSessionTabId
 } from '../../shared/agent-session/view/structured-agent-session-projection'
 
-type MentionView = { owner: string; source: string }
+type MentionView = { owner: string; source: string; worktreeId: string }
 const views = new WeakMap<RpcContext['runtime'], Map<string, MentionView>>()
 
 function viewOwner(ctx: RpcContext): string {
@@ -29,6 +29,13 @@ function viewOwner(ctx: RpcContext): string {
     return `device:${caller.deviceId}`
   }
   throw new Error('workspace_mention_person_required')
+}
+
+export function requireMentionViewWorkspace(ctx: RpcContext, id: string, worktreeId: string): void {
+  const view = views.get(ctx.runtime)?.get(id)
+  if (!view || view.owner !== viewOwner(ctx) || view.worktreeId !== worktreeId) {
+    throw new Error('workspace_mention_source_changed')
+  }
 }
 
 export function requireMentionView(ctx: RpcContext, id: string, party: MentionParty): void {
@@ -117,7 +124,7 @@ export const MENTION_OPEN_VIEW = defineStreamingMethod({
       if (!party || !shown) {
         throw new Error('workspace_mention_source_changed')
       }
-      open.set(viewId, { owner, source: partyBinding(party) })
+      open.set(viewId, { owner, source: partyBinding(party), worktreeId: party.worktreeId })
       emit({ viewId })
       await stopped.promise
     } finally {
