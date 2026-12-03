@@ -138,7 +138,14 @@ export function useWorkspaceMail(
       return true
     }
     if (!host || host.state !== 'ready') {
-      setNotice(t('workspaceMentions.cannotSend', 'Reconnect to the session host before sending.'))
+      setNotice(
+        host?.state === 'legacy'
+          ? t(
+              'workspaceMentions.legacy',
+              'You can keep using the older SSH terminal. To @ a session, open a chat managed by the current runtime in this workspace.'
+            )
+          : t('workspaceMentions.cannotSend', 'Reconnect to the session host before sending.')
+      )
       return true
     }
     if (mixed || saved.images.length || letter.unsupported || letter.body.startsWith('/')) {

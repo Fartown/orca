@@ -84,6 +84,7 @@
         "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-store.ts",
         "src/renderer/src/components/native-chat/native-chat-composer-room.ts",
         "src/renderer/src/components/native-chat/pane/ownership/native-chat-tab-owner.ts",
+        "src/renderer/src/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/lib/workspace/ownership/resolved-worktree-execution-host.ts",

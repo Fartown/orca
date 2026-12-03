@@ -3,6 +3,11 @@ import {
   getRuntimeEnvironmentRevision,
   onRuntimeEnvironmentRevisionsPublished
 } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
+import {
+  isLegacyRelayBridgedTab,
+  onLegacyRelayBridgedPanesChanged
+} from '@/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes'
+import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { useMentionView } from './use-mention-view'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
@@ -43,7 +48,7 @@ export type MentionChat = {
 export type MentionHost = {
   target: RuntimeClientTarget
   source: MentionSource & { viewId?: string }
-  state: 'ready' | 'offline' | 'unsupported' | 'loading' | 'failed'
+  state: 'ready' | 'legacy' | 'offline' | 'unsupported' | 'loading' | 'failed'
   beforeSend: () => void
 }
 
@@ -103,9 +108,14 @@ export function useWorkspaceMentionHost(
   const hostId = useAppStore((s) =>
     worktreeId ? getResolvedExecutionHostIdForWorktree(s, worktreeId) : null
   )
-  const state = useAppStoreWithHostStatuses((s, statuses) =>
+  const contact = useAppStoreWithHostStatuses((s, statuses) =>
     mentionHostState(s, statuses, worktreeId, hostId, environmentId)
   )
+  const leaf = parsePaneKey(paneKey)?.leafId
+  const sourceIsLegacy = () =>
+    !!(chat?.visible && !chat.structured && leaf && isLegacyRelayBridgedTab(tabId, leaf))
+  const legacy = useSyncExternalStore(onLegacyRelayBridgedPanesChanged, sourceIsLegacy)
+  const state = legacy ? 'legacy' : contact
   const sessionId = chat?.sessionId
   const terminal = chat?.terminal
   const visible = chat?.visible
@@ -129,6 +139,7 @@ export function useWorkspaceMentionHost(
               const latest = useAppStore.getState()
               const latestHostId = getResolvedExecutionHostIdForWorktree(latest, worktreeId)
               if (
+                (!structured && leaf && isLegacyRelayBridgedTab(tabId, leaf)) ||
                 latestHostId !== hostId ||
                 (environmentId &&
                   getRuntimeEnvironmentRevision(environmentId) !== pairingRevision) ||
@@ -147,6 +158,8 @@ export function useWorkspaceMentionHost(
         : null,
     [
       visible,
+      tabId,
+      leaf,
       worktreeId,
       environmentId,
       structured,

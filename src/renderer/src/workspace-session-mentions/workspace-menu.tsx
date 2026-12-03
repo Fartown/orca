@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState, type MutableRefObject } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type MutableRefObject } from 'react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { agentStateLabel } from '@/components/agent/status/AgentStateDot'
 import { isAgentStatusState } from '../../../shared/agent-status/contracts/agent-status-types'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  hasLegacyRelayBridgedPane,
+  onLegacyRelayBridgedPanesChanged
+} from '@/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes'
 import { useAppStore } from '@/store'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
@@ -20,7 +24,8 @@ const keyOf = (candidate: MentionCandidate) => `\0workspace-session:${candidate.
 const EMPTY: MentionCandidate[] = []
 export type WorkspaceMenu = {
   candidates: MentionCandidate[]
-  state: 'ready' | 'loading' | 'offline' | 'unsupported' | 'failed'
+  state: MentionHost['state']
+  hasLegacyPeers: boolean
   duplicates: ReadonlySet<string>
 }
 
@@ -29,6 +34,13 @@ export function useWorkspaceMenu(
   query: string | null
 ): WorkspaceMenu | undefined {
   const open = query !== null && host !== null
+  const workspaceTabs = useAppStore((s) =>
+    open && host ? s.tabsByWorktree[host.source.worktreeId] : undefined
+  )
+  const hasLegacyPeers = useSyncExternalStore(
+    onLegacyRelayBridgedPanesChanged,
+    () => workspaceTabs?.some((tab) => hasLegacyRelayBridgedPane(tab.id)) ?? false
+  )
   const [listed, setListed] = useState<{
     host: MentionHost
     rows: MentionCandidate[]
@@ -114,6 +126,7 @@ export function useWorkspaceMenu(
         .filter((row) => rank(row) < 4)
         .sort((a, b) => rank(a) - rank(b) || b.updatedAt - a.updatedAt),
       duplicates,
+      hasLegacyPeers,
       state:
         host.state !== 'ready'
           ? host.state
@@ -123,7 +136,7 @@ export function useWorkspaceMenu(
               ? 'failed'
               : 'ready'
     }
-  }, [host, listed, open, query, rows])
+  }, [host, listed, open, query, rows, hasLegacyPeers])
 }
 
 export function withWorkspaceMenu<T extends { files: readonly string[]; loading: boolean }>(
@@ -160,21 +173,31 @@ export function WorkspaceMenuGroup({
   onHover?: (index: number) => void
 }) {
   const t = useTranslate()
+  const legacyHint =
+    menu.state === 'legacy' || (menu.state === 'ready' && menu.hasLegacyPeers)
+      ? t(
+          'workspaceMentions.legacy',
+          'You can keep using the older SSH terminal. To @ a session, open a chat managed by the current runtime in this workspace.'
+        )
+      : null
   const hint =
-    menu.state === 'offline'
-      ? t('workspaceMentions.offline', 'Session host is offline')
-      : menu.state === 'unsupported'
-        ? t('workspaceMentions.unsupported', 'Update the session host to mention sessions')
-        : menu.state === 'failed'
-          ? t('workspaceMentions.unavailable', 'Workspace sessions unavailable')
-          : menu.state === 'loading'
-            ? t('workspaceMentions.loading', 'Loading sessions…')
-            : !menu.candidates.length
-              ? t('workspaceMentions.empty', 'No matching sessions')
-              : null
+    menu.state === 'legacy'
+      ? null
+      : menu.state === 'offline'
+        ? t('workspaceMentions.offline', 'Session host is offline')
+        : menu.state === 'unsupported'
+          ? t('workspaceMentions.unsupported', 'Update the session host to mention sessions')
+          : menu.state === 'failed'
+            ? t('workspaceMentions.unavailable', 'Workspace sessions unavailable')
+            : menu.state === 'loading'
+              ? t('workspaceMentions.loading', 'Loading sessions…')
+              : !menu.candidates.length && !legacyHint
+                ? t('workspaceMentions.empty', 'No matching sessions')
+                : null
   return (
     <>
       <PickerGroupHeading kind="workspaceSessions" />
+      {legacyHint && <PickerStatus>{legacyHint}</PickerStatus>}
       {hint && <PickerStatus busy={menu.state === 'loading'}>{hint}</PickerStatus>}
       {menu.candidates.map((row, i) => (
         <PickerOptionButton

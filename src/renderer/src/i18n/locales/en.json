@@ -4,6 +4,7 @@
     "cannotSend": "Reconnect to the session host before sending.",
     "empty": "No matching sessions",
     "from": "From {{name}}",
+    "legacy": "You can keep using the older SSH terminal. To @ a session, open a chat managed by the current runtime in this workspace.",
     "loading": "Loading sessions…",
     "mail": "Session messages",
     "offline": "Session host is offline",
