@@ -1,3 +1,4 @@
+import { SkillsWorkbenchEntry } from '@/multihost-skills/SkillsWorkbenchEntry'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Share2, Trash2 } from 'lucide-react'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
@@ -71,7 +72,10 @@ type SkillScanState = {
   error: { detail?: string } | null
 }
 
-export default function SkillsPage(): React.JSX.Element {
+export default function SkillsPage() {
+  return <SkillsWorkbenchEntry Catalog={SkillsCatalog} />
+}
+function SkillsCatalog({ onOpenWorkbench }: { onOpenWorkbench: () => void }): React.JSX.Element {
   const t = useTranslate()
   const closeSkillsPage = useAppStore((s) => s.closeSkillsPage)
   const pendingSkillShareId = useAppStore((s) => s.pendingSkillShareId)
@@ -275,6 +279,7 @@ export default function SkillsPage(): React.JSX.Element {
         />
       ) : (
         <SkillsPageHeader
+          onOpenWorkbench={onOpenWorkbench}
           skillCount={skills.length}
           sourceEntries={sourceEntries}
           scannedSourceCount={scannedSkillSourceCount(sourceEntries)}
