@@ -1,4 +1,25 @@
 {
+  "workspaceMentions": {
+    "addBody": "Write a message to send.",
+    "cannotSend": "Reconnect to the session host before sending.",
+    "empty": "No matching sessions",
+    "from": "From {{name}}",
+    "loading": "Loading sessions…",
+    "mail": "Session messages",
+    "offline": "Session host is offline",
+    "plainText": "Send one recipient and plain text. Remove attachments, references, and commands.",
+    "remove": "Remove {{name}}",
+    "replied": "Replied",
+    "reply": "Reply to {{name}}",
+    "reselect": "Choose the recipient again. Your draft is saved.",
+    "sendTo": "Send to {{name}}",
+    "sessions": "Workspace sessions",
+    "stored": "In recipient’s inbox",
+    "to": "To {{name}}",
+    "unavailable": "Workspace sessions unavailable",
+    "unconfirmed": "Delivery unconfirmed. Your draft is saved. Retry to check this message.",
+    "unsupported": "Update the session host to mention sessions"
+  },
   "agentLaunch": {
     "connectSsh": "Connect to this workspace’s SSH host, then try again.",
     "sshUnavailable": "Terminal launch is unavailable on this SSH host. Open a terminal in the workspace and start the agent there.",

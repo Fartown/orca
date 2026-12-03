@@ -1,3 +1,4 @@
+import { WORKSPACE_MENTION_METHODS } from '../../../workspace-session-mentions/workspace-mention-methods'
 import { STATUS_METHODS } from './host-management/status'
 import { DESKTOP_WINDOW_METHODS } from './host-management/desktop-window'
 import { SIDEBAR_INPUT_METHODS } from './sidebar-inputs/sidebar-inputs'
@@ -171,6 +172,7 @@ const CORE_RPC_METHODS = [
   ...AGENT_CLI_UPDATE_METHODS,
   ...AGENT_LAUNCH_METHODS,
   ...AGENT_CONVERSATION_METHODS,
+  ...WORKSPACE_MENTION_METHODS,
   ...CONNECTOR_METHODS,
   ...CONNECTOR_SLACK_MIRROR_METHODS
 ] as const

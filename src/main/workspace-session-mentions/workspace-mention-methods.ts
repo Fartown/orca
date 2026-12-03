@@ -1,0 +1,135 @@
+import {
+  mentionReadParams,
+  mentionSubmitParams,
+  type MentionReceipt,
+  type MentionSource
+} from '../../shared/workspace-session-mentions/contracts'
+import { defineMethod, type RpcContext } from '../runtime/rpc/core'
+import { isAgentRpcCaller } from '../runtime/rpc/callers/rpc-caller-identity'
+import {
+  currentMentionParty,
+  findMentionParty,
+  openMentionParties,
+  partyBinding,
+  type MentionParty
+} from './mention-parties'
+import {
+  existingMention,
+  mentionActionHash,
+  mentionHistory,
+  readSignedMention,
+  replyParties,
+  signMention,
+  storeMention
+} from './mention-mailbox'
+
+async function prepareContext(ctx: RpcContext): Promise<void> {
+  if (!ctx.caller || ctx.plugin || isAgentRpcCaller(ctx.caller)) {
+    throw new Error('workspace_mention_person_required')
+  }
+  // Terminal mail remains available on hosts without a structured provider.
+  await ctx.runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
+}
+
+function requireSource(ctx: RpcContext, locator: MentionSource) {
+  const party = findMentionParty(ctx.runtime, locator)
+  if (!party) {
+    throw new Error('workspace_mention_source_changed')
+  }
+  return party
+}
+
+export function requireLivePair(ctx: RpcContext, source: MentionParty, target: MentionParty): void {
+  if (
+    ctx.connectionSignal?.aborted ||
+    !currentMentionParty(ctx.runtime, source) ||
+    !currentMentionParty(ctx.runtime, target) ||
+    source.host !== target.host ||
+    source.worktreeId !== target.worktreeId ||
+    source.sessionId === target.sessionId
+  ) {
+    throw new Error('workspace_mention_recipient_changed')
+  }
+}
+
+export const WORKSPACE_MENTION_METHODS = [
+  defineMethod({
+    name: 'workspaceMentions.list',
+    permission: 'workspace',
+    params: mentionReadParams,
+    handler: async ({ source }, ctx) => {
+      await prepareContext(ctx)
+      const parties = await openMentionParties(ctx.runtime, source.worktreeId)
+      const current = requireSource(ctx, source)
+      const sender =
+        parties.find((party) => partyBinding(party) === partyBinding(current)) ?? current
+      const db = ctx.runtime.getOrchestrationDb()
+      return {
+        candidates: parties
+          .filter((target) => target.host === sender.host && target.sessionId !== sender.sessionId)
+          .map((target) => ({
+            recipientRef: signMention(db, sender, target),
+            title: target.title,
+            agent: target.agent,
+            state: target.state,
+            paneKey: target.paneKey,
+            sessionId: target.sessionId,
+            updatedAt: target.updatedAt
+          }))
+      }
+    }
+  }),
+  defineMethod({
+    name: 'workspaceMentions.history',
+    permission: 'workspace',
+    params: mentionReadParams,
+    handler: async ({ source }, ctx) => {
+      await prepareContext(ctx)
+      return {
+        messages: mentionHistory(ctx.runtime.getOrchestrationDb(), requireSource(ctx, source))
+      }
+    }
+  }),
+  defineMethod({
+    name: 'workspaceMentions.submit',
+    permission: 'workspace',
+    params: mentionSubmitParams,
+    handler: async ({ source, action, requestId }, ctx): Promise<MentionReceipt> => {
+      await prepareContext(ctx)
+      const sender = requireSource(ctx, source)
+      const db = ctx.runtime.getOrchestrationDb()
+      const actionHash = mentionActionHash(action)
+      const stored = existingMention(db, sender, requestId, actionHash)
+      if (stored) {
+        return { messageId: stored.id, threadId: stored.thread_id ?? stored.id, state: 'stored' }
+      }
+      const reply = action.kind === 'reply' ? replyParties(db, action.messageId) : undefined
+      const [from, to] =
+        action.kind === 'send'
+          ? readSignedMention(
+              db,
+              action.recipientRef,
+              sender,
+              await openMentionParties(ctx.runtime, sender.worktreeId)
+            )
+          : [reply!.source, reply!.target]
+      if (partyBinding(sender) !== partyBinding(from)) {
+        throw new Error('workspace_mention_source_changed')
+      }
+      requireLivePair(ctx, from, to)
+      const { message, inserted } = storeMention(db, {
+        source: from,
+        target: to,
+        original: reply?.original,
+        body: action.body,
+        requestId,
+        actionHash
+      })
+      if (inserted) {
+        ctx.runtime.notifyWorkspaceMentionsChanged(sender.worktreeId)
+        ctx.runtime.notifyMessageArrived(message.to_handle, message.type)
+      }
+      return { messageId: message.id, threadId: message.thread_id ?? message.id, state: 'stored' }
+    }
+  })
+]

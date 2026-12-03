@@ -1,3 +1,4 @@
+import { WorkspaceMailRoom } from '@/workspace-session-mentions/WorkspaceMailbox'
 import { useNativeChatComposerEditSession } from '../queue/editing/use-native-chat-composer-edit-session'
 import { useNativeChatComposerNotice } from './controls/use-native-chat-composer-notice'
 import { useNativeChatMobileHoldNotice } from '../host-access/use-native-chat-mobile-hold-notice'
@@ -8,9 +9,8 @@ import { useNativeChatDraft } from '../drafts/use-native-chat-draft'
 import { useNativeChatDraftEvents } from './editor/use-native-chat-draft-events'
 import { useNativeChatComposerRecall } from '../drafts/use-native-chat-composer-recall'
 import { useNativeChatLaunchDraftAdoption } from '../drafts/use-native-chat-launch-draft-adoption'
-import { useNativeChatComposerMentions } from '../native-chat-composer-room'
+import { useWorkspaceComposerPicker } from '@/workspace-session-mentions/use-workspace-composer-mentions'
 import { useNativeChatRoomSend } from '../native-chat-room-send'
-import { NativeChatComposerRoomProvider } from '../NativeChatComposerRoomProvider'
 import { NativeChatComposerWorkspace } from './controls/NativeChatComposerWorkspace'
 import { NativeChatComposerField } from './editor/NativeChatComposerField'
 import { useNativeChatComposerAttachments } from '../attachments/chips/use-native-chat-composer-attachments'
@@ -30,7 +30,6 @@ import { useNativeChatStructuredComposerSend } from './submit/use-native-chat-st
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useNativeChatComposerAppMenuSelection } from './focus/use-native-chat-composer-app-menu-selection'
 import { useNativeChatComposerSubmit } from './submit/use-native-chat-composer-submit'
-import { useNativeChatComposerCommandPicker } from './pickers/use-native-chat-composer-command-picker'
 import type * as C from './native-chat-composer-types'
 
 type ComposerHandle = C.NativeChatComposerHandle
@@ -40,6 +39,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
   function NativeChatComposerPane(
     {
       terminalTabId,
+      workspaceMentionChat,
       room,
       editSession,
       paneKey,
@@ -112,7 +112,10 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       disabled ||
       (structuredTransport?.runtime === 'remote' && structuredTransport.sessionPending === true)
 
-    const { picker, orcaCommands, sideChat } = useNativeChatComposerCommandPicker({
+    const { mentions, picker, orcaCommands, sideChat } = useWorkspaceComposerPicker({
+      conversationScope: draftScopeKey,
+      workspaceMentionChat,
+      notices,
       mode: editSession ? 'edit' : launchPrompt || pending ? 'launch' : undefined,
       agent,
       terminalTabId,
@@ -129,14 +132,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     })
     const { classifySend, clearSkillOrigin, completeItem, dismiss, handleDraftOrCaretChange } =
       picker
-    const mentions = useNativeChatComposerMentions(room, draft, picker, {
-      terminalTabId,
-      structuredWorktreeId: structuredTransport?.worktreeId,
-      caret,
-      notices
-    })
     const { autocomplete } = mentions
-
     const resolveTarget = useCallback(
       () => (targetPtyId ? { ptyId: targetPtyId } : null),
       [targetPtyId]
@@ -312,7 +308,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
         sendStructured,
         ptyCommandRouting: { ...ptyCommandRouting, setActiveSuggestion },
         setNotice,
-        sendMessage: submission.send
+        sendMessage: mentions.sender(submission.send, attachments, goalMode.active)
       })
 
     const interrupt = useNativeChatComposerInterrupt({
@@ -365,7 +361,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       editSession || launchPrompt ? undefined : <NativeChatComposerWorkspace {...workspace} />
     return (
       <div ref={root} data-native-chat-composer-scope={draftScopeKey}>
-        <NativeChatComposerRoomProvider mentions={mentions}>
+        <WorkspaceMailRoom mail={mentions.mail} disabled={disabled} mentions={mentions}>
           <NativeChatComposerField
             draftScopeKey={draftScopeKey}
             positionTarget={editSession ? undefined : terminalTabId}
@@ -385,6 +381,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             numberImages={Boolean(structuredTransport)}
             attachmentEnvironmentId={structuredTransport?.runtimeEnvironmentId ?? undefined}
             {...sendButton}
+            {...mentions.sendButton}
             isWorking={isWorking}
             isStopping={isStopping}
             afterStop={afterStop}
@@ -402,7 +399,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             onRemoveImageAttachment={attachments.removeImageAttachment}
             onAttach={fileDrops.pickAttachments}
             onSend={send}
-            steerPreview={steerChord.preview}
+            steerPreview={mentions.mail.recipient ? null : steerChord.preview}
             onSteerPreview={steerChord.runPreview}
             onStop={interrupt}
             sessionOptionsSurface={sessionOptions.surface}
@@ -414,7 +411,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             workspaceFooter={workspaceFooter}
             {...fieldOverrides}
           />
-        </NativeChatComposerRoomProvider>
+        </WorkspaceMailRoom>
       </div>
     )
   }

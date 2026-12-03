@@ -1,3 +1,7 @@
+import {
+  parseMentionDraft,
+  type MobileMentionDraft
+} from '../../../../workspace-session-mentions/mention-draft'
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 
 // The saved shape of a workspace's chat drafts, `{chatDrafts: {[tabId]: draft}}`, in either store.
@@ -39,6 +43,7 @@ export type MobileNativeChatSavedQueuedSend = {
 }
 
 export type MobileNativeChatSavedDraft = {
+  mention?: MobileMentionDraft
   text: string
   skills: readonly AgentJournalSkillRef[]
   skillOrigin?: string
@@ -130,6 +135,7 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
     }
     const parsed: MobileNativeChatSavedDraft = {
       text: draft.text,
+      mention: parseMentionDraft(draft.mention),
       skills: parseList(draft.skills, parseSkill),
       skillOrigin: typeof draft.skillOrigin === 'string' ? draft.skillOrigin : undefined,
       images: parseList(draft.images, parseImage),
@@ -146,6 +152,7 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
 
 export function isSavedDraftKept(draft: MobileNativeChatSavedDraft): boolean {
   return (
+    draft.mention !== undefined ||
     draft.text !== '' ||
     draft.images.length > 0 ||
     draft.files.length > 0 ||

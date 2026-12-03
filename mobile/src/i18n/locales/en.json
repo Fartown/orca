@@ -1,4 +1,28 @@
 {
+  "workspaceMentions": {
+    "draftFailed": "Could not save the draft. Try sending again.",
+    "placeholder": "Ask anything, @ to mention sessions or files, / for commands",
+    "reselect": "The session changed. Select the recipient again.",
+    "group": "Workspace sessions",
+    "offline": "Host offline",
+    "update": "Update Orca on this host to mention a session.",
+    "listFailed": "Could not load workspace sessions.",
+    "loading": "Loading sessions…",
+    "empty": "No other sessions in this workspace",
+    "mail": "Session messages ({{count}})",
+    "from": "From {{name}}",
+    "to": "To {{name}}",
+    "replied": "Replied",
+    "stored": "In recipient’s inbox",
+    "reply": "Reply to {{name}}",
+    "sendTo": "Send to {{name}}",
+    "remove": "Remove recipient {{name}}",
+    "pending": "Delivery awaiting confirmation",
+    "textOnly": "Send plain text without attachments or commands.",
+    "unavailable": "This host cannot receive session messages right now.",
+    "historyFailed": "Could not load session messages.",
+    "pendingEdit": "Check the previous delivery before sending edited text."
+  },
   "settings": {
     "appearance": {
       "theme": {

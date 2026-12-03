@@ -1,0 +1,138 @@
+import { ComposerSendButton } from '../components/composer-input/ComposerSendButton'
+import type { Translate } from '../i18n/mobile-i18n'
+import type { MobileMentionDraft } from './mention-draft'
+import { useState } from 'react'
+import { Pressable, ScrollView, Text, View } from 'react-native'
+import { AtSign } from 'lucide-react-native'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { MobileNativeChatComposerModeChip } from '../session/native-chat/composer/commands/MobileNativeChatComposerModeChip'
+import { colors, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet } from '../theme/themed-styles'
+import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import type { MobileMentions } from './use-mobile-mentions'
+
+export function MobileMentionPanel({
+  mentions,
+  focus
+}: {
+  mentions: MobileMentions
+  focus: () => void
+}) {
+  useMobileColorScheme()
+  const t = useMobileTranslation()
+  const [expanded, setExpanded] = useState(false)
+  const { messages, draft } = mentions
+  const newest = messages?.at(-1)
+  return (
+    <>
+      {newest && messages ? (
+        <View style={styles.section}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            onPress={() => setExpanded(!expanded)}
+          >
+            <Text style={styles.action}>
+              {t('workspaceMentions.mail', 'Session messages ({{count}})', {
+                count: messages.length
+              })}
+            </Text>
+          </Pressable>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.history}>
+            {(expanded ? messages : [newest]).map((row) => {
+              const incoming = row.direction === 'incoming'
+              const replied = messages.some(
+                (reply) => reply.direction === 'incoming' && reply.replyTo === row.messageId
+              )
+              return (
+                <View key={row.messageId} style={styles.record}>
+                  <Text style={styles.caption}>
+                    {incoming
+                      ? t('workspaceMentions.from', 'From {{name}}', { name: row.peerTitle })
+                      : t('workspaceMentions.to', 'To {{name}}', { name: row.peerTitle })}
+                    {incoming
+                      ? ''
+                      : ' · ' +
+                        (replied
+                          ? t('workspaceMentions.replied', 'Replied')
+                          : t('workspaceMentions.stored', 'In recipient’s inbox'))}
+                  </Text>
+                  <Text selectable style={styles.body} numberOfLines={expanded ? undefined : 2}>
+                    {row.body}
+                  </Text>
+                  {incoming && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        mentions.select({
+                          title: row.peerTitle,
+                          target: { kind: 'reply', messageId: row.messageId }
+                        })
+                        focus()
+                      }}
+                    >
+                      <Text style={styles.action}>
+                        {t('workspaceMentions.reply', 'Reply to {{name}}', { name: row.peerTitle })}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+              )
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+      {draft && (
+        <View style={styles.chip}>
+          <MobileNativeChatComposerModeChip
+            icon={AtSign}
+            label={t('workspaceMentions.sendTo', 'Send to {{name}}', { name: draft.title })}
+            exitLabel={t('workspaceMentions.remove', 'Remove recipient {{name}}', {
+              name: draft.title
+            })}
+            testID="workspace-mention-recipient"
+            onExit={() => mentions.select()}
+          />
+          {draft.pending && (
+            <Pressable accessibilityRole="button" onPress={mentions.check}>
+              <Text style={styles.caption}>
+                {t('workspaceMentions.pending', 'Delivery awaiting confirmation')}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+      {mentions.error && (
+        <Text accessibilityRole="alert" style={styles.caption}>
+          {mentions.error}
+        </Text>
+      )}
+    </>
+  )
+}
+const styles = themedStyleSheet(() => ({
+  section: { paddingHorizontal: spacing.md, gap: spacing.xs },
+  history: { maxHeight: 144 },
+  record: { gap: spacing.xs, paddingVertical: spacing.xs },
+  chip: { alignItems: 'flex-start', gap: spacing.xs, paddingVertical: spacing.xs },
+  caption: { color: colors.textSecondary, fontSize: typography.metaSize },
+  body: { color: colors.textPrimary, fontSize: typography.bodySize },
+  action: { color: colors.accentBlue, fontSize: typography.bodySize }
+}))
+
+export function mentionSendButton(
+  draft: MobileMentionDraft,
+  t: Translate,
+  canSend: boolean,
+  sending: boolean,
+  send: () => Promise<void>
+) {
+  return (
+    <ComposerSendButton
+      label={t('workspaceMentions.sendTo', 'Send to {{name}}', { name: draft.title })}
+      canSend={canSend}
+      sending={sending}
+      onPress={() => void send()}
+    />
+  )
+}

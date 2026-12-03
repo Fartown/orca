@@ -1,3 +1,4 @@
+import { bindMentionMailbox } from '../../../workspace-session-mentions/mention-delivery'
 import { orchestrationDbFile } from '../../orchestration/db/orchestration-db-file'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { OrcaRuntimeWithPtyForegroundProcessReads } from '../../client/runtime-client-state'
@@ -11,6 +12,10 @@ import { AgentOrchestrationSnapshotRevision } from './agent-orchestration-snapsh
 const runtimesWatchingAutoReleaseSetting = new WeakSet<object>()
 
 export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRuntimeWithPtyForegroundProcessReads {
+  notifyWorkspaceMentionsChanged(worktreeId: string): void {
+    this.emitClientEvent({ type: 'workspaceMentionsChanged', worktreeId })
+  }
+
   protected orchestrationDbPath(): string {
     return orchestrationDbFile(getAppEnvironment().getPath('userData'))
   }
@@ -35,6 +40,7 @@ export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRu
   }
 
   protected bindWorkerTerminalAutoRelease(db: OrchestrationDb): void {
+    bindMentionMailbox(db, this)
     // A worker can settle with no agent phase change (a failed start, a release); bots re-read.
     db.workerStatusListener = (dispatchId, change) => {
       this.botDispatchChanged(dispatchId, change)

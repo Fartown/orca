@@ -1,3 +1,5 @@
+import type { JSONContent } from '@tiptap/react'
+import type { WorkspaceRecipient } from '@/workspace-session-mentions/recipient-document'
 import { formatNativeChatFileReference } from '../../../../../../shared/native-chat/input/composer/agent-image-paste'
 import {
   agentReferenceToken,
@@ -19,6 +21,7 @@ export type NativeChatComposerInput = Pick<
   | 'select'
   | 'setSelectionRange'
 > & {
+  readDocument?: () => JSONContent
   /** Follows a surviving character through edits; null means it was replaced or deleted. */
   trackTextPosition?: (offset: number, onChange: (offset: number | null) => void) => () => void
   insertAgentReferences?: (references: OrchestrationAgentReference[]) => void
@@ -31,7 +34,7 @@ export type NativeChatComposerInput = Pick<
     from: number,
     to: number,
     token: string,
-    agent?: OrchestrationAgentReference
+    agent?: OrchestrationAgentReference | WorkspaceRecipient
   ) => void
   /** Shows a draft-leading `/btw ` or `/side ` as the side-chat pill; its text stays the same. */
   pillSideChatCommand?: () => void
@@ -96,7 +99,7 @@ export function writeNativeChatComposerText(
 
 /** What a picked `@` member puts in: its token (a bot's, a room's `@Name`), or an orchestration
  *  agent, which goes in as its pill with its reference as the text. */
-export type NativeChatMentionToken = string | OrchestrationAgentReference
+export type NativeChatMentionToken = string | OrchestrationAgentReference | WorkspaceRecipient
 
 /** The draft after picking `path` under `@`. A member's token (a bot's, a room's `@Name`) goes in
  *  through the editor first, as its own undo step and over exactly the `@query` it replaces; the
@@ -115,7 +118,12 @@ export function applyNativeChatMention(
   mentionNameMatches?: (query: string) => boolean
 ): { draft: string; caret: number } {
   const agent = typeof mention === 'object' ? mention : undefined
-  const token = typeof mention === 'object' ? agentReferenceToken(mention) : mention
+  const token =
+    typeof mention === 'object'
+      ? 'kind' in mention
+        ? mention.token
+        : agentReferenceToken(mention)
+      : mention
   if (from !== undefined) {
     // A file goes in as its plain `@path`, as below; a member's token through the editor.
     const inserted = token ?? formatNativeChatFileReference(path)
@@ -126,7 +134,7 @@ export function applyNativeChatMention(
     return { draft: before + text.slice(at).replace(/^ /, ''), caret: before.length }
   }
   const result = applyMentionSuggestion(text, at, path, token, mentionNameMatches)
-  if (token && result.draft !== text) {
+  if (token && (result.draft !== text || (agent && 'kind' in agent))) {
     insertMentionToken(input, text, result.caret - token.length - 1, at, token, agent)
   }
   return result
@@ -138,7 +146,7 @@ function insertMentionToken(
   from: number,
   to: number,
   token: string,
-  agent?: OrchestrationAgentReference
+  agent?: OrchestrationAgentReference | WorkspaceRecipient
 ): void {
   // The draft swallows one space after the caret, as the inserted token brings one.
   input?.insertMention?.(from, text.startsWith(' ', to) ? to + 1 : to, token, agent)

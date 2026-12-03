@@ -1,3 +1,8 @@
+import {
+  MobileMentionPanel,
+  mentionSendButton
+} from '../../../workspace-session-mentions/MobileMentionPanel'
+import { useMobileMentions } from '../../../workspace-session-mentions/use-mobile-mentions'
 import { MobileSlackMirrorItem } from '../slack-mirror/MobileSlackMirrorItem'
 import { getNativeChatAgentProfile } from '../../../../../src/shared/native-chat/input/commands/native-chat-agent-profiles'
 import { recordMobileNativeChatSkillPick } from './drafts/mobile-native-chat-draft-store'
@@ -119,7 +124,9 @@ export function MobileNativeChatComposer({
     editing: editSession !== undefined,
     clearDraft: () => onChangeText('')
   })
+  const mentions = useMobileMentions(!editSession && !roomMentions ? (draftScopeKey ?? null) : null)
   const menu = useMobileNativeChatComposerMenu({
+    workspaceMentions: mentions.enabled ? mentions : undefined,
     value,
     onChangeText: (text) => {
       if (editSession && draftScopeKey) {
@@ -142,13 +149,14 @@ export function MobileNativeChatComposer({
     refuseCommand: editSession?.refuseCommand ?? orca.refusesPick,
     onPickOrcaCommand: editSession ? undefined : orca.onPickCommand,
     editing: editSession !== undefined,
-    goalMode: goal.menu,
+    goalMode: mentions.draft ? undefined : goal.menu,
     agent,
     structuredCatalog: orca.catalog,
     interactionModeSupported:
       editSession?.interactionModeSupported ??
       sessionOptions?.controller.snapshot.some((entry) => entry.id === 'interactionMode'),
     admitsInteractionMode: (mode) =>
+      !mentions.draft &&
       sessionOptions?.controller.optionSurface?.admits?.('interactionMode', mode) === true,
     onPickInteractionMode: (mode) => sessionOptions?.controller.setOption('interactionMode', mode),
     filePaths,
@@ -209,8 +217,8 @@ export function MobileNativeChatComposer({
       !canSend ||
       sendingRef.current ||
       // Before goal mode too, so an Orca command never becomes an objective.
-      orca.consume(value) ||
-      goal.consumeBareGoal(value, () => onChangeText(''))
+      (!mentions.draft &&
+        (orca.consume(value) || goal.consumeBareGoal(value, () => onChangeText(''))))
     ) {
       return
     }
@@ -223,7 +231,9 @@ export function MobileNativeChatComposer({
     try {
       // Raw, not trimmed: the send seam owns the wire trim, and a rejection has
       // to hand the user back exactly what they typed (#14819).
-      const accepted = await goal.send(onSend, value, intent)
+      const accepted = mentions.draft
+        ? await mentions.send(value, attachmentCount, !!(goal.chip || menu.skillToken))
+        : await goal.send(onSend, value, intent)
       if (
         accepted &&
         mountedRef.current &&
@@ -259,6 +269,11 @@ export function MobileNativeChatComposer({
         {editSession ? null : <MobileNativeChatMcpTray panel={structured?.mcpPanel} />}
         {orca.usageSheet}
         {goal.strip}
+        <MobileMentionPanel
+          key={sendSurfaceId}
+          mentions={mentions}
+          focus={() => fieldRef.current?.focus()}
+        />
         {editSession ? null : <MobileNativeChatQuoteTab {...{ value, onChangeText, fieldRef }} />}
         <View {...contextRing.barProps} style={styles.bar} testID="native-chat-composer">
           <MobileNativeChatComposerAttachments
@@ -273,7 +288,9 @@ export function MobileNativeChatComposer({
             skillToken={menu.skillToken}
             onChangeText={menu.onFieldChange}
             onKeyboardSubmit={() => {
-              const first = menu.rows[0]
+              const first = menu.rows.find(
+                (row) => row.kind !== 'workspace-session' || row.candidate
+              )
               if (first) {
                 menu.pick(first)
               } else if (editSession || value.trim() !== '' || attachmentCount > 0) {
@@ -299,17 +316,7 @@ export function MobileNativeChatComposer({
               menu.onSelectionChange(e.nativeEvent.selection)
             }}
             placeholder={
-              goal.placeholder ??
-              placeholder ??
-              (mentionBots && mentionBots.bots.length > 0
-                ? t(
-                    'bots.chat.mentionPlaceholder',
-                    'Ask anything, @ to mention bots or files, / for commands'
-                  )
-                : t(
-                    'chat.composer.placeholder',
-                    'Ask anything, @ to mention files, / for commands'
-                  ))
+              goal.placeholder ?? placeholder ?? mentions.placeholder(!!mentionBots?.bots.length)
             }
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.accentBlue}
@@ -365,6 +372,8 @@ export function MobileNativeChatComposer({
                 onCancel={editSession.cancel}
                 onSave={() => void handleSend()}
               />
+            ) : mentions.draft ? (
+              mentionSendButton(mentions.draft, t, canSend, sending, handleSend)
             ) : (
               <MobileNativeChatComposerSendSlot
                 {...{

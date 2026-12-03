@@ -242,6 +242,7 @@ function NativePromptEditor({
     () =>
       editor
         ? {
+            readDocument: () => editor.getJSON(),
             trackTextPosition: (offset, changed) =>
               textPositions.track(editor.state.doc, offset, changed),
             insertAgentReferences: (references) => insertAgentReferences(editor, references),

@@ -1,3 +1,7 @@
+import {
+  RECIPIENT_NODE,
+  type WorkspaceRecipient
+} from '@/workspace-session-mentions/recipient-document'
 import type { OrchestrationAgentReference } from '../../../../../../shared/orchestration/mailbox/orchestration-agent-reference'
 import { NativeChatFileReferencePill } from './NativeChatFileReferencePill'
 import { NativeChatSkillPill, skillLabel } from './NativeChatSkillPill'
@@ -110,7 +114,7 @@ export function insertPromptMention(
   from: number,
   to: number,
   token: string,
-  agent?: OrchestrationAgentReference
+  agent?: OrchestrationAgentReference | WorkspaceRecipient
 ): void {
   // Mid-IME the composition owns the field: editing under it garbles the composed text. The
   // composer drops a pick made then, as it always has (its own write also defers to the IME).
@@ -120,20 +124,26 @@ export function insertPromptMention(
   const { doc } = editor.state
   const range = { from: promptTextPosition(doc, from), to: promptTextPosition(doc, to) }
   const [line] = promptTextContent(`${token} `).content ?? []
-  const content = agent
-    ? [
-        {
-          type: 'nativeChatAgentReference',
-          attrs: {
-            label: agent.label,
-            address: agent.address,
-            hostKey: agent.hostKey,
-            agentType: agent.agentType ?? ''
-          }
-        },
-        { type: 'text', text: ' ' }
-      ]
-    : (line?.content ?? [])
+  const content =
+    agent && 'kind' in agent
+      ? [
+          { type: RECIPIENT_NODE, attrs: agent },
+          { type: 'text', text: ' ' }
+        ]
+      : agent
+        ? [
+            {
+              type: 'nativeChatAgentReference',
+              attrs: {
+                label: agent.label,
+                address: agent.address,
+                hostKey: agent.hostKey,
+                agentType: agent.agentType ?? ''
+              }
+            },
+            { type: 'text', text: ' ' }
+          ]
+        : (line?.content ?? [])
   editor.view.dispatch(closeHistory(editor.state.tr))
   editor.chain().insertContentAt(range, content).run()
   editor.view.dispatch(closeHistory(editor.state.tr))

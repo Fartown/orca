@@ -1,3 +1,4 @@
+import type { MentionChat } from '@/workspace-session-mentions/mention-host'
 import type { DurableChatSend } from '../../../../../shared/native-chat-view-recovery/durable-chat-submit'
 import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import type { NativeChatAfterStopSend } from './submit/native-chat-composer-target'
@@ -48,6 +49,7 @@ export type NativeChatComposerRoom = {
 }
 
 export type NativeChatComposerProps = {
+  workspaceMentionChat?: MentionChat | boolean
   onDurableSend?: DurableChatSend
   room?: NativeChatComposerRoom
   /** Tab hosting the agent; used to resolve the live ptyId + runtime settings. */

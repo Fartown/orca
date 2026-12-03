@@ -1,3 +1,5 @@
+import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
+import type { WorkspaceMentionRow } from '../../../../workspace-session-mentions/mention-menu'
 import { MobileNativeChatComposerMenuReservation } from '../field/MobileNativeChatComposerAllocation'
 import type { RefObject } from 'react'
 import { MobileNativeChatComposerMenuLayer } from './MobileNativeChatComposerMenuLayer'
@@ -17,6 +19,7 @@ import { MobileNativeChatComposerBotRow } from './MobileNativeChatComposerBotRow
 export type ComposerRoomMention = { name: string; icon?: React.ReactNode }
 
 export type ComposerMenuRow =
+  | WorkspaceMentionRow
   | NativeChatPickerItem
   | { kind: 'file'; id: string; path: string }
   | { kind: 'member'; id: string; name: string; icon?: React.ReactNode }
@@ -85,6 +88,7 @@ export function MobileNativeChatComposerMenu({
   nestedScrollEnabled?: boolean
 }): React.JSX.Element {
   useMobileColorScheme()
+  const t = useMobileTranslation()
   return (
     <View testID="native-chat-composer-menu-card" style={styles.card}>
       <ScrollView
@@ -93,11 +97,28 @@ export function MobileNativeChatComposerMenu({
         style={styles.scroll}
       >
         {rows.map((row, index) => {
-          const heading = rows[index - 1]?.kind !== row.kind ? HEADINGS[row.kind] : undefined
+          const heading =
+            rows[index - 1]?.kind !== row.kind
+              ? row.kind === 'workspace-session'
+                ? t('workspaceMentions.group', 'Workspace sessions')
+                : HEADINGS[row.kind]
+              : undefined
           return (
             <View key={row.id}>
               {heading ? <Text style={styles.heading}>{heading}</Text> : null}
-              {isMentionBotRow(row) ? (
+              {row.kind === 'workspace-session' ? (
+                <Pressable
+                  accessibilityRole={row.candidate ? 'button' : 'text'}
+                  disabled={!row.candidate}
+                  onPress={() => onPick(row)}
+                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                >
+                  <View style={styles.body}>
+                    <Text style={[styles.name, styles.memberName]}>{row.name}</Text>
+                    {row.detail && <Text style={styles.description}>{row.detail}</Text>}
+                  </View>
+                </Pressable>
+              ) : isMentionBotRow(row) ? (
                 <MobileNativeChatComposerBotRow
                   row={row}
                   onPick={onPick}
@@ -118,7 +139,7 @@ function MenuRow({
   row,
   onPick
 }: {
-  row: Exclude<ComposerMenuRow, MentionBotRow>
+  row: Exclude<ComposerMenuRow, MentionBotRow | WorkspaceMentionRow>
   onPick: (row: ComposerMenuRow) => void
 }): React.JSX.Element {
   useMobileColorScheme()

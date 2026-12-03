@@ -1,4 +1,28 @@
 {
+  "workspaceMentions": {
+    "draftFailed": "草稿保存失败，请重新发送。",
+    "placeholder": "输入消息，@ 提及会话或文件，/ 使用命令",
+    "reselect": "会话已变更，请重新选择收件人。",
+    "group": "工作区会话",
+    "offline": "主机已离线",
+    "update": "请更新此主机上的 Orca 以提及会话。",
+    "listFailed": "无法加载工作区会话。",
+    "loading": "正在加载会话…",
+    "empty": "此工作区没有其他会话",
+    "mail": "会话来往（{{count}}）",
+    "from": "来自 {{name}}",
+    "to": "发给 {{name}}",
+    "replied": "已回复",
+    "stored": "已入对方收件箱",
+    "reply": "回复 {{name}}",
+    "sendTo": "发送给 {{name}}",
+    "remove": "移除收件人 {{name}}",
+    "pending": "投递待确认",
+    "textOnly": "定向消息仅支持纯文本，请移除附件和命令。",
+    "unavailable": "主机当前无法接收会话消息。",
+    "historyFailed": "无法读取会话来往。",
+    "pendingEdit": "请先核查上次投递，再发送修改后的正文。"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用智能体自身的登录信息",

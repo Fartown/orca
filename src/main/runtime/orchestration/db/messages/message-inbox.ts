@@ -1,3 +1,4 @@
+import { mentionDeliveryClause } from '../../../../workspace-session-mentions/mention-delivery'
 import { undeliveredInboxQuery, type UndeliveredInboxOptions } from './undelivered-inbox-query'
 import { noteQuestionEdge } from './question-edges'
 import type { MessageType, MessageRow } from '../orchestration-records'
@@ -62,7 +63,7 @@ export function getUnreadMessages(
     this.db
       .prepare(
         `SELECT * FROM messages
-         WHERE to_handle = ? AND read = 0 AND delivery_contract = 'current_delivery'${typeSql}${runOwnedSql}
+         WHERE to_handle = ? AND read = 0 AND delivery_contract = 'current_delivery'${typeSql}${runOwnedSql}${mentionDeliveryClause(this, toHandle)}
          ORDER BY sequence`
       )
       .all(toHandle, ...(types ?? [])) as MessageRow[]
@@ -105,7 +106,7 @@ export function getUndeliveredUnreadMessages(
   types?: MessageType[],
   options?: UndeliveredInboxOptions
 ): MessageRow[] {
-  const query = undeliveredInboxQuery(toHandle, types, options)
+  const query = undeliveredInboxQuery(this, toHandle, types, options)
   return exposeMessageListTimestamps(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the shared predicate changes selection only; SELECT * still returns the messages schema.
     this.db.prepare(`SELECT * ${query.sql}`).all(...query.params) as MessageRow[]
@@ -117,7 +118,7 @@ export function getUndeliveredUnreadSequence(
   toHandle: string,
   options: UndeliveredInboxOptions
 ): number | undefined {
-  const query = undeliveredInboxQuery(toHandle, undefined, {
+  const query = undeliveredInboxQuery(this, toHandle, undefined, {
     ...options,
     newestFirst: true,
     limit: 1
@@ -141,8 +142,11 @@ export function getUndeliveredUnreadMailboxHandles(this: OrchestrationDb): strin
 
 export function getAllMessages(this: OrchestrationDb, toHandle: string, limit = 20): MessageRow[] {
   return exposeMessageListTimestamps(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: selecting every column from messages returns a complete MessageRow.
     this.db
-      .prepare('SELECT * FROM messages WHERE to_handle = ? ORDER BY sequence DESC LIMIT ?')
+      .prepare(
+        `SELECT * FROM messages WHERE to_handle = ? ${mentionDeliveryClause(this, toHandle)} ORDER BY sequence DESC LIMIT ?`
+      )
       .all(toHandle, limit) as MessageRow[]
   )
 }
@@ -250,7 +254,7 @@ export function getAllMessagesForHandle(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over messages returns the row shape its schema and MessageRow define, like every row cast in db/.
     this.db
       .prepare(
-        `SELECT * FROM messages WHERE to_handle = ? AND (? IS NULL OR run_id = ?) ${typeFilter}
+        `SELECT * FROM messages WHERE to_handle = ? AND (? IS NULL OR run_id = ?) ${typeFilter}${mentionDeliveryClause(this, toHandle)}
          ORDER BY sequence DESC LIMIT ?`
       )
       .all(toHandle, runId ?? null, runId ?? null, ...(typed ? types : []), limit) as MessageRow[]

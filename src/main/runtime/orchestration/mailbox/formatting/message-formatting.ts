@@ -1,3 +1,4 @@
+import { mentionSenderName } from '../../../../workspace-session-mentions/mention-sender'
 import { z } from 'zod'
 import type { MessageRow } from '../../db/orchestration-records'
 import { readAnswerSenderSnapshot } from '../../../../../shared/agent-session/journal/answer-sender-snapshot'
@@ -155,7 +156,8 @@ export function formatMessageBannerWithContent(
           ? ' [LEGACY READ-ONLY]'
           : ''
   const paired = pairedSenderOf(msg, options.peerMail)
-  const from = paired ?? `${msg.from_handle.toUpperCase()} (${msg.from_handle})`
+  const from =
+    mentionSenderName(msg) ?? paired ?? `${msg.from_handle.toUpperCase()} (${msg.from_handle})`
 
   const header = `──── From: ${from}${priorityTag}${authorityTag} (${msg.type}) ────`
 

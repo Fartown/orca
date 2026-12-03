@@ -209,3 +209,21 @@ export function closeSavedMobileNativeChatDraft(scope: string): void {
     tab.workspace.row.save('immediate')
   }
 }
+
+/** A directed send can be retried across a page reload only once its request id is durable. */
+export async function hasSavedMobileMentionRequest(
+  scope: string,
+  requestId: string
+): Promise<boolean> {
+  const tab = tabOf(scope)
+  if (!tab) {
+    return false
+  }
+  const { workspace, tabId } = tab
+  await workspace.row.load()
+  const legacyKey = workspaceScopedKey(LEGACY_PREFIX, workspace.hostId, workspace.worktreeId)
+  const saved = await deviceStoreBackend(workspace, legacyKey).read()
+  return (
+    saved.ok && parseSavedDrafts(saved.value).get(tabId)?.mention?.pending?.requestId === requestId
+  )
+}

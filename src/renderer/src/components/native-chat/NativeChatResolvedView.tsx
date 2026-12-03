@@ -86,7 +86,8 @@ export function NativeChatResolvedView({
   // Use the live session’s reconciled lifecycle for every working-state consumer.
   const liveWorking = session.status === 'working'
   // Preview the in-progress hook reply before its completed transcript turn arrives.
-  const hookPreview = useAgentStatus(paneKey)?.lastAssistantMessage
+  const mentionStatus = useAgentStatus(paneKey)
+  const hookPreview = mentionStatus?.lastAssistantMessage
   // Tool stdout/errors ride the same field for status-card previews; they are not the reply.
   const hookPreviewIsToolOutput = useAgentStatus(paneKey)?.lastAssistantMessageIsToolOutput === true
   // A coalesced interrupt/restart can stay working; the newer epoch must still clear Stop suppression.
@@ -345,6 +346,12 @@ export function NativeChatResolvedView({
         <div hidden={shownPromptCard !== null} className="contents">
           <NativeChatComposer
             ref={shownPromptCard ? undefined : composerRef}
+            workspaceMentionChat={{
+              visible: isVisible && !shownPromptCard,
+              environmentId: runtimeEnvironmentId,
+              sessionId: mentionStatus?.orcaSessionId ?? undefined,
+              terminal: mentionStatus?.terminalHandle
+            }}
             inputOwnedByCard={shownPromptCard !== null}
             terminalTabId={terminalTabId}
             paneKey={paneKey}

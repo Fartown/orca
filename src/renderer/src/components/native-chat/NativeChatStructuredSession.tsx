@@ -183,13 +183,12 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   // An owned prompt keeps its card; otherwise a missing program leaves the composer disabled.
   const installLayout = viewState.kind === 'empty' ? 'hero' : 'strip'
   const install = useNativeChatInstallSlot(props, agentLabel, installLayout)
-  const canMention = composerShown && install.unavailableHint === undefined
   const crew = useNativeChatCrewSource({
     target: props.target,
     sessionId: props.sessionId,
     isVisible: props.isVisible,
     composerRef,
-    canMention
+    canMention: composerShown && install.unavailableHint === undefined
   })
   const cancelPrompt = () => cancelStructuredPrompt(controller, prompt)
   const surface = useNativeChatSurface({
@@ -400,6 +399,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                     steerHead={
                       bot.stopControls.stopping ? undefined : submits.queuedMessages.steerHead
                     }
+                    workspaceMentionChat={props.isVisible}
                     structuredTransport={transport}
                     notices={notices}
                     recallSource={{ messages: session.messages, withoutImageMarkers: true }}

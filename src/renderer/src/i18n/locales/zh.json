@@ -1,4 +1,25 @@
 {
+  "workspaceMentions": {
+    "addBody": "请输入要发送的正文。",
+    "cannotSend": "请连接会话所在主机后再发送。",
+    "empty": "没有匹配的会话",
+    "from": "来自 {{name}}",
+    "loading": "正在加载会话…",
+    "mail": "会话往来",
+    "offline": "会话主机已断线",
+    "plainText": "定向消息支持一位收件人和纯文本，请移除附件、引用及命令。",
+    "remove": "移除 {{name}}",
+    "replied": "已回复",
+    "reply": "回复 {{name}}",
+    "reselect": "请重新选择收件人。草稿已保留。",
+    "sendTo": "发送给 {{name}}",
+    "sessions": "工作区会话",
+    "stored": "已入对方收件箱",
+    "to": "发给 {{name}}",
+    "unavailable": "无法读取工作区会话",
+    "unconfirmed": "投递待确认。草稿已保留，重试可核查这条消息。",
+    "unsupported": "请更新会话主机以使用会话提及"
+  },
   "agentLaunch": {
     "connectSsh": "连接到此工作区的 SSH 主机，然后重试。",
     "sshUnavailable": "此 SSH 主机无法启动终端会话。请在工作区中打开终端，并在那里启动智能体。",
