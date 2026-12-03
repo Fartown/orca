@@ -19,6 +19,7 @@ export function WorkbenchSplit({
   right: ReactNode
 }): React.JSX.Element {
   const [ratio, setRatio] = useState(() => readWorkbenchState(`split${id}`, initial))
+  const [dragging, setDragging] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const drag = useRef<{ ratio: number; x: number; left: number; width: number } | null>(null)
   function resize(value: number) {
@@ -39,7 +40,7 @@ export function WorkbenchSplit({
         aria-valuenow={Math.round(ratio * 100)}
         aria-valuemin={15}
         aria-valuemax={85}
-        className="tab-group-split-resize-handle is-vertical is-thin focus-visible:outline-ring"
+        className={`tab-group-split-resize-handle is-vertical is-thin [--split-divider:var(--border)] focus-visible:outline-1 focus-visible:outline-ring${dragging ? ' is-dragging' : ''}`}
         onDoubleClick={() => resize(initial)}
         onKeyDown={(e) => {
           if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
@@ -62,6 +63,7 @@ export function WorkbenchSplit({
           const rect = container.current.getBoundingClientRect()
           drag.current = { ratio, x: e.clientX, left: rect.left, width: rect.width - 1 }
           e.currentTarget.setPointerCapture(e.pointerId)
+          setDragging(true)
           e.preventDefault()
         }}
         onPointerMove={(e) => {
@@ -88,6 +90,7 @@ export function WorkbenchSplit({
             writeWorkbenchState(`split${id}`, ratio)
           }
           drag.current = null
+          setDragging(false)
         }}
       >
         <div className="tab-group-split-grab" />
