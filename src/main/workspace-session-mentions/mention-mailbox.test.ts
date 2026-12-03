@@ -28,7 +28,7 @@ const target = {
   address: 'term_b',
   generation: 'pty-B:new',
   sessionId: 'session-b',
-  paneKey: 'pane-b',
+  paneKey: 'tab-b:2b933a05-ff21-4a10-93ba-17e17142e262',
   title: '测试'.repeat(200)
 }
 
@@ -40,22 +40,24 @@ it('binds a saved selection to its source incarnation and commits a replayable m
   try {
     let occupyingSession = target.sessionId
     let replyCredentialAvailable = true
+    let paneKey = target.paneKey
+    let generation = target.generation
     bindMentionMailbox(second, {
       hasTerminalReplyCredential: () => replyCredentialAvailable,
-      getTerminalHandleForPaneKey: () => target.address,
+      getTerminalHandleForPaneKey: (key) => (key === paneKey ? target.address : null),
       getOrchestrationDispatchAuthority: () => ({
         runtimeId: 'test',
         terminalHandle: target.address,
         worktreeId: target.worktreeId,
         ptyId: 'pty-B',
-        paneKey: target.paneKey,
-        processIncarnation: target.generation,
+        paneKey,
+        processIncarnation: generation,
         launchTokenHash: null,
         hostScope: { kind: 'local', hostId: 'local' }
       }),
       readAgentStatusOfPanes: () => [
         {
-          paneKey: target.paneKey,
+          paneKey,
           orcaSessionId: occupyingSession,
           connectionId: null,
           receivedAt: 1,
@@ -88,6 +90,19 @@ it('binds a saved selection to its source incarnation and commits a replayable m
     )
     expect(formatMessageBanner(first.message)).toContain('From: 开发')
     expect(second.getUnreadMessages(target.address).map((row) => row.body)).toEqual(['检查重连'])
+    paneKey = 'moved:2b933a05-ff21-4a10-93ba-17e17142e262'
+    expect(second.getUnreadMessages(target.address).map((row) => row.id)).toEqual([
+      first.message.id
+    ])
+    expect(() => readSignedMention(second, ref, source, [{ ...target, paneKey }])).toThrow(
+      'workspace_mention_recipient_changed'
+    )
+    generation = 'pty-B:replacement'
+    expect(canTakeWorkspaceMention(second, first.message.id)).toBe(false)
+    generation = target.generation
+    paneKey = 'moved:c8211b05-f0c7-4c73-835c-3e074ee03170'
+    expect(canTakeWorkspaceMention(second, first.message.id)).toBe(false)
+    paneKey = target.paneKey
     replyCredentialAvailable = false
     expect(second.getUnreadMessages(target.address)).toEqual([])
     replyCredentialAvailable = true
@@ -130,6 +145,7 @@ it('round-trips ordered mailbox text across byte-limited history pages', async (
   const db = new OrchestrationDb(':memory:')
   try {
     const bodies = [
+      '  中文  ',
       ...Array.from({ length: 5 }, (_, i) => i + '文'.repeat(32_767)),
       '回复🚀'.repeat(20_000)
     ]
@@ -138,10 +154,10 @@ it('round-trips ordered mailbox text across byte-limited history pages', async (
         storeMention(db, { source, target, body, requestId: String(index), actionHash: 'hash' })
           .message.id
     )
-    const receipt = mentionHistory(db, source, undefined, '0', ` ${bodies[0]} `)
+    const receipt = mentionHistory(db, source, undefined, '0', '  中文  ')
     expect(receipt.messages.some((m) => m.requestId === '0')).toBe(false)
     expect(receipt.storedBodyMatches).toBe(true)
-    expect(mentionHistory(db, source, undefined, '0', 'revised').storedBodyMatches).toBe(false)
+    expect(mentionHistory(db, source, undefined, '0', '中文').storedBodyMatches).toBe(false)
     expect(mentionHistory(db, target, undefined, '0', bodies[0]).storedBodyMatches).toBeUndefined()
     const bytes: number[] = []
     const pager = createMentionHistoryPager(async (before) => {

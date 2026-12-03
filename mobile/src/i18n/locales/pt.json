@@ -21,7 +21,8 @@
     "textOnly": "Envie texto simples sem anexos ou comandos.",
     "unavailable": "Este host não pode receber mensagens de sessão agora.",
     "historyFailed": "Não foi possível carregar as mensagens de sessão.",
-    "pendingEdit": "O texto anterior foi entregue. O rascunho editado está pronto para enviar."
+    "sendAnother": "Enviar uma nova mensagem para {{name}}",
+    "pendingEdit": "A mensagem anterior foi entregue. Enviar este rascunho enviará uma nova mensagem."
   },
   "accounts": {
     "screen": {

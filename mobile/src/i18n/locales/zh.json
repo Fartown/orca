@@ -21,7 +21,8 @@
     "textOnly": "定向消息仅支持纯文本，请移除附件和命令。",
     "unavailable": "主机当前无法接收会话消息。",
     "historyFailed": "无法读取会话来往。",
-    "pendingEdit": "先前的正文已送达。你可以继续发送编辑后的草稿。"
+    "sendAnother": "向 {{name}} 另发一条消息",
+    "pendingEdit": "上一条消息已送达。发送这份草稿会另发一条消息。"
   },
   "accounts": {
     "screen": {

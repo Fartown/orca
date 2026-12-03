@@ -21,7 +21,8 @@
     "textOnly": "Sende reinen Text ohne Anhänge oder Befehle.",
     "unavailable": "Dieser Host kann gerade keine Sitzungsnachrichten empfangen.",
     "historyFailed": "Sitzungsnachrichten konnten nicht geladen werden.",
-    "pendingEdit": "Der vorherige Text wurde zugestellt. Dein bearbeiteter Entwurf ist bereit zum Senden."
+    "sendAnother": "Neue Nachricht an {{name}} senden",
+    "pendingEdit": "Deine vorherige Nachricht wurde zugestellt. Wenn du diesen Entwurf sendest, wird eine neue Nachricht gesendet."
   },
   "accounts": {
     "screen": {

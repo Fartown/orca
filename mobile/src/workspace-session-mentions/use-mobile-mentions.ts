@@ -26,10 +26,6 @@ export function useMobileMentions(scope: string | null) {
   const source = view.source
   const draft = mobileMentionDrafts.useDraft(scope)
   const t = useMobileTranslation()
-  const previousDelivered = t(
-    'workspaceMentions.pendingEdit',
-    'The previous text was delivered. Your edited draft is ready to send.'
-  )
   const [opened, setOpened] = useState(false)
   const [directory, setDirectory] = useState<(CatalogRead & { values: MentionCandidate[] }) | null>(
     null
@@ -132,14 +128,15 @@ export function useMobileMentions(scope: string | null) {
           page.storedRequestId === pending.requestId &&
           (!pending.revised || page.storedBodyMatches !== undefined)
         ) {
-          const differs = page.storedBodyMatches === false
-          if (mobileMentionDrafts.settle(scope, pending, differs) && differs) {
-            setError({ scope, message: previousDelivered })
-          }
+          mobileMentionDrafts.settle(
+            scope,
+            pending,
+            page.storedBodyMatches === false ? 'different-body' : 'delivered'
+          )
         }
         return page
       }),
-    [online, source, scope, previousDelivered]
+    [online, source, scope]
   )
   const history = useSyncExternalStore(pager.subscribe, pager.snapshot, pager.snapshot)
   useEffect(() => {
@@ -185,9 +182,8 @@ export function useMobileMentions(scope: string | null) {
     }
     mobileMentionDrafts.set(scope, { ...draft, pending })
     setError(null)
-    const refuse = (message: string, restorePrevious = true) =>
-      mobileMentionDrafts.settle(scope, pending, true, restorePrevious ? previous : undefined) &&
-      report(message)
+    const refuse = (message: string) =>
+      mobileMentionDrafts.settle(scope, pending, 'refused', previous) && report(message)
     if (!(await hasSavedMobileMentionRequest(scope, pending).catch(() => false))) {
       return refuse(
         t('workspaceMentions.draftFailed', 'Could not save the draft. Try sending again.')
@@ -205,7 +201,8 @@ export function useMobileMentions(scope: string | null) {
       )
       if (!response.ok && response.error.message.includes('workspace_mention_request_mismatch')) {
         refreshMail((n) => n + 1)
-        return refuse(previousDelivered, false)
+        mobileMentionDrafts.settle(scope, pending, 'different-body')
+        return false
       }
       if (
         !response.ok &&

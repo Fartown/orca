@@ -106,6 +106,14 @@ export function MobileMentionPanel({
             testID="workspace-mention-recipient"
             onExit={() => mentions.select()}
           />
+          {draft.previousDelivered && !draft.pending && (
+            <Text accessibilityRole="alert" style={styles.caption}>
+              {t(
+                'workspaceMentions.pendingEdit',
+                'Your previous message was delivered. Sending this draft will send a new message.'
+              )}
+            </Text>
+          )}
           {draft.pending && (
             <Pressable accessibilityRole="button" onPress={mentions.check}>
               <Text style={styles.caption}>
@@ -142,7 +150,13 @@ export function mentionSendButton(
 ) {
   return (
     <ComposerSendButton
-      label={t('workspaceMentions.sendTo', 'Send to {{name}}', { name: draft.title })}
+      label={
+        draft.previousDelivered && !draft.pending
+          ? t('workspaceMentions.sendAnother', 'Send a new message to {{name}}', {
+              name: draft.title
+            })
+          : t('workspaceMentions.sendTo', 'Send to {{name}}', { name: draft.title })
+      }
       canSend={canSend}
       sending={sending}
       onPress={() => void send()}

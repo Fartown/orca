@@ -78,26 +78,25 @@ function chatParty(
   }
 }
 
-export function terminalMentionParty(
-  runtime: Pick<
-    OrcaRuntimeService,
-    | 'getOrchestrationDispatchAuthority'
-    | 'getTerminalHandleForPaneKey'
-    | 'readAgentStatusOfPanes'
-    | 'hasTerminalReplyCredential'
-  >,
+type TerminalPartyRuntime = Pick<
+  OrcaRuntimeService,
+  | 'getOrchestrationDispatchAuthority'
+  | 'getTerminalHandleForPaneKey'
+  | 'readAgentStatusOfPanes'
+  | 'hasTerminalReplyCredential'
+>
+
+function terminalPartyAtAddress(
+  runtime: TerminalPartyRuntime,
   worktreeId: string,
-  paneKey: string
+  address: string
 ): OpenMentionParty | null {
-  const address = runtime.getTerminalHandleForPaneKey(paneKey)
-  if (!address) {
-    return null
-  }
   const authority = runtime.getOrchestrationDispatchAuthority(address)
+  const paneKey = authority?.paneKey
   if (
-    !authority?.ptyId ||
+    !paneKey ||
+    !authority.ptyId ||
     !authority.processIncarnation ||
-    authority.paneKey !== paneKey ||
     authority.worktreeId !== worktreeId ||
     !runtime.hasTerminalReplyCredential(authority)
   ) {
@@ -131,6 +130,36 @@ export function terminalMentionParty(
     state: row.state,
     updatedAt: row.receivedAt
   }
+}
+
+function terminalMentionParty(
+  runtime: TerminalPartyRuntime,
+  worktreeId: string,
+  paneKey: string
+): OpenMentionParty | null {
+  const address = runtime.getTerminalHandleForPaneKey(paneKey)
+  const current = address && terminalPartyAtAddress(runtime, worktreeId, address)
+  return current && current.paneKey === paneKey ? current : null
+}
+
+export function storedTerminalMentionParty(
+  runtime: TerminalPartyRuntime,
+  saved: MentionParty
+): OpenMentionParty | null {
+  const current = terminalPartyAtAddress(runtime, saved.worktreeId, saved.address)
+  if (!current) {
+    return null
+  }
+  if (current.paneKey !== saved.paneKey) {
+    // A tab move retains the durable layout leaf on the same authenticated PTY incarnation.
+    const savedLeaf = parsePaneKey(saved.paneKey)?.leafId
+    if (!savedLeaf || savedLeaf !== parsePaneKey(current.paneKey)?.leafId) {
+      return null
+    }
+  }
+  return partyBinding({ ...saved, paneKey: current.paneKey }) === partyBinding(current)
+    ? current
+    : null
 }
 
 export function findMentionParty(

@@ -21,7 +21,8 @@
     "textOnly": "Envía texto sin archivos adjuntos ni comandos.",
     "unavailable": "Este host no puede recibir mensajes de sesión ahora.",
     "historyFailed": "No se pudieron cargar los mensajes de sesión.",
-    "pendingEdit": "Se entregó el texto anterior. El borrador editado está listo para enviar."
+    "sendAnother": "Enviar un mensaje nuevo a {{name}}",
+    "pendingEdit": "Tu mensaje anterior se entregó. Si envías este borrador, se enviará un mensaje nuevo."
   },
   "accounts": {
     "screen": {

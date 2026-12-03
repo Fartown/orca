@@ -12,7 +12,12 @@ const pendingMention = z.object({
   generation: z.number().int().nonnegative().optional(),
   revised: z.literal(true).optional()
 })
-const draft = z.object({ title: z.string(), target, pending: pendingMention.optional() })
+const draft = z.object({
+  title: z.string(),
+  target,
+  pending: pendingMention.optional(),
+  previousDelivered: z.literal(true).optional()
+})
 const savedDraft = draft.extend({ protectedPending: pendingMention.optional() })
 const protectedDelivery = draft.pick({ title: true, target: true }).extend({
   requestId: pendingMention.shape.requestId

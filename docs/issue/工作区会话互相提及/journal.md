@@ -1,9 +1,9 @@
 ---
 title: 工作区会话互相提及
 slug: 工作区会话互相提及
-status: blocked
+status: testing
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 external_ids: ['Fartown/orca#177']
 ---
 
@@ -21,7 +21,7 @@ external_ids: ['Fartown/orca#177']
 
 ## 2. 决策点记录
 
-当前交互按用户最新确认执行：`@` 保留各场景的原有行为；`#` 只用于选择当前工作区的其他会话，选中或回复原信后才可定向投递。`# 标题` 继续用于 Markdown。当前桌面、手机及 managed SSH 的原生会话链路已验收。v1.4.214 旧 relay 普通终端的兼容范围待确认，PR 等待合并决定。
+当前交互按用户最新确认执行：`@` 保留各场景的原有行为；`#` 只用于选择当前工作区的其他会话，选中或回复原信后才可定向投递。`# 标题` 继续用于 Markdown。当前桌面、手机及 managed SSH 的原生会话链路已验收。v1.4.214 独立 relay 保留的历史终端缺少可信回信凭据，用户可以从当前运行时的 Chat 发起互通。按本轮授权，完成代码复核和门禁后，通过原 PR 合入。
 
 ## 3. 开发记录
 
@@ -99,3 +99,12 @@ external_ids: ['Fartown/orca#177']
 - 验证证据：真实配对手机覆盖相同正文再次编辑、回滚至旧客户端、三种过时拒绝、有缓存的目录和大写命令。真实本机及 SSH 环境验证迁移后的旧窗格键经持久化恢复可回信、撤销后拒绝。桌面在本机和 SSH 工作区分别延迟、交换两版投递的抵达次序，均只入箱一次。桌面的真实存储拒绝、回滚去重和立即切页分别见 `build/review5-desktop-editor.log`、`build/review4-desktop-rollback.log` 与 `build/review5-desktop-{local,ssh}-final.log`。原始记录见验收目录的 `evidence/mobile-paired-independent.json`、`evidence/{local,ssh}-desktop-retry-order.json` 与 `evidence/{local,ssh}-restored-pane-alias.json`。
 - 未解决问题：旧版 v1.4.214 独立 SSH relay 保留的历史终端仍缺少原位回信的身份凭据。
 - 下一步：核对最终提交的独立复审、桌面往返和 PR 检查，保留原有合并决策。
+
+### 2026-12-04 合入前复核
+
+- 本轮目标：按真实收件与普通发送路径复核合法的多词会话名、历史手机草稿恢复，以及宿主执行范围。
+- 完成内容：会话名筛选沿用宿主允许的完整长度，词内井号保留为名称的一部分。手机恢复旧版未决草稿，若确认上一封已送达但仍需保留正文，输入框会持续说明下一次发送将另投一封，并提供对应的发送按钮。已入箱邮件在托管终端移动窗格后，沿用原会话、终端句柄、进程世代及窗格节点身份取信和回信。
+- 代码或文档变更：共享输入解析、移动端草稿结算与翻译、宿主已入箱邮件身份核验和正文回执、真实 SQLite 回归及会话互通测试用例。
+- 验证证据：合入前从两个旧版手机实际发信并丢弃应答，本机和 SSH 均复现保留原文后普通重发会再次入箱。记录见 `.docs/work-review/workspace-session-mentions/2026-12-03-mobile-upgrade-probe/`。修后在本机和 SSH 的两版旧手机、两种编辑经历共八组恢复场景中，刷新均未自动投递，只有选择另发才新增一封。完整 200 单元标题和词内井号在两地的原生桌面输入器均能选中。合入前独立审查见 `.docs/work-review/workspace-session-mentions/pre-merge-4ad61be/`。
+- 未解决问题：v1.4.214 独立 relay 的历史普通终端仍沿用已说明的兼容范围。
+- 下一步：核对最终源码和 PR 检查，再合入 `fork/integration`。

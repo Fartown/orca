@@ -9,7 +9,7 @@ export function replyToWorkspaceMention(
   params: { id: string; body: string; from?: string; on?: string }
 ) {
   const db = ctx.runtime.getOrchestrationDb()
-  const { source, target, original } = replyParties(db, params.id)
+  const { source, target, original } = replyParties(ctx.runtime, db, params.id)
   const caller = ctx.orchestrationCaller
   const terminal =
     source.generation &&

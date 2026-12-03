@@ -1,5 +1,5 @@
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
-import { mentionPartySchema, partyBinding, terminalMentionParty } from './mention-parties'
+import { mentionPartySchema, storedTerminalMentionParty } from './mention-parties'
 import { MENTION_MESSAGE_PREFIX } from './mention-sender'
 
 const readers = new WeakMap<OrchestrationDb, (id: string) => boolean>()
@@ -7,7 +7,7 @@ const readers = new WeakMap<OrchestrationDb, (id: string) => boolean>()
 /** Recheck custody when a busy terminal eventually takes its mail. An old pane handle may then hold a different agent. */
 export function bindMentionMailbox(
   db: OrchestrationDb,
-  runtime: Parameters<typeof terminalMentionParty>[0]
+  runtime: Parameters<typeof storedTerminalMentionParty>[0]
 ): void {
   const current = (id: string): boolean => {
     const json = db.db
@@ -20,8 +20,7 @@ export function bindMentionMailbox(
     if (saved.generation === null) {
       return true
     }
-    const party = terminalMentionParty(runtime, saved.worktreeId, saved.paneKey)
-    return party !== null && partyBinding(party) === partyBinding(saved)
+    return storedTerminalMentionParty(runtime, saved) !== null
   }
   readers.set(db, current)
   db.db.function('workspace_mention_current', (id) =>

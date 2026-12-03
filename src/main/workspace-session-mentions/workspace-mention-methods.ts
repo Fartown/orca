@@ -117,7 +117,8 @@ export const WORKSPACE_MENTION_METHODS = [
       if (stored) {
         return { messageId: stored.id, threadId: stored.thread_id ?? stored.id, state: 'stored' }
       }
-      const reply = action.kind === 'reply' ? replyParties(db, action.messageId) : undefined
+      const reply =
+        action.kind === 'reply' ? replyParties(ctx.runtime, db, action.messageId) : undefined
       const [from, to] =
         action.kind === 'send'
           ? readSignedMention(

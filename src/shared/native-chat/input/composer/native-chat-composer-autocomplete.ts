@@ -1,3 +1,4 @@
+import { AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH } from '../../../agent-session/conversation-naming/agent-session-conversation-name'
 import type { DiscoveredSkill } from '../../../skills/discovery/skills'
 import { formatNativeChatFileReference } from './agent-image-paste'
 import { skillDirectoryName } from './native-chat-reported-skill'
@@ -240,7 +241,7 @@ export function editReplacesTriggerToken(
 }
 
 // A long run after a mention reads as prose.
-const MAX_SPACED_MENTION = 64
+const MAX_SPACED_MEMBER_NAME = 64
 
 /** A spaced name stays in its own menu while a known candidate matches. */
 export function matchMentionTrigger(
@@ -253,11 +254,16 @@ export function matchMentionTrigger(
     if (!matches) {
       return null
     }
-    const start = before.lastIndexOf(sigil)
+    const limit =
+      sigil === '#' ? AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH : MAX_SPACED_MEMBER_NAME
+    let start = before.lastIndexOf(sigil)
+    while (start > 0 && before.length - start - 1 <= limit && !/\s/.test(before[start - 1])) {
+      start = before.lastIndexOf(sigil, start - 1)
+    }
     if (
-      start === -1 ||
-      before.length - start - 1 > MAX_SPACED_MENTION ||
-      (start > 0 && !/\s/.test(before[start - 1]))
+      start < 0 ||
+      before.length - start - 1 > limit ||
+      (sigil === '#' && before[start + 1] === '#')
     ) {
       return null
     }

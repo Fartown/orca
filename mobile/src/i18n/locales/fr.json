@@ -21,7 +21,8 @@
     "textOnly": "Envoyez du texte sans pièce jointe ni commande.",
     "unavailable": "Cet hôte ne peut pas recevoir de messages de session pour le moment.",
     "historyFailed": "Impossible de charger les messages de session.",
-    "pendingEdit": "Le texte précédent a été remis. Votre brouillon modifié est prêt à être envoyé."
+    "sendAnother": "Envoyer un nouveau message à {{name}}",
+    "pendingEdit": "Votre message précédent a été remis. Envoyer ce brouillon créera un nouveau message."
   },
   "accounts": {
     "screen": {

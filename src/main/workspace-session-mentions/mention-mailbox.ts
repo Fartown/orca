@@ -10,7 +10,12 @@ import {
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import type { MessageRow } from '../runtime/orchestration/db/orchestration-records'
 import { replySubject } from '../../shared/orchestration/mailbox/reply-subject'
-import { mentionPartySchema, partyBinding, type MentionParty } from './mention-parties'
+import {
+  mentionPartySchema,
+  partyBinding,
+  storedTerminalMentionParty,
+  type MentionParty
+} from './mention-parties'
 
 const mailboxKeys = new WeakMap<OrchestrationDb, string>()
 function mailboxKey(db: OrchestrationDb): string {
@@ -104,7 +109,7 @@ export function mentionHistory(
         SELECT m.body = ? AS matches FROM workspace_mentions w JOIN messages m ON m.id=w.message_id
         WHERE w.source_id = ? AND w.request_id = ?
       `)
-        .get(expectedBody?.trim() ?? null, key, requestId)
+        .get(expectedBody ?? null, key, requestId)
     : undefined
   const receipt = {
     storedRequestId: stored && requestId ? requestId : null,
@@ -176,6 +181,7 @@ export function mentionHistory(
 }
 
 export function replyParties(
+  runtime: Parameters<typeof storedTerminalMentionParty>[0],
   db: OrchestrationDb,
   id: string
 ): { source: MentionParty; target: MentionParty; original: MessageRow } {
@@ -187,9 +193,20 @@ export function replyParties(
   if (!original || typeof row?.sender !== 'string' || typeof row.recipient !== 'string') {
     throw new Error('workspace_mention_unknown_message')
   }
+  const resolve = (json: string, mismatch: string): MentionParty => {
+    const saved = mentionPartySchema.parse(JSON.parse(json))
+    if (saved.generation === null) {
+      return saved
+    }
+    const current = storedTerminalMentionParty(runtime, saved)
+    if (!current) {
+      throw new Error(mismatch)
+    }
+    return { ...saved, paneKey: current.paneKey }
+  }
   return {
-    source: mentionPartySchema.parse(JSON.parse(row.recipient)),
-    target: mentionPartySchema.parse(JSON.parse(row.sender)),
+    source: resolve(row.recipient, 'workspace_mention_source_changed'),
+    target: resolve(row.sender, 'workspace_mention_recipient_changed'),
     original
   }
 }

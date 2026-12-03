@@ -26,7 +26,12 @@ export function bindMentionDrafts(
       const current = drafts.get(scope) ?? { text: '', editGeneration: 0 }
       update(scope, { ...current, mention })
     },
-    settle(scope: string, attempted: PendingMention, refused = false, previous?: PendingMention) {
+    settle(
+      scope: string,
+      attempted: PendingMention,
+      outcome: 'delivered' | 'different-body' | 'refused' = 'delivered',
+      previous?: PendingMention
+    ) {
       const current = drafts.get(scope)
       const pending = current?.mention?.pending
       if (!current?.mention || !samePendingMention(pending, attempted)) {
@@ -34,11 +39,18 @@ export function bindMentionDrafts(
       }
       update(
         scope,
-        !refused &&
+        outcome === 'delivered' &&
           current.text === attempted.text &&
           current.editGeneration === attempted.generation
           ? { text: '', editGeneration: current.editGeneration + 1 }
-          : { ...current, mention: { ...current.mention, pending: previous } }
+          : {
+              ...current,
+              mention: {
+                ...current.mention,
+                pending: previous,
+                ...(outcome !== 'refused' && { previousDelivered: true as const })
+              }
+            }
       )
       return true
     }

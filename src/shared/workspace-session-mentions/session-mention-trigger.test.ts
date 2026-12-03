@@ -65,16 +65,53 @@ it('filters a spaced session name only against workspace sessions', () => {
   expect(matchMentionTrigger('@Ops Team', member, session)).toEqual({ query: 'Ops Team', start: 0 })
 })
 
-it.each(['# 标题', '##', '## 标题', '链接#章节'])('leaves prose unchanged in %s', (text) => {
-  expect(
-    matchMentionTrigger(
-      text,
-      () => true,
-      () => true
-    )
-  ).toBeNull()
-  expect(applyMentionSuggestion(text, text.length, 'README.md')).toEqual({
-    draft: text,
-    caret: text.length
+it('keeps embedded sigils inside a multiword name through completion', () => {
+  const title = 'PR#178@QA Review'
+  const prefix = '请检查 '
+  for (const query of ['PR#178@QA ', 'PR#178@QA Re', title]) {
+    expect(
+      matchMentionTrigger(`${prefix}#${query}`, undefined, (q) => title.startsWith(q))
+    ).toEqual({
+      query,
+      start: prefix.length,
+      sessionOnly: true
+    })
+  }
+  const draft = '#PR#178@QA @README'
+  expect(matchMentionTrigger(draft, undefined, (q) => title.startsWith(q))).toEqual({
+    query: 'README',
+    start: draft.indexOf('@README')
+  })
+  const member = 'Ops@EU #1 Team'
+  expect(matchMentionTrigger(`@${member}`, (q) => member.startsWith(q))).toEqual({
+    query: member,
+    start: 0
   })
 })
+
+it('keeps a full-length multiword session name in the picker', () => {
+  const title = `QA ${'x'.repeat(197)}`
+  expect(matchMentionTrigger(`#${title}`, undefined, (name) => name === title)).toEqual({
+    query: title,
+    start: 0,
+    sessionOnly: true
+  })
+  expect(matchMentionTrigger(`@${title}`, () => true)).toBeNull()
+})
+
+it.each(['# 标题', '##', '## 标题', '##Release Notes', '链接#章节'])(
+  'leaves prose unchanged in %s',
+  (text) => {
+    expect(
+      matchMentionTrigger(
+        text,
+        () => true,
+        () => true
+      )
+    ).toBeNull()
+    expect(applyMentionSuggestion(text, text.length, 'README.md')).toEqual({
+      draft: text,
+      caret: text.length
+    })
+  }
+)

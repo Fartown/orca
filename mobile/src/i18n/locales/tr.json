@@ -21,7 +21,8 @@
     "textOnly": "Ek veya komut içermeyen düz metin gönderin.",
     "unavailable": "Bu makine şu anda oturum iletilerini alamıyor.",
     "historyFailed": "Oturum iletileri yüklenemedi.",
-    "pendingEdit": "Önceki metin iletildi. Düzenlediğiniz taslak gönderilmeye hazır."
+    "sendAnother": "{{name}} için yeni bir ileti gönder",
+    "pendingEdit": "Önceki iletiniz teslim edildi. Bu taslağı gönderirseniz yeni bir ileti gönderilir."
   },
   "accounts": {
     "screen": {
