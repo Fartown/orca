@@ -81,7 +81,10 @@ function chatParty(
 export function terminalMentionParty(
   runtime: Pick<
     OrcaRuntimeService,
-    'getOrchestrationDispatchAuthority' | 'getTerminalHandleForPaneKey' | 'readAgentStatusOfPanes'
+    | 'getOrchestrationDispatchAuthority'
+    | 'getTerminalHandleForPaneKey'
+    | 'readAgentStatusOfPanes'
+    | 'hasTerminalReplyCredential'
   >,
   worktreeId: string,
   paneKey: string
@@ -96,7 +99,7 @@ export function terminalMentionParty(
     !authority.processIncarnation ||
     authority.paneKey !== paneKey ||
     authority.worktreeId !== worktreeId ||
-    authority.hostScope.kind === 'ssh'
+    !runtime.hasTerminalReplyCredential(authority)
   ) {
     return null
   }

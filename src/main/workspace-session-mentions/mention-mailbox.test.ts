@@ -39,7 +39,9 @@ it('binds a saved selection to its source incarnation and commits a replayable m
   const second = new OrchestrationDb(path)
   try {
     let occupyingSession = target.sessionId
+    let replyCredentialAvailable = true
     bindMentionMailbox(second, {
+      hasTerminalReplyCredential: () => replyCredentialAvailable,
       getTerminalHandleForPaneKey: () => target.address,
       getOrchestrationDispatchAuthority: () => ({
         runtimeId: 'test',
@@ -86,6 +88,9 @@ it('binds a saved selection to its source incarnation and commits a replayable m
     )
     expect(formatMessageBanner(first.message)).toContain('From: 开发')
     expect(second.getUnreadMessages(target.address).map((row) => row.body)).toEqual(['检查重连'])
+    replyCredentialAvailable = false
+    expect(second.getUnreadMessages(target.address)).toEqual([])
+    replyCredentialAvailable = true
     occupyingSession = 'new-session-in-the-same-pty'
     expect(second.getUnreadMessages(target.address)).toEqual([])
     expect(second.getUndeliveredUnreadMessages(target.address)).toEqual([])
@@ -133,6 +138,11 @@ it('round-trips ordered mailbox text across byte-limited history pages', async (
         storeMention(db, { source, target, body, requestId: String(index), actionHash: 'hash' })
           .message.id
     )
+    const receipt = mentionHistory(db, source, undefined, '0', ` ${bodies[0]} `)
+    expect(receipt.messages.some((m) => m.requestId === '0')).toBe(false)
+    expect(receipt.storedBodyMatches).toBe(true)
+    expect(mentionHistory(db, source, undefined, '0', 'revised').storedBodyMatches).toBe(false)
+    expect(mentionHistory(db, target, undefined, '0', bodies[0]).storedBodyMatches).toBeUndefined()
     const bytes: number[] = []
     const pager = createMentionHistoryPager(async (before) => {
       const page = mentionHistory(db, source, before)

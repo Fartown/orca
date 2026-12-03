@@ -1,3 +1,4 @@
+import { classifyNativeChatSend } from '../../../../../src/shared/native-chat/input/commands/native-chat-slash-commands'
 import { useComposerFileSearch } from '../../../workspace-session-mentions/use-composer-file-search'
 import {
   MobileMentionPanel,
@@ -233,7 +234,12 @@ export function MobileNativeChatComposer({
       // Raw, not trimmed: the send seam owns the wire trim, and a rejection has
       // to hand the user back exactly what they typed (#14819).
       const accepted = mentions.draft
-        ? await mentions.send(value, attachmentCount, !!(goal.chip || menu.skillToken))
+        ? await mentions.send(
+            value,
+            attachmentCount,
+            !!(goal.chip || menu.skillToken) ||
+              classifyNativeChatSend(value.trimStart(), menu.commands, null, null) === 'command'
+          )
         : await goal.send(onSend, value, intent)
       if (
         accepted &&
@@ -292,7 +298,7 @@ export function MobileNativeChatComposer({
               if (menu.confirmSuggestion()) {
                 return
               }
-              if (editSession || value.trim() !== '' || attachmentCount > 0) {
+              if (mentions.draft || editSession || value.trim() !== '' || attachmentCount > 0) {
                 void handleSend(editSession ? undefined : { alternate: true }, true)
               } else {
                 // Nothing of its own to send, so the head card goes; the queue decides whether it may.

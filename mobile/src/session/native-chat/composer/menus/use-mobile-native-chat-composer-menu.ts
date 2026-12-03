@@ -302,6 +302,7 @@ export function useMobileNativeChatComposerMenu(input: {
 
   return {
     onFieldChange,
+    commands: catalog.commands,
     skillToken,
     skillCount: skillTokens.size,
     rows,

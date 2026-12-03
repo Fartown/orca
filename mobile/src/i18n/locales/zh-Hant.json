@@ -21,7 +21,7 @@
     "textOnly": "請傳送純文字並移除附件和指令。",
     "unavailable": "主機目前無法接收工作階段訊息。",
     "historyFailed": "無法載入工作階段訊息。",
-    "pendingEdit": "請先確認上次傳送結果，再傳送編輯過的文字。"
+    "pendingEdit": "先前的內文已送達。你可以繼續傳送編輯後的草稿。"
   },
   "accounts": {
     "screen": {

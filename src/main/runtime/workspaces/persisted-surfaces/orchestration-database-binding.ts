@@ -1,3 +1,4 @@
+import type { OrchestrationCompatibilityTerminalAuthority } from '../../orchestration/terminal-authority/orchestration-compatibility-authority'
 import { bindMentionMailbox } from '../../../workspace-session-mentions/mention-delivery'
 import { orchestrationDbFile } from '../../orchestration/db/orchestration-db-file'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
@@ -12,6 +13,10 @@ import { AgentOrchestrationSnapshotRevision } from './agent-orchestration-snapsh
 const runtimesWatchingAutoReleaseSetting = new WeakSet<object>()
 
 export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRuntimeWithPtyForegroundProcessReads {
+  abstract hasTerminalReplyCredential(
+    terminal: OrchestrationCompatibilityTerminalAuthority
+  ): boolean
+
   notifyWorkspaceMentionsChanged(worktreeId: string): void {
     this.emitClientEvent({ type: 'workspaceMentionsChanged', worktreeId })
   }

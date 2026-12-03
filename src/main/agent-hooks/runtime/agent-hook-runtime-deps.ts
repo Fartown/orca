@@ -82,6 +82,7 @@ export function agentHookRuntimeDeps(
       readChildWorkRecords: (subject) => server.getStructuredChildWork(subject),
       readChildWorkHandles: (subject) => server.getStructuredChildWorkHandles(subject)
     },
+    readRestoredHookReplyCredential: (paneKey) => server.readRestoredReplyCredential(paneKey),
     readHookCliWriterObservation: (row) => server.readCliWriterObservation(row),
     // A command mark retires the pane's launch and proves an agent's exit, on every host.
     retireAgentHookCompatibilityAuthority: (paneKey, options) =>

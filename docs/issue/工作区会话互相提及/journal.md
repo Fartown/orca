@@ -81,3 +81,12 @@ external_ids: ['Fartown/orca#177']
   - 隔离桌面分别在本地和真实 SSH 工作区完成同名文件与会话的选择，并在原会话收到关联回复。见 `build/session-sigil-{local,ssh}.log` 和 `evidence/{local,ssh}-{at-file,hash-session,reply}.png`。
 - 未解决问题：旧版 SSH relay 独立终端的自动收发范围仍待确认。
 - 下一步：完成 PR 检查，按旧版 SSH relay 的兼容范围决定合并。
+
+### 2026-12-03 定向消息评审修复
+
+- 本轮目标：处理键盘误发、含空格会话筛选、终端回信准入、断线后编辑和绝对路径正文五项发现。
+- 完成内容：手机已选收件人时，键盘不再提前发送队首。目录读取期间保留含空格的会话查询。手机在编辑后沿用原请求标识，回执按实际入箱正文核对。宿主在列举、发件和取信时核对终端的回信凭据。两端通过已有命令目录识别已注册的命令，允许普通路径正文。
+- 代码或文档变更：手机输入与草稿、宿主终端资格与回执、桌面命令分类、fork 清单和定向消息验收用例。
+- 验证证据：本机及真实 SSH 手动 Shell Agent、托管终端的原位回信与终端关闭后的旧引用拒投见 `evidence/{terminal,ssh-terminal}-{manual-eligibility,selection-revalidation,roundtrip}.json`。持久化 hook 凭据的恢复和撤销核验见 `evidence/restored-terminal-eligibility.json`。配对手机上的原请求与编辑请求先后入库、慢目录、空收件草稿和路径正文见 `evidence/mobile-paired-review-recovery.json` 与 `evidence/mobile-review-fixed.json`。
+- 未解决问题：旧版 v1.4.214 独立 SSH relay 的历史终端仍按先前记录的兼容范围处理。
+- 下一步：按独立复核和该提交的 PR 门禁结果推进。

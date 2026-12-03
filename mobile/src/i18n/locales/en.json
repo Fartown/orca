@@ -21,7 +21,7 @@
     "textOnly": "Send plain text without attachments or commands.",
     "unavailable": "This host cannot receive session messages right now.",
     "historyFailed": "Could not load session messages.",
-    "pendingEdit": "Check the previous delivery before sending edited text."
+    "pendingEdit": "The previous text was delivered. Your edited draft is ready to send."
   },
   "settings": {
     "appearance": {

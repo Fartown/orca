@@ -93,17 +93,23 @@ export function mentionHistory(
   db: OrchestrationDb,
   party: MentionParty,
   before?: MentionHistoryCursor,
-  requestId?: string
+  requestId?: string,
+  expectedBody?: string
 ): MentionHistoryPage {
   mailboxKey(db)
   const key = conversationKey(party)
-  const storedRequestId =
-    requestId &&
-    db.db
-      .prepare('SELECT 1 FROM workspace_mentions WHERE source_id = ? AND request_id = ?')
-      .get(key, requestId)
-      ? requestId
-      : null
+  const stored = requestId
+    ? db.db
+        .prepare(`
+        SELECT m.body = ? AS matches FROM workspace_mentions w JOIN messages m ON m.id=w.message_id
+        WHERE w.source_id = ? AND w.request_id = ?
+      `)
+        .get(expectedBody?.trim() ?? null, key, requestId)
+    : undefined
+  const receipt = {
+    storedRequestId: stored && requestId ? requestId : null,
+    ...(stored && expectedBody !== undefined && { storedBodyMatches: stored.matches === 1 })
+  }
   const messages: MentionMessage[] = []
   let nextBefore: MentionHistoryCursor | null = null
   // Reserve space for both bounded cursor integers, the receipt and punctuation outside the array.
@@ -111,7 +117,7 @@ export function mentionHistory(
     JSON.stringify({
       messages,
       nextBefore: { sequence: Number.MAX_SAFE_INTEGER, bodyEnd: Number.MAX_SAFE_INTEGER },
-      storedRequestId
+      ...receipt
     })
   )
   const rows = db.db
@@ -166,7 +172,7 @@ export function mentionHistory(
       break
     }
   }
-  return { messages: messages.toReversed(), nextBefore, storedRequestId }
+  return { messages: messages.toReversed(), nextBefore, ...receipt }
 }
 
 export function replyParties(

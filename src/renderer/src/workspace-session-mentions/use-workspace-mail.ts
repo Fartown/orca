@@ -22,6 +22,7 @@ import {
   mentionReceiptSchema,
   type MentionMessage
 } from '../../../shared/workspace-session-mentions/contracts'
+import type { NativeChatSendClassification } from '../../../shared/native-chat/input/commands/native-chat-slash-commands'
 import type { MentionHost } from './mention-host'
 import { onWorkspaceMentionChange, publishWorkspaceMentionChange } from './mention-events'
 import {
@@ -47,7 +48,8 @@ export function useWorkspaceMail(
   host: MentionHost | null,
   scope: string,
   editor: RefObject<NativeChatComposerInput | null>,
-  setNotice: (value: string | null) => void
+  setNotice: (value: string | null) => void,
+  classifySend: (body: string) => NativeChatSendClassification
 ) {
   const t = useTranslate()
   const [sending, setSending] = useState(false)
@@ -151,7 +153,12 @@ export function useWorkspaceMail(
       )
       return true
     }
-    if (mixed || saved.images.length || letter.unsupported || letter.body.startsWith('/')) {
+    if (
+      mixed ||
+      saved.images.length ||
+      letter.unsupported ||
+      classifySend(letter.body) === 'command'
+    ) {
       setNotice(
         t(
           'workspaceMentions.plainText',

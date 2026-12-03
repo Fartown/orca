@@ -93,13 +93,14 @@ export const WORKSPACE_MENTION_METHODS = [
     name: 'workspaceMentions.history',
     permission: 'workspace',
     params: mentionHistoryParams,
-    handler: async ({ source, before, requestId }, ctx) => {
+    handler: async ({ source, before, requestId, expectedBody }, ctx) => {
       await prepareContext(ctx, source)
       return mentionHistory(
         ctx.runtime.getOrchestrationDb(),
         requireSource(ctx, source),
         before,
-        requestId
+        requestId,
+        expectedBody
       )
     }
   }),

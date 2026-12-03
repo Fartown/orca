@@ -10,6 +10,22 @@ import { AgentHookServerStopTranscriptReply } from './server-stop-transcript-rep
 import { authorityCommitmentsMatch } from './server-persistence-validation'
 
 export abstract class AgentHookServerAuthorityEvidence extends AgentHookServerStopTranscriptReply {
+  readRestoredReplyCredential(paneKey: string): string | undefined {
+    const launchTokenHash = this.hydratedLaunchTokenHashByPaneKey.get(
+      this.resolvePaneKeyAlias(paneKey)
+    )
+    if (!launchTokenHash) {
+      return undefined
+    }
+    const attestation = this.attestCompatibilityAuthority({
+      paneKey,
+      launchTokenHash,
+      connectionId: null,
+      terminalProvenance: 'restored'
+    })
+    return attestation?.paneKey === paneKey ? launchTokenHash : undefined
+  }
+
   attestCompatibilityAuthority(candidate: {
     paneKey: string
     launchTokenHash: string

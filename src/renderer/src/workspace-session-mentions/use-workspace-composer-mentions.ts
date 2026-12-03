@@ -40,7 +40,8 @@ export function useWorkspaceComposerPicker(
     host,
     args.conversationScope,
     args.editor.textareaRef,
-    args.setNotice
+    args.setNotice,
+    picker.classifySend
   )
   const trigger =
     picker.autocomplete.mode === 'mention' && picker.autocomplete.sessionOnly && !mail.recipient

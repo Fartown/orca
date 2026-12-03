@@ -18,9 +18,32 @@ export abstract class OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller exte
     handle: string
   ): OrchestrationCompatibilityTerminalAuthority | null
 
+  private hasRestoredTerminalReceipt(
+    terminal: OrchestrationCompatibilityTerminalAuthority
+  ): boolean {
+    return restoredTerminalAuthorityMatches(
+      this.restoredOrchestrationAuthorityByPtyId.get(terminal.ptyId),
+      terminal,
+      (left, right) => this.orchestrationCompatibilityHostScopesEqual(left, right)
+    )
+  }
+
+  hasTerminalReplyCredential(terminal: OrchestrationCompatibilityTerminalAuthority): boolean {
+    if (!terminal.paneKey || !terminal.processIncarnation || terminal.hostScope.kind === 'ssh') {
+      return false
+    }
+    if (terminal.launchTokenHash) {
+      return true
+    }
+    if (!this.hasRestoredTerminalReceipt(terminal)) {
+      return false
+    }
+    return Boolean(this.readRestoredHookReplyCredentialFn?.(terminal.paneKey))
+  }
+
   verifyOrchestrationCompatibilityCaller(
     evidence: OrchestrationCompatibilityEvidence | null | undefined,
-    options?: { currentRuntimeLaunchSufficient?: boolean }
+    options?: { currentRuntimeLaunchSufficient?: boolean; workspaceMentionReply?: boolean }
   ): OrchestrationCompatibilityCallerAuthority | null {
     const terminalHandle =
       typeof evidence?.terminalHandle === 'string' ? evidence.terminalHandle.trim() : ''
@@ -63,12 +86,7 @@ export abstract class OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller exte
       }
       terminalProvenance = 'current_runtime'
     } else {
-      const receipt = this.restoredOrchestrationAuthorityByPtyId.get(terminal.ptyId)
-      if (
-        !restoredTerminalAuthorityMatches(receipt, terminal, (left, right) =>
-          this.orchestrationCompatibilityHostScopesEqual(left, right)
-        )
-      ) {
+      if (!this.hasRestoredTerminalReceipt(terminal)) {
         return null
       }
       terminalProvenance = 'restored'
@@ -86,6 +104,22 @@ export abstract class OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller exte
         terminalHandle,
         launchTokenHash
       )
+    }
+    if (
+      options?.workspaceMentionReply &&
+      terminalProvenance === 'restored' &&
+      terminal.hostScope.kind !== 'ssh'
+    ) {
+      return claimedPaneKey === terminal.paneKey &&
+        launchTokenHash === this.readRestoredHookReplyCredentialFn?.(claimedPaneKey)
+        ? this.freezeOrchestrationCompatibilityCallerAuthority(
+            terminal,
+            terminal.processIncarnation,
+            claimedPaneKey,
+            terminalHandle,
+            launchTokenHash
+          )
+        : null
     }
     const attestation = this.attestAgentHookCompatibilityAuthorityFn?.({
       paneKey: claimedPaneKey,

@@ -106,6 +106,7 @@
         "src/shared/hashing/orca-hook-content-hash.ts",
         "src/shared/hashing/sha256.ts",
         "src/shared/identifiers/non-secure-context-uuid.ts",
+        "src/shared/native-chat/input/commands/native-chat-slash-commands.ts",
         "src/shared/native-chat/input/native-chat-room-mentions.ts",
         "src/shared/orchestration/mailbox/reply-subject.ts",
         "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
@@ -220,6 +221,36 @@
           "file": "mobile/src/transport/rpc/rpc-client-terminal-subscription.ts",
           "mustContain": "workspaceMentions.closeView",
           "why": "Release a conversation view when its panel closes on a shared mobile socket."
+        },
+        {
+          "file": "src/main/agent-hooks/runtime/agent-hook-runtime-deps.ts",
+          "mustContain": "readRestoredHookReplyCredential",
+          "why": "Expose restored reply credentials to the execution host."
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-authority-evidence.ts",
+          "mustContain": "readRestoredReplyCredential(",
+          "why": "Read the attested commitment for a restored terminal replying to workspace mail."
+        },
+        {
+          "file": "src/main/runtime/construction/runtime-construction-dependencies.ts",
+          "mustContain": "readRestoredHookReplyCredential",
+          "why": "Carry the restored terminal credential reader into runtime construction."
+        },
+        {
+          "file": "src/main/runtime/construction/runtime-construction.ts",
+          "mustContain": "bindPaneAgentIdentitySources(deps)",
+          "why": "Attach the host-owned credential reader to the runtime."
+        },
+        {
+          "file": "src/main/runtime/construction/runtime-agent-status-sources.ts",
+          "mustContain": "readRestoredHookReplyCredentialFn",
+          "why": "Bind the execution host’s restored credential reader next to its pane identity source."
+        },
+        {
+          "file": "src/main/runtime/orchestration/terminal-authority/verify-orchestration-compatibility-caller.ts",
+          "mustContain": "hasTerminalReplyCredential(",
+          "why": "Use the same current or restored credential for candidate admission and terminal replies."
         },
         {
           "file": "src/main/runtime/hosts/runtime-status.ts",

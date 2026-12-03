@@ -77,7 +77,8 @@ export const mentionHistoryParams = lazyZodSchema(() =>
   z.object({
     source: mentionViewSourceSchema,
     before: historyCursor.optional(),
-    requestId: z.string().min(1).max(128).optional()
+    requestId: z.string().min(1).max(128).optional(),
+    expectedBody: body.optional()
   })
 )
 export const mentionSubmitParams = lazyZodSchema(() =>
@@ -94,7 +95,8 @@ export const mentionHistoryResultSchema = lazyZodSchema(() =>
   z.object({
     messages: z.array(mentionMessageSchema),
     nextBefore: historyCursor.nullable().default(null),
-    storedRequestId: z.string().nullable().default(null)
+    storedRequestId: z.string().nullable().default(null),
+    storedBodyMatches: z.boolean().optional()
   })
 )
 export const mentionReceiptSchema = lazyZodSchema(() =>

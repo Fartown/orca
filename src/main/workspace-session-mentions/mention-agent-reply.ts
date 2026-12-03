@@ -14,7 +14,8 @@ export function replyToWorkspaceMention(
   const terminal =
     source.generation &&
     ctx.runtime.verifyOrchestrationCompatibilityCaller(ctx.orchestrationCompatibilityEvidence, {
-      currentRuntimeLaunchSufficient: true
+      currentRuntimeLaunchSufficient: true,
+      workspaceMentionReply: true
     })
   const owns = source.generation
     ? terminal &&

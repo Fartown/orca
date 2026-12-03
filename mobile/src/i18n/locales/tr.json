@@ -21,7 +21,7 @@
     "textOnly": "Ek veya komut içermeyen düz metin gönderin.",
     "unavailable": "Bu makine şu anda oturum iletilerini alamıyor.",
     "historyFailed": "Oturum iletileri yüklenemedi.",
-    "pendingEdit": "Düzenlenen metni göndermeden önce önceki teslimatı kontrol edin."
+    "pendingEdit": "Önceki metin iletildi. Düzenlediğiniz taslak gönderilmeye hazır."
   },
   "accounts": {
     "screen": {

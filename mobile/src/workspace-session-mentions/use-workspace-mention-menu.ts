@@ -23,8 +23,9 @@ export function useWorkspaceMentionMenu(
   const t = useMobileTranslation()
   const sessionNameMatches = useCallback(
     (query: string) =>
+      (mentions?.directoryPending === true && !/(?:^|\s)@/.test(query)) ||
       !!mentions?.candidates?.some((row) => row.title.toLowerCase().includes(query.toLowerCase())),
-    [mentions?.candidates]
+    [mentions?.candidates, mentions?.directoryPending]
   )
   const rows = useCallback(
     (

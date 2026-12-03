@@ -5,13 +5,24 @@ import {
   type AgentProviderSessionMetadata
 } from '../../../shared/agent-session/lifecycle/agent-session-resume'
 
-import type { RuntimeConstructionBindings as HostBindings } from './runtime-construction-dependencies'
+import type {
+  RuntimeConstructionBindings as HostBindings,
+  RuntimeConstructionDependencies
+} from './runtime-construction-dependencies'
 
 import { OrcaRuntimeWithTerminalDrivers } from '../terminal/driver/terminal-driver-resources'
 
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 
 export abstract class RuntimeAgentStatusSources extends OrcaRuntimeWithTerminalDrivers {
+  protected readRestoredHookReplyCredentialFn:
+    | HostBindings['readRestoredHookReplyCredential']
+    | null = null
+  protected bindPaneAgentIdentitySources(deps?: RuntimeConstructionDependencies): void {
+    this.getPaneAgentIdentityFn = deps?.getPaneAgentIdentity ?? null
+    this.readRestoredHookReplyCredentialFn = deps?.readRestoredHookReplyCredential ?? null
+  }
+
   protected getPaneAgentIdentityFn: HostBindings['getPaneAgentIdentity'] | null = null
 
   readPaneAgentIdentity(

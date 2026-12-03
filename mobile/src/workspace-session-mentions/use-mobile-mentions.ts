@@ -22,6 +22,10 @@ export function useMobileMentions(scope: string | null) {
   const source = view.source
   const draft = mobileMentionDrafts.useDraft(scope)
   const t = useMobileTranslation()
+  const previousDelivered = t(
+    'workspaceMentions.pendingEdit',
+    'The previous text was delivered. Your edited draft is ready to send.'
+  )
   const [opened, setOpened] = useState(false)
   const [directory, setDirectory] = useState<Snapshot<MentionCandidate> | null>(null)
   const [error, setError] = useState<{ scope: string; message: string } | null>(null)
@@ -88,19 +92,31 @@ export function useMobileMentions(scope: string | null) {
         if (!online || !source || !scope || online.getState() !== 'connected') {
           throw new Error('workspace_mention_source_changed')
         }
-        const requestId = before ? undefined : mobileMentionDrafts.pendingRequestId(scope)
+        const pending = before ? undefined : mobileMentionDrafts.pending(scope)
         const response = await mentionHistory.request(
           online,
-          { source, before, requestId },
+          {
+            source,
+            before,
+            requestId: pending?.requestId,
+            expectedBody: pending?.revised ? pending.text.trim() : undefined
+          },
           connectedRequest
         )
         const page = mentionHistory.interpret(response)
-        if (requestId && page.storedRequestId === requestId) {
-          mobileMentionDrafts.settle(scope, requestId)
+        if (
+          pending &&
+          page.storedRequestId === pending.requestId &&
+          (!pending.revised || page.storedBodyMatches !== undefined)
+        ) {
+          const differs = page.storedBodyMatches === false
+          if (mobileMentionDrafts.settle(scope, pending, differs) && differs) {
+            setError({ scope, message: previousDelivered })
+          }
         }
         return page
       }),
-    [online, source, scope]
+    [online, source, scope, previousDelivered]
   )
   const history = useSyncExternalStore(pager.subscribe, pager.snapshot, pager.snapshot)
   useEffect(() => {
@@ -127,13 +143,7 @@ export function useMobileMentions(scope: string | null) {
       setError({ scope, message })
       return false
     }
-    if (
-      attachmentCount ||
-      command ||
-      botMentionsAt(text).length ||
-      !text.trim() ||
-      text.trimStart().startsWith('/')
-    ) {
+    if (attachmentCount || command || botMentionsAt(text).length || !text.trim()) {
       return report(
         t('workspaceMentions.textOnly', 'Send plain text without attachments or commands.')
       )
@@ -143,19 +153,16 @@ export function useMobileMentions(scope: string | null) {
         t('workspaceMentions.unavailable', 'This host cannot receive session messages right now.')
       )
     }
-    if (draft.pending && draft.pending.text !== text) {
-      return report(
-        t(
-          'workspaceMentions.pendingEdit',
-          'Check the previous delivery before sending edited text.'
-        )
-      )
+    const previous = draft.pending
+    const pending = {
+      requestId: previous?.requestId ?? randomV4Uuid(),
+      text,
+      ...(previous && (previous.revised || previous.text !== text) && { revised: true as const })
     }
-    const pending = draft.pending ?? { requestId: randomV4Uuid(), text }
     mobileMentionDrafts.set(scope, { ...draft, pending })
     setError(null)
-    if (!(await hasSavedMobileMentionRequest(scope, pending.requestId).catch(() => false))) {
-      mobileMentionDrafts.settle(scope, pending.requestId, true)
+    if (!(await hasSavedMobileMentionRequest(scope, pending).catch(() => false))) {
+      mobileMentionDrafts.settle(scope, pending, true, previous)
       return report(
         t('workspaceMentions.draftFailed', 'Could not save the draft. Try sending again.')
       )
@@ -170,13 +177,18 @@ export function useMobileMentions(scope: string | null) {
         },
         connectedRequest
       )
+      if (!response.ok && response.error.message.includes('workspace_mention_request_mismatch')) {
+        mobileMentionDrafts.settle(scope, pending, true)
+        refreshMail((n) => n + 1)
+        return report(previousDelivered)
+      }
       if (
         !response.ok &&
         /workspace_mention_(recipient_changed|source_changed|unknown_message)/.test(
           response.error.message
         )
       ) {
-        mobileMentionDrafts.settle(scope, pending.requestId, true)
+        mobileMentionDrafts.settle(scope, pending, true, previous)
         return report(
           t('workspaceMentions.reselect', 'The session changed. Select the recipient again.')
         )
@@ -187,13 +199,13 @@ export function useMobileMentions(scope: string | null) {
           response.error.code
         )
       ) {
-        mobileMentionDrafts.settle(scope, pending.requestId, true)
+        mobileMentionDrafts.settle(scope, pending, true, previous)
         return report(
           t('workspaceMentions.unavailable', 'This host cannot receive session messages right now.')
         )
       }
       submitMention.interpret(response)
-      mobileMentionDrafts.settle(scope, pending.requestId)
+      mobileMentionDrafts.settle(scope, pending)
       refreshMail((n) => n + 1)
       return true
     } catch {
@@ -219,6 +231,13 @@ export function useMobileMentions(scope: string | null) {
           : t('chat.composer.placeholder', 'Ask anything, @ to mention files, / for commands'),
     host,
     candidates,
+    directoryPending:
+      opened &&
+      !!host?.connected &&
+      host.supported &&
+      !candidates &&
+      !view.failed &&
+      readError !== host,
     failed: view.failed || (!!host && readError === host),
     nextBefore: history.nextBefore,
     loadingEarlier: history.loadingEarlier,
