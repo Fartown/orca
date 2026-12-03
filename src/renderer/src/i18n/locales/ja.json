@@ -1,6 +1,6 @@
 {
   "workspaceMentions": {
-    "placeholder": "質問を入力、@ でメンション、# でファイル検索、/ でコマンド"
+    "placeholder": "質問を入力、@ でファイルやボット、# でセッション、/ でコマンド"
   },
   "agentLaunch": {
     "connectSsh": "このワークスペースのSSHホストに接続してから、もう一度お試しください。",

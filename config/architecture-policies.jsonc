@@ -2583,7 +2583,7 @@
     },
     {
       "id": "workspace-session-mentions",
-      "description": "Workspace-scoped session mentions and bidirectional mail.",
+      "description": "The hash picker selects another session in the current workspace for mail and replies. Existing at-sign mentions keep their own behavior.",
       "rules": [
         {
           "id": "workspace-session-mentions-worktree-scope",

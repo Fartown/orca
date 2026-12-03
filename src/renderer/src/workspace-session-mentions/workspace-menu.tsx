@@ -139,18 +139,13 @@ export function useWorkspaceMenu(
   }, [host, listed, open, query, rows, hasLegacyPeers])
 }
 
-export function withWorkspaceMenu<T extends { files: readonly string[]; loading: boolean }>(
-  files: T,
-  workspaceMenu?: WorkspaceMenu
-): T & { workspaceMenu?: WorkspaceMenu } {
-  // A session cannot take the default Enter while a higher-priority file search is pending.
-  return workspaceMenu && (!files.loading || workspaceMenu.candidates.length === 0)
-    ? {
-        ...files,
-        workspaceMenu,
-        files: [...files.files, ...workspaceMenu.candidates.map(keyOf)]
-      }
-    : files
+export function workspaceMenuOptions(menu: WorkspaceMenu) {
+  return {
+    workspaceMenu: menu,
+    files: menu.candidates.map(keyOf),
+    loading: menu.state === 'loading',
+    failed: menu.state === 'failed'
+  }
 }
 
 export function workspaceMenuPick(menu: WorkspaceMenu | undefined, value: string) {
@@ -160,7 +155,6 @@ export function workspaceMenuPick(menu: WorkspaceMenu | undefined, value: string
 export function WorkspaceMenuGroup({
   menu,
   listboxId,
-  startIndex,
   activeIndex,
   activeItemRef,
   onChoose,
@@ -168,7 +162,6 @@ export function WorkspaceMenuGroup({
 }: {
   menu: WorkspaceMenu
   listboxId: string
-  startIndex: number
   activeIndex: number
   activeItemRef: MutableRefObject<HTMLButtonElement | null>
   onChoose: (value: string) => void
@@ -179,7 +172,7 @@ export function WorkspaceMenuGroup({
     menu.state === 'legacy' || (menu.state === 'ready' && menu.hasLegacyPeers)
       ? t(
           'workspaceMentions.legacy',
-          'You can keep using the older SSH terminal. To @ a session, open a chat managed by the current runtime in this workspace.'
+          'You can keep using the older SSH terminal. To mention a session with #, open a chat managed by the current runtime in this workspace.'
         )
       : null
   const hint =
@@ -204,11 +197,11 @@ export function WorkspaceMenuGroup({
       {menu.candidates.map((row, i) => (
         <PickerOptionButton
           key={row.recipientRef}
-          id={`${listboxId}-option-${startIndex + i}`}
-          selected={activeIndex === startIndex + i}
+          id={`${listboxId}-option-${i}`}
+          selected={activeIndex === i}
           activeItemRef={activeItemRef}
           onChoose={() => onChoose(keyOf(row))}
-          onHover={onHover && (() => onHover(startIndex + i))}
+          onHover={onHover && (() => onHover(i))}
           title={
             menu.duplicates.has(row.title)
               ? `${row.title} · ${row.sessionId || row.paneKey}`

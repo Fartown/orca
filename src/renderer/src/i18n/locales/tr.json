@@ -1,6 +1,6 @@
 {
   "workspaceMentions": {
-    "placeholder": "Bir soru sorun, bahsetmek için @, dosyalar için #, komutlar için /"
+    "placeholder": "Bir soru sorun, dosyalar ve botlar için @, oturumlar için #, komutlar için /"
   },
   "agentLaunch": {
     "connectSsh": "Bu çalışma alanının SSH ana bilgisayarına bağlanıp tekrar deneyin.",

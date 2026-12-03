@@ -1,6 +1,6 @@
 {
   "workspaceMentions": {
-    "placeholder": "隨意輸入，@ 提及工作階段或檔案，# 僅搜尋檔案，/ 使用命令"
+    "placeholder": "隨意輸入，@ 提及檔案或機器人，# 選擇工作階段，/ 使用命令"
   },
   "agentLaunch": {
     "connectSsh": "連線至此工作區的 SSH 主機，然後再試一次。",

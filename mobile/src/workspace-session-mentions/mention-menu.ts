@@ -10,7 +10,6 @@ export type WorkspaceMentionRow = {
   id: string
   name: string
   detail?: string
-  loading?: boolean
   candidate?: MentionCandidate
 }
 
@@ -22,8 +21,8 @@ export function workspaceMentionRows(
   if (!mentions?.enabled) {
     return []
   }
-  const note = (name: string, loading = false): WorkspaceMentionRow[] => [
-    { kind: 'workspace-session', id: 'workspace-session:status', name, loading }
+  const note = (name: string): WorkspaceMentionRow[] => [
+    { kind: 'workspace-session', id: 'workspace-session:status', name }
   ]
   if (!mentions.host?.connected) {
     return note(t('workspaceMentions.offline', 'Host offline'))
@@ -35,7 +34,7 @@ export function workspaceMentionRows(
     return note(t('workspaceMentions.listFailed', 'Could not load workspace sessions.'))
   }
   if (!mentions.candidates) {
-    return note(t('workspaceMentions.loading', 'Loading sessions…'), true)
+    return note(t('workspaceMentions.loading', 'Loading sessions…'))
   }
   const term = query.trim().toLowerCase()
   const matches = mentions.candidates
@@ -70,8 +69,11 @@ export function workspaceMentionRows(
       .filter(Boolean)
       .join(' · ')
   }))
-  return rows.length || term
-    ? rows
+  if (rows.length) {
+    return rows
+  }
+  return term
+    ? note(t('agentHistory.panel.noSearchResults', 'No sessions match your search.'))
     : note(t('workspaceMentions.empty', 'No other sessions in this workspace'))
 }
 
@@ -80,12 +82,12 @@ export function confirmComposerSuggestion(
   waitingForFiles: boolean,
   pick: (row: ComposerMenuRow) => void
 ): boolean {
-  const first = rows.find((row) => row.kind !== 'workspace-session' || row.candidate)
-  if (first) {
-    if (!waitingForFiles || first.kind !== 'workspace-session') {
-      pick(first)
-    }
-    return true
+  const first = rows[0]
+  if (!first) {
+    return waitingForFiles
   }
-  return waitingForFiles || rows.some((row) => row.kind === 'workspace-session' && row.loading)
+  if (first.kind !== 'workspace-session' || first.candidate) {
+    pick(first)
+  }
+  return true
 }

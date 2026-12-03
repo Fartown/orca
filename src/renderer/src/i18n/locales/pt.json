@@ -1,6 +1,6 @@
 {
   "workspaceMentions": {
-    "placeholder": "Faça uma pergunta, @ para menções, # para arquivos, / para comandos"
+    "placeholder": "Faça uma pergunta, @ para arquivos ou bots, # para sessões, / para comandos"
   },
   "agentLaunch": {
     "connectSsh": "Conecte-se ao host SSH deste espaço de trabalho e tente novamente.",

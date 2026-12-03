@@ -229,11 +229,10 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
   const t = useTranslate()
   useUiLanguageRevision()
   const activeItemRef = useRef<HTMLButtonElement | null>(null)
-  const sessions = mention.workspaceMenu?.candidates.length ?? 0
-  const files = sessions ? mention.files.slice(0, -sessions) : mention.files
+  const { files } = mention
   const roomContext = useContext(NativeChatRoomContext)
-  const room = mention.fileOnly ? null : roomContext
-  const selectedIndex = Math.min(activeIndex, mention.files.length - 1)
+  const room = mention.workspaceMenu ? null : roomContext
+  const selectedIndex = Math.min(activeIndex, files.length - 1)
   const chats = room?.chats
   const drilled = chats?.drill.open ?? null
 
@@ -257,6 +256,21 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
     const timer = setTimeout(() => prefetch(botId), BOT_CHATS_PREFETCH_MS)
     return () => clearTimeout(timer)
   }, [prefetch, hovered, highlighted, drilled])
+
+  if (mention.workspaceMenu) {
+    return (
+      <PickerListbox id={listboxId}>
+        <WorkspaceMenuGroup
+          menu={mention.workspaceMenu}
+          activeIndex={selectedIndex}
+          listboxId={listboxId}
+          activeItemRef={activeItemRef}
+          onChoose={onChoose}
+          onHover={onHover}
+        />
+      </PickerListbox>
+    )
+  }
 
   if (chats && drilled) {
     const member = room?.mentions.find((entry) => entry.id === drilled.botId)
@@ -385,17 +399,6 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
           {statusText}
         </PickerStatus>
       ) : null}
-      {mention.workspaceMenu && (
-        <WorkspaceMenuGroup
-          menu={mention.workspaceMenu}
-          startIndex={files.length}
-          activeIndex={selectedIndex}
-          listboxId={listboxId}
-          activeItemRef={activeItemRef}
-          onChoose={onChoose}
-          onHover={onHover}
-        />
-      )}
       <div aria-live="polite" className="sr-only">
         {nativeChatMentionAnnouncement(
           room?.withFiles,

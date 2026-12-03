@@ -1,6 +1,6 @@
 {
   "workspaceMentions": {
-    "placeholder": "Stelle eine Frage, @ für Erwähnungen, # für Dateien, / für Befehle"
+    "placeholder": "Stelle eine Frage, @ für Dateien oder Bots, # für Sitzungen, / für Befehle"
   },
   "agentLaunch": {
     "connectSsh": "Verbinde dich mit dem SSH-Host dieses Arbeitsbereichs und versuche es erneut.",

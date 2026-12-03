@@ -23,7 +23,7 @@ export function newWorkspaceRecipient(
   return {
     kind: 'workspaceSession',
     label,
-    token: `@${label}`,
+    token: `#${label}`,
     recipientRef,
     replyTo,
     nonce: createNonSecureContextUuid()

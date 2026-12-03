@@ -3,7 +3,7 @@ import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileMentionDraft } from './mention-draft'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
-import { AtSign } from 'lucide-react-native'
+import { Hash } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileNativeChatComposerModeChip } from '../session/native-chat/composer/commands/MobileNativeChatComposerModeChip'
 import { colors, spacing, typography } from '../theme/mobile-theme'
@@ -98,7 +98,7 @@ export function MobileMentionPanel({
       {draft && (
         <View style={styles.chip}>
           <MobileNativeChatComposerModeChip
-            icon={AtSign}
+            icon={Hash}
             label={t('workspaceMentions.sendTo', 'Send to {{name}}', { name: draft.title })}
             exitLabel={t('workspaceMentions.remove', 'Remove recipient {{name}}', {
               name: draft.title

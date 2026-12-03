@@ -1,7 +1,7 @@
 {
   "workspaceMentions": {
     "draftFailed": "草稿保存失败，请重新发送。",
-    "placeholder": "随心输入，@ 提及会话或文件，# 仅搜文件，/ 使用命令",
+    "placeholder": "随心输入，@ 提及文件或机器人，# 选择会话，/ 使用命令",
     "reselect": "会话已变更，请重新选择收件人。",
     "group": "工作区会话",
     "offline": "主机已离线",

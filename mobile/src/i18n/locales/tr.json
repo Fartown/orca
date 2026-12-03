@@ -1,7 +1,7 @@
 {
   "workspaceMentions": {
     "draftFailed": "Taslak kaydedilemedi. Yeniden göndermeyi deneyin.",
-    "placeholder": "Bir soru sorun, bahsetmek için @, dosyalar için #, komutlar için /",
+    "placeholder": "Bir soru sorun, dosyalar ve botlar için @, oturumlar için #, komutlar için /",
     "reselect": "Oturum değişti. Alıcıyı yeniden seçin.",
     "group": "Çalışma alanı oturumları",
     "offline": "Ana makine çevrimdışı",

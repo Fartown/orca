@@ -1,6 +1,6 @@
 {
   "workspaceMentions": {
-    "placeholder": "질문을 입력하세요. @로 멘션, #으로 파일 검색, /로 명령 입력"
+    "placeholder": "질문을 입력하세요. @로 파일이나 봇, #으로 세션 선택, /로 명령 입력"
   },
   "agentLaunch": {
     "connectSsh": "이 작업 공간의 SSH 호스트에 연결한 후 다시 시도하세요.",

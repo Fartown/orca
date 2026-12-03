@@ -25,7 +25,7 @@
     {
       "id": "workspace-session-mentions",
       "title": "工作区会话互相提及",
-      "goal": "在聊天输入框选择同一工作区的会话并双向发送消息",
+      "goal": "用 `#` 选择同工作区的其他会话并收发消息，`@` 保留原有行为",
       "journal": "docs/issue/工作区会话互相提及/journal.md",
       "policyId": "workspace-session-mentions",
       "ownedPaths": [
@@ -343,8 +343,8 @@
         },
         {
           "file": "src/renderer/src/components/native-chat/native-chat-composer-room.ts",
-          "mustContain": "fileOnly",
-          "why": "Bypass room or bot matching for an explicit file search."
+          "mustContain": "sessionOnly",
+          "why": "Keep hash-triggered workspace sessions separate from existing room and bot mentions."
         },
         {
           "file": "src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-window-events.ts",
@@ -423,8 +423,8 @@
         },
         {
           "file": "src/shared/native-chat/input/composer/native-chat-composer-autocomplete.ts",
-          "mustContain": "fileOnly",
-          "why": "Recognize the files-only hash shortcut and reuse existing file insertion."
+          "mustContain": "sessionOnly",
+          "why": "Recognize a hash-triggered session search and preserve at-sign mention insertion."
         },
         {
           "file": "src/shared/remote-runtime/session-graph/runtime-client-events.ts",
@@ -439,10 +439,10 @@
       ],
       "tests": [
         "src/main/workspace-session-mentions/mention-mailbox.test.ts",
-        "src/shared/workspace-session-mentions/file-mention-shortcut.test.ts"
+        "src/shared/workspace-session-mentions/session-mention-trigger.test.ts"
       ],
       "checks": [
-        "ORCA_BACKGROUND_LAUNCH=1 pnpm test src/main/workspace-session-mentions/mention-mailbox.test.ts src/shared/workspace-session-mentions/file-mention-shortcut.test.ts --maxWorkers=2"
+        "ORCA_BACKGROUND_LAUNCH=1 pnpm test src/main/workspace-session-mentions/mention-mailbox.test.ts src/shared/workspace-session-mentions/session-mention-trigger.test.ts --maxWorkers=2"
       ]
     },
     {

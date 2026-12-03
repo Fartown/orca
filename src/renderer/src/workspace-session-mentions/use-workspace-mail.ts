@@ -32,6 +32,9 @@ import {
 
 import { createMentionHistoryPager } from '../../../shared/workspace-session-mentions/history-pages'
 
+// Saved recipient nodes from before the # shortcut serialize with @.
+const hasRecipientSigil = (text: string | undefined) => text?.includes('#') || text?.includes('@')
+
 function clearLetter(scope: string, draft: ReturnType<typeof readNativeChatComposerDraft>) {
   if (
     sameNativeChatComposerDraftDocument(readNativeChatComposerDraft(scope).document, draft.document)
@@ -62,7 +65,7 @@ export function useWorkspaceMail(
   )
   const draft = useSyncExternalStore(subscribeDraft, () => readNativeChatComposerDraft(scope))
   const display = useMemo(
-    () => (draft.text.includes('@') ? workspaceRecipientDraft(draft.document) : null),
+    () => (hasRecipientSigil(draft.text) ? workspaceRecipientDraft(draft.document) : null),
     [draft]
   )
   const pager = useMemo(
@@ -73,7 +76,7 @@ export function useWorkspaceMail(
         }
         const saved = readNativeChatComposerDraft(scope)
         const letter =
-          before || saved.images.length || !saved.text.includes('@')
+          before || saved.images.length || !hasRecipientSigil(saved.text)
             ? null
             : workspaceRecipientDraft(saved.document)
         const requestId =
@@ -113,7 +116,7 @@ export function useWorkspaceMail(
 
   const submit = (disabled: boolean, mixed: boolean): boolean => {
     const saved = readNativeChatComposerDraft(scope)
-    if (!saved.text.includes('@') && !editor.current?.value.includes('@')) {
+    if (!hasRecipientSigil(saved.text) && !hasRecipientSigil(editor.current?.value)) {
       return false
     }
     const letter = workspaceRecipientDraft(saved.document)
@@ -142,7 +145,7 @@ export function useWorkspaceMail(
         host?.state === 'legacy'
           ? t(
               'workspaceMentions.legacy',
-              'You can keep using the older SSH terminal. To @ a session, open a chat managed by the current runtime in this workspace.'
+              'You can keep using the older SSH terminal. To mention a session with #, open a chat managed by the current runtime in this workspace.'
             )
           : t('workspaceMentions.cannotSend', 'Reconnect to the session host before sending.')
       )

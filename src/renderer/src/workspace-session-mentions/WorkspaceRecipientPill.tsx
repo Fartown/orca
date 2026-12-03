@@ -1,5 +1,5 @@
 import { Node, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
-import { AtSign, X } from 'lucide-react'
+import { Hash, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { NativeChatPromptPill } from '@/components/native-chat/composer/editor/NativeChatPromptPill'
 import { RECIPIENT_NODE } from './recipient-document'
@@ -10,7 +10,7 @@ function RecipientPill({ node, selected, deleteNode }: NodeViewProps) {
   return (
     <NodeViewWrapper as="span" className="inline" contentEditable={false}>
       <NativeChatPromptPill
-        icon={AtSign}
+        icon={Hash}
         label={name}
         selected={selected}
         trailing={

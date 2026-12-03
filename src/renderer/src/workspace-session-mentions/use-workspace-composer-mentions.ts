@@ -4,7 +4,7 @@ import { useNativeChatComposerMentions } from '@/components/native-chat/native-c
 import type { NativeChatComposerSendIntent } from '@/components/native-chat/composer/submit/native-chat-composer-send-intent'
 import { useWorkspaceMentionHost, type MentionChat } from './mention-host'
 import { useWorkspaceMail } from './use-workspace-mail'
-import { useWorkspaceMenu, withWorkspaceMenu, workspaceMenuPick } from './workspace-menu'
+import { useWorkspaceMenu, workspaceMenuOptions, workspaceMenuPick } from './workspace-menu'
 import { newWorkspaceRecipient } from './recipient-document'
 
 type PickerArgs = Parameters<typeof useNativeChatComposerCommandPicker>[0]
@@ -42,17 +42,13 @@ export function useWorkspaceComposerPicker(
     args.editor.textareaRef,
     args.setNotice
   )
-  const { autocomplete } = mentions
-  const menu = useWorkspaceMenu(
-    host,
-    !mail.recipient &&
-      mentions.activeIndex === null &&
-      autocomplete.mode === 'mention' &&
-      !autocomplete.fileOnly
-      ? autocomplete.query
+  const trigger =
+    picker.autocomplete.mode === 'mention' && picker.autocomplete.sessionOnly && !mail.recipient
+      ? picker.autocomplete
       : null
-  )
-  const mentionFiles = withWorkspaceMenu(mentions.mentionFiles, menu)
+  const menu = useWorkspaceMenu(host, trigger?.query ?? null)
+  const options = menu ? workspaceMenuOptions(menu) : null
+  const autocomplete = menu && trigger ? trigger : mentions.autocomplete
   return {
     ...controls,
     mentions: {
@@ -61,17 +57,14 @@ export function useWorkspaceComposerPicker(
         host?.state === 'ready' && !args.room && !args.disabled
           ? t(
               'workspaceMentions.placeholder',
-              'Ask anything, @ for mentions, # for files, / for commands'
+              'Ask anything, @ for files or bots, # for sessions, / for commands'
             )
           : mentions.hint,
       autocomplete:
         mail.recipient && autocomplete.mode === 'slash' ? { mode: 'none' as const } : autocomplete,
       mail,
-      listed: withWorkspaceMenu(mentions.listed, menu),
-      mentionFiles:
-        mentionFiles.files.length === 0 && menu?.state === 'loading'
-          ? { ...mentionFiles, loading: true }
-          : mentionFiles,
+      listed: options ?? mentions.listed,
+      mentionFiles: options ?? mentions.mentionFiles,
       sendButton: mail.recipient
         ? { sendButtonDisabled: args.disabled || mail.sending, alternateSend: undefined }
         : {},
@@ -79,21 +72,21 @@ export function useWorkspaceComposerPicker(
         if (args.isComposing()) {
           return
         }
-        const row = workspaceMenuPick(menu, value)
-        if (row) {
-          picker.completeMention(value, newWorkspaceRecipient(row.title, row.recipientRef))
+        if (menu && trigger) {
+          const row = workspaceMenuPick(menu, value)
+          if (row) {
+            picker.completeMention(
+              value,
+              newWorkspaceRecipient(row.title, row.recipientRef),
+              args.caret - trigger.query.length - 1
+            )
+          }
         } else {
           mentions.chooseMention(value)
         }
       },
       handleKey(event: Parameters<typeof mentions.handleKey>[0], index: number) {
-        if (
-          mentionFiles.workspaceMenu?.candidates.length &&
-          index >= mentions.mentionFiles.files.length
-        ) {
-          return false
-        }
-        return mentions.handleKey(event, index)
+        return !menu && mentions.handleKey(event, index)
       },
       sender(
         send: (intent?: NativeChatComposerSendIntent) => void,
