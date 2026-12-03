@@ -4065,6 +4065,18 @@
     }
   },
   "multihostSkills": {
+    "reviewLegacyDraft": "Review older draft",
+    "knownDraftBase": "Changes from the original snapshot are selected. Unchecked files keep the current host version.",
+    "chooseDraftFiles": "Select the older draft changes to keep. Unchecked files keep the current host version.",
+    "draftDelete": "Delete from host",
+    "applyDraftChoice": "Use selected changes",
+    "commitUpdateRequired": "Update Orca on this host to commit reviewed skill links.",
+    "commitLink": "Link",
+    "commitRemoveLink": "Remove link",
+    "reviewHeadChanged": "The branch no longer points to commit {{commit}}. Review the current commit before publishing.",
+    "moreLines": "Show more lines",
+    "historyPackage": "Host and package",
+    "draftStorageUnavailable": "This draft is only in memory. Save it to the host before closing or reloading this window.",
     "absent": "Absent",
     "action": "Action",
     "add": "Add",

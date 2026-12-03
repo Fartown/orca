@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
-import { splitMarkdownTopLevelBlocks } from '@/components/comment-markdown/markdown-top-level-blocks'
+import { skillReviewBlocks } from './skill-review-blocks'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkbenchFile } from '../../../shared/multihost-skills/workbench-contract'
 import {
@@ -29,14 +29,17 @@ export function SkillReview({
   const t = useTranslate()
   const key = `notes${packageKey(location, name)}`
   const [notes, setNotes] = useWorkbenchState<SkillNote[]>(key, [])
-  const [line, setLine] = useState<number>()
+  const [anchor, setAnchor] = useState<{ path: string; line: number; text: string }>()
+  const [limit, setLimit] = useState(160)
   const [comment, setComment] = useState('')
   const previewable = file.encoding === 'utf8' && file.content.length <= 250_000
   const blocks = useMemo(
-    () => (previewable ? splitMarkdownTopLevelBlocks(file.content, null).blocks : []),
-    [file.content, previewable]
+    () => (previewable ? skillReviewBlocks(file.path, file.content) : []),
+    [file.path, file.content, previewable]
   )
-  const selected = blocks.find((block) => block.line === line)
+  const selected =
+    anchor?.path === file.path &&
+    blocks.find((block) => block.line === anchor.line && block.text === anchor.text)
   const save = () => {
     if (!selected || !comment.trim()) {
       return
@@ -53,14 +56,14 @@ export function SkillReview({
       version
     }
     setNotes([...readWorkbenchState<SkillNote[]>(key, []), note])
-    setLine(undefined)
+    setAnchor(undefined)
     setComment('')
   }
   return (
     <section className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3">
       {previewable ? (
-        blocks.map((block) => (
-          <div key={block.start} className="group flex gap-2">
+        blocks.slice(0, limit).map((block) => (
+          <div key={block.line} className="group flex gap-2">
             <Button
               variant="ghost"
               size="xs"
@@ -68,16 +71,36 @@ export function SkillReview({
               aria-label={t('multihostSkills.noteAt', 'Annotate line {{line}}', {
                 line: block.line
               })}
-              aria-pressed={line === block.line}
-              onClick={() => setLine(block.line)}
+              aria-pressed={anchor?.line === block.line}
+              onClick={() => {
+                setAnchor({ path: file.path, line: block.line, text: block.text })
+                setComment('')
+              }}
             >
               L{block.line}
             </Button>
-            <CommentMarkdown className="min-w-0 flex-1" content={block.text} />
+            {block.kind === 'markdown' ? (
+              <CommentMarkdown className="min-w-0 flex-1" content={block.text} unknownHtmlAsText />
+            ) : (
+              <pre
+                className={
+                  block.kind === 'metadata'
+                    ? 'min-w-0 flex-1 overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs'
+                    : 'min-w-0 flex-1 overflow-x-auto font-mono text-xs'
+                }
+              >
+                <code>{block.text}</code>
+              </pre>
+            )}
           </div>
         ))
       ) : (
         <p>{t('multihostSkills.noPreview', 'Preview is unavailable for this file.')}</p>
+      )}
+      {blocks.length > limit && (
+        <Button variant="ghost" size="sm" onClick={() => setLimit(limit + 160)}>
+          {t('multihostSkills.moreLines', 'Show more lines')}
+        </Button>
       )}
       {selected && (
         <form
@@ -98,7 +121,7 @@ export function SkillReview({
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 e.stopPropagation()
-                setLine(undefined)
+                setAnchor(undefined)
               }
             }}
           />

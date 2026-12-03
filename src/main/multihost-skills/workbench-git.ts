@@ -1,114 +1,19 @@
-import { copyFile, mkdtemp, open, stat, realpath, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdtemp, open, stat, realpath, rm } from 'node:fs/promises'
 import path from 'node:path'
+import { workbenchCommitHooks } from './workbench-git-hooks'
 import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
 import { renameSkillPathWithWindowsRetry } from '../skills/filesystem/skill-windows-rename-retry'
-import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
+import {
+  git,
+  optionalGit,
+  stageReviewedPackages,
+  type ReviewedSkill
+} from './workbench-git-selection'
 import { runWithGitWorktreeOperationLock } from '../../shared/git/worktrees/git-worktree-operation-lock'
-import type {
-  WorkbenchFile,
-  WorkbenchRequest
-} from '../../shared/multihost-skills/workbench-contract'
+import type { WorkbenchRequest } from '../../shared/multihost-skills/workbench-contract'
 
-export type ReviewedSkill = {
-  name: string
-  files: WorkbenchFile[]
-  links: { path: string; target: string | null }[]
-}
-
+export type { ReviewedSkill } from './workbench-git-selection'
 type CommitRequest = Extract<WorkbenchRequest, { action: 'commit' }>
-
-function git(cwd: string, args: string[], index?: string, stdin?: string) {
-  return gitExecFileAsync(args, {
-    cwd,
-    hostGit: true,
-    env: {
-      ...process.env,
-      GIT_LITERAL_PATHSPECS: '1',
-      ...(index ? { GIT_INDEX_FILE: index } : {})
-    },
-    stdin
-  }).then(({ stdout }) => stdout)
-}
-
-function isSelected(file: string, roots: readonly string[], links: ReadonlySet<string>): boolean {
-  return links.has(file) || roots.some((root) => file === root || file.startsWith(`${root}/`))
-}
-
-function linksToSelectedPackage(file: string, target: string, root: string): boolean {
-  return (
-    !path.win32.isAbsolute(target) &&
-    !path.posix.isAbsolute(target) &&
-    target === path.posix.relative(path.posix.dirname(file), root)
-  )
-}
-
-async function stageReviewedPackages(
-  cwd: string,
-  prefix: string,
-  dir: string,
-  index: string,
-  head: string,
-  packages: ReviewedSkill[]
-) {
-  const roots = packages.map((pkg) => `${prefix}.agents/skills/${pkg.name}`)
-  const links = new Set<string>()
-  const records: string[] = []
-  const blob = path.join(dir, 'blob')
-  const addBlob = async (file: string, bytes: Buffer, mode: string) => {
-    await writeFile(blob, bytes, { mode: 0o600 })
-    const oid = (await git(cwd, ['hash-object', '-w', '--no-filters', '--', blob])).trim()
-    records.push(`${mode} ${oid}\t${file}`)
-  }
-  await git(cwd, ['read-tree', head], index)
-  await git(cwd, ['rm', '--cached', '-rq', '--ignore-unmatch', '--', ...roots], index)
-  for (const [i, pkg] of packages.entries()) {
-    const root = roots[i]
-    for (const file of pkg.files) {
-      await addBlob(
-        `${root}/${file.path}`,
-        Buffer.from(file.content, file.encoding),
-        file.executable ? '100755' : '100644'
-      )
-    }
-    for (const link of pkg.links) {
-      const file = prefix + link.path
-      if (link.target !== null) {
-        const target = path.sep === '\\' ? link.target.replaceAll('\\', '/') : link.target
-        if (!linksToSelectedPackage(file, target, root)) {
-          throw new Error('Invalid skill link target')
-        }
-        links.add(file)
-        await addBlob(file, Buffer.from(target), '120000')
-      } else {
-        const entry = await git(cwd, ['ls-tree', '-z', head, '--', file])
-        if (!entry.startsWith('120000 blob ') || !entry.endsWith(`\t${file}\0`)) {
-          continue
-        }
-        const oldTarget = await git(cwd, ['cat-file', 'blob', `${head}:${file}`])
-        if (!linksToSelectedPackage(file, oldTarget, root)) {
-          continue
-        }
-        links.add(file)
-        await git(cwd, ['update-index', '--force-remove', '--', file], index)
-      }
-    }
-  }
-  if (records.length) {
-    await git(cwd, ['update-index', '-z', '--index-info'], index, `${records.join('\0')}\0`)
-  }
-  const changed = (
-    await git(cwd, ['diff', '--cached', '--no-renames', '--name-only', '-z', head], index)
-  )
-    .split('\0')
-    .filter(Boolean)
-  if (!changed.length) {
-    throw new Error('No selected skill changes to commit')
-  }
-  if (changed.some((file) => !isSelected(file, roots, links))) {
-    throw new Error('Commit would change a path outside the selected skills')
-  }
-  return { tree: (await git(cwd, ['write-tree'], index)).trim(), paths: [...roots, ...links] }
-}
 
 export async function commitWorkbenchSkills(
   workspace: string,
@@ -121,12 +26,21 @@ export async function commitWorkbenchSkills(
   const cwd = await realpath((await git(workspace, ['rev-parse', '--show-toplevel'])).trim())
   const prefix = (await git(workspace, ['rev-parse', '--show-prefix'])).trimEnd()
   return runWithGitWorktreeOperationLock(cwd, undefined, async () => {
-    const originalBranch = (await git(cwd, ['symbolic-ref', '--short', 'HEAD'])).trim()
+    const readRef = async () => (await optionalGit(cwd, ['symbolic-ref', '--quiet', 'HEAD'])).trim()
+    const readHead = async () =>
+      (await optionalGit(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD'])).trim()
+    const originalRef = await readRef()
+    const originalBranch = originalRef.replace(/^refs\/heads\//, '')
     const branch = request.newBranch?.trim() || originalBranch
+    if (!branch) {
+      throw new Error('Enter a new branch name to commit skills from detached HEAD')
+    }
+    const branchRef = `refs/heads/${branch}`
     if (request.newBranch) {
       await git(cwd, ['check-ref-format', '--branch', branch])
     }
-    const head = (await git(cwd, ['rev-parse', '--verify', 'HEAD'])).trim()
+    const head = await readHead()
+    const base = head || (await git(cwd, ['mktree'], undefined, '')).trim()
     const gitDir = (await git(cwd, ['rev-parse', '--absolute-git-dir'])).trim()
     const dir = await mkdtemp(path.join(gitDir, 'skill-commit-'))
     const index = path.join(gitDir, 'index')
@@ -159,32 +73,35 @@ export async function commitWorkbenchSkills(
         }
       }
       const selection = path.join(dir, 'selection')
-      const { tree, paths } = await stageReviewedPackages(
+      const { tree, paths, roots, indexLinkRemovals } = await stageReviewedPackages(
         cwd,
         prefix,
         dir,
         selection,
-        head,
+        base,
         packages
       )
       if (request.newBranch) {
-        if (
-          (await git(cwd, ['rev-parse', 'HEAD'])).trim() !== head ||
-          (await git(cwd, ['symbolic-ref', '--short', 'HEAD'])).trim() !== originalBranch
-        ) {
+        if ((await readHead()) !== head || (await readRef()) !== originalRef) {
           throw new Error('The active Git branch changed while preparing the commit')
         }
-        await git(cwd, ['switch', '-c', branch, head])
+        await git(cwd, ['switch', '-c', branch, ...(head ? [head] : [])])
         switched = true
       }
       const handle = await open(lock, 'wx', 0o600)
       ownsLock = true
       await handle.close()
-      await copyFile(index, lock)
-      if (
-        (await git(cwd, ['rev-parse', 'HEAD'])).trim() !== head ||
-        (await git(cwd, ['symbolic-ref', '--short', 'HEAD'])).trim() !== branch
-      ) {
+      try {
+        await copyFile(index, lock)
+      } catch (error) {
+        if (head || errnoCodeOrUnknown(error) !== 'ENOENT') {
+          throw error
+        }
+        const empty = path.join(dir, 'empty-index')
+        await git(cwd, ['read-tree', '--empty'], empty)
+        await copyFile(empty, lock)
+      }
+      if ((await readHead()) !== head || (await readRef()) !== branchRef) {
         throw new Error('The active Git branch changed while preparing the commit')
       }
       if (await git(cwd, ['ls-files', '--unmerged', '-z'])) {
@@ -193,17 +110,32 @@ export async function commitWorkbenchSkills(
       const stagedPaths = (
         await git(
           cwd,
-          ['diff', '--cached', '--no-renames', '--name-only', '-z', head, '--', ...paths],
+          ['diff', '--cached', '--no-renames', '--name-only', '-z', base, '--', ...paths],
           lock
         )
       )
         .split('\0')
         .filter(Boolean)
+      for (const [file, expected] of indexLinkRemovals) {
+        if ((await git(cwd, ['ls-files', '--stage', '-z', '--', file], lock)) !== expected) {
+          throw new Error('The selected staged skill link changed before commit')
+        }
+      }
+      const independentlyStaged = stagedPaths.filter((file) => !indexLinkRemovals.has(file))
       if (
-        stagedPaths.length &&
+        independentlyStaged.length &&
         (await git(
           cwd,
-          ['diff', '--cached', '--no-renames', '--name-only', '-z', tree, '--', ...stagedPaths],
+          [
+            'diff',
+            '--cached',
+            '--no-renames',
+            '--name-only',
+            '-z',
+            tree,
+            '--',
+            ...independentlyStaged
+          ],
           lock
         ))
       ) {
@@ -211,15 +143,30 @@ export async function commitWorkbenchSkills(
           'Selected skill paths contain separately staged changes; reconcile those changes before committing the reviewed package'
         )
       }
-      // Prepare the real index separately; unrelated staged blobs never enter the commit index.
-      await git(cwd, ['reset', '-q', tree, '--', ...paths], lock)
-      // A published commit can outlive a failed index rename. Keep a complete, private recovery copy first.
+      const hooks = await workbenchCommitHooks(
+        cwd,
+        dir,
+        (await git(cwd, ['rev-parse', '--git-path', 'hooks'])).trimEnd(),
+        tree,
+        branchRef,
+        await git(cwd, ['-c', 'core.quotePath=true', 'ls-tree', '-r', tree, '--', ...roots])
+      )
       const recovery = path.join(dir, 'recovery.index')
+      await git(cwd, ['reset', '-q', tree, '--', ...paths], lock)
       await copyFile(lock, recovery)
-      await git(cwd, ['commit', '-m', request.message], selection)
+      await git(
+        cwd,
+        [...hooks.args, 'commit', '-m', request.message],
+        selection,
+        undefined,
+        hooks.env
+      )
       committed = true
-      const commit = (await git(cwd, ['rev-parse', `refs/heads/${branch}`])).trim()
+      const commit = (await git(cwd, ['rev-parse', '--verify', branchRef])).trim()
       try {
+        // A formatter can change selected blobs after review. Publish the index for the actual commit.
+        await git(cwd, ['reset', '-q', commit, '--', ...paths], lock)
+        await copyFile(lock, recovery)
         await renameSkillPathWithWindowsRetry(lock, index)
         ownsLock = false
       } catch (error) {
@@ -237,11 +184,15 @@ export async function commitWorkbenchSkills(
       if (
         switched &&
         !committed &&
-        (await git(cwd, ['rev-parse', 'HEAD'])).trim() === head &&
-        (await git(cwd, ['symbolic-ref', '--short', 'HEAD'])).trim() === branch
+        (await readHead()) === head &&
+        (await readRef()) === branchRef
       ) {
-        await git(cwd, ['switch', originalBranch])
-        await git(cwd, ['branch', '-d', '--', branch])
+        if (head) {
+          await git(cwd, originalBranch ? ['switch', originalBranch] : ['switch', '--detach', head])
+          await git(cwd, ['update-ref', '-d', branchRef, head])
+        } else {
+          await git(cwd, ['symbolic-ref', 'HEAD', originalRef])
+        }
       }
       const cleanup = keepRecoveryIndex
         ? ['selection', 'blob'].map((file) => path.join(dir, file))

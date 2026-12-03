@@ -30,7 +30,7 @@ import {
 import { SkillMatrix } from './SkillMatrix'
 import { SkillInspector, type Inspection } from './SkillInspector'
 import { SkillHistory } from './SkillHistory'
-import { SkillCommitDialog } from './SkillCommitDialog'
+import { SkillCommitDialog, SkillCommitButton } from './SkillCommitDialog'
 import { SkillSyncPlan, type PlanTarget } from './SkillSyncPlan'
 import { syncTargets } from './skill-sync-targets'
 import { SkillHostStrip } from './SkillHostStrip'
@@ -78,6 +78,18 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
   const names = [
     ...new Set(locations.flatMap((l) => inventoryFor(l).data?.skills.map((s) => s.name) ?? []))
   ].sort((a, b) => a.localeCompare(b))
+  const historyTargets = locations.flatMap((location) => {
+    if (!canRead(location) || !location.host.workbenchSupported) {
+      return []
+    }
+    const data = inventoryFor(location).data
+    return [
+      ...new Set([
+        ...(data?.historyNames ?? []),
+        ...(data?.skills.map((skill) => skill.name) ?? [])
+      ])
+    ].map((name) => ({ location, name }))
+  })
   const chosenName = names.includes(selection.name) ? selection.name : (names[0] ?? '')
   const selected = { ...selection, name: chosenName }
   const selectedLocation = locations.find((l) => l.host.id === selected.hostId) ?? base
@@ -220,7 +232,7 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
           <Button
             size="xs"
             variant="outline"
-            disabled={!ready || !chosenName}
+            disabled={!historyTargets.length}
             onClick={() => openDialog('history')}
           >
             <History />
@@ -258,14 +270,11 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
           >
             {t('multihostSkills.gitDiff', 'Git diff')}
           </Button>
-          <Button
-            size="xs"
-            variant="outline"
-            disabled={!ready}
-            onClick={() => openDialog('commit')}
-          >
-            {t('multihostSkills.commitAndReview', 'Commit and open merge request…')}
-          </Button>
+          <SkillCommitButton
+            location={selectedLocation}
+            disabled={!ready || !inventoryFor(selectedLocation).data?.reviewedCommitLinks}
+            onOpen={() => openDialog('commit')}
+          />
         </div>
       )}
       {base &&
@@ -314,8 +323,8 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
       )}
       {dialog === 'history' && selectedLocation && (
         <SkillHistory
-          location={selectedLocation}
-          name={chosenName}
+          targets={historyTargets}
+          preferred={packageKey(selectedLocation, chosenName)}
           revision={revision}
           refresh={refresh}
           onClose={() => setDialog(null)}
@@ -323,6 +332,7 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
       )}
       {dialog === 'commit' && selectedLocation && (
         <SkillCommitDialog
+          key={locationKey(selectedLocation)}
           location={selectedLocation}
           name={chosenName}
           onClose={() => setDialog(null)}

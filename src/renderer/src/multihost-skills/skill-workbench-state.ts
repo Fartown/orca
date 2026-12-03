@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type {
-  WorkbenchFile,
   WorkbenchPackage,
   WorkbenchRequest,
   WorkbenchResults,
@@ -26,7 +25,6 @@ export type SkillNote = {
   source: string
   version: string | null
 }
-export type FileDraft = { expectedVersion: string | null; files: WorkbenchFile[] }
 export function locationKey({ host, scope, workspaceId }: SkillLocation): string {
   return JSON.stringify([
     host.id,
@@ -73,19 +71,42 @@ export function readWorkbenchState<T>(key: string, fallback: T): T {
   drafts.set(key, fallback)
   return fallback
 }
+const volatileDrafts = new Set<string>()
+export function useVolatileDraft(key: string): boolean {
+  return useSyncExternalStore(useWorkbenchSubscription(key), () => volatileDrafts.has(key))
+}
+function warnBeforeDraftLoss(event: BeforeUnloadEvent) {
+  event.preventDefault()
+  event.returnValue = true
+}
 export function writeWorkbenchState<T>(key: string, value: T): void {
   drafts.set(key, value)
+  const storageKey = `orca.multihost-skills.${key}`
+  try {
+    const storage = preferenceStorage(key)
+    if (value === null) {
+      storage.removeItem(storageKey)
+    } else {
+      storage.setItem(storageKey, JSON.stringify(value))
+    }
+    volatileDrafts.delete(key)
+  } catch {
+    if (key.startsWith('draft') && value !== null) {
+      volatileDrafts.add(key)
+      window.addEventListener('beforeunload', warnBeforeDraftLoss)
+    } else {
+      volatileDrafts.delete(key)
+    }
+  }
+  if (!volatileDrafts.size) {
+    window.removeEventListener('beforeunload', warnBeforeDraftLoss)
+  }
   for (const fn of watchers.get(key) ?? []) {
     fn()
   }
-  try {
-    preferenceStorage(key).setItem(`orca.multihost-skills.${key}`, JSON.stringify(value))
-  } catch {
-    /* Preserve the in-memory copy when the storage quota is exhausted. */
-  }
 }
-export function useWorkbenchState<T>(key: string, fallback: T): [T, (value: T) => void] {
-  const subscribe = useCallback(
+function useWorkbenchSubscription(key: string) {
+  return useCallback(
     (listener: () => void) => {
       let group = watchers.get(key)
       if (!group) {
@@ -102,7 +123,11 @@ export function useWorkbenchState<T>(key: string, fallback: T): [T, (value: T) =
     },
     [key]
   )
-  const value = useSyncExternalStore(subscribe, () => readWorkbenchState(key, fallback))
+}
+export function useWorkbenchState<T>(key: string, fallback: T): [T, (value: T) => void] {
+  const value = useSyncExternalStore(useWorkbenchSubscription(key), () =>
+    readWorkbenchState(key, fallback)
+  )
   return [value, useCallback((next: T) => writeWorkbenchState(key, next), [key])]
 }
 let inventories = new Map<string, Inventory>()

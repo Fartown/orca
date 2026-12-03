@@ -1,5 +1,5 @@
-import { readlink, symlink, unlink } from 'node:fs/promises'
-import { dirname, join, relative, sep } from 'node:path'
+import { unlink } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import type {
   WorkbenchRequest,
   WorkbenchResults
@@ -15,7 +15,7 @@ import {
   parkedPath,
   placement,
   selectedAgent,
-  relativeSkillLink,
+  createWorkbenchLink,
   workbenchRoots,
   type HostContext,
   type Roots
@@ -27,7 +27,11 @@ import {
   statIfPresent,
   validateName
 } from './workbench-package'
-import { history, recover, replace, snapshotPackage } from './workbench-history'
+import { readHostPackage } from './workbench-windows-modes'
+import { layoutDigest, type PackageLayout } from './workbench-layout'
+import { history, missingHistoryNames, snapshotPackage } from './workbench-history'
+import { recover, replace } from './workbench-replacement'
+import { readSelectedCommitLinks } from './workbench-commit-links'
 import { readWorkbenchHead } from './workbench-git-read'
 import { commitWorkbenchSkills, type ReviewedSkill } from './workbench-git'
 
@@ -37,23 +41,31 @@ function expectVersion(actual: string | null, expected: string | null) {
   }
 }
 
-async function current(roots: Roots, name: string, agent?: string) {
+async function current(roots: Roots, name: string, agent?: string, layout?: PackageLayout) {
   const canonical = join(roots.root, name)
   if (!agent) {
-    const pkg = await readPackage(canonical, name)
+    const pkg = await readHostPackage(roots.state, canonical, name, layout)
     return { pkg, kind: pkg.version === null ? ('absent' as const) : ('copy' as const) }
   }
   const root = selectedAgent(roots, agent)
   const p = await placement(roots, root, name)
   switch (p.state) {
     case 'shared':
-      return { pkg: await readPackage(canonical, name), kind: 'shared' as const }
     case 'linked':
-      return { pkg: await readPackage(canonical, name), kind: 'link' as const }
+      return {
+        pkg: await readHostPackage(roots.state, canonical, name, layout),
+        kind: p.state === 'shared' ? ('shared' as const) : ('link' as const)
+      }
     case 'copy':
-      return { pkg: await readPackage(p.path, name), kind: 'copy' as const }
+      return {
+        pkg: await readHostPackage(roots.state, p.path, name, layout),
+        kind: 'copy' as const
+      }
     case 'disabled-copy':
-      return { pkg: await readPackage(parkedPath(root, name), name), kind: 'parked' as const }
+      return {
+        pkg: await readHostPackage(roots.state, parkedPath(root, name), name, layout, p.path),
+        kind: 'parked' as const
+      }
     case 'absent':
       return { pkg: { name, version: null, files: [] }, kind: 'absent' as const }
     case 'external':
@@ -68,7 +80,9 @@ async function update(
   const { name, action } = request
   const saved = action === 'rollback' ? await snapshotPackage(roots, name, request.snapshot) : null
   const agent = action === 'normalize' ? request.agent : saved?.record.agent
-  const before = await current(roots, name, agent)
+  const beforeLayout: PackageLayout = []
+  const before = await current(roots, name, agent, beforeLayout)
+  const afterLayout = saved?.layout ?? beforeLayout
   if (before.kind === 'shared') {
     throw new Error('The agent uses the canonical skill directory directly')
   }
@@ -80,6 +94,9 @@ async function update(
     expectVersion(now.pkg.version, request.expectedVersion)
     if (now.kind !== before.kind) {
       throw new Error('Agent placement changed')
+    }
+    if (saved?.record.kind === 'link') {
+      expectVersion((await current(roots, name)).pkg.version, saved.record.version)
     }
     if (action === 'normalize') {
       if (now.kind !== 'copy') {
@@ -103,13 +120,16 @@ async function update(
   if (
     Array.isArray(after) &&
     before.kind === 'copy' &&
-    packageVersion(after) === before.pkg.version
+    packageVersion(after) === before.pkg.version &&
+    (!saved?.layout || layoutDigest(beforeLayout) === layoutDigest(saved.layout))
   ) {
     return before.pkg
   }
   await replace(roots, {
     before: before.pkg,
     beforeKind: before.kind,
+    beforeLayout,
+    afterLayout,
     after,
     agent,
     operation: action,
@@ -144,7 +164,7 @@ async function toggle(roots: Roots, request: Extract<WorkbenchRequest, { action:
       if (!(await current(roots, name)).pkg.version) {
         throw new Error('Canonical skill is missing')
       }
-      await symlink(relativeSkillLink(agent.root, join(roots.root, name)), p.path, 'dir')
+      await createWorkbenchLink(p.path, join(roots.root, name))
     }
   } else if (p.state === 'linked') {
     await unlink(p.path)
@@ -170,22 +190,7 @@ async function commit(roots: Roots, request: Extract<WorkbenchRequest, { action:
     }
     const { pkg } = await current(roots, name)
     expectVersion(pkg.version, expectedVersion)
-    const links: ReviewedSkill['links'] = []
-    for (const agent of skill.agents
-      ? skill.agents.map((id) => selectedAgent(roots, id))
-      : roots.agents) {
-      const p = await placement(roots, agent, name)
-      const path = relative(roots.base, p.path).split(sep).join('/')
-      if (p.state === 'linked') {
-        const literal = await readlink(p.path)
-        if (literal !== relative(agent.root, join(roots.root, name))) {
-          throw new Error('Agent link changed before commit')
-        }
-        links.push({ path, target: literal.split(sep).join('/') })
-      } else if (p.state === 'absent' || p.state === 'disabled-copy') {
-        links.push({ path, target: null })
-      }
-    }
+    const links = await readSelectedCommitLinks(roots, skill)
     packages.push({ name, files: pkg.files, links })
   }
   return commitWorkbenchSkills(roots.base, request, packages)
@@ -203,8 +208,15 @@ async function execute(
   request: WorkbenchRequest
 ): Promise<WorkbenchResults[keyof WorkbenchResults]> {
   switch (request.action) {
-    case 'list':
-      return listWorkbench(roots)
+    case 'list': {
+      const inventory = await listWorkbench(roots)
+      const historyNames = await missingHistoryNames(
+        roots,
+        inventory.skills.map((skill) => skill.name),
+        inventory.warnings
+      )
+      return { ...inventory, historyNames }
+    }
     case 'history':
       return history(roots, request.name)
     case 'read': {

@@ -82,6 +82,14 @@ export function SkillInspector(props: InspectorProps) {
             {error || pkg.error || left.error}
           </p>
         )}
+        {model.volatileDraft && (
+          <p role="alert" className="text-destructive">
+            {t(
+              'multihostSkills.draftStorageUnavailable',
+              'This draft is only in memory. Save it to the host before closing or reloading this window.'
+            )}
+          </p>
+        )}
         {notice && <p>{notice}</p>}
         {stale && (
           <p role="alert">

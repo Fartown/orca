@@ -41,10 +41,12 @@
       ],
       "dependsOn": [
         "src/main/git/command-runner/git-exec-file.ts",
+        "src/main/native-chat/agent-session-attachments/chunked-upload-registry.ts",
         "src/main/persistence/loading-store/user-data-path.ts",
         "src/main/runtime/orca-runtime.ts",
         "src/main/runtime/rpc/core.ts",
         "src/main/skills/discovery/skill-discovery-sources.ts",
+        "src/main/skills/filesystem/skill-native-alias.ts",
         "src/main/skills/filesystem/skill-windows-rename-retry.ts",
         "src/main/skills/package-archive/skill-package-identity.ts",
         "src/main/skills/transaction-state/skill-install-lock.ts",
@@ -86,6 +88,7 @@
         "src/shared/identifiers/non-secure-context-uuid.ts",
         "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
         "src/shared/remote-runtime/host-status/runtime-host-status.ts",
+        "src/shared/remote-runtime/paired-request-budget.ts",
         "src/shared/remote-runtime/rpc/runtime-rpc-error-code.ts",
         "src/shared/schema/lazy-zod-schema.ts",
         "src/shared/skills/discovery/skill-metadata.ts",
@@ -155,12 +158,16 @@
         }
       ],
       "tests": [
+        "src/main/multihost-skills/workbench-commit-links.test.ts",
         "src/main/multihost-skills/workbench-git.test.ts",
         "src/main/multihost-skills/workbench-service.test.ts",
-        "src/renderer/src/multihost-skills/skill-matrix-state.test.ts"
+        "src/main/multihost-skills/workbench-transfers.test.ts",
+        "src/renderer/src/multihost-skills/skill-matrix-state.test.ts",
+        "src/renderer/src/multihost-skills/skill-file-draft.test.ts",
+        "src/renderer/src/multihost-skills/skill-review-blocks.test.ts"
       ],
       "checks": [
-        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/main/multihost-skills/workbench-git.test.ts src/main/multihost-skills/workbench-service.test.ts src/renderer/src/multihost-skills/skill-matrix-state.test.ts --maxWorkers=2"
+        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/main/multihost-skills/workbench-commit-links.test.ts src/main/multihost-skills/workbench-git.test.ts src/main/multihost-skills/workbench-service.test.ts src/main/multihost-skills/workbench-transfers.test.ts src/renderer/src/multihost-skills/skill-matrix-state.test.ts src/renderer/src/multihost-skills/skill-file-draft.test.ts src/renderer/src/multihost-skills/skill-review-blocks.test.ts --maxWorkers=2"
       ]
     },
     {

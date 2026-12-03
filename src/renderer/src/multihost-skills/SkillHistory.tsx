@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -11,18 +10,53 @@ import {
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import type { WorkbenchSnapshot } from '../../../shared/multihost-skills/workbench-contract'
 import { callSkillHost } from './skill-host-client'
-import { canRead, failureText, useSkillPackage, type SkillLocation } from './skill-workbench-state'
+import {
+  canRead,
+  failureText,
+  packageKey,
+  useSkillPackage,
+  type SkillLocation
+} from './skill-workbench-state'
 import { WorkbenchPicker } from './WorkbenchPicker'
 import { SkillDiff } from './SkillDiff'
+import { WorkbenchDiffDialogContent } from './WorkbenchDiffDialogContent'
 import { changedPaths } from './skill-file-diff'
 
+type HistoryTarget = { location: SkillLocation; name: string }
+type HistoryActions = { revision: number; refresh: () => void; onClose: () => void }
+
 export function SkillHistory({
+  targets,
+  preferred,
+  ...actions
+}: HistoryActions & { targets: HistoryTarget[]; preferred: string }) {
+  const [choice, setChoice] = useState(preferred)
+  const target =
+    targets.find((item) => packageKey(item.location, item.name) === choice) ?? targets[0]
+  if (!target) {
+    return null
+  }
+  return (
+    <PackageHistory
+      key={packageKey(target.location, target.name)}
+      {...target}
+      {...actions}
+      targets={targets}
+      choose={setChoice}
+    />
+  )
+}
+function PackageHistory({
+  targets,
+  choose,
   location,
   name,
   revision,
   refresh,
   onClose
 }: {
+  targets: HistoryTarget[]
+  choose: (value: string) => void
   location: SkillLocation
   name: string
   revision: number
@@ -58,7 +92,7 @@ export function SkillHistory({
       active = false
     }
   }, [host, scope, workspaceId, name, revision])
-  const snapshot = items?.find((s) => s.id === chosen)
+  const snapshot = items?.find((s) => s.id === chosen) ?? items?.[0]
   const current = useSkillPackage(
     location,
     name,
@@ -68,7 +102,7 @@ export function SkillHistory({
   const saved = useSkillPackage(
     snapshot ? location : undefined,
     name,
-    { snapshot: chosen },
+    { snapshot: snapshot?.id ?? '' },
     revision
   )
   const paths = changedPaths(current.data?.files ?? [], saved.data?.files ?? [])
@@ -107,17 +141,27 @@ export function SkillHistory({
         }
       }}
     >
-      <DialogContent scrollable surface="security">
+      <WorkbenchDiffDialogContent surface="security">
         <DialogHeader>
           <DialogTitle>{t('multihostSkills.history', 'Snapshot history')}</DialogTitle>
           <DialogDescription>
             {host.label} · {name}
           </DialogDescription>
         </DialogHeader>
+        <WorkbenchPicker
+          label={t('multihostSkills.historyPackage', 'Host and package')}
+          value={packageKey(location, name)}
+          options={targets.map((item) => ({
+            value: packageKey(item.location, item.name),
+            label: `${item.location.host.label} · ${item.name}`
+          }))}
+          disabled={busy}
+          onChange={choose}
+        />
         {items?.length ? (
           <WorkbenchPicker
             label={t('multihostSkills.snapshot', 'Snapshot')}
-            value={chosen}
+            value={snapshot?.id ?? ''}
             options={items.map((s) => ({
               value: s.id,
               label: `${new Date(s.createdAt).toLocaleString(locale)} · ${
@@ -144,7 +188,7 @@ export function SkillHistory({
                   onChange={setFile}
                 />
                 <SkillDiff
-                  key={path}
+                  key={`${snapshot.id}:${path}`}
                   leftLabel={host.label}
                   rightLabel={t('multihostSkills.snapshot', 'Snapshot')}
                   left={current.data?.files.find((f) => f.path === path)}
@@ -174,7 +218,7 @@ export function SkillHistory({
             {t('multihostSkills.restore', 'Restore snapshot')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </WorkbenchDiffDialogContent>
     </Dialog>
   )
 }

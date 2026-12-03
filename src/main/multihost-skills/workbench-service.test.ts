@@ -1,7 +1,10 @@
 import {
+  chmod,
+  stat,
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   readlink,
   realpath,
   rename,
@@ -75,6 +78,163 @@ it('publishes only one writer based on the reviewed bytes and restores a complet
   )
 })
 
+it.skipIf(process.platform === 'win32')(
+  'preserves host permissions and empty directories across edits and restores their archived values privately',
+  async () => {
+    const { run, target, state, root } = await fixture()
+    const manifest = join(target, 'SKILL.md')
+    const empty = join(target, 'assets', 'placeholders')
+    const mode = async (path: string) => (await stat(path)).mode & 0o777
+    await mkdir(empty, { recursive: true })
+    await chmod(target, 0o750)
+    await chmod(manifest, 0o640)
+    await chmod(join(target, 'assets'), 0o550)
+    await chmod(empty, 0o555)
+    const original = await run({ ...key, action: 'read' })
+    const added = { ...text('new'), path: 'scripts/new' }
+    const edited = await run({
+      ...key,
+      action: 'apply',
+      expectedVersion: original.version,
+      files: [text('edited'), added]
+    })
+    expect(
+      await Promise.all([target, manifest, empty, join(target, added.path)].map(mode))
+    ).toEqual([0o750, 0o640, 0o555, 0o600])
+    const {
+      snapshots: [snapshot]
+    } = await run({ ...key, action: 'history' })
+    const archive = join(
+      state,
+      'workbench',
+      skillInstallStateKey(root),
+      'history',
+      skillInstallStateKey(target),
+      snapshot.id
+    )
+    expect(
+      await Promise.all(
+        [archive, join(archive, 'layout.json'), join(archive, 'package', 'SKILL.md')].map(mode)
+      )
+    ).toEqual([0o700, 0o600, 0o600])
+    await chmod(manifest, 0o600)
+    await chmod(join(target, 'assets'), 0o700)
+    await rm(empty, { recursive: true })
+    await run({
+      ...key,
+      action: 'rollback',
+      expectedVersion: edited.version,
+      snapshot: snapshot.id
+    })
+    expect(await Promise.all([target, manifest, join(target, 'assets'), empty].map(mode))).toEqual([
+      0o750, 0o640, 0o550, 0o555
+    ])
+    await expect(stat(join(target, 'scripts'))).rejects.toMatchObject({ code: 'ENOENT' })
+    // A second rollback of identical file bytes still restores a permission-only change.
+    await chmod(manifest, 0o644)
+    await run({
+      ...key,
+      action: 'rollback',
+      expectedVersion: original.version,
+      snapshot: snapshot.id
+    })
+    expect(await mode(manifest)).toBe(0o640)
+    await chmod(join(target, 'assets'), 0o700)
+  }
+)
+
+it('publishes reviewed path casing and remaps empty directories and modes through case-only renames', async () => {
+  const { run, target } = await fixture()
+  await mkdir(join(target, 'Docs', 'Empty'), { recursive: true })
+  await mkdir(join(target, 'Replace', 'Leftover'), { recursive: true })
+  await writeFile(join(target, 'Docs', 'A.md'), 'old')
+  await writeFile(join(target, 'Expand'), 'old file')
+  if (process.platform !== 'win32') {
+    await chmod(join(target, 'Docs'), 0o750)
+    await chmod(join(target, 'Docs', 'Empty'), 0o710)
+    await chmod(join(target, 'Docs', 'A.md'), 0o640)
+  }
+  const original = await run({ ...key, action: 'read' })
+  const published = await run({
+    ...key,
+    action: 'apply',
+    expectedVersion: original.version,
+    files: [
+      text('edited'),
+      { ...text('new'), path: 'docs/a.md' },
+      { ...text('now a file'), path: 'replace' },
+      { ...text('now a directory'), path: 'expand/new' }
+    ]
+  })
+  expect((await readdir(target)).sort()).toEqual(['SKILL.md', 'docs', 'expand', 'replace'])
+  expect((await readdir(join(target, 'docs'))).sort()).toEqual(['Empty', 'a.md'])
+  expect(await readdir(join(target, 'docs', 'Empty'))).toEqual([])
+  expect(await readFile(join(target, 'replace'), 'utf8')).toBe('now a file')
+  expect(await readFile(join(target, 'expand', 'new'), 'utf8')).toBe('now a directory')
+  if (process.platform !== 'win32') {
+    const modes = await Promise.all(
+      ['docs', 'docs/Empty', 'docs/a.md'].map(
+        async (path) => (await stat(join(target, path))).mode & 0o777
+      )
+    )
+    expect(modes).toEqual([0o750, 0o710, 0o640])
+  }
+  const {
+    snapshots: [snapshot]
+  } = await run({ ...key, action: 'history' })
+  await run({
+    ...key,
+    action: 'rollback',
+    expectedVersion: published.version,
+    snapshot: snapshot.id
+  })
+  expect((await readdir(target)).sort()).toEqual([
+    'Docs',
+    'Expand',
+    'Replace',
+    'SKILL.md',
+    'asset.bin'
+  ])
+  expect((await readdir(join(target, 'Docs'))).sort()).toEqual(['A.md', 'Empty'])
+  expect(await readdir(join(target, 'Replace'))).toEqual(['Leftover'])
+})
+
+it('restores an existing snapshot whose record predates host layout metadata', async () => {
+  const { run, state, root, target } = await fixture()
+  const original = await run({ ...key, action: 'read' })
+  const changed = await run({
+    ...key,
+    action: 'apply',
+    expectedVersion: original.version,
+    files: [text('changed')]
+  })
+  const {
+    snapshots: [snapshot]
+  } = await run({ ...key, action: 'history' })
+  const archive = join(
+    state,
+    'workbench',
+    skillInstallStateKey(root),
+    'history',
+    skillInstallStateKey(target),
+    snapshot.id
+  )
+  const record = join(archive, 'record.json')
+  const legacy = JSON.parse(await readFile(record, 'utf8'))
+  delete legacy.layoutDigest
+  await writeFile(record, JSON.stringify(legacy))
+  await rm(join(archive, 'layout.json'))
+  await mkdir(join(target, 'existing-empty'))
+  const restored = await run({
+    ...key,
+    action: 'rollback',
+    expectedVersion: changed.version,
+    snapshot: snapshot.id
+  })
+  expect(restored.version).toBe(original.version)
+  expect((await stat(join(target, 'existing-empty'))).isDirectory()).toBe(true)
+})
+
 it('refuses paths outside a package and rejects a symlinked package root without touching its target', async () => {
   const { run, home, target } = await fixture()
   const first = await run({ ...key, action: 'read' })
@@ -97,40 +257,119 @@ it('refuses paths outside a package and rejects a symlinked package root without
   expect(await readFile(join(external, 'SKILL.md'), 'utf8')).toBe('original\r\n')
 })
 
-it.skipIf(process.platform === 'win32')(
-  'preserves a divergent agent directory through normalization, rollback and disable/enable',
-  async () => {
-    const { run, home, target } = await fixture()
-    const agent = join(home, '.claude', 'skills', 'example')
-    await mkdir(agent, { recursive: true })
-    await writeFile(join(agent, 'SKILL.md'), 'independent')
-    const main = await run({ ...key, action: 'read' })
-    const copy = await run({ ...key, action: 'read', source: { agent: 'claude' } })
-    if (!copy.version || !main.version) {
-      throw new Error('Expected fixture packages')
-    }
-    await run({
-      ...key,
-      action: 'normalize',
-      agent: 'claude',
-      expectedVersion: copy.version,
-      canonicalVersion: main.version
-    })
-    expect(await readlink(agent)).toBe(relative(dirname(agent), target))
-    const { snapshots } = await run({ ...key, action: 'history' })
-    await run({
-      ...key,
-      action: 'rollback',
-      snapshot: snapshots[0].id,
-      expectedVersion: main.version
-    })
-    expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
-    await run({ ...key, action: 'toggle', agent: 'claude', enabled: false })
-    await expect(readFile(join(agent, 'SKILL.md'))).rejects.toMatchObject({ code: 'ENOENT' })
-    await run({ ...key, action: 'toggle', agent: 'claude', enabled: true })
-    expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
+it('preserves a divergent agent directory through normalization, rollback and disable/enable', async () => {
+  const { run, home, target } = await fixture()
+  const agent = join(home, '.claude', 'skills', 'example')
+  await mkdir(agent, { recursive: true })
+  await writeFile(join(agent, 'SKILL.md'), 'independent')
+  const main = await run({ ...key, action: 'read' })
+  const copy = await run({ ...key, action: 'read', source: { agent: 'claude' } })
+  if (!copy.version || !main.version) {
+    throw new Error('Expected fixture packages')
   }
-)
+  await run({
+    ...key,
+    action: 'normalize',
+    agent: 'claude',
+    expectedVersion: copy.version,
+    canonicalVersion: main.version
+  })
+  expect(await realpath(agent)).toBe(target)
+  if (process.platform !== 'win32') {
+    expect(await readlink(agent)).toBe(relative(dirname(agent), target))
+  }
+  const placement = (await run({ scope: 'global', action: 'list' })).skills[0].placements.find(
+    (row) => row.agent === 'claude'
+  )
+  expect(placement?.state).toBe('linked')
+  expect(Boolean(placement?.nonGitLink)).toBe(process.platform === 'win32')
+  const { snapshots } = await run({ ...key, action: 'history' })
+  await run({
+    ...key,
+    action: 'rollback',
+    snapshot: snapshots[0].id,
+    expectedVersion: main.version
+  })
+  expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
+  const linked = (await run({ ...key, action: 'history' })).snapshots.find(
+    (s) => s.operation === 'rollback'
+  )!
+  await run({
+    ...key,
+    action: 'apply',
+    expectedVersion: main.version,
+    files: [text('new canonical')]
+  })
+  await expect(
+    run({ ...key, action: 'rollback', snapshot: linked.id, expectedVersion: copy.version })
+  ).rejects.toThrow('version changed')
+  expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
+  await run({ ...key, action: 'toggle', agent: 'claude', enabled: false })
+  await expect(readFile(join(agent, 'SKILL.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+  await run({ ...key, action: 'toggle', agent: 'claude', enabled: true })
+  expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
+})
+
+it('keeps history discoverable after reverting a new package to absence and restores it again', async () => {
+  const { run, root } = await fixture()
+  const newKey = { ...key, name: 'new-skill' }
+  const created = await run({
+    ...newKey,
+    action: 'apply',
+    expectedVersion: null,
+    files: [text('created')]
+  })
+  const latest = async () => (await run({ ...newKey, action: 'history' })).snapshots
+  const [absent] = await latest()
+  await run({
+    ...newKey,
+    action: 'rollback',
+    snapshot: absent.id,
+    expectedVersion: created.version
+  })
+  expect((await run({ scope: 'global', action: 'list' })).historyNames).toEqual(['new-skill'])
+  const saved = (await latest()).find((snapshot) => snapshot.version === created.version)!
+  await run({ ...newKey, action: 'rollback', snapshot: saved.id, expectedVersion: null })
+  const list = await run({ scope: 'global', action: 'list' })
+  expect(list.historyNames).toEqual([])
+  const shared = list.skills
+    .find((skill) => skill.name === newKey.name)
+    ?.placements.find((p) => p.agent === 'codex')
+  expect(shared).toMatchObject({ state: 'shared', path: join(root, newKey.name) })
+  expect((await run({ ...newKey, action: 'read', source: { agent: 'codex' } })).version).toBe(
+    created.version
+  )
+})
+
+it('retains reviewed executable flags across save, reread and rollback on the execution host', async () => {
+  const { run } = await fixture()
+  const original = await run({ ...key, action: 'read' })
+  const script = { ...text('generic binary without a shebang'), path: 'tool', executable: true }
+  const created = await run({
+    ...key,
+    action: 'apply',
+    expectedVersion: original.version,
+    files: [text('body'), script]
+  })
+  const replaced = await run({
+    ...key,
+    action: 'apply',
+    expectedVersion: created.version,
+    files: [text('body'), { ...script, executable: false }]
+  })
+  const snapshot = (await run({ ...key, action: 'history' })).snapshots.find(
+    (item) => item.version === created.version
+  )!
+  await run({
+    ...key,
+    action: 'rollback',
+    expectedVersion: replaced.version,
+    snapshot: snapshot.id
+  })
+  const read = await run({ ...key, action: 'read' })
+  expect(read.version).toBe(created.version)
+  expect(read.files.find((file) => file.path === 'tool')).toEqual(script)
+})
 
 it('recovers a displaced or fully published package after interrupted directory replacement', async () => {
   const { run, state, root, target } = await fixture()

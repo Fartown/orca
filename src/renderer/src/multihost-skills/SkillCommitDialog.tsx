@@ -11,7 +11,12 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
-import type { WorkbenchResults } from '../../../shared/multihost-skills/workbench-contract'
+import type {
+  WorkbenchPlacement,
+  WorkbenchSkill,
+  WorkbenchCommitLink,
+  WorkbenchResults
+} from '../../../shared/multihost-skills/workbench-contract'
 import {
   canRead,
   failureText,
@@ -23,6 +28,51 @@ import {
 import { callSkillHost } from './skill-host-client'
 import { SkillMergeRequest } from './SkillMergeRequest'
 import { WorkbenchPicker } from './WorkbenchPicker'
+
+function isCommitLink(
+  p: WorkbenchPlacement
+): p is WorkbenchPlacement & { repoRelativePath: string } {
+  return (
+    Boolean(p.repoRelativePath) &&
+    ((p.state === 'linked' && !p.nonGitLink) ||
+      ((p.state === 'absent' || p.state === 'disabled-copy' || p.state === 'shared') &&
+        p.trackedLink === true))
+  )
+}
+
+function defaultAgents(skills: WorkbenchSkill[]): Record<string, string[]> {
+  return Object.fromEntries(
+    skills.map((s) => [s.name, s.placements.filter(isCommitLink).map((p) => p.agent)])
+  )
+}
+
+export function SkillCommitButton({
+  location,
+  disabled,
+  onOpen
+}: {
+  location: SkillLocation
+  disabled: boolean
+  onOpen: () => void
+}) {
+  const t = useTranslate()
+  const needsUpdate = location.host.workbenchSupported && !location.host.reviewedLinksSupported
+  return (
+    <>
+      <Button size="xs" variant="outline" disabled={disabled || needsUpdate} onClick={onOpen}>
+        {t('multihostSkills.commitAndReview', 'Commit and open merge request…')}
+      </Button>
+      {needsUpdate && (
+        <span className="text-xs text-muted-foreground">
+          {t(
+            'multihostSkills.commitUpdateRequired',
+            'Update Orca on this host to commit reviewed skill links.'
+          )}
+        </span>
+      )}
+    </>
+  )
+}
 
 export function SkillCommitDialog({
   location,
@@ -38,20 +88,13 @@ export function SkillCommitDialog({
   const inventoryFor = useInventoryLookup()
   const t = useTranslate(),
     inv = inventoryFor(location)
-  const dirty = (inv.data?.skills ?? []).filter(
-    (s) => s.gitStatus === 'modified' || s.gitStatus === 'untracked'
-  )
-  const [names, setNames] = useState<string[]>(
-    dirty.filter((s) => s.name === name).map((s) => s.name)
-  )
-  const [agents, setAgents] = useState<Record<string, string[]>>(() =>
-    Object.fromEntries(
-      dirty.map((s) => [
-        s.name,
-        s.placements.filter((p) => p.state === 'linked').map((p) => p.agent)
-      ])
+  const changedSkills = () =>
+    (inv.data?.skills ?? []).filter(
+      (s) => s.gitStatus === 'modified' || s.gitStatus === 'untracked'
     )
-  )
+  const [dirty, setDirty] = useState(changedSkills)
+  const [names, setNames] = useState(() => dirty.filter((s) => s.name === name).map((s) => s.name))
+  const [agents, setAgents] = useState(() => defaultAgents(dirty))
   const [message, setMessage] = useState(''),
     [branch, setBranch] = useState(''),
     [busy, setBusy] = useState(false),
@@ -67,9 +110,18 @@ export function SkillCommitDialog({
     setError('')
     const skills = names.flatMap((selected) => {
       const skill = dirty.find((s) => s.name === selected)
-      return skill?.version
-        ? [{ name: skill.name, expectedVersion: skill.version, agents: agents[skill.name] ?? [] }]
-        : []
+      if (!skill?.version) {
+        return []
+      }
+      const links: WorkbenchCommitLink[] = skill.placements
+        .filter(isCommitLink)
+        .filter((p) => agents[skill.name]?.includes(p.agent))
+        .map((p) => ({
+          agent: p.agent,
+          repoRelativePath: p.repoRelativePath,
+          action: p.state === 'linked' ? 'link' : 'remove'
+        }))
+      return [{ name: skill.name, expectedVersion: skill.version, links }]
     })
     if (!skills.length || skills.length !== names.length) {
       setError(
@@ -117,7 +169,15 @@ export function SkillCommitDialog({
           <WorkbenchPicker
             label={t('multihostSkills.action', 'Action')}
             value={stage}
-            onChange={setStage}
+            onChange={(next) => {
+              if (next === 'commit') {
+                const current = changedSkills()
+                setDirty(current)
+                setNames(current.filter((s) => s.name === name).map((s) => s.name))
+                setAgents(defaultAgents(current))
+              }
+              setStage(next)
+            }}
             options={[
               { value: 'review', label: t('multihostSkills.openReview', 'Open merge request') },
               { value: 'commit', label: t('multihostSkills.newCommit', 'New commit') }
@@ -133,6 +193,7 @@ export function SkillCommitDialog({
               host={location.host}
               project={project}
               branch={prior.branch}
+              commit={prior.commit}
               skill={name}
             />
           </>
@@ -154,26 +215,27 @@ export function SkillCommitDialog({
                     {s.name} <code className="ml-auto text-xs">{s.gitStatus}</code>
                   </label>
                   {names.includes(s.name) &&
-                    s.placements
-                      .filter((p) => p.state === 'linked' || p.state === 'absent')
-                      .map((p) => (
-                        <label key={p.agent} className="ml-6 flex items-center gap-2 text-xs">
-                          <Checkbox
-                            checked={agents[s.name]?.includes(p.agent) ?? false}
-                            disabled={busy}
-                            onCheckedChange={(v) =>
-                              setAgents((a) => ({
-                                ...a,
-                                [s.name]:
-                                  v === true
-                                    ? [...(a[s.name] ?? []), p.agent]
-                                    : (a[s.name] ?? []).filter((k) => k !== p.agent)
-                              }))
-                            }
-                          />
-                          {p.path}
-                        </label>
-                      ))}
+                    s.placements.filter(isCommitLink).map((p) => (
+                      <label key={p.agent} className="ml-6 flex items-center gap-2 text-xs">
+                        <Checkbox
+                          checked={agents[s.name]?.includes(p.agent) ?? false}
+                          disabled={busy}
+                          onCheckedChange={(v) =>
+                            setAgents((a) => ({
+                              ...a,
+                              [s.name]:
+                                v === true
+                                  ? [...(a[s.name] ?? []), p.agent]
+                                  : (a[s.name] ?? []).filter((k) => k !== p.agent)
+                            }))
+                          }
+                        />
+                        {p.state === 'linked'
+                          ? t('multihostSkills.commitLink', 'Link')
+                          : t('multihostSkills.commitRemoveLink', 'Remove link')}{' '}
+                        · {p.repoRelativePath}
+                      </label>
+                    ))}
                 </div>
               ))}
               {!dirty.length && (
@@ -208,8 +270,9 @@ export function SkillCommitDialog({
             <Button
               disabled={
                 busy ||
+                !inv.data?.reviewedCommitLinks ||
                 !canRead(location) ||
-                !location.host.workbenchSupported ||
+                !location.host.reviewedLinksSupported ||
                 !names.length ||
                 !message.trim()
               }

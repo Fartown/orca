@@ -2,8 +2,9 @@ import { Suspense, useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DiffViewer } from '@/components/editor/editor-lazy-views'
 import {
-  disposeUnattachedDiffViewerMonacoModels,
-  getDiffViewerMonacoModelPaths
+  disposeUnattachedMonacoModelsByPathPrefixes,
+  forgetDiffViewerModelPaths,
+  getDiffViewerMonacoModelPathPrefixes
 } from '@/components/editor/diff/monaco-view/diff-monaco-model-disposal'
 import { useTranslate } from '@/i18n/use-translate'
 import { createNonSecureContextUuid } from '../../../shared/identifiers/non-secure-context-uuid'
@@ -11,9 +12,14 @@ import type { WorkbenchFile } from '../../../shared/multihost-skills/workbench-c
 import { readWorkbenchState, writeWorkbenchState, type SkillNote } from './skill-workbench-state'
 
 function disposeSkillDiff(modelKey: string) {
-  const paths = getDiffViewerMonacoModelPaths({ modelKey, generationSuffix: '' })
+  const { originalModelPathPrefix, modifiedModelPathPrefix } =
+    getDiffViewerMonacoModelPathPrefixes(modelKey)
+  forgetDiffViewerModelPaths(modelKey)
   void import('@/lib/editor/monaco/monaco-setup').then(({ monaco }) =>
-    disposeUnattachedDiffViewerMonacoModels(monaco, paths)
+    disposeUnattachedMonacoModelsByPathPrefixes(monaco, [
+      originalModelPathPrefix,
+      modifiedModelPathPrefix
+    ])
   )
 }
 

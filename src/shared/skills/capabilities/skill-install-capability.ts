@@ -1,4 +1,8 @@
-import { WORKBENCH_CAPABILITY } from '../../multihost-skills/workbench-capability'
+import {
+  WORKBENCH_CAPABILITY,
+  WORKBENCH_COMMIT_LINKS_CAPABILITY,
+  WORKBENCH_TRANSFER_CAPABILITY
+} from '../../multihost-skills/workbench-capability'
 
 export const SKILL_INSTALL_CAPABILITY = 'skills.install.v1' as const
 export const SKILL_INSTALL_RESULT_V2_CAPABILITY = 'skills.install-result.v2' as const
@@ -36,6 +40,8 @@ export const SKILL_DISCOVER_WORKSPACE_CAPABILITY = 'skills.discover-workspace.v1
 
 export const SKILL_RUNTIME_CAPABILITIES = [
   WORKBENCH_CAPABILITY,
+  WORKBENCH_COMMIT_LINKS_CAPABILITY,
+  WORKBENCH_TRANSFER_CAPABILITY,
   SKILL_INSTALL_CAPABILITY,
   SKILL_BUNDLE_INSTALL_CAPABILITY,
   SKILL_INSTALL_CANCEL_CAPABILITY,

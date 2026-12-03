@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -23,6 +22,7 @@ import { changedPaths } from './skill-file-diff'
 import { WorkbenchPicker } from './WorkbenchPicker'
 import { WorkbenchSplit } from './WorkbenchSplit'
 import { SkillDiff } from './SkillDiff'
+import { WorkbenchDiffDialogContent } from './WorkbenchDiffDialogContent'
 
 export type PlanTarget = { location: SkillLocation; name: string; source: SkillLocation }
 type Entry = PlanTarget & {
@@ -169,10 +169,7 @@ export function SkillSyncPlan({
         }
       }}
     >
-      <DialogContent
-        surface="security"
-        className="flex h-[min(75vh,46rem)] w-[min(94vw,68rem)] max-w-none flex-col sm:max-w-none"
-      >
+      <WorkbenchDiffDialogContent surface="security">
         <DialogHeader>
           <DialogTitle>{t('multihostSkills.syncPlan', 'Sync plan')}</DialogTitle>
           <DialogDescription>
@@ -253,7 +250,7 @@ export function SkillSyncPlan({
                       onChange={setPath}
                     />
                     <SkillDiff
-                      key={filePath}
+                      key={`${packageKey(entry.location, entry.name)}:${filePath}`}
                       path={filePath}
                       left={entry.before?.files.find((f) => f.path === filePath)}
                       right={entry.after?.files.find((f) => f.path === filePath)}
@@ -294,7 +291,7 @@ export function SkillSyncPlan({
                 })}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </WorkbenchDiffDialogContent>
     </Dialog>
   )
 }

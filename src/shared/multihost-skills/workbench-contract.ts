@@ -50,11 +50,23 @@ export const WorkbenchRequestSchema = lazyZodSchema(() => {
       action: z.literal('commit'),
       skills: z
         .array(
-          z.strictObject({
-            name,
-            expectedVersion: version,
-            agents: z.array(agent).max(64).optional()
-          })
+          z
+            .strictObject({
+              name,
+              expectedVersion: version,
+              agents: z.array(agent).max(64).optional(),
+              links: z
+                .array(
+                  z.strictObject({
+                    agent,
+                    repoRelativePath: z.string().min(1).max(8192),
+                    action: z.enum(['link', 'remove'])
+                  })
+                )
+                .max(64)
+                .optional()
+            })
+            .refine((s) => !s.agents || !s.links, 'Select reviewed links or legacy agents')
         )
         .min(1)
         .max(64),
@@ -66,9 +78,14 @@ export const WorkbenchRequestSchema = lazyZodSchema(() => {
 export type WorkbenchRequest = z.infer<typeof WorkbenchRequestSchema>
 export type WorkbenchScope = WorkbenchRequest['scope']
 export type WorkbenchFile = Extract<WorkbenchRequest, { action: 'apply' }>['files'][number]
+export type WorkbenchCommitSkill = Extract<WorkbenchRequest, { action: 'commit' }>['skills'][number]
+export type WorkbenchCommitLink = NonNullable<WorkbenchCommitSkill['links']>[number]
 export type WorkbenchPlacement = {
   agent: string
   label: string
+  trackedLink?: boolean
+  repoRelativePath?: string
+  nonGitLink?: boolean
   state: 'shared' | 'linked' | 'copy' | 'disabled-copy' | 'absent' | 'external'
   path: string
 }
@@ -94,7 +111,13 @@ export type WorkbenchSnapshot = {
   version: string | null
 }
 export type WorkbenchResults = {
-  list: { root: string; skills: WorkbenchSkill[]; warnings: string[] }
+  list: {
+    root: string
+    skills: WorkbenchSkill[]
+    warnings: string[]
+    historyNames?: string[]
+    reviewedCommitLinks?: boolean
+  }
   read: WorkbenchPackage
   apply: WorkbenchPackage
   toggle: WorkbenchSkill

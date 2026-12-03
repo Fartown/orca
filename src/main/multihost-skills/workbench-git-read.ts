@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { posix, relative, sep } from 'node:path'
 import type { Roots } from './workbench-inventory'
+import { ignoredWorkbenchPaths } from './workbench-git-selection'
 import { gitExecFileAsync, gitExecFileAsyncBuffer } from '../git/command-runner/git-exec-file'
 import type {
   WorkbenchFile,
@@ -21,17 +22,15 @@ function linkObject(path: string, name: string, oid: string) {
   )
 }
 
-export async function workbenchGitStatus(
-  roots: Roots,
-  linkedPaths: ReadonlySet<string>
-): Promise<(name: string) => Pick<WorkbenchSkill, 'gitStatus' | 'dirtyWorktree'>> {
+export async function workbenchGitStatus(roots: Roots, linkedPaths: ReadonlySet<string>) {
   const cwd = roots.base
   const options = { cwd, hostGit: true as const, maxBuffer: 4 * 1024 * 1024 }
   const prefix = (await gitExecFileAsync(['rev-parse', '--show-prefix'], options)).stdout.trimEnd()
   const canonical = '.agents/skills/'
   const agentRoots = new Set(roots.agents.map((a) => relative(cwd, a.root).split(sep).join('/')))
   const paths = ['--', canonical, ...agentRoots]
-  const [tracked, changes, head] = await Promise.all([
+  const [ignored, tracked, changes, head] = await Promise.all([
+    ignoredWorkbenchPaths(cwd, [...linkedPaths]),
     gitExecFileAsync(['ls-files', '--stage', '-z', ...paths], options),
     gitExecFileAsync(
       ['status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all'],
@@ -53,6 +52,7 @@ export async function workbenchGitStatus(
         continue
       }
       const file = record.slice(tab + 1)
+      ignored.delete(file)
       const name = posix.basename(file)
       if (file.startsWith(canonical)) {
         trackedNames.add(file.slice(canonical.length).split('/')[0])
@@ -82,14 +82,19 @@ export async function workbenchGitStatus(
       changedNames.add(posix.basename(file))
     }
   }
-  return (name) => ({
-    gitStatus: trackedNames.has(name)
-      ? changedNames.has(name)
-        ? 'modified'
-        : 'tracked'
-      : 'untracked',
-    dirtyWorktree: Boolean(changes.stdout)
-  })
+  return {
+    prefix,
+    priorLinks,
+    ignored,
+    status: (name: string): Pick<WorkbenchSkill, 'gitStatus' | 'dirtyWorktree'> => ({
+      gitStatus: trackedNames.has(name)
+        ? changedNames.has(name)
+          ? 'modified'
+          : 'tracked'
+        : 'untracked',
+      dirtyWorktree: Boolean(changes.stdout)
+    })
+  }
 }
 
 export async function readWorkbenchHead(cwd: string, name: string): Promise<WorkbenchPackage> {

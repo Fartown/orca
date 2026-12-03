@@ -8,6 +8,7 @@ import { WorkbenchPicker } from './WorkbenchPicker'
 import { WorkbenchSplit } from './WorkbenchSplit'
 import { SkillDiff } from './SkillDiff'
 import { comparisonSources } from './skill-inspection-types'
+import { SkillDraftRebase } from './SkillDraftRebase'
 import { SkillReview } from './SkillReview'
 import type { SkillInspection } from './use-skill-inspection'
 export function SkillFiles({ model }: { model: SkillInspection }) {
@@ -149,19 +150,15 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
             {t('multihostSkills.reviewDraft', 'Review draft')}
           </Button>
         )}
-        {diff === 'draft' && tab === 'diff' && stale && (
-          <Button
-            size="xs"
-            variant="outline"
+        {diff === 'draft' && tab === 'diff' && stale && draft && pkg.data && (
+          <SkillDraftRebase
+            key={pkg.data.version}
+            current={pkg.data}
+            draft={draft}
+            setDraft={setDraft}
+            location={location}
             disabled={!writeable || busy}
-            onClick={() => {
-              if (pkg.data && draft) {
-                setDraft({ ...draft, expectedVersion: pkg.data.version })
-              }
-            }}
-          >
-            {t('multihostSkills.rebaseDraft', 'Keep draft against this version')}
-          </Button>
+          />
         )}
         {tab === 'diff' && diff === 'agent' && agent && (
           <Button
@@ -263,6 +260,7 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
             ) : tab === 'review' ? (
               file ? (
                 <SkillReview
+                  key={file.path}
                   location={location}
                   name={name}
                   file={file}

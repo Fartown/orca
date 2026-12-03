@@ -26,7 +26,9 @@ it('commits the reviewed packages and relative link on a new branch while preser
       name,
       files: [{ path: 'SKILL.md', encoding: 'utf8' as const, content: name, executable: false }],
       links:
-        name === 'one' ? [{ path: '.claude/skills/one', target: '../../.agents/skills/one' }] : []
+        name === 'one'
+          ? [{ path: '.claude/skills/one', target: '../../.agents/skills/one' }]
+          : [{ path: '.claude/skills/two', target: null }]
     }))
     for (const pkg of packages) {
       const dir = path.join(cwd, '.agents', 'skills', pkg.name)
@@ -66,6 +68,10 @@ it('commits the reviewed packages and relative link on a new branch while preser
       )
     ).rejects.toThrow('Invalid skill link target')
     expect(await git(['rev-parse', 'HEAD'])).toBe(base)
+    const linkTarget = path.join(cwd, '.git', 'test-link-target')
+    await writeFile(linkTarget, '../../.agents/skills/two')
+    const stagedLink = await git(['hash-object', '-w', linkTarget])
+    await git(['update-index', '--add', '--cacheinfo', `120000,${stagedLink},.claude/skills/two`])
     const { branch } = await commitWorkbenchSkills(
       cwd,
       {
@@ -164,3 +170,129 @@ it.skipIf(process.platform === 'win32')(
     }
   }
 )
+
+it('publishes only reviewed Git paths after hooks, with the final selected blobs in the real index', async () => {
+  const cwd = await mkdtemp(path.join(os.tmpdir(), 'orca-skill-hook-scope-'))
+  const git = async (...args: string[]) =>
+    (await gitExecFileAsync(args, { cwd, hostGit: true })).stdout
+  const skill = '.agents/skills/one'
+  const message = 'reviewed selection'
+  const expectedVersion = 'a'.repeat(64)
+  const selected = [{ name: 'one', expectedVersion }]
+  const data = (file: string, content: string) => ({
+    path: file,
+    content,
+    encoding: 'utf8' as const,
+    executable: false
+  })
+  const pkg = {
+    name: 'one',
+    links: [],
+    files: [
+      data('SKILL.md', 'draft\n'),
+      data('guide.txt', 'line\r\n'),
+      data('build.cache', 'ignored')
+    ]
+  }
+  const request = {
+    action: 'commit' as const,
+    scope: 'project' as const,
+    skills: selected,
+    message
+  }
+  try {
+    await git('init', '-qb', 'main')
+    await git('config', 'user.name', 'Workbench')
+    await git('config', 'user.email', 'skills@example.invalid')
+    await git('config', 'commit.gpgsign', 'false')
+    const hooks = path.join(cwd, 'project-hooks')
+    await mkdir(hooks)
+    await git('config', 'core.hooksPath', hooks)
+    await writeFile(path.join(cwd, '.gitignore'), '*.cache\nproject-hooks/\n')
+    await writeFile(path.join(cwd, '.gitattributes'), '*.txt text eol=crlf\n')
+    await writeFile(path.join(cwd, 'notes'), 'base')
+    await git('add', '.gitignore', '.gitattributes', 'notes')
+    await git('commit', '-qm', 'base')
+    const base = (await git('rev-parse', 'HEAD')).trim()
+    await git('tag', 'main')
+    await writeFile(path.join(cwd, 'notes'), 'separately staged')
+    await git('add', 'notes')
+    await writeFile(path.join(cwd, 'notes'), 'separate working copy')
+    await mkdir(path.join(cwd, skill), { recursive: true })
+    for (const file of pkg.files) {
+      await writeFile(path.join(cwd, skill, file.path), file.content)
+    }
+    const hook = path.join(hooks, 'pre-commit')
+    await writeFile(hook, '#!/bin/sh\ngit add notes\n', { mode: 0o700 })
+    await expect(
+      commitWorkbenchSkills(cwd, { ...request, newBranch: 'only-skills' }, [pkg])
+    ).rejects.toThrow(/outside the reviewed skill files/)
+    expect((await git('symbolic-ref', 'HEAD')).trim()).toBe('refs/heads/main')
+    expect((await git('rev-parse', 'HEAD')).trim()).toBe(base)
+    expect(await git('branch', '--list', 'only-skills')).toBe('')
+    expect(await git('show', ':notes')).toBe('separately staged')
+
+    await writeFile(
+      hook,
+      '#!/bin/sh\nprintf "formatted\\n" > .agents/skills/one/SKILL.md\ngit add .agents/skills/one/SKILL.md\n'
+    )
+    const result = await commitWorkbenchSkills(cwd, request, [pkg])
+    expect(result.branch).toBe('main')
+    expect(result.commit).toBe((await git('rev-parse', 'refs/heads/main')).trim())
+    expect((await git('rev-parse', 'refs/tags/main')).trim()).toBe(base)
+    expect(await git('ls-tree', '--name-only', '-r', 'HEAD', '--', skill)).toBe(
+      `${skill}/SKILL.md\n${skill}/guide.txt\n`
+    )
+    expect(await git('show', `HEAD:${skill}/guide.txt`)).toBe('line\n')
+    expect(await git('show', `HEAD:${skill}/SKILL.md`)).toBe('formatted\n')
+    expect(await git('show', `:${skill}/SKILL.md`)).toBe('formatted\n')
+    expect(await git('diff', '--cached', '--name-only')).toBe('notes\n')
+    expect(await readFile(path.join(cwd, 'notes'), 'utf8')).toBe('separate working copy')
+  } finally {
+    await rm(cwd, { recursive: true, force: true })
+  }
+})
+
+it('creates the initial commit, then allows a detached worktree to commit on a new branch', async () => {
+  const cwd = await mkdtemp(path.join(os.tmpdir(), 'orca-skill-root-commit-'))
+  const git = async (...args: string[]) =>
+    (await gitExecFileAsync(args, { cwd, hostGit: true })).stdout.trim()
+  const request = {
+    action: 'commit' as const,
+    scope: 'project' as const,
+    message: 'first skill',
+    skills: [{ name: 'one', expectedVersion: 'a'.repeat(64) }]
+  }
+  const dir = path.join(cwd, '.agents', 'skills', 'one')
+  const pkg = (content: string) => ({
+    name: 'one',
+    links: [],
+    files: [{ path: 'SKILL.md', encoding: 'utf8' as const, executable: false, content }]
+  })
+  try {
+    await git('init', '-qb', 'main')
+    await git('config', 'user.name', 'Workbench')
+    await git('config', 'user.email', 'skills@example.invalid')
+    await git('config', 'commit.gpgsign', 'false')
+    await git('config', 'core.hooksPath', path.join(cwd, '.git', 'empty-hooks'))
+    await mkdir(dir, { recursive: true })
+    await writeFile(path.join(dir, 'SKILL.md'), 'initial')
+    const first = await commitWorkbenchSkills(cwd, request, [pkg('initial')])
+    expect(first.branch).toBe('main')
+    expect(await git('rev-list', '--parents', '-1', first.commit)).toBe(first.commit)
+    await git('checkout', '-q', '--detach', first.commit)
+    await writeFile(path.join(dir, 'SKILL.md'), 'revised')
+    await expect(commitWorkbenchSkills(cwd, request, [pkg('revised')])).rejects.toThrow(
+      'detached HEAD'
+    )
+    const next = await commitWorkbenchSkills(cwd, { ...request, newBranch: 'review' }, [
+      pkg('revised')
+    ])
+    expect(next.branch).toBe('review')
+    expect(await git('rev-parse', 'refs/heads/main')).toBe(first.commit)
+    expect(await git('log', '-1', '--format=%P', next.commit)).toBe(first.commit)
+    expect(await git('diff', '--cached', '--name-only')).toBe('')
+  } finally {
+    await rm(cwd, { recursive: true, force: true })
+  }
+})

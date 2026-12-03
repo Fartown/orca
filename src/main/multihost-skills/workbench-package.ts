@@ -10,6 +10,8 @@ import type {
 } from '../../shared/multihost-skills/workbench-contract'
 import { SKILL_PACKAGE_OBSERVATION_LIMITS as limits } from '../skills/package-archive/skill-package-identity'
 
+import type { PackageLayout } from './workbench-layout'
+
 export function validateName(name: string): void {
   validateSkillPackagePath(name)
   if (name.includes('/') || name.startsWith('.')) {
@@ -63,7 +65,7 @@ export async function directory(path: string, create = false): Promise<boolean> 
 export async function safeBytes(
   path: string,
   maximum: number
-): Promise<{ bytes: Buffer; modified: number; executable: boolean }> {
+): Promise<{ bytes: Buffer; modified: number; mode: number; executable: boolean }> {
   const before = await lstat(path)
   if (
     !before.isFile() ||
@@ -100,10 +102,19 @@ export async function safeBytes(
     if (after.ctimeMs !== before.ctimeMs || relative(path, await realpath(path)) !== '') {
       throw new Error('File changed while reading')
     }
-    return { bytes, modified: after.mtimeMs, executable: (after.mode & 0o111) !== 0 }
+    return {
+      bytes,
+      modified: after.mtimeMs,
+      mode: after.mode & 0o7777,
+      executable: (after.mode & 0o111) !== 0
+    }
   } finally {
     await handle.close()
   }
+}
+
+export async function readStateJson(path: string, limit: number): Promise<unknown> {
+  return JSON.parse((await safeBytes(path, limit)).bytes.toString('utf8'))
 }
 
 export function encodeFile(path: string, bytes: Buffer, executable: boolean): WorkbenchFile {
@@ -136,7 +147,10 @@ export function packageVersion(files: WorkbenchFile[]): string {
 
 export async function readPackage(
   path: string,
-  name: string
+  name: string,
+  layout?: PackageLayout,
+  executablePaths?: ReadonlySet<string>,
+  inferShebangExecutables = false
 ): Promise<WorkbenchPackage & { updatedAt: number | null }> {
   if (!(await directory(path))) {
     return { name, version: null, files: [], updatedAt: null }
@@ -154,6 +168,11 @@ export async function readPackage(
       throw new Error('Unsafe directory link')
     }
     const before = await lstat(folder)
+    layout?.push({
+      path: relative(path, folder).split(sep).join('/'),
+      directory: true,
+      mode: before.mode & 0o7777
+    })
     for (const entry of await readdir(folder, { withFileTypes: true })) {
       if (++entries > limits.maximumEntries) {
         throw new Error('Skill package entry limit')
@@ -173,10 +192,23 @@ export async function readPackage(
       if (!entry.isFile() || files.length >= limits.maximumFiles) {
         throw new Error(`Unsupported skill entry: ${key}`)
       }
-      const { bytes, modified, executable } = await safeBytes(
+      const {
+        bytes,
+        modified,
+        mode,
+        executable: nativeExecutable
+      } = await safeBytes(
         absolute,
         Math.min(limits.maximumSingleFileBytes, limits.maximumTotalBytes - total)
       )
+      const executable =
+        executablePaths?.has(key.toLowerCase()) ??
+        (inferShebangExecutables
+          ? bytes.subarray(0, 2).equals(Buffer.from('#!'))
+          : nativeExecutable)
+      const logicalMode =
+        process.platform === 'win32' ? (mode & ~0o111) | (executable ? 0o100 : 0) : mode
+      layout?.push({ path: key, directory: false, mode: logicalMode })
       total += bytes.length
       updatedAt = Math.max(modified, updatedAt)
       files.push(encodeFile(key, bytes, executable))
@@ -193,7 +225,7 @@ export async function readPackage(
   return { name, files, version: packageVersion(files), updatedAt }
 }
 
-export async function materialize(folder: string, files: WorkbenchFile[]): Promise<void> {
+export async function materialize(folder: string, files: WorkbenchFile[]) {
   if (!files.some((file) => file.path === 'SKILL.md') || files.length > limits.maximumFiles) {
     throw new Error('Invalid package manifest')
   }
@@ -223,4 +255,5 @@ export async function materialize(folder: string, files: WorkbenchFile[]): Promi
     await mkdir(dirname(target), { recursive: true, mode: 0o700 })
     await writeFile(target, bytes, { flag: 'wx', mode: file.executable ? 0o700 : 0o600 })
   }
+  return names
 }

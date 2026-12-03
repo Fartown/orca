@@ -1,7 +1,8 @@
 import type { Dirent } from 'node:fs'
-import { readdir, readlink, realpath } from 'node:fs/promises'
+import { readdir, readlink, realpath, symlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, dirname, join, relative, isAbsolute, sep } from 'node:path'
+import { basename, dirname, join, relative, isAbsolute, sep, toNamespacedPath } from 'node:path'
+import { createNativeSkillAlias } from '../skills/filesystem/skill-native-alias'
 import { buildSkillDiscoverySources } from '../skills/discovery/skill-discovery-sources'
 import { SKILL_INSTALL_PROVIDERS } from '../../shared/skills/installation/skill-install-providers'
 import { summarizeSkillMarkdown } from '../../shared/skills/discovery/skill-metadata'
@@ -10,7 +11,8 @@ import type {
   WorkbenchScope,
   WorkbenchSkill
 } from '../../shared/multihost-skills/workbench-contract'
-import { directory, readPackage, statIfPresent, validateName } from './workbench-package'
+import { directory, statIfPresent, validateName } from './workbench-package'
+import { readHostPackage } from './workbench-windows-modes'
 import { workbenchGitStatus } from './workbench-git-read'
 
 export type HostContext = {
@@ -71,6 +73,24 @@ export function relativeSkillLink(agentDirectory: string, canonical: string) {
   }
   return link
 }
+export function matchesSkillLink(agentDirectory: string, canonical: string, target: string) {
+  if (isAbsolute(target)) {
+    return (
+      process.platform === 'win32' &&
+      relative(toNamespacedPath(canonical), toNamespacedPath(target)) === ''
+    )
+  }
+  return target === relative(agentDirectory, canonical)
+}
+
+export async function createWorkbenchLink(target: string, canonical: string, finalPath = target) {
+  if (process.platform === 'win32') {
+    return createNativeSkillAlias(canonical, target)
+  }
+  // A staged POSIX link must already be relative to its final parent.
+  await symlink(relativeSkillLink(dirname(finalPath), canonical), target, 'dir')
+}
+
 export function selectedAgent(roots: Roots, agent: string) {
   const match = roots.agents.find((a) => a.agent === agent)
   if (!match) {
@@ -97,17 +117,29 @@ export async function placement(
     const canonical = join(roots.root, name)
     const target = await readlink(path)
     state =
-      !isAbsolute(target) &&
-      target === relative(agent.root, canonical) &&
-      (await directory(canonical))
+      matchesSkillLink(agent.root, canonical, target) && (await directory(canonical))
         ? 'linked'
         : 'external'
+    if (state === 'linked' && isAbsolute(target)) {
+      return { agent: agent.agent, label: agent.label, path, state, nonGitLink: true }
+    }
   } else if (meta?.isDirectory()) {
     state = 'copy'
   } else if (meta) {
     state = 'external'
   } else if ((await stat(parkedPath(agent, name)))?.isDirectory()) {
     state = 'disabled-copy'
+  }
+  if (state === 'absent') {
+    const provider = SKILL_INSTALL_PROVIDERS.find((p) => p.id === agent.agent)
+    const canonical = join(roots.root, name)
+    if (
+      provider &&
+      !(roots.scope === 'global' ? provider.globalSegments : provider.workspaceSegments) &&
+      (await stat(canonical))?.isDirectory()
+    ) {
+      return { agent: agent.agent, label: agent.label, path: canonical, state: 'shared' }
+    }
   }
   return { agent: agent.agent, label: agent.label, path, state }
 }
@@ -147,6 +179,8 @@ export async function listWorkbench(roots: Roots, selectedName?: string) {
     }
   }
   const linkedPaths = new Set<string>()
+  const agentPaths = new Map<WorkbenchPlacement, string>()
+  const hiddenWhenUntracked = new Set<WorkbenchPlacement>()
   const skills: WorkbenchSkill[] = []
   for (const name of [...names].sort()) {
     const placements: WorkbenchPlacement[] = []
@@ -155,17 +189,10 @@ export async function listWorkbench(roots: Roots, selectedName?: string) {
         continue
       }
       const item = await placement(roots, agent, name, entries)
-      if (item.state === 'linked') {
-        linkedPaths.add(relative(roots.base, item.path).split(sep).join('/'))
-      }
-      const provider = SKILL_INSTALL_PROVIDERS.find((p) => p.id === agent.agent)
-      if (
-        item.state === 'absent' &&
-        entries.has(join(roots.root, name)) &&
-        provider &&
-        !(roots.scope === 'global' ? provider.globalSegments : provider.workspaceSegments)
-      ) {
-        item.state = 'shared'
+      const alias = relative(roots.base, join(agent.root, name)).split(sep).join('/')
+      agentPaths.set(item, alias)
+      if (item.state === 'linked' && !item.nonGitLink) {
+        linkedPaths.add(alias)
       }
       // Only surface empty placements for actual install roots, plus Codex's known legacy root.
       if (
@@ -178,6 +205,9 @@ export async function listWorkbench(roots: Roots, selectedName?: string) {
         )
       ) {
         placements.push(item)
+      } else if (roots.scope === 'project') {
+        placements.push(item)
+        hiddenWhenUntracked.add(item)
       }
     }
     const canonical = !unsafe.has(roots.root) && entries.has(join(roots.root, name))
@@ -196,7 +226,7 @@ export async function listWorkbench(roots: Roots, selectedName?: string) {
     try {
       const path = canonical ? join(roots.root, name) : copy?.path
       if (path) {
-        const packet = await readPackage(path, name)
+        const packet = await readHostPackage(roots.state, path, name)
         const md = packet.files.find((f) => f.path === 'SKILL.md')
         row.description =
           md?.encoding === 'utf8' ? summarizeSkillMarkdown(md.content).description : null
@@ -216,10 +246,7 @@ export async function listWorkbench(roots: Roots, selectedName?: string) {
     }
     skills.push(row)
   }
-  let git: (name: string) => Pick<WorkbenchSkill, 'gitStatus' | 'dirtyWorktree'> = () => ({
-    gitStatus: null,
-    dirtyWorktree: null
-  })
+  let git: Awaited<ReturnType<typeof workbenchGitStatus>> | undefined
   if (roots.scope === 'project') {
     try {
       git = await workbenchGitStatus(roots, linkedPaths)
@@ -230,7 +257,17 @@ export async function listWorkbench(roots: Roots, selectedName?: string) {
     }
   }
   for (const skill of skills) {
-    Object.assign(skill, git(skill.name))
+    if (git) {
+      Object.assign(skill, git.status(skill.name))
+      for (const placement of skill.placements) {
+        const file = agentPaths.get(placement)!
+        placement.trackedLink = git.priorLinks.has(file)
+        if (!git.ignored.has(file)) {
+          placement.repoRelativePath = git.prefix + file
+        }
+      }
+    }
+    skill.placements = skill.placements.filter((p) => !hiddenWhenUntracked.has(p) || p.trackedLink)
   }
-  return { root: roots.root, skills, warnings }
+  return { root: roots.root, skills, warnings, reviewedCommitLinks: Boolean(git) }
 }

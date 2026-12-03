@@ -13,10 +13,10 @@ import {
   readWorkbenchState,
   useSkillPackage,
   useWorkbenchState,
-  type FileDraft,
+  useVolatileDraft,
   type FileSource
 } from './skill-workbench-state'
-import { sameFile } from './skill-file-diff'
+import { changeDraftFile, filesWithDraft, type FileDraft } from './skill-file-draft'
 import type { Inspection, InspectorProps } from './skill-inspection-types'
 export type { Inspection, InspectorTab, InspectorProps } from './skill-inspection-types'
 export function useSkillInspection({
@@ -37,6 +37,7 @@ export function useSkillInspection({
   const skill = inventoryFor(location).data?.skills.find((s) => s.name === name)
   const key = packageKey(location, name)
   const [draft, setDraft] = useWorkbenchState<FileDraft | null>(`draft${key}`, null)
+  const volatileDraft = useVolatileDraft(`draft${key}`)
   const [selectedFile, setSelectedFile] = useWorkbenchState(`path${key}`, 'SKILL.md')
   const [mode, setMode] = useWorkbenchState('editMode', 'source')
   const [otherId, setOtherId] = useState(''),
@@ -47,7 +48,7 @@ export function useSkillInspection({
     [busy, setBusy] = useState(false)
   const [confirmNormalize, setConfirmNormalize] = useState(false)
   const pkg = useSkillPackage(location, name, 'canonical', revision)
-  const files = draft?.files ?? pkg.data?.files ?? []
+  const files = filesWithDraft(pkg.data?.files ?? [], draft)
   const diff = selection.diff ?? (location.scope === 'project' ? 'head' : 'host')
   const forked =
     skill?.placements.filter((p) => p.state === 'copy' || p.state === 'disabled-copy') ?? []
@@ -91,24 +92,7 @@ export function useSkillInspection({
     if (busy || !pkg.data || !writeable || !at) {
       return
     }
-    const next = files.filter((f) => f.path !== at)
-    if (file) {
-      next.push(file)
-    }
-    next.sort((a, b) => a.path.localeCompare(b.path))
-    const clean =
-      next.length === pkg.data.files.length &&
-      next.every((f) =>
-        sameFile(
-          f,
-          pkg.data?.files.find((old) => old.path === f.path)
-        )
-      )
-    setDraft(
-      clean
-        ? null
-        : { expectedVersion: draft ? draft.expectedVersion : pkg.data.version, files: next }
-    )
+    setDraft(changeDraftFile(pkg.data, draft, at, file))
     setNotice('')
   }
   async function operate(fn: () => Promise<void>) {
@@ -137,7 +121,7 @@ export function useSkillInspection({
           action: 'apply',
           name,
           expectedVersion: draft.expectedVersion,
-          files: draft.files
+          files
         },
         location.workspaceId
       )
@@ -233,6 +217,7 @@ export function useSkillInspection({
     confirmNormalize,
     diff,
     draft,
+    volatileDraft,
     editFile,
     error,
     expanded,

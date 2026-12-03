@@ -1,10 +1,20 @@
+import { callPagedWorkbench } from '../../../shared/multihost-skills/workbench-transfer-client'
+import { PAIRED_REQUEST_PARAMS_MAX_BYTES } from '../../../shared/remote-runtime/paired-request-budget'
+import { lastVerifiedRuntimeStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import type {
   WorkbenchRequest,
   WorkbenchResults,
   WorkbenchScope
 } from '../../../shared/multihost-skills/workbench-contract'
-import { WORKBENCH_CAPABILITY } from '../../../shared/multihost-skills/workbench-capability'
-import { isWorkbenchRead } from '../../../shared/multihost-skills/workbench-rpc'
+import {
+  WORKBENCH_CAPABILITY,
+  WORKBENCH_COMMIT_LINKS_CAPABILITY,
+  WORKBENCH_TRANSFER_CAPABILITY
+} from '../../../shared/multihost-skills/workbench-capability'
+import {
+  isWorkbenchRead,
+  type WorkbenchWireParams
+} from '../../../shared/multihost-skills/workbench-rpc'
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { hasRuntimeRpcErrorCode } from '../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
@@ -66,13 +76,22 @@ export async function callSkillHost<T extends WorkbenchRequest>(
 ): Promise<WorkbenchResults[T['action']]> {
   const target = getReachableSkillTarget(host)
   checkWorkspace(host, request.scope, workspaceId)
-  if (!host.workbenchSupported) {
+  const reviewedCommit =
+    request.action === 'commit' && request.skills.some((skill) => skill.links !== undefined)
+  if (!host.workbenchSupported || (reviewedCommit && !host.reviewedLinksSupported)) {
     throw new SkillHostUnsupportedError()
   }
   const read = isWorkbenchRead(request)
-  const params = { request, workspaceId: request.scope === 'project' ? workspaceId : undefined }
-  try {
-    return await callRuntimeRpc<WorkbenchResults[T['action']]>(
+  const projectId = request.scope === 'project' ? workspaceId : undefined
+  const remote = target.kind === 'environment'
+  const paged =
+    remote &&
+    lastVerifiedRuntimeStatus(
+      readRuntimeStatuses().get(target.environmentId)
+    )?.capabilities?.includes(WORKBENCH_TRANSFER_CAPABILITY)
+  const rpc = <R>(params: WorkbenchWireParams) => {
+    getReachableSkillTarget(host)
+    return callRuntimeRpc<R>(
       target,
       read ? 'skills.workbenchRead' : 'skills.workbenchWrite',
       params,
@@ -86,8 +105,10 @@ export async function callSkillHost<T extends WorkbenchRequest>(
         },
         paramsForStatus: (status) => {
           if (
-            target.kind === 'environment' &&
-            !status?.capabilities?.includes(WORKBENCH_CAPABILITY)
+            remote &&
+            (!status?.capabilities?.includes(WORKBENCH_CAPABILITY) ||
+              (paged && !status.capabilities.includes(WORKBENCH_TRANSFER_CAPABILITY)) ||
+              (reviewedCommit && !status.capabilities.includes(WORKBENCH_COMMIT_LINKS_CAPABILITY)))
           ) {
             throw new SkillHostUnsupportedError()
           }
@@ -95,6 +116,22 @@ export async function callSkillHost<T extends WorkbenchRequest>(
         }
       }
     )
+  }
+  try {
+    if (paged) {
+      return await callPagedWorkbench(request, projectId, rpc)
+    }
+    const params = { request, workspaceId: projectId }
+    if (
+      remote &&
+      request.action === 'apply' &&
+      (request.files.reduce((sum, file) => sum + file.content.length, 0) >
+        PAIRED_REQUEST_PARAMS_MAX_BYTES ||
+        new TextEncoder().encode(JSON.stringify(params)).length > PAIRED_REQUEST_PARAMS_MAX_BYTES)
+    ) {
+      throw new SkillHostUnsupportedError()
+    }
+    return await rpc<WorkbenchResults[T['action']]>(params)
   } catch (error) {
     if (hasRuntimeRpcErrorCode(error, 'method_not_found')) {
       throw new SkillHostUnsupportedError()

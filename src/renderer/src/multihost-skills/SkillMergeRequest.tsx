@@ -28,11 +28,13 @@ export function SkillMergeRequest({
   host,
   project,
   branch,
+  commit,
   skill
 }: {
   host: SkillHost
   project: SkillHostWorkspace
   branch: string
+  commit: string
   skill: string
 }) {
   const t = useTranslate()
@@ -52,7 +54,7 @@ export function SkillMergeRequest({
       expectedEnvironmentPairingRevision: host.pairingRevision,
       timeoutMs: 60_000
     })
-  const check = async () => {
+  const checkedStatus = async () => {
     const status = await rpc<GitStatusResult>('git.status', {
       worktree: selectors.worktree,
       includeLineStats: false
@@ -65,6 +67,19 @@ export function SkillMergeRequest({
         t('multihostSkills.branchChanged', 'The project is no longer on {{branch}}.', { branch })
       )
     }
+    if (status.head !== commit) {
+      throw new Error(
+        t(
+          'multihostSkills.reviewHeadChanged',
+          'The branch no longer points to commit {{commit}}. Review the current commit before publishing.',
+          { commit }
+        )
+      )
+    }
+    return status
+  }
+  const check = async () => {
+    const status = await checkedStatus()
     const next = await rpc<HostedReviewCreationEligibility>('hostedReview.getCreationEligibility', {
       ...selectors,
       branch,
@@ -88,6 +103,7 @@ export function SkillMergeRequest({
     try {
       const next = await check()
       if (action === 'publish' && (next.nextAction === 'publish' || next.nextAction === 'push')) {
+        await checkedStatus()
         await rpc('git.push', {
           worktree: selectors.worktree,
           publish: next.nextAction === 'publish'
@@ -95,6 +111,7 @@ export function SkillMergeRequest({
         await check()
       }
       if (action === 'create' && next.canCreate) {
+        await checkedStatus()
         const result = await rpc<CreateHostedReviewResult>('hostedReview.create', {
           ...selectors,
           provider: next.provider,

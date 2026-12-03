@@ -22,7 +22,10 @@ import { toRuntimeExecutionHostId } from '../../../shared/execution-host/executi
 import { authorityKey } from '../../../shared/execution-host/host-authority'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { getManagedOrcadSshTargetId } from '../../../shared/execution-host/managed-orcad-execution-host'
-import { WORKBENCH_CAPABILITY } from '../../../shared/multihost-skills/workbench-capability'
+import {
+  WORKBENCH_CAPABILITY,
+  WORKBENCH_COMMIT_LINKS_CAPABILITY
+} from '../../../shared/multihost-skills/workbench-capability'
 import { lastVerifiedRuntimeStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import { isPairedWebClientWindow } from '../app-shell/chrome/desktop-window-chrome'
 import type { AppState } from '../store/types'
@@ -34,6 +37,7 @@ export type SkillHost = {
   label: string
   reachable: boolean
   workbenchSupported: boolean
+  reviewedLinksSupported?: boolean
   workspaces: SkillHostWorkspace[]
   pairingRevision?: number
 }
@@ -44,15 +48,24 @@ function reachableIds(state: AppState, statuses: RuntimeStatuses): Set<string> {
   )
 }
 
-function workbenchHostIds(state: AppState, statuses: RuntimeStatuses): Set<string> {
+function supportingHosts(
+  state: AppState,
+  statuses: RuntimeStatuses,
+  capability: typeof WORKBENCH_CAPABILITY | typeof WORKBENCH_COMMIT_LINKS_CAPABILITY
+): Set<string> {
   return new Set(
     state.runtimeEnvironments
       .filter(({ id }) =>
-        lastVerifiedRuntimeStatus(statuses.get(id))?.capabilities?.includes(WORKBENCH_CAPABILITY)
+        lastVerifiedRuntimeStatus(statuses.get(id))?.capabilities?.includes(capability)
       )
       .map(({ id }) => id)
   )
 }
+
+const workbenchHostIds = (state: AppState, statuses: RuntimeStatuses) =>
+  supportingHosts(state, statuses, WORKBENCH_CAPABILITY)
+const reviewedLinkHostIds = (state: AppState, statuses: RuntimeStatuses) =>
+  supportingHosts(state, statuses, WORKBENCH_COMMIT_LINKS_CAPABILITY)
 
 export function useSkillHosts(): SkillHost[] {
   const t = useTranslate()
@@ -69,6 +82,7 @@ export function useSkillHosts(): SkillHost[] {
   )
   const reachable = useAppStoreWithHostStatuses(reachableIds, shallow)
   const supported = useAppStoreWithHostStatuses(workbenchHostIds, shallow)
+  const reviewedLinks = useAppStoreWithHostStatuses(reviewedLinkHostIds, shallow)
   return useMemo(() => {
     const webHost = getPairedWebClientEnvironmentId(catalog)
     const localId = webHost ? toRuntimeExecutionHostId(webHost) : 'local'
@@ -79,6 +93,7 @@ export function useSkillHosts(): SkillHost[] {
         label: translateLocalExecutionHostLabel(undefined, t),
         reachable: true,
         workbenchSupported: true,
+        reviewedLinksSupported: true,
         workspaces: []
       })
     }
@@ -90,6 +105,7 @@ export function useSkillHosts(): SkillHost[] {
         label: (sshTargetId && catalog.sshTargetLabels.get(sshTargetId)) || environment.name,
         reachable: reachable.has(environment.id),
         workbenchSupported: supported.has(environment.id),
+        reviewedLinksSupported: reviewedLinks.has(environment.id),
         pairingRevision: environment.pairingRevision ?? environment.createdAt,
         workspaces: []
       })
@@ -135,5 +151,5 @@ export function useSkillHosts(): SkillHost[] {
       })
     }
     return [...hosts.values()]
-  }, [catalog, reachable, supported, t])
+  }, [catalog, reachable, supported, reviewedLinks, t])
 }

@@ -32264,6 +32264,18 @@
     "targetChanged": "粘贴已取消：完成前目标终端已变化。"
   },
   "multihostSkills": {
+    "reviewLegacyDraft": "核对旧草稿",
+    "knownDraftBase": "已选中相对原快照的改动。未勾选的文件保留主机当前版本。",
+    "chooseDraftFiles": "请选择要保留的旧草稿改动。未勾选的文件保留主机当前版本。",
+    "draftDelete": "从主机删除",
+    "applyDraftChoice": "采用选中的改动",
+    "commitUpdateRequired": "请更新此主机上的 Orca，以提交已审阅的技能链接。",
+    "commitLink": "链接",
+    "commitRemoveLink": "移除链接",
+    "reviewHeadChanged": "分支已不再指向提交 {{commit}}。请在发布前审阅当前提交。",
+    "moreLines": "显示更多行",
+    "historyPackage": "主机与技能包",
+    "draftStorageUnavailable": "此草稿仅保存在内存中。关闭或重新加载窗口前，请先保存到主机。",
     "absent": "未启用",
     "action": "操作",
     "add": "添加",
