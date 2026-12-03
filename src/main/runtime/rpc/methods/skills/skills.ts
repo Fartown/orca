@@ -1,4 +1,6 @@
 import { defineMethod } from '../../core'
+import { WorkbenchRpcParams } from '../../../../../shared/multihost-skills/workbench-rpc'
+import { workbenchRpcMethods } from '../../../../multihost-skills/workbench-rpc'
 import type { z } from 'zod'
 import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import { SkillDeleteRequestSchema } from '../../../../../shared/skills/deletion/skill-delete-contract'
@@ -99,6 +101,7 @@ function skillDeleteDependencies(
 }
 
 export const SKILL_METHODS = [
+  ...workbenchRpcMethods(WorkbenchRpcParams),
   defineMethod({
     name: 'skills.discover',
     permission: 'workspace',

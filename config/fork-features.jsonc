@@ -496,6 +496,154 @@
       ]
     },
     {
+      "id": "multihost-skills",
+      "title": "多主机 Skill 管理",
+      "goal": "在 Skills 中审阅、编辑并同步本机和远端主机的全局与项目技能包",
+      "journal": "docs/issue/multihost-skills/journal.md",
+      "policyId": "multihost-skills",
+      "ownedPaths": [
+        "src/main/multihost-skills/**",
+        "src/shared/multihost-skills/**",
+        "src/renderer/src/multihost-skills/**",
+        "docs/issue/multihost-skills/**"
+      ],
+      "requiredFiles": [
+        "src/shared/multihost-skills/workbench-contract.ts",
+        "src/main/multihost-skills/workbench-service.ts",
+        "src/renderer/src/multihost-skills/SkillsWorkbench.tsx"
+      ],
+      "dependsOn": [
+        "src/main/git/command-runner/git-exec-file.ts",
+        "src/main/native-chat/agent-session-attachments/chunked-upload-registry.ts",
+        "src/main/persistence/loading-store/user-data-path.ts",
+        "src/main/runtime/orca-runtime.ts",
+        "src/main/runtime/rpc/core.ts",
+        "src/main/skills/discovery/skill-discovery-sources.ts",
+        "src/main/skills/filesystem/skill-native-alias.ts",
+        "src/main/skills/filesystem/skill-windows-rename-retry.ts",
+        "src/main/skills/package-archive/skill-package-identity.ts",
+        "src/main/skills/transaction-state/skill-install-lock.ts",
+        "src/main/skills/transaction-state/skill-install-provenance.ts",
+        "src/renderer/src/app-shell/chrome/desktop-window-chrome.ts",
+        "src/renderer/src/app-shell/platform/paired-web-client-host.ts",
+        "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+        "src/renderer/src/components/comment-markdown/markdown-top-level-blocks.ts",
+        "src/renderer/src/components/editor/diff/monaco-view/diff-monaco-model-disposal.ts",
+        "src/renderer/src/components/editor/editor-lazy-views.ts",
+        "src/renderer/src/components/native-chat/session/structured/delivery/structured-agent-session-message-sender.ts",
+        "src/renderer/src/components/pane-resize/pane-split-drag-ratio.ts",
+        "src/renderer/src/components/right-sidebar/hosted-review/provider-actions/hosted-review-create-failure-copy.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/agent-session/messaging/terminal/active-agent-note-send-delivery.ts",
+        "src/renderer/src/lib/agent-session/messaging/terminal/active-agent-note-target.ts",
+        "src/renderer/src/lib/browser/navigation/app-http-link-open.ts",
+        "src/renderer/src/lib/editor/monaco/monaco-setup.ts",
+        "src/renderer/src/lib/overlay-interaction/visible-overlay.ts",
+        "src/renderer/src/lib/workspace/ownership/resolve-owner.ts",
+        "src/renderer/src/lib/workspace/ownership/workspace-copy-owner.ts",
+        "src/renderer/src/runtime/hosts/display/execution-host-label.ts",
+        "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
+        "src/renderer/src/store/folder-workspaces/folder-workspace-record-index.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
+        "src/renderer/src/store/slices/runtime-status/views/use-runtime-status-view.ts",
+        "src/renderer/src/store/types.ts",
+        "src/renderer/src/store/workspaces/catalog/workspace-record-fields.ts",
+        "src/shared/agent-conversations/agent-conversation-contracts.ts",
+        "src/shared/agent-session/view/structured-agent-session-tab-id.ts",
+        "src/shared/errors/errno-code.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/execution-host/host-authority.ts",
+        "src/shared/execution-host/managed-orcad-execution-host.ts",
+        "src/shared/git/status/git-status-types.ts",
+        "src/shared/git/worktrees/git-worktree-operation-lock.ts",
+        "src/shared/identifiers/non-secure-context-uuid.ts",
+        "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
+        "src/shared/remote-runtime/host-status/runtime-host-status.ts",
+        "src/shared/remote-runtime/paired-request-budget.ts",
+        "src/shared/remote-runtime/rpc/runtime-rpc-error-code.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/skills/discovery/skill-metadata.ts",
+        "src/shared/skills/discovery/skills.ts",
+        "src/shared/skills/installation/skill-install-providers.ts",
+        "src/shared/skills/packages/skill-package-manifest.ts",
+        "src/shared/source-control/hosted-review/hosted-review-contracts.ts",
+        "src/shared/source-control/hosted-review/hosted-review-refs.ts",
+        "src/shared/workspace-layout/stable-pane-id.ts",
+        "src/shared/workspace/identity/workspace-scope.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/renderer/src/components/editor/diff/monaco-view/DiffViewer.tsx",
+          "mustContain": "useInlineViewWhenSpaceIsLimited",
+          "why": "工作台可显式选择并排或行内差异视图"
+        },
+        {
+          "file": "src/renderer/src/components/editor/diff/monaco-view/diff-viewer-props.ts",
+          "mustContain": "useInlineViewWhenSpaceIsLimited",
+          "why": "工作台可显式选择并排或行内差异视图"
+        },
+        {
+          "file": "src/shared/plugins/languages/protected-copy-keys.json",
+          "mustContain": "\"multihostSkills.commitSelected\"",
+          "why": "工作台确认弹窗文案校验"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/skills/skills.ts",
+          "mustContain": "...workbenchRpcMethods",
+          "why": "在 Skills RPC 表注册工作台方法"
+        },
+        {
+          "file": "src/shared/skills/capabilities/skill-install-capability.ts",
+          "mustContain": "WORKBENCH_CAPABILITY",
+          "why": "向对端证明工作台版本"
+        },
+        {
+          "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+          "mustContain": "'skills.workbenchRead'",
+          "why": "生成的工作台参数表"
+        },
+        {
+          "file": "src/renderer/src/components/skills/SkillsPage.tsx",
+          "mustContain": "SkillsWorkbenchEntry",
+          "why": "现有 Skills 页面入口"
+        },
+        {
+          "file": "src/renderer/src/components/skills/catalog/SkillsPageHeader.tsx",
+          "mustContain": "onOpenWorkbench",
+          "why": "工作台导航按钮"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"multihostSkills\"",
+          "why": "工作台界面文案"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"multihostSkills\"",
+          "why": "工作台界面文案"
+        },
+        {
+          "file": "src/renderer/src/i18n/en-runtime-required.json",
+          "mustContain": "\"multihostSkills\"",
+          "why": "工作台界面文案"
+        }
+      ],
+      "tests": [
+        "src/main/multihost-skills/workbench-commit-links.test.ts",
+        "src/main/multihost-skills/workbench-git.test.ts",
+        "src/main/multihost-skills/workbench-service.test.ts",
+        "src/main/multihost-skills/workbench-transfers.test.ts",
+        "src/renderer/src/multihost-skills/skill-matrix-state.test.ts",
+        "src/renderer/src/multihost-skills/skill-file-draft.test.ts",
+        "src/renderer/src/multihost-skills/skill-review-blocks.test.ts"
+      ],
+      "checks": [
+        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/main/multihost-skills/workbench-commit-links.test.ts src/main/multihost-skills/workbench-git.test.ts src/main/multihost-skills/workbench-service.test.ts src/main/multihost-skills/workbench-transfers.test.ts src/renderer/src/multihost-skills/skill-matrix-state.test.ts src/renderer/src/multihost-skills/skill-file-draft.test.ts src/renderer/src/multihost-skills/skill-review-blocks.test.ts --maxWorkers=2"
+      ]
+    },
+    {
       "id": "terminal-shell-mode-recovery",
       "title": "终端退出模式恢复",
       "goal": "消费当前执行主机的 shell 前台观察，清理退出后残留的鼠标和键盘模式",

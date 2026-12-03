@@ -1,4 +1,14 @@
-import { BookOpen, Download, History, Link2, MoreHorizontal, Share2, Trash2, X } from 'lucide-react'
+import {
+  Workflow,
+  BookOpen,
+  Download,
+  History,
+  Link2,
+  MoreHorizontal,
+  Share2,
+  Trash2,
+  X
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -19,6 +29,7 @@ export function SkillsPageHeader({
   sourceEntries,
   scannedSourceCount,
   hostLabel,
+  onOpenWorkbench,
   onClose,
   onStartShare,
   deleteSupported,
@@ -32,6 +43,7 @@ export function SkillsPageHeader({
   sourceEntries: readonly SkillSourceInventoryEntry[]
   scannedSourceCount: number
   hostLabel: string | null
+  onOpenWorkbench?: () => void
   onClose: () => void
   onStartShare: () => void
   /** Disable deletion with a reason until the target and host capability are known. */
@@ -84,6 +96,12 @@ export function SkillsPageHeader({
             ) : null}
           </div>
         </div>
+        {onOpenWorkbench && (
+          <Button type="button" size="sm" variant="outline" onClick={onOpenWorkbench}>
+            <Workflow className="size-3.5" />
+            {t('multihostSkills.title', 'Multi-host workbench')}
+          </Button>
+        )}
         <Button type="button" size="sm" onClick={onStartShare}>
           <Share2 className="size-3.5" />
           {t('auto.components.skills.SkillShareSelectionControls.01c5a15e02', 'Share skills')}

@@ -7,6 +7,45 @@
   ],
   "policies": [
     {
+      "id": "multihost-skills",
+      "description": "Keep host-side skill mutations, workbench UI and their integration seams together.",
+      "rules": [
+        {
+          "id": "multihost-skills-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/main/multihost-skills/**",
+            "src/shared/multihost-skills/**",
+            "src/renderer/src/multihost-skills/**",
+            "docs/issue/multihost-skills/**"
+          ],
+          "allowedPaths": [
+            "src/main/multihost-skills/**",
+            "src/shared/multihost-skills/**",
+            "src/renderer/src/multihost-skills/**",
+            "docs/issue/multihost-skills/**",
+            "src/renderer/src/components/editor/diff/monaco-view/DiffViewer.tsx",
+            "src/renderer/src/components/editor/diff/monaco-view/diff-viewer-props.ts",
+            "src/shared/plugins/languages/protected-copy-keys.json",
+            "src/main/runtime/rpc/methods/skills/skills.ts",
+            "src/shared/skills/capabilities/skill-install-capability.ts",
+            "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+            "src/renderer/src/components/skills/SkillsPage.tsx",
+            "src/renderer/src/components/skills/catalog/SkillsPageHeader.tsx",
+            "src/renderer/src/i18n/locales/en.json",
+            "src/renderer/src/i18n/locales/zh.json",
+            "src/renderer/src/i18n/en-runtime-required.json",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "docs/issue/README.md",
+            ".gitignore"
+          ],
+          "message": "Change is outside the multi-host Skills workbench."
+        }
+      ]
+    },
+    {
       "id": "terminal-shell-mode-recovery",
       "description": "Recover terminal modes only from current execution-host shell foreground proof.",
       "rules": [
@@ -423,6 +462,17 @@
           "baseRef": "$base",
           "requireBaseAncestor": false,
           "allowedPaths": [
+            "src/main/multihost-skills/**",
+            "src/shared/multihost-skills/**",
+            "src/renderer/src/multihost-skills/**",
+            "docs/issue/multihost-skills/**",
+            "src/renderer/src/components/editor/diff/monaco-view/DiffViewer.tsx",
+            "src/renderer/src/components/editor/diff/monaco-view/diff-viewer-props.ts",
+            "src/main/runtime/rpc/methods/skills/skills.ts",
+            "src/shared/skills/capabilities/skill-install-capability.ts",
+            "src/renderer/src/components/skills/SkillsPage.tsx",
+            "src/renderer/src/components/skills/catalog/SkillsPageHeader.tsx",
+            "src/renderer/src/i18n/en-runtime-required.json",
             "config/tsconfig.node.json",
             "config/tsconfig.tc.web.json",
             "src/shared/rpc-contract/terminal/terminal-unary-params.ts",
