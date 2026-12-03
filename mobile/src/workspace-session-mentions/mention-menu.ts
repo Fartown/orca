@@ -36,12 +36,16 @@ export function workspaceMentionRows(
   if (!mentions.candidates) {
     return note(t('workspaceMentions.loading', 'Loading sessions…'))
   }
-  const term = query.trim().toLowerCase()
+  const term = query.toLowerCase()
+  const titleOnly = /\s/.test(query)
   const matches = mentions.candidates
-    .filter((row) =>
-      [row.title, row.agent, row.paneKey, row.sessionId].some((value) =>
-        value.toLowerCase().includes(term)
-      )
+    .filter(
+      (row) =>
+        row.title.toLowerCase().includes(term) ||
+        (!titleOnly &&
+          [row.agent, row.paneKey, row.sessionId].some((value) =>
+            value.toLowerCase().includes(term)
+          ))
     )
     .sort(
       (a, b) =>

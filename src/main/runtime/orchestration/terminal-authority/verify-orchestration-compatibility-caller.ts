@@ -38,7 +38,9 @@ export abstract class OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller exte
     if (!this.hasRestoredTerminalReceipt(terminal)) {
       return false
     }
-    return Boolean(this.readRestoredHookReplyCredentialFn?.(terminal.paneKey))
+    return (
+      this.readHookReplyCredentialFn?.(terminal.paneKey, 'restored')?.paneKey === terminal.paneKey
+    )
   }
 
   verifyOrchestrationCompatibilityCaller(
@@ -105,35 +107,27 @@ export abstract class OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller exte
         launchTokenHash
       )
     }
-    if (
-      options?.workspaceMentionReply &&
-      terminalProvenance === 'restored' &&
-      terminal.hostScope.kind !== 'ssh'
-    ) {
-      return claimedPaneKey === terminal.paneKey &&
-        launchTokenHash === this.readRestoredHookReplyCredentialFn?.(claimedPaneKey)
-        ? this.freezeOrchestrationCompatibilityCallerAuthority(
-            terminal,
-            terminal.processIncarnation,
-            claimedPaneKey,
-            terminalHandle,
-            launchTokenHash
-          )
-        : null
+    let attestedPaneKey: string | undefined
+    if (options?.workspaceMentionReply && terminal.hostScope.kind !== 'ssh') {
+      const credential = this.readHookReplyCredentialFn?.(claimedPaneKey, terminalProvenance)
+      if (credential?.launchTokenHash === launchTokenHash) {
+        attestedPaneKey = credential.paneKey
+      }
+    } else {
+      attestedPaneKey = this.attestAgentHookCompatibilityAuthorityFn?.({
+        paneKey: claimedPaneKey,
+        launchTokenHash,
+        connectionId: terminal.hostScope.kind === 'ssh' ? terminal.hostScope.targetId : null,
+        terminalProvenance
+      })?.paneKey
     }
-    const attestation = this.attestAgentHookCompatibilityAuthorityFn?.({
-      paneKey: claimedPaneKey,
-      launchTokenHash,
-      connectionId: terminal.hostScope.kind === 'ssh' ? terminal.hostScope.targetId : null,
-      terminalProvenance
-    })
-    if (!attestation || attestation.paneKey !== terminal.paneKey) {
+    if (attestedPaneKey !== terminal.paneKey) {
       return null
     }
     return this.freezeOrchestrationCompatibilityCallerAuthority(
       terminal,
       terminal.processIncarnation,
-      attestation.paneKey,
+      attestedPaneKey,
       terminalHandle,
       launchTokenHash
     )

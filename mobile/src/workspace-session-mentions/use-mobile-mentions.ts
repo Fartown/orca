@@ -2,10 +2,14 @@ import { hasSavedMobileMentionRequest } from '../session/native-chat/composer/dr
 import { botMentionsAt } from '../../../src/shared/bots/bot-mention-context'
 import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { MentionCandidate } from '../../../src/shared/workspace-session-mentions/contracts'
+import { mobileStructuredSessionStatusFeed } from '../session/native-chat/agent-session/mobile-structured-session-status-feed'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { randomV4Uuid } from '../platform/random-v4-uuid'
 import { subscribeSharedClientEvents } from '../transport/connection/shared-client-events'
-import { mobileMentionDrafts } from '../session/native-chat/composer/drafts/mobile-native-chat-draft-store'
+import {
+  mobileMentionDrafts,
+  readMobileNativeChatDraftEditGeneration
+} from '../session/native-chat/composer/drafts/mobile-native-chat-draft-store'
 import { MobileMentionHostContext, type MentionHost } from './MobileMentionHost'
 import { listMentions, mentionHistory, submitMention } from './mention-rpc'
 import { createMentionHistoryPager } from '../../../src/shared/workspace-session-mentions/history-pages'
@@ -14,7 +18,7 @@ import type { MobileMentionDraft } from './mention-draft'
 
 const connectedRequest = { failWhenDisconnected: true, budgetSpansConnect: true, timeoutMs: 15_000 }
 
-type Snapshot<T> = { host: MentionHost; values: T[] }
+type CatalogRead = { host: MentionHost; revision: number }
 export function useMobileMentions(scope: string | null) {
   const currentHost = useContext(MobileMentionHostContext)
   const host = scope ? currentHost : null
@@ -27,9 +31,11 @@ export function useMobileMentions(scope: string | null) {
     'The previous text was delivered. Your edited draft is ready to send.'
   )
   const [opened, setOpened] = useState(false)
-  const [directory, setDirectory] = useState<Snapshot<MentionCandidate> | null>(null)
+  const [directory, setDirectory] = useState<(CatalogRead & { values: MentionCandidate[] }) | null>(
+    null
+  )
   const [error, setError] = useState<{ scope: string; message: string } | null>(null)
-  const [readError, setReadError] = useState<MentionHost | null>(null)
+  const [readError, setReadError] = useState<CatalogRead | null>(null)
   const [mailRevision, refreshMail] = useState(0)
   const [catalogRevision, refreshCatalog] = useState(0)
   const online = source ? host?.client : null
@@ -46,7 +52,9 @@ export function useMobileMentions(scope: string | null) {
         refreshMail((n) => n + 1)
       }
       if (
-        (event.type === 'worktreeRowsChanged' || event.type === 'sidebarInputsChanged') &&
+        (event.type === 'agentListChanged' ||
+          event.type === 'worktreeRowsChanged' ||
+          event.type === 'sidebarInputsChanged') &&
         opened
       ) {
         refreshCatalog((n) => n + 1)
@@ -61,6 +69,21 @@ export function useMobileMentions(scope: string | null) {
   }, [online, host, opened])
 
   useEffect(() => {
+    if (!opened || online?.getState() !== 'connected') {
+      return
+    }
+    const feed = mobileStructuredSessionStatusFeed(online)
+    let names = feed.getNamingSnapshot()
+    return feed.subscribe(() => {
+      const next = feed.getNamingSnapshot()
+      if (next !== names) {
+        names = next
+        refreshCatalog((n) => n + 1)
+      }
+    })
+  }, [online, opened])
+
+  useEffect(() => {
     if (!online || !host || !source || !opened) {
       setDirectory(null)
       setReadError(null)
@@ -72,13 +95,13 @@ export function useMobileMentions(scope: string | null) {
       .then((response) => {
         if (current) {
           const { candidates } = listMentions.interpret(response)
-          setDirectory({ host, values: candidates })
+          setDirectory({ host, revision: catalogRevision, values: candidates })
           setReadError(null)
         }
       })
       .catch(() => {
         if (current) {
-          setReadError(host)
+          setReadError({ host, revision: catalogRevision })
         }
       })
     return () => {
@@ -157,13 +180,16 @@ export function useMobileMentions(scope: string | null) {
     const pending = {
       requestId: previous?.requestId ?? randomV4Uuid(),
       text,
+      generation: readMobileNativeChatDraftEditGeneration(scope),
       ...(previous && (previous.revised || previous.text !== text) && { revised: true as const })
     }
     mobileMentionDrafts.set(scope, { ...draft, pending })
     setError(null)
+    const refuse = (message: string, restorePrevious = true) =>
+      mobileMentionDrafts.settle(scope, pending, true, restorePrevious ? previous : undefined) &&
+      report(message)
     if (!(await hasSavedMobileMentionRequest(scope, pending).catch(() => false))) {
-      mobileMentionDrafts.settle(scope, pending, true, previous)
-      return report(
+      return refuse(
         t('workspaceMentions.draftFailed', 'Could not save the draft. Try sending again.')
       )
     }
@@ -178,9 +204,8 @@ export function useMobileMentions(scope: string | null) {
         connectedRequest
       )
       if (!response.ok && response.error.message.includes('workspace_mention_request_mismatch')) {
-        mobileMentionDrafts.settle(scope, pending, true)
         refreshMail((n) => n + 1)
-        return report(previousDelivered)
+        return refuse(previousDelivered, false)
       }
       if (
         !response.ok &&
@@ -188,8 +213,7 @@ export function useMobileMentions(scope: string | null) {
           response.error.message
         )
       ) {
-        mobileMentionDrafts.settle(scope, pending, true, previous)
-        return report(
+        return refuse(
           t('workspaceMentions.reselect', 'The session changed. Select the recipient again.')
         )
       }
@@ -199,8 +223,7 @@ export function useMobileMentions(scope: string | null) {
           response.error.code
         )
       ) {
-        mobileMentionDrafts.settle(scope, pending, true, previous)
-        return report(
+        return refuse(
           t('workspaceMentions.unavailable', 'This host cannot receive session messages right now.')
         )
       }
@@ -213,7 +236,12 @@ export function useMobileMentions(scope: string | null) {
       return false
     }
   }
-  const candidates = directory?.host === host ? directory?.values : undefined
+  const candidates =
+    directory?.host === host && directory?.revision === catalogRevision
+      ? directory.values
+      : undefined
+  const directoryFailed =
+    !!readError && readError.host === host && readError.revision === catalogRevision
   const messages = history.messages
   return {
     enabled: !!host,
@@ -237,8 +265,8 @@ export function useMobileMentions(scope: string | null) {
       host.supported &&
       !candidates &&
       !view.failed &&
-      readError !== host,
-    failed: view.failed || (!!host && readError === host),
+      !directoryFailed,
+    failed: view.failed || directoryFailed,
     nextBefore: history.nextBefore,
     loadingEarlier: history.loadingEarlier,
     loadEarlier: pager.loadEarlier,

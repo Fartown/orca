@@ -66,7 +66,10 @@ export type RuntimeConstructionDependencies = {
   subscribeAgentProviderSessionChanges?: (
     listener: (sessions: readonly { paneKey: string; sessionId: string }[]) => void
   ) => () => void
-  readRestoredHookReplyCredential?: (paneKey: string) => string | undefined
+  readHookReplyCredential?: (
+    paneKey: string,
+    terminalProvenance: 'current_runtime' | 'restored'
+  ) => { paneKey: string; launchTokenHash: string } | undefined
   attestAgentHookCompatibilityAuthority?: (candidate: {
     paneKey: string
     launchTokenHash: string

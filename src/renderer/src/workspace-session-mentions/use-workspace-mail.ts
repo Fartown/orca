@@ -11,10 +11,11 @@ import type { RefObject } from 'react'
 import type { NativeChatComposerInput } from '@/components/native-chat/composer/editor/native-chat-composer-input'
 import {
   readNativeChatComposerDraft,
-  subscribeToNativeChatComposerDraft,
-  clearNativeChatComposerDraftIfUnchanged
+  subscribeToNativeChatComposerDraft
 } from '@/components/native-chat/drafts/native-chat-composer-draft-store'
-import { sameNativeChatComposerDraftDocument } from '@/components/native-chat/drafts/native-chat-composer-draft-comparison'
+import { nativeChatComposerDraftWriteSettled } from '@/components/native-chat/drafts/native-chat-composer-draft-persistence'
+import { journalNativeChatComposerDraftForSend } from './journal-mail-draft'
+import { useWorkspaceMailReceipt } from './use-workspace-mail-receipt'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -35,14 +36,6 @@ import { createMentionHistoryPager } from '../../../shared/workspace-session-men
 
 // Saved recipient nodes from before the # shortcut serialize with @.
 const hasRecipientSigil = (text: string | undefined) => text?.includes('#') || text?.includes('@')
-
-function clearLetter(scope: string, draft: ReturnType<typeof readNativeChatComposerDraft>) {
-  if (
-    sameNativeChatComposerDraftDocument(readNativeChatComposerDraft(scope).document, draft.document)
-  ) {
-    clearNativeChatComposerDraftIfUnchanged(scope, draft)
-  }
-}
 
 export function useWorkspaceMail(
   host: MentionHost | null,
@@ -70,6 +63,7 @@ export function useWorkspaceMail(
     () => (hasRecipientSigil(draft.text) ? workspaceRecipientDraft(draft.document) : null),
     [draft]
   )
+  const settle = useWorkspaceMailReceipt(scope, host, currentHost, lock, editor, display, setNotice)
   const pager = useMemo(
     () =>
       createMentionHistoryPager(async (before) => {
@@ -82,23 +76,33 @@ export function useWorkspaceMail(
             ? null
             : workspaceRecipientDraft(saved.document)
         const requestId =
-          letter && !letter.unsupported && saved.text === letter.text
-            ? workspaceRequestId(letter.recipient.nonce, letter.body)
+          letter &&
+          !letter.unsupported &&
+          saved.text === letter.text &&
+          letter.body &&
+          letter.body.length <= 32768
+            ? letter.recipient.requestId
             : undefined
         const page = mentionHistoryResultSchema.parse(
           await callRuntimeRpc(
             host.target,
             'workspaceMentions.history',
-            { source: host.source, before, requestId },
+            {
+              source: host.source,
+              before,
+              requestId,
+              expectedBody: requestId ? letter?.body : undefined
+            },
             { background: true, wake: false, beforeSend: host.beforeSend }
           )
         )
-        if (requestId && page.storedRequestId === requestId) {
-          clearLetter(scope, saved)
+        if (requestId) {
+          const matches = page.storedRequestId === requestId ? page.storedBodyMatches : undefined
+          settle(saved, requestId, matches)
         }
         return page
       }),
-    [host, scope]
+    [host, scope, settle]
   )
   const history = useSyncExternalStore(pager.subscribe, pager.snapshot, pager.snapshot)
   useEffect(() => {
@@ -135,6 +139,7 @@ export function useWorkspaceMail(
       liveLetter.recipient.nonce !== letter.recipient.nonce ||
       liveLetter.recipient.recipientRef !== letter.recipient.recipientRef ||
       liveLetter.recipient.replyTo !== letter.recipient.replyTo ||
+      liveLetter.recipient.requestId !== letter.recipient.requestId ||
       letter.text !== saved.text ||
       letter.text !== editor.current?.value ||
       !letter.recipient.nonce
@@ -171,13 +176,32 @@ export function useWorkspaceMail(
       setNotice(t('workspaceMentions.addBody', 'Write a message to send.'))
       return true
     }
+    const { recipient, body } = letter
+    const requestId = recipient.requestId ?? workspaceRequestId(recipient.nonce, body)
+    if (
+      (!recipient.requestId || !recipient.submitted) &&
+      !editor.current?.updateMentionRequest?.(recipient.nonce, requestId, true)
+    ) {
+      setNotice(t('workspaceMentions.reselect', 'Choose the recipient again. Your draft is saved.'))
+      return true
+    }
+    const attempted = readNativeChatComposerDraft(scope)
     lock.current = true
     setSending(true)
     setNotice(null)
-    const { recipient, body } = letter
     void (async () => {
       try {
-        const requestId = workspaceRequestId(recipient.nonce, body)
+        if (
+          !journalNativeChatComposerDraftForSend(scope) &&
+          !(await nativeChatComposerDraftWriteSettled(scope))
+        ) {
+          if (currentHost.current === host && readNativeChatComposerDraft(scope) === attempted) {
+            setNotice(
+              t('workspaceMentions.draftFailed', 'Could not save the draft. Try sending again.')
+            )
+          }
+          return
+        }
         if (currentHost.current !== host) {
           return
         }
@@ -200,16 +224,21 @@ export function useWorkspaceMail(
             }
           )
         )
-        clearLetter(scope, saved)
+        settle(attempted, requestId, true)
         publishWorkspaceMentionChange(
           host.target.kind === 'environment' ? host.target.environmentId : null,
           host.source.worktreeId
         )
       } catch (error) {
         if (
-          currentHost.current === host &&
-          readNativeChatComposerDraft(scope).document === saved.document
+          error instanceof Error &&
+          error.message.includes('workspace_mention_request_mismatch')
         ) {
+          settle(attempted, requestId, false)
+          void pager.refresh()
+          return
+        }
+        if (currentHost.current === host && readNativeChatComposerDraft(scope) === attempted) {
           setNotice(
             error instanceof Error &&
               /workspace_mention_(source|recipient|target|peer).*changed|workspace_mention_.*unavailable/.test(

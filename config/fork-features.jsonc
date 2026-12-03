@@ -43,6 +43,7 @@
       ],
       "dependsOn": [
         "mobile/src/components/composer-input/ComposerSendButton.tsx",
+        "mobile/src/session/native-chat/agent-session/mobile-structured-session-status-feed.ts",
         "mobile/src/i18n/mobile-i18n.ts",
         "mobile/src/i18n/use-mobile-translation.ts",
         "mobile/src/platform/random-v4-uuid.ts",
@@ -81,6 +82,8 @@
         "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-command-picker.ts",
         "src/renderer/src/components/native-chat/composer/submit/native-chat-composer-send-intent.ts",
         "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-comparison.ts",
+        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-memory.ts",
+        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-persistence.ts",
         "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-store.ts",
         "src/renderer/src/components/native-chat/pane/ownership/native-chat-tab-owner.ts",
         "src/renderer/src/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes.ts",
@@ -97,6 +100,7 @@
         "src/shared/agent-session/identity/orca-session-address.ts",
         "src/shared/agent-session/journal/agent-session-journal-types.ts",
         "src/shared/agent-session/journal/answer-sender-snapshot.ts",
+        "src/shared/agent-session/view/structured-agent-session-composer.ts",
         "src/shared/agent-session/view/structured-agent-session-projection.ts",
         "src/shared/agent-session/view/structured-agent-session-tab-id.ts",
         "src/shared/agent-status/contracts/agent-status-types.ts",
@@ -193,6 +197,11 @@
           "why": "Keep the previous default selection until the file query settles."
         },
         {
+          "file": "mobile/src/session/native-chat/composer/commands/use-mobile-native-chat-orca-commands.tsx",
+          "mustContain": "matchesCommand(",
+          "why": "Recognize the local composer's commands in directed mail without executing them."
+        },
+        {
           "file": "mobile/src/session/native-chat/composer/drafts/mobile-native-chat-draft-persistence.ts",
           "mustContain": "mention",
           "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
@@ -224,17 +233,17 @@
         },
         {
           "file": "src/main/agent-hooks/runtime/agent-hook-runtime-deps.ts",
-          "mustContain": "readRestoredHookReplyCredential",
+          "mustContain": "readHookReplyCredential",
           "why": "Expose restored reply credentials to the execution host."
         },
         {
           "file": "src/main/agent-hooks/server/server-authority-evidence.ts",
-          "mustContain": "readRestoredReplyCredential(",
+          "mustContain": "readHookReplyCredential(",
           "why": "Read the attested commitment for a restored terminal replying to workspace mail."
         },
         {
           "file": "src/main/runtime/construction/runtime-construction-dependencies.ts",
-          "mustContain": "readRestoredHookReplyCredential",
+          "mustContain": "readHookReplyCredential",
           "why": "Carry the restored terminal credential reader into runtime construction."
         },
         {
@@ -244,7 +253,7 @@
         },
         {
           "file": "src/main/runtime/construction/runtime-agent-status-sources.ts",
-          "mustContain": "readRestoredHookReplyCredentialFn",
+          "mustContain": "readHookReplyCredentialFn",
           "why": "Bind the execution host’s restored credential reader next to its pane identity source."
         },
         {
@@ -336,6 +345,16 @@
           "file": "src/renderer/src/components/native-chat/composer/editor/NativeChatPromptEditor.tsx",
           "mustContain": "readDocument",
           "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-journal.ts",
+          "mustContain": "added.length === changes.size",
+          "why": "Confirm when the native chat draft journal protects a pending directed message."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-picker-state.ts",
+          "mustContain": "workspaceSessionNameMatches",
+          "why": "Keep a multiword workspace session name in the active picker."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/editor/native-chat-composer-input.ts",

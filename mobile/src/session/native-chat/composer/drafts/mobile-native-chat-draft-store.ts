@@ -1,5 +1,8 @@
 import { bindMentionDrafts } from '../../../../workspace-session-mentions/mention-draft-store'
-import type { MobileMentionDraft } from '../../../../workspace-session-mentions/mention-draft'
+import {
+  restoredMentionDraft,
+  type MobileMentionDraft
+} from '../../../../workspace-session-mentions/mention-draft'
 import { useSyncExternalStore, type SetStateAction } from 'react'
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 import { appendReturnedDraftText } from '../../../../../../src/shared/native-chat/input/drafts/returned-draft-text'
@@ -269,6 +272,9 @@ setMobileNativeChatDraftSource({
       const draft: MobileNativeChatSavedDraft = {
         text,
         mention: drafts.get(scope)?.mention,
+        editGeneration: drafts.get(scope)?.mention?.pending
+          ? drafts.get(scope)?.editGeneration
+          : undefined,
         skills: text === '' ? [] : inputs.skills,
         skillOrigin: text === '' ? undefined : drafts.get(scope)?.skillOrigin,
         // A photo still uploading (no path yet) is saved once it lands.
@@ -303,10 +309,11 @@ setMobileNativeChatDraftSource({
       files: restoredFiles(saved.files)
     }))
     if (saved.text !== '' || saved.mention) {
+      const editGeneration = Math.max((current?.editGeneration ?? 0) + 1, saved.editGeneration ?? 0)
       drafts.set(scope, {
         text: saved.text,
-        mention: saved.mention,
-        editGeneration: (current?.editGeneration ?? 0) + 1,
+        mention: restoredMentionDraft(saved.mention, saved.editGeneration, editGeneration),
+        editGeneration,
         skillOrigin: saved.skillOrigin
       })
       notifyDrafts()

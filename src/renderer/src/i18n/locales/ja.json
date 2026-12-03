@@ -1,5 +1,7 @@
 {
   "workspaceMentions": {
+    "pendingEdit": "変更前の本文は配信済みです。編集した下書きを送信できます。",
+    "draftFailed": "下書きを保存できませんでした。もう一度送信してください。",
     "placeholder": "質問を入力、@ でファイルやボット、# でセッション、/ でコマンド"
   },
   "agentLaunch": {

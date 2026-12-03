@@ -1,5 +1,7 @@
 {
   "workspaceMentions": {
+    "pendingEdit": "Se entregó el texto anterior. El borrador editado está listo para enviar.",
+    "draftFailed": "No se pudo guardar el borrador. Intenta enviarlo de nuevo.",
     "placeholder": "Pregunta lo que quieras, @ para archivos o bots, # para sesiones, / para comandos"
   },
   "agentLaunch": {

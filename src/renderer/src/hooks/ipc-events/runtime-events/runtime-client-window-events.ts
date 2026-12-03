@@ -21,6 +21,10 @@ export function emitRuntimeClientWindowEvent(
     })
     return true
   }
+  if (event.type === 'agentListChanged') {
+    publishWorkspaceMentionChange(environmentId, null, 'directory')
+    return true
+  }
   if (event.type === 'workspaceMentionsChanged') {
     publishWorkspaceMentionChange(environmentId, event.worktreeId)
     return true

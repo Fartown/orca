@@ -34,7 +34,9 @@ export function bindMentionDrafts(
       }
       update(
         scope,
-        !refused && current.text === attempted.text
+        !refused &&
+          current.text === attempted.text &&
+          current.editGeneration === attempted.generation
           ? { text: '', editGeneration: current.editGeneration + 1 }
           : { ...current, mention: { ...current.mention, pending: previous } }
       )

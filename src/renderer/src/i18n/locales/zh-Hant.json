@@ -1,5 +1,7 @@
 {
   "workspaceMentions": {
+    "pendingEdit": "先前的內文已送達。你可以繼續傳送編輯後的草稿。",
+    "draftFailed": "無法儲存草稿，請重新傳送。",
     "placeholder": "隨意輸入，@ 提及檔案或機器人，# 選擇工作階段，/ 使用命令"
   },
   "agentLaunch": {

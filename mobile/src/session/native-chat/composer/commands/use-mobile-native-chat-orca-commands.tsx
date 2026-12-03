@@ -1,3 +1,9 @@
+import { isStructuredAgentSessionHostCommand } from '../../../../../../src/shared/agent-session/view/structured-agent-session-composer'
+import {
+  classifyNativeChatSend,
+  type SlashCommandSuggestion
+} from '../../../../../../src/shared/native-chat/input/commands/native-chat-slash-commands'
+import type { SessionOptionDescriptor } from '../../../../../../src/shared/native-chat/input/native-chat-session-options'
 import { useContext, useMemo, useState, useSyncExternalStore } from 'react'
 import { tuiAgentDisplayName } from '../../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { translate } from '../../../../i18n/mobile-i18n'
@@ -70,45 +76,67 @@ export function useMobileNativeChatOrcaCommands(input: {
   const isPickedSkill = (token: string): boolean =>
     readMobileNativeChatSkillOrigin(sendSurfaceId) === token
 
-  /** True when the draft was an Orca command; the draft clears only when it ran. */
-  const consume = (draft: string): boolean => {
+  const matchDraft = (draft: string): (() => true) | null => {
     const match = /^(\/\S+)(?:\s+([\s\S]*))?$/.exec(draft.trim())
     if (!match || editing || !catalog || isPickedSkill(match[1]!)) {
-      return false
+      return null
     }
     const command = name(match[1]!)
     const rest = match[2]?.trim() ?? ''
     if (isMobileDesktopOnlyCommand(command, catalog)) {
-      return notice(mobileDesktopOnlyCommandNotice())
+      return () => notice(mobileDesktopOnlyCommandNotice())
     }
     if (command === 'usage' && accountUsage && !rest) {
-      setUsageOpenFor(accountUsage)
-      clearDraft()
-      return true
+      return () => {
+        setUsageOpenFor(accountUsage)
+        clearDraft()
+        return true
+      }
     }
     if (command === 'fork' && fork && forkOffered) {
-      // A message after /fork has nowhere to go yet; dropping it silently would lose it.
-      if (rest) {
-        return notice(
-          translate(
-            'components.native-chat.fork.commandTakesNoText',
-            'Send /fork on its own, then write in the new chat.'
+      return () => {
+        // A message after /fork has nowhere to go yet; dropping it silently would lose it.
+        if (rest) {
+          return notice(
+            translate(
+              'components.native-chat.fork.commandTakesNoText',
+              'Send /fork on its own, then write in the new chat.'
+            )
           )
-        )
+        }
+        const outcome = fork.forkLatest()
+        if (outcome !== 'started') {
+          return notice(forkNotice(outcome, agent))
+        }
+        clearDraft()
+        return true
       }
-      const outcome = fork.forkLatest()
-      if (outcome !== 'started') {
-        return notice(forkNotice(outcome, agent))
-      }
-      clearDraft()
-      return true
     }
-    return false
+    return null
   }
 
   return {
     catalog,
-    consume,
+    matchesCommand(
+      value: string,
+      commands: readonly SlashCommandSuggestion[],
+      snapshot: readonly SessionOptionDescriptor[] = []
+    ): boolean {
+      const text = value.trimStart()
+      return (
+        matchDraft(text) !== null ||
+        (!!structured &&
+          isStructuredAgentSessionHostCommand(
+            text,
+            structured.threadGoal?.changes === 'host',
+            agent ?? undefined,
+            snapshot,
+            structured.mcpPanel != null
+          )) ||
+        classifyNativeChatSend(text, commands, null, null) === 'command'
+      )
+    },
+    consume: (draft: string): boolean => matchDraft(draft)?.() ?? false,
     onPickCommand: (token: string): void => forgetMobileNativeChatSkillOrigin(sendSurfaceId, token),
     /** A picked desktop-only row inserts nothing and says why, as Send does. */
     refusesPick: (token: string): boolean =>

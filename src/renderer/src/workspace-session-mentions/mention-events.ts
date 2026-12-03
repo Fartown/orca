@@ -1,26 +1,37 @@
 import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
 
-type Listener = (environmentId: string | null, worktreeId: string | null) => void
+type Change = 'mail' | 'directory'
+type Listener = (
+  environmentId: string | null,
+  worktreeId: string | null,
+  change: Change | 'ready'
+) => void
 const listeners = new Set<Listener>()
 let localReaders = 0
 let localStream: Promise<{ unsubscribe: () => void }> | undefined
 
 export function publishWorkspaceMentionChange(
   environmentId: string | null,
-  worktreeId: string | null
+  worktreeId: string | null,
+  change: Change | 'ready' = 'mail'
 ) {
   for (const listener of listeners) {
-    listener(environmentId, worktreeId)
+    listener(environmentId, worktreeId, change)
   }
 }
 
 export function onWorkspaceMentionChange(
   environmentId: string | null,
   worktreeId: string,
-  read: () => void
+  read: () => void,
+  change: Change = 'mail'
 ) {
-  const listener: Listener = (host, workspace) => {
-    if (host === environmentId && (!workspace || workspace === worktreeId)) {
+  const listener: Listener = (host, workspace, event) => {
+    if (
+      (event === change || event === 'ready') &&
+      host === environmentId &&
+      (!workspace || workspace === worktreeId)
+    ) {
       read()
     }
   }
@@ -36,7 +47,9 @@ export function onWorkspaceMentionChange(
             return
           }
           if (frame.type === 'ready') {
-            publishWorkspaceMentionChange(null, null)
+            publishWorkspaceMentionChange(null, null, 'ready')
+          } else if (frame.type === 'agentListChanged') {
+            publishWorkspaceMentionChange(null, null, 'directory')
           }
           if (
             frame.type === 'workspaceMentionsChanged' &&

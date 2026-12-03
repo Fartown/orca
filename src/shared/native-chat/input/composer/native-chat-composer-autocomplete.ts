@@ -282,7 +282,7 @@ export function matchMentionTrigger(
   }
   const member = spacedName('@')
   const session = spacedName('#')
-  return session && (!member || session.start > member.start) ? session : member
+  return member ?? session
 }
 
 export function applyMentionSuggestion(

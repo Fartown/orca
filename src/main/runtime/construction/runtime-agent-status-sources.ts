@@ -15,12 +15,10 @@ import { OrcaRuntimeWithTerminalDrivers } from '../terminal/driver/terminal-driv
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 
 export abstract class RuntimeAgentStatusSources extends OrcaRuntimeWithTerminalDrivers {
-  protected readRestoredHookReplyCredentialFn:
-    | HostBindings['readRestoredHookReplyCredential']
-    | null = null
+  protected readHookReplyCredentialFn: HostBindings['readHookReplyCredential'] | null = null
   protected bindPaneAgentIdentitySources(deps?: RuntimeConstructionDependencies): void {
     this.getPaneAgentIdentityFn = deps?.getPaneAgentIdentity ?? null
-    this.readRestoredHookReplyCredentialFn = deps?.readRestoredHookReplyCredential ?? null
+    this.readHookReplyCredentialFn = deps?.readHookReplyCredential ?? null
   }
 
   protected getPaneAgentIdentityFn: HostBindings['getPaneAgentIdentity'] | null = null

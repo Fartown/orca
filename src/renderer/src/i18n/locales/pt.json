@@ -1,5 +1,7 @@
 {
   "workspaceMentions": {
+    "pendingEdit": "O texto anterior foi entregue. O rascunho editado está pronto para enviar.",
+    "draftFailed": "Não foi possível salvar o rascunho. Tente enviar novamente.",
     "placeholder": "Faça uma pergunta, @ para arquivos ou bots, # para sessões, / para comandos"
   },
   "agentLaunch": {

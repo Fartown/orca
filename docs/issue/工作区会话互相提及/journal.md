@@ -90,3 +90,12 @@ external_ids: ['Fartown/orca#177']
 - 验证证据：本机及真实 SSH 手动 Shell Agent、托管终端的原位回信与终端关闭后的旧引用拒投见 `evidence/{terminal,ssh-terminal}-{manual-eligibility,selection-revalidation,roundtrip}.json`。持久化 hook 凭据的恢复和撤销核验见 `evidence/restored-terminal-eligibility.json`。配对手机上的原请求与编辑请求先后入库、慢目录、空收件草稿和路径正文见 `evidence/mobile-paired-review-recovery.json` 与 `evidence/mobile-review-fixed.json`。
 - 未解决问题：旧版 v1.4.214 独立 SSH relay 的历史终端仍按先前记录的兼容范围处理。
 - 下一步：按独立复核和该提交的 PR 门禁结果推进。
+
+### 2026-12-03 独立复核后的修复
+
+- 本轮目标：覆盖慢目录刷新、窗格迁移、跨版本草稿和两端未决消息的编辑重试。
+- 完成内容：桌面和手机的多词候选覆盖已有缓存的刷新。原生输入器共用命令所有者的匹配规则。托管终端通过宿主认证的规范窗格键回信。桌面在发送前保存请求号；两端核对实际入库正文，保留用户后来编辑的草稿。未决稿回到旧版时保留收件人与正文，显式重选或回到新版可继续处理。桌面沿用现有同步草稿日志，使点击回复后立即切页仍能从原视图投递。
+- 代码或文档变更：桌面编辑器和收件人节点、手机草稿持久化与恢复、宿主 hook 核验、功能清单与定向草稿测试用例。
+- 验证证据：真实配对手机覆盖相同正文再次编辑、回滚至旧客户端、三种过时拒绝、有缓存的目录和大写命令。真实本机及 SSH 环境验证迁移后的旧窗格键经持久化恢复可回信、撤销后拒绝。桌面在本机和 SSH 工作区分别延迟、交换两版投递的抵达次序，均只入箱一次。桌面的真实存储拒绝、回滚去重和立即切页分别见 `build/review5-desktop-editor.log`、`build/review4-desktop-rollback.log` 与 `build/review5-desktop-{local,ssh}-final.log`。原始记录见验收目录的 `evidence/mobile-paired-independent.json`、`evidence/{local,ssh}-desktop-retry-order.json` 与 `evidence/{local,ssh}-restored-pane-alias.json`。
+- 未解决问题：旧版 v1.4.214 独立 SSH relay 保留的历史终端仍缺少原位回信的身份凭据。
+- 下一步：核对最终提交的独立复审、桌面往返和 PR 检查，保留原有合并决策。

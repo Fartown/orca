@@ -1,5 +1,7 @@
 {
   "workspaceMentions": {
+    "pendingEdit": "The previous text was delivered. Your edited draft is ready to send.",
+    "draftFailed": "Could not save the draft. Try sending again.",
     "addBody": "Write a message to send.",
     "cannotSend": "Reconnect to the session host before sending.",
     "empty": "No matching sessions",

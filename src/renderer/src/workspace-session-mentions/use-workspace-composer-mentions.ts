@@ -1,3 +1,4 @@
+import { isStructuredAgentSessionHostCommand } from '../../../shared/agent-session/view/structured-agent-session-composer'
 import { useTranslate } from '@/i18n/use-translate'
 import { useNativeChatComposerCommandPicker } from '@/components/native-chat/composer/pickers/use-native-chat-composer-command-picker'
 import { useNativeChatComposerMentions } from '@/components/native-chat/native-chat-composer-room'
@@ -7,6 +8,8 @@ import { useWorkspaceMail } from './use-workspace-mail'
 import { useWorkspaceMenu, workspaceMenuOptions, workspaceMenuPick } from './workspace-menu'
 import { newWorkspaceRecipient } from './recipient-document'
 
+// A separate @ token returns to the original file/member menu.
+const mayMatchSessionName = (query: string) => !/(?:^|\s)@/.test(query)
 type PickerArgs = Parameters<typeof useNativeChatComposerCommandPicker>[0]
 export function useWorkspaceComposerPicker(
   args: PickerArgs & {
@@ -16,14 +19,6 @@ export function useWorkspaceComposerPicker(
   }
 ) {
   const t = useTranslate()
-  const controls = useNativeChatComposerCommandPicker(args)
-  const { picker } = controls
-  const mentions = useNativeChatComposerMentions(args.room, args.draft, picker, {
-    terminalTabId: args.terminalTabId,
-    structuredWorktreeId: args.structuredTransport?.worktreeId,
-    caret: args.caret,
-    notices: args.notices
-  })
   const transport = args.structuredTransport
   const chat =
     typeof args.workspaceMentionChat === 'boolean'
@@ -36,18 +31,48 @@ export function useWorkspaceComposerPicker(
         }
       : args.workspaceMentionChat
   const host = useWorkspaceMentionHost(chat, args.terminalTabId, args.draftScopeKey)
+  const controls = useNativeChatComposerCommandPicker({
+    ...args,
+    workspaceSessionNameMatches: host ? mayMatchSessionName : undefined
+  })
+  const { picker } = controls
+  const mentions = useNativeChatComposerMentions(args.room, args.draft, picker, {
+    terminalTabId: args.terminalTabId,
+    structuredWorktreeId: args.structuredTransport?.worktreeId,
+    caret: args.caret,
+    notices: args.notices
+  })
   const mail = useWorkspaceMail(
     host,
     args.conversationScope,
     args.editor.textareaRef,
     args.setNotice,
-    picker.classifySend
+    (body) =>
+      controls.orcaCommands.matchesDraft(body) ||
+      (transport &&
+        isStructuredAgentSessionHostCommand(
+          body,
+          transport.threadGoal !== undefined,
+          args.agent,
+          transport.optionSnapshot,
+          transport.mcpPanel !== undefined
+        ))
+        ? 'command'
+        : picker.classifySend(body)
   )
   const trigger =
     picker.autocomplete.mode === 'mention' && picker.autocomplete.sessionOnly && !mail.recipient
       ? picker.autocomplete
       : null
-  const menu = useWorkspaceMenu(host, trigger?.query ?? null)
+  const directory = useWorkspaceMenu(host, trigger?.query ?? null)
+  const menu =
+    directory &&
+    trigger &&
+    /\s/.test(trigger.query) &&
+    directory.state === 'ready' &&
+    !directory.candidates.length
+      ? undefined
+      : directory
   const options = menu ? workspaceMenuOptions(menu) : null
   const autocomplete = menu && trigger ? trigger : mentions.autocomplete
   return {

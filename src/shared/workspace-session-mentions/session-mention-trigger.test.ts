@@ -50,6 +50,16 @@ it('filters a spaced session name only against workspace sessions', () => {
     query: 'Ops #1 Team',
     start: 0
   })
+  expect(
+    matchMentionTrigger(
+      '@Ops #1 Te',
+      (name) => 'Ops #1 Team'.startsWith(name),
+      () => true
+    )
+  ).toEqual({
+    query: 'Ops #1 Te',
+    start: 0
+  })
   expect(matchMentionTrigger('@Review Notes', member, session)).toBeNull()
   expect(matchMentionTrigger('#Ops Team', member, session)).toBeNull()
   expect(matchMentionTrigger('@Ops Team', member, session)).toEqual({ query: 'Ops Team', start: 0 })

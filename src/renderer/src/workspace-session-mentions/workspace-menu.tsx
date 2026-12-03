@@ -19,6 +19,7 @@ import {
   type MentionCandidate
 } from '../../../shared/workspace-session-mentions/contracts'
 import type { MentionHost } from './mention-host'
+import { onWorkspaceMentionChange } from './mention-events'
 
 const keyOf = (candidate: MentionCandidate) => `\0workspace-session:${candidate.recipientRef}`
 const EMPTY: MentionCandidate[] = []
@@ -53,6 +54,7 @@ export function useWorkspaceMenu(
     }
     const refresh = { live: true, revision: 0 }
     const read = () => {
+      setListed(null)
       refresh.revision += 1
       const attempt = refresh.revision
       void callRuntimeRpc(
@@ -77,6 +79,12 @@ export function useWorkspaceMenu(
     }
     read()
     const workspaceId = host.source.worktreeId
+    const stopCatalog = onWorkspaceMentionChange(
+      host.target.kind === 'environment' ? host.target.environmentId : null,
+      workspaceId,
+      read,
+      'directory'
+    )
     const unsub = useAppStore.subscribe((next, prev) => {
       if (
         next.tabsByWorktree[workspaceId] !== prev.tabsByWorktree[workspaceId] ||
@@ -87,6 +95,7 @@ export function useWorkspaceMenu(
     })
     return () => {
       refresh.live = false
+      stopCatalog()
       unsub()
     }
   }, [open, host])
@@ -103,7 +112,8 @@ export function useWorkspaceMenu(
       }
       seen.add(row.title)
     }
-    const filter = query?.trim().toLocaleLowerCase() ?? ''
+    const filter = query?.toLocaleLowerCase() ?? ''
+    const titleOnly = /\s/.test(filter)
     const rank = (row: MentionCandidate) => {
       const title = row.title.toLocaleLowerCase()
       if (title === filter) {
@@ -115,9 +125,10 @@ export function useWorkspaceMenu(
       if (title.includes(filter)) {
         return 2
       }
-      return [row.agent, row.sessionId, row.paneKey].some((value) =>
-        value.toLocaleLowerCase().includes(filter)
-      )
+      return !titleOnly &&
+        [row.agent, row.sessionId, row.paneKey].some((value) =>
+          value.toLocaleLowerCase().includes(filter)
+        )
         ? 3
         : 4
     }

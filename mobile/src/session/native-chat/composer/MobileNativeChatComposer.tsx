@@ -1,4 +1,3 @@
-import { classifyNativeChatSend } from '../../../../../src/shared/native-chat/input/commands/native-chat-slash-commands'
 import { useComposerFileSearch } from '../../../workspace-session-mentions/use-composer-file-search'
 import {
   MobileMentionPanel,
@@ -238,7 +237,7 @@ export function MobileNativeChatComposer({
             value,
             attachmentCount,
             !!(goal.chip || menu.skillToken) ||
-              classifyNativeChatSend(value.trimStart(), menu.commands, null, null) === 'command'
+              orca.matchesCommand(value, menu.commands, sessionOptions?.controller.snapshot)
           )
         : await goal.send(onSend, value, intent)
       if (

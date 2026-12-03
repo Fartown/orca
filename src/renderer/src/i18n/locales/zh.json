@@ -1,5 +1,7 @@
 {
   "workspaceMentions": {
+    "pendingEdit": "先前的正文已送达。你可以继续发送编辑后的草稿。",
+    "draftFailed": "草稿保存失败，请重新发送。",
     "addBody": "请输入要发送的正文。",
     "cannotSend": "请连接会话所在主机后再发送。",
     "empty": "没有匹配的会话",

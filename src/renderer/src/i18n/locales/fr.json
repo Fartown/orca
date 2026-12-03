@@ -1,5 +1,7 @@
 {
   "workspaceMentions": {
+    "pendingEdit": "Le texte précédent a été remis. Votre brouillon modifié est prêt à être envoyé.",
+    "draftFailed": "Impossible d’enregistrer le brouillon. Réessayez l’envoi.",
     "placeholder": "Posez une question, @ pour les fichiers ou les bots, # pour les sessions, / pour les commandes"
   },
   "agentLaunch": {
