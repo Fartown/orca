@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import {
   LOCAL_TASK_PRIORITIES,
@@ -20,7 +21,8 @@ export function LocalTaskStatusPicker(props: {
   onSelect: (statusId: string) => void
   onClose: () => void
 }) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   const statuses = props.project ? orderedLocalTaskStatuses(props.project) : []
   return (
     <PickerModal
@@ -49,7 +51,8 @@ export function LocalTaskPriorityPicker(props: {
   onSelect: (priority: LocalTaskPriority) => void
   onClose: () => void
 }) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   return (
     <PickerModal
       visible={props.visible}
@@ -79,7 +82,8 @@ export function LocalTaskParentPicker(props: {
   onSelect: (parentId: string | null) => void
   onClose: () => void
 }) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   const items = [
     { id: NO_PARENT, label: copy.none },
     ...props.candidates.map((task) => ({ id: task.id, label: task.title, detail: task.ref }))
@@ -107,8 +111,9 @@ export function LocalTaskProjectPicker(props: {
   onSelect: (projectId: string | null) => void
   onClose: () => void
 }) {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const ALL = '\u0000all'
   const NEW = '\u0000new'
   const items = [

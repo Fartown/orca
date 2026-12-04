@@ -1,14 +1,14 @@
 import type { CheckStatus } from '../../../src/shared/github/pull-requests/pull-request-types'
 import type { LocalTaskSessionState } from '../../../src/shared/local-tasks/local-task-link-types'
-import { translate } from '../i18n/mobile-i18n'
+import type { Translate } from '../i18n/mobile-i18n'
 import { localTasksAttentionCopy } from './local-tasks-attention-copy'
 import { localTaskHostOfflineUnnamed, localTasksWorkCardCopy } from './local-tasks-work-card-copy'
 
 /** Workspaces, sessions, "Needs you", replies and the two automatic rules. */
-export function localTasksWorkCopy() {
+export function localTasksWorkCopy(translate: Translate) {
   return {
-    ...localTasksAttentionCopy(),
-    ...localTasksWorkCardCopy(),
+    ...localTasksAttentionCopy(translate),
+    ...localTasksWorkCardCopy(translate),
     workspaceSection: translate('localTasks.work.workspace.section', 'Workspace'),
     sessionsSection: translate('localTasks.work.session.section', 'Sessions'),
     noWorkspace: translate('localTasks.work.workspace.none', 'No workspace yet.'),
@@ -109,7 +109,7 @@ export function localTasksWorkCopy() {
     hostOffline: (host: string): string =>
       host
         ? translate('localTasks.work.host.offline', '{{host}} is not connected', { host })
-        : localTaskHostOfflineUnnamed(),
+        : localTaskHostOfflineUnnamed(translate),
     hostUnknown: translate('localTasks.work.host.unknown', 'Can’t confirm the host’s connection'),
     checkConnection: translate('localTasks.work.host.checkConnection', 'Check connection'),
     catalogUnavailable: translate(

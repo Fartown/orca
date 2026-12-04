@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -67,11 +68,12 @@ type Props = {
 }
 
 export function LocalTaskFormView(props: Props) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
-  const create = localTaskCreateCopy()
+  const copy = localTasksCopy(t)
+  const create = localTaskCreateCopy(t)
   const insets = useSafeAreaInsets()
   const { library, mode } = props
   const creating = mode.kind === 'create'

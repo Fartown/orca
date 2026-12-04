@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { Platform, Pressable, ScrollView, Text, View, type TextStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -41,10 +42,11 @@ import { useLocalTaskWorkControls } from './local-task-work-section'
  * subtasks and activity. Workspace actions sit in the "…" menu.
  */
 export function LocalTaskDetailScreen(props: LocalTaskDetailProps & { task: LocalTask }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const styles = useThemedStyles(localTaskDetailStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const insets = useSafeAreaInsets()
   const [ids] = useState(() => ({
     update: createLocalTaskOperationIds(),

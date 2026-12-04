@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useRef, useState, type ReactNode } from 'react'
 import { Text } from 'react-native'
@@ -63,8 +64,9 @@ export function useLocalTaskWorkControls(props: {
   canWrite: boolean
   onNavigate: (href: string) => void
 }): LocalTaskWorkControls {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const work = copy.work
   const { library, task, site } = props
   const tasksById = new Map(library.tasks.map((entry) => [entry.id, entry]))
@@ -169,7 +171,7 @@ export function useLocalTaskWorkControls(props: {
           setup: startSetup,
           ...(replace ? { replace: true } : {})
         },
-        localTaskSetupLabel(startSetup, labels)
+        localTaskSetupLabel(startSetup, labels, t)
       )
     }
   }
@@ -190,14 +192,15 @@ export function useLocalTaskWorkControls(props: {
         ? site.label
         : localTaskHostLabel(
             workspaceHost,
-            labels.get(workspaceHost) ?? workspace.hostLabelSnapshot
+            labels.get(workspaceHost) ?? workspace.hostLabelSnapshot,
+            t
           )
       : ''
   // The host the offline line names: the workspace's, else the one Start work would create on.
   const offlineLabel = workspace
     ? hostLabel
     : startSetup
-      ? localTaskHostLabel(startSetup.hostId, labels.get(startSetup.hostId))
+      ? localTaskHostLabel(startSetup.hostId, labels.get(startSetup.hostId), t)
       : ''
   const needsCatalog = !ownWorkspace || gone
   const noSetupHint =

@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { ChevronDown, ChevronRight, Pencil, Send, Trash2, X } from 'lucide-react-native'
@@ -36,11 +37,12 @@ type Props = {
 }
 
 export function LocalTaskActivitySection(props: Props) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
-  const page = localTasksPageCopy()
+  const copy = localTasksCopy(t)
+  const page = localTasksPageCopy(t)
   const { events, error: eventsError, retry } = props.events
   const [ids] = useState(() => ({
     add: createLocalTaskOperationIds(),

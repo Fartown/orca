@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import type { LocalTasksApi } from './local-tasks-api'
@@ -30,8 +31,9 @@ type Props = {
 
 /** The "Needs you" segment: only the band the All list leads with, or why it is empty. */
 export function LocalTasksAttentionView(props: Props) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const work = copy.work
   const snapshot = props.library.work.progress
   const connected = props.site.connState === 'connected'

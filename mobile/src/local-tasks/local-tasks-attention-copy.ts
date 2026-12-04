@@ -1,10 +1,10 @@
 import type { LocalTaskAttentionKind } from '../../../src/shared/local-tasks/local-task-link-types'
 import type { LocalTaskSnoozePreset } from '../../../src/shared/local-tasks/local-task-snooze-presets'
-import { translate } from '../i18n/mobile-i18n'
+import type { Translate } from '../i18n/mobile-i18n'
 import type { LocalTaskReplyStatus } from './use-local-task-attention-actions'
 
 /** "Needs you": what waits on the user, replying to a session, and snoozing it. */
-export function localTasksAttentionCopy() {
+export function localTasksAttentionCopy(translate: Translate) {
   const snooze = translate('localTasks.work.snooze.label', 'Snooze')
   return {
     segmentAttention: translate('localTasks.work.attention.segment', 'Needs you'),

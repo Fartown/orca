@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -67,10 +68,11 @@ export function suggestLocalTaskProjectRows(
  * user presses Create; each row's refusal is said on that row, and the rows that went through stay.
  */
 export function LocalTasksProjectCreateView(props: Props) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const insets = useSafeAreaInsets()
   const choices = props.orcaProjects.state === 'ready' ? props.orcaProjects.projects : []
   // A row the user edited keeps its own prefix; the rest follow the projects as they are created.

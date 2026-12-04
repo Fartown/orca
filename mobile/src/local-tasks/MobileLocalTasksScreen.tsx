@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
@@ -50,8 +51,9 @@ function useHostMachineName(hostId: string | undefined): string {
  * React Native Web) and Back is the handoff's.
  */
 export function MobileLocalTasksScreen() {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const insets = useSafeAreaInsets()
   const router = useRouteHandoff()
   const params = useLocalSearchParams<{
@@ -193,9 +195,10 @@ function LocalTasksGate(props: {
   onShowOwn?: () => void
   onBack: () => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const insets = useSafeAreaInsets()
   const [showDetails, setShowDetails] = useState(false)
   return (

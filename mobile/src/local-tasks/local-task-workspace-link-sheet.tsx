@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import type { LocalTaskLinks } from '../../../src/shared/local-tasks/local-task-link-types'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
@@ -33,7 +34,8 @@ export function LocalTaskWorkspaceLinkSheet(props: {
   onLinked: () => void
   onClose: () => void
 }) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   const [ids] = useState(() => createLocalTaskOperationIds())
   const [error, setError] = useState<string | null>(null)
   const { site } = props
@@ -45,7 +47,7 @@ export function LocalTaskWorkspaceLinkSheet(props: {
   const listedOf = (ownerHostId: string) =>
     localTaskListedHostId(site.endpoint, ownerHostId) ?? ownerHostId
   const labelOf = (ownerHostId: string) =>
-    localTaskHostLabel(listedOf(ownerHostId), props.hostLabels.get(listedOf(ownerHostId)))
+    localTaskHostLabel(listedOf(ownerHostId), props.hostLabels.get(listedOf(ownerHostId)), t)
   const titles = new Map(props.tasks.map((task) => [task.id, task.title]))
   const [query, setQuery] = useState('')
   const all =

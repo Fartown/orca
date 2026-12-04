@@ -109,8 +109,8 @@ export function LocalTaskNowCard(props: {
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const copy = localTasksCopy()
-  const page = localTasksPageCopy()
+  const copy = localTasksCopy(t)
+  const page = localTasksPageCopy(t)
   const work = copy.work
   const { facts } = props
   const [showAll, setShowAll] = useState(false)

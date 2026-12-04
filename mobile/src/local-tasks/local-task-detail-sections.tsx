@@ -29,7 +29,7 @@ export function LocalTaskDetailSections(props: {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const { task } = props
   const done = props.subtasks.filter(
     (child) => props.statuses.get(child.statusId)?.category === 'completed'

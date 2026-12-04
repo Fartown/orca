@@ -3,7 +3,7 @@ import { ArtifactListSearchField } from '@/components/artifacts/ArtifactListSear
 import { RailPageRefreshButton } from '@/components/rail-page/RailPageHeader'
 import { ArtifactsPageSkeleton } from '@/components/artifacts/ArtifactsPageSkeleton'
 import { ArtifactsPageErrorBanner } from '@/components/artifacts/ArtifactsPageStates'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { LanArtifactHostSection } from './LanArtifactHostSection'
 import { useLanArtifactHosts } from './use-lan-artifact-hosts'
@@ -15,6 +15,7 @@ import { noHostsMatchLabel } from '@/components/host-picker/host-picker-copy'
 
 /** Shared workspaces grouped by the computer that serves them. */
 export default function LanArtifactsPage(): React.JSX.Element {
+  const t = useTranslate()
   const searchRef = useRef<HTMLInputElement>(null)
   const closePage = useAppStore((state) => state.closeArtifactsPage)
   const openSettingsPage = useAppStore((state) => state.openSettingsPage)
@@ -63,7 +64,7 @@ export default function LanArtifactsPage(): React.JSX.Element {
         style={{ paddingRight: 'max(0.75rem, var(--window-controls-width, 0px))' }}
       >
         <h1 className="flex-1 truncate text-base font-semibold leading-8">
-          {translate('auto.components.selfHostedArtifacts.page.title', 'Artifacts')}
+          {t('auto.components.selfHostedArtifacts.page.title', 'Artifacts')}
         </h1>
         <ArtifactListSearchField
           className="max-w-64"
@@ -73,7 +74,7 @@ export default function LanArtifactsPage(): React.JSX.Element {
           onQueryChange={setQuery}
         />
         <RailPageRefreshButton
-          label={translate('auto.components.artifacts.ArtifactsPage.refresh', 'Refresh')}
+          label={t('auto.components.artifacts.ArtifactsPage.refresh', 'Refresh')}
           onRefresh={() => void reload()}
           busy={loading}
         />
@@ -89,11 +90,11 @@ export default function LanArtifactsPage(): React.JSX.Element {
             <HostListSearchField value={rows.query} onChange={rows.setQuery} />
           ) : null}
           {rows.query.trim() && rows.shown.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{noHostsMatchLabel()}</p>
+            <p className="text-xs text-muted-foreground">{noHostsMatchLabel(t)}</p>
           ) : null}
           {totalWorkspaces === 0 && hosts.every((host) => host.service.state !== 'unverifiable') ? (
             <p className="text-xs text-muted-foreground">
-              {translate(
+              {t(
                 'auto.components.selfHostedArtifacts.page.empty',
                 'Nothing is shared yet. Open a file and choose Share on local network.'
               )}

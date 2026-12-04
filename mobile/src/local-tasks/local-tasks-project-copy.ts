@@ -1,7 +1,7 @@
-import { translate } from '../i18n/mobile-i18n'
+import type { Translate } from '../i18n/mobile-i18n'
 
 /** Project settings: name, repositories, ref prefix, statuses, and creating projects. */
-export function localTasksProjectCopy() {
+export function localTasksProjectCopy(translate: Translate) {
   return {
     settingsTitle: translate('localTasks.project.settingsTitle', 'Settings'),
     projectSection: translate('localTasks.project.section', 'Project'),

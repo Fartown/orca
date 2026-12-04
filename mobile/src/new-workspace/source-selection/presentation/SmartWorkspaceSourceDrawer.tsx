@@ -38,7 +38,7 @@ import { SheetHeader } from '../../../components/nav-bar/SheetHeader'
 import { runAfterInteractions } from '../../../platform/after-interactions'
 import { useThemedStyles } from '../../../theme/themed-styles'
 
-import { LOCAL_TASK_CREATE_SOURCE_COPY_EN } from '../../../local-tasks/local-task-create-source-copy'
+import { localTaskCreateSourceCopy } from '../../../local-tasks/local-task-create-source-copy'
 import {
   isLocalTaskCreateSourceRow,
   type LocalTaskCreateSourceRow
@@ -400,7 +400,7 @@ export function SmartWorkspaceSourceDrawer({
             onChangeText={composer.setName}
             placeholder={
               localTasks.active
-                ? LOCAL_TASK_CREATE_SOURCE_COPY_EN.placeholder
+                ? localTaskCreateSourceCopy(t).placeholder
                 : t(
                     'components.smartWorkspaceSourceDrawer.searchPlaceholder',
                     'Type a name or search a source'

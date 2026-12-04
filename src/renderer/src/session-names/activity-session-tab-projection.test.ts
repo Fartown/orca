@@ -46,6 +46,14 @@ it('agent-session projection preserves native, generated and container candidate
     aiVaultTitle: tab.aiVaultTitle
   })
   expect(getActivitySessionName(entry, context.tab, true)).toBe('原生名')
+  const matchingHostName = new Map([
+    [tab, { owner: 'local', sessionId: tab.entityId, savedName: '容器别名' }]
+  ] as const)
+  expect(buildActivityTabContext({}, projected, matchingHostName).get(tab.id)?.tab).toMatchObject({
+    title: '容器别名',
+    customTitle: '容器别名'
+  })
+  expect(buildActivityTabContext({}, projected, new Map()).get(tab.id)?.tab.title).toBe('Codex')
   expect(
     getActivitySessionName(
       { ...entry, providerSession: { key: 'session_id', id: 'B' } },

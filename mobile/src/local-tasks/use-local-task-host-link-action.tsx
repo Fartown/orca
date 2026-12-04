@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { ClipboardList } from 'lucide-react-native'
 import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
@@ -53,6 +54,7 @@ export function useLocalTaskHostLinkAction(args: {
   target: Worktree | null
   server: RowServer
 }) {
+  const t = useMobileTranslation()
   const [linking, setLinking] = useState<{
     candidate: LocalTaskWorkspaceCandidate
     hostLabel: string
@@ -79,7 +81,7 @@ export function useLocalTaskHostLinkAction(args: {
       }
       return [
         {
-          label: localTasksCopy().work.linkToTask,
+          label: localTasksCopy(t).work.linkToTask,
           icon: ClipboardList,
           closeBeforePress: true,
           onPress: () => {

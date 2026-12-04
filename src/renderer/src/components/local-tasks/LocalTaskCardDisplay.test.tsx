@@ -26,11 +26,6 @@ vi.mock('@/components/ui/tooltip', () => ({
 vi.mock('@/components/clipboard/SelectedTextCopyMenu', () => ({
   SelectedTextCopyMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>
 }))
-vi.mock('@/components/ui/hover-card', () => ({
-  HoverCard: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  HoverCardTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
-  HoverCardContent: ({ children }: { children: ReactNode }) => <div>{children}</div>
-}))
 
 import {
   DropdownMenu,
@@ -38,7 +33,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { WorktreeCardDetailsHover } from '@/components/sidebar/workspace-card/details/WorktreeCardMeta'
-import { useWorktreeCardDetailsHoverControl } from '@/components/sidebar/workspace-card/details/worktree-card-details-hover-state'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { localTasksDomainStore } from '@/local-tasks/local-tasks-domain-store'
 import { LocalTaskCardOptionItem } from './LocalTaskCardOptionItem'
@@ -118,7 +112,6 @@ function Hover({
 }: {
   linkedItems?: WorkspaceAttachment[]
 }): React.JSX.Element {
-  const hoverControl = useWorktreeCardDetailsHoverControl()
   return (
     <WorktreeCardDetailsHover
       workspace={makeWorktree({ id: WORKSPACE_ID, repoId: 'repo', hostId: 'local', linkedItems })}
@@ -127,11 +120,20 @@ function Hover({
       linearIssue={null}
       comment={null}
       onManageLinks={vi.fn()}
-      hoverControl={hoverControl}
+      openDelay={0}
     >
       <span>Workspace</span>
     </WorktreeCardDetailsHover>
   )
+}
+
+async function openHover(linkedItems?: WorkspaceAttachment[]): Promise<void> {
+  render(<Hover linkedItems={linkedItems} />)
+  const trigger = screen.getByText('Workspace')
+  fireEvent.pointerEnter(trigger)
+  fireEvent.pointerMove(trigger, { pointerType: 'mouse', buttons: 0, clientX: 1 })
+  fireEvent.pointerMove(trigger, { pointerType: 'mouse', buttons: 0, clientX: 2 })
+  await screen.findByRole('button', { name: 'Add reference' })
 }
 
 beforeEach(() => {
@@ -171,11 +173,11 @@ describe('a task-linked workspace card', () => {
     expect(fixture.setPreference).toHaveBeenCalledWith('cardShowLocalTask', '0')
   })
 
-  it('names the task in its own hover section when it is the only link, chip on or off', () => {
+  it('names the task in its own hover section when it is the only link, chip on or off', async () => {
     act(() =>
       localTasksDomainStore.getState().writer('local').applyPreferences({ cardShowLocalTask: '0' })
     )
-    render(<Hover />)
+    await openHover()
 
     expect(screen.getByText('Local task')).toBeTruthy()
     expect(screen.getByText('SHOP-12 · In Progress')).toBeTruthy()
@@ -185,8 +187,8 @@ describe('a task-linked workspace card', () => {
     expect(fixture.openLocalTaskPage).toHaveBeenCalledWith({ taskId: 'task-12' })
   })
 
-  it('leads "Issues & tasks" with the task once the workspace links more than one item', () => {
-    render(<Hover linkedItems={[linearIssue]} />)
+  it('leads "Issues & tasks" with the task once the workspace links more than one item', async () => {
+    await openHover([linearIssue])
 
     expect(screen.getByText('Issues & tasks · 2')).toBeTruthy()
     const rows = screen.getAllByRole('button', { name: /^Open/ })
@@ -195,9 +197,9 @@ describe('a task-linked workspace card', () => {
     expect(screen.queryByText('SHOP-12 · In Progress')).toBeNull()
   })
 
-  it('does not vouch for the status while the task’s Orca is out of contact', () => {
+  it('does not vouch for the status while the task’s Orca is out of contact', async () => {
     act(() => localTasksDomainStore.getState().setEndpointContact('local', false))
-    render(<Hover />)
+    await openHover()
 
     expect(screen.getByText('SHOP-12 · Status can’t be confirmed')).toBeTruthy()
   })

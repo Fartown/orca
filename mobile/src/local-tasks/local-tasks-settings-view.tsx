@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useState } from 'react'
@@ -38,9 +39,10 @@ type ProjectPatch = { name?: string; prefix?: string }
 type ProjectField = 'name' | 'prefix'
 
 export function LocalTasksSettingsView(props: Props) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const insets = useSafeAreaInsets()
   const project = props.projectId
     ? (props.library.projects.find((entry) => entry.id === props.projectId) ?? null)
@@ -106,9 +108,10 @@ export function LocalTasksSettingsView(props: Props) {
 }
 
 function LocalTaskProjectSettings(props: Props & { project: LocalTaskProject }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const { project } = props
   const [ids] = useState(() => ({
     update: createLocalTaskOperationIds(),

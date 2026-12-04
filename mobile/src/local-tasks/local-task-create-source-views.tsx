@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { Pressable, Text, View } from 'react-native'
 import { ListTodo, X } from 'lucide-react-native'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
@@ -5,7 +6,7 @@ import { pressedStyle, spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { LIST_LEADING_INSET, ListGroup, ListRow } from '../components/list/ListGroup'
-import { LOCAL_TASK_CREATE_SOURCE_COPY_EN } from './local-task-create-source-copy'
+import { localTaskCreateSourceCopy } from './local-task-create-source-copy'
 import type { LocalTaskCreateSourceRow } from './local-task-create-source-rows'
 
 /**
@@ -49,6 +50,7 @@ export function LocalTaskCreateSourceRowView(props: {
 
 /** The picked task in place of the name field, as upstream shows a picked issue: title, then ref. */
 export function LocalTaskCreateSourcePill(props: { task: LocalTask; onClear: () => void }) {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   return (
@@ -61,7 +63,7 @@ export function LocalTaskCreateSourcePill(props: { task: LocalTask; onClear: () 
           <Pressable
             style={({ pressed }) => [styles.clear, pressed && pressedStyle]}
             accessibilityRole="button"
-            accessibilityLabel={LOCAL_TASK_CREATE_SOURCE_COPY_EN.clearTask}
+            accessibilityLabel={localTaskCreateSourceCopy(t).clearTask}
             hitSlop={6}
             onPress={props.onClear}
           >

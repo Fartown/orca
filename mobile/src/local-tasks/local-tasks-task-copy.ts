@@ -1,8 +1,8 @@
 import type { LocalTaskEventSource } from '../../../src/shared/local-tasks/local-task-types'
-import { translate } from '../i18n/mobile-i18n'
+import type { Translate } from '../i18n/mobile-i18n'
 
 /** One task's words: its fields, comments, activity lines, and the create/edit form. */
-export function localTasksTaskCopy() {
+export function localTasksTaskCopy(translate: Translate) {
   return {
     status: translate('localTasks.field.status', 'Status'),
     priority: translate('localTasks.field.priority', 'Priority'),
@@ -86,7 +86,11 @@ export function localTasksTaskCopy() {
       translate(
         'localTasks.event.workspaceHost',
         'Workspace {{name}} now runs on {{to}} (was {{from}})',
-        { name, to, from }
+        {
+          name,
+          to,
+          from
+        }
       ),
     eventUnnamedWorkspace: translate('localTasks.event.unnamedWorkspace', 'a workspace'),
     eventSessionOpened: (agent: string): string =>

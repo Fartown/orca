@@ -22,9 +22,10 @@ import type { LocalTasksLibrary } from './use-local-tasks-library'
 
 /** Who the session is and how it stands, the task it works on, and where it runs. */
 function DrawerHead(props: { summary: LocalTaskSessionSummary; now: number }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const work = copy.work
   const { summary } = props
   const stateLabel = summary.item
@@ -128,7 +129,7 @@ function ChatContent(props: {
           testID="local-task-session-open-full"
         >
           <ArrowUpRight size={15} color={colors.textPrimary} />
-          <Text style={styles.openFullText}>{localTasksCopy().work.card.openFullSession}</Text>
+          <Text style={styles.openFullText}>{localTasksCopy(t).work.card.openFullSession}</Text>
         </Pressable>
       ) : null}
     </View>

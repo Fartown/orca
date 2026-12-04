@@ -1,3 +1,4 @@
+import { translate, type Translate } from '../i18n/mobile-i18n'
 import type { LocalTaskLinks } from '../../../src/shared/local-tasks/local-task-link-types'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
 import type { LocalTaskChoice } from './local-task-choice-sheet'
@@ -21,22 +22,25 @@ export type LocalTaskMentionHosts = {
  * and host it is on, which task already holds it, and greys out what sits on a host the paired
  * host says is not connected. Host and repository rows narrow the others, as before.
  */
-export function localTaskMentionChoices(args: {
-  query: string
-  setups: readonly LocalTaskSetup[]
-  candidates: readonly LocalTaskWorkspaceCandidate[]
-  tasks: readonly LocalTask[]
-  links: LocalTaskLinks
-  hostFilter: string | null
-  repoFilter: string | null
-  repoLabels: ReadonlyMap<string, string>
-  hosts: LocalTaskMentionHosts
-  onHost: (ownerHostId: string) => void
-  onRepo: (repoId: string) => void
-  onWorkspace: (workspace: LocalTaskWorkspaceCandidate) => void
-  onTask: (task: LocalTask) => void
-}): LocalTaskChoice[] {
-  const copy = localTasksCopy().work.mention
+export function localTaskMentionChoices(
+  args: {
+    query: string
+    setups: readonly LocalTaskSetup[]
+    candidates: readonly LocalTaskWorkspaceCandidate[]
+    tasks: readonly LocalTask[]
+    links: LocalTaskLinks
+    hostFilter: string | null
+    repoFilter: string | null
+    repoLabels: ReadonlyMap<string, string>
+    hosts: LocalTaskMentionHosts
+    onHost: (ownerHostId: string) => void
+    onRepo: (repoId: string) => void
+    onWorkspace: (workspace: LocalTaskWorkspaceCandidate) => void
+    onTask: (task: LocalTask) => void
+  },
+  t: Translate = translate
+): LocalTaskChoice[] {
+  const copy = localTasksCopy(t).work.mention
   const { hostFilter, repoFilter, hosts } = args
   const matches = (value: string) => value.toLowerCase().includes(args.query.toLowerCase())
   const offline = (hostId: string) => hosts.connected(hostId) === false

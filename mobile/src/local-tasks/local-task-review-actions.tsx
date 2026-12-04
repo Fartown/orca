@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Check, CircleCheck, Undo2 } from 'lucide-react-native'
@@ -51,6 +52,7 @@ export function LocalTaskReviewActions(props: {
   onUpdateStatus: (statusId: string) => Promise<boolean>
   onError: (message: string | null) => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
@@ -140,7 +142,7 @@ export function LocalTaskReviewActions(props: {
   }
   const acceptDisabled = props.readOnly || !connected || !statusFor('completed')
   const rejectDisabled = props.readOnly || !connected
-  const page = localTasksPageCopy()
+  const page = localTasksPageCopy(t)
   // Only facts the host or the agent's writeback actually gave (m7).
   const sections = props.latestBody ? parseLocalTaskProgressSections(props.latestBody) : null
   const facts = [

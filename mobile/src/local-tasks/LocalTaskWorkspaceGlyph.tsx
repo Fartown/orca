@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { View } from 'react-native'
 import { ListTodo } from 'lucide-react-native'
@@ -12,13 +13,14 @@ import { useLocalTaskForHostRow } from './local-task-host-rows'
  * its status, as upstream's glyphs follow the card properties; the task's title is its name.
  */
 export function LocalTaskWorkspaceGlyph({ item }: { item: Worktree }) {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
   const entry = useLocalTaskForHostRow(item)
   if (!entry?.glyphShown) {
     return null
   }
   return (
-    <View accessible accessibilityLabel={localTasksCopy().workspaceTaskGlyph(entry.task.title)}>
+    <View accessible accessibilityLabel={localTasksCopy(t).workspaceTaskGlyph(entry.task.title)}>
       <ListTodo size={11} color={colors.textMuted} />
     </View>
   )

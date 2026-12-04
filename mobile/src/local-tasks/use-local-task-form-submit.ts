@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useRef, useState } from 'react'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
 import type { LocalTasksApi, LocalTaskWriteOutcome } from './local-tasks-api'
@@ -38,7 +39,8 @@ function useLocalTaskFormWriteRun(library: LocalTasksLibrary) {
  * that step's first result: "Save" pressed twice after a lost reply moves and edits the task once.
  */
 export function useLocalTaskFormSubmit(api: LocalTasksApi, library: LocalTasksLibrary) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   const [ids] = useState(() => ({
     create: createLocalTaskOperationIds(),
     subtasks: createLocalTaskOperationIds(),

@@ -735,11 +735,25 @@
           "file": "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/foreground-process/pane-foreground-read-settlement.ts",
           "mustContain": "confirmedRead.shellForeground === true",
           "why": "Use execution host foreground evidence when settling a foreground read."
+        },
+        {
+          "file": "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/windows-conpty-routing-policy.test.ts",
+          "mustContain": "expect(readRemote).toHaveBeenCalledTimes(1)",
+          "why": "verify that a lost host is not queried again by the foreground sampler during an outage"
+        },
+        {
+          "file": "src/renderer/src/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection.test.ts",
+          "mustContain": "createCompatibleRuntimeStatusResponse(ENVIRONMENT_ID)",
+          "why": "exercise actual Rust-host inspection payloads with contact confirmed by the connection layer"
         }
       ],
-      "tests": ["src/renderer/src/terminal-shell-mode-recovery/host-shell-return.test.ts"],
+      "tests": [
+        "src/renderer/src/terminal-shell-mode-recovery/host-shell-return.test.ts",
+        "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/windows-conpty-routing-policy.test.ts",
+        "src/renderer/src/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection.test.ts"
+      ],
       "checks": [
-        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/main/terminal-shell-mode-recovery src/shared/terminal-shell-mode-recovery src/renderer/src/terminal-shell-mode-recovery src/renderer/src/components/terminal-pane/pane-foreground-agent-contact.test.ts src/renderer/src/runtime/runtime-terminal-inspection-contact.test.ts --maxWorkers=2"
+        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/main/terminal-shell-mode-recovery src/shared/terminal-shell-mode-recovery src/renderer/src/terminal-shell-mode-recovery src/renderer/src/components/terminal-pane/pane-foreground-agent-contact.test.ts src/renderer/src/runtime/runtime-terminal-inspection-contact.test.ts src/renderer/src/components/terminal-pane/pty-connection/agent-identity/windows-conpty-routing-policy.test.ts src/renderer/src/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection.test.ts --maxWorkers=2"
       ]
     },
     {
@@ -1013,7 +1027,10 @@
         "src/shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts.ts",
         "src/main/runtime/terminal/records/runtime-terminal-state-records.ts",
         "src/main/runtime/workspaces/process-listing/hook-live-agent-row.ts",
-        "src/main/runtime/workspaces/process-listing/runtime-hook-agent-row-selection.ts"
+        "src/main/runtime/workspaces/process-listing/runtime-hook-agent-row-selection.ts",
+        "src/renderer/src/store/folder-workspaces/folder-workspace-record-index.ts",
+        "src/shared/folder-workspaces/folder-workspace-worktree.ts",
+        "src/renderer/src/store/project-groups/project-group-owner-routing.ts"
       ],
       "policyId": "mobile-terminal-surface-recovery",
       "ownedPaths": [
@@ -2988,6 +3005,11 @@
           "file": "src/renderer/src/components/right-sidebar/ai-vault/session-list/ai-vault-virtual-rows.ts",
           "mustContain": "estimateVaultSessionRowHeight",
           "why": "Keep the existing compact and expanded row measurements for the session list displaying fork titles."
+        },
+        {
+          "file": "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
+          "mustContain": "savedName: isAgentSessionConversationName(name) ? name : null",
+          "why": "distinguish an observed host name from a local container label when projecting activity titles and invalidating the name cache"
         }
       ],
       "tests": [
@@ -3129,7 +3151,8 @@
         "src/shared/github/markdown/github-callouts.ts",
         "src/renderer/src/components/rail-page/RailPageHeader.tsx",
         "src/renderer/src/components/settings/host-scope/settings-host-scope.ts",
-        "src/renderer/src/components/settings/host-scope/use-host-setting.ts"
+        "src/renderer/src/components/settings/host-scope/use-host-setting.ts",
+        "src/renderer/src/i18n/use-translate.ts"
       ],
       "policyId": "self-hosted-artifacts",
       "ownedPaths": [
@@ -4698,7 +4721,9 @@
         "src/shared/worktree/catalog/runtime-worktree-contracts.ts",
         "src/main/runtime/rpc/server/runtime-rpc-mobile-method-routing.ts",
         "src/main/runtime/rpc/server/runtime-rpc-mobile-method-allowlist.ts",
-        "src/shared/agent-session/view/chat-pane-address.ts"
+        "src/shared/agent-session/view/chat-pane-address.ts",
+        "mobile/src/hooks/recompute-on.ts",
+        "src/renderer/src/store/keyed-subscriptions/terminal-input-activity-store.ts"
       ],
       "policyId": "local-tasks",
       "ownedPaths": [

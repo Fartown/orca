@@ -1,3 +1,4 @@
+import { recomputeOn } from '../hooks/recompute-on'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import type {
@@ -75,7 +76,7 @@ export function useLocalTasksLibrary(
   hostKey: string | null = null
 ): LocalTasksLibrary {
   const activeApi = useMemo(
-    () => (client && enabled ? createLocalTasksApi(client) : null),
+    () => recomputeOn([hostKey], () => (client && enabled ? createLocalTasksApi(client) : null)),
     [client, enabled, hostKey]
   )
   const [data, setData] = useState<LibraryData>(EMPTY)

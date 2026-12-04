@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useEffect, useState } from 'react'
 import { matchesLocalTaskQuery } from '../../../src/shared/local-tasks/local-task-grouping'
 import type { LocalTaskLinks } from '../../../src/shared/local-tasks/local-task-link-types'
@@ -68,7 +69,8 @@ export function LocalTaskLinkToTaskSheet(props: {
   onLinked?: () => void
   onClose: () => void
 }) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   const [reading, setReading] = useState<Reading>({ status: 'loading' })
   const [ids] = useState(() => createLocalTaskOperationIds())
   const [error, setError] = useState<string | null>(null)

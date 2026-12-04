@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -58,9 +59,10 @@ export function LocalTaskNeedsYouList(props: {
   onPreview: (taskSessionId: string) => void
   onOpenSession: (taskSessionId: string) => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const localTaskCardStyles = useThemedStyles(localTaskCardStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const work = copy.work
   const { library } = props
   const actions = useLocalTaskAttentionActions({
@@ -154,7 +156,7 @@ export function LocalTaskNeedsYouList(props: {
       <LocalTaskReplyDrawer
         visible={replying !== null}
         title={replying ? work.replyTitle(replying.title) : ''}
-        message={replying ? localTaskAttentionLine(replying.item) : undefined}
+        message={replying ? localTaskAttentionLine(replying.item, t) : undefined}
         draft={replying ? (drafts[replying.item.key] ?? '') : ''}
         connected={connected}
         hostLabel={props.site.label}

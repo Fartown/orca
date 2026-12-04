@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { Pressable, Text, View } from 'react-native'
@@ -31,9 +32,10 @@ export type LocalTaskDetailProps = {
 
 /** A task's page, or why there is none: it was deleted while the page was open. */
 export function LocalTaskDetailView(props: LocalTaskDetailProps) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const insets = useSafeAreaInsets()
   const task = props.library.tasks.find((candidate) => candidate.id === props.taskId) ?? null
   if (task) {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OXLINT_SCANS } from '../preflight/changed-checks/check-changed-code-quality.mjs'
 import {
   oxlintScanId,
@@ -8,6 +8,9 @@ import {
 } from './code-quality-scan-selection.mjs'
 
 describe('scan selection', () => {
+  beforeEach(() => vi.stubEnv('ORCA_CODE_QUALITY_SCANS', undefined))
+  afterEach(() => vi.unstubAllEnvs())
+
   it('runs every scan when nothing is selected', () => {
     expect(selectOxlintScans(OXLINT_SCANS, undefined)).toEqual(OXLINT_SCANS)
     expect(selectOxlintScans(OXLINT_SCANS, '')).toEqual(OXLINT_SCANS)

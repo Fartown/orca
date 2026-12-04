@@ -80,7 +80,9 @@
             "docs/issue/README.md",
             ".gitignore",
             "src/shared/rpc-contract/terminal/terminal-handle-params.ts",
-            "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/foreground-process/pane-foreground-read-settlement.ts"
+            "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/foreground-process/pane-foreground-read-settlement.ts",
+            "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/windows-conpty-routing-policy.test.ts",
+            "src/renderer/src/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection.test.ts"
           ],
           "message": "Change is outside terminal shell mode recovery."
         }
@@ -1318,7 +1320,10 @@
             "src/renderer/src/components/right-sidebar/ai-vault/session-list/ai-vault-virtual-rows.ts",
             "config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs",
             "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
-            "config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs"
+            "config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs",
+            "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/windows-conpty-routing-policy.test.ts",
+            "src/renderer/src/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection.test.ts",
+            "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -2155,7 +2160,8 @@
             "src/renderer/src/lib/agent-session/identity/pane-tab-conversation-resolution.ts",
             "src/renderer/src/lib/agent-session/identity/pane-agent-conversation-index.ts",
             "src/renderer/src/lib/agent-session/identity/pane-conversation-owner-diff.ts",
-            "src/renderer/src/components/right-sidebar/ai-vault/session-list/ai-vault-virtual-rows.ts"
+            "src/renderer/src/components/right-sidebar/ai-vault/session-list/ai-vault-virtual-rows.ts",
+            "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts"
           ],
           "message": "Change is outside the public naming implementation and its consumer adapters."
         }
@@ -2498,6 +2504,7 @@
             "src/renderer/src/components/sidebar/workspace-card/surface/worktree-card-option-items.tsx",
             "src/renderer/src/components/sidebar/workspace-card/activity/use-worktree-agent-activation.ts",
             "src/renderer/src/components/sidebar/workspace-card/details/WorktreeCardMeta.tsx",
+            "src/renderer/src/components/sidebar/workspace-card/details/WorktreeCardHoverContent.tsx",
             "src/renderer/src/components/sidebar/workspace-card/controller/use-worktree-card-controller.ts",
             "src/renderer/src/components/worktree-jump/worktree-jump-palette-model.ts",
             "src/renderer/src/components/worktree-jump/tasks/use-worktree-jump-palette-task-search.ts",
@@ -2521,7 +2528,7 @@
             "src/renderer/src/components/sidebar/chrome/SidebarTaskNavButton.tsx",
             "src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts",
             "src/main/integration-builds/orcad-fork-services.ts",
-            "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuView.tsx",
+            "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx",
             "src/renderer/src/components/terminal-pane/titles/TerminalPaneHeaderOverlay.tsx",
             "src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx",
             "src/renderer/src/hooks/composer-state/submission/quick-creation-execution.ts",

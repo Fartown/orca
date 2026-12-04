@@ -49,8 +49,8 @@ export function LocalTaskSessionCard({
 }) {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
   const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   const router = useRouteHandoff()
   const executionHost = useWorkspaceExecutionHost()
   const endpoint = useMemo(() => localTaskEndpointFor(executionHost), [executionHost])

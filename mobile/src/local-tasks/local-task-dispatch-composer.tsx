@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { AtSign, Laptop, Send, X } from 'lucide-react-native'
 import { TEXT_INPUT_FONT_SIZE } from '../platform/text-input/text-input-font-size'
@@ -22,10 +23,11 @@ export function LocalTaskDispatchComposer(props: {
   hint: string | null
   error: string | null
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const dispatch = copy.work.dispatch
   return (
     <View style={styles.container}>

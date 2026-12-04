@@ -28,21 +28,22 @@ export type ActivityEventOwner = { worktree: Worktree; repo: Repo | null; knownW
 export type ActivityTabHostIndex = Map<string, Map<string, ExecutionHostId | null>>
 
 // Key derived tab context by original native tab and saved name so unchanged pane builds retain identity.
-const agentSessionTerminalTabs = new WeakMap<Tab, { name: string | null; tab: TerminalTab }>()
+const agentSessionTerminalTabs = new WeakMap<Tab, TerminalTab>()
 const attributedTabContexts = new WeakMap<AgentStatusEntry, ActivityTabContext | null>()
 
 function terminalTabFromAgentSessionTab(tab: Tab, names: StructuredChatTabNames): TerminalTab {
   // The chat's name lives on its host, so a rename changes it without changing the tab.
   const name = projectedStructuredChatTabSavedName(tab, names)
+  const title = names.get(tab)?.savedName ?? tab.label
   const cached = agentSessionTerminalTabs.get(tab)
-  if (cached && cached.name === name) {
-    return cached.tab
+  if (cached && cached.customTitle === name && cached.title === title) {
+    return cached
   }
   const derived: TerminalTab = {
     id: tab.id,
     ptyId: null,
     worktreeId: tab.worktreeId,
-    title: tab.label,
+    title,
     generatedTitle: tab.generatedLabel,
     aiVaultTitle: tab.aiVaultTitle,
     customTitle: name,
@@ -51,7 +52,7 @@ function terminalTabFromAgentSessionTab(tab: Tab, names: StructuredChatTabNames)
     sortOrder: tab.sortOrder,
     createdAt: tab.createdAt
   }
-  agentSessionTerminalTabs.set(tab, { name, tab: derived })
+  agentSessionTerminalTabs.set(tab, derived)
   return derived
 }
 

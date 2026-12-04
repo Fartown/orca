@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store'
 import { sendMessageToAgent } from '@/lib/agent-session/messaging/agent-message-send'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
+import { readKeyedTerminalInputAt } from '@/store/keyed-subscriptions/terminal-input-activity-store'
 import { readLastTerminalInputAt } from '@/lib/terminal/input/terminal-input-activity-coalescing'
 import { localTaskDispatcherClientFor } from './local-task-dispatcher-client'
 import {
@@ -138,7 +139,11 @@ export function createLocalTaskDispatcherWake(
    */
   function mayHoldDraft(paneKey: string, idle: { turnStartedAt: number }): boolean {
     const state = useAppStore.getState()
-    const inputAt = readLastTerminalInputAt(state.lastTerminalInputAtByPaneKey ?? {}, paneKey)
+    const inputAt = readKeyedTerminalInputAt(
+      { [paneKey]: readLastTerminalInputAt(state.lastTerminalInputAtByPaneKey, paneKey) },
+      paneKey,
+      useAppStore
+    )
     const fromKey =
       inputAt !== undefined &&
       wake.keyAt !== null &&
@@ -173,22 +178,6 @@ export function createLocalTaskDispatcherWake(
       return
     }
     const result = await localTaskDispatcherClientFor(endpoint).inbox(paneKey, WAKE_INBOX_LIMIT)
-    if (
-      disposed ||
-      !isLocalTaskDispatcherSourceCurrent(endpoint, epoch) ||
-      !result.ok ||
-      result.inbox.items.length === 0
-    ) {
-      return
-    }
-    if (
-      result.inbox.cursor === wake.pointedCursor ||
-      idleStretch(paneKey)?.key !== idle.key ||
-      personInTab(pane.tabId) ||
-      mayHoldDraft(paneKey, idle)
-    ) {
-      return
-    }
     const safeToSend = (): boolean =>
       !disposed &&
       isLocalTaskDispatcherSourceCurrent(endpoint, epoch) &&
@@ -197,8 +186,18 @@ export function createLocalTaskDispatcherWake(
       isLocalTaskDispatcherWakeOn() &&
       !personInTab(pane.tabId) &&
       !mayHoldDraft(paneKey, idle)
+    if (
+      !result.ok ||
+      result.inbox.items.length === 0 ||
+      result.inbox.cursor === wake.pointedCursor
+    ) {
+      return
+    }
+    if (!safeToSend()) {
+      return
+    }
     const args = getLocalTaskDispatcherSendArgs(paneKey, LOCAL_TASK_DISPATCHER_WAKE_PROMPT)
-    if (!args || !safeToSend()) {
+    if (!args) {
       return
     }
     const sent = await send({

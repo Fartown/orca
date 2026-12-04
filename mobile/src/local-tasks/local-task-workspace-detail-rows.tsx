@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { ReactNode } from 'react'
 import { ListTodo } from 'lucide-react-native'
@@ -16,12 +17,13 @@ const ICON_SIZE = 16
  * contact. Tapping it opens the task. None off the host list or for a workspace with no task.
  */
 export function useLocalTaskDetailRows(row: Worktree): ReactNode[] {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
   const entry = useLocalTaskForHostRow(row)
   if (!entry) {
     return []
   }
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const state = entry.live ? copy.workspaceTask : copy.work.sessionStates.unverifiable
   return [
     <ListRow

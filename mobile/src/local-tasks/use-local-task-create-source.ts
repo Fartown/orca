@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useLocalTaskCreateRoute } from './local-task-create-route'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -15,7 +16,7 @@ import type { MobileComposerSource } from '../new-workspace/source-selection/use
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { hostAdvertisesLocalTasks } from './local-tasks-access'
 import { localTasksCopy } from './local-tasks-copy'
-import { LOCAL_TASK_CREATE_SOURCE_COPY_EN } from './local-task-create-source-copy'
+import { localTaskCreateSourceCopy } from './local-task-create-source-copy'
 import {
   createLocalTaskSourcedWorkspace,
   localTaskCreateOwner,
@@ -125,6 +126,7 @@ export function useLocalTaskCreateSource(args: {
   hostPlatform: NodeJS.Platform | null
   composer: Pick<MobileComposerSource, 'name' | 'setName' | 'handleClearSmartNameSelection'>
 }): LocalTaskCreateSource {
+  const t = useMobileTranslation()
   const { repo, composer } = args
   const owner = repo && args.repoIsGit ? localTaskCreateOwner(repo) : null
   const advertised = useAdvertisingLibrary(
@@ -171,7 +173,7 @@ export function useLocalTaskCreateSource(args: {
     picked && advertised && owner && repo
       ? async (request) => {
           if (picked.client.getState() !== 'connected') {
-            return { error: LOCAL_TASK_CREATE_SOURCE_COPY_EN.offline(libraryLabel) }
+            return { error: localTaskCreateSourceCopy(t).offline(libraryLabel) }
           }
           return createLocalTaskSourcedWorkspace({
             client: picked.client,
@@ -183,7 +185,7 @@ export function useLocalTaskCreateSource(args: {
             ownerHostId: owner.ownerHostId,
             hostLabel: getHostContextLabel(getRepoExecutionHostId(repo), labels),
             request,
-            copy: localTasksCopy()
+            copy: localTasksCopy(t)
           })
         }
       : null

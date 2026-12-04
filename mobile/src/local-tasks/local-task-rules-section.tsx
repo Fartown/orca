@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -21,8 +22,9 @@ export function LocalTaskRulesSection(props: {
   readOnly: boolean
   onChanged: () => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const work = copy.work
   const [ids] = useState(() => ({
     startMovesToInProgress: createLocalTaskOperationIds(),

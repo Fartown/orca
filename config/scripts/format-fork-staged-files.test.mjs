@@ -10,7 +10,7 @@ const upstreamSource = 'export const value=1\n'
 const script = path.join(import.meta.dirname, 'format-fork-staged-files.mjs')
 const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
 
-it('retains both lint checks before the fork-aware formatter', () => {
+it('retains the upstream source checks before the fork-aware formatter', () => {
   const manifest = JSON.parse(
     readFileSync(path.join(import.meta.dirname, '../../package.json'), 'utf8')
   )
@@ -23,7 +23,9 @@ it('retains both lint checks before the fork-aware formatter', () => {
   expect(tasks).toEqual(
     expect.arrayContaining([
       'oxlint --no-error-on-unmatched-pattern',
-      'oxlint --config config/oxlint-react-doctor.json'
+      'oxlint --config config/oxlint-js-plugins.json --no-error-on-unmatched-pattern',
+      'ast-grep scan --config config/sgconfig.yml --min-severity warning',
+      'oxlint --config config/oxlint-react-doctor.json --no-error-on-unmatched-pattern'
     ])
   )
 })

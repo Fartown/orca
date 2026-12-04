@@ -1,10 +1,12 @@
+import type { Translate } from '../i18n/mobile-i18n'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { SmartNameMode } from '../../../src/shared/new-workspace/smart-workspace-source-results'
 import type { LocalTasksHostState } from '../../../src/shared/local-tasks/local-task-types'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { createLocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
-import { LOCAL_TASK_CREATE_SOURCE_COPY_EN } from './local-task-create-source-copy'
+import { localTaskCreateSourceCopy } from './local-task-create-source-copy'
 import {
   buildLocalTaskCreateSourceRows,
   isLocalTaskCreateSourceRow,
@@ -34,19 +36,20 @@ const NO_ROWS: LocalTaskCreateSourceRow[] = []
 function blockedReason(
   reading: Reading | null,
   connected: boolean,
-  libraryLabel: string
+  libraryLabel: string,
+  t: Translate
 ): string | null {
   if (!connected) {
-    return LOCAL_TASK_CREATE_SOURCE_COPY_EN.offline(libraryLabel)
+    return localTaskCreateSourceCopy(t).offline(libraryLabel)
   }
   if (reading?.status === 'failed') {
-    return localTasksCopy().loadFailed
+    return localTasksCopy(t).loadFailed
   }
   if (reading?.hostState === 'read-only') {
-    return LOCAL_TASK_CREATE_SOURCE_COPY_EN.readOnly
+    return localTaskCreateSourceCopy(t).readOnly
   }
   if (reading?.hostState && reading.hostState !== 'ready') {
-    return LOCAL_TASK_CREATE_SOURCE_COPY_EN.unavailable
+    return localTaskCreateSourceCopy(t).unavailable
   }
   return null
 }
@@ -61,6 +64,7 @@ export function useLocalTaskCreateSourceTab(
   mode: SmartNameMode,
   query: string
 ): LocalTaskCreateSourceTab {
+  const t = useMobileTranslation()
   const scope = source?.tab ?? null
   const client = scope?.client ?? null
   const connected = scope?.connected === true
@@ -108,7 +112,7 @@ export function useLocalTaskCreateSourceTab(
     if (!active) {
       return NO_ROWS
     }
-    const blocked = blockedReason(own, connected, libraryLabel)
+    const blocked = blockedReason(own, connected, libraryLabel, t)
     if (!own?.library) {
       return blocked ? buildLocalTaskCreateSourceRowsForNotice(blocked) : NO_ROWS
     }
@@ -117,9 +121,9 @@ export function useLocalTaskCreateSourceTab(
       orcaProjectId,
       query,
       blocked,
-      hasWorkspace: localTasksCopy().work.hasWorkspace
+      hasWorkspace: localTasksCopy(t).work.hasWorkspace
     })
-  }, [active, connected, libraryLabel, orcaProjectId, own, query])
+  }, [active, connected, libraryLabel, orcaProjectId, own, query, t])
   const pickTask = scope?.select
   const tasks = own?.library?.tasks
   const select = useCallback(

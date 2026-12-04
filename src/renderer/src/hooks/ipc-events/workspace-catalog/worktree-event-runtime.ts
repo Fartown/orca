@@ -8,7 +8,8 @@ import {
 export const recentlyRenamedWorktreeIdExpiry = new Map<string, number>()
 import {
   activateNotifiedWorkspace,
-  refreshNotifiedWorkspaceCatalog
+  refreshNotifiedWorkspaceCatalog,
+  getNotifiedWorkspaceTarget
 } from '@/mobile-terminal-surface-recovery/notified-workspace-activation'
 import { registerHostSpawnedTerminalRecovery } from '@/mobile-terminal-surface-recovery/host-spawned-terminal-recovery'
 import type { RuntimeClientEvent } from '../../../../../shared/remote-runtime/session-graph/runtime-client-events'
@@ -292,21 +293,19 @@ export function createWorktreeEventRuntime(
       // Local CLI IDs activate locally; remote stream activation follows its separate host route.
       return
     }
-    const existedBeforeFetch = Boolean(
-      useAppStore.getState().getKnownWorktreeById(worktreeId, options.executionHostId)
-    )
+    const getTarget = () => getNotifiedWorkspaceTarget(worktreeId, repoId, options.executionHostId)
+    const existedBeforeFetch = getTarget()?.exists
     // Why: fetch first so activation can resolve the CLI-created worktree; it arrived from main, not yet in renderer state.
-    await refreshNotifiedWorkspaceCatalog(worktreeId, repoId, options.executionHostId)
+    await refreshNotifiedWorkspaceCatalog(worktreeId, repoId, options)
     // A connection or bridge replacement during discovery revokes this navigation.
     if (options.isCurrent?.() === false) {
       return
     }
-    const existsAfterFetch = Boolean(
-      useAppStore.getState().getKnownWorktreeById(worktreeId, options.executionHostId)
-    )
-    if (options.executionHostId && !existsAfterFetch) {
+    const target = getTarget()
+    if (!target) {
       return
     }
+    const { executionHostId, exists: existsAfterFetch } = target
     // Canonical activation records CLI switches in back/forward history.
     activateNotifiedWorkspace(worktreeId, {
       ...(setup ? { setup } : {}),
@@ -316,7 +315,7 @@ export function createWorktreeEventRuntime(
       ...(!existedBeforeFetch && existsAfterFetch ? { sidebarRevealBehavior: 'auto' } : {}),
       // Do not echo runtime-stream activation back to its host or selection can loop.
       notifyHostRuntime: false,
-      ...(options.executionHostId ? { executionHostId: options.executionHostId } : {})
+      ...(executionHostId ? { executionHostId } : {})
     })
   }
 

@@ -1,56 +1,56 @@
-import { getMobileUiRevision, translate } from '../i18n/mobile-i18n'
+import { getMobileUiRevision, translate, type Translate } from '../i18n/mobile-i18n'
 import { localTasksFailureCopy } from './local-tasks-failure-copy'
 import { localTasksLibraryCopy } from './local-tasks-library-copy'
 import { localTasksProjectCopy } from './local-tasks-project-copy'
 import { localTasksTaskCopy } from './local-tasks-task-copy'
 import { localTasksWorkCopy } from './local-tasks-work-copy'
 
-function buildLocalTasksCopy() {
+function buildLocalTasksCopy(t: Translate = translate) {
   return {
-    ...localTasksLibraryCopy(),
-    ...localTasksTaskCopy(),
-    ...localTasksProjectCopy(),
-    ...localTasksFailureCopy(),
-    work: localTasksWorkCopy(),
-    title: translate('localTasks.title', 'Local tasks'),
-    description: translate('localTasks.description', 'Description'),
-    now: translate('localTasks.now', 'Now'),
-    noProgress: translate('localTasks.noProgress', 'No progress yet'),
-    systemRecords: translate('localTasks.systemRecords', 'System records'),
-    prMergedRule: translate('localTasks.prMergedRule', 'When a PR merges'),
+    ...localTasksLibraryCopy(t),
+    ...localTasksTaskCopy(t),
+    ...localTasksProjectCopy(t),
+    ...localTasksFailureCopy(t),
+    work: localTasksWorkCopy(t),
+    title: t('localTasks.title', 'Local tasks'),
+    description: t('localTasks.description', 'Description'),
+    now: t('localTasks.now', 'Now'),
+    noProgress: t('localTasks.noProgress', 'No progress yet'),
+    systemRecords: t('localTasks.systemRecords', 'System records'),
+    prMergedRule: t('localTasks.prMergedRule', 'When a PR merges'),
     prMergedModes: {
-      none: translate('localTasks.prMergedModes.none', 'Keep the current status'),
-      review: translate('localTasks.prMergedModes.review', 'Move to review'),
-      completed: translate('localTasks.prMergedModes.completed', 'Complete the task')
+      none: t('localTasks.prMergedModes.none', 'Keep the current status'),
+      review: t('localTasks.prMergedModes.review', 'Move to review'),
+      completed: t('localTasks.prMergedModes.completed', 'Complete the task')
     },
-    acceptReview: translate('localTasks.acceptReview', 'Accept'),
-    rejectReview: translate('localTasks.rejectReview', 'Send back'),
-    rejectReason: translate('localTasks.rejectReason', 'What needs fixing?'),
-    dispatchPlaceholder: translate('localTasks.dispatchPlaceholder', 'What should the agent do?'),
-    dispatchButton: translate('localTasks.dispatchButton', 'Start task'),
-    dispatchRunOn: translate('localTasks.dispatchRunOn', 'Run on'),
-    dispatchNoSetup: translate(
+    acceptReview: t('localTasks.acceptReview', 'Accept'),
+    rejectReview: t('localTasks.rejectReview', 'Send back'),
+    rejectReason: t('localTasks.rejectReason', 'What needs fixing?'),
+    dispatchPlaceholder: t('localTasks.dispatchPlaceholder', 'What should the agent do?'),
+    dispatchButton: t('localTasks.dispatchButton', 'Start task'),
+    dispatchRunOn: t('localTasks.dispatchRunOn', 'Run on'),
+    dispatchNoSetup: t(
       'localTasks.dispatchNoSetup',
       'Choose a project with a repository to start work'
     ),
-    dispatchHost: translate('localTasks.dispatchHost', 'Host'),
-    dispatchRepo: translate('localTasks.dispatchRepo', 'Repository'),
-    dispatchWorkspace: translate('localTasks.dispatchWorkspace', 'Workspace'),
-    dispatchTask: translate('localTasks.dispatchTask', 'Task'),
-    dispatchTarget: translate('localTasks.dispatchTarget', 'Target'),
-    dispatchChooseTarget: translate('localTasks.dispatchChooseTarget', 'Choose a target')
+    dispatchHost: t('localTasks.dispatchHost', 'Host'),
+    dispatchRepo: t('localTasks.dispatchRepo', 'Repository'),
+    dispatchWorkspace: t('localTasks.dispatchWorkspace', 'Workspace'),
+    dispatchTask: t('localTasks.dispatchTask', 'Task'),
+    dispatchTarget: t('localTasks.dispatchTarget', 'Target'),
+    dispatchChooseTarget: t('localTasks.dispatchChooseTarget', 'Choose a target')
   }
 }
 
 export type LocalTasksCopy = ReturnType<typeof buildLocalTasksCopy>
 
-let built: { revision: number; copy: LocalTasksCopy } | undefined
+let built: { revision: number; t: Translate; copy: LocalTasksCopy } | undefined
 
 // Rebuilt when the language changes, not per call: task cards ask for it several times per row.
-export function localTasksCopy(): LocalTasksCopy {
+export function localTasksCopy(t: Translate = translate): LocalTasksCopy {
   const revision = getMobileUiRevision()
-  if (built?.revision !== revision) {
-    built = { revision, copy: buildLocalTasksCopy() }
+  if (built?.revision !== revision || built.t !== t) {
+    built = { revision, t, copy: buildLocalTasksCopy(t) }
   }
   return built.copy
 }

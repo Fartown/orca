@@ -1,8 +1,8 @@
 import type { LocalTaskFailureCode } from '../../../src/shared/local-tasks/local-task-types'
-import { translate } from '../i18n/mobile-i18n'
+import type { Translate } from '../i18n/mobile-i18n'
 
 /** What the phone says when the host's Orca refuses or loses a write. */
-export function localTasksFailureCopy() {
+export function localTasksFailureCopy(translate: Translate) {
   return {
     failures: {
       not_found: translate(
@@ -26,7 +26,9 @@ export function localTasksFailureCopy() {
           ? translate(
               'localTasks.failure.prefixTakenBy',
               'That prefix belongs to the project {{owner}}.',
-              { owner }
+              {
+                owner
+              }
             )
           : translate('localTasks.failure.prefixTaken', 'That prefix is already used.'),
       prefix_invalid: translate(

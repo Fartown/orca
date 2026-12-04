@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useMemo } from 'react'
 import type { TaskProvider } from '../../../src/shared/work-items/task-providers'
@@ -29,6 +30,7 @@ export function useLocalTaskSourceOptions(page: {
   client: RpcClient | null
   connState: ConnectionState
 }): PickerOption<LocalTaskSourceOption>[] {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
   const gates = useOptionalHostProtocolGates()
   const advertises = hostAdvertisesLocalTasks(gates?.hostCapabilities)
@@ -38,7 +40,7 @@ export function useLocalTaskSourceOptions(page: {
     if (!advertises || hidden) {
       return []
     }
-    const copy = localTasksCopy()
+    const copy = localTasksCopy(t)
     return [
       {
         value: LOCAL_TASK_SOURCE_OPTION,
@@ -51,7 +53,7 @@ export function useLocalTaskSourceOptions(page: {
         )
       }
     ]
-  }, [advertises, hidden, connected, colors])
+  }, [advertises, hidden, connected, colors, t])
 }
 
 /**

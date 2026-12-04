@@ -108,11 +108,10 @@ describe('Windows ConPTY routing policy and visible foreground sampler', () => {
     await vi.advanceTimersByTimeAsync(
       VISIBLE_PTY_SETTLE_MS + FOREGROUND_COMMAND_READS.retryDelaysMs.reduce((a, b) => a + b, 0)
     )
-    const callsAfterOutage = readRemote.mock.calls.length
-    expect(callsAfterOutage).toBe(1 + FOREGROUND_COMMAND_READS.retryDelaysMs.length)
+    expect(readRemote).toHaveBeenCalledTimes(1)
     sampler.sample()
     await vi.advanceTimersByTimeAsync(VISIBLE_PTY_SETTLE_MS)
-    expect(readRemote).toHaveBeenCalledTimes(callsAfterOutage)
+    expect(readRemote).toHaveBeenCalledTimes(1)
 
     // Once cooldown expires and connectivity returns, remote Pi recovers and restores CSI-u.
     nowMs += HOOK_ROUTING_INCONCLUSIVE_COOLDOWN_MS + 1
@@ -120,7 +119,7 @@ describe('Windows ConPTY routing policy and visible foreground sampler', () => {
     sampler.sample()
     await vi.advanceTimersByTimeAsync(VISIBLE_PTY_SETTLE_MS)
 
-    expect(readRemote).toHaveBeenCalledTimes(callsAfterOutage + 1)
+    expect(readRemote).toHaveBeenCalledTimes(2)
     expect(state.foreground?.routingTrusted).toBe(true)
     expect(
       resolveWindowsShiftEnterEncodingForPane(
@@ -145,12 +144,12 @@ describe('Windows ConPTY routing policy and visible foreground sampler', () => {
     await vi.advanceTimersByTimeAsync(
       VISIBLE_PTY_SETTLE_MS + FOREGROUND_COMMAND_READS.retryDelaysMs.reduce((a, b) => a + b, 0)
     )
-    const callsAfterFocusOutage = readRemote.mock.calls.length
+    expect(readRemote).toHaveBeenCalledTimes(3)
     nowMs += HOOK_ROUTING_INCONCLUSIVE_COOLDOWN_MS + 1
     remoteAvailable = true
     sampler.sample()
     await vi.advanceTimersByTimeAsync(VISIBLE_PTY_SETTLE_MS)
-    expect(readRemote).toHaveBeenCalledTimes(callsAfterFocusOutage + 1)
+    expect(readRemote).toHaveBeenCalledTimes(4)
     expect(state.foreground?.routingTrusted).toBe(true)
   })
 

@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Search, X } from 'lucide-react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -59,6 +60,7 @@ export function LocalTaskChoiceSheet(props: {
   search?: LocalTaskChoiceSearch | null
   onClose: () => void
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
@@ -91,7 +93,7 @@ export function LocalTaskChoiceSheet(props: {
               onPress={() => search.onChange('')}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={localTasksCopy().clearFilters}
+              accessibilityLabel={localTasksCopy(t).clearFilters}
             >
               <X size={14} color={colors.textMuted} />
             </Pressable>
@@ -99,7 +101,9 @@ export function LocalTaskChoiceSheet(props: {
         </View>
       ) : null}
       {search?.query && props.choices.length === 0 ? (
-        <Text style={[localTaskStyles.hint, styles.noMatch]}>{localTasksCopy().filteredEmpty}</Text>
+        <Text style={[localTaskStyles.hint, styles.noMatch]}>
+          {localTasksCopy(t).filteredEmpty}
+        </Text>
       ) : null}
       {props.loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
       {choiceGroups(props.choices).map((group, at) => (

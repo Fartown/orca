@@ -69,9 +69,9 @@ describe.skipIf(process.platform === 'win32')('resolveWslHostAgentLaunchInputs',
   it('finds a distro install that only the interactive shell PATH would list', () => {
     fakeExecutable(windowsBin, 'codex')
     const nvm = fakeExecutable(join(home, '.nvm', 'versions', 'node', 'v22.0.0', 'bin'), 'codex')
-    expect(launch('codex', `/usr/bin:${windowsBin}`).cmdOverrides.codex).toBe(`'${nvm}'`)
+    expect(launch('codex', `${nativeBin}:${windowsBin}`).cmdOverrides.codex).toBe(`'${nvm}'`)
     rmSync(join(home, '.nvm'), { recursive: true })
     const local = fakeExecutable(join(home, '.local', 'bin'), 'codex')
-    expect(launch('codex', `/usr/bin:${windowsBin}`).cmdOverrides.codex).toBe(`'${local}'`)
+    expect(launch('codex', `${nativeBin}:${windowsBin}`).cmdOverrides.codex).toBe(`'${local}'`)
   })
 })

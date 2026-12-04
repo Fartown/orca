@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -68,9 +69,10 @@ type Props = {
 type Segment = 'attention' | LocalTaskSegment
 
 export function LocalTasksLibraryScreen(props: Props) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const insets = useSafeAreaInsets()
   const { library, site } = props
   // Remembered per paired host and library. Home's "Needs you" opens on it with All projects,

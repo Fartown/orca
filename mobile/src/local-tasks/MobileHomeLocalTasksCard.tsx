@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, ClipboardList, Monitor } from 'lucide-react-native'
 import { PickerModal } from '../components/sheets/PickerModal'
@@ -99,9 +100,10 @@ function homeEntryTarget(host: ReadyHost) {
  * never sees it. A host that had one and is out of contact now gets a "cannot connect" line.
  */
 export function MobileHomeLocalTasksCard(props: { connectedHosts: HostProfile[] }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const hosts = useLocalTaskHomeHosts(props.connectedHosts)
   const openHostStackRoute = useOpenHostStackRoute()
   const picker = useConnectedHostPicker(props.connectedHosts)
@@ -113,7 +115,7 @@ export function MobileHomeLocalTasksCard(props: { connectedHosts: HostProfile[] 
     return null
   }
   const summary = summarizeLocalTaskHomeHosts(ready)
-  const page = localTasksPageCopy()
+  const page = localTasksPageCopy(t)
   const openTask = (row: { hostId: string; taskId: string; executionHost?: `runtime:${string}` }) =>
     openHostStackRoute(
       row.hostId,
@@ -196,7 +198,7 @@ export function MobileHomeLocalTasksCard(props: { connectedHosts: HostProfile[] 
                 </Text>
               </View>
               <Text style={styles.rowTitle} numberOfLines={1}>
-                {row.item ? localTaskAttentionLine(row.item) : row.title}
+                {row.item ? localTaskAttentionLine(row.item, t) : row.title}
                 {row.hostLabel ? ` · ${row.hostLabel}` : ''}
               </Text>
             </Pressable>

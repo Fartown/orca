@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import {
   localTaskCreatePlan,
@@ -64,7 +65,8 @@ export function useLocalTaskCreateWhere(args: {
   draft: LocalTaskDraft
   patch: (next: Partial<LocalTaskDraft>) => void
 }) {
-  const create = localTaskCreateCopy()
+  const t = useMobileTranslation()
+  const create = localTaskCreateCopy(t)
   const { library, draft } = args
   const site = args.site ?? null
   const inContact = site?.connState === 'connected'
@@ -107,7 +109,7 @@ export function useLocalTaskCreateWhere(args: {
       ownerHostId === 'local' && site
         ? site.label
         : (directory.labels.get(listed(ownerHostId)) ??
-          localTaskHostLabel(listed(ownerHostId), null)),
+          localTaskHostLabel(listed(ownerHostId), null, t)),
     connected: (ownerHostId) =>
       ownerHostId === 'local' ? null : (directory.connected.get(listed(ownerHostId)) ?? null)
   }
@@ -249,7 +251,7 @@ export function useLocalTaskCreateWhere(args: {
             firstLine
           }
         : null
-  const words = { copy: localTasksCopy(), create }
+  const words = { copy: localTasksCopy(t), create }
   const run: LocalTaskCreateKickoffRun | null =
     kickoff && site
       ? {

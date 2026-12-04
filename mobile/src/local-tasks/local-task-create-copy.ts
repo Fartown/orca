@@ -1,7 +1,7 @@
-import { translate } from '../i18n/mobile-i18n'
+import { translate as mobileTranslate, type Translate } from '../i18n/mobile-i18n'
 
 /** New task's 在哪做 and 开工 steps (m8); the form's other words are the task page's. */
-export function localTaskCreateCopy() {
+export function localTaskCreateCopy(translate: Translate = mobileTranslate) {
   return {
     stepTask: translate('localTasks.create.stepTask', 'Task'),
     stepWhere: translate('localTasks.create.stepWhere', 'Where to work'),
@@ -140,7 +140,10 @@ export function localTaskCreateCopy() {
       translate(
         'localTasks.create.planNewOnly',
         'New workspace {{workspace}} on {{host}}, no session',
-        { workspace, host }
+        {
+          workspace,
+          host
+        }
       ),
     createAndStart: translate('localTasks.create.createAndStart', 'Create and start'),
     nothingCreated: (reason: string) =>

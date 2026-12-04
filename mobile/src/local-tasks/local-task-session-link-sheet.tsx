@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { matchesLocalTaskQuery } from '../../../src/shared/local-tasks/local-task-grouping'
 import type { RpcSendParams } from '../../../src/shared/rpc-contract/rpc-send-params'
@@ -67,6 +68,7 @@ export function LocalTaskSessionLinkSheet({
   controller: SessionTaskReceiptController
   onClose: (request: SessionLinkRequest) => void
 }) {
+  const t = useMobileTranslation()
   const lastRequest = useRef<SessionLinkRequest | null>(null)
   const currentRequest = useRef(request)
   useLayoutEffect(() => {
@@ -79,7 +81,7 @@ export function LocalTaskSessionLinkSheet({
     }
   }, [request])
   const shownRequest = request ?? lastRequest.current
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const executionHost = useWorkspaceExecutionHost()
   const endpoint = localTaskEndpointFor(executionHost)
   const snapshot = useLocalTaskSessionStrip(request?.hostId, endpoint, {

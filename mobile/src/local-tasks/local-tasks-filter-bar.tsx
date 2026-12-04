@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { ListFilter, Search, X } from 'lucide-react-native'
@@ -29,10 +30,11 @@ export function LocalTasksFilterBar(props: {
   labels: string[]
   onChange: (filter: LocalTaskFilter) => void
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const [open, setOpen] = useState(false)
   const { filter } = props
   const count = localTaskFilterCount(filter)

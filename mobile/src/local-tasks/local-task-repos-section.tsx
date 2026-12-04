@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Check, GitBranch, Plus } from 'lucide-react-native'
@@ -25,10 +26,11 @@ export function LocalTaskReposSection(props: {
   readOnly: boolean
   onChanged: () => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const { project } = props
   const [ids] = useState(() => createLocalTaskOperationIds())
   const [adding, setAdding] = useState(false)

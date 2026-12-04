@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Bell, ChevronDown, ChevronRight } from 'lucide-react-native'
@@ -46,11 +47,12 @@ type Props = {
 }
 
 export function LocalTasksListView(props: Props) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const localTaskCardStyles = useThemedStyles(localTaskCardStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const card = copy.work.card
   const [toggledGroups, setToggledGroups] = useState<ReadonlySet<string>>(new Set())
   const [foldedParents, setFoldedParents] = useState<ReadonlySet<string>>(new Set())
@@ -229,6 +231,7 @@ export function LocalTaskSubtaskRow(props: {
   sessions?: readonly LocalTaskRowSession[]
   onOpen: (taskId: string) => void
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
@@ -262,7 +265,7 @@ export function LocalTaskSubtaskRow(props: {
           style={styles.foldToggle}
           onPress={props.onToggle}
           accessibilityRole="button"
-          accessibilityLabel={localTasksCopy().subtasksOf(props.task.title)}
+          accessibilityLabel={localTasksCopy(t).subtasksOf(props.task.title)}
           accessibilityState={{ expanded: !props.folded }}
         >
           {props.folded ? (

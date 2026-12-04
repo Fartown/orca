@@ -1,3 +1,5 @@
+import { translate, type Translate } from '../i18n/mobile-i18n'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Bot, ChevronRight, FolderPlus, MapPin } from 'lucide-react-native'
@@ -15,16 +17,21 @@ import type { LocalTaskLaunchController } from './use-local-task-launch'
  * The host a launch runs on, as the user knows it; empty when no name for it has been read, which
  * callers word without one rather than show the host id (REQ-017).
  */
-export function localTaskHostLabel(hostId: string, label: string | null | undefined): string {
-  return label?.trim() || (hostId === 'local' ? localTasksCopy().work.hostLocal : '')
+export function localTaskHostLabel(
+  hostId: string,
+  label: string | null | undefined,
+  t: Translate = translate
+): string {
+  return label?.trim() || (hostId === 'local' ? localTasksCopy(t).work.hostLocal : '')
 }
 
 /** What the sheet says in place of the agent list when there is none to pick from. */
 export function localTaskAgentsNotice(
   agents: LocalTaskLaunchController['agents'],
-  hostLabel: string
+  hostLabel: string,
+  t: Translate = translate
 ): string | null {
-  const work = localTasksCopy().work
+  const work = localTasksCopy(t).work
   if (agents.status === 'ready') {
     return agents.agents.length === 0 ? work.noAgents : null
   }
@@ -44,9 +51,10 @@ export function localTaskAgentsNotice(
 /** A checkout as Start lists it: its repo, and the host it runs on. */
 export function localTaskSetupLabel(
   setup: Pick<LocalTaskSetup, 'hostId' | 'label'>,
-  hostLabels: ReadonlyMap<string, string>
+  hostLabels: ReadonlyMap<string, string>,
+  t: Translate = translate
 ): string {
-  return [setup.label, localTaskHostLabel(setup.hostId, hostLabels.get(setup.hostId))]
+  return [setup.label, localTaskHostLabel(setup.hostId, hostLabels.get(setup.hostId), t)]
     .filter(Boolean)
     .join(' · ')
 }
@@ -65,9 +73,10 @@ export function LocalTaskLaunchSheet(props: {
   /** The linked workspace's host as the caller names it, for Open a session. */
   workspaceHostLabel: string
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const work = localTasksCopy().work
+  const work = localTasksCopy(t).work
   const { launch } = props
   const request = launch.request
   const [phase, setPhase] = useState<Phase>('sheet')
@@ -81,7 +90,7 @@ export function LocalTaskLaunchSheet(props: {
   }
   const hostLabel = request
     ? request.mode === 'start'
-      ? localTaskSetupLabel(request.setup, props.hostLabels)
+      ? localTaskSetupLabel(request.setup, props.hostLabels, t)
       : props.workspaceHostLabel
     : ''
   const canChangeLocation =
@@ -101,8 +110,9 @@ export function LocalTaskLaunchSheet(props: {
     const notice = localTaskAgentsNotice(
       launch.agents,
       request?.mode === 'start'
-        ? localTaskHostLabel(request.setup.hostId, props.hostLabels.get(request.setup.hostId))
-        : props.workspaceHostLabel
+        ? localTaskHostLabel(request.setup.hostId, props.hostLabels.get(request.setup.hostId), t)
+        : props.workspaceHostLabel,
+      t
     )
     if (notice) {
       actions.push({ label: notice, disabled: true, onPress: () => {} })
@@ -166,7 +176,7 @@ export function LocalTaskLaunchSheet(props: {
                 .filter((setup) => setup.kind === 'git')
                 .map((setup) => ({
                   value: `${setup.hostId}\u0000${setup.repoId}`,
-                  label: localTaskSetupLabel(setup, props.hostLabels)
+                  label: localTaskSetupLabel(setup, props.hostLabels, t)
                 }))
             : []
         }
@@ -179,7 +189,7 @@ export function LocalTaskLaunchSheet(props: {
               ? request.setups.find((entry) => `${entry.hostId}\u0000${entry.repoId}` === value)
               : undefined
           if (setup) {
-            void launch.chooseSetup(setup, localTaskSetupLabel(setup, props.hostLabels))
+            void launch.chooseSetup(setup, localTaskSetupLabel(setup, props.hostLabels, t))
           }
         }}
         onClose={() => setPhase('to-sheet')}

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { terminalInputActivityStoreFor } from '@/store/keyed-subscriptions/terminal-input-activity-store'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import type { sendMessageToAgent } from '@/lib/agent-session/messaging/agent-message-send'
 import type { LocalTaskEndpointKey } from './local-task-endpoints'
@@ -112,6 +113,7 @@ describe('dispatcher wake', () => {
     fixture.inbox.mockReset()
     delete fixture.preferences['dispatcher.wake']
     send = vi.fn<typeof sendMessageToAgent>(async () => ({ status: 'sent' }))
+    terminalInputActivityStoreFor(useAppStore).delete(PANE)
     useAppStore.setState({ lastTerminalInputAtByPaneKey: {} })
   })
 

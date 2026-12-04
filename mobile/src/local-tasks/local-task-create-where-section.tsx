@@ -1,3 +1,5 @@
+import type { Translate } from '../i18n/mobile-i18n'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Folder, GitBranch, Info, Laptop, Search, Server } from 'lucide-react-native'
@@ -48,9 +50,12 @@ export function LocalTaskCreateRadio(props: { on: boolean }) {
   )
 }
 
-function choiceLine(choice: LocalTaskCreateWorkspaceChoice, hostName: string): string {
-  const create = localTaskCreateCopy()
-  const work = localTasksCopy().work
+function choiceLine(
+  choice: LocalTaskCreateWorkspaceChoice,
+  hostName: string,
+  t: Translate
+): string {
+  const create = localTaskCreateCopy(t)
   if (choice.block === 'host-offline') {
     return create.hostNotConnected(hostName)
   }
@@ -63,8 +68,8 @@ function choiceLine(choice: LocalTaskCreateWorkspaceChoice, hostName: string): s
   if (choice.review) {
     const { checks } = choice.review
     return [
-      localTaskReviewLabel(choice.review, true),
-      checks && checks !== 'neutral' ? work.checks[checks] : null
+      localTaskReviewLabel(choice.review, true, t),
+      checks && checks !== 'neutral' ? localTasksCopy(t).work.checks[checks] : null
     ]
       .filter(Boolean)
       .join(' · ')
@@ -81,6 +86,7 @@ function WorkspaceRow(props: {
   hostName: string
   onPick: () => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const { choice } = props
@@ -108,7 +114,7 @@ function WorkspaceRow(props: {
           style={[localTaskStyles.meta, choice.block === 'host-offline' && styles.warn]}
           numberOfLines={1}
         >
-          {choiceLine(choice, props.hostName)}
+          {choiceLine(choice, props.hostName, t)}
         </Text>
       </View>
     </Pressable>
@@ -116,10 +122,11 @@ function WorkspaceRow(props: {
 }
 
 function ExistingWorkspaces({ state }: { state: LocalTaskCreateWhereState }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const create = localTaskCreateCopy()
+  const create = localTaskCreateCopy(t)
   const [showAll, setShowAll] = useState(false)
   const total = state.groups.reduce((sum, group) => sum + group.choices.length, 0)
   let budget = showAll ? total : ROWS_SHOWN
@@ -210,17 +217,18 @@ function ExistingWorkspaces({ state }: { state: LocalTaskCreateWhereState }) {
 }
 
 function NewWorkspace({ state }: { state: LocalTaskCreateWhereState }) {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const styles = useThemedStyles(stylesSheet)
-  const create = localTaskCreateCopy()
-  const { repo } = state
-  const repoHost = repo ? state.hosts.name(repo.setup.ownerHostId) : ''
+  const create = localTaskCreateCopy(t)
+  const { repo, hosts } = state
+  const repoHost = repo ? hosts.name(repo.setup.ownerHostId) : ''
   const offlineHosts = [
     ...new Set(
       state.repos
         .filter((choice) => choice.block === 'host-offline')
-        .map((choice) => state.hosts.name(choice.setup.ownerHostId))
+        .map((choice) => hosts.name(choice.setup.ownerHostId))
         .filter(Boolean)
     )
   ]
@@ -238,7 +246,7 @@ function NewWorkspace({ state }: { state: LocalTaskCreateWhereState }) {
     chips = <Text style={localTaskStyles.meta}>{create.noRepos}</Text>
   } else {
     chips = state.repos.map((choice) => {
-      const host = state.hosts.name(choice.setup.ownerHostId)
+      const host = hosts.name(choice.setup.ownerHostId)
       const on = choice.key === repo?.key
       const offline = choice.block === 'host-offline'
       return (
@@ -310,9 +318,10 @@ function NewWorkspace({ state }: { state: LocalTaskCreateWhereState }) {
 
 /** ② 在哪做 (m8): an existing workspace, a new one from a repository, or decide later. */
 export function LocalTaskCreateWhereSection({ state }: { state: LocalTaskCreateWhereState }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const create = localTaskCreateCopy()
+  const create = localTaskCreateCopy(t)
   return (
     <View style={styles.section}>
       <LocalTaskCreateStepHeading step={2} title={create.stepWhere} />

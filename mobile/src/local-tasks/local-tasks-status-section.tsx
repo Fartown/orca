@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useState } from 'react'
@@ -59,10 +60,11 @@ export function LocalTasksStatusSection(props: {
   readOnly: boolean
   onChanged: () => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
   const statusColors = useThemedStyles(localTaskStatusColorValuesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const [ids] = useState(() => ({
     upsert: createLocalTaskOperationIds(),
     reorder: createLocalTaskOperationIds(),

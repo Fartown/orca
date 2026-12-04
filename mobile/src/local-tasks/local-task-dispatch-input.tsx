@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { buildLocalTaskIndex } from '../../../src/shared/local-tasks/local-task-grouping'
 import {
@@ -43,7 +44,8 @@ export function LocalTaskDispatchInput(props: {
   allProjects?: boolean
   onNavigate: (href: string) => void
 }) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -115,41 +117,45 @@ export function LocalTaskDispatchInput(props: {
   const hostName = (ownerHostId: string) =>
     ownerHostId === 'local'
       ? props.site.label
-      : (labels.get(listedHost(ownerHostId)) ?? localTaskHostLabel(listedHost(ownerHostId), null))
+      : (labels.get(listedHost(ownerHostId)) ??
+        localTaskHostLabel(listedHost(ownerHostId), null, t))
   const closeMention = () => setText((previous) => previous.replace(/(?:^|\s)@[^\s]*$/, ''))
   const keepMentioning = () => setText((previous) => previous.replace(/@[^\s]*$/, '@'))
-  const mentionChoices = localTaskMentionChoices({
-    query: mention ?? '',
-    setups,
-    candidates: workspaceState.status === 'ready' ? workspaceState.candidates : [],
-    tasks: props.library.tasks,
-    links: props.library.work.links,
-    hostFilter,
-    repoFilter,
-    repoLabels,
-    hosts: {
-      name: hostName,
-      connected: (ownerHostId) => props.hostConnected?.get(listedHost(ownerHostId)) ?? null
+  const mentionChoices = localTaskMentionChoices(
+    {
+      query: mention ?? '',
+      setups,
+      candidates: workspaceState.status === 'ready' ? workspaceState.candidates : [],
+      tasks: props.library.tasks,
+      links: props.library.work.links,
+      hostFilter,
+      repoFilter,
+      repoLabels,
+      hosts: {
+        name: hostName,
+        connected: (ownerHostId) => props.hostConnected?.get(listedHost(ownerHostId)) ?? null
+      },
+      onHost: (ownerHostId) => {
+        setHostFilter(ownerHostId)
+        setTarget(null)
+        keepMentioning()
+      },
+      onRepo: (repoId) => {
+        setRepoFilter(repoId)
+        setTarget(null)
+        keepMentioning()
+      },
+      onWorkspace: (workspace) => {
+        setTarget({ kind: 'workspace', workspace })
+        closeMention()
+      },
+      onTask: (task) => {
+        setTarget({ kind: 'task', task })
+        closeMention()
+      }
     },
-    onHost: (ownerHostId) => {
-      setHostFilter(ownerHostId)
-      setTarget(null)
-      keepMentioning()
-    },
-    onRepo: (repoId) => {
-      setRepoFilter(repoId)
-      setTarget(null)
-      keepMentioning()
-    },
-    onWorkspace: (workspace) => {
-      setTarget({ kind: 'workspace', workspace })
-      closeMention()
-    },
-    onTask: (task) => {
-      setTarget({ kind: 'task', task })
-      closeMention()
-    }
-  })
+    t
+  )
   const dispatch = async () => {
     const message = text.trim()
     if (!message || busy || props.site.connState !== 'connected') {
@@ -303,7 +309,7 @@ export function LocalTaskDispatchInput(props: {
           setups: projectSetups,
           setup: selectedSetup
         },
-        localTaskSetupLabel(selectedSetup, labels)
+        localTaskSetupLabel(selectedSetup, labels, t)
       )
     } finally {
       setBusy(false)

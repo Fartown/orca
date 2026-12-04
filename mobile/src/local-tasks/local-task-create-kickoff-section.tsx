@@ -1,3 +1,5 @@
+import type { Translate } from '../i18n/mobile-i18n'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { Bot, ChevronRight, Send, X } from 'lucide-react-native'
@@ -46,9 +48,9 @@ export function localTaskCreatePlanLine(plan: LocalTaskCreatePlan, create: Local
   }
 }
 
-function agentsStatus(state: LocalTaskCreateWhereState): string | null {
-  const create = localTaskCreateCopy()
-  const work = localTasksCopy().work
+function agentsStatus(state: LocalTaskCreateWhereState, t: Translate): string | null {
+  const create = localTaskCreateCopy(t)
+  const work = localTasksCopy(t).work
   const { agents } = state
   if (state.where === 'later') {
     return null
@@ -112,10 +114,11 @@ function Tile(props: {
 
 /** ③ 开工 (m8): which agent opens a session there, its first prompt, and how it is sent. */
 export function LocalTaskCreateKickoffSection({ state }: { state: LocalTaskCreateWhereState }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const create = localTaskCreateCopy()
+  const create = localTaskCreateCopy(t)
   const [moreOpen, setMoreOpen] = useState(false)
   const off = state.where === 'later'
   const options = state.agents.status === 'ready' ? state.agents.agents : []
@@ -124,7 +127,7 @@ export function LocalTaskCreateKickoffSection({ state }: { state: LocalTaskCreat
   if (picked && !shown.includes(picked)) {
     shown[shown.length - 1] = picked
   }
-  const status = agentsStatus(state)
+  const status = agentsStatus(state, t)
   return (
     <View style={[styles.section, off && localTaskStyles.disabled]}>
       <LocalTaskCreateStepHeading step={3} title={create.stepKickoff} />

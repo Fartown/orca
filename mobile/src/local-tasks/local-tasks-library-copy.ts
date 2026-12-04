@@ -2,10 +2,10 @@ import type {
   LocalTaskStatusCategory,
   LocalTaskStatusColor
 } from '../../../src/shared/local-tasks/local-task-model'
-import { translate } from '../i18n/mobile-i18n'
+import type { Translate } from '../i18n/mobile-i18n'
 
 /** The library screen's words: shared actions, host and library states, list chrome, status names. */
-export function localTasksLibraryCopy() {
+export function localTasksLibraryCopy(translate: Translate) {
   return {
     back: translate('localTasks.common.back', 'Back'),
     retry: translate('localTasks.common.retry', 'Retry'),

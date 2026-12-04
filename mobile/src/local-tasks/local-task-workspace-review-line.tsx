@@ -1,3 +1,5 @@
+import { translate, type Translate } from '../i18n/mobile-i18n'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { StyleSheet, Text, View } from 'react-native'
@@ -9,8 +11,12 @@ import type { LocalTaskWorkspaceReview } from './local-task-workspace-row'
 import { localTaskStylesSheet } from './local-tasks-styles'
 
 /** "PR #231 merged", as the host has it; out of contact the state is not claimed as current. */
-export function localTaskReviewLabel(review: LocalTaskWorkspaceReview, inContact: boolean): string {
-  const work = localTasksCopy().work
+export function localTaskReviewLabel(
+  review: LocalTaskWorkspaceReview,
+  inContact: boolean,
+  t: Translate = translate
+): string {
+  const work = localTasksCopy(t).work
   const label = review.kind === 'pr' ? work.review.pr(review.number) : work.review.mr(review.number)
   const state = review.state.toLowerCase()
   return !inContact
@@ -28,11 +34,12 @@ export function LocalTaskWorkspaceReviewLine(props: {
   review: LocalTaskWorkspaceReview
   inContact: boolean
 }) {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const work = localTasksCopy().work
+  const work = localTasksCopy(t).work
   const { review } = props
-  const said = localTaskReviewLabel(review, props.inContact)
+  const said = localTaskReviewLabel(review, props.inContact, t)
   const checks =
     props.inContact && review.checks && review.checks !== 'neutral'
       ? work.checks[review.checks]

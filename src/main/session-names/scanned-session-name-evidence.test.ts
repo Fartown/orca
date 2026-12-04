@@ -1,5 +1,13 @@
+// @orca-isolated-worker -- The scanner entry owns the process IPC channel and tracing sink.
+import { EventEmitter, once } from 'node:events'
 import { beforeAll, expect, it, vi } from 'vitest'
-import { AI_VAULT_SERVICE_PROTOCOL_VERSION } from '../ai-vault/scan-service/session-scanner-service-protocol'
+import {
+  AI_VAULT_SERVICE_PROTOCOL_VERSION,
+  isAiVaultServiceChildMessage,
+  type AiVaultServiceChildMessage,
+  type AiVaultServiceParentMessage,
+  type AiVaultServiceRequest
+} from '../ai-vault/scan-service/session-scanner-service-protocol'
 
 const scanAiVaultSessions = vi.hoisted(() => vi.fn())
 
@@ -10,25 +18,40 @@ vi.mock('../ai-vault/parse-cache/session-parse-cache-persistence', () => ({
 }))
 
 const SESSION_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-const sent: { type: string; id?: number; value?: unknown }[] = []
+const replies = new EventEmitter()
 
-function emit(message: unknown): void {
-  process.emit('message', message as never, undefined as never)
+function emit(message: AiVaultServiceParentMessage): void {
+  const channel: EventEmitter = process
+  channel.emit('message', message)
 }
 
-async function request(id: number, body: Record<string, unknown>): Promise<unknown> {
-  emit({ type: 'request', id, ...body })
-  await vi.waitFor(() => expect(sent.some((message) => message.id === id)).toBe(true))
-  return sent.find((message) => message.id === id)
+async function request(message: AiVaultServiceRequest): Promise<AiVaultServiceChildMessage> {
+  const response = once(replies, String(message.id))
+  emit(message)
+  const [result] = await response
+  return result
 }
 
 beforeAll(async () => {
-  process.send = ((message: { type: string; id?: number }) => {
-    sent.push(message)
+  process.send = (message: unknown, handleOrCallback?: unknown) => {
+    if (
+      isAiVaultServiceChildMessage(message) &&
+      (message.type === 'result' || message.type === 'error')
+    ) {
+      replies.emit(String(message.id), message)
+    }
+    if (typeof handleOrCallback === 'function') {
+      handleOrCallback(null)
+    }
     return true
-  }) as typeof process.send
+  }
   await import('../ai-vault/scan-service/session-scanner-service-entry')
-  emit({ type: 'init', protocol: AI_VAULT_SERVICE_PROTOCOL_VERSION })
+  emit({
+    type: 'init',
+    protocol: AI_VAULT_SERVICE_PROTOCOL_VERSION,
+    sessionParseCache: null,
+    sessionSearch: null
+  })
 })
 
 it('keeps scanned native name evidence in the service title cache', async () => {
@@ -46,8 +69,11 @@ it('keeps scanned native name evidence in the service title cache', async () => 
     issues: [],
     scannedAt: '2026-10-05'
   })
-  await request(1, { operation: 'scan', options: {} })
-  const result = await request(2, {
+  const scan = await request({ type: 'request', id: 1, operation: 'scan', options: {} })
+  expect(scan).toMatchObject({ type: 'result', operation: 'scan' })
+  const result = await request({
+    type: 'request',
+    id: 2,
     operation: 'titles',
     requests: [{ agent: 'claude', sessionId: SESSION_ID }]
   })

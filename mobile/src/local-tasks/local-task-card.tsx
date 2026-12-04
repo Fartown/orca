@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Check, Clock, CornerDownRight, Eye, SquareTerminal } from 'lucide-react-native'
@@ -38,9 +39,10 @@ export function LocalTaskCardMeta(props: {
   /** What follows the kind instead of the workspace: the agent, a PR. */
   detail?: string | null
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const work = localTasksCopy().work
+  const work = localTasksCopy(t).work
   const { facts } = props
   const where = facts.workspace
     ? [facts.workspace.name, facts.hostName].filter(Boolean).join(' · ')
@@ -67,9 +69,10 @@ export function LocalTaskCardMeta(props: {
 
 /** The lead session's agent, state and time in it, and where the latest line came from. */
 export function LocalTaskCardFoot(props: { facts: LocalTaskCardFacts; now: number }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const card = copy.work.card
   const { facts } = props
   if (facts.offline && facts.workspace) {
@@ -122,9 +125,10 @@ export function LocalTaskCardFoot(props: { facts: LocalTaskCardFacts; now: numbe
 
 /** The latest line, two lines at most; a session that has not written yet says so. */
 export function LocalTaskCardLatestLine(props: { facts: LocalTaskCardFacts }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const card = localTasksCopy().work.card
+  const card = localTasksCopy(t).work.card
   const latest = props.facts.latest
   if (!latest) {
     return null
@@ -148,10 +152,11 @@ export function LocalTaskSubtaskSummary(props: {
   expanded?: boolean
   onToggle?: () => void
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const card = localTasksCopy().work.card
+  const card = localTasksCopy(t).work.card
   const subtasks = props.facts.subtasks
   if (!subtasks) {
     return null

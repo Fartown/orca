@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
@@ -47,10 +48,11 @@ export function LocalTasksLibraryHeader(props: {
   onSettings: () => void
   onView: (view: LocalTasksViewMode) => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const [menuOpen, setMenuOpen] = useState(false)
   const project = props.projects.find((entry) => entry.id === props.projectId) ?? null
   const hasProjects = props.projects.length > 0

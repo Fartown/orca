@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
 import { localTaskListedHostId, type LocalTaskSite } from './local-task-endpoint'
 import type { LocalTaskCardContext } from './local-task-needs-you-list'
@@ -18,6 +19,7 @@ export function useLocalTaskCardContext(args: {
   library: Pick<LocalTasksLibrary, 'tasks' | 'work'>
   reviewTasks: readonly LocalTask[]
 }): { context: LocalTaskCardContext; connected: ReadonlyMap<string, boolean> } {
+  const t = useMobileTranslation()
   const { site, library } = args
   const listed = (ownerHostId: string) =>
     localTaskListedHostId(site.endpoint, ownerHostId) ?? ownerHostId
@@ -59,7 +61,7 @@ export function useLocalTaskCardContext(args: {
       const inContact = hostConnected(entry.link.hostId) !== false
       const verdict = localTaskWorkspaceVerdict(entry.link, listing.listing, inContact)
       return verdict.kind === 'found' && verdict.review
-        ? localTaskReviewLabel(verdict.review, inContact)
+        ? localTaskReviewLabel(verdict.review, inContact, t)
         : null
     }
   }

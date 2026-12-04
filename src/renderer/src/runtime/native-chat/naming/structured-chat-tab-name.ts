@@ -29,7 +29,7 @@ export function resolveStructuredChatTabName(
   return {
     owner,
     sessionId: tab.entityId,
-    savedName: tab.customLabel?.trim() || (isAgentSessionConversationName(name) ? name : null)
+    savedName: isAgentSessionConversationName(name) ? name : null
   }
 }
 
@@ -44,7 +44,7 @@ export function projectedStructuredChatTabSavedName(
   tab: Tab,
   names: StructuredChatTabNames
 ): string | null {
-  return names.get(tab)?.savedName ?? (tab.customLabel?.trim() || null)
+  return tab.customLabel?.trim() || names.get(tab)?.savedName || null
 }
 export function projectedStructuredChatTabName(tab: Tab, names: StructuredChatTabNames): string {
   return projectedStructuredChatTabSavedName(tab, names) ?? tab.label
@@ -53,7 +53,7 @@ export function readStructuredChatTabSavedName(
   tab: ChatTabNameSource,
   state: AppState
 ): string | null {
-  return resolveStructuredChatTabName(tab, state).savedName
+  return tab.customLabel?.trim() || resolveStructuredChatTabName(tab, state).savedName
 }
 
 /** The chat tab's shown label: its name, else the tab's default label. */

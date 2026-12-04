@@ -1,15 +1,15 @@
 import type { LocalTaskSessionSurface } from '../../../src/shared/local-tasks/local-task-link-types'
-import { translate } from '../i18n/mobile-i18n'
+import type { Translate } from '../i18n/mobile-i18n'
 
-export function localTaskHostOfflineUnnamed(): string {
+export function localTaskHostOfflineUnnamed(translate: Translate): string {
   return translate('localTasks.work.hostOfflineUnnamed', 'The workspace’s host is not connected')
 }
 
-function noWorkspaceYet(): string {
+function noWorkspaceYet(translate: Translate): string {
   return translate('localTasks.work.card.noWorkspace', 'No workspace yet')
 }
 
-function cardDuration(ms: number): string {
+function cardDuration(ms: number, translate: Translate): string {
   const minutes = Math.floor(Math.max(0, ms) / 60_000)
   if (minutes < 1) {
     return translate('localTasks.work.card.durationJustStarted', 'just started')
@@ -26,18 +26,18 @@ function cardDuration(ms: number): string {
 }
 
 /** The task card, the dispatch box and its mention panel. */
-export function localTasksWorkCardCopy() {
+export function localTasksWorkCardCopy(translate: Translate) {
   return {
     surfaces: {
       terminal: translate('localTasks.work.surface.terminal', 'Terminal'),
       chat: translate('localTasks.work.surface.chat', 'Chat')
     } satisfies Record<LocalTaskSessionSurface, string>,
     card: {
-      noWorkspace: noWorkspaceYet(),
+      noWorkspace: noWorkspaceYet(translate),
       hostOffline: (host: string): string =>
         host
           ? translate('localTasks.work.card.hostOffline', '{{host}} not connected', { host })
-          : localTaskHostOfflineUnnamed(),
+          : localTaskHostOfflineUnnamed(translate),
       lastProgress: (ago: string): string =>
         translate('localTasks.work.card.lastProgress', 'last progress {{ago}}', { ago }),
       writeback: translate('localTasks.work.card.writeback', 'Writeback'),
@@ -74,7 +74,7 @@ export function localTasksWorkCardCopy() {
       openFullSession: translate('localTasks.work.card.openFullSession', 'Open full session'),
       remindLater: translate('localTasks.work.card.remindLater', 'Remind later'),
       goReview: translate('localTasks.work.card.goReview', 'Review'),
-      duration: cardDuration
+      duration: (ms: number) => cardDuration(ms, translate)
     },
     dispatch: {
       placeholder: translate(
@@ -127,7 +127,7 @@ export function localTasksWorkCardCopy() {
         'localTasks.work.mention.newWorkspaceHere',
         'A new workspace is created in it'
       ),
-      noWorkspace: noWorkspaceYet(),
+      noWorkspace: noWorkspaceYet(translate),
       libraryHost: translate('localTasks.work.mention.libraryHost', 'Holds the task library'),
       sshHost: translate('localTasks.work.mention.sshHost', 'SSH host'),
       hostConnected: translate('localTasks.work.mention.hostConnected', 'connected'),

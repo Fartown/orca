@@ -63,7 +63,7 @@ export function LocalTaskDetailWhere(props: {
   const colors = useMobileColors()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const t = useMobileTranslation()
-  const card = localTasksCopy().work.card
+  const card = localTasksCopy(t).work.card
   const { facts, primary } = props
   return (
     <>

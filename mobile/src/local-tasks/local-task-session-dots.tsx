@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { StyleSheet, Text, View } from 'react-native'
 import type { LocalTaskSessionState } from '../../../src/shared/local-tasks/local-task-link-types'
@@ -26,11 +27,12 @@ const SHOWN = 3
 
 /** A row's session dots (REQ-012), read aloud as their states. None for a task with no session. */
 export function LocalTaskSessionDots(props: { sessions: readonly LocalTaskRowSession[] }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   if (props.sessions.length === 0) {
     return null
   }
-  const states = localTasksCopy().work.sessionStates
+  const states = localTasksCopy(t).work.sessionStates
   return (
     <View
       style={styles.dots}

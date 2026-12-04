@@ -1,3 +1,5 @@
+import { translate, type Translate } from '../i18n/mobile-i18n'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
 import type {
@@ -44,8 +46,11 @@ const ATTENTION_DOT: Record<LocalTaskAttentionKind, 'waiting' | 'blocked' | 'don
 }
 
 /** What an agent said, as the item states it: "finished a turn" names the agent, never the task. */
-export function localTaskAttentionLine(item: LocalTaskAttentionItem): string {
-  const work = localTasksCopy().work
+export function localTaskAttentionLine(
+  item: LocalTaskAttentionItem,
+  t: Translate = translate
+): string {
+  const work = localTasksCopy(t).work
   const agent = item.agent ? formatAgentTypeLabel(item.agent) : work.someAgent
   if (item.lastMessage) {
     return work.agentSaid(agent, localTaskSessionSummary(item.lastMessage))
@@ -54,8 +59,9 @@ export function localTaskAttentionLine(item: LocalTaskAttentionItem): string {
 }
 
 function ReplyState(props: { item: LocalTaskAttentionItem; reply: LocalTaskReplyStatus }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const work = localTasksCopy().work
+  const work = localTasksCopy(t).work
   const { reply } = props
   const label =
     reply.kind === 'not-sent'
@@ -79,8 +85,9 @@ function ReplyButton(props: {
   item: LocalTaskAttentionItem
   handlers: LocalTaskAttentionItemHandlers
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const work = localTasksCopy().work
+  const work = localTasksCopy(t).work
   const reply = props.handlers.replyFor(props.item.key)
   return (
     <Pressable
@@ -117,9 +124,10 @@ function OtherItemLine(props: {
   item: LocalTaskAttentionItem
   handlers: LocalTaskAttentionItemHandlers
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const work = localTasksCopy().work
+  const work = localTasksCopy(t).work
   const { item, handlers } = props
   return (
     <View style={styles.other}>
@@ -130,7 +138,7 @@ function OtherItemLine(props: {
       >
         <AgentStateDot state={ATTENTION_DOT[item.kind]} />
         <Text style={[localTaskStyles.meta, styles.shrink]} numberOfLines={1}>
-          {`${work.attentionKinds[item.kind]} · ${localTaskAttentionLine(item)}`}
+          {`${work.attentionKinds[item.kind]} · ${localTaskAttentionLine(item, t)}`}
         </Text>
       </Pressable>
       {item.replyable ? <ReplyButton item={item} handlers={handlers} /> : null}
@@ -155,10 +163,11 @@ export function LocalTaskAttentionCard(props: {
   onOpenTask: (taskId: string) => void
   onMore: () => void
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const localTaskCardStyles = useThemedStyles(localTaskCardStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const card = copy.work.card
   const { row, facts, handlers } = props
   // A review card leads with acceptance; any session also waiting lists under it.

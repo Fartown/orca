@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { CornerDownRight, ListTodo, Plus } from 'lucide-react-native'
@@ -42,10 +43,11 @@ type Props = {
 }
 
 export function LocalTasksBoardView(props: Props) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const { width } = useWindowDimensions()
   const [showCanceled, setShowCanceled] = useState(false)
   const columnWidth = Math.min(360, width - spacing.lg * 2 - NEXT_COLUMN_PEEK)
@@ -140,10 +142,11 @@ function LocalTaskBoardCard(props: {
   latestLine: string | null
   onOpen: (taskId: string) => void
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const { task } = props.row
   return (
     <Pressable

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { RUNTIME_PROTOCOL_VERSION } from '../../../../../shared/remote-runtime/protocol/protocol-version'
+import { useAppStore } from '@/store'
+import { createCompatibleRuntimeStatusResponse } from '../../rpc/testing/runtime-compatibility-test-fixture'
 import { toRemoteRuntimePtyId } from '../../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { isRemoteForegroundEvidence } from '../../../../../shared/terminal/pty/foreground/foreground-process-evidence'
 import { admitRemoteForegroundEvidence } from '../../../../../shared/terminal/pty/foreground/remote-foreground-evidence-admission'
@@ -9,6 +10,7 @@ import { stubRuntimeEnvironmentBridge } from '../../rpc/testing/runtime-environm
 import { inspectRuntimeTerminalProcess } from './runtime-terminal-process-inspection'
 
 const ENVIRONMENT_ID = 'env-mac-host'
+const initialStatuses = useAppStore.getState().runtimeStatusByEnvironmentId
 const TERMINAL_HANDLE = 'term-handle-1'
 const REMOTE_PTY_ID = toRemoteRuntimePtyId(TERMINAL_HANDLE, ENVIRONMENT_ID)
 const AUTHORITY_GENERATION = '8d0d6f2a-6283-4c28-9f16-772b0f21f9a2'
@@ -18,14 +20,17 @@ function stubRemoteInspectResponse(
   processPayload: unknown,
   options?: { requireExpectedIncarnationId?: string }
 ): void {
+  const status = createCompatibleRuntimeStatusResponse(ENVIRONMENT_ID)
+  useAppStore.setState({
+    runtimeStatusByEnvironmentId: new Map([
+      [ENVIRONMENT_ID, { status: status.result, checkedAt: 1 }]
+    ])
+  })
   stubRuntimeEnvironmentBridge({
     call: vi.fn(
       async (request: { method: string; params?: { expectedIncarnationId?: string } }) => {
         if (request.method === 'status.get') {
-          return {
-            ok: true,
-            result: { runtimeProtocolVersion: RUNTIME_PROTOCOL_VERSION }
-          }
+          return status
         }
         if (request.method === 'terminal.inspectProcess') {
           if (
@@ -49,6 +54,7 @@ function stubRemoteInspectResponse(
 }
 
 afterEach(() => {
+  useAppStore.setState({ runtimeStatusByEnvironmentId: initialStatuses })
   runtimeCompatibilityChecks.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()

@@ -1,7 +1,7 @@
-import { translate } from '../i18n/mobile-i18n'
+import { translate as mobileTranslate, type Translate } from '../i18n/mobile-i18n'
 
 /** Copy for the home card and the task page's "Now", localized from the start. */
-export function localTasksPageCopy() {
+export function localTasksPageCopy(translate: Translate = mobileTranslate) {
   return {
     homeNeedsYou: translate('localTasks.page.homeNeedsYou', 'Needs you'),
     homeInProgress: translate('localTasks.page.homeInProgress', 'In progress'),

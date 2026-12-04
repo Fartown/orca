@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useRef, useState, type ReactNode } from 'react'
@@ -27,9 +28,10 @@ export function LocalTaskSubtaskEntries(props: {
   entries: LocalTaskDraftEntry[]
   onChange: (entries: LocalTaskDraftEntry[]) => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const [input, setInput] = useState('')
   const commit = (lines: string[]) => {
     if (lines.length > 0) {
@@ -114,9 +116,10 @@ export function LocalTaskPropertiesCard(props: {
   onPick: (picker: LocalTaskDraftPicker) => void
   onPatch: (next: Partial<LocalTaskDraft>) => void
 }) {
+  const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const { draft } = props
   const project = props.projects.find((entry) => entry.id === draft.projectId) ?? null
   const status = draft.statusId
@@ -182,7 +185,8 @@ export function LocalTaskPasteChoice(props: {
   onSingleTitle: (title: string) => void
   onClose: () => void
 }) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   const lines = props.lines ?? []
   return (
     <ActionSheetModal
@@ -219,7 +223,8 @@ export function LocalTaskFormPrompts(props: {
   onDiscard: () => void
   onKeepEditing: () => void
 }) {
-  const copy = localTasksCopy()
+  const t = useMobileTranslation()
+  const copy = localTasksCopy(t)
   // Why: the sheet calls onClose after an action too; only a plain dismissal means "keep editing".
   const decided = useRef(false)
   const decide = (action: () => void) => () => {

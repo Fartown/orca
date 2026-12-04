@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
   findWorkspaceFileRoute: vi.fn()
 }))
 
-vi.mock('@/components/editor/csv/preview/csv-file-content', () => ({
+vi.mock(import('@/components/editor/csv/preview/csv-file-content'), async (importOriginal) => ({
+  ...(await importOriginal()),
   readEditorCsvFileContent: mocks.readEditorCsvFileContent
 }))
 vi.mock('@/lib/files/access/runtime-workspace-file-route', () => ({

@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { TEXT_INPUT_FONT_SIZE } from '../platform/text-input/text-input-font-size'
@@ -25,9 +26,10 @@ export function LocalTaskReplyDrawer(props: {
   onSend: (text: string) => void
   onClose: () => void
 }) {
+  const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const copy = localTasksCopy()
+  const copy = localTasksCopy(t)
   const text = props.draft.trim()
   const canSend = props.connected && text.length > 0 && props.sending !== true
   return (
