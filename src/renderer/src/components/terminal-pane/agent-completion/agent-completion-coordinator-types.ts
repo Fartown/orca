@@ -3,11 +3,13 @@ import type {
   ParsedAgentStatusPayload,
   TurnEndDisposition
 } from '../../../../../shared/agent-status/contracts/agent-status-types'
+import type { ProgramStatusFacet } from '../../../../../shared/program-status/facet'
 import type { RecognizedAgentProcess } from '../../../../../shared/agent-status/process/agent-process-recognition'
 import type { TerminalProcessInspection as RuntimeTerminalProcessInspection } from '../../../../../shared/terminal/pty/lifecycle/terminal-process-inspection'
 
 export type AgentCompletionStatusSnapshot = ParsedAgentStatusPayload &
   Pick<AgentStatusEntry, 'providerSession'> & {
+    programStatus?: ProgramStatusFacet | null
     stateStartedAt?: number
     /** The host's stamp for the turn end this `done` reports; restatements keep it. */
     turnEndedAt?: number
@@ -45,6 +47,8 @@ export type AgentCompletionCoordinatorOptions = {
   dispatchCompletion: (title: string, meta?: AgentCompletionDispatchMeta) => void
   dispatchAttention?: (title: string, meta: AgentAttentionDispatchMeta) => void
   dispatchHookLifecycle?: (payload: AgentCompletionStatusSnapshot) => void
+  readCurrentAgentStatus?: () => AgentCompletionStatusSnapshot | undefined
+  subscribeCurrentAgentStatus?: (onChange: () => void) => () => void
   shouldSuppressProcessReplacementCompletion?: (
     exited: RecognizedAgentProcess,
     replacement: RecognizedAgentProcess

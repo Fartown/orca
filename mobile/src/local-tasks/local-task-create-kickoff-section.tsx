@@ -3,9 +3,9 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 import { Bot, ChevronRight, Send, X } from 'lucide-react-native'
 import type { LocalTaskCreatePlan } from '../../../src/shared/local-tasks/local-task-create-plan'
 import { PickerModal } from '../components/sheets/PickerModal'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
 import { localTaskCreateCopy, type LocalTaskCreateCopy } from './local-task-create-copy'
 import {
@@ -13,7 +13,7 @@ import {
   LocalTaskCreateRadio,
   LocalTaskCreateStepHeading
 } from './local-task-create-where-section'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { LocalTaskCreateWhereState } from './use-local-task-create-where'
 
 // Why two: the tiles share one row with 先不开; the rest stay one tap away under Other agents.
@@ -77,7 +77,9 @@ function Tile(props: {
   hint: string | null
   onPress: () => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const Icon = props.icon === 'bot' ? Bot : X
   return (
     <Pressable
@@ -110,7 +112,9 @@ function Tile(props: {
 
 /** ③ 开工 (m8): which agent opens a session there, its first prompt, and how it is sent. */
 export function LocalTaskCreateKickoffSection({ state }: { state: LocalTaskCreateWhereState }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const create = localTaskCreateCopy()
   const [moreOpen, setMoreOpen] = useState(false)
   const off = state.where === 'later'
@@ -204,7 +208,7 @@ export function LocalTaskCreateKickoffSection({ state }: { state: LocalTaskCreat
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   section: { gap: spacing.sm, marginTop: spacing.lg },
   tiles: { flexDirection: 'row', gap: spacing.sm },
   tile: {

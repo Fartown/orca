@@ -12,13 +12,13 @@ import type {
   LocalTaskStatusDef
 } from '../../../src/shared/local-tasks/local-task-types'
 import { AgentStateDot } from '../agents/presentation/AgentStateDot'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTaskCardFacts } from './local-task-card-facts'
 import { formatLocalTaskAgo, localTasksCopy } from './local-tasks-copy'
 import { LOCAL_TASK_SESSION_DOT } from './local-task-session-dots'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import { localTaskSessionSummary } from './local-task-session-summary'
 import { LocalTaskStatusIcon } from './local-tasks-visuals'
 
@@ -38,7 +38,8 @@ export function LocalTaskCardMeta(props: {
   /** What follows the kind instead of the workspace: the agent, a PR. */
   detail?: string | null
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const work = localTasksCopy().work
   const { facts } = props
   const where = facts.workspace
@@ -66,7 +67,8 @@ export function LocalTaskCardMeta(props: {
 
 /** The lead session's agent, state and time in it, and where the latest line came from. */
 export function LocalTaskCardFoot(props: { facts: LocalTaskCardFacts; now: number }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const copy = localTasksCopy()
   const card = copy.work.card
   const { facts } = props
@@ -120,7 +122,8 @@ export function LocalTaskCardFoot(props: { facts: LocalTaskCardFacts; now: numbe
 
 /** The latest line, two lines at most; a session that has not written yet says so. */
 export function LocalTaskCardLatestLine(props: { facts: LocalTaskCardFacts }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const card = localTasksCopy().work.card
   const latest = props.facts.latest
   if (!latest) {
@@ -145,7 +148,9 @@ export function LocalTaskSubtaskSummary(props: {
   expanded?: boolean
   onToggle?: () => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const card = localTasksCopy().work.card
   const subtasks = props.facts.subtasks
   if (!subtasks) {
@@ -202,7 +207,8 @@ export function LocalTaskCard(props: {
   /** Subtask lines drawn under the card, inside its row. */
   children?: ReactNode
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const { task, status, facts } = props
   const closed = status?.category === 'completed' || status?.category === 'canceled'
   return (
@@ -269,7 +275,8 @@ export function LocalTaskCardButton(props: {
   disabled?: boolean
   onPress: () => void
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const Icon =
     props.icon === 'preview'
       ? Eye
@@ -300,13 +307,13 @@ export function localTaskLeadItem(
   return items.findLast((item) => item.kind !== 'unread-done') ?? items.at(-1) ?? null
 }
 
-export const localTaskCardStyles = themedStyleSheet(() => ({
+export const localTaskCardStylesSheet = themedStyleSheet((colors) => ({
   group: { marginHorizontal: spacing.lg },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: 4 },
   question: { color: colors.textPrimary, fontSize: typography.bodySize, lineHeight: 20 }
 }))
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   cardBlock: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle },
   cardBlockFirst: { borderTopWidth: 0 },
   card: {

@@ -10,16 +10,16 @@ import { isLocalTaskProgressPayload } from '../../../src/shared/local-tasks/loca
 import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { MobileMarkdown } from '../components/markdown/MobileMarkdown'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTasksApi } from './local-tasks-api'
 import { formatLocalTaskAgo, localTasksCopy } from './local-tasks-copy'
 import { localTasksPageCopy } from './local-tasks-page-copy'
 import { describeLocalTaskEvent } from './local-task-event-copy'
 import { localTaskWriteMessage } from './local-task-failure-message'
 import { createLocalTaskOperationIds, sendLocalTaskWrite } from './local-task-operation-ids'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { useLocalTaskEvents } from './use-local-tasks-library'
 
 type Props = {
@@ -36,7 +36,9 @@ type Props = {
 }
 
 export function LocalTaskActivitySection(props: Props) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const page = localTasksPageCopy()
   const { events, error: eventsError, retry } = props.events
@@ -257,7 +259,7 @@ export function LocalTaskActivitySection(props: Props) {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   systemToggle: {
     flexDirection: 'row',
     alignItems: 'center',

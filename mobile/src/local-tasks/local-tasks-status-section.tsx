@@ -1,3 +1,5 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
@@ -24,14 +26,14 @@ import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { PickerModal } from '../components/sheets/PickerModal'
 import { TextInputModal } from '../components/sheets/TextInputModal'
-import { colors } from '../theme/mobile-theme'
+
 import type { LocalTasksApi, LocalTaskWriteOutcome } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
 import { localTaskWriteMessage } from './local-task-failure-message'
 import { orderedLocalTaskStatuses } from './local-task-list-projection'
 import { createLocalTaskOperationIds, sendLocalTaskWrite } from './local-task-operation-ids'
-import { localTaskStyles } from './local-tasks-styles'
-import { LOCAL_TASK_STATUS_COLOR_VALUES, LocalTaskStatusIcon } from './local-tasks-visuals'
+import { localTaskStylesSheet } from './local-tasks-styles'
+import { localTaskStatusColorValuesSheet, LocalTaskStatusIcon } from './local-tasks-visuals'
 
 const NEW_STATUS_COLOR: Record<LocalTaskStatusCategory, LocalTaskStatusColor> = {
   backlog: 'gray',
@@ -57,6 +59,9 @@ export function LocalTasksStatusSection(props: {
   readOnly: boolean
   onChanged: () => void
 }) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
+  const statusColors = useThemedStyles(localTaskStatusColorValuesSheet)
   const copy = localTasksCopy()
   const [ids] = useState(() => ({
     upsert: createLocalTaskOperationIds(),
@@ -240,7 +245,7 @@ export function LocalTasksStatusSection(props: {
                 width: 12,
                 height: 12,
                 borderRadius: 6,
-                backgroundColor: LOCAL_TASK_STATUS_COLOR_VALUES[color]
+                backgroundColor: statusColors[color]
               }}
             />
           )

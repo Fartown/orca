@@ -1,3 +1,4 @@
+import { useLocalTaskCreateRoute } from './local-task-create-route'
 import { useCallback, useEffect, useState } from 'react'
 import {
   getRepoExecutionHostId,
@@ -199,4 +200,29 @@ export function useLocalTaskCreateSource(args: {
       select
     }
   }
+}
+
+export function useLocalTaskWorkspaceSource(
+  form: {
+    visible: boolean
+    client: RpcClient | null
+    hostLabelById?: ReadonlyMap<ExecutionHostId, string>
+  },
+  client: RpcClient | null,
+  repo: MobileWorkspaceRepo | null,
+  hostPlatform: NodeJS.Platform | null,
+  composer: Parameters<typeof useLocalTaskCreateSource>[0]['composer']
+) {
+  const source = useLocalTaskCreateSource({
+    visible: form.visible,
+    desktopClient: form.client,
+    hostLabelById: form.hostLabelById,
+    client,
+    repo,
+    repoIsGit: repo?.kind !== 'folder',
+    hostPlatform,
+    composer
+  })
+  useLocalTaskCreateRoute(client, source.create)
+  return source
 }

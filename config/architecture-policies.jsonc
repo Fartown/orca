@@ -78,7 +78,9 @@
             "config/fork-features.jsonc",
             "config/architecture-policies.jsonc",
             "docs/issue/README.md",
-            ".gitignore"
+            ".gitignore",
+            "src/shared/rpc-contract/terminal/terminal-handle-params.ts",
+            "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/foreground-process/pane-foreground-read-settlement.ts"
           ],
           "message": "Change is outside terminal shell mode recovery."
         }
@@ -299,7 +301,8 @@
             "src/shared/rpc-contract/orchestration/orchestration-runs-mutation-request-show-params.ts",
             "src/main/runtime/rpc/methods/orchestration/runs/mutation-request-show.ts",
             "src/main/runtime/orchestration/terminal-authority/verify-orchestration-compatibility-caller.ts",
-            "src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx"
+            "src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx",
+            "src/shared/rpc-contract/terminal/terminal-handle-params.ts"
           ],
           "message": "Change is outside terminal chat view recovery."
         }
@@ -653,7 +656,7 @@
             "docs/issue/移动端在新会话中继续/**",
             "mobile/src/session/tabs/mobile-session-tabs.ts",
             "mobile/src/terminal/session/tab-actions/mobile-terminal-action-sheet-actions.ts",
-            "mobile/src/session/tabs/MobileTerminalTabActionSheet.tsx",
+            "mobile/src/session/MobileSessionHeaderMoreMenu.tsx",
             "mobile/src/terminal/session/creation/use-mobile-session-terminal-create-actions.ts",
             "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
             "src/shared/file-attachment-upload/**",
@@ -1291,7 +1294,31 @@
             "src/renderer/src/components/terminal-pane/links/files/terminal-file-link-editor-open.ts",
             "src/renderer/src/store/slices/editor/markdown/markdown-link-action.ts",
             "src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-actions.ts",
-            "mobile/src/files/markdown/MobileMarkdownPreviewModeBar.tsx"
+            "mobile/src/files/preview/documents/MobilePreviewSourceTabs.tsx",
+            "src/shared/rpc-contract/terminal/terminal-handle-params.ts",
+            "src/shared/workspace-session/workspace-session-tab-schemas.ts",
+            "src/shared/rpc-contract/workspace-layout/workspace-layout-pane-commands.ts",
+            "src/shared/sidebar-list/sections/project-grouping-index.ts",
+            "src/main/runtime/agent-session/installation/runtime-structured-agent-session-bootstrap.ts",
+            "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+            "mobile/src/tasks/screen/mobile-tasks-filter-sheet.tsx",
+            "src/renderer/src/components/native-chat/pane/dock/NativeChatStructuredDockFooter.tsx",
+            "src/renderer/src/components/unexpected-signout/UnexpectedSignoutCardBody.tsx",
+            "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx",
+            "src/renderer/src/store/terminals/tabs/presentation/terminal-tab-title-stage.ts",
+            "src/renderer/src/lib/agent-session/identity/pane-tab-conversation-resolution.ts",
+            "src/renderer/src/components/sidebar/workspace-card/details/WorktreeCardHoverContent.tsx",
+            "src/renderer/src/lib/agent-session/identity/pane-agent-conversation-index.ts",
+            "src/renderer/src/lib/agent-session/identity/pane-conversation-owner-diff.ts",
+            "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/foreground-process/pane-foreground-read-settlement.ts",
+            "mobile/src/files/MobileFilePreviewScreen.tsx",
+            "mobile/src/components/nav-bar/PullDownMenu.tsx",
+            "src/preload/api-types.ts",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+            "src/renderer/src/components/right-sidebar/ai-vault/session-list/ai-vault-virtual-rows.ts",
+            "config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs",
+            "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
+            "config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -1332,7 +1359,8 @@
             "src/renderer/src/components/sidebar/worktree-list/rows/project-header-host-context.ts",
             "mobile/src/worktree/workspace-list/workspace-list-sections.ts",
             "mobile/src/sidebar-project-merge/**",
-            "src/renderer/src/components/sidebar/worktree-list/navigation/pending-reveal-inputs.ts"
+            "src/renderer/src/components/sidebar/worktree-list/navigation/pending-reveal-inputs.ts",
+            "src/shared/sidebar-list/sections/project-grouping-index.ts"
           ],
           "message": "Change is outside sidebar project merge scope."
         }
@@ -1426,7 +1454,11 @@
             "config/scripts/ci/unit-selection/check-test-file-runners.mjs",
             "src/shared/plugins/languages/protected-copy-keys.json",
             "src/main/startup/runtime-startup/chat-journal-startup.ts",
-            "src/main/integration-builds/orcad-fork-services.ts"
+            "src/main/integration-builds/orcad-fork-services.ts",
+            "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+            "config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs",
+            "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts"
           ],
           "message": "Change is outside the Goal feature and its reviewed seams."
         },
@@ -1566,7 +1598,12 @@
             "config/scripts/orcad-distribution/server-bundle/build-orcad.mjs",
             "src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts",
             "src/renderer/src/components/browser-pane/workspace-doc/HtmlDocPreview.tsx",
-            "src/main/integration-builds/orcad-fork-services.ts"
+            "src/main/integration-builds/orcad-fork-services.ts",
+            "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+            "src/renderer/src/components/unexpected-signout/UnexpectedSignoutCardBody.tsx",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+            "config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs",
+            "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts"
           ],
           "message": "Change is outside local network artifact sharing and its journal."
         },
@@ -1767,7 +1804,9 @@
             "docs/issue/**",
             "docs/maintenance/**",
             "src/main/runtime/rpc/methods/rpc-method-registry.ts",
-            "src/renderer/src/runtime/files/reads/runtime-file-read-client.ts"
+            "src/renderer/src/runtime/files/reads/runtime-file-read-client.ts",
+            "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts"
           ],
           "message": "Change is outside the remote host path open feature and its journal."
         }
@@ -1793,7 +1832,7 @@
             "docs/issue/移动端在新会话中继续/**",
             "mobile/src/session/tabs/mobile-session-tabs.ts",
             "mobile/src/terminal/session/tab-actions/mobile-terminal-action-sheet-actions.ts",
-            "mobile/src/session/tabs/MobileTerminalTabActionSheet.tsx",
+            "mobile/src/session/MobileSessionHeaderMoreMenu.tsx",
             "mobile/src/terminal/session/creation/use-mobile-session-terminal-create-actions.ts",
             "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
             "config/fork-features.jsonc",
@@ -1871,7 +1910,9 @@
             "mobile/src/i18n/locales/zh-Hant.json",
             "mobile/src/i18n/locales/zh.json",
             "mobile/src/session/MobileSessionSurface.tsx",
-            "mobile/src/session/native-chat/composer/attachments/MobileNativeChatComposerAttachButton.tsx"
+            "mobile/src/session/native-chat/composer/attachments/MobileNativeChatComposerAttachButton.tsx",
+            "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts"
           ],
           "message": "Change is outside the mobile file attachment upload feature and its reviewed seams."
         }
@@ -2106,7 +2147,15 @@
             "src/renderer/src/components/tab-bar/terminal-tabs/sortable-tab-props.ts",
             "src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-requests.ts",
             "src/renderer/src/components/terminal-pane/pty-connection/resume-identity-launch-config.test.ts",
-            "src/main/ai-vault/session-titles/session-title-resolver.test.ts"
+            "src/main/ai-vault/session-titles/session-title-resolver.test.ts",
+            "src/shared/workspace-session/workspace-session-tab-schemas.ts",
+            "src/shared/rpc-contract/workspace-layout/workspace-layout-pane-commands.ts",
+            "src/main/runtime/agent-session/installation/runtime-structured-agent-session-bootstrap.ts",
+            "src/renderer/src/store/terminals/tabs/presentation/terminal-tab-title-stage.ts",
+            "src/renderer/src/lib/agent-session/identity/pane-tab-conversation-resolution.ts",
+            "src/renderer/src/lib/agent-session/identity/pane-agent-conversation-index.ts",
+            "src/renderer/src/lib/agent-session/identity/pane-conversation-owner-diff.ts",
+            "src/renderer/src/components/right-sidebar/ai-vault/session-list/ai-vault-virtual-rows.ts"
           ],
           "message": "Change is outside the public naming implementation and its consumer adapters."
         }
@@ -2400,7 +2449,16 @@
             "src/renderer/src/components/new-workspace/composer/composer-modal-data.ts",
             "src/renderer/src/components/sidebar/workspace-card/details/worktree-card-details-items.tsx",
             "src/renderer/src/lib/workspace/creation/worktree-creation-background-mount.ts",
-            "mobile/src/session/use-session-route-request.ts"
+            "mobile/src/session/use-session-route-request.ts",
+            "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+            "mobile/src/tasks/screen/mobile-tasks-filter-sheet.tsx",
+            "mobile/src/session/MobileSessionHeaderMoreMenu.tsx",
+            "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx",
+            "src/renderer/src/components/sidebar/workspace-card/details/WorktreeCardHoverContent.tsx",
+            "mobile/src/components/nav-bar/PullDownMenu.tsx",
+            "src/preload/api-types.ts",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+            "config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs"
           ],
           "message": "Change is outside the local tasks feature."
         },
@@ -2736,7 +2794,10 @@
             ".gitignore",
             "config/fork-features.jsonc",
             "config/architecture-policies.jsonc",
-            "docs/issue/README.md"
+            "docs/issue/README.md",
+            "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+            "src/renderer/src/components/native-chat/pane/dock/NativeChatStructuredDockFooter.tsx",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts"
           ],
           "message": "Change is outside the workspace session mentions feature."
         }
@@ -2762,11 +2823,12 @@
             "src/renderer/src/components/terminal-pane/links/files/terminal-file-link-editor-open.ts",
             "src/renderer/src/store/slices/editor/markdown/markdown-link-action.ts",
             "src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-actions.ts",
-            "mobile/src/files/markdown/MobileMarkdownPreviewModeBar.tsx",
+            "mobile/src/files/preview/documents/MobilePreviewSourceTabs.tsx",
             ".gitignore",
             "config/fork-features.jsonc",
             "config/architecture-policies.jsonc",
-            "docs/issue/**"
+            "docs/issue/**",
+            "mobile/src/files/MobileFilePreviewScreen.tsx"
           ],
           "message": "Change is outside the Markdown link reader feature and its journal."
         }

@@ -10,6 +10,7 @@ import { applyAgentLaunchPluginHook } from '../spawn/spawn-agent-launch-plugin-h
 import { buildRuntimePtySpawnOptions } from './spawn-options'
 import { commitRuntimePtySpawn } from './spawn-commit'
 import { createRuntimePtySpawnState, type RuntimePtySpawnArgs } from './spawn-state'
+import { keepsAbsentBindingForSwap } from '../ipc/spawn-absent-binding-swap'
 import {
   commitRuntimeSpawnHiddenDelivery,
   markRuntimeSpawnHiddenBeforeSpawn,
@@ -45,7 +46,11 @@ async function spawnRecordedPty(deps: PtyRuntimeControllerDeps, request: Runtime
       },
       paneKey: ctx.spawnIdentityPaneKey,
       preAllocatedHandle: args.preAllocatedHandle,
-      beforeProviderSpawn: () => markRuntimeSpawnHiddenBeforeSpawn(ctx),
+      replacedPaneOwner: ctx.replacedPaneOwner,
+      beforeProviderSpawn: () => {
+        args.onBeforeProviderSpawn?.()
+        markRuntimeSpawnHiddenBeforeSpawn(ctx)
+      },
       reportPtySpawnCommitted: () => ctx.reportPtySpawnCommitted()
     }),
     commit: () => {
@@ -79,7 +84,11 @@ async function spawnRecordedPty(deps: PtyRuntimeControllerDeps, request: Runtime
       return error
     },
     releaseHiddenMark: () => releaseRuntimeSpawnPreSpawnHiddenMark(ctx),
-    adoption: () => ({ completed: args.adoptedStablePane })
+    // A restart's dead binding stays until the fresh bind swaps it, so the pane is never shown unbound.
+    adoption: () => ({
+      completed: args.adoptedStablePane,
+      keepAbsentBinding: keepsAbsentBindingForSwap(ctx)
+    })
   })
   const result = requireAcceptedSpawn(outcome)
   let stablePaneOwner = result.stablePaneOwner

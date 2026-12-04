@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LaunchAgentInNewTabArgs } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-args'
-import { structuredAgentSessionPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import type { LocalTaskWorkspaceLink } from '../../../shared/local-tasks/local-task-link-types'
 import type { LocalTask } from '../../../shared/local-tasks/local-task-types'
 
@@ -150,7 +150,7 @@ describe('open session (REQ-010)', () => {
           surface: 'chat',
           tabId: 'chat-tab',
           sessionId: 'session-abc',
-          paneKey: structuredAgentSessionPaneKey('chat-tab', 'session-abc')
+          paneKey: chatPaneKey('session-abc')
         })
       ])
     )

@@ -6,6 +6,7 @@ import type {
   TabContentType,
   TabGroup
 } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+import { readLiveTabLabel } from '@/store/keyed-subscriptions/live-tab-title-store'
 import type { AppState } from '../../../store/types'
 import { sanitizeRecentTabIds } from '../../../store/slices/tabs/tab-selection-history'
 import {
@@ -89,10 +90,15 @@ function toSwitcherItem(
   state: AppState
 ): RecentTabSwitcherItem {
   const backingTab = entry.tabId ? tabById.get(entry.tabId) : undefined
+  const liveLabel = backingTab && readLiveTabLabel(backingTab.id, backingTab.label)
+  const effectiveTab =
+    backingTab && liveLabel !== undefined && liveLabel !== backingTab.label
+      ? { ...backingTab, label: liveLabel }
+      : backingTab
   return {
     ...entry,
     key: getVisibleTabKey(entry),
-    label: resolveStoredTabLabel(state, backingTab, entry.id),
+    label: resolveStoredTabLabel(state, effectiveTab, entry.id),
     contentType: backingTab?.contentType ?? (entry.type === 'editor' ? 'editor' : entry.type),
     isDirty: entry.type === 'editor' && dirtyFileIds.has(entry.id)
   }

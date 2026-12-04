@@ -64,22 +64,25 @@ export function buildAgentStatusLiveEntry(
   )
   const { history, lastCompletedAssistantMessage, stateObservedAt, ...sessionName } =
     resolveSessionNameLiveEntryState(existing, payload, metadata, terminalTitle, updatedAt)
-  const identity = resolveAgentStatusIdentity({
-    existing:
-      existing &&
-      sameAgentStatusTerminalOwner(
-        { connectionId: existingOwnerConnectionId, worktreeId: existing.worktreeId },
-        {
-          connectionId: incomingOwnerConnectionId,
-          worktreeId: routing?.worktreeId ?? existing.worktreeId
-        }
-      )
-        ? { ...existing, agentPresence: metadata?.paneOwner }
-        : undefined,
-    incoming: payload.agentType,
-    incomingSession: metadata?.providerSession?.id,
-    now: updatedAt
-  })
+  const identity =
+    metadata?.terminalResumeEligible === false && payload.agentType
+      ? { agentType: payload.agentType, inheritedFromActivePane: false }
+      : resolveAgentStatusIdentity({
+          existing:
+            existing &&
+            sameAgentStatusTerminalOwner(
+              { connectionId: existingOwnerConnectionId, worktreeId: existing.worktreeId },
+              {
+                connectionId: incomingOwnerConnectionId,
+                worktreeId: routing?.worktreeId ?? existing.worktreeId
+              }
+            )
+              ? { ...existing, agentPresence: metadata?.paneOwner }
+              : undefined,
+          incoming: payload.agentType,
+          incomingSession: metadata?.providerSession?.id,
+          now: updatedAt
+        })
   const commandCodeNewTurn =
     existing !== undefined &&
     isCommandCodeNewTurnWhileWorking({
@@ -289,6 +292,7 @@ export function buildAgentStatusLiveEntry(
   return {
     entry,
     conversationSource: conversation.source,
+    conversationReset: conversation.reset,
     existing,
     ...facts,
     launchConfigSource,

@@ -2,13 +2,13 @@ import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { CornerDownRight, GitBranch, Plus } from 'lucide-react-native'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTaskCardFacts } from './local-task-card-facts'
 import { localTasksCopy } from './local-tasks-copy'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { LocalTaskWorkControls } from './local-task-work-section'
 
 /** The parents above a subtask, each one tap back up. */
@@ -16,7 +16,9 @@ export function LocalTaskAncestorPath(props: {
   ancestors: readonly LocalTask[]
   onOpenTask: (taskId: string) => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   if (props.ancestors.length === 0) {
     return null
   }
@@ -57,7 +59,9 @@ export function LocalTaskDetailWhere(props: {
   notices: ReactNode
   readOnly: boolean
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const t = useMobileTranslation()
   const card = localTasksCopy().work.card
   const { facts, primary } = props
@@ -105,7 +109,7 @@ export function LocalTaskDetailWhere(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   parentRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

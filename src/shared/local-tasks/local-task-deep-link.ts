@@ -1,5 +1,10 @@
 export type LocalTaskDeepLinkTarget = { endpoint: 'local' | `runtime:${string}`; taskId: string }
 
+export type LocalTaskDeepLinkUiApi = {
+  onOpenLocalTaskLink: (callback: (link: string) => void) => () => void
+  consumePendingLocalTaskLink: () => Promise<string | null>
+}
+
 const PREFIX = 'orca://tasks/v1/'
 const TASK_LINK_AUTHORITY = 'orca://tasks'
 

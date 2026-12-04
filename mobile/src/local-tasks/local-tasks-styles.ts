@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native'
 import { TEXT_INPUT_FONT_SIZE } from '../platform/text-input/text-input-font-size'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 /** Shared by every local-tasks screen, so the list, the detail and the forms read as one page. */
-export const localTaskStyles = themedStyleSheet(() => ({
+export const localTaskStylesSheet = themedStyleSheet((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bgBase },
   topBar: {
     flexDirection: 'row',

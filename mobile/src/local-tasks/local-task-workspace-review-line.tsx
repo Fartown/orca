@@ -1,10 +1,12 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { StyleSheet, Text, View } from 'react-native'
 import { GitPullRequest } from 'lucide-react-native'
 import { prStateColor } from '../worktree/row-presentation/WorktreeMetaGlyphs'
-import { colors } from '../theme/mobile-theme'
+
 import { localTasksCopy } from './local-tasks-copy'
 import type { LocalTaskWorkspaceReview } from './local-task-workspace-row'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 
 /** "PR #231 merged", as the host has it; out of contact the state is not claimed as current. */
 export function localTaskReviewLabel(review: LocalTaskWorkspaceReview, inContact: boolean): string {
@@ -26,6 +28,8 @@ export function LocalTaskWorkspaceReviewLine(props: {
   review: LocalTaskWorkspaceReview
   inContact: boolean
 }) {
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const work = localTasksCopy().work
   const { review } = props
   const said = localTaskReviewLabel(review, props.inContact)
@@ -37,7 +41,7 @@ export function LocalTaskWorkspaceReviewLine(props: {
     <View style={styles.review} testID="local-task-workspace-review">
       <GitPullRequest
         size={12}
-        color={props.inContact ? prStateColor(review.state) : colors.textMuted}
+        color={props.inContact ? prStateColor(review.state, colors) : colors.textMuted}
       />
       <Text style={localTaskStyles.meta} numberOfLines={1}>
         {[said, checks].filter(Boolean).join(' · ')}

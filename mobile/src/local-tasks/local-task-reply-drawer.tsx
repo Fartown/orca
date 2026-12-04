@@ -1,9 +1,9 @@
 import { Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { TEXT_INPUT_FONT_SIZE } from '../platform/text-input/text-input-font-size'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
 
 /**
@@ -25,7 +25,8 @@ export function LocalTaskReplyDrawer(props: {
   onSend: (text: string) => void
   onClose: () => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const text = props.draft.trim()
   const canSend = props.connected && text.length > 0 && props.sending !== true
@@ -81,7 +82,7 @@ export function LocalTaskReplyDrawer(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   header: { paddingHorizontal: spacing.xs, paddingBottom: spacing.sm },
   title: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   message: { fontSize: 13, color: colors.textMuted, marginTop: 2 },

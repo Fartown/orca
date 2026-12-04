@@ -7,8 +7,21 @@ import {
 import {
   providerNameEvidenceEqual,
   retainConfirmedProviderName,
+  type ProviderNameEvidence,
   type SessionNameEvidence
 } from './session-name-contract'
+
+function slotProviderName(
+  slot: AiVaultSessionTitle | null | undefined
+): ProviderNameEvidence | undefined {
+  if (!slot || slot.providerName || slot.source || slot.kind !== 'named') {
+    return slot?.providerName
+  }
+  const title = slot.title.trim()
+  return title && title !== mintAgentSessionFallbackTitle(slot.agent, slot.sessionId)
+    ? { kind: 'named', title, field: 'aiVaultSessionTitle.kind' }
+    : undefined
+}
 
 /** An old peer's mixed-source title is a fallback, never proof of a native name. */
 export function sessionNameSlotCandidates(
@@ -18,21 +31,13 @@ export function sessionNameSlotCandidates(
     slot?.title === (slot ? mintAgentSessionFallbackTitle(slot.agent, slot.sessionId) : '')
       ? null
       : slot?.title
-  // A peer without evidence fields (upstream builds) still classifies its title; trust only its explicit 'named'.
-  const peerNamed = slot && !slot.providerName && !slot.source && slot.kind === 'named'
+  const providerName = slotProviderName(slot)
   return {
-    providerTitle:
-      slot?.providerName?.kind === 'named'
-        ? slot.providerName.title
-        : peerNamed
-          ? (legacyTitle ?? null)
-          : null,
+    providerTitle: providerName?.kind === 'named' ? providerName.title : null,
     userTitle: slot?.manualTitle ?? (slot?.source === 'conversation-override' ? slot.title : null),
     generatedTitle:
       slot?.generatedTitle ??
-      (slot && !peerNamed && !slot.providerName && slot.source !== 'conversation-override'
-        ? legacyTitle
-        : null)
+      (slot && !providerName && slot.source !== 'conversation-override' ? legacyTitle : null)
   }
 }
 
@@ -64,15 +69,28 @@ export function projectSessionNameSlot(args: {
     args.previous?.agent === args.agent && args.previous.sessionId === args.sessionId
       ? args.previous
       : null
-  const observation = args.evidence?.providerName ?? args.title?.providerName
-  const providerName = observation
-    ? retainConfirmedProviderName(previous?.providerName, observation)
-    : previous?.providerName
+  const title =
+    args.title?.agent === args.agent && args.title.sessionId === args.sessionId
+      ? args.title
+      : undefined
+  if (args.agent === 'antigravity') {
+    return title ?? previous
+  }
+  const evidence =
+    args.evidence?.agent === args.agent && args.evidence.sessionId === args.sessionId
+      ? args.evidence
+      : undefined
+  const incoming = slotProviderName(title)
+  const saved = slotProviderName(previous)
+  const latest = incoming ? retainConfirmedProviderName(saved, incoming) : saved
+  const providerName = evidence
+    ? retainConfirmedProviderName(latest, evidence.providerName)
+    : latest
   const legacyTitle =
-    args.title?.title ?? (previous?.source !== 'conversation-override' ? previous?.title : null)
+    title?.title ?? (previous?.source !== 'conversation-override' ? previous?.title : null)
   const generatedTitle =
-    args.evidence?.generatedTitle ??
-    args.title?.generatedTitle ??
+    evidence?.generatedTitle ??
+    title?.generatedTitle ??
     previous?.generatedTitle ??
     (!providerName ? legacyTitle : undefined)
   const slot: AiVaultSessionTitle = {

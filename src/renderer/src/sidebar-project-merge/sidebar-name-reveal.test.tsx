@@ -34,7 +34,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 function Host({ mode }: { mode: Parameters<typeof useSidebarRevealRequests>[0]['groupBy'] }) {
   useSidebarRevealRequests({
     groupBy: mode,
-    renderedSidebarRowKeys: new Set(),
+    sectionRows: [],
     visibleWorktrees: [],
     visibleFolderWorkspaces: [],
     currentSidebarWorktreeId: null,

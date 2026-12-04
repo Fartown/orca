@@ -1,3 +1,5 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -6,7 +8,7 @@ import { normalizeLocalTaskPrefix } from '../../../src/shared/local-tasks/local-
 import type { LocalTaskProject } from '../../../src/shared/local-tasks/local-task-types'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { TextInputModal } from '../components/sheets/TextInputModal'
-import { colors, spacing } from '../theme/mobile-theme'
+import { spacing } from '../theme/mobile-theme'
 import type { LocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
 import { localTaskWriteMessage } from './local-task-failure-message'
@@ -15,7 +17,7 @@ import { createLocalTaskOperationIds, sendLocalTaskWrite } from './local-task-op
 import { LocalTasksStatusSection } from './local-tasks-status-section'
 import { LocalTaskReposSection } from './local-task-repos-section'
 import { LocalTaskRulesSection } from './local-task-rules-section'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { OrcaProjectChoices } from './use-orca-project-choices'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
 
@@ -36,6 +38,8 @@ type ProjectPatch = { name?: string; prefix?: string }
 type ProjectField = 'name' | 'prefix'
 
 export function LocalTasksSettingsView(props: Props) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const insets = useSafeAreaInsets()
   const project = props.projectId
@@ -102,6 +106,8 @@ export function LocalTasksSettingsView(props: Props) {
 }
 
 function LocalTaskProjectSettings(props: Props & { project: LocalTaskProject }) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const { project } = props
   const [ids] = useState(() => ({

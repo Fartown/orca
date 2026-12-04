@@ -1,3 +1,4 @@
+import { useThemedStyles } from '../theme/themed-styles'
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -5,8 +6,8 @@ import { Plus } from 'lucide-react-native'
 import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
 import { PickerListDrawer } from '../components/sheets/PickerListDrawer'
 import { useBackClaim } from '../navigation/use-back-claim'
-import { colors } from '../theme/mobile-theme'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTasksApi } from './local-tasks-api'
 import type { LocalTaskEndpoint, LocalTaskSite } from './local-task-endpoint'
 import { localTasksCopy } from './local-tasks-copy'
@@ -37,7 +38,7 @@ import { useLocalTaskViewMemory } from './local-task-view-memory'
 import { useLocalTasksLibraryModel } from './use-local-tasks-library-model'
 import { LocalTasksProjectCreateView } from './local-tasks-project-create-view'
 import { LocalTasksSettingsView } from './local-tasks-settings-view'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { LocalTaskEndpointChoice } from './use-local-task-endpoints'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
 import { useOrcaProjectChoices } from './use-orca-project-choices'
@@ -67,7 +68,8 @@ type Props = {
 type Segment = 'attention' | LocalTaskSegment
 
 export function LocalTasksLibraryScreen(props: Props) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const insets = useSafeAreaInsets()
   const { library, site } = props

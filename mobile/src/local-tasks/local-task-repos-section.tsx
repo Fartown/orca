@@ -7,14 +7,14 @@ import type { LocalTaskProject } from '../../../src/shared/local-tasks/local-tas
 import { ActionSheetContent, ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { PickerListDrawer } from '../components/sheets/PickerListDrawer'
-import { colors, spacing } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
 import { localTaskWriteMessage } from './local-task-failure-message'
 import { createLocalTaskOperationIds, sendLocalTaskWrite } from './local-task-operation-ids'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { OrcaProjectChoices } from './use-orca-project-choices'
 
 /** A project's Orca repos (REQ-001): none, one or several, one of them the default for Start. */
@@ -25,7 +25,9 @@ export function LocalTaskReposSection(props: {
   readOnly: boolean
   onChanged: () => void
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const copy = localTasksCopy()
   const { project } = props
   const [ids] = useState(() => createLocalTaskOperationIds())
@@ -146,7 +148,7 @@ export function LocalTaskReposSection(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   grow: { flex: 1 },
   defaultBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   add: { marginTop: spacing.sm },

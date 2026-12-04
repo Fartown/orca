@@ -46,6 +46,8 @@ function unifiedTab(overrides: Partial<Tab>): Tab {
 function titleState(tab: TerminalTab, unified: Tab): TitleState {
   return {
     activeWorktreeId: 'owner',
+    runtimePaneTitlesByTabId: {},
+    runtimePaneTitleAuthoritativeRevisionByTabId: {},
     settings: { ...getDefaultSettings('/tmp'), tabAutoGenerateTitle: true },
     sortEpoch: 0,
     tabsByWorktree: { owner: [tab] },

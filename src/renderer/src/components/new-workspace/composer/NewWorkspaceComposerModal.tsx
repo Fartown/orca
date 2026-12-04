@@ -1,4 +1,4 @@
-import type { ComposerModalData } from './composer-modal-data'
+import { hasComposerModalUnsavedDraft, type ComposerModalData } from './composer-modal-data'
 import { toast } from 'sonner'
 import {
   formatWorkspaceCreateError,
@@ -8,12 +8,19 @@ import type {
   AgentPickerDraft,
   AgentPickerEntry
 } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
-import { DirectWorkItemSetupDialog } from '../setup/DirectWorkItemSetupDialog'
 import { agentChoicePending } from '@/lib/agent-session/launch/inventory/host-chat-program'
 import type { AgentLaunchSurface } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useManageHostsSettingsAction,
+  useManageProjectsSettingsAction
+} from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { useAppStore } from '@/store/index'
-import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import {
+  AgentSettingsDialog,
+  DirectWorkItemSetupDialog,
+  HostedAddRepoDialog
+} from './composer-lazy-dialogs'
 import {
   Dialog,
   DialogContent,
@@ -22,9 +29,8 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import NewWorkspaceComposerCard from '@/components/new-workspace/composer/NewWorkspaceComposerCard'
-import AgentSettingsDialog, {
-  restoreAgentSettingsInvoker
-} from '@/components/agent/AgentSettingsDialog'
+import { restoreAgentSettingsInvoker } from '@/components/agent/restore-agent-settings-invoker'
+import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { useComposerHostedAddProject } from '../project-selection/use-composer-hosted-add-project'
 import { useComposerState } from '@/hooks/useComposerState'
 import {
@@ -49,15 +55,6 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyb
 
 import { LocalTaskSourceTabContext } from '@/local-tasks/local-task-source-tab'
 import { useLocalTaskComposerSource } from '@/local-tasks/use-local-task-composer-source'
-
-// Keep Add Project’s clone/SSH machinery outside the composer entry render, matching App loading.
-const HostedAddRepoDialog = lazyWithRetry(
-  () => import('@/components/sidebar/project-admission/dialog/AddRepoDialog'),
-  {
-    reloadKey: 'composer-add-repo'
-  }
-)
-
 export default function NewWorkspaceComposerModal(): React.JSX.Element | null {
   const visible = useAppStore((s) => s.activeModal === 'new-workspace-composer')
   const modalData = useAppStore((s) => s.modalData as ComposerModalData | undefined)
@@ -69,7 +66,9 @@ export default function NewWorkspaceComposerModal(): React.JSX.Element | null {
 
   if (modalData?.directSetup) {
     return (
-      <DirectWorkItemSetupDialog key={modalData.directSetup.id} request={modalData.directSetup} />
+      <Suspense fallback={null}>
+        <DirectWorkItemSetupDialog key={modalData.directSetup.id} request={modalData.directSetup} />
+      </Suspense>
     )
   }
 
@@ -112,7 +111,6 @@ function ComposerModalBody({
           modalData={modalData}
           onClose={onClose}
           isSubmissionCancelled={isSubmissionCancelled}
-          active
         />
       </DialogContent>
     </Dialog>
@@ -122,13 +120,11 @@ function ComposerModalBody({
 function QuickTabBody({
   modalData,
   onClose,
-  isSubmissionCancelled,
-  active
+  isSubmissionCancelled
 }: {
   modalData: ComposerModalData
   onClose: () => void
   isSubmissionCancelled: () => boolean
-  active: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const settings = useAppStore((s) => s.settings)
@@ -166,6 +162,7 @@ function QuickTabBody({
   const localTaskSource = useLocalTaskComposerSource(modalData.initialLocalTask, cardProps)
   // Layer agent settings over the composer so edits retain the typed workspace/repo selection.
   const [agentSettingsOpen, setAgentSettingsOpen] = useState(false)
+  const agentSettingsMounted = useLatchedOpen(agentSettingsOpen)
   const agentSettingsInvoker = useRef<HTMLButtonElement | null>(null)
   // User picks outrank newly detected preferences. Derive from an override so detection stays current without an effect-driven extra commit.
   const [quickAgentOverride, setQuickAgentOverride] = useState<TuiAgent | null | undefined>(
@@ -180,7 +177,7 @@ function QuickTabBody({
     agentChoicePending(useAppStore.getState(), agent, launchWorkspace, detected)
   const observation = useAgentMenuObservation(
     cardProps.agentRows?.target ?? null,
-    active && Boolean(cardProps.agentRows),
+    Boolean(cardProps.agentRows),
     cardProps.agentRows?.detectionTarget,
     { wakeOnOpen: true }
   )
@@ -321,7 +318,7 @@ function QuickTabBody({
   // Let Radix own Escape for the topmost layer. This dialog auto-focuses input, so page-style blur-first handling swallowed its first Escape.
   const nestedDialogOpen = agentSettingsOpen || addProjectOpen || nestedDialogCount > 0
   useEffect(() => {
-    if (!active || nestedDialogOpen) {
+    if (nestedDialogOpen) {
       // Nested dialogs own input; never submit the underlying composer through this capture handler.
       return
     }
@@ -330,11 +327,7 @@ function QuickTabBody({
       if (!isScreenSubmitShortcut(event)) {
         return
       }
-      const target = event.target
-      if (!(target instanceof HTMLElement)) {
-        return
-      }
-      if (!shouldAllowComposerEnterSubmitTarget(target, composerRef.current)) {
+      if (!shouldAllowComposerEnterSubmitTarget(event.target, composerRef.current)) {
         return
       }
       if (createDisabled || composerRef.current?.hasAttribute('data-sparse-preset-editing')) {
@@ -345,7 +338,11 @@ function QuickTabBody({
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [active, composerRef, createDisabled, handleCreate, nestedDialogOpen])
+  }, [composerRef, createDisabled, handleCreate, nestedDialogOpen])
+
+  const hasUnsavedDraft = hasComposerModalUnsavedDraft(cardProps, modalData, pickerDraft)
+  const handleManageProjects = useManageProjectsSettingsAction(hasUnsavedDraft)
+  const handleManageHosts = useManageHostsSettingsAction(hasUnsavedDraft)
 
   return (
     <LocalTaskSourceTabContext.Provider value={localTaskSource.tab}>
@@ -405,16 +402,22 @@ function QuickTabBody({
         onAddProjectOverride={handleOpenAddProject}
         onAddProjectEntryRequest={handleOpenAddProjectEntryRequest}
         onNestedDialogOpenChange={handleNestedDialogOpenChange}
+        onManageProjects={handleManageProjects}
+        onManageHosts={handleManageHosts}
       />
-      <AgentSettingsDialog
-        open={agentSettingsOpen}
-        onOpenChange={setAgentSettingsOpen}
-        onCloseAutoFocus={(event) => {
-          const invoker = agentSettingsInvoker.current
-          agentSettingsInvoker.current = null
-          restoreAgentSettingsInvoker(event, invoker)
-        }}
-      />
+      {agentSettingsMounted ? (
+        <Suspense fallback={null}>
+          <AgentSettingsDialog
+            open={agentSettingsOpen}
+            onOpenChange={setAgentSettingsOpen}
+            onCloseAutoFocus={(event) => {
+              const invoker = agentSettingsInvoker.current
+              agentSettingsInvoker.current = null
+              restoreAgentSettingsInvoker(event, invoker)
+            }}
+          />
+        </Suspense>
+      ) : null}
       {addProjectMounted ? (
         <Suspense fallback={null}>
           <HostedAddRepoDialog hosted={addProjectController} />

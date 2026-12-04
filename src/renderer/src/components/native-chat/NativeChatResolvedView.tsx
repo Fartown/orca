@@ -1,7 +1,5 @@
 import { useAgentStatus } from '@/runtime/agent-status/use-agent-status'
 import { useNativeChatDeliveryProjection } from './session/terminal/delivery/use-native-chat-delivery-projection'
-import { NativeChatCrewFrame } from '../orchestration-crew/NativeChatCrewPanel'
-import { TerminalChatCrewPanel } from '../orchestration-crew/TerminalChatCrewPanel'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '../../store/index'
 import { useNativeChatLaunchDraftSignal } from './drafts/use-native-chat-launch-draft-adoption'
@@ -89,10 +87,10 @@ export function NativeChatResolvedView({
   const mentionStatus = useAgentStatus(paneKey)
   const hookPreview = mentionStatus?.lastAssistantMessage
   // Tool stdout/errors ride the same field for status-card previews; they are not the reply.
-  const hookPreviewIsToolOutput = useAgentStatus(paneKey)?.lastAssistantMessageIsToolOutput === true
+  const hookPreviewIsToolOutput = mentionStatus?.lastAssistantMessageIsToolOutput === true
   // A coalesced interrupt/restart can stay working; the newer epoch must still clear Stop suppression.
-  const workingEpoch = useAgentStatus(paneKey)?.stateStartedAt ?? null
-  const turnEpoch = useAgentStatus(paneKey)?.turnStartedAt ?? null
+  const workingEpoch = mentionStatus?.stateStartedAt ?? null
+  const turnEpoch = mentionStatus?.turnStartedAt ?? null
   const sendWorkingEpoch =
     (session.hookWorking ?? liveWorking) || session.hookAwaitingInput ? turnEpoch : undefined
   const canSend = useNativeChatCanSend(targetPtyId)
@@ -101,7 +99,22 @@ export function NativeChatResolvedView({
   const { messageListRef, revealLatest } = useNativeChatRevealLatest()
   const interactiveSend = useNativeChatInteractiveSendReveal(send, targetPtyId, revealLatest)
   const [workingInterrupted, setWorkingInterrupted] = useState(false)
-  const previousWorkingEpochRef = useRef<number | null>(null)
+  const [previousWorkingEpoch, setPreviousWorkingEpoch] = useState<number | null>(null)
+  const observedWorkingEpoch = liveWorking ? (workingEpoch ?? previousWorkingEpoch) : null
+  if (observedWorkingEpoch !== previousWorkingEpoch) {
+    setPreviousWorkingEpoch(observedWorkingEpoch)
+  }
+  if (
+    workingInterrupted &&
+    shouldClearNativeChatWorkingSuppression({
+      working: liveWorking,
+      interrupted: workingInterrupted,
+      workingEpoch,
+      previousWorkingEpoch
+    })
+  ) {
+    setWorkingInterrupted(false)
+  }
   const composerRef = useRef<NativeChatComposerHandle>(null)
   // Keep Paste targeted while the question card replaces the composer.
   const questionAnswerInputRef = useRef<HTMLTextAreaElement>(null)
@@ -204,7 +217,7 @@ export function NativeChatResolvedView({
     })
   }, [messagesWithPending, hookPreview, liveWorking, hookPreviewIsToolOutput])
   const sessionWithPending = useMemo<typeof session>(() => {
-    if (pending.length === 0 && commandMarkers.length === 0 && !streamingText) {
+    if (pendingMessages.length === 0 && commandMarkers.length === 0 && !streamingText) {
       return sessionAfterCommandBoundaries
     }
     return {
@@ -216,29 +229,11 @@ export function NativeChatResolvedView({
         ...pendingMessages
       ]
     }
-  }, [sessionAfterCommandBoundaries, pending, pendingMessages, commandMarkers, streamingText])
+  }, [sessionAfterCommandBoundaries, pendingMessages, commandMarkers, streamingText])
   // Include pending sends when selecting view state so the first echo leaves the empty screen immediately.
   const viewState = selectNativeChatViewState(sessionWithPending)
 
   const isConversation = viewState.kind === 'ready'
-  useEffect(() => {
-    if (
-      shouldClearNativeChatWorkingSuppression({
-        working: liveWorking,
-        interrupted: workingInterrupted,
-        workingEpoch,
-        previousWorkingEpoch: previousWorkingEpochRef.current
-      })
-    ) {
-      setWorkingInterrupted(false)
-    }
-    if (liveWorking && workingEpoch != null) {
-      previousWorkingEpochRef.current = workingEpoch
-    }
-    if (!liveWorking) {
-      previousWorkingEpochRef.current = null
-    }
-  }, [liveWorking, workingInterrupted, workingEpoch])
   const { isWorking, turnActive, awaitingInput } = resolveNativeChatTerminalTurn({
     isConversation,
     working: liveWorking,
@@ -288,14 +283,7 @@ export function NativeChatResolvedView({
     // Relative: a subagent sheet slides up over this pane.
     <NativeChatSurface surface={surface} working={isWorking} className="relative">
       <NativeChatSubagentSheetLayer paneKey={paneKey} sessionKey={`${agent}:${sessionId ?? ''}`}>
-        <NativeChatCrewFrame
-          panel={
-            <TerminalChatCrewPanel
-              {...{ terminalTabId, paneKey, targetPtyId, isVisible, composerRef }}
-              canMention={composerReady}
-            />
-          }
-        >
+        <div className="relative flex min-h-0 flex-1 flex-col">
           <NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />
           {viewState.kind === 'loading' ? (
             <NativeChatEmptyState kind="loading" />
@@ -318,7 +306,7 @@ export function NativeChatResolvedView({
               runtimeContext={imageRuntimeContext}
             />
           )}
-        </NativeChatCrewFrame>
+        </div>
         {/* A collapsed card stays mounted but hidden, so a partly answered question survives. */}
         {mountedPromptCard ? (
           <div hidden={collapsedCard !== null} inert={collapsedCard !== null} className="contents">

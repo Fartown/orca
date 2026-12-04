@@ -1,3 +1,4 @@
+import { useThemedStyles } from '../theme/themed-styles'
 import { useRef, useState, type ReactNode } from 'react'
 import { Text } from 'react-native'
 import { FolderOpen, Link2, Play, RotateCcw, Unlink } from 'lucide-react-native'
@@ -27,7 +28,7 @@ import { localTaskSetupsFor, pickLocalTaskStartSetup } from './local-task-projec
 import { localTaskWorkspaceHref } from './local-task-work-navigation'
 import { LocalTaskWorkspaceLinkSheet } from './local-task-workspace-link-sheet'
 import { localTaskWorkspaceVerdict } from './local-task-workspace-row'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import { useLocalTaskHostLabels } from './use-local-task-host-labels'
 import { useLocalTaskLaunch } from './use-local-task-launch'
 import { useLocalTaskProjectCatalog } from './use-local-task-project-catalog'
@@ -62,6 +63,7 @@ export function useLocalTaskWorkControls(props: {
   canWrite: boolean
   onNavigate: (href: string) => void
 }): LocalTaskWorkControls {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const copy = localTasksCopy()
   const work = copy.work
   const { library, task, site } = props

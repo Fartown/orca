@@ -3,9 +3,9 @@ import { ChevronRight, ClipboardList, Monitor } from 'lucide-react-native'
 import { PickerModal } from '../components/sheets/PickerModal'
 import { useConnectedHostPicker } from '../host-catalog/selection/use-connected-host-picker'
 import { useOpenHostStackRoute } from '../navigation/use-open-host-stack-route'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { HostProfile } from '../host-catalog/host-profile'
 import { localTaskHostMachineName } from './local-tasks-access'
 import { formatLocalTaskAgo, localTasksCopy } from './local-tasks-copy'
@@ -99,7 +99,8 @@ function homeEntryTarget(host: ReadyHost) {
  * never sees it. A host that had one and is out of contact now gets a "cannot connect" line.
  */
 export function MobileHomeLocalTasksCard(props: { connectedHosts: HostProfile[] }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const hosts = useLocalTaskHomeHosts(props.connectedHosts)
   const openHostStackRoute = useOpenHostStackRoute()
@@ -255,7 +256,7 @@ export function MobileHomeLocalTasksCard(props: { connectedHosts: HostProfile[] 
 }
 
 // Why these values: the card sits under home's task card and matches its frame, icon and type.
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',

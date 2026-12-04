@@ -1,6 +1,7 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { View } from 'react-native'
 import { ListTodo } from 'lucide-react-native'
-import { colors } from '../theme/mobile-theme'
+
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
 import { localTasksCopy } from './local-tasks-copy'
 import { useLocalTaskForHostRow } from './local-task-host-rows'
@@ -11,6 +12,7 @@ import { useLocalTaskForHostRow } from './local-task-host-rows'
  * its status, as upstream's glyphs follow the card properties; the task's title is its name.
  */
 export function LocalTaskWorkspaceGlyph({ item }: { item: Worktree }) {
+  const colors = useMobileColors()
   const entry = useLocalTaskForHostRow(item)
   if (!entry?.glyphShown) {
     return null

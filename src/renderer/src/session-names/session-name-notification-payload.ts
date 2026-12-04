@@ -7,10 +7,12 @@ import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contrac
 /** Completion timing and conversation identity must describe the same host event. */
 export function sessionNameNotificationPayload<Payload extends AgentStatusPayload>(
   payload: Payload,
-  event: AgentStatusIpcPayload
+  event: AgentStatusIpcPayload,
+  programStatus?: AgentStatusIpcPayload['programStatus'] | null
 ) {
   return {
     ...payload,
+    ...(programStatus ? { programStatus } : {}),
     stateStartedAt: event.stateStartedAt,
     ...pickHostTurnEnd(event),
     ...(event.providerSession ? { providerSession: event.providerSession } : {})

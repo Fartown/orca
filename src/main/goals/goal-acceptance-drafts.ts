@@ -1,3 +1,4 @@
+import { goalWorkerInvocation } from './goal-worker-invocation'
 import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { runProcess } from '@orca/process-host'
@@ -109,11 +110,10 @@ export class GoalAcceptanceDrafts {
       } else {
         const child = spawnProcess({
           program: process.execPath,
-          args: [join(dirname(this.deps.entryPath), 'acceptance-draft.js'), dir],
+          ...goalWorkerInvocation([join(dirname(this.deps.entryPath), 'acceptance-draft.js'), dir]),
           cwd: this.deps.goalHome,
           detached: true,
-          stdio: 'ignore',
-          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', ORCA_GOAL_DETACHED: '1' }
+          stdio: 'ignore'
         })
         await new Promise<void>((resolve, reject) => {
           child.once('spawn', resolve)

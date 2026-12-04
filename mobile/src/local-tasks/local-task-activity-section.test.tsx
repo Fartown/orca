@@ -26,6 +26,9 @@ vi.mock('lucide-react-native', () => ({
 }))
 vi.mock('../components/sheets/ActionSheetModal', () => ({ ActionSheetModal: () => null }))
 vi.mock('../components/sheets/ConfirmModal', () => ({ ConfirmModal: () => null }))
+vi.mock('../components/markdown/blocks/MobileMarkdownRemoteImage', () => ({
+  MobileMarkdownRemoteImage: () => null
+}))
 vi.mock('../components/mermaid/MermaidDiagram', () => ({ MermaidDiagram: () => null }))
 vi.mock('../components/code-presentation/MobileSourceCopyButton', () => ({
   MobileSourceCopyButton: () => null
@@ -83,7 +86,7 @@ it('renders a marked writeback as Markdown and leaves an ordinary comment litera
   const bold = text.find((node) => textOf(node) === 'Done')
   const code = text.find((node) => textOf(node) === 'CSV')
   expect(heading?.props.style.flat(Infinity)).toContainEqual(
-    expect.objectContaining({ fontWeight: '700' })
+    expect.objectContaining({ fontWeight: '600' })
   )
   expect(bold?.props.style.flat(Infinity)).toContainEqual(
     expect.objectContaining({ fontWeight: '700' })

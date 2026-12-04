@@ -10,10 +10,21 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useAppStore } from '@/store'
 import { LanArtifactLocalServiceSettings } from './LanArtifactLocalServiceSettings'
 
+import type { SettingsHostScope } from '@/components/settings/host-scope/settings-host-scope'
+import {
+  useServerSettingValue,
+  type HostSettingsReply
+} from '@/components/settings/host-scope/use-host-setting'
+
+const readSharingEnabled = (settings: HostSettingsReply): boolean | undefined =>
+  typeof settings.artifactSharingEnabled === 'boolean' ? settings.artifactSharingEnabled : undefined
+
 export function LanArtifactsSettingsPane({
+  hostScope,
   settings,
   updateSettings
 }: {
+  hostScope: SettingsHostScope
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void>
 }): React.JSX.Element {
@@ -21,7 +32,17 @@ export function LanArtifactsSettingsPane({
   // Why: the capability lives in the host's settings store and is not remotely grantable, so a
   // web client can only mirror it.
   const isWebClient = isWebClientLocation()
-  const sharingEnabled = settings.artifactSharingEnabled === true
+  const environmentId =
+    hostScope.target.kind === 'environment' ? hostScope.target.environmentId : null
+  const { setting } = useServerSettingValue({
+    environmentId: hostScope.available ? environmentId : null,
+    read: readSharingEnabled,
+    updateFailedMessage: ''
+  })
+  const localControl = !isWebClient && hostScope.available && environmentId === null
+  const sharingEnabled = environmentId
+    ? setting.state === 'ready' && setting.value
+    : settings.artifactSharingEnabled === true
 
   return (
     <div className="divide-y divide-border">
@@ -31,7 +52,7 @@ export function LanArtifactsSettingsPane({
           'Share on local network from this computer'
         )}
         description={
-          isWebClient
+          !localControl
             ? translate(
                 'auto.components.selfHostedArtifacts.settings.allowSharingWeb',
                 'Desktop only. Open Settings → Artifacts on the host device to change this setting.'
@@ -42,7 +63,7 @@ export function LanArtifactsSettingsPane({
               )
         }
         checked={sharingEnabled}
-        disabled={isWebClient}
+        disabled={!localControl}
         onChange={() => void updateSettings({ artifactSharingEnabled: !sharingEnabled })}
       />
       <SettingsSwitchRow
@@ -54,11 +75,11 @@ export function LanArtifactsSettingsPane({
         checked={settings.showArtifactsButton === true}
         onChange={() => void updateSettings({ showArtifactsButton: !settings.showArtifactsButton })}
       />
-      {isWebClient ? null : (
+      {localControl ? (
         <section className="py-3">
           <LanArtifactLocalServiceSettings sharingEnabled={sharingEnabled} />
         </section>
-      )}
+      ) : null}
       <SettingsRow
         label={translate(
           'auto.components.selfHostedArtifacts.settings.sharedLinksLabel',

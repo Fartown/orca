@@ -1,5 +1,5 @@
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { Pressable, Text, View } from 'react-native'
 import { ArrowUpRight, ListTodo, MessageSquare } from 'lucide-react-native'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
@@ -10,7 +10,7 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileSessionActiveContent } from '../session/MobileSessionActiveContent'
 import { resolveMobileNativeChatSessionId } from '../session/native-chat/conversation/mobile-native-chat-eligibility'
 import { useMobileSessionController } from '../session/use-mobile-session-controller'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
 import type { LocalTaskSessionSummary } from './local-task-card-facts'
 import { localTasksCopy } from './local-tasks-copy'
 import { LocalTaskServerWorkspaceScope } from './local-task-server-workspace-scope'
@@ -22,6 +22,8 @@ import type { LocalTasksLibrary } from './use-local-tasks-library'
 
 /** Who the session is and how it stands, the task it works on, and where it runs. */
 function DrawerHead(props: { summary: LocalTaskSessionSummary; now: number }) {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const work = copy.work
   const { summary } = props
@@ -75,7 +77,8 @@ function ChatContent(props: {
   now: number
   onOpenFull?: () => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const t = useMobileTranslation()
   const controller = useMobileSessionController({
     hostId: props.hostId,
@@ -181,7 +184,7 @@ export function LocalTaskSessionDrawer(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   content: { flex: 1, minHeight: 0, backgroundColor: colors.bgBase },
   heading: {
     color: colors.textPrimary,

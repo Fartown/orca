@@ -1,6 +1,6 @@
 import { useMemo, type ComponentProps } from 'react'
 import type { MobileSessionController } from '../session/use-mobile-session-controller'
-import { MobileNativeChatOverlay } from '../session/native-chat/MobileNativeChatOverlay'
+import { MobileNativeChatOverlay } from '../session/native-chat/MobileNativeChatOverlayVisibility'
 import { ComposerFileSearchContext } from './use-composer-file-search'
 import { MobileMentionHost } from './MobileMentionHost'
 

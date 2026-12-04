@@ -1,3 +1,4 @@
+import { useThemedStyles } from '../theme/themed-styles'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { buildLocalTaskIndex } from '../../../src/shared/local-tasks/local-task-grouping'
@@ -11,14 +12,14 @@ import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import type { LocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
 import { LocalTaskAttentionCard, localTaskAttentionLine } from './local-task-attention-row'
-import { localTaskCardStyles } from './local-task-card'
+import { localTaskCardStylesSheet } from './local-task-card'
 import { localTaskCardFacts } from './local-task-card-facts'
 import type { LocalTaskSite } from './local-task-endpoint'
 import { localTaskStatusLookup } from './local-task-list-projection'
 import type { LocalTaskAttentionRow } from './local-task-progress-projection'
 import { LocalTaskReplyDrawer } from './local-task-reply-drawer'
 import { LocalTaskSwipeRow } from './local-task-swipe-row'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import {
   useLocalTaskAttentionActions,
   type LocalTaskAttentionActions
@@ -57,6 +58,8 @@ export function LocalTaskNeedsYouList(props: {
   onPreview: (taskSessionId: string) => void
   onOpenSession: (taskSessionId: string) => void
 }) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const localTaskCardStyles = useThemedStyles(localTaskCardStylesSheet)
   const copy = localTasksCopy()
   const work = copy.work
   const { library } = props

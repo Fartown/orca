@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { translate } from '../i18n/mobile-i18n'
 import type { RuntimeWorktreeAgentRow } from '../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import {
   agentDisplayForkedLead,
@@ -43,7 +44,7 @@ describe('mobile session-names unification', () => {
     })
 
     expect(resolveMobileWorktreeAgentRowName(row)).toBe('评审消息通知闭环')
-    expect(agentDisplayLabel(row, 1_500)).toBe(
+    expect(agentDisplayLabel(row, 1_500, translate)).toBe(
       '评审消息通知闭环 · The message to He Shijie has been sent.'
     )
 
@@ -60,7 +61,7 @@ describe('mobile session-names unification', () => {
       conversationName: '分支方案评审',
       lastAssistantMessage: '已完成对比'
     })
-    const label = agentDisplayLabel(forkedRow, 1_500)
+    const label = agentDisplayLabel(forkedRow, 1_500, translate)
     expect(agentDisplayForkedLead(forkedRow, label)).toEqual({
       name: '分支方案评审',
       rest: ' · 已完成对比'

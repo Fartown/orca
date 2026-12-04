@@ -22,6 +22,7 @@ export function createSessionNameBindingTracker() {
   let bindings = new Map<string, BoundSessionNameRequest>()
   const lastKnown = new Map<string, BoundSessionNameRequest>()
   return {
+    hasUnresolved: () => lastKnown.size > bindings.size,
     get: (tabId: string) => bindings.get(tabId),
     forgetUnresolved: (tabId: string) => {
       if (!bindings.has(tabId)) {

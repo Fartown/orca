@@ -1,3 +1,4 @@
+import { useThemedStyles } from '../theme/themed-styles'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import type { LocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
@@ -8,7 +9,7 @@ import {
   type LocalTaskCardContext
 } from './local-task-needs-you-list'
 import type { LocalTaskAttentionRow } from './local-task-progress-projection'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
 
 type Props = {
@@ -29,6 +30,7 @@ type Props = {
 
 /** The "Needs you" segment: only the band the All list leads with, or why it is empty. */
 export function LocalTasksAttentionView(props: Props) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const copy = localTasksCopy()
   const work = copy.work
   const snapshot = props.library.work.progress

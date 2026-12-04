@@ -40,6 +40,9 @@ export function LocalTaskSessionCardMount({
   if (!renderCard) {
     return children ?? null
   }
+  if (!children) {
+    return renderCard(controller, onOpenTask)
+  }
   return (
     <View style={styles.column}>
       <View style={styles.meta}>{children}</View>

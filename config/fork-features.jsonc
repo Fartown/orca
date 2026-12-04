@@ -118,7 +118,9 @@
         "src/shared/remote-runtime/session-graph/session-tab-pane-key.ts",
         "src/shared/schema/lazy-zod-schema.ts",
         "src/shared/workspace-layout/stable-pane-id.ts",
-        "src/shared/workspace-layout/terminal-surface-id.ts"
+        "src/shared/workspace-layout/terminal-surface-id.ts",
+        "mobile/src/session/native-chat/MobileNativeChatOverlayVisibility.tsx",
+        "src/shared/agent-session/view/chat-pane-address.ts"
       ],
       "seams": [
         {
@@ -327,9 +329,9 @@
           "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
         },
         {
-          "file": "src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx",
+          "file": "src/renderer/src/components/native-chat/pane/dock/NativeChatStructuredDockFooter.tsx",
           "mustContain": "workspaceMentionChat",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Pass the current session into the upstream structured chat composer footer."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx",
@@ -485,6 +487,16 @@
           "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
           "mustContain": "workspace-session-mentions/contracts",
           "why": "Register workspace-scoped conversation mail with its execution host."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+          "mustContain": "LAZY_FORK_RPC_METHOD_GROUPS",
+          "why": "Extend the execution host dispatcher with the fork method groups."
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "WORKSPACE_MENTION_METHODS",
+          "why": "Load the feature methods with their registered authorization and streaming metadata."
         }
       ],
       "tests": [
@@ -658,11 +670,13 @@
       "requiredFiles": ["src/shared/terminal-shell-mode-recovery/host-foreground-observation.ts"],
       "dependsOn": [
         "src/shared/terminal/pty/lifecycle/terminal-foreground-observation.ts",
-        "src/shared/terminal/pty/foreground/remote-foreground-evidence-admission.ts"
+        "src/shared/terminal/pty/foreground/remote-foreground-evidence-admission.ts",
+        "src/shared/terminal/pty/lifecycle/terminal-process-inspection.ts",
+        "src/shared/remote-runtime/ssh/ssh-pty-id.ts"
       ],
       "seams": [
         {
-          "file": "src/shared/rpc-contract/terminal/terminal-unary-params.ts",
+          "file": "src/shared/rpc-contract/terminal/terminal-handle-params.ts",
           "mustContain": "TERMINAL_FOREGROUND_INSPECTION_PARAMS",
           "why": "Carry the additive host foreground-only request and its original terminal identity."
         },
@@ -716,6 +730,11 @@
           "file": "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/foreground-process/pane-foreground-agent-tracker.ts",
           "mustContain": "shellForeground === true",
           "why": "Use explicit host shell proof to reach the existing mode reset callback."
+        },
+        {
+          "file": "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/foreground-process/pane-foreground-read-settlement.ts",
+          "mustContain": "confirmedRead.shellForeground === true",
+          "why": "Use execution host foreground evidence when settling a foreground read."
         }
       ],
       "tests": ["src/renderer/src/terminal-shell-mode-recovery/host-shell-return.test.ts"],
@@ -1229,7 +1248,9 @@
         "src/renderer/src/components/terminal-pane/chat/native-chat-covered-pane.ts",
         "src/renderer/src/components/terminal-pane/render-health/recovery/terminal-pane-recovery.ts",
         "src/shared/repository/repo-types.ts",
-        "src/shared/worktree/types.ts"
+        "src/shared/worktree/types.ts",
+        "src/main/ipc/lazy-native-chat-handlers.ts",
+        "src/main/runtime/rpc/methods/eager-rpc-method-registry.ts"
       ],
       "policyId": "native-chat-view-recovery",
       "ownedPaths": [
@@ -1342,7 +1363,7 @@
           "why": "Connect durable terminal Chat submission and transcript receipts."
         },
         {
-          "file": "src/shared/rpc-contract/terminal/terminal-unary-params.ts",
+          "file": "src/shared/rpc-contract/terminal/terminal-handle-params.ts",
           "mustContain": "DurableChatComposer",
           "why": "Connect durable terminal Chat submission and transcript receipts."
         },
@@ -1486,7 +1507,9 @@
         "mobile/src/i18n/use-mobile-translation.ts",
         "src/main/updater/lifecycle/updater-setup.ts",
         "src/main/updater/lifecycle/updater-scheduling.ts",
-        "src/main/updater/lifecycle/updater-menu-checks.ts"
+        "src/main/updater/lifecycle/updater-menu-checks.ts",
+        "mobile/src/theme/themed-styles.ts",
+        "mobile/src/theme/use-mobile-color-scheme.ts"
       ],
       "policyId": "integration-builds",
       "ownedPaths": [
@@ -1572,13 +1595,13 @@
         },
         {
           "file": ".github/workflows/ci-cache-warmup-platform-jobs.yml",
-          "mustContain": "github.repository == 'stablyai/orca'",
-          "why": "Warm the Linux dependency cache on the same available runners used by fork PR checks."
+          "mustContain": "runner: [ubuntu-24.04-arm, ubuntu-22.04]",
+          "why": "Warm platform dependency caches on the hosted pools available to the fork."
         },
         {
           "file": ".github/workflows/ci-cache-warmup.yml",
-          "mustContain": "github.repository == 'stablyai/orca'",
-          "why": "The scheduled warmup runs on fork/integration; a Blacksmith leg would stay queued."
+          "mustContain": "runs-on: ubuntu-24.04",
+          "why": "Run the cache warmup on the hosted Linux pool available to the fork."
         },
         {
           "file": ".github/workflows/pr.yml",
@@ -1724,9 +1747,9 @@
           "why": "Track the feature requirements, design, journal and validation records."
         },
         {
-          "file": "src/shared/sidebar-list/sections/project-section-grouping.ts",
+          "file": "src/shared/sidebar-list/sections/project-grouping-index.ts",
           "mustContain": "buildSidebarProjectNameGroups",
-          "why": "Add display-name section composition while retaining native identity and action targets."
+          "why": "Build the shared project-name lookup in the upstream grouping index."
         },
         {
           "file": "src/shared/sidebar-list/sidebar-row-plan.ts",
@@ -1782,6 +1805,11 @@
           "file": "src/renderer/src/components/sidebar/worktree-list/navigation/pending-reveal-inputs.ts",
           "mustContain": "sidebar-name:",
           "why": "Recognize the displayed project key in existing reveal and ancestor resolution."
+        },
+        {
+          "file": "src/shared/sidebar-list/sections/project-section-grouping.ts",
+          "mustContain": "mergeOrderedSidebarProjectNameSections",
+          "why": "Merge sections in the order chosen by the upstream grouping projection."
         }
       ],
       "tests": [
@@ -1932,7 +1960,8 @@
         "src/cli/dispatch/dispatch.ts",
         "src/cli/arguments/flags.ts",
         "src/cli/output/command-result-output.ts",
-        "src/cli/dispatch/handler-group-manifest.ts"
+        "src/cli/dispatch/handler-group-manifest.ts",
+        "src/shared/runtime/bun-compiled-executable.ts"
       ],
       "policyId": "goals-native-feature",
       "ownedPaths": [
@@ -2166,6 +2195,26 @@
           "file": "skills/orca-cli/SKILL.md",
           "mustContain": "Orca goal",
           "why": "the skill description triggers on goal requests"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+          "mustContain": "LAZY_FORK_RPC_METHOD_GROUPS",
+          "why": "Extend the execution host dispatcher with the fork method groups."
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "GOAL_METHODS",
+          "why": "Load the feature methods with their registered authorization and streaming metadata."
+        },
+        {
+          "file": "config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs",
+          "mustContain": "buildGoalDriverBundles",
+          "why": "Goal execution, documents and validation run on their owning SSH or runtime host in the standalone Bun distribution"
+        },
+        {
+          "file": "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
+          "mustContain": "goal-driver.js",
+          "why": "Goal execution, documents and validation run on their owning SSH or runtime host in the standalone Bun distribution"
         }
       ],
       "tests": [
@@ -2295,7 +2344,8 @@
         "src/renderer/src/lib/bot-catalog.ts",
         "src/renderer/src/lib/bot-group-catalog-snapshot.ts",
         "src/renderer/src/runtime/native-chat/naming/structured-chat-name-observation.ts",
-        "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts"
+        "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
+        "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts"
       ],
       "policyId": "session-names-native-feature",
       "ownedPaths": [
@@ -2510,9 +2560,9 @@
           "why": "tabs and other session surfaces share native requests and cached evidence"
         },
         {
-          "file": "src/renderer/src/store/terminals/tabs/presentation/terminal-tab-title-batch.ts",
+          "file": "src/renderer/src/store/terminals/tabs/presentation/terminal-tab-title-stage.ts",
           "mustContain": "isEligibleSessionNamePrompt",
-          "why": "low-information generated text and container labels cannot block the first valid task"
+          "why": "Keep title generation eligibility in upstream’s title update stage."
         },
         {
           "file": "src/renderer/src/store/slices/agent-status/pane-authority/agent-status-pane-key-tab-binding.ts",
@@ -2530,9 +2580,9 @@
           "why": "manual names remain separate candidates and stale responses cannot cross ownership"
         },
         {
-          "file": "src/renderer/src/lib/agent-session/identity/pane-agent-conversations.ts",
-          "mustContain": "paneKey: args.paneKey",
-          "why": "title requests retain the owning pane and terminal generation"
+          "file": "src/renderer/src/lib/agent-session/identity/pane-tab-conversation-resolution.ts",
+          "mustContain": "sessionNamePaneWasReplaced(",
+          "why": "Reject old names when upstream resolves a replacement pane."
         },
         {
           "file": "src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-sync-inputs.ts",
@@ -2545,7 +2595,7 @@
           "why": "evidence-only changes persist through the actual store"
         },
         {
-          "file": "src/shared/workspace-session/workspace-session-schema.ts",
+          "file": "src/shared/workspace-session/workspace-session-tab-schemas.ts",
           "mustContain": "sessionNameSlotSchema",
           "why": "name provenance survives persistence and mixed-version workspace restore"
         },
@@ -2800,7 +2850,7 @@
           "why": "Drop stale cached runtime pane titles and client OSC fences when a mirrored leaf rebinds to a new PTY."
         },
         {
-          "file": "src/shared/rpc-contract/workspace-layout/workspace-layout-params.ts",
+          "file": "src/shared/rpc-contract/workspace-layout/workspace-layout-pane-commands.ts",
           "mustContain": "sessionNameSlotEvidenceFields",
           "why": "the workspace layout schema carries the session-name slot evidence fields"
         },
@@ -2913,6 +2963,31 @@
           "file": "src/renderer/src/runtime/web-session-tabs-sync/snapshots/state-equality-tabs.ts",
           "mustContain": "generatedTitleOwner",
           "why": "terminal tab equality compares mirror-only generatedTitleOwner changes"
+        },
+        {
+          "file": "src/main/runtime/agent-session/installation/runtime-structured-agent-session-bootstrap.ts",
+          "mustContain": "titledStructuredAttentionDelivery",
+          "why": "Apply session titles when the execution host installs structured attention delivery."
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/identity/pane-agent-conversation-index.ts",
+          "mustContain": "focusedPaneOnly: options.focusedPaneOnly",
+          "why": "Propagate the focused-pane bound into the upstream conversation index."
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/identity/pane-conversation-owner-diff.ts",
+          "mustContain": "left.terminalGeneration === right.terminalGeneration",
+          "why": "Distinguish replacement terminal generations when comparing title ownership."
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-freshness.ts",
+          "mustContain": "sessionNameSlotEqual(",
+          "why": "Keep persisted naming evidence in the title freshness comparison."
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/ai-vault/session-list/ai-vault-virtual-rows.ts",
+          "mustContain": "estimateVaultSessionRowHeight",
+          "why": "Keep the existing compact and expanded row measurements for the session list displaying fork titles."
         }
       ],
       "tests": [
@@ -2984,7 +3059,7 @@
         "src/main/runtime/rpc/core.ts",
         "src/main/runtime/rpc/responses/rpc-response.ts",
         "src/main/ssh/targets/ssh-target-registry.ts",
-        "src/renderer/src/components/artifacts/ArtifactListToolbar.tsx",
+        "src/renderer/src/components/artifacts/ArtifactListSearchField.tsx",
         "src/renderer/src/components/artifacts/ArtifactPublishedLinkPanel.tsx",
         "src/renderer/src/components/artifacts/ArtifactsPageSkeleton.tsx",
         "src/renderer/src/components/artifacts/ArtifactsPageStates.tsx",
@@ -3051,7 +3126,10 @@
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-range-bounds.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts",
-        "src/shared/github/markdown/github-callouts.ts"
+        "src/shared/github/markdown/github-callouts.ts",
+        "src/renderer/src/components/rail-page/RailPageHeader.tsx",
+        "src/renderer/src/components/settings/host-scope/settings-host-scope.ts",
+        "src/renderer/src/components/settings/host-scope/use-host-setting.ts"
       ],
       "policyId": "self-hosted-artifacts",
       "ownedPaths": [
@@ -3229,9 +3307,9 @@
           "why": "sign-out no longer warns that artifacts stop working"
         },
         {
-          "file": "src/renderer/src/components/unexpected-signout/UnexpectedSignoutCard.tsx",
+          "file": "src/renderer/src/components/unexpected-signout/UnexpectedSignoutCardBody.tsx",
           "mustContain": "auto.components.selfHostedArtifacts.account.restore",
-          "why": "unexpected sign-out card no longer lists artifact sharing as lost"
+          "why": "Render the local artifact-account recovery action in the sign-out card body."
         },
         {
           "file": "src/renderer/src/components/settings/accounts/orca/orca-account-settings-search.ts",
@@ -3277,6 +3355,26 @@
           "file": "skill-guides/orca-cli/references/skill-sharing.md",
           "mustContain": "skill sharing fails with `sharing_unavailable_on_host`",
           "why": "LAN artifact sharing works on headless hosts; only skill sharing is unavailable there"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+          "mustContain": "LAZY_FORK_RPC_METHOD_GROUPS",
+          "why": "Extend the execution host dispatcher with the fork method groups."
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "ARTIFACT_SHARE_METHODS",
+          "why": "Load the feature methods with their registered authorization and streaming metadata."
+        },
+        {
+          "file": "config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs",
+          "mustContain": "buildArtifactShareViewer",
+          "why": "ship viewer assets with the owning server in the standalone Bun distribution"
+        },
+        {
+          "file": "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
+          "mustContain": "artifact-share-viewer/manifest.json",
+          "why": "hash and deploy every viewer asset with the runtime in the standalone Bun distribution"
         }
       ],
       "tests": [
@@ -3568,6 +3666,16 @@
           "file": "src/renderer/src/components/tab-bar/create-entry/tab-create-entry-action.ts",
           "mustContain": "requestHostPathGrant",
           "why": "the real grant request is injected here (REQ-801)"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+          "mustContain": "LAZY_FORK_RPC_METHOD_GROUPS",
+          "why": "Extend the execution host dispatcher with the fork method groups."
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "HOST_PATH_GRANT_METHODS",
+          "why": "Load the feature methods with their registered authorization and streaming metadata."
         }
       ],
       "tests": [
@@ -3636,9 +3744,9 @@
           "why": "the long-press menu takes the entry by injection, like bulk close"
         },
         {
-          "file": "mobile/src/session/tabs/MobileTerminalTabActionSheet.tsx",
-          "mustContain": "sessionContinuationActions: useMobileSessionContinuationActions()",
-          "why": "the picker mounts with the terminal tab action sheet upstream split out of the session sheets"
+          "file": "mobile/src/session/MobileSessionHeaderMoreMenu.tsx",
+          "mustContain": "useMobileSessionContinuationActions()",
+          "why": "Offer eligible terminal transcripts in the current tab’s header menu."
         },
         {
           "file": "mobile/src/terminal/session/creation/use-mobile-session-terminal-create-actions.ts",
@@ -3647,7 +3755,7 @@
         },
         {
           "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
-          "mustContain": "['./h/_layout.tsx', 108]",
+          "mustContain": "['./h/_layout.tsx', 100]",
           "why": "the route-prefix sweep records continuation's measured chunk-sharing change"
         },
         {
@@ -3859,8 +3967,8 @@
         },
         {
           "file": "mobile/src/session/MobileSessionCommandDock.tsx",
-          "mustContain": "fileAttachments.openTerminalSheet",
-          "why": "the terminal attach button offers Photo or File; long press goes to File (REQ-001)"
+          "mustContain": "onAttachFile={() => fileAttachments.attachFileToTerminal()}",
+          "why": "Pass the execution-host file attachment action to the terminal composer."
         },
         {
           "file": "mobile/src/terminal/session/input-controls/MobileTerminalInputActions.tsx",
@@ -3981,6 +4089,16 @@
           "file": "mobile/src/session/native-chat/MobileNativeChatOverlay.tsx",
           "mustContain": "useMobileChatFileAttachments(images)",
           "why": "the chat overlay builds its attach controller from the session images (REQ-001)"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+          "mustContain": "LAZY_FORK_RPC_METHOD_GROUPS",
+          "why": "Extend the execution host dispatcher with the fork method groups."
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "FILE_ATTACHMENT_UPLOAD_METHODS",
+          "why": "Load the feature methods with their registered authorization and streaming metadata."
         }
       ],
       "tests": [
@@ -4579,7 +4697,8 @@
         "src/shared/worktree/create-types.ts",
         "src/shared/worktree/catalog/runtime-worktree-contracts.ts",
         "src/main/runtime/rpc/server/runtime-rpc-mobile-method-routing.ts",
-        "src/main/runtime/rpc/server/runtime-rpc-mobile-method-allowlist.ts"
+        "src/main/runtime/rpc/server/runtime-rpc-mobile-method-allowlist.ts",
+        "src/shared/agent-session/view/chat-pane-address.ts"
       ],
       "policyId": "local-tasks",
       "ownedPaths": [
@@ -4749,7 +4868,7 @@
         },
         {
           "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
-          "mustContain": "['./h/[hostId]/local-tasks.tsx', 52],",
+          "mustContain": "['./h/[hostId]/local-tasks.tsx', 56],",
           "why": "The route-prefix sweep is re-measured with the task page's route in the tree (REQ-017)"
         },
         {
@@ -4768,9 +4887,9 @@
           "why": "The phone's Task Source picker lists Local ahead of the upstream sources, as the desktop's source bar does; it replaces the host page's own Local button (REQ-008, REQ-017)"
         },
         {
-          "file": "mobile/src/tasks/screen/mobile-tasks-screen-chrome.tsx",
-          "mustContain": "onSelect={withLocalTaskSource(model, (next) => {",
-          "why": "Picking Local opens the local tasks page and leaves the host's defaultTaskSource on an upstream provider (REQ-017)"
+          "file": "mobile/src/tasks/screen/mobile-tasks-filter-sheet.tsx",
+          "mustContain": "withLocalTaskSource",
+          "why": "Include local tasks in the mobile source filter."
         },
         {
           "file": "mobile/src/host-screen/host-screen-view.tsx",
@@ -4789,8 +4908,8 @@
         },
         {
           "file": "mobile/src/new-workspace/source-selection/mobile-smart-source-modes.ts",
-          "mustContain": "return translate('localTasks.sourceTab.label', 'Local')",
-          "why": "The phone's Create From lists Local right after Smart, as the desktop composer does (REQ-009, REQ-017)"
+          "mustContain": "label: (t) => t('localTasks.sourceTab.label', 'Local')",
+          "why": "Translate the local task source in the mobile source picker."
         },
         {
           "file": "mobile/src/new-workspace/source-selection/mobile-smart-source-modes.ts",
@@ -4829,7 +4948,7 @@
         },
         {
           "file": "mobile/src/new-workspace/creation/modal/NewWorktreeModal.tsx",
-          "mustContain": "const localTaskSource = useLocalTaskCreateSource({",
+          "mustContain": "const localTaskSource = useLocalTaskWorkspaceSource(",
           "why": "The new-workspace sheet owns the Local source for its target repo's library: the paired Orca's for its machine and relay SSH targets, a server's or orcad's for theirs (REQ-009, REQ-017)"
         },
         {
@@ -4839,7 +4958,7 @@
         },
         {
           "file": "mobile/src/new-workspace/creation/modal/NewWorktreeModal.tsx",
-          "mustContain": "useLocalTaskCreateRoute(client, localTaskSource.create)",
+          "mustContain": "localTaskSource={localTaskSource}",
           "why": "A workspace created for a picked task goes through the task's own create (REQ-009, REQ-017)"
         },
         {
@@ -5023,9 +5142,9 @@
           "why": "The header keeps the current session read receipt active while task context is shown in the tab detail card (REQ-014, REQ-017)"
         },
         {
-          "file": "mobile/src/session/MobileSessionSurface.tsx",
+          "file": "mobile/src/session/MobileSessionHeaderMoreMenu.tsx",
           "mustContain": "<LocalTaskSessionCardMount",
-          "why": "The existing tab detail card receives task context for the tab that opened it (REQ-011, REQ-017)"
+          "why": "Show linked local tasks in the active session menu."
         },
         {
           "file": "mobile/app/h/[hostId]/session/[worktreeId].web.tsx",
@@ -5163,9 +5282,9 @@
           "why": "Settings → Task sources lists Local tasks after the upstream providers, shown or hidden like them (REQ-008)"
         },
         {
-          "file": "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuView.tsx",
+          "file": "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx",
           "mustContain": "<LocalTaskWorkspaceMenuItem worktree={worktree} disabled={isDeleting} />",
-          "why": "A workspace's context menu links it to a local task"
+          "why": "Keep the local task action in the workspace menu."
         },
         {
           "file": "src/renderer/src/components/terminal-pane/titles/TerminalPaneHeaderOverlay.tsx",
@@ -5418,9 +5537,9 @@
           "why": "REQ-026: register library-qualified task links with the existing cold/warm deep-link and renderer delivery channels."
         },
         {
-          "file": "src/preload/api/window-ui/ui-command-event-api.ts",
-          "mustContain": "onOpenLocalTaskLink:",
-          "why": "REQ-026: register library-qualified task links with the existing cold/warm deep-link and renderer delivery channels."
+          "file": "src/preload/api-types.ts",
+          "mustContain": "LocalTaskDeepLinkUiApi",
+          "why": "Include local task deep links in the complete window command API."
         },
         {
           "file": "src/preload/api/window-ui/ui-bridge-state-and-menu-commands.ts",
@@ -5481,6 +5600,31 @@
           "file": "mobile/src/session/use-session-route-request.ts",
           "mustContain": "followsRoute = true",
           "why": "A session embedded in the task drawer neither reads nor spends the page's route"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
+          "mustContain": "LAZY_FORK_RPC_METHOD_GROUPS",
+          "why": "Extend the execution host dispatcher with the fork method groups."
+        },
+        {
+          "file": "src/renderer/src/components/sidebar/workspace-card/details/WorktreeCardHoverContent.tsx",
+          "mustContain": "<LocalTaskHoverSection",
+          "why": "Display linked local tasks in the workspace hover details."
+        },
+        {
+          "file": "mobile/src/components/nav-bar/PullDownMenu.tsx",
+          "mustContain": "{footer}",
+          "why": "Render the local task card in the current session menu."
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "LOCAL_TASK_METHODS",
+          "why": "Load the feature methods with their registered authorization and streaming metadata."
+        },
+        {
+          "file": "config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs",
+          "mustContain": "await minimizeMobileWebScripts(outputFiles, catalogOutputs)",
+          "why": "minimize emitted production modules before hashing so mobile task routes remain inside the existing download budget"
         }
       ],
       "tests": [
@@ -5667,7 +5811,7 @@
       "seams": [
         {
           "file": "src/main/gitea/client.ts",
-          "mustContain": "confirmGiteaRepoRef(repo, { apiBaseConfigured: getAuthConfig().apiBaseUrl !== null })",
+          "mustContain": "confirmGiteaRepoRef(repo, { apiBaseConfigured: getGiteaAuthConfig().apiBaseUrl !== null })",
           "why": "Confirm an unclaimed host is Gitea before treating its remote as a Gitea repository"
         }
       ],
@@ -5972,14 +6116,19 @@
           "why": "links inside the Markdown preview follow the same rule (REQ-1541, REQ-1542)"
         },
         {
-          "file": "mobile/src/files/markdown/MobileMarkdownPreviewModeBar.tsx",
-          "mustContain": "useState<MarkdownPreviewMode>('preview')",
-          "why": "the phone opens a line link in the reader and Source still lands on the line (REQ-1544)"
+          "file": "mobile/src/files/preview/documents/MobilePreviewSourceTabs.tsx",
+          "mustContain": "const defaultMode = initialLine && !markdown ? 'source' : 'preview'",
+          "why": "Open Markdown line links in reading view while retaining the line for source mode."
         },
         {
           "file": ".gitignore",
           "mustContain": "!docs/issue/Markdown链接阅读器打开/**",
           "why": "track the feature's requirement documents"
+        },
+        {
+          "file": "mobile/src/files/MobileFilePreviewScreen.tsx",
+          "mustContain": "preview.kind === 'markdown'",
+          "why": "Select the Markdown reading default without changing HTML or SVG source previews."
         }
       ],
       "tests": [

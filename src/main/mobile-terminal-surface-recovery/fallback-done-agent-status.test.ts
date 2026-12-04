@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AGENT_STATUS_STALE_AFTER_MS } from '../../shared/agent-status/contracts/agent-status-freshness'
 import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { RuntimeMobileSessionTerminalTab } from '../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
+import { TerminalLineRing } from '../runtime/terminal/output/tail/terminal-line-ring'
 import type { RuntimePtyWorktreeRecord } from '../runtime/terminal/records/runtime-terminal-state-records'
 import { buildRuntimeMobileAgentStatus } from '../runtime/session-lifecycle/projection/runtime-mobile-agent-status-builder'
 
@@ -53,15 +54,15 @@ function makePty(overrides: Partial<RuntimePtyWorktreeRecord> = {}): RuntimePtyW
     title: '模型输出格式',
     titleUpdatedAt: 1,
     lastOutputAt: null,
-    tailBuffer: [],
-    tailTranscriptBuffer: [],
+    tailBuffer: new TerminalLineRing(),
+    tailTranscriptBuffer: new TerminalLineRing(),
     tailTranscriptChars: 0,
     tailPartialLine: '',
     tailPendingAnsi: '',
     tailRedrawCursor: null,
     tailTruncated: false,
     tailLinesTotal: 0,
-    preview: '',
+    tailPreview: '',
     waitBlockedAt: null,
     ...overrides
   }

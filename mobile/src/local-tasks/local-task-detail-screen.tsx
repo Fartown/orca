@@ -9,10 +9,11 @@ import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types
 import { localTaskWritebacks } from '../../../src/shared/local-tasks/local-task-writebacks'
 import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing } from '../theme/mobile-theme'
+import { useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { formatLocalTaskAgo, localTasksCopy } from './local-tasks-copy'
+import { localTaskDetailStylesSheet } from './local-task-detail-styles'
 import { LocalTaskActivitySection } from './local-task-activity-section'
 import { localTaskWriteMessage } from './local-task-failure-message'
 import { localTaskStatusLookup } from './local-task-list-projection'
@@ -29,7 +30,7 @@ import { LocalTaskPreviewDrawer } from './local-task-preview-drawer'
 import { LocalTaskReviewActions } from './local-task-review-actions'
 import { localTaskChatPreviewTarget } from './local-task-session-open'
 import { useLocalTaskCardContext } from './use-local-task-card-context'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import { LocalTaskPriorityIcon, LocalTaskStatusIcon } from './local-tasks-visuals'
 import { useLocalTaskEvents } from './use-local-tasks-library'
 import { useLocalTaskWorkControls } from './local-task-work-section'
@@ -40,7 +41,9 @@ import { useLocalTaskWorkControls } from './local-task-work-section'
  * subtasks and activity. Workspace actions sit in the "…" menu.
  */
 export function LocalTaskDetailScreen(props: LocalTaskDetailProps & { task: LocalTask }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(localTaskDetailStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const insets = useSafeAreaInsets()
   const [ids] = useState(() => ({
@@ -52,20 +55,19 @@ export function LocalTaskDetailScreen(props: LocalTaskDetailProps & { task: Loca
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [previewSessionId, setPreviewSessionId] = useState<string | null>(null)
-  const { library, task } = props
+  const { library, task, site } = props
   const project = library.projects.find((entry) => entry.id === task.projectId) ?? null
   const lookup = localTaskStatusLookup(library.projects)
   const status = lookup.get(task.statusId) ?? null
   const index = buildLocalTaskIndex(library.projects, library.tasks)
   const ancestors = localTaskPathFromRoot(task, index.tasksById)
   const subtasks = index.childrenByParentId.get(task.id) ?? []
-  const descendants = localTaskDescendantIds(task.id, index.childrenByParentId).flatMap((id) => {
-    const child = index.tasksById.get(id)
-    return child ? [child] : []
-  })
-  const inContact = props.site.connState === 'connected'
+  const descendants = localTaskDescendantIds(task.id, index.childrenByParentId)
+    .map((id) => index.tasksById.get(id))
+    .filter((child) => child !== undefined)
+  const inContact = site.connState === 'connected'
   const cards = useLocalTaskCardContext({
-    site: props.site,
+    site,
     library,
     reviewTasks: status?.category === 'review' ? [task] : []
   })
@@ -88,7 +90,7 @@ export function LocalTaskDetailScreen(props: LocalTaskDetailProps & { task: Loca
     task,
     library,
     api: props.api,
-    site: props.site,
+    site,
     canWrite: props.canRead && !props.readOnly,
     onNavigate: props.onNavigate
   })
@@ -355,58 +357,3 @@ export function LocalTaskDetailScreen(props: LocalTaskDetailProps & { task: Loca
 }
 
 const webBalancedTitle: TextStyle & { textWrap: 'balance' } = { textWrap: 'balance' }
-
-const styles = themedStyleSheet(() => ({
-  topBar: { paddingHorizontal: spacing.lg },
-  topBarSpace: { flex: 1 },
-  ref: { color: colors.textMuted, fontFamily: typography.monoFamily, fontSize: 13 },
-  content: { width: '100%', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.sm
-  },
-  metaLeft: { flex: 1, minWidth: 0, color: colors.textMuted, fontSize: typography.metaSize },
-  metaUpdated: {
-    maxWidth: '45%',
-    flexShrink: 1,
-    minWidth: 0,
-    color: colors.textMuted,
-    fontSize: typography.metaSize
-  },
-  title: {
-    width: '100%',
-    color: colors.textPrimary,
-    fontSize: typography.titleSize,
-    fontWeight: '700'
-  },
-  attributePair: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.sm
-  },
-  attributeAction: {
-    minHeight: 44,
-    maxWidth: '50%',
-    minWidth: 0,
-    flexShrink: 1,
-    justifyContent: 'center'
-  },
-  attributeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.control,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.bgPanel
-  },
-  attributeText: { flexShrink: 1, color: colors.textSecondary, fontSize: typography.metaSize },
-  unsetPriority: { color: colors.textMuted },
-  labels: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm },
-  error: { marginTop: spacing.sm }
-}))

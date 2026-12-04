@@ -6,6 +6,7 @@ import { TaskPageSourceBar } from './SourceBar'
 import { LocalTaskPage } from '@/components/local-tasks/LocalTaskPage'
 import { useLocalTaskSourceActive } from '@/components/local-tasks/LocalTaskSource'
 
+import { RailPage, RailPageBody } from '@/components/rail-page/RailPage'
 export function TaskPageFrame({
   model
 }: {
@@ -13,14 +14,16 @@ export function TaskPageFrame({
 }): React.JSX.Element | null {
   const localActive = useLocalTaskSourceActive()
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      {/* Why: pt-1.5 (6px) aligns this 32px icon cluster's center with the sidebar Tasks row, 22px below the titlebar. */}
-      <div className="mx-auto flex min-h-0 min-w-0 w-full flex-1 flex-col px-5 pt-1.5 pb-4 md:px-8 md:pt-1.5 md:pb-5">
-        {localActive ? <LocalTaskPage sourceBar={<TaskPageSourceBar model={model} />} /> : null}
-        {localActive ? null : <TaskPageListChrome model={model} />}
-
-        {localActive ? null : <TaskPageContent model={model} />}
-      </div>
-    </div>
+    <RailPage>
+      {localActive ? <LocalTaskPage sourceBar={<TaskPageSourceBar model={model} />} /> : null}
+      {localActive ? null : (
+        <>
+          <TaskPageListChrome model={model} />
+          <RailPageBody>
+            <TaskPageContent model={model} />
+          </RailPageBody>
+        </>
+      )}
+    </RailPage>
   )
 }

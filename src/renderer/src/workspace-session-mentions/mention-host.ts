@@ -26,10 +26,7 @@ import { createNativeChatTabOwnerSelector } from '@/components/native-chat/pane/
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { lastVerifiedRuntimeStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import { toHostSessionPaneKey } from '../../../shared/workspace-layout/terminal-surface-id'
-import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import {
   WORKSPACE_SESSION_MENTIONS_CAPABILITY,
   type MentionSource
@@ -128,9 +125,7 @@ export function useWorkspaceMentionHost(
             source: {
               worktreeId,
               paneKey:
-                structured && sessionId
-                  ? structuredAgentSessionPaneKey(structuredAgentSessionTabId(sessionId), sessionId)
-                  : toHostSessionPaneKey(paneKey),
+                structured && sessionId ? chatPaneKey(sessionId) : toHostSessionPaneKey(paneKey),
               sessionId,
               terminal
             },

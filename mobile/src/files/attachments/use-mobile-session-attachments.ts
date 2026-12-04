@@ -44,6 +44,7 @@ export function useMobileSessionAttachments(scope: MobileSessionAccessorySelecti
     getActiveWorktreeConnectionId,
     refreshCanPaste,
     activeSessionTab,
+    activeSessionTabIdRef,
     agentSessionHostSupport,
     hostId,
     terminalsLoaded
@@ -55,20 +56,20 @@ export function useMobileSessionAttachments(scope: MobileSessionAccessorySelecti
   )
   const handlePaste = useMobileTerminalPaste({
     sendTerminalUserInput: scope.sendTerminalUserInput,
+    sendTerminalUserInputChunks: scope.sendTerminalUserInputChunks,
     client,
     agent,
     activeHandle,
     activeHandleRef,
     activeSessionTabTypeRef,
     canSend,
-    connState,
     connStateRef,
     clientRef,
     deviceTokenRef,
     flushPendingLiveInputBeforeExternalSend,
     getActiveWorktreeConnectionId,
     onError: triggerError,
-    onSuccess: triggerSelection,
+    onStart: triggerSelection,
     ptyModesRef,
     refreshCanPaste,
     showToast
@@ -86,29 +87,37 @@ export function useMobileSessionAttachments(scope: MobileSessionAccessorySelecti
   const structuredNativeChat = activeSessionTab?.type === 'agent-session'
   const nativeChatSessionId = resolveMobileNativeChatSessionId(activeSessionTab)
   // Terminal attachments paste immediately; native chat defers composer chips until submit.
-  const { attachImage, isAttaching, nativeChatImages, nativeChatFiles } =
-    useMobileSessionImageAttachments({
-      client,
-      agent,
-      activeHandle,
-      activeHandleRef,
-      canSend,
-      connState,
-      deviceTokenRef,
-      nativeChatScopeKey,
-      nativeChatInputLeaseReady,
-      nativeChatAgentConfirmed: isMobileNativeChatAgentConfirmed(activeSessionTab),
-      getActiveWorktreeConnectionId,
-      beforeTerminalSend: flushPendingLiveInputBeforeAttachmentSend,
-      nativeChatBaseSend: nativeChatController.handleNativeChatSendWithOutcome,
-      structuredNativeChat,
-      nativeChatSessionId,
-      readSeededLaunchDraft: nativeChatController.readSeededLaunchDraft,
-      showToast,
-      onNativeChatSendError: nativeChatSendError.show,
-      onSuccess: triggerSelection,
-      onError: triggerError
-    })
+  const {
+    attachImage,
+    cancelPendingInlineAttachment,
+    isAttaching,
+    isAttachmentBusy,
+    nativeChatImages,
+    nativeChatFiles
+  } = useMobileSessionImageAttachments({
+    client,
+    agent,
+    activeHandle,
+    activeHandleRef,
+    activeTabId: activeSessionTab?.id ?? null,
+    activeTabIdRef: activeSessionTabIdRef,
+    canSend,
+    connState,
+    deviceTokenRef,
+    nativeChatScopeKey,
+    nativeChatInputLeaseReady,
+    nativeChatAgentConfirmed: isMobileNativeChatAgentConfirmed(activeSessionTab),
+    getActiveWorktreeConnectionId,
+    beforeTerminalSend: flushPendingLiveInputBeforeAttachmentSend,
+    nativeChatBaseSend: nativeChatController.handleNativeChatSendWithOutcome,
+    structuredNativeChat,
+    nativeChatSessionId,
+    readSeededLaunchDraft: nativeChatController.readSeededLaunchDraft,
+    showToast,
+    onNativeChatSendError: nativeChatSendError.show,
+    onUploadStart: triggerSelection,
+    onError: triggerError
+  })
   const nativeChatStructuredComposer = useMobileNativeChatStructuredComposer({
     structured: structuredNativeChat,
     sessionCommands: nativeChatController.nativeChatSessionCommands,
@@ -170,7 +179,9 @@ export function useMobileSessionAttachments(scope: MobileSessionAccessorySelecti
     handlePaste,
     flushPendingLiveInputBeforeAttachmentSend,
     attachImage,
+    cancelPendingInlineAttachment,
     isAttaching: isAttaching || fileAttachments.isUploadingToTerminal,
+    isAttachmentBusy: isAttachmentBusy || fileAttachments.isUploadingToTerminal,
     nativeChatImages,
     fileAttachments,
     nativeChatStructuredComposer

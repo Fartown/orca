@@ -13,11 +13,11 @@ import {
 } from 'lucide-react-native'
 import type { LocalTaskProject } from '../../../src/shared/local-tasks/local-task-types'
 import { ActionSheetModal, type ActionSheetAction } from '../components/sheets/ActionSheetModal'
-import { colors, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 
 export type LocalTasksViewMode = 'list' | 'board'
 
@@ -47,7 +47,9 @@ export function LocalTasksLibraryHeader(props: {
   onSettings: () => void
   onView: (view: LocalTasksViewMode) => void
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const [menuOpen, setMenuOpen] = useState(false)
   const project = props.projects.find((entry) => entry.id === props.projectId) ?? null
@@ -180,7 +182,7 @@ export function LocalTasksLibraryHeader(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   // Equal sides keep the title centered whichever buttons show.
   side: { width: 92 },
   trailing: { flexDirection: 'row', justifyContent: 'flex-end', gap: 2 },

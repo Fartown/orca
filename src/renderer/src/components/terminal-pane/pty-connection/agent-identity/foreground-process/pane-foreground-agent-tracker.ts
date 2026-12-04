@@ -1,46 +1,44 @@
-import {
-  isAgentForegroundWrapperProcess,
-  recognizeAgentProcess,
-  type RecognizedAgentProcess
-} from '../../../../../../../shared/agent-status/process/agent-process-recognition'
 import { resolveCompatibleAgentTypeForOwner } from '../../../../../../../shared/agent-status/title/agent-title-owner'
-import { isShellProcess } from '../../../../../../../shared/agent-status/process/shell-process-detection'
-import type { TerminalAgent } from '../../../../../../../shared/agent-status/identity/terminal-agent'
 import { createPaneForegroundProcessReader } from './pane-foreground-process-reader'
 import { createPaneForegroundReadScheduler } from '../../../pane-foreground-read-scheduler'
+import {
+  confirmDiscoveredAgentForRouting,
+  publishRecognizedForegroundAgent,
+  recognizeForegroundRead,
+  settleUnrecognizedForegroundRead,
+  shouldRetryUnrecognizedForegroundRead
+} from './pane-foreground-read-settlement'
 import { FOREGROUND_COMMAND_READS } from '../../../../../../../shared/terminal/pty/foreground/foreground-command-settle'
 import type {
   ForegroundReadReason,
+  PaneForegroundAgentTracker,
   PaneForegroundAgentTrackerDeps
 } from './pane-foreground-agent-tracker-contract'
 
 const VISIBLE_PTY_SETTLE_MS = 350
 
 /** Read foreground identity at command boundaries; confirm 133;D before clearing known agents because nested shells can leak that marker. */
-export function createPaneForegroundAgentTracker(deps: PaneForegroundAgentTrackerDeps): {
-  /** True while any read is scheduled or running, whatever its authority. */
-  hasReadInFlight: () => boolean
-  onVisiblePtyBound: (expectsAgent?: boolean) => boolean
-  onCommandStarted: (expectedAgent?: TerminalAgent | null) => void
-  onAgentStartupObserved: () => void
-  /** True when pane identity must remain visible until an async shell confirmation. */
-  onCommandFinished: () => boolean
-  /** The process monitor confirmed this agent exited (no agent, no children, settled). */
-  onProcessExitConfirmed: (process: RecognizedAgentProcess) => void
-  dispose: () => void
-} {
+export function createPaneForegroundAgentTracker(
+  deps: PaneForegroundAgentTrackerDeps
+): PaneForegroundAgentTracker {
   let disposed = false
   // Nested agent shells leak 133;D onto the main PTY; confirm foreground before treating it as prompt return.
   let hasForegroundAgentEvidence = false
   // Latch launch/hook evidence through confirmation so cleanup cannot disarm the bounded retry ladder.
   let hasKnownAgentEvidence = false
   let hasAgentExpectation = false
+  // Preserved across discovery retries and nested 133;D replacement reads until settled or superseded.
+  let hasDiscoveredAgentRoutingExpectation = false
   let startupSampled = false
   const readProcess = createPaneForegroundProcessReader(deps)
+  const clearAgentExpectation = (): void => {
+    hasAgentExpectation = false
+    hasDiscoveredAgentRoutingExpectation = false
+  }
   const clearAgentEvidence = (): void => {
     hasForegroundAgentEvidence = false
     hasKnownAgentEvidence = false
-    hasAgentExpectation = false
+    clearAgentExpectation()
   }
 
   const trackablePtyId = (): string | null => {
@@ -65,6 +63,7 @@ export function createPaneForegroundAgentTracker(deps: PaneForegroundAgentTracke
 
   const settleAbortedRead = (generation: number): void => {
     if (!disposed && scheduler.isCurrent(generation)) {
+      hasDiscoveredAgentRoutingExpectation = false
       deps.onVisibleForegroundSettled?.('inconclusive')
     }
   }
@@ -84,17 +83,18 @@ export function createPaneForegroundAgentTracker(deps: PaneForegroundAgentTracke
       reason === 'command-finished' ||
       hasForegroundAgentEvidence ||
       hasKnownAgentEvidence ||
-      hasAgentExpectation
+      hasAgentExpectation ||
+      hasDiscoveredAgentRoutingExpectation
     const { processName, shellForeground, remoteEvidenceVerdict, expectedIncarnationId, remote } =
       await readProcess(ptyId, requiresRoutingConfirmation)
-    // Fence pending inspection so an old PTY cannot publish identity into its replacement.
-    if (
+    const isFenced = (readRemote: boolean, readIncarnationId: string | null): boolean =>
       disposed ||
       !scheduler.isCurrent(generation) ||
       contactKey() !== readContactKey ||
       trackablePtyId() !== ptyId ||
-      (remote && deps.getExpectedIncarnationId?.() !== expectedIncarnationId)
-    ) {
+      (readRemote && deps.getExpectedIncarnationId?.() !== readIncarnationId)
+    // Fence pending inspection so an old PTY cannot publish identity into its replacement.
+    if (isFenced(remote, expectedIncarnationId)) {
       settleAbortedRead(generation)
       return
     }
@@ -103,103 +103,76 @@ export function createPaneForegroundAgentTracker(deps: PaneForegroundAgentTracke
       return
     }
     const recognized =
-      shellForeground === true
-        ? null
-        : remoteEvidenceVerdict === 'live'
-          ? recognizeAgentProcess(processName)
-          : remoteEvidenceVerdict !== null
-            ? null
-            : recognizeAgentProcess(processName)
+      shellForeground === true ? null : recognizeForegroundRead(processName, remoteEvidenceVerdict)
+    const retryDelay = FOREGROUND_COMMAND_READS.retryDelaysMs[retryIndex]
     if (recognized) {
+      if (
+        !requiresRoutingConfirmation &&
+        !remote &&
+        deps.needsRoutingConfirmationForAgent?.(recognized.agent) === true
+      ) {
+        hasDiscoveredAgentRoutingExpectation = true
+        await confirmDiscoveredAgentForRouting({
+          ptyId,
+          reason,
+          recognized,
+          retryDelay,
+          readProcess,
+          isFenced,
+          settleAborted: () => settleAbortedRead(generation),
+          scheduleRetry: (delayMs) => {
+            hasAgentExpectation = true
+            scheduleRead(delayMs, retryIndex + 1, reason)
+          },
+          markForegroundAgent: () => {
+            hasForegroundAgentEvidence = true
+            clearAgentExpectation()
+          },
+          clearAgentExpectation,
+          deps
+        })
+        return
+      }
       hasForegroundAgentEvidence = true
-      hasAgentExpectation = false
-      deps.publish({
-        agent: recognized.agent,
-        agentEvidence: 'process-read',
-        shellForeground: false,
-        ...(requiresRoutingConfirmation ? { routingTrusted: true } : {})
+      clearAgentExpectation()
+      publishRecognizedForegroundAgent({
+        recognized,
+        reason,
+        remote,
+        routingTrusted: requiresRoutingConfirmation,
+        deps
       })
-      // Why: nothing else re-derives this read in a pane without command marks.
-      if (!remote) {
-        deps.onAgentProcessRead?.(recognized)
-      }
-      if (reason === 'visible-pty') {
-        deps.onVisibleForegroundSettled?.('agent')
-      }
       return
     }
     // 133;D cancels pending reads, so a surviving command read’s shell is nested and cannot prove prompt return.
-    const retryDelay = FOREGROUND_COMMAND_READS.retryDelaysMs[retryIndex]
-    const hasConfirmationExpectation =
-      hasForegroundAgentEvidence || hasKnownAgentEvidence || hasAgentExpectation
-    const shouldRetryExpectedIdentity =
-      hasConfirmationExpectation && (reason !== 'command-finished' || processName === null)
-    const shouldRetry =
+    if (
       !(shellForeground === true && reason !== 'command') &&
-      retryDelay !== undefined &&
-      (shouldRetryExpectedIdentity ||
-        (processName !== null &&
-          (reason === 'command' || isAgentForegroundWrapperProcess(processName))))
-    if (shouldRetry) {
+      shouldRetryUnrecognizedForegroundRead({
+        retryDelay,
+        reason,
+        processName,
+        hasConfirmationExpectation:
+          hasForegroundAgentEvidence ||
+          hasKnownAgentEvidence ||
+          hasAgentExpectation ||
+          hasDiscoveredAgentRoutingExpectation
+      })
+    ) {
       // Bound retries across PowerShell-to-WMIC enrichment, which may initially hide a live agent.
-      scheduleRead(retryDelay, retryIndex + 1, reason)
+      scheduleRead(retryDelay!, retryIndex + 1, reason)
       return
     }
-    if (reason === 'command') {
-      if (remoteEvidenceVerdict !== null && remoteEvidenceVerdict !== 'live') {
-        hasAgentExpectation = false
-        return
-      }
-      hasAgentExpectation = false
-      deps.publish({ agent: null, shellForeground: false })
-      return
-    }
-    if (reason === 'visible-pty') {
-      if (
-        (hasForegroundAgentEvidence || hasKnownAgentEvidence) &&
-        (shellForeground === true ||
-          (shellForeground === null && processName !== null && isShellProcess(processName)))
-      ) {
-        clearAgentEvidence()
-        deps.publish({ agent: null, shellForeground: true })
-        deps.onConfirmedShellForeground?.(reason)
-        deps.onVisibleForegroundSettled?.('shell')
-      } else {
-        deps.onVisibleForegroundSettled?.('inconclusive')
-      }
-      return
-    }
-    if (reason === 'command-finished') {
-      if (shellForeground === false) {
-        deps.onVisibleForegroundSettled?.('inconclusive')
-        return
-      }
-      if (processName === null && shellForeground !== true) {
-        if (remoteEvidenceVerdict !== null && remoteEvidenceVerdict !== 'live') {
-          deps.onCommandFinishedUnavailable?.()
-          return
-        }
-        // Unverifiable inspection is not shell proof; retire stale routing after the bounded D ladder without asserting shell truth.
-        clearAgentEvidence()
-        deps.publish({ agent: null, shellForeground: false })
-        deps.onCommandFinishedUnavailable?.()
-        return
-      }
-      if (
-        shellForeground !== true &&
-        (hasForegroundAgentEvidence || hasKnownAgentEvidence) &&
-        (processName === null || !isShellProcess(processName))
-      ) {
-        // Settle any visible confirmation this read replaced, or its retained capability has no remaining owner to release it.
-        deps.onVisibleForegroundSettled?.('inconclusive')
-        return
-      }
-      // 133;D plus no foreground agent proves exit; reset evidence to restore ordinary commands’ no-RPC finish path.
-      clearAgentEvidence()
-      deps.publish({ agent: null, shellForeground: true })
-      // Clear stale agent titles that the shell does not repaint.
-      deps.onConfirmedShellForeground?.(reason)
-    }
+    settleUnrecognizedForegroundRead({
+      reason,
+      processName,
+      shellForeground,
+      remoteEvidenceVerdict,
+      hasPriorAgentEvidence: hasForegroundAgentEvidence || hasKnownAgentEvidence,
+      hadRoutingConfirmationExpectation: hasDiscoveredAgentRoutingExpectation,
+      clearAgentEvidence,
+      clearAgentExpectation,
+      deps
+    })
   }
 
   return {
@@ -214,6 +187,7 @@ export function createPaneForegroundAgentTracker(deps: PaneForegroundAgentTracke
       }
       const hadReadBeforeVisibleBind = hasPendingRead()
       cancelPendingRead()
+      hasDiscoveredAgentRoutingExpectation = false
       if (!trackablePtyId()) {
         releaseRetainedCapability(hadReadBeforeVisibleBind)
         return false
@@ -236,6 +210,7 @@ export function createPaneForegroundAgentTracker(deps: PaneForegroundAgentTracke
       }
       const alreadyHasKnownIdentity = deps.hasKnownAgentIdentity?.() === true
       hasAgentExpectation = expectedAgent !== null
+      hasDiscoveredAgentRoutingExpectation = false
       if (alreadyHasKnownIdentity) {
         hasKnownAgentEvidence = true
       }
@@ -270,12 +245,18 @@ export function createPaneForegroundAgentTracker(deps: PaneForegroundAgentTracke
       const hadReadBeforeCommandFinish = hasPendingRead()
       cancelPendingRead()
       if (!trackablePtyId()) {
+        hasDiscoveredAgentRoutingExpectation = false
         releaseRetainedCapability(hadReadBeforeCommandFinish)
         return false
       }
       const ptyId = trackablePtyId()!
       // Trust D without an RPC only with no prior agent evidence, launch/hook identity or racing identity read.
-      if (!hasForegroundAgentEvidence && !hasKnownAgentEvidence && !hasAgentExpectation) {
+      if (
+        !hasForegroundAgentEvidence &&
+        !hasKnownAgentEvidence &&
+        !hasAgentExpectation &&
+        !hasDiscoveredAgentRoutingExpectation
+      ) {
         if (deps.isRemotePtyId?.(ptyId) !== true) {
           deps.publish({ agent: null, shellForeground: true })
         }
@@ -311,6 +292,7 @@ export function createPaneForegroundAgentTracker(deps: PaneForegroundAgentTracke
       const hadReadAtDispose = hasPendingRead()
       disposed = true
       scheduler.dispose()
+      clearAgentEvidence()
       releaseRetainedCapability(hadReadAtDispose)
     }
   }

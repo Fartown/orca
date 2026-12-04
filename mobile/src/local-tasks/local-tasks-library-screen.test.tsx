@@ -51,7 +51,7 @@ vi.mock('./local-task-needs-you-list', () => ({ LocalTaskNeedsYouList: () => nul
 vi.mock('./local-task-preview-drawer', () => ({ LocalTaskPreviewDrawer: () => null }))
 vi.mock('./local-tasks-project-create-view', () => ({ LocalTasksProjectCreateView: () => null }))
 vi.mock('./local-tasks-settings-view', () => ({ LocalTasksSettingsView: () => null }))
-vi.mock('./local-tasks-styles', () => ({ localTaskStyles: {} }))
+vi.mock('./local-tasks-styles', () => ({ localTaskStylesSheet: { resolve: () => ({}) } }))
 // A task page that holds a draft, as the real one holds comment edits and a send-back reason.
 vi.mock('./local-task-detail-view', () => ({
   LocalTaskDetailView: (props: { taskId: string; onOpenTask: (taskId: string) => void }) => {

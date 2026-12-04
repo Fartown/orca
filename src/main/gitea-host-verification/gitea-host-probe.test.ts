@@ -19,7 +19,8 @@ const REPO: GiteaRepoRef = {
   owner: 'team',
   repo: 'repo',
   apiBaseUrl: 'https://forge.example.test/api/v1',
-  webBaseUrl: 'https://forge.example.test'
+  webBaseUrl: 'https://forge.example.test',
+  explicitHttpRemote: true
 }
 
 function stubFetch(respond: () => Response | Promise<Response>): ReturnType<typeof vi.fn> {

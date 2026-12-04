@@ -4,9 +4,11 @@ import {
   traceTerminalClaimOwnerLiveness
 } from '../../../terminal-launch-diagnostics/launch-trace'
 import {
+  recordTerminalClaimCandidate,
   recordTerminalProviderDispatch,
   recordTerminalProviderResult
 } from '../../../terminal-launch-diagnostics/provider-launch-evidence'
+import { noteTerminalRuntimeReleaseUser } from '../../../node-runtime/managed-runtime-release-users'
 import { ptyIncarnationById } from '../provider/ownership-state'
 import { ensureWslHookRelayForReattach } from '../../../agent-hooks/wsl-relay/wsl-hook-relay-reattach'
 import {
@@ -69,10 +71,7 @@ export async function executePtySpawn(
             ctx.paneSpawnOperation?.absentOwner
           )
     if (stablePaneOwnerCandidate) {
-      recordTerminalLaunchStage('stable-pane-contention', {
-        ...args,
-        candidatePtyId: stablePaneOwnerCandidate.ptyId
-      })
+      recordTerminalClaimCandidate('stable-pane-contention', args, stablePaneOwnerCandidate.ptyId)
       throw new PaneOwnerContentionError()
     }
     const expectedPtyId = ctx.effectiveSessionAppId ?? facts.sessionId
@@ -112,10 +111,7 @@ export async function executePtySpawn(
       // Claims can outlive this controller; import authoritative owner listings before deciding absence.
       await reconcileAgentSessionOwnerListings()
       const recoveredOwner = agentSessionOwners.find(args.agentSessionEnsure.claim)
-      recordTerminalLaunchStage('claim-candidate', {
-        ...args,
-        candidatePtyId: recoveredOwner?.ptyId
-      })
+      recordTerminalClaimCandidate('claim-candidate', args, recoveredOwner?.ptyId)
       if (recoveredOwner && ctx.pendingRegistrationPtyId !== recoveredOwner.ptyId) {
         if (ctx.pendingRegistrationPtyId) {
           ctx.deps.runtime?.cancelPendingPtyRegistration?.(
@@ -230,6 +226,14 @@ export async function executePtySpawn(
       ctx.result.isReattach = true
       ctx.resumeAdmission = null
       Object.assign(ctx.result, ctx.deps.runtime?.getTerminalLaunchResult?.(ctx.result.id))
+    }
+    // Hosts that record their own shells say so; a daemon kept from an older build doesn't.
+    if (!ctx.result.isReattach && !ctx.result.releaseUsersRecorded) {
+      noteTerminalRuntimeReleaseUser(
+        ctx.spawnOptions.env,
+        [ctx.spawnOptions.shellOverride, ...(ctx.spawnOptions.terminalShellArgs ?? [])],
+        ctx.result.pid
+      )
     }
     ctx.rejectedRegistrationCandidate ??= ctx.result
     if (ctx.pendingRegistrationPtyId !== ctx.result.id) {

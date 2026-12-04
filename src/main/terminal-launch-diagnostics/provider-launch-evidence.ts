@@ -24,3 +24,11 @@ export function recordTerminalProviderResult(
     isReattach: result.isReattach
   })
 }
+
+export function recordTerminalClaimCandidate(
+  stage: 'stable-pane-contention' | 'claim-candidate',
+  input: ProviderSpawnArgs,
+  candidatePtyId: string | undefined
+): void {
+  recordTerminalLaunchStage(stage, { ...input, candidatePtyId })
+}

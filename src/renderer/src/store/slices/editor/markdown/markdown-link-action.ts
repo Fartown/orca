@@ -83,8 +83,7 @@ export function createMarkdownLinkAction(
         openMarkdownExternalUrl(target.url, {
           state: initialState,
           worktreeId: ctx.worktreeId,
-          sourceOwner,
-          destination: 'orca'
+          sourceOwner
         })
         return
       }

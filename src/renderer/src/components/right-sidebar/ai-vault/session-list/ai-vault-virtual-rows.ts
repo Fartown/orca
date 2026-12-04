@@ -1,4 +1,5 @@
 import { defaultRangeExtractor } from '@tanstack/react-virtual'
+import type { AiVaultListRow } from './AiVaultVirtualRow'
 import type { Range } from '@tanstack/react-virtual'
 import {
   getActiveStickyHeaderIndex,
@@ -7,6 +8,21 @@ import {
 
 export const VAULT_GROUP_HEADER_ROW_HEIGHT = 32
 export const VAULT_SESSION_ROW_HEIGHT = 98
+
+const VAULT_EXPANDED_SESSION_ROW_ESTIMATED_HEIGHT = 420
+
+export function estimateVaultSessionRowHeight(
+  row: AiVaultListRow | undefined,
+  expandedSessionIds: ReadonlySet<string>
+): number {
+  if (row?.type === 'group') {
+    return VAULT_GROUP_HEADER_ROW_HEIGHT
+  }
+  if (row?.type === 'session' && expandedSessionIds.has(row.session.id)) {
+    return VAULT_EXPANDED_SESSION_ROW_ESTIMATED_HEIGHT
+  }
+  return VAULT_SESSION_ROW_HEIGHT
+}
 
 export type VaultVirtualRow = { type: 'group' | 'session' }
 

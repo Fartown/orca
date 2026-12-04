@@ -243,17 +243,19 @@ export function useMobileMentions(scope: string | null) {
   return {
     enabled: !!host,
     placeholder: (hasBots: boolean) =>
-      host?.supported
-        ? t(
-            'workspaceMentions.placeholder',
-            'Ask anything, @ for files or bots, # for sessions, / for commands'
-          )
-        : hasBots
+      !host
+        ? t('chat.composer.askAnything', 'Ask anything')
+        : host.supported
           ? t(
-              'bots.chat.mentionPlaceholder',
-              'Ask anything, @ to mention bots or files, / for commands'
+              'workspaceMentions.placeholder',
+              'Ask anything, @ for files or bots, # for sessions, / for commands'
             )
-          : t('chat.composer.placeholder', 'Ask anything, @ to mention files, / for commands'),
+          : hasBots
+            ? t(
+                'bots.chat.mentionPlaceholder',
+                'Ask anything, @ to mention bots or files, / for commands'
+              )
+            : t('chat.composer.placeholder', 'Ask anything, @ to mention files, / for commands'),
     host,
     candidates,
     directoryPending:

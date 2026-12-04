@@ -302,7 +302,7 @@ describe("the host list's local tasks", () => {
     await desktop.ready()
 
     expect(glyphs()).toContain('Local task: Export API')
-    expect(texts().slice(2)).toEqual([
+    expect(texts()).toEqual([
       'Export endpoint',
       'PR #7 · Open',
       'Export API',

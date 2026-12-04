@@ -671,3 +671,12 @@ external_ids: ['Fartown/orca#85', 'Fartown/orca#131', 'Fartown/orca#169']
 - 验证证据：登记 checks 25 文件 210 项与手机 4 文件 26 项通过（`/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/sync-checks-run3.log`）；冲突解法见 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/report-F-builds-plugins-goals.md`、`report-G-shared.md`、`phase2-F.tsv`、`decisions.tsv`；Electron 构建与手机网页包构建日志 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/verify/build-electron.log`、`build-mobile-web.log`（后者当时超预算，由本地任务管理 D-030 解决，最终门禁里手机网页包校验通过）；棘轮清单 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/ratchet-refactor-backlog.tsv`，当前 HEAD 复核 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/journal-records/ratchets-at-2abf3d8ad1.log`；最终门禁见 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/final-gates.log`。真机抽查（`/Users/bytedance/dev/orca/.docs/upstream-sync-ui-validation/2026-11-21/README.md`）未覆盖本功能：没有实际出包、装包或走一次桌面、Linux、Android 更新，SSH serve 更新也没有做。
 - 未解决问题：`2abf3d8ad1` 之后集成 CI 的 android 作业还没在远端跑过；`check-changed-code-quality.mjs` 里引用 `code-quality-scan-selection.mjs` 的两处改动没有登记为接缝；`ci-pr-concurrency-keys.test.mjs` 删除后 fork 工作流并发键没有自有测试守护；棘轮基线登记的 13 条主进程同步读写待重构，跟踪：Fartown/orca#153。
 - 下一步：推送后看集成 CI 的 android 与桌面出包作业；在已装旧集成版的 Android 上确认原地升级不弹迁移页；按 Fartown/orca#153 把更新清单读取移出主线程并缩减基线。
+
+## 2026-12-04 同步官方 main 并保留现有会话（testing）
+
+- 本轮目标：将官方快照 `2d4ac21905` 合回集成分支，保留本机及 SSH 上已经运行的任务。
+- 完成内容：将 fork 的会话命名、消息投递、手机文件阅读和终端接续接入上游的新入口。执行主机暂时不可达时保留原终端绑定，主机确认退出后才允许替换。缓存预热沿用上游现有的 GitHub 托管 Linux 执行器。
+- 代码或文档变更：移动 fork 功能登记和架构清单中的接入点，重新生成 RPC 目录、插件文档、技能清单，按实际构建结果重新测量手机网页各路由的脚本数量。
+- 验证证据：三方共同基线为 `33dfd0418a`。官方同步遇到 158 个冲突，已逐项处理。本机及 SSH 的工作区对话点选、收发与回复均通过。切断 SSH 后再重连，原进程响应键盘输入；主机确认退出后，同一标签能创建新终端。截图和身份记录见 `.docs/upstream-sync-ui-validation/2026-12-04/README.md`。手机网页生产构建通过，21 条路由，100 个脚本，首屏加载范围内共 13,267,954 字节，上限 13,328,384。构建与回归日志在 `.docs/upstream-sync/2026-12-04/`。
+- 未解决问题：官方工作流报告冲突时无权创建跟踪 issue。此次整合由本地仓库同步命令完成，仍须以整合后的门禁和本机、SSH 验收结果判定是否推送。
+- 下一步：在完整合并树核验各项 fork 功能并独立复核，确认后推送至集成分支。

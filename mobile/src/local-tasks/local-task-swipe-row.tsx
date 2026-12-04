@@ -1,8 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native'
-import { colors, spacing } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 
 export type LocalTaskSwipeAction = {
   label: string
@@ -17,7 +16,7 @@ const ACTION_WIDTH = 84
  * handler: it behaves the same natively and inside the shell's page, where the list renders.
  */
 export function LocalTaskSwipeRow(props: { actions: LocalTaskSwipeAction[]; children: ReactNode }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
   const scroller = useRef<ScrollViewInstance>(null)
   const [width, setWidth] = useState(0)
   const revealed = ACTION_WIDTH * props.actions.length
@@ -51,7 +50,7 @@ export function LocalTaskSwipeRow(props: { actions: LocalTaskSwipeAction[]; chil
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   measuring: { width: '100%' },
   action: {
     width: ACTION_WIDTH,

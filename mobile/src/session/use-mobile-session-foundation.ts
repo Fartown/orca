@@ -18,6 +18,11 @@ import { useLiveWorktreeName } from '../worktree/row-presentation/use-live-workt
 import { useMobileSessionProjectName } from './use-mobile-session-project-name'
 import { useMissingWorktreeBounce } from './use-missing-worktree-bounce'
 import { hostRouteWithNotice } from '../host-route-notice'
+import {
+  CREATED_HOST_WARNING_PARAM,
+  CREATED_SETUP_UPDATE_PARAM,
+  readCreatedWorkspaceWarning
+} from '../host-new-worktree-session-route'
 import { useHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
 
 export type MobileSessionScopeOverride = {
@@ -33,6 +38,8 @@ export function useMobileSessionFoundation(override?: MobileSessionScopeOverride
     name?: string
     created?: string
     warning?: string
+    [CREATED_SETUP_UPDATE_PARAM]?: string
+    [CREATED_HOST_WARNING_PARAM]?: string
     [STANDALONE_SESSION_PARAM]?: string
   }>()
   const hostId = override?.hostId ?? params.hostId
@@ -40,6 +47,8 @@ export function useMobileSessionFoundation(override?: MobileSessionScopeOverride
   const routeWorktreeName = override ? undefined : params.name
   const created = override ? undefined : params.created
   const createdWarning = override ? undefined : params.warning
+  const setupParam = override ? undefined : params[CREATED_SETUP_UPDATE_PARAM]
+  const hostWarningParam = override ? undefined : params[CREATED_HOST_WARNING_PARAM]
   const standaloneParam = override ? undefined : params[STANDALONE_SESSION_PARAM]
   const isFolderWorkspaceRoute = worktreeId.startsWith('folder:')
   const isFloatingWorkspaceRoute = isFloatingWorkspaceWorktreeId(worktreeId)
@@ -108,7 +117,11 @@ export function useMobileSessionFoundation(override?: MobileSessionScopeOverride
   if (prRepoContextLoaded && !prIsGithubRepo && activePanel === 'pr') {
     setActivePanel(null)
   }
-  const initialCreateWarning = typeof createdWarning === 'string' ? createdWarning.trim() : ''
+  const initialCreateWarning = readCreatedWorkspaceWarning({
+    warning: typeof createdWarning === 'string' ? createdWarning : undefined,
+    setup: typeof setupParam === 'string' ? setupParam : undefined,
+    hostWarning: typeof hostWarningParam === 'string' ? hostWarningParam : undefined
+  })
   return {
     hostId,
     worktreeId,

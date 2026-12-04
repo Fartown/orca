@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArtifactListToolbar } from '@/components/artifacts/ArtifactListToolbar'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArtifactListSearchField } from '@/components/artifacts/ArtifactListSearchField'
+import { RailPageRefreshButton } from '@/components/rail-page/RailPageHeader'
 import { ArtifactsPageSkeleton } from '@/components/artifacts/ArtifactsPageSkeleton'
 import { ArtifactsPageErrorBanner } from '@/components/artifacts/ArtifactsPageStates'
 import { translate } from '@/i18n/i18n'
@@ -14,6 +15,7 @@ import { noHostsMatchLabel } from '@/components/host-picker/host-picker-copy'
 
 /** Shared workspaces grouped by the computer that serves them. */
 export default function LanArtifactsPage(): React.JSX.Element {
+  const searchRef = useRef<HTMLInputElement>(null)
   const closePage = useAppStore((state) => state.closeArtifactsPage)
   const openSettingsPage = useAppStore((state) => state.openSettingsPage)
   const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
@@ -63,11 +65,17 @@ export default function LanArtifactsPage(): React.JSX.Element {
         <h1 className="flex-1 truncate text-base font-semibold leading-8">
           {translate('auto.components.selfHostedArtifacts.page.title', 'Artifacts')}
         </h1>
-        <ArtifactListToolbar
+        <ArtifactListSearchField
+          className="max-w-64"
+          inputRef={searchRef}
+          onClear={() => setQuery('')}
           query={query}
           onQueryChange={setQuery}
+        />
+        <RailPageRefreshButton
+          label={translate('auto.components.artifacts.ArtifactsPage.refresh', 'Refresh')}
           onRefresh={() => void reload()}
-          isRefreshing={loading}
+          busy={loading}
         />
       </header>
       {error ? (

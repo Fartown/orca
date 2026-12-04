@@ -1,6 +1,7 @@
 import { isEligibleSessionNamePrompt } from '../../session-names/session-name-candidate-quality'
 import { extractSessionNamePromptSource } from '../../session-names/session-name-prompt-source'
 import { getAgentPromptLabel } from './agent-row-primary-text'
+import { sliceAtCodeUnitLimit } from '../../text/surrogate-safe-text-slice'
 
 export const GENERATED_TAB_TITLE_MAX_LENGTH = 40
 export const GENERATED_TAB_TITLE_SOURCE_SCAN_LIMIT = 512
@@ -24,7 +25,7 @@ function truncateAtWordBoundary(value: string, maxLength: number): string {
   if (value.length <= maxLength) {
     return value
   }
-  const rawSlice = value.slice(0, maxLength)
+  const rawSlice = sliceAtCodeUnitLimit(value, maxLength)
   const sliced = rawSlice.trim()
   if (sliced.length < rawSlice.length) {
     return sliced
@@ -73,8 +74,8 @@ function isGeneratedTabTitleWhitespace(code: number): boolean {
 
 export function deriveGeneratedTabTitle(prompt: string): string | null {
   // Bound renderer title cleanup before scanning paste-sized prompts.
-  const promptPreview = extractSessionNamePromptSource(prompt).slice(
-    0,
+  const promptPreview = sliceAtCodeUnitLimit(
+    extractSessionNamePromptSource(prompt),
     GENERATED_TAB_TITLE_SOURCE_SCAN_LIMIT
   )
   if (!isEligibleSessionNamePrompt(promptPreview)) {
@@ -85,7 +86,9 @@ export function deriveGeneratedTabTitle(prompt: string): string | null {
     .replace(/https?:\/\/\S+/gi, ' ')
     .replace(/[`*_~#>[\]{}()]/g, ' ')
     .replace(/^(?:issue|task|bug|feature|pr)\s*(?:#?\d+)?\s*[:-]\s*/i, '')
-    .split(/[.!?;\n\r\u2028\u2029]/u)[0]
+    // A leading full-width mark would otherwise leave the first clause empty.
+    .replace(/^[\s\u3002\uFF61\uFF01\uFF1F\uFF1B]*[\u3002\uFF61\uFF01\uFF1F\uFF1B]/u, '')
+    .split(/[.!?;\u3002\uFF61\uFF01\uFF1F\uFF1B\n\r\u2028\u2029]/u)[0]
     ?.trim()
 
   if (!firstClause) {
@@ -104,7 +107,9 @@ export function deriveGeneratedTabTitle(prompt: string): string | null {
     }
   }
 
-  candidate = foldGeneratedTabTitleWhitespace(candidate.replace(/[^\p{L}\p{N}\s]/gu, ' '))
+  candidate = foldGeneratedTabTitleWhitespace(
+    candidate.replace(/[^\p{L}\p{M}\p{N}\s]\p{M}*|(?:^|\s)\p{M}+/gu, ' ')
+  )
 
   if (!candidate || !isEligibleSessionNamePrompt(candidate)) {
     return null

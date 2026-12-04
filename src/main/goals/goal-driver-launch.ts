@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 import { spawnProcess } from '@orca/process-host'
+import { goalWorkerInvocation } from './goal-worker-invocation'
 import { GOAL_DRIVER_ENTRY_FILENAME, GOAL_HOME_ENV } from '../../shared/goals/goal-store-layout'
 
 const READY_TIMEOUT_MS = 20_000
@@ -92,29 +93,24 @@ async function launchGoalDriverChild(
   // Why spawnProcess, not fork: the shared runner owns windowsHide and .cmd handling; the ipc slot gives the same handshake channel.
   const child = spawnProcess({
     program: execPath,
-    args: [
-      entryPath,
-      '--goal-id',
-      request.goalId,
-      '--run-id',
-      request.runId,
-      '--mode',
-      request.mode,
-      '--goal-home',
-      request.goalHome
-    ],
+    ...goalWorkerInvocation(
+      [
+        entryPath,
+        '--goal-id',
+        request.goalId,
+        '--run-id',
+        request.runId,
+        '--mode',
+        request.mode,
+        '--goal-home',
+        request.goalHome
+      ],
+      { ...env, ORCA_USER_DATA_PATH: request.userDataPath, [GOAL_HOME_ENV]: request.goalHome }
+    ),
     // Why: the state directory is the only path the driver truly depends on; a deleted worktree must not kill it via uv_cwd.
     cwd: request.goalHome,
     detached: true,
-    stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
-    env: {
-      ...process.env,
-      ...env,
-      ELECTRON_RUN_AS_NODE: '1',
-      ORCA_USER_DATA_PATH: request.userDataPath,
-      [GOAL_HOME_ENV]: request.goalHome,
-      ORCA_GOAL_DETACHED: '1'
-    }
+    stdio: ['ignore', 'ignore', 'pipe', 'ipc']
   })
   let stderrTail = ''
   const onStderr = (chunk: Buffer): void => {

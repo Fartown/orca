@@ -4,14 +4,14 @@ import type {
   LocalTask,
   LocalTaskStatusDef
 } from '../../../src/shared/local-tasks/local-task-types'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { localTasksCopy } from './local-tasks-copy'
 import type { LocalTaskRowSession } from './local-task-progress-projection'
 import { LocalTaskSubtaskRow } from './local-tasks-list-view'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 
 /** Description and the task's direct subtasks; any level may have them. */
 export function LocalTaskDetailSections(props: {
@@ -25,7 +25,9 @@ export function LocalTaskDetailSections(props: {
   onAddSubtask: (parent: LocalTask) => void
   onOpenTask: (taskId: string) => void
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const t = useMobileTranslation()
   const copy = localTasksCopy()
   const { task } = props
@@ -110,7 +112,7 @@ export function LocalTaskDetailSections(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   sectionTitle: { color: colors.textMuted, fontSize: typography.metaSize, fontWeight: '600' },
   emptyActions: {
     flexDirection: 'row',

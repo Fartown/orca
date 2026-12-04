@@ -1,3 +1,4 @@
+import { useThemedStyles } from '../theme/themed-styles'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type {
@@ -11,7 +12,7 @@ import type { LocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
 import { localTaskWriteMessage } from './local-task-failure-message'
 import { createLocalTaskOperationIds, sendLocalTaskWrite } from './local-task-operation-ids'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 
 /** Project automation rules, saved independently. */
 export function LocalTaskRulesSection(props: {
@@ -20,6 +21,7 @@ export function LocalTaskRulesSection(props: {
   readOnly: boolean
   onChanged: () => void
 }) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const copy = localTasksCopy()
   const work = copy.work
   const [ids] = useState(() => ({

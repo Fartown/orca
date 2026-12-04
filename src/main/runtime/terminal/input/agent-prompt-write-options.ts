@@ -5,7 +5,10 @@ import type { z } from 'zod'
 import type { DurableChatComposer } from '../../../../shared/native-chat-view-recovery/durable-chat-submit'
 
 /** Agent-prompt writes add the correlation inputs a queued-acceptance receipt needs. */
-export type RuntimeAgentPromptWriteOptions = Omit<RuntimeTerminalWriteOptions, 'inputKind'> & {
+export type RuntimeAgentPromptWriteOptions = Omit<
+  RuntimeTerminalWriteOptions,
+  'inputKind' | 'bypassPluginHooks'
+> & {
   chatComposer?: z.infer<typeof DurableChatComposer>
   /** `launch` for the prompt an agent starts with; `driving` for any prompt sent to a running one. */
   inputKind: Exclude<TerminalInputKind, 'query-reply'>

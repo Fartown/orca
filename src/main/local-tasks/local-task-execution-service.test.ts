@@ -2,10 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // Why: the Bun runner only moves SQLite tests to Node when they import this directly.
 import '../sqlite/sync-database'
 import type { LocalTaskChangeScope } from '../../shared/local-tasks/local-task-types'
-import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../shared/agent-session/view/chat-pane-address'
 import { readLocalTaskAttentionStates } from './local-task-attention-store'
 import {
   disposeLocalTaskExecutionFixtures,
@@ -549,7 +546,7 @@ describe('host attention judgment', () => {
     expect(chat.ok).toBe(true)
     // Before its host reports, a chat that never spoke is unknown, not ended.
     expect(context.work.getProgress().sessions).toMatchObject([{ state: 'unknown' }])
-    const hostPane = structuredAgentSessionPaneKey(structuredAgentSessionTabId('sess-1'), 'sess-1')
+    const hostPane = chatPaneKey('sess-1')
     context.host.report(hostPane, { state: 'blocked', structuredHost: 'owned' })
     expect(context.work.getProgress().items).toMatchObject([{ kind: 'question' }])
   })

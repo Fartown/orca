@@ -1,13 +1,15 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft } from 'lucide-react-native'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
-import { colors } from '../theme/mobile-theme'
+
 import type { LocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
 import { LocalTaskDetailScreen } from './local-task-detail-screen'
 import type { LocalTaskSite } from './local-task-endpoint'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
 
 export type LocalTaskDetailProps = {
@@ -29,6 +31,8 @@ export type LocalTaskDetailProps = {
 
 /** A task's page, or why there is none: it was deleted while the page was open. */
 export function LocalTaskDetailView(props: LocalTaskDetailProps) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const insets = useSafeAreaInsets()
   const task = props.library.tasks.find((candidate) => candidate.id === props.taskId) ?? null

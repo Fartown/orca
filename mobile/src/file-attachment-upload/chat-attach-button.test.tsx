@@ -1,12 +1,15 @@
 import { createElement, type ComponentProps, type ReactElement } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MobileNativeChatOverlay } from '../session/native-chat/MobileNativeChatOverlay'
+import { MobileNativeChatOverlayContent } from '../session/native-chat/MobileNativeChatOverlay'
 import type { MobileNativeChatController } from '../session/native-chat/mobile-native-chat-controller-contract'
 import { findByHostType } from '../fork-test-support/test-support/react-test-renderer-host-nodes'
 import { MobileSessionFileAttachmentsScope } from './MobileSessionFileAttachmentsScope'
 import type { MobileFileAttachments } from './use-mobile-file-attachments'
 
+vi.mock('../session/native-chat/transcript/notices/MobileAntigravityChatAccountSheet', () => ({
+  useMobileAntigravityChatAccountSheet: () => ({ sheet: null })
+}))
 vi.mock('react-native', () => ({
   StyleSheet: { create: (styles: unknown) => styles, absoluteFill: {}, absoluteFillObject: {} },
   View: 'View'
@@ -32,7 +35,7 @@ vi.mock('../session/native-chat/links/use-mobile-native-chat-markdown-links', ()
   useMobileNativeChatMarkdownLinks: () => null
 }))
 
-type OverlayProps = ComponentProps<typeof MobileNativeChatOverlay>
+type OverlayProps = ComponentProps<typeof MobileNativeChatOverlayContent>
 
 function overlay(acceptsImages: boolean, attachImage: OverlayProps['images']['attachImage']) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the attach button reads only these controller members; the overlay's other reads tolerate their absence.
@@ -71,7 +74,7 @@ function overlay(acceptsImages: boolean, attachImage: OverlayProps['images']['at
     hostName: null,
     linkOpenMode: 'ask'
   } as unknown as OverlayProps
-  return createElement(MobileNativeChatOverlay, props)
+  return createElement(MobileNativeChatOverlayContent, props)
 }
 
 function sessionFiles(openChatSheet: () => void): MobileFileAttachments {

@@ -21,7 +21,7 @@ vi.mock('lucide-react-native', () => ({
 }))
 vi.mock('./local-task-card', () => ({
   LocalTaskCard: 'LocalTaskCard',
-  localTaskCardStyles: { group: {} }
+  localTaskCardStylesSheet: { resolve: () => ({ group: {} }) }
 }))
 vi.mock('./local-task-session-dots', () => ({ LocalTaskSessionDots: 'LocalTaskSessionDots' }))
 vi.mock('./local-tasks-visuals', () => ({

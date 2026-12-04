@@ -3,9 +3,9 @@ import { Pressable, Text, TextInput, View } from 'react-native'
 import { ListFilter, Search, X } from 'lucide-react-native'
 import { LOCAL_TASK_STATUS_CATEGORIES } from '../../../src/shared/local-tasks/local-task-model'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
-import { colors, radii, spacing } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
 import {
   EMPTY_LOCAL_TASK_FILTER,
@@ -13,7 +13,7 @@ import {
   toggleLocalTaskFilterValue,
   type LocalTaskFilter
 } from './local-task-filter'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import {
   LocalTaskPriorityIcon,
   LocalTaskStatusIcon,
@@ -29,7 +29,9 @@ export function LocalTasksFilterBar(props: {
   labels: string[]
   onChange: (filter: LocalTaskFilter) => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const copy = localTasksCopy()
   const [open, setOpen] = useState(false)
   const { filter } = props
@@ -140,7 +142,8 @@ export function LocalTasksFilterBar(props: {
 }
 
 function FilterSection(props: { title: string; children: ReactNode }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   return (
     <View style={styles.section}>
       <Text style={localTaskStyles.meta}>{props.title}</Text>
@@ -155,7 +158,8 @@ function FilterChip(props: {
   selected: boolean
   onPress: () => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   return (
     <Pressable
       style={[styles.chip, props.selected && styles.chipSelected]}
@@ -172,7 +176,7 @@ function FilterChip(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',

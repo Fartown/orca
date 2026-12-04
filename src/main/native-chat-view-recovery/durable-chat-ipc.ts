@@ -1,10 +1,10 @@
-import { registerNativeChatHandlers } from '../ipc/native-chat'
+import { registerLazyNativeChatHandlers } from '../ipc/lazy-native-chat-handlers'
 import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { z } from 'zod'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
-import { ALL_RPC_METHODS } from '../runtime/rpc/methods/rpc-method-registry'
+import { DEFAULT_RPC_DISPATCH_CONFIG } from '../runtime/rpc/methods/eager-rpc-method-registry'
 import { DESKTOP_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../ipc/runtime-client/desktop-renderer-runtime-capabilities'
 import { parseAppSshPtyId } from '../../shared/remote-runtime/ssh/ssh-pty-id'
@@ -36,12 +36,12 @@ const TerminalTarget = z.object({
 })
 
 export function registerTerminalChatHandlers(runtime: OrcaRuntimeService): void {
-  registerNativeChatHandlers()
+  registerLazyNativeChatHandlers()
   registerDurableChatHandlers(runtime)
 }
 
 function registerDurableChatHandlers(runtime: OrcaRuntimeService): void {
-  const dispatcher = new RpcDispatcher({ runtime, methods: ALL_RPC_METHODS })
+  const dispatcher = new RpcDispatcher({ runtime, ...DEFAULT_RPC_DISPATCH_CONFIG })
   const localCall = (method: string, params: unknown, requestId?: string) =>
     dispatcher.dispatch(
       {

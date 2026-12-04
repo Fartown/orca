@@ -20,6 +20,7 @@ import {
   claimHostCatalogFence,
   isHostCatalogFenceCurrent,
   loadRuntimeHostCatalogs,
+  withHostCatalogIdentity,
   type HostCatalogFence
 } from '../host-catalog/host-catalog-fence'
 import {
@@ -95,8 +96,14 @@ export function createAllHostRepoCatalogActions(
           hostRepos = finalizedRepos.filter(
             (repo) => getRepoExecutionHostId(repo) === result.hostId
           )
+          const repoCatalogByHost = withHostCatalogIdentity(
+            s.repoCatalogByHost,
+            catalog.hostId,
+            fence
+          )
           return {
             repos: finalizedRepos,
+            ...(repoCatalogByHost === s.repoCatalogByHost ? {} : { repoCatalogByHost }),
             pendingSshRepoReadoptions: reconciliation.pendingReadoptions,
             ...reconcileFetchedCatalogWorktreeState(
               {

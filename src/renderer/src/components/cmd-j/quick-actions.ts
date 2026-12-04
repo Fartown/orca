@@ -19,6 +19,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getNativeChatSplitQuickActions } from './native-chat-split-quick-actions'
+import { getEditorReloadQuickAction } from './editor-reload-quick-action'
 
 import { getGoalQuickActions } from './goal-quick-actions'
 import { getLocalTaskQuickActions } from './local-task-quick-actions'
@@ -181,6 +182,7 @@ export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] 
   },
   ...getNativeChatSplitQuickActions(),
   ...getGoalQuickActions(),
+  getEditorReloadQuickAction(),
   {
     id: CREATE_WORKSPACE_QUICK_ACTION_ID,
     kind: 'action',

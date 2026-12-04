@@ -10,7 +10,8 @@ import {
   type MobileTerminalCreateResult
 } from './terminal-create-result'
 
-vi.mock('../platform/haptics/haptics', () => ({ triggerSuccess: vi.fn(), triggerError: vi.fn() }))
+vi.mock('../host-update-notice/HostUpdateNotice', () => ({ useHostUpdateToast: () => ({}) }))
+vi.mock('../platform/haptics/haptics', () => ({ triggerSelection: vi.fn(), triggerError: vi.fn() }))
 
 // A host that can take `agent.launch`, so only the continuation bypass keeps the create off it.
 const LAUNCH_CAPABILITIES = [

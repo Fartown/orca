@@ -1,11 +1,11 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Search, X } from 'lucide-react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 
 /** A search box over the choices; the caller filters, so a task list matches by title or ref. */
 export type LocalTaskChoiceSearch = {
@@ -59,7 +59,9 @@ export function LocalTaskChoiceSheet(props: {
   search?: LocalTaskChoiceSearch | null
   onClose: () => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const { search } = props
   return (
     <BottomDrawer visible={props.visible} onClose={props.onClose} contentScrollable>
@@ -150,7 +152,7 @@ export function LocalTaskChoiceSheet(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   header: { paddingHorizontal: spacing.xs, paddingBottom: spacing.sm, gap: 4 },
   title: { fontSize: 13, fontWeight: '500', color: colors.textMuted },
   group: { backgroundColor: colors.bgPanel, borderRadius: 12, overflow: 'hidden' },

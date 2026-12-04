@@ -49,8 +49,8 @@ const jobRunners = (job, repository) => {
 }
 
 // The warmups run on fork/integration's schedule, where a Blacksmith leg queues until GitHub drops it.
-it.each(['stablyai/orca', 'Fartown/orca', 'another/orca'])(
-  'warms Blacksmith caches only for upstream: %s',
+it.each(['Fartown/orca', 'another/orca'])(
+  'warms caches on hosted runners available to the fork: %s',
   (repository) => {
     const jobs = ['ci-cache-warmup', 'ci-cache-warmup-platform-jobs'].flatMap((name) =>
       Object.values(readWorkflow(name).jobs)
@@ -59,9 +59,7 @@ it.each(['stablyai/orca', 'Fartown/orca', 'another/orca'])(
       expect(jobRunners(job, repository).length).toBeGreaterThan(0)
     }
     const runners = jobs.flatMap((job) => jobRunners(job, repository))
-    expect(runners.some((runner) => runner.startsWith('blacksmith-'))).toBe(
-      repository === 'stablyai/orca'
-    )
+    expect(runners.some((runner) => runner.startsWith('blacksmith-'))).toBe(false)
     expect(
       jobRunners(
         readWorkflow('ci-cache-warmup-platform-jobs').jobs['warm-linux-runtime'],

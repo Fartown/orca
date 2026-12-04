@@ -7,9 +7,9 @@ import { localTaskNeedsReview } from '../../../src/shared/local-tasks/local-task
 import { localTaskWritebackSection } from '../../../src/shared/local-tasks/local-task-writebacks'
 import type { LocalTask, LocalTaskProject } from '../../../src/shared/local-tasks/local-task-types'
 import { translate } from '../i18n/mobile-i18n'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTasksApi } from './local-tasks-api'
 import type { LocalTasksCopy } from './local-tasks-copy'
 import type { LocalTaskSite } from './local-task-endpoint'
@@ -18,7 +18,7 @@ import { createLocalTaskOperationIds, sendLocalTaskWrite } from './local-task-op
 import { LocalTaskReplyDrawer } from './local-task-reply-drawer'
 import { sendLocalTaskReply } from './local-task-reply-send'
 import { localTasksPageCopy } from './local-tasks-page-copy'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
 
 function rejectCopy() {
@@ -51,7 +51,9 @@ export function LocalTaskReviewActions(props: {
   onUpdateStatus: (statusId: string) => Promise<boolean>
   onError: (message: string | null) => void
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const [commentIds] = useState(() => createLocalTaskOperationIds())
   const [rejecting, setRejecting] = useState(false)
   const [reasonDraft, setReasonDraft] = useState('')
@@ -208,7 +210,7 @@ export function LocalTaskReviewActions(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   block: { marginTop: spacing.md, padding: spacing.md, gap: spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { color: colors.statusGreen, fontSize: typography.bodySize, fontWeight: '600' },

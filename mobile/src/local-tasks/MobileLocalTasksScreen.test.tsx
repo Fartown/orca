@@ -29,7 +29,7 @@ vi.mock('react-native', () => ({
 vi.mock('expo-router', () => ({ useLocalSearchParams: () => ({ hostId: 'h' }) }))
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }))
 vi.mock('lucide-react-native', () => ({ ChevronLeft: 'left', Monitor: 'monitor' }))
-vi.mock('./local-tasks-styles', () => ({ localTaskStyles: {} }))
+vi.mock('./local-tasks-styles', () => ({ localTaskStylesSheet: { resolve: () => ({}) } }))
 vi.mock('../components/host-connection/host-protocol-gates-context', () => ({
   useOptionalHostProtocolGates: () => ({
     statusPending: false,

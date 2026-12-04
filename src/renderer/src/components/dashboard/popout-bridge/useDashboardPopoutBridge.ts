@@ -1,5 +1,9 @@
 import { useEffect } from 'react'
 import { useAppStore } from '@/store/index'
+import {
+  liveTabTitleStoreFor,
+  readLiveRuntimePaneTitlesRecord
+} from '@/store/keyed-subscriptions/live-tab-title-store'
 import type { AppState } from '@/store/types'
 import {
   readRuntimeStatuses,
@@ -84,6 +88,11 @@ export function dashboardSnapshotInputsChanged(
 export function watchSnapshotInputs(onChanged: () => void): () => void {
   const stopNames = subscribeStructuredChatTabNames(onChanged)
   const stopSessionNames = subscribeSessionNameDisplay(onChanged)
+  const stopLiveTitles = liveTabTitleStoreFor(useAppStore).subscribeAny((_ids, source) => {
+    if (source === 'live') {
+      onChanged()
+    }
+  })
   const unsubscribeStore = subscribeAppStoreWithStatuses(
     (state, previousState, statuses, previousStatuses) => {
       // Why: unrelated high-frequency store writes must not rebuild a cross-worktree snapshot.
@@ -95,6 +104,7 @@ export function watchSnapshotInputs(onChanged: () => void): () => void {
   return () => {
     stopNames()
     stopSessionNames()
+    stopLiveTitles()
     unsubscribeStore()
   }
 }
@@ -139,6 +149,7 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
       const snapshot = buildDashboardSnapshot(
         {
           ...state,
+          runtimePaneTitlesByTabId: readLiveRuntimePaneTitlesRecord(state.runtimePaneTitlesByTabId),
           runtimeStatusByEnvironmentId: readRuntimeStatuses(),
           chatNames: getStructuredChatTabNames()
         },

@@ -46,6 +46,7 @@ describe('same-name project sections', () => {
     }
     const before = JSON.stringify({ rows, nativeCatalog })
     const merged = buildSections(
+      (_key, fallback) => fallback,
       rows,
       'manual',
       { ...NO_WORKSPACE_ROW_FILTERS },
@@ -71,6 +72,7 @@ describe('same-name project sections', () => {
       }
     }
     const separate = buildSections(
+      (_key, fallback) => fallback,
       rows,
       'manual',
       { ...NO_WORKSPACE_ROW_FILTERS },

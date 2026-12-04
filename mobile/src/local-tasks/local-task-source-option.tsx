@@ -1,10 +1,11 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useMemo } from 'react'
 import type { TaskProvider } from '../../../src/shared/work-items/task-providers'
 import type { PickerOption } from '../components/sheets/PickerModal'
 import { useOptionalHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
 import type { RouteHandoff } from '../navigation/route-handoff'
 import { ListTodo } from 'lucide-react-native'
-import { colors } from '../theme/mobile-theme'
+
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import { hostAdvertisesLocalTasks } from './local-tasks-access'
@@ -28,6 +29,7 @@ export function useLocalTaskSourceOptions(page: {
   client: RpcClient | null
   connState: ConnectionState
 }): PickerOption<LocalTaskSourceOption>[] {
+  const colors = useMobileColors()
   const gates = useOptionalHostProtocolGates()
   const advertises = hostAdvertisesLocalTasks(gates?.hostCapabilities)
   const connected = page.connState === 'connected'
@@ -49,7 +51,7 @@ export function useLocalTaskSourceOptions(page: {
         )
       }
     ]
-  }, [advertises, hidden, connected])
+  }, [advertises, hidden, connected, colors])
 }
 
 /**

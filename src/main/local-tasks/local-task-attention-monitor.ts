@@ -203,7 +203,7 @@ export class LocalTaskAttentionMonitor {
         judgment.sessions.push(unverifiableLocalTaskOriginProgress(link.id))
         continue
       }
-      const paneKey = link.paneKey ?? findLocalTaskPane(link, knownPaneKeys, claimedPanes)
+      const paneKey = findLocalTaskPane(link, knownPaneKeys, claimedPanes)
       if (paneKey && !link.paneKey) {
         claimedPanes.add(paneKey)
         judgment.claims.push({ sessionLinkId: link.id, paneKey })

@@ -46,3 +46,24 @@ export type ComposerModalData = {
   /** Fork local-tasks: Start work preselects this task as the composer's source. */
   initialLocalTask?: LocalTaskComposerStart
 }
+
+export function hasComposerModalUnsavedDraft(
+  cardProps: {
+    name: string
+    note: string
+    branchNameOverride?: string
+    linkedWorkItem?: LinkedWorkItemSummary | null
+    smartNameSelection: unknown
+  },
+  modalData: ComposerModalData,
+  pickerDraft?: AgentPickerDraft
+): boolean {
+  return (
+    cardProps.name.trim() !== (modalData.prefilledName ?? '').trim() ||
+    cardProps.note.trim() !== (modalData.recovery?.note ?? '').trim() ||
+    Boolean(cardProps.branchNameOverride?.trim()) ||
+    (cardProps.linkedWorkItem?.url ?? null) !== (modalData.linkedWorkItem?.url ?? null) ||
+    cardProps.smartNameSelection !== null ||
+    Boolean(pickerDraft?.pendingArguments?.trim() || pickerDraft?.arguments?.trim())
+  )
+}

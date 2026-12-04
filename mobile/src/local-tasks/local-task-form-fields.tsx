@@ -1,3 +1,5 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useRef, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { ChevronRight, ListTodo, Pencil, Trash2, X } from 'lucide-react-native'
@@ -5,7 +7,7 @@ import { LOCAL_TASK_TITLE_MAX } from '../../../src/shared/local-tasks/local-task
 import type { LocalTask, LocalTaskProject } from '../../../src/shared/local-tasks/local-task-types'
 import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
-import { colors, spacing } from '../theme/mobile-theme'
+import { spacing } from '../theme/mobile-theme'
 import { localTasksCopy } from './local-tasks-copy'
 import {
   isMultiLinePaste,
@@ -17,7 +19,7 @@ import {
 import { LocalTaskGrowingInput } from './local-task-growing-input'
 import { localTaskStatusLookup, orderedLocalTaskStatuses } from './local-task-list-projection'
 import type { LocalTaskDraftPicker } from './local-task-pickers'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import { LocalTaskPriorityIcon, LocalTaskStatusIcon } from './local-tasks-visuals'
 
 /** Subtasks typed into a new task. A paste of several lines adds one entry per line. */
@@ -25,6 +27,8 @@ export function LocalTaskSubtaskEntries(props: {
   entries: LocalTaskDraftEntry[]
   onChange: (entries: LocalTaskDraftEntry[]) => void
 }) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const [input, setInput] = useState('')
   const commit = (lines: string[]) => {
@@ -79,6 +83,8 @@ export function LocalTaskPropertyRow(props: {
   onPress?: () => void
   children: ReactNode
 }) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   return (
     <Pressable
       style={({ pressed }) => [
@@ -108,6 +114,8 @@ export function LocalTaskPropertiesCard(props: {
   onPick: (picker: LocalTaskDraftPicker) => void
   onPatch: (next: Partial<LocalTaskDraft>) => void
 }) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const { draft } = props
   const project = props.projects.find((entry) => entry.id === draft.projectId) ?? null

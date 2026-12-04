@@ -304,6 +304,9 @@ export function createWorktreeEventRuntime(
     const existsAfterFetch = Boolean(
       useAppStore.getState().getKnownWorktreeById(worktreeId, options.executionHostId)
     )
+    if (options.executionHostId && !existsAfterFetch) {
+      return
+    }
     // Canonical activation records CLI switches in back/forward history.
     activateNotifiedWorkspace(worktreeId, {
       ...(setup ? { setup } : {}),

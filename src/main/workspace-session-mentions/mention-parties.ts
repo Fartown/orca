@@ -2,10 +2,7 @@ import * as z from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { MentionSource } from '../../shared/workspace-session-mentions/contracts'
 import { isOrcaSessionId } from '../../shared/agent-session/identity/orca-session-address'
-import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../shared/agent-session/view/chat-pane-address'
 import { structuredAgentSessionIdFromTabId } from '../../shared/agent-session/view/structured-agent-session-tab-id'
 import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -65,10 +62,7 @@ function chatParty(
       ? `wsl:${live.location.wslDistro}`
       : live.location.executionHostId,
     sessionId: party.orcaSessionId,
-    paneKey: structuredAgentSessionPaneKey(
-      structuredAgentSessionTabId(live.sessionId),
-      live.sessionId
-    ),
+    paneKey: chatPaneKey(live.sessionId),
     address: party.address,
     generation: null,
     title: live.conversationName || live.provider,

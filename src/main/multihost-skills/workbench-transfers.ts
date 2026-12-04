@@ -42,7 +42,9 @@ export function workbenchTransfers(ctx: TransferContext, access: Session['access
     if (session.owner !== owner || session.access !== access) {
       throw new Error('The Skills transfer belongs to another caller or permission.')
     }
-    sessions.touch(id)
+    // Each authorized in-memory transfer operation restarts the idle expiry.
+    sessions.begin(id)
+    sessions.settle(id, 'idle')
     return session
   }
   function page(id: string, offset: number): WorkbenchTransferPage {

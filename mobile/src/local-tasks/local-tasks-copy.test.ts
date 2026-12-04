@@ -1,6 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { activateMobileUiLocale } from '../i18n/mobile-i18n'
 import { localTasksCopy } from './local-tasks-copy'
+
+// The task page reads the host's full web catalog.
+vi.mock('../i18n/locale-catalog-imports', () => ({
+  importLocaleCatalog: async () => (await import('../i18n/locales/zh.json')).default,
+  onLocaleCatalogArrival: () => () => {}
+}))
 
 describe('localTasksCopy', () => {
   afterEach(async () => {

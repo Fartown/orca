@@ -19,7 +19,8 @@ describe('full-height task chat drawer clipping', () => {
   ])('uses %s overflow value %s', async (os, expected) => {
     platform.os = os
     vi.resetModules()
-    const { bottomDrawerStyles } = await import('../components/bottom-drawer/bottom-drawer-styles')
-    expect(bottomDrawerStyles.drawerFill.overflow).toBe(expected)
+    const { bottomDrawerStylesSheet } =
+      await import('../components/bottom-drawer/bottom-drawer-styles')
+    expect(bottomDrawerStylesSheet.resolve('dark').drawerFill.overflow).toBe(expected)
   })
 })

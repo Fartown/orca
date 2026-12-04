@@ -106,11 +106,11 @@ export function createSessionNameStore(
       } catch {
         result = {
           titles: [],
-          nameEvidence: requests.map(({ agent, sessionId }) => ({
-            agent,
-            sessionId,
-            providerName: { kind: 'unavailable' }
-          }))
+          nameEvidence: requests.flatMap(({ agent, sessionId }) =>
+            agent === 'claude' || agent === 'codex'
+              ? [{ agent, sessionId, providerName: { kind: 'unavailable' as const } }]
+              : []
+          )
         }
       }
       if (requests[0]!.epoch === epoch) {

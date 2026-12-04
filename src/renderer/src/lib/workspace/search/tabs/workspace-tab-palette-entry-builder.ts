@@ -39,6 +39,10 @@ import {
 } from './workspace-tab-palette-build-scope'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
+import {
+  readLiveTabLabel,
+  readLiveTerminalTabTitle
+} from '@/store/keyed-subscriptions/live-tab-title-store'
 
 /** One workspace's entries in tab order; `seenTabIdentities` drops a tab an earlier entry already listed. */
 export function buildWorktreeTabEntries(
@@ -144,11 +148,19 @@ export function buildWorktreeTabEntries(
       if (terminalTab === null) {
         continue
       }
-      const terminalTitle = terminalTab
-        ? resolveTerminalTabTitle(terminalTab, generatedTitlesEnabled, 'Terminal')
+      const liveTerminalTitle = terminalTab
+        ? readLiveTerminalTabTitle(terminalTab.id, terminalTab.title)
+        : undefined
+      const effectiveTerminalTab =
+        terminalTab && liveTerminalTitle !== undefined && liveTerminalTitle !== terminalTab.title
+          ? { ...terminalTab, title: liveTerminalTitle }
+          : terminalTab
+      const terminalTitle = effectiveTerminalTab
+        ? resolveTerminalTabTitle(effectiveTerminalTab, generatedTitlesEnabled, 'Terminal')
         : 'Terminal'
+      const liveLabel = readLiveTabLabel(tab.id, tab.label)
       const title = resolveUnifiedTabLabel(
-        terminalGroupLabelFields(tab, terminalTab),
+        terminalGroupLabelFields({ ...tab, label: liveLabel }, effectiveTerminalTab),
         generatedTitlesEnabled,
         terminalTitle
       )

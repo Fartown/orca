@@ -18,9 +18,9 @@ import {
   suggestLocalTaskPrefix as suggestPrefix,
   takenLocalTaskPrefixes
 } from '../../../src/shared/local-tasks/local-task-prefix-suggestion'
-import { colors, spacing } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
 import { localTaskWriteMessage } from './local-task-failure-message'
@@ -29,7 +29,7 @@ import {
   sendLocalTaskWrite,
   type LocalTaskOperationIds
 } from './local-task-operation-ids'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import {
   suggestLocalTaskPrefix,
   type OrcaProjectChoice,
@@ -67,7 +67,9 @@ export function suggestLocalTaskProjectRows(
  * user presses Create; each row's refusal is said on that row, and the rows that went through stay.
  */
 export function LocalTasksProjectCreateView(props: Props) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const copy = localTasksCopy()
   const insets = useSafeAreaInsets()
   const choices = props.orcaProjects.state === 'ready' ? props.orcaProjects.projects : []
@@ -362,7 +364,7 @@ export function LocalTasksProjectCreateView(props: Props) {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   balance: { width: 60 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs },
   gap: { marginTop: spacing.md },

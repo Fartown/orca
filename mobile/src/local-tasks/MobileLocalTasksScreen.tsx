@@ -1,3 +1,4 @@
+import { useThemedStyles } from '../theme/themed-styles'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
@@ -6,8 +7,8 @@ import { ChevronLeft, Monitor } from 'lucide-react-native'
 import { useOptionalHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
 import { useRouteHandoff } from '../navigation/route-handoff'
 import { firstParam } from '../navigation/route-param-reader'
-import { colors } from '../theme/mobile-theme'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useHostClient } from '../transport/connection/host-client-hooks'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { loadHosts } from '../host-catalog/host-store'
@@ -21,7 +22,7 @@ import { localTaskHostMachineName } from './local-tasks-access'
 import { localTasksScreenState } from './local-tasks-screen-state'
 import { localTasksCopy } from './local-tasks-copy'
 import { LocalTasksLibraryScreen } from './local-tasks-library-screen'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import { useLocalTaskEndpoints } from './use-local-task-endpoints'
 import { useLocalTasksLibrary } from './use-local-tasks-library'
 import { resolveLocalTaskExecutionOrigin } from './local-task-execution-origin'
@@ -49,7 +50,7 @@ function useHostMachineName(hostId: string | undefined): string {
  * React Native Web) and Back is the handoff's.
  */
 export function MobileLocalTasksScreen() {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const copy = localTasksCopy()
   const insets = useSafeAreaInsets()
   const router = useRouteHandoff()
@@ -192,7 +193,8 @@ function LocalTasksGate(props: {
   onShowOwn?: () => void
   onBack: () => void
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const insets = useSafeAreaInsets()
   const [showDetails, setShowDetails] = useState(false)

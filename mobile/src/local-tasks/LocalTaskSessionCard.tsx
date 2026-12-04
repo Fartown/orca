@@ -6,9 +6,9 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
 import { useRouteHandoff } from '../navigation/route-handoff'
 import type { MobileSessionTab } from '../session/tabs/mobile-session-tabs'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
 import { localTasksRouteHref } from './local-tasks-route'
 import { localTaskEndpointFor } from './local-task-endpoint'
@@ -47,7 +47,8 @@ export function LocalTaskSessionCard({
   onOpenTask?: () => void
   onLinkSession?: (request: SessionLinkRequest) => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const t = useMobileTranslation()
   const router = useRouteHandoff()
@@ -132,7 +133,7 @@ export function LocalTaskSessionCard({
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   cardSection: { width: '100%', gap: spacing.xs, paddingTop: spacing.sm },
   taskTarget: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   taskIdentity: { flex: 1, gap: spacing.xs },

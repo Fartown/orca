@@ -6,7 +6,7 @@ import type { MobileNativeChatNoticeView } from './mobile-native-chat-notice-con
 import { nativeChatOrcaStopSay } from './native-chat-orca-stop-copy'
 import { nativeChatRestartNoteText } from './native-chat-restart-note-copy'
 import { nativeChatUsageLimitText } from './native-chat-usage-limit-copy'
-import { sayMobileAgentSessionFailure } from '../../agent-session/agent-session-failure-copy'
+import { mobileAgentSessionFailureSay } from '../../agent-session/agent-session-failure-copy'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 
 // The phone always reads its Orca host as remote.
@@ -24,6 +24,17 @@ export function noticeLineText(
       say
     )
   }
+  if (notice.lookAroundOff) {
+    return t(
+      'chat.lookAroundOff.turnedOff',
+      'Look around turned off: the last {{count}} looks failed. Turn it back on in Settings.',
+      {
+        count: notice.lookAroundOff.count,
+        defaultValue_one:
+          'Look around turned off: the last {{count}} look failed. Turn it back on in Settings.'
+      }
+    )
+  }
   const failure = readWholeAgentSessionFailureFact(notice.failure)
   if (failure?.kind === 'usageLimitReached') {
     return nativeChatUsageLimitText(failure.usageLimit, names.agentName, t)
@@ -34,6 +45,7 @@ export function noticeLineText(
     failure &&
     [
       'savedConversationMissing',
+      'claudeBackgroundSessionOwned',
       'pluginInputRequired',
       'modelUnavailable',
       'providerUnavailable',
@@ -45,6 +57,6 @@ export function noticeLineText(
         )
       : undefined
   return failure && surface
-    ? agentSessionFailureSentence(failure, surface, context, sayMobileAgentSessionFailure)
+    ? agentSessionFailureSentence(failure, surface, context, mobileAgentSessionFailureSay(t))
     : (nativeChatRestartNoteText(notice.text, t) ?? notice.text)
 }

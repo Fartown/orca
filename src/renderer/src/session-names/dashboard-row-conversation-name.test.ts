@@ -26,6 +26,10 @@ vi.mock('@/store/retained-views/app-state-view', () => ({
       ...storeState.current
     } as unknown as AppState)
 }))
+vi.mock('@/store/keyed-subscriptions/use-keyed-store-hooks', () => ({
+  useLiveRuntimePaneTitles: (_tabId: string, baseline: Record<number, string>) => baseline,
+  useLiveTerminalTabTitle: (_tabId: string, title: string) => title
+}))
 vi.mock('@/lib/workspace/ownership/worktree-runtime-owner', () => ({
   getExecutionHostIdForWorktree: () => 'local'
 }))

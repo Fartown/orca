@@ -8,10 +8,7 @@ import { isAgentRpcCaller } from '../runtime/rpc/callers/rpc-caller-identity'
 import { defineMethod, defineStreamingMethod, type RpcContext } from '../runtime/rpc/core'
 import { projectSessionTabsForClient } from '../runtime/rpc/methods/session-tabs/session-tabs-client-projection'
 import { findMentionParty, partyBinding, type MentionParty } from './mention-parties'
-import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../shared/agent-session/view/chat-pane-address'
 
 type MentionView = { owner: string; source: string; worktreeId: string }
 const views = new WeakMap<RpcContext['runtime'], Map<string, MentionView>>()
@@ -112,11 +109,7 @@ export const MENTION_OPEN_VIEW = defineStreamingMethod({
               party.paneKey === makePaneKey(tab.parentTabId, tab.leafId)
             : tab.type === 'agent-session' &&
               party.generation === null &&
-              party.paneKey ===
-                structuredAgentSessionPaneKey(
-                  structuredAgentSessionTabId(tab.sessionId),
-                  tab.sessionId
-                )
+              party.paneKey === chatPaneKey(tab.sessionId)
         )
       if (closed || ctx.signal?.aborted) {
         return

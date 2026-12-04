@@ -1,3 +1,4 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useEffect } from 'react'
 import { Alert, AppState, Pressable, Text } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -5,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useStore } from 'zustand'
 import { translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { colors, spacing, typography } from '../theme/mobile-theme'
+import { spacing, typography } from '../theme/mobile-theme'
 import {
   downloadAndInstallUpdate,
   integrationUpdatesEnabled,
@@ -15,6 +16,7 @@ import {
 let announcedTag: string | null = null
 
 export function IntegrationUpdateGate() {
+  const colors = useMobileColors()
   const router = useRouter()
   const t = useMobileTranslation()
   // Why: this banner mounts above the navigator in the root layout, so nothing else pads it

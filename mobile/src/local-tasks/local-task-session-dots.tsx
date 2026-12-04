@@ -1,10 +1,11 @@
+import { useThemedStyles } from '../theme/themed-styles'
 import { StyleSheet, Text, View } from 'react-native'
 import type { LocalTaskSessionState } from '../../../src/shared/local-tasks/local-task-link-types'
 import { AgentStateDot } from '../agents/presentation/AgentStateDot'
 import type { AgentDotState } from '../worktree/agent-lineage/agent-row-display'
 import { localTasksCopy } from './local-tasks-copy'
 import type { LocalTaskRowSession } from './local-task-progress-projection'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 
 /** A linked session's state as the app's agent dot draws it. */
 export const LOCAL_TASK_SESSION_DOT: Record<LocalTaskSessionState, AgentDotState | 'unverifiable'> =
@@ -25,6 +26,7 @@ const SHOWN = 3
 
 /** A row's session dots (REQ-012), read aloud as their states. None for a task with no session. */
 export function LocalTaskSessionDots(props: { sessions: readonly LocalTaskRowSession[] }) {
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   if (props.sessions.length === 0) {
     return null
   }

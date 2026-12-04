@@ -1,5 +1,5 @@
 import { useAppStore } from '@/store'
-import { structuredAgentSessionPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import { localTaskAttentionClearsOnView } from '../../../shared/local-tasks/local-task-attention-rules'
 import type {
   LocalTaskAttentionItem,
@@ -16,9 +16,9 @@ type SeenSession = Pick<LocalTaskSessionLink, 'id' | 'surface' | 'paneKey' | 'ta
 /** The client pane keys upstream may file a session's "seen" under; ids are already client form. */
 function seenPaneKeys(link: SeenSession): string[] {
   const keys = link.paneKey ? [link.paneKey] : []
-  if (link.surface === 'chat' && link.tabId && link.sessionId) {
-    // Why: a chat's subject key is built from this window's own tab id for it.
-    keys.push(structuredAgentSessionPaneKey(link.tabId, link.sessionId))
+  if (link.surface === 'chat' && link.sessionId) {
+    // A stored key can predate the conversation-scoped address.
+    keys.push(chatPaneKey(link.sessionId))
   }
   return keys
 }

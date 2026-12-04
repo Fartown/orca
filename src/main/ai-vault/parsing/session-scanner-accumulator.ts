@@ -80,19 +80,27 @@ export function cloneSessionAccumulator(accumulator: SessionAccumulator): Sessio
 // Use only when the accumulator contains all parser state; closure state needs a custom resume implementation.
 export function accumulatorFoldResumeState(
   accumulator: SessionAccumulator,
-  consumeRecordLine: (accumulator: SessionAccumulator, line: string) => void
+  consumeRecordLine: (accumulator: SessionAccumulator, line: string) => void,
+  titleKind?: AiVaultSessionTitleKind
 ): ResumableSessionParseState {
   return {
     consumeLine: (line) => consumeRecordLine(accumulator, line),
     identity: () => accumulatorSessionIdentity(accumulator),
     clone: () =>
-      accumulatorFoldResumeState(cloneSessionAccumulator(accumulator), consumeRecordLine),
+      accumulatorFoldResumeState(
+        cloneSessionAccumulator(accumulator),
+        consumeRecordLine,
+        titleKind
+      ),
     touchFile: (file) => {
       accumulator.modifiedAt = file.modifiedAt
     },
     // Snapshot so appends cannot change published previews and sidecar merges stay outside the live fold.
     finalize: (platform, options) =>
-      finalizeSession(cloneSessionAccumulator(accumulator), platform, options)
+      finalizeSession(cloneSessionAccumulator(accumulator), platform, {
+        ...options,
+        ...(titleKind ? { titleKind } : {})
+      })
   }
 }
 
@@ -164,10 +172,10 @@ export function generatedSessionTitle(agent: AiVaultAgent, sessionId: string): s
   return `${aiVaultAgentLabel(agent)} ${sessionId.slice(0, 8)}`
 }
 
-export function updateTimeline(accumulator: SessionAccumulator, timestamp: unknown): void {
+export function updateTimeline(accumulator: SessionAccumulator, timestamp: unknown): string | null {
   const parsed = timestampMs(timestamp)
   if (!Number.isFinite(parsed)) {
-    return
+    return null
   }
   const iso = new Date(parsed).toISOString()
   if (!accumulator.createdAt || parsed < accumulator.earliestTimestampMs) {
@@ -179,6 +187,7 @@ export function updateTimeline(accumulator: SessionAccumulator, timestamp: unkno
     accumulator.updatedAt = iso
     accumulator.latestTimestampMs = parsed
   }
+  return iso
 }
 
 export function timestampIso(value: unknown): string | null {

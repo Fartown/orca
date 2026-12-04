@@ -6,21 +6,20 @@ import type {
 } from '../../../src/shared/local-tasks/local-task-link-types'
 import type { LocalTaskStatusDef } from '../../../src/shared/local-tasks/local-task-types'
 import { AgentStateDot } from '../agents/presentation/AgentStateDot'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import {
   LocalTaskCardButton,
   LocalTaskCardLatestLine,
   LocalTaskCardMeta,
   LocalTaskSubtaskSummary,
-  localTaskCardStyles,
+  localTaskCardStylesSheet,
   localTaskLeadItem
 } from './local-task-card'
 import type { LocalTaskCardFacts } from './local-task-card-facts'
 import { formatLocalTaskAgo, localTasksCopy } from './local-tasks-copy'
 import type { LocalTaskAttentionRow } from './local-task-progress-projection'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import { localTaskSessionSummary } from './local-task-session-summary'
 import { LocalTaskStatusIcon } from './local-tasks-visuals'
 import type { LocalTaskReplyStatus } from './use-local-task-attention-actions'
@@ -55,7 +54,7 @@ export function localTaskAttentionLine(item: LocalTaskAttentionItem): string {
 }
 
 function ReplyState(props: { item: LocalTaskAttentionItem; reply: LocalTaskReplyStatus }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const work = localTasksCopy().work
   const { reply } = props
   const label =
@@ -80,7 +79,7 @@ function ReplyButton(props: {
   item: LocalTaskAttentionItem
   handlers: LocalTaskAttentionItemHandlers
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const work = localTasksCopy().work
   const reply = props.handlers.replyFor(props.item.key)
   return (
@@ -102,7 +101,7 @@ function ItemOutcome(props: {
   item: LocalTaskAttentionItem
   handlers: LocalTaskAttentionItemHandlers
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const reply = props.handlers.replyFor(props.item.key)
   const error = props.handlers.errors[props.item.key]
   return (
@@ -118,7 +117,8 @@ function OtherItemLine(props: {
   item: LocalTaskAttentionItem
   handlers: LocalTaskAttentionItemHandlers
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const work = localTasksCopy().work
   const { item, handlers } = props
   return (
@@ -155,7 +155,9 @@ export function LocalTaskAttentionCard(props: {
   onOpenTask: (taskId: string) => void
   onMore: () => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const localTaskCardStyles = useThemedStyles(localTaskCardStylesSheet)
   const copy = localTasksCopy()
   const card = copy.work.card
   const { row, facts, handlers } = props
@@ -285,7 +287,7 @@ export function LocalTaskAttentionCard(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   block: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle },
   blockFirst: { borderTopWidth: 0 },
   card: {

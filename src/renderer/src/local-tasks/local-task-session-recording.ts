@@ -1,7 +1,7 @@
 import type { AppState } from '@/store/types'
 import { findStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { structuredAgentSessionPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import type { LocalTasksLinksRecordSessionInput } from '../../../shared/local-tasks/local-tasks-link-rpc-params'
@@ -72,7 +72,7 @@ export function chatSessionIds(tabId: string | null, sessionId: string): Session
         surface: 'chat',
         tabId,
         sessionId,
-        paneKey: structuredAgentSessionPaneKey(tabId, sessionId)
+        paneKey: chatPaneKey(sessionId)
       }
     : { surface: 'chat', sessionId }
 }

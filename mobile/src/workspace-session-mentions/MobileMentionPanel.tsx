@@ -6,9 +6,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Hash } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileNativeChatComposerModeChip } from '../session/native-chat/composer/commands/MobileNativeChatComposerModeChip'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import type { MobileMentions } from './use-mobile-mentions'
 
 export function MobileMentionPanel({
@@ -18,7 +17,7 @@ export function MobileMentionPanel({
   mentions: MobileMentions
   focus: () => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const [expanded, setExpanded] = useState(false)
   const { messages, draft } = mentions
@@ -131,7 +130,7 @@ export function MobileMentionPanel({
     </>
   )
 }
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   section: { paddingHorizontal: spacing.md, gap: spacing.xs },
   history: { maxHeight: 144 },
   record: { gap: spacing.xs, paddingVertical: spacing.xs },

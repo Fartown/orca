@@ -31,8 +31,14 @@ vi.mock('lucide-react-native', () => ({
   ListTodo: 'ListTodo',
   MessageSquare: 'MessageSquare'
 }))
-vi.mock('../theme/themed-styles', () => ({ themedStyleSheet: () => ({}) }))
-vi.mock('../theme/use-mobile-color-scheme', () => ({ useMobileColorScheme: () => 'dark' }))
+vi.mock('../theme/themed-styles', () => ({
+  themedStyleSheet: () => ({}),
+  useThemedStyles: () => ({})
+}))
+vi.mock('../theme/use-mobile-color-scheme', () => ({
+  useMobileColorScheme: () => 'dark',
+  useMobileColors: () => ({})
+}))
 vi.mock('../agents/presentation/AgentStateDot', () => ({ AgentStateDot: () => null }))
 vi.mock('../components/bottom-drawer/BottomDrawer', () => ({
   BottomDrawer: (props: { visible: boolean; children: ReactNode }) =>

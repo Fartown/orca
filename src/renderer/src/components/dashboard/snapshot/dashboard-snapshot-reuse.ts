@@ -14,6 +14,7 @@ import type { DashboardSnapshotInput } from './build-dashboard-snapshot'
 import type { DashboardCardContext } from './dashboard-card-context'
 import { getTranslationScope } from '@/i18n/i18n'
 import { getSessionNameDisplayIndex } from '@/session-names/session-name-display'
+import { getAppLiveTabTitleStore } from '@/store/keyed-subscriptions/live-tab-title-store'
 import type { ActiveDashboardWorkspace } from './dashboard-snapshot-workspaces'
 
 export type DashboardWorkspaceBuild = {
@@ -71,6 +72,7 @@ export function dashboardSnapshotReuseInputs(state: DashboardSnapshotInput): unk
     state.terminalLayoutsByTabId,
     state.ptyIdsByTabId,
     state.runtimePaneTitlesByTabId,
+    getAppLiveTabTitleStore()?.getVersion() ?? 0,
     state.acknowledgedAgentsByPaneKey,
     state.settings,
     state.hostedReviewCache,

@@ -1,3 +1,4 @@
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import {
   LOCAL_TASK_PRIORITIES,
   type LocalTaskPriority
@@ -6,7 +7,7 @@ import { Plus } from 'lucide-react-native'
 import type { LocalTask, LocalTaskProject } from '../../../src/shared/local-tasks/local-task-types'
 import { PickerListDrawer } from '../components/sheets/PickerListDrawer'
 import { PickerModal } from '../components/sheets/PickerModal'
-import { colors } from '../theme/mobile-theme'
+
 import type { LocalTaskDraft } from './local-task-form-state'
 import { localTasksCopy } from './local-tasks-copy'
 import { orderedLocalTaskStatuses } from './local-task-list-projection'
@@ -106,6 +107,7 @@ export function LocalTaskProjectPicker(props: {
   onSelect: (projectId: string | null) => void
   onClose: () => void
 }) {
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const ALL = '\u0000all'
   const NEW = '\u0000new'

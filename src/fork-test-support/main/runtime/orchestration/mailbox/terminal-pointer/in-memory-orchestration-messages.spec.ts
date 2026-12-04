@@ -45,6 +45,7 @@ export class InMemoryOrchestrationMessages {
       type: msg.type ?? 'status',
       priority: msg.priority ?? 'normal',
       thread_id: msg.threadId ?? null,
+      whole_offer_operation_id: null,
       payload: msg.payload ?? null,
       read: 0,
       sequence: this.sequence,

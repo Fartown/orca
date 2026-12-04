@@ -8,6 +8,9 @@ describe('Artifacts settings navigation', () => {
       {
         isMac: true,
         showWorkspaceCardLayout: false,
+        worktreeCardStyleInSettings: false,
+        floatingWorkspaceInSettings: true,
+        floatingWorkspaceShortcutsActive: true,
         optInOnlyExperiments: getOptInOnlyExperimentVisibility(null),
         isWindows: false,
         isLocalWindowsHost: false,

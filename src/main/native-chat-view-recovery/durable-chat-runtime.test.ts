@@ -103,11 +103,9 @@ describe('durable Chat runtime submission', () => {
       isRunningAgent: f.writes.length < 2,
       status: 'idle'
     }))
-    vi.useFakeTimers()
     try {
-      const result = f.dispatcher.dispatch(f.request)
-      await vi.advanceTimersByTimeAsync(5000)
-      expect(await result).toMatchObject({ ok: true, result: { send: { accepted: false } } })
+      const result = await f.dispatcher.dispatch(f.request)
+      expect(result).toMatchObject({ ok: true, result: { send: { accepted: false } } })
       expect(f.writes).toHaveLength(2)
       expect(f.writes).not.toContain('\r')
     } finally {

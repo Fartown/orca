@@ -1,11 +1,11 @@
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { AtSign, Laptop, Send, X } from 'lucide-react-native'
 import { TEXT_INPUT_FONT_SIZE } from '../platform/text-input/text-input-font-size'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 
 export type LocalTaskDispatchChip = { key: string; label: string; clear: () => void }
 
@@ -22,7 +22,9 @@ export function LocalTaskDispatchComposer(props: {
   hint: string | null
   error: string | null
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const copy = localTasksCopy()
   const dispatch = copy.work.dispatch
   return (
@@ -92,7 +94,7 @@ export function LocalTaskDispatchComposer(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   container: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.xs },
   composer: {
     backgroundColor: colors.bgPanel,

@@ -11,7 +11,44 @@ import { isPtySessionIdOwnedByWorktree as isSessionOwnedByWorktree } from '../..
 import { startDeferredSessionReattachUnlessHiddenAgentResume } from '../spawn/hidden-agent-resume-deferral'
 import { armPaneOwnerRetry } from '../host-ownership/pane-owner-recovery'
 
+import { mainStartsLocalPane } from '../spawn/main-starts-pane'
+import { attachMainStartedPane } from '../attach/main-pane-attach'
 import type { ConnectPanePtySession } from '../connect-pane-pty-session'
+
+export function attachExistingLivePanePty(
+  session: ConnectPanePtySession,
+  attachPtyId: string,
+  registerSerializer: boolean
+): void {
+  recordPtyConnectDiagnostic(`pane=${session.pane.id} -> ATTACH detached=${attachPtyId}`)
+  session.allowInitialIdleCacheSeed = false
+  try {
+    session.clearPaneMode2031State()
+    session.clearHiddenOutputRestoreState()
+    const outputCallbacks = session.captureTransportOutputCallbacks(session.reportError, null)
+    session.transport.attach({
+      existingPtyId: attachPtyId,
+      cols: session.cols,
+      rows: session.rows,
+      callbacks: outputCallbacks.callbacks
+    })
+    const attachedPtyId = session.transport.getPtyId() ?? attachPtyId
+    session.bindActivePanePty(attachedPtyId, {
+      updateTabPtyId: 'if-missing',
+      sampleVisibleForegroundAgent: true
+    })
+    if (registerSerializer || isRemoteRuntimePtyId(attachedPtyId)) {
+      session.registerPaneSerializerFor(attachedPtyId)
+    }
+  } catch (err) {
+    session.reportError(err instanceof Error ? err.message : String(err))
+    // A transport error cannot prove that the owner exited this exact terminal.
+    armPaneOwnerRetry(session, session.transportStreamGeneration, () =>
+      attachExistingLivePanePty(session, attachPtyId, registerSerializer)
+    )
+    session.settlePaneAttachAttempt('failed')
+  }
+}
 
 export function runDeferredSessionReattachChoice(session: ConnectPanePtySession): void {
   // An explicit replacement owns its startup; saved recovery state must not substitute another agent.
@@ -116,34 +153,7 @@ export function runDeferredSessionReattachChoice(session: ConnectPanePtySession)
   } else if (detachedRemoteLeafPtyId || detachedLivePtyId || eagerLivePtyId) {
     // Attach exact mirrored-leaf PTYs or adopt live eager agents; neither should spawn a replacement host tab.
     const attachPtyId = detachedRemoteLeafPtyId ?? detachedLivePtyId ?? eagerLivePtyId!
-    recordPtyConnectDiagnostic(`pane=${session.pane.id} -> ATTACH detached=${attachPtyId}`)
-    session.allowInitialIdleCacheSeed = false
-    // A failed attach retains its binding until the host proves the terminal exited.
-    try {
-      session.clearPaneMode2031State()
-      session.clearHiddenOutputRestoreState()
-      const outputCallbacks = session.captureTransportOutputCallbacks(session.reportError, null)
-      session.transport.attach({
-        existingPtyId: attachPtyId,
-        cols: session.cols,
-        rows: session.rows,
-        callbacks: outputCallbacks.callbacks
-      })
-      const attachedPtyId = session.transport.getPtyId() ?? attachPtyId
-      session.bindActivePanePty(attachedPtyId, {
-        updateTabPtyId: 'if-missing',
-        sampleVisibleForegroundAgent: true
-      })
-      if (attachPtyId === eagerLivePtyId || isRemoteRuntimePtyId(attachedPtyId)) {
-        session.registerPaneSerializerFor(attachedPtyId)
-      }
-    } catch (err) {
-      session.reportError(err instanceof Error ? err.message : String(err))
-      armPaneOwnerRetry(session, session.transportStreamGeneration, () =>
-        runDeferredSessionReattachChoice(session)
-      )
-      session.settlePaneAttachAttempt('failed')
-    }
+    attachExistingLivePanePty(session, attachPtyId, attachPtyId === eagerLivePtyId)
   } else {
     session.allowInitialIdleCacheSeed = false
     const pendingSpawn = pendingSpawnByPaneKey.get(session.pendingSpawnKey)
@@ -198,10 +208,14 @@ export function runDeferredSessionReattachChoice(session: ConnectPanePtySession)
           session.reportError(err instanceof Error ? err.message : String(err))
         })
     } else {
-      recordPtyConnectDiagnostic(`pane=${session.pane.id} -> FRESH SPAWN`)
       if (sleptRemoteColdRestoreStartup || resumesFromSleepingNote) {
+        recordPtyConnectDiagnostic(`pane=${session.pane.id} -> FRESH SPAWN`)
         session.startFreshColdRestoreAgentResume(sleptRemoteColdRestoreStartup ?? undefined)
+      } else if (mainStartsLocalPane(session)) {
+        // An unbound pane main holds (restored, reloaded, main's first tab): main starts it.
+        attachMainStartedPane(session)
       } else {
+        recordPtyConnectDiagnostic(`pane=${session.pane.id} -> FRESH SPAWN`)
         session.startFreshSpawn()
       }
     }

@@ -2,7 +2,11 @@ import { OrcaRuntimeWithAgentPromptWriteGuards } from '../runtime/terminal/input
 import type { RuntimeAgentPromptWriteOptions } from '../runtime/terminal/input/agent-prompt-write-options'
 import type { AgentPromptActivity } from '../runtime/terminal/input/agent-prompt-submission-verification'
 import { assertTerminalInputAdmitted } from '../runtime/terminal/input/terminal-input-admission'
-import { waitForAgentPromptDelay } from '../runtime/terminal/input/agent-prompt-signals'
+import {
+  agentPromptObservationSignal,
+  assertAgentPromptRequestActive,
+  waitForAgentPromptDelay
+} from '../runtime/terminal/input/agent-prompt-signals'
 import {
   captureDurableChatTranscriptBoundary,
   durableChatProviderSession,
@@ -24,10 +28,51 @@ export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAg
   durableChatPromptOptions(chatComposer: RuntimeAgentPromptWriteOptions['chatComposer']) {
     return durableChatSend.promptOptions(chatComposer)
   }
-  protected assertDurableChatSession(
+  protected agentPromptWriteGuards(
     handle: string,
+    ptyId: string,
+    generation: number,
     options: RuntimeAgentPromptWriteOptions
-  ): void {
+  ) {
+    const write = (data: string) => this.writeAgentPromptChunk(ptyId, data, options)
+    const observationSignal = agentPromptObservationSignal(options)
+    assertAgentPromptRequestActive(observationSignal)
+    this.assertAgentPromptGeneration(ptyId, generation)
+    const lifecycleSignal = this.getPtyLifecycleSignal(ptyId)
+    const deliverySignal = options.signal
+      ? AbortSignal.any([options.signal, lifecycleSignal])
+      : lifecycleSignal
+    const admissionSignal = observationSignal
+      ? AbortSignal.any([observationSignal, deliverySignal])
+      : deliverySignal
+    const incarnationId = this.ptysById.get(ptyId)?.incarnationId
+    const guard = this.createAgentPromptWritabilityGuard(
+      handle,
+      ptyId,
+      generation,
+      incarnationId,
+      options
+    )
+    const assertWritable = (signal: AbortSignal): void => {
+      guard.assertWritable(signal)
+      this.assertDurableChatSession(handle, options)
+    }
+    const beforeWrite = async (signal: AbortSignal): Promise<void> => {
+      assertWritable(signal)
+      await guard.beforeWrite(signal)
+      assertWritable(signal)
+    }
+    return {
+      write,
+      assertWritable,
+      beforeWrite,
+      observationSignal,
+      admissionSignal,
+      deliverySignal
+    }
+  }
+
+  private assertDurableChatSession(handle: string, options: RuntimeAgentPromptWriteOptions): void {
     if (options.chatComposer) {
       durableChatSubmissionSession(
         this,

@@ -3,10 +3,7 @@ import type {
   LocalTaskWorkspaceLink
 } from '../../../src/shared/local-tasks/local-task-link-types'
 import { parsePaneKey } from '../../../src/shared/workspace-layout/stable-pane-id'
-import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../../src/shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../src/shared/agent-session/view/structured-agent-session-projection'
 import { folderWorkspaceKey } from '../../../src/shared/workspace/identity/workspace-scope'
 import { workspaceRouteHref } from '../navigation/workspace-execution-host'
 import { localTaskRouteExecutionHost, type LocalTaskEndpoint } from './local-task-endpoint'
@@ -27,14 +24,14 @@ export function localTaskWorkspaceRouteId(
  * route into that host (directly, or relayed to a server) lists the same host's own tabs.
  */
 export function localTaskSessionPaneKey(session: LocalTaskSessionLink): string | null {
+  if (session.surface === 'chat' && session.sessionId) {
+    return chatPaneKey(session.sessionId)
+  }
   if (session.paneKey && parsePaneKey(session.paneKey)) {
     return session.paneKey
   }
   if (session.sessionId) {
-    return structuredAgentSessionPaneKey(
-      session.tabId ?? structuredAgentSessionTabId(session.sessionId),
-      session.sessionId
-    )
+    return chatPaneKey(session.sessionId)
   }
   return null
 }

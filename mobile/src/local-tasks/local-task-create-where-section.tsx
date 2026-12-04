@@ -2,21 +2,21 @@ import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Folder, GitBranch, Info, Laptop, Search, Server } from 'lucide-react-native'
 import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
 import type { LocalTaskCreateWorkspaceChoice } from './local-task-create-choices'
 import { localTaskCreateCopy } from './local-task-create-copy'
 import { localTaskReviewLabel } from './local-task-workspace-review-line'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import type { LocalTaskCreateWhereState } from './use-local-task-create-where'
 
 // Why a cap: the step sits above 开工 in one scroll; search or "Show all" reaches the rest.
 const ROWS_SHOWN = 10
 
 export function LocalTaskCreateStepHeading(props: { step: number; title: string }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
   return (
     <View style={styles.stepHeading} accessibilityRole="header">
       <View style={styles.stepNumber}>
@@ -28,7 +28,9 @@ export function LocalTaskCreateStepHeading(props: { step: number; title: string 
 }
 
 export function LocalTaskCreateNote(props: { children: ReactNode; warn?: boolean }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   return (
     <View style={styles.note}>
       <Info size={14} color={props.warn ? colors.statusAmber : colors.textMuted} />
@@ -38,7 +40,7 @@ export function LocalTaskCreateNote(props: { children: ReactNode; warn?: boolean
 }
 
 export function LocalTaskCreateRadio(props: { on: boolean }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
   return (
     <View style={[styles.radio, props.on && styles.radioOn]}>
       {props.on ? <View style={styles.radioDot} /> : null}
@@ -79,7 +81,8 @@ function WorkspaceRow(props: {
   hostName: string
   onPick: () => void
 }) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(stylesSheet)
   const { choice } = props
   const blocked = choice.block !== null
   return (
@@ -113,7 +116,9 @@ function WorkspaceRow(props: {
 }
 
 function ExistingWorkspaces({ state }: { state: LocalTaskCreateWhereState }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const create = localTaskCreateCopy()
   const [showAll, setShowAll] = useState(false)
   const total = state.groups.reduce((sum, group) => sum + group.choices.length, 0)
@@ -205,7 +210,9 @@ function ExistingWorkspaces({ state }: { state: LocalTaskCreateWhereState }) {
 }
 
 function NewWorkspace({ state }: { state: LocalTaskCreateWhereState }) {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(stylesSheet)
   const create = localTaskCreateCopy()
   const { repo } = state
   const repoHost = repo ? state.hosts.name(repo.setup.ownerHostId) : ''
@@ -303,7 +310,8 @@ function NewWorkspace({ state }: { state: LocalTaskCreateWhereState }) {
 
 /** ② 在哪做 (m8): an existing workspace, a new one from a repository, or decide later. */
 export function LocalTaskCreateWhereSection({ state }: { state: LocalTaskCreateWhereState }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const create = localTaskCreateCopy()
   return (
     <View style={styles.section}>
@@ -335,7 +343,7 @@ export function LocalTaskCreateWhereSection({ state }: { state: LocalTaskCreateW
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   section: { gap: spacing.sm, marginTop: spacing.lg },
   stepHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   stepNumber: {

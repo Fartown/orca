@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { Pressable, Text, View } from 'react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
 import { integrationUpdatesEnabled } from './mobile-updates'
 import { useIntegrationUpdateAction } from './use-integration-update-action'
 
 export function IntegrationUpdateRow() {
+  const styles = useThemedStyles(stylesSheet)
   const { stage, error, label, pending, onPress } = useIntegrationUpdateAction()
   const t = useMobileTranslation()
   if (!integrationUpdatesEnabled) {
@@ -57,10 +59,10 @@ export function IntegrationUpdateRow() {
   )
 }
 
-const styles = StyleSheet.create({
+const stylesSheet = themedStyleSheet((colors) => ({
   section: { gap: spacing.sm, marginTop: spacing.lg },
   button: { backgroundColor: colors.bgRaised, borderRadius: radii.control, padding: spacing.md },
   label: { color: colors.textPrimary, fontSize: typography.bodySize, textAlign: 'center' },
   detail: { color: colors.textSecondary, fontSize: typography.metaSize },
   error: { color: colors.statusRed, fontSize: typography.metaSize }
-})
+}))

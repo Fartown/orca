@@ -10,16 +10,16 @@ import {
   tallyLocalTaskGroups,
   unfoldedLocalTaskLines
 } from '../../../src/shared/local-tasks/local-task-list-groups'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
-import { LocalTaskCard, localTaskCardStyles } from './local-task-card'
+import { LocalTaskCard, localTaskCardStylesSheet } from './local-task-card'
 import type { LocalTaskCardFacts } from './local-task-card-facts'
 import type { LocalTaskListGroup, LocalTaskListRow } from './local-task-list-projection'
 import type { LocalTaskRowSession } from './local-task-progress-projection'
 import { LocalTaskSessionDots } from './local-task-session-dots'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import { LocalTaskStatusIcon, localTaskCategoryColor } from './local-tasks-visuals'
 
 // Why these start folded: finished and parked work is the long tail of a list you scan for today.
@@ -46,7 +46,10 @@ type Props = {
 }
 
 export function LocalTasksListView(props: Props) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskCardStyles = useThemedStyles(localTaskCardStylesSheet)
   const copy = localTasksCopy()
   const card = copy.work.card
   const [toggledGroups, setToggledGroups] = useState<ReadonlySet<string>>(new Set())
@@ -226,7 +229,9 @@ export function LocalTaskSubtaskRow(props: {
   sessions?: readonly LocalTaskRowSession[]
   onOpen: (taskId: string) => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const indent = (Math.min(props.depth ?? 1, MAX_INDENT_DEPTH) - 1) * spacing.lg
   return (
     <Pressable
@@ -271,7 +276,7 @@ export function LocalTaskSubtaskRow(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',

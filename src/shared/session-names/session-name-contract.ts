@@ -1,3 +1,5 @@
+import type { AiVaultTitleAgent } from '../ai-vault/contracts/ai-vault-session-title'
+
 export type ProviderNameEvidence =
   | { kind: 'named'; title: string; field: string }
   | { kind: 'absent' }
@@ -5,7 +7,7 @@ export type ProviderNameEvidence =
   | { kind: 'unavailable' }
 
 export type SessionNameEvidence = {
-  agent: 'claude' | 'codex'
+  agent: AiVaultTitleAgent
   sessionId: string
   providerName: ProviderNameEvidence
   generatedTitle?: string | null

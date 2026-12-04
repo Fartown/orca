@@ -167,5 +167,11 @@ export function createSessionNameTabTitleProjection(args: {
     }
   }
 
-  return { observe, writeResolved, projectFallbackTitles, subscribe }
+  return {
+    observe,
+    hasUnresolved: bindings.hasUnresolved,
+    writeResolved,
+    projectFallbackTitles,
+    subscribe
+  }
 }

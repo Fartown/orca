@@ -4,6 +4,7 @@ import type { AiVaultSessionTitle } from '../../ai-vault/contracts/ai-vault-sess
 import { isEligibleSessionNamePrompt } from '../../session-names/session-name-candidate-quality'
 import { sessionNameSlotSupersededByStatus } from '../../session-names/runtime-host-connection-owner'
 import { deriveGeneratedTabTitle } from './agent-tab-title'
+import { getOrcaDispatchBriefPointerDispatchId } from '../../orchestration/workers/orca-dispatch-status-prompt'
 import {
   getAgentRowGeneratedTitleText,
   getOrcaDispatchTaskId,
@@ -34,16 +35,22 @@ export function generatedTitleReplacesExisting(entry: TitleStatus): boolean {
     (entry.orchestration?.displayName?.trim() || entry.orchestration?.taskTitle?.trim()) &&
     orchestrationLabelsMatchLiveDispatch(entry)
   )
-  const liveDispatchTaskId = isOrcaDispatchPrompt(entry.prompt)
-    ? getOrcaDispatchTaskId(entry.prompt)
-    : null
+  const liveDispatchId = getOrcaDispatchBriefPointerDispatchId(entry.prompt)
+  const stickyOrchestrationDispatchId = entry.orchestration?.dispatchId?.trim() || null
+  const liveDispatchTaskId =
+    !liveDispatchId && isOrcaDispatchPrompt(entry.prompt)
+      ? getOrcaDispatchTaskId(entry.prompt)
+      : null
   const stickyOrchestrationTaskId = entry.orchestration?.taskId?.trim() || null
   return (
     hasMatchingOrchestrationLabels ||
     Boolean(
-      liveDispatchTaskId &&
-      stickyOrchestrationTaskId &&
-      liveDispatchTaskId !== stickyOrchestrationTaskId
+      (liveDispatchId &&
+        stickyOrchestrationDispatchId &&
+        liveDispatchId !== stickyOrchestrationDispatchId) ||
+      (liveDispatchTaskId &&
+        stickyOrchestrationTaskId &&
+        liveDispatchTaskId !== stickyOrchestrationTaskId)
     )
   )
 }

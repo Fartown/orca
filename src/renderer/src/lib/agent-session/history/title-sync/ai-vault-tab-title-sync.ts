@@ -9,22 +9,11 @@ import {
   createSessionNameTabTitleProjection,
   type SessionNameTabTitleDependencies
 } from '../../../../session-names/session-name-tab-title-projection'
-import {
-  collectAiVaultTitleRequests,
-  type AiVaultTitleRequest
-} from './ai-vault-tab-title-requests'
+import { createAiVaultTitleRequestTracker } from './ai-vault-tab-title-requests'
 import {
   currentAiVaultTitleRequests,
   settleAiVaultTitleRequestBatches
 } from './ai-vault-tab-title-batches'
-import {
-  aiVaultTitleRequestInputsChanged,
-  aiVaultTitleSyncInputsChanged
-} from './ai-vault-tab-title-sync-inputs'
-import {
-  aiVaultTitleRequestInputs,
-  type AiVaultTitleRequestInputs
-} from './ai-vault-tab-title-request-inputs'
 
 import {
   aiVaultTitleRequestKey,
@@ -32,16 +21,11 @@ import {
   changedTitleRefreshHosts,
   isClaudeHarnessTitle,
   storedAiVaultTitles,
+  storedAiVaultTitlesChanged,
+  supportsAiVaultTitleRequest,
   titleRefreshInterval,
   supportsSessionTitleRefresh
 } from './ai-vault-tab-title-freshness'
-
-type RequestSnapshot = {
-  inputs: AiVaultTitleRequestInputs
-  requests: AiVaultTitleRequest[]
-  byKey: Map<string, AiVaultTitleRequest>
-  byTabId: Map<string, AiVaultTitleRequest>
-}
 
 type SyncDependencies = SessionNameTabTitleDependencies & {
   resolveSessionTitles: (args: AiVaultSessionTitlesArgs) => Promise<AiVaultSessionTitlesResult>
@@ -88,23 +72,9 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
   let nameCacheChanged = false
   const lastSettledAttemptAt = new Map<string, number>()
   const dirty = new Set<string>()
-  // Why: rebuilding requests walks every tab and conversation; a pass and its batches reuse them until an input changes.
-  let snapshot: RequestSnapshot | null = null
+  const requestsTracker = createAiVaultTitleRequestTracker()
 
-  const currentRequests = (state = dependencies.getState()): RequestSnapshot => {
-    if (snapshot && !aiVaultTitleRequestInputsChanged(state, snapshot.inputs)) {
-      snapshot.inputs = aiVaultTitleRequestInputs(state)
-      return snapshot
-    }
-    const requests = collectAiVaultTitleRequests(state)
-    snapshot = {
-      inputs: aiVaultTitleRequestInputs(state),
-      requests,
-      byKey: new Map(requests.map((request) => [aiVaultTitleRequestKey(request), request])),
-      byTabId: new Map(requests.map((request) => [request.tabId, request]))
-    }
-    return snapshot
-  }
+  const currentRequests = (state = dependencies.getState()) => requestsTracker.snapshot(state)
 
   const whileWriting = (write: () => void): void => {
     writing = true
@@ -179,6 +149,9 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
     // Read after the fallback pass so a just-projected slot counts as this session's title.
     const storedTitles = storedAiVaultTitles(state, requests)
     const requestsToScan = requests.filter((request) => {
+      if (!supportsAiVaultTitleRequest(statuses, request)) {
+        return false
+      }
       const stored = storedTitles(request)
       const identityMatches =
         stored?.agent === request.agent && stored.sessionId === request.providerSession.id
@@ -240,7 +213,9 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
       const { requests: currentRequestList } = currentRequests(currentState)
       const currentStoredTitles = storedAiVaultTitles(currentState, currentRequestList)
       const delays = currentRequestList
-        .filter((request) => request.refresh)
+        .filter(
+          (request) => request.refresh && supportsAiVaultTitleRequest(currentStatuses, request)
+        )
         .map((request) =>
           Math.max(
             0,
@@ -251,9 +226,6 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
         )
       if (delays.length > 0) {
         refreshTimer = setTimer(schedule, Math.min(...delays))
-      } else {
-        // Nothing comes back on a timer, so don't hold old store inputs until the next change.
-        snapshot = null
       }
     }
   }
@@ -271,8 +243,10 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
 
   const unsubscribe = dependencies.subscribe((state, previous, statuses, previousStatuses) => {
     if (writing) {
+      requestsTracker.sync(state)
       return
     }
+    const synced = requestsTracker.sync(state)
     if (state.runtimePaneTitlesByTabId !== previous.runtimePaneTitlesByTabId) {
       for (const request of changedPaneTitleRequests(state, previous, statuses)) {
         const key = aiVaultTitleRequestKey(request)
@@ -283,23 +257,29 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
         }
       }
     }
-    const inputsChanged = aiVaultTitleSyncInputsChanged(state, previous)
-    if (inputsChanged) {
+    const unresolvedLayoutChanged =
+      names.hasUnresolved() &&
+      (state.terminalLayoutsByTabId !== previous.terminalLayoutsByTabId ||
+        state.tabsByWorktree !== previous.tabsByWorktree)
+    const projectionChanged =
+      synced.changed ||
+      unresolvedLayoutChanged ||
+      state.settings?.tabAutoGenerateTitle !== previous.settings?.tabAutoGenerateTitle
+    if (projectionChanged) {
       names.projectFallbackTitles(names.observe())
     }
-    if (dirty.size > 0 || inputsChanged) {
+    if (
+      dirty.size > 0 ||
+      projectionChanged ||
+      storedAiVaultTitlesChanged(state, previous, requestsTracker.byTabId)
+    ) {
       schedule()
       return
     }
-    // Why: host-status pings are frequent and usually leave capabilities alone; walking every saved tab on each
-    // one stalled typing in large workspaces, so only collect when some host's title-refresh support flipped.
+    // Why: host-status pings are frequent and usually leave capabilities alone; only schedule when
+    // some host's title-refresh support flipped for an indexed conversation.
     const changedHosts = changedTitleRefreshHosts(statuses, previousStatuses)
-    if (
-      changedHosts.size > 0 &&
-      collectAiVaultTitleRequests(state).some((request) =>
-        changedHosts.has(request.executionHostId)
-      )
-    ) {
+    if (changedHosts.size > 0 && requestsTracker.hasAnyForHosts(changedHosts)) {
       schedule()
     }
   })
@@ -314,7 +294,7 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
 
   return () => {
     stopped = true
-    snapshot = null
+    requestsTracker.clear()
     unsubscribe()
     unsubscribeNames()
     cancelScheduled?.()

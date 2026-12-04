@@ -8,12 +8,10 @@ import { collectAiVaultTitleRequests } from './ai-vault-tab-title-requests'
 import { sessionNameSlotEqual } from '../../../../../../shared/session-names/session-name-slot'
 import { placedPanesEqual, titleRelevant } from './ai-vault-tab-title-placement-inputs'
 import type { AiVaultTitleRequestInputs } from './ai-vault-tab-title-request-inputs'
-import { worktreeOwnerRowsTokenOf } from '../../../workspace/ownership/worktree-owner-rows-token'
 import {
-  selectDetectedWorktreesByRepo,
-  selectFolderWorkspaces,
-  selectWorktreesByRepo
-} from '@/store/workspaces/catalog/workspace-record-fields'
+  activeOwnerInputsChanged,
+  nonActiveOwnerInputsChanged
+} from '../../identity/pane-conversation-owner-diff'
 
 function providerSessionEqual(
   left: AgentProviderSessionMetadata | undefined,
@@ -212,6 +210,18 @@ function requestWorktreeIds(state: AppState): string[] {
 }
 
 function requestOwnersEqual(current: AppState, previous: AppState): boolean {
+  if (!nonActiveOwnerInputsChanged(current, previous)) {
+    for (const worktreeId of [previous.activeWorktreeId, current.activeWorktreeId]) {
+      if (
+        worktreeId &&
+        getExecutionHostIdForWorktree(current, worktreeId) !==
+          getExecutionHostIdForWorktree(previous, worktreeId)
+      ) {
+        return false
+      }
+    }
+    return true
+  }
   // Previous first, so the single cache entry ends on current: the next update's previous.
   const worktreeIds = new Set([...requestWorktreeIds(previous), ...requestWorktreeIds(current)])
   for (const worktreeId of worktreeIds) {
@@ -263,20 +273,7 @@ export function ownerInputsChanged(
   previous: AiVaultTitleRequestInputs
 ): boolean {
   return (
-    current.repos !== previous.repos ||
-    worktreeOwnerRowsTokenOf(selectWorktreesByRepo(current)) !==
-      worktreeOwnerRowsTokenOf(selectWorktreesByRepo(previous)) ||
-    selectDetectedWorktreesByRepo(current) !== selectDetectedWorktreesByRepo(previous) ||
-    selectFolderWorkspaces(current) !== selectFolderWorkspaces(previous) ||
-    current.projectGroups !== previous.projectGroups ||
-    current.settings !== previous.settings ||
-    current.activeWorktreeId !== previous.activeWorktreeId ||
-    current.activeWorkspaceExecutionHostId !== previous.activeWorkspaceExecutionHostId ||
-    current.restoredRuntimeHostIdByWorkspaceSessionKey !==
-      previous.restoredRuntimeHostIdByWorkspaceSessionKey ||
-    current.runtimeEnvironments !== previous.runtimeEnvironments ||
-    current.runtimeEnvironmentCatalogHydrated !== previous.runtimeEnvironmentCatalogHydrated ||
-    current.removedRuntimeEnvironmentIds !== previous.removedRuntimeEnvironmentIds
+    nonActiveOwnerInputsChanged(current, previous) || activeOwnerInputsChanged(current, previous)
   )
 }
 

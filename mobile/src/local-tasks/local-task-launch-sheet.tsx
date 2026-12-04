@@ -4,9 +4,9 @@ import { Bot, ChevronRight, FolderPlus, MapPin } from 'lucide-react-native'
 import { ActionSheetContent, type ActionSheetAction } from '../components/sheets/ActionSheetModal'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { PickerModal } from '../components/sheets/PickerModal'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { localTasksCopy } from './local-tasks-copy'
 import type { LocalTaskSetup } from './local-task-project-setups'
 import type { LocalTaskLaunchController } from './use-local-task-launch'
@@ -65,7 +65,8 @@ export function LocalTaskLaunchSheet(props: {
   /** The linked workspace's host as the caller names it, for Open a session. */
   workspaceHostLabel: string
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const work = localTasksCopy().work
   const { launch } = props
   const request = launch.request
@@ -189,7 +190,7 @@ export function LocalTaskLaunchSheet(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   // Drawn like ActionSheetContent's group, so the settings and the agents read as one sheet.
   settings: {
     backgroundColor: colors.bgPanel,

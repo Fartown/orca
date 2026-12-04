@@ -17,9 +17,9 @@ import {
 import { buildLocalTaskIndex } from '../../../src/shared/local-tasks/local-task-grouping'
 import { localTaskParentCandidates } from '../../../src/shared/local-tasks/local-task-hierarchy'
 import { MobileSwitch } from '../components/controls/MobileSwitch'
-import { colors, spacing } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTasksApi } from './local-tasks-api'
 import { localTasksCopy } from './local-tasks-copy'
 import type { LocalTaskSite } from './local-task-endpoint'
@@ -48,7 +48,7 @@ import {
 } from './local-task-form-state'
 import { LocalTaskGrowingInput } from './local-task-growing-input'
 import { LocalTaskDraftPickers, type LocalTaskDraftPicker } from './local-task-pickers'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import { useLocalTaskCreateWhere } from './use-local-task-create-where'
 import { useLocalTaskFormSubmit } from './use-local-task-form-submit'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
@@ -67,7 +67,9 @@ type Props = {
 }
 
 export function LocalTaskFormView(props: Props) {
-  useMobileColorScheme()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const create = localTaskCreateCopy()
   const insets = useSafeAreaInsets()
@@ -376,7 +378,7 @@ export function LocalTaskFormView(props: Props) {
 
 const TITLE_LINE_HEIGHT = 24
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   cancel: { color: colors.textSecondary, fontSize: 14 },
   title: { lineHeight: TITLE_LINE_HEIGHT },
   topBarBalance: { width: 40 },

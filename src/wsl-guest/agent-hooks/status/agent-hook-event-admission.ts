@@ -35,6 +35,7 @@ type RelayHookAdmissionHost = {
   clearAssistantMessageRetry: (paneKey: string) => void
   forward: RelayHookForward
   checkAgentPresence: (paneKey: string) => Promise<void>
+  cancelPresence?: (paneKey: string) => void
 }
 
 export type RelayHookAdmissionOptions = {
@@ -92,6 +93,13 @@ export function applyRelayHookEvent(
       process: incoming.agentPresence?.process
     })
   ) {
+    return undefined
+  }
+  if (incoming.restatesClientRow) {
+    // Why: if cached, its placeholder turn would replay as real state.
+    if (!host.isPaneSurfaceRetired(incoming.paneKey)) {
+      host.forward(buildRelayHookEnvelope(incoming, source, env, version, options))
+    }
     return undefined
   }
   const cancellation = reconcileRelayClaudeCancel(host.state, previous, incoming, source)
@@ -152,6 +160,7 @@ export function applyRelayHookEvent(
   ) {
     return undefined
   }
+  host.cancelPresence?.(event.paneKey)
   // The relay owns its host-local activity clock; replays are not activity.
   recordClaudeSessionActivity(
     host.state,

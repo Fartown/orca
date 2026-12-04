@@ -1,5 +1,5 @@
 import { nativeChatPaneHeader as nativeChatPaneTitleBar } from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
-import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { LocalTaskSessionChip } from './LocalTaskSessionChip'
 
 /**
@@ -16,7 +16,7 @@ export function nativeChatPaneHeader(
       <LocalTaskSessionChip
         pane={{
           worktreeId,
-          paneKey: structuredAgentSessionPaneKey(view.tabId, view.sessionId),
+          paneKey: chatPaneKey(view.sessionId),
           sessionId: view.sessionId
         }}
       />

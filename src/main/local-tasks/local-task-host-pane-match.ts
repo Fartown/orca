@@ -1,7 +1,7 @@
 import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../shared/agent-session/view/structured-agent-session-projection'
+  chatPaneKey,
+  structuredAgentSessionPaneLeaf
+} from '../../shared/agent-session/view/chat-pane-address'
 import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import type { LocalTaskStatusRow } from '../../shared/local-tasks/local-task-attention-rules'
 import type { LocalTaskSessionLink } from '../../shared/local-tasks/local-task-link-types'
@@ -13,9 +13,16 @@ export function findLocalTaskPane(
   claimedPanes: ReadonlySet<string>
 ): string | null {
   if (link.surface === 'chat') {
-    return link.sessionId
-      ? structuredAgentSessionPaneKey(structuredAgentSessionTabId(link.sessionId), link.sessionId)
-      : null
+    if (!link.sessionId) {
+      return link.paneKey
+    }
+    const canonical = chatPaneKey(link.sessionId)
+    // A saved tab-addressed chat follows its conversation only when its original tab and leaf match.
+    const legacy = link.tabId && `${link.tabId}:${structuredAgentSessionPaneLeaf(link.sessionId)}`
+    return !link.paneKey || link.paneKey === legacy ? canonical : link.paneKey
+  }
+  if (link.paneKey) {
+    return link.paneKey
   }
   if (!link.tabId) {
     return null

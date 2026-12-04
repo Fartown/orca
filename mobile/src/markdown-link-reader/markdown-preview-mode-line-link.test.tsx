@@ -4,20 +4,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-native', () => ({ View: 'View' }))
 vi.mock('../components/controls/MobileSegmentedControl', () => ({ MobileSegmentedControl: 'X' }))
-vi.mock('../components/code-presentation/MobileSourceCopyButton', () => ({
-  MobileSourceCopyButton: 'X'
-}))
 vi.mock('../i18n/use-mobile-translation', () => ({ useMobileTranslation: () => () => '' }))
-vi.mock('../theme/use-mobile-color-scheme', () => ({ useMobileColorScheme: () => 'light' }))
-vi.mock('../files/preview/mobile-file-preview-styles', () => ({ filePreviewStyles: {} }))
+vi.mock('../theme/themed-styles', () => ({ useThemedStyles: () => ({}) }))
+vi.mock('../files/preview/mobile-file-preview-styles', () => ({ filePreviewStylesSheet: {} }))
 
-const { useMarkdownPreviewMode } = await import('../files/markdown/MobileMarkdownPreviewModeBar')
+const { usePreviewSourceMode } = await import('../files/preview/documents/MobilePreviewSourceTabs')
 
 const seen: string[] = []
 let pick: ((mode: 'preview' | 'source') => void) | null = null
 
 function Preview({ path, line }: { path: string; line?: number }) {
-  const [mode, setMode] = useMarkdownPreviewMode(path, line)
+  const [mode, setMode] = usePreviewSourceMode(path, line, true)
   seen.push(mode)
   pick = setMode
   return null

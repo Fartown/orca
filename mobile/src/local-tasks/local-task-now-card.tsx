@@ -15,9 +15,9 @@ import {
 import { AgentStateDot } from '../agents/presentation/AgentStateDot'
 import { MobileMarkdown } from '../components/markdown/MobileMarkdown'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { colors, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { LocalTaskCardFoot } from './local-task-card'
 import type { LocalTaskCardFacts } from './local-task-card-facts'
 import { formatLocalTaskAgo, localTasksCopy } from './local-tasks-copy'
@@ -26,13 +26,14 @@ import { localTaskSessionSummary } from './local-task-session-summary'
 import { localTasksPageCopy } from './local-tasks-page-copy'
 import type { LocalTaskSessionView } from './local-task-progress-projection'
 import { LOCAL_TASK_SESSION_DOT } from './local-task-session-dots'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 
 const PROGRESS_PREVIEW_HEIGHT = 63
 
 /** A writeback's body, as its labelled lines when it was written that way. */
 function ProgressBody(props: { body: string }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const t = useMobileTranslation()
   const [expanded, setExpanded] = useState(false)
   const [contentHeight, setContentHeight] = useState(0)
@@ -104,7 +105,9 @@ export function LocalTaskNowCard(props: {
   onOpenSession: (taskSessionId: string) => void
   onLongPressSession: ((sessionLinkId: string) => void) | null
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const t = useMobileTranslation()
   const copy = localTasksCopy()
   const page = localTasksPageCopy()
@@ -266,7 +269,7 @@ export function LocalTaskNowCard(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   card: { marginTop: spacing.lg },
   empty: { marginTop: spacing.lg },
   section: { padding: spacing.md, gap: spacing.sm },

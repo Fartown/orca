@@ -9,15 +9,15 @@ import {
   localTaskPathFromRoot,
   localTaskPathLabel
 } from '../../../src/shared/local-tasks/local-task-hierarchy'
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { formatLocalTaskAgo, localTasksCopy } from './local-tasks-copy'
 import type { LocalTaskListGroup, LocalTaskListRow } from './local-task-list-projection'
 import type { LocalTaskRowSession } from './local-task-progress-projection'
 import { LocalTaskSessionDots } from './local-task-session-dots'
 import { localTaskSessionSummary } from './local-task-session-summary'
-import { localTaskStyles } from './local-tasks-styles'
+import { localTaskStylesSheet } from './local-tasks-styles'
 import {
   LocalTaskPriorityIcon,
   LocalTaskStatusIcon,
@@ -42,7 +42,9 @@ type Props = {
 }
 
 export function LocalTasksBoardView(props: Props) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
+  const colors = useMobileColors()
   const copy = localTasksCopy()
   const { width } = useWindowDimensions()
   const [showCanceled, setShowCanceled] = useState(false)
@@ -138,7 +140,9 @@ function LocalTaskBoardCard(props: {
   latestLine: string | null
   onOpen: (taskId: string) => void
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const localTaskStyles = useThemedStyles(localTaskStylesSheet)
   const copy = localTasksCopy()
   const { task } = props.row
   return (
@@ -204,7 +208,7 @@ function LocalTaskBoardCard(props: {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   board: { flex: 1 },
   emptyColumn: { paddingVertical: spacing.md },
   columnHeader: {
