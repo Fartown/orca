@@ -3,8 +3,8 @@ title: 会话命名与身份保护
 slug: 会话命名与身份保护
 status: implementing
 created: 2026-09-08
-updated: 2026-11-26
-external_ids: ['Fartown/orca#158', 'Fartown/orca#163']
+updated: 2026-12-06
+external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190']
 ---
 
 # 会话命名与身份保护 Journal
@@ -630,3 +630,12 @@ external_ids: ['Fartown/orca#158', 'Fartown/orca#163']
 - 验证证据：先输入 A 的旧摘要，再依次输入 B 的新 ID、B 的有效摘要和重放的旧数据，同时核对原始标题与摘要字段。只有镜像摘要、没有原生名称时，切换到 B 或空 shell 的两个回归用例均在修前读到了 A 的摘要；现在依据摘要的会话归属清除终端和标签组里的旧值。配对无头服务验证经过 terminal.send 和真实终端输出。实机脚本及证据归档在 `.docs/paired-runtime-session-name-ui-validation/2026-11-26/`。
 - 未解决问题：原用户 Mac 客户端缺少安装态复测数据。
 - 下一步：由本候选的本地门禁、真实应用和 PR 独立 CI 验证后合入。
+
+## 2026-12-06 上游投影测试改用对话标题夹具（done）
+
+- 本轮目标：修复 Fartown/orca#190，`fork/integration` 全量单测里上游 `old-client-session-tabs-projection.test.ts` 一直失败。
+- 完成内容：这条测试随 12-05 上游同步进来，夹具里 Claude 终端的实时标题是通用名 `Claude Code`，上游原样显示；fork 按 D-010 不把智能体通用标题当会话名，没有会话 ID 时回落到标签默认名 `Terminal 2`，与桌面标签一致。夹具改用对话标题 `Fix the login redirect`，上游与 fork 都原样显示，测试仍覆盖终端标题进入投影行。
+- 代码或文档变更：该上游测试的夹具标题；`config/fork-features.jsonc` 会话命名接缝加一条（mustContain 新标题）；`config/architecture-policies.jsonc` 两处白名单加入该测试文件。
+- 验证证据：本地 `pnpm test src/shared/workspace-layout/old-client/old-client-session-tabs-projection.test.ts` 13 项通过（改前同一用例失败，期望 `Claude Code`、实际 `Terminal 2`）。
+- 未解决问题：同步脚本只跑功能登记的检查，不跑全量单测，这类上游新测试与 fork 规则的冲突要等 PR CI 才暴露。
+- 下一步：PR CI 全量单测通过后合入。
