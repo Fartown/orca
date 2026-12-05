@@ -1,8 +1,8 @@
 import { ComposerSendButton } from '../components/composer-input/ComposerSendButton'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { MobileMentionDraft } from './mention-draft'
-import { useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { useState, type RefObject } from 'react'
+import { Pressable, ScrollView, Text, View, type TextInputInstance } from 'react-native'
 import { Hash } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileNativeChatComposerModeChip } from '../session/native-chat/composer/commands/MobileNativeChatComposerModeChip'
@@ -12,10 +12,10 @@ import type { MobileMentions } from './use-mobile-mentions'
 
 export function MobileMentionPanel({
   mentions,
-  focus
+  fieldRef
 }: {
   mentions: MobileMentions
-  focus: () => void
+  fieldRef: RefObject<TextInputInstance | null>
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -80,7 +80,7 @@ export function MobileMentionPanel({
                           title: row.peerTitle,
                           target: { kind: 'reply', messageId: row.messageId }
                         })
-                        focus()
+                        fieldRef.current?.focus()
                       }}
                     >
                       <Text style={styles.action}>

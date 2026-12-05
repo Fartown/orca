@@ -22,6 +22,8 @@ async function phoneCall(executionHost: string | undefined) {
   cleanups.push(() => rmSync(userDataPath, { recursive: true, force: true }))
   cleanups.push(startLocalTasksHost({ profileId: 'desktop', userDataPath }))
   const { runtime } = createMobileRpcSurfaceRuntime()
+  // The server reads bots to route teammate views; this desktop has none.
+  Object.assign(runtime, { onBotsWritten: () => () => {}, bots: { list: () => [] } })
   const server = new OrcaRuntimeRpcServer({ runtime, userDataPath, enableWebSocket: false })
   server['deviceRegistry'] = new DeviceRegistry(userDataPath)
   const device = server['deviceRegistry']!.addDevice('phone', 'mobile')

@@ -11,6 +11,7 @@ export const ORCHESTRATION_MUTATION_REQUEST_METHODS = [
     name: 'orchestration.requestShow',
     access: { kind: 'reads', server: 'on', targets: { request: 'request' } },
     permission: 'workspace',
+    share: 'not-shared',
     params: RequestShowParams,
     // Observe the original request only; a verified restored-session proof may be checkpointed without sending input.
     handler: async (

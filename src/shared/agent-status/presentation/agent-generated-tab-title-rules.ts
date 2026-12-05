@@ -13,7 +13,9 @@ import {
 } from './agent-row-primary-text'
 import type { AgentStatusEntry } from '../contracts/agent-status-types'
 
-type TitleStatus = Pick<AgentStatusEntry, 'orchestration' | 'prompt'> &
+type TitleStatus = Pick<AgentStatusEntry, 'orchestration' | 'prompt'>
+// Fork (session-names): only the slot check reads the session identity, so pane titles keep upstream's input.
+type SessionTitleStatus = TitleStatus &
   Partial<Pick<AgentStatusEntry, 'agentType' | 'providerSession' | 'sessionBoundary'>>
 
 /** The titles of a tab a generated title must not cover or replace. */
@@ -61,7 +63,7 @@ export function generatedTitleSourceText(entry: TitleStatus): string {
 }
 
 export function generatedTabTitleForStatus(
-  entry: TitleStatus,
+  entry: SessionTitleStatus,
   tab: GeneratedTitleTab
 ): { title: string; replaceExisting: boolean } | null {
   // Fork (session-names): protected titles stay separate candidates, and ineligible text cannot block the first valid task.

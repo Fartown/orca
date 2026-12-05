@@ -192,7 +192,8 @@ export abstract class DaemonPtySpawnRequest extends DaemonPtyRuntimeState {
           : {}),
         ...(!context.attachOnly && opts.agentSessionEnsure
           ? { agentSessionEnsure: opts.agentSessionEnsure }
-          : {})
+          : {}),
+        ...(!context.attachOnly && opts.useRustPtyHost === true ? { useRustPtyHost: true } : {})
       }
       const observation = this.outputStreamPosition.beginAttach(context.sessionId)
       const result = await (opts.signal

@@ -23,7 +23,7 @@ function snapshot(title: string, generatedTitle: string): TabGroupWorktreeSnapsh
     groups: [
       { id: 'group', worktreeId: 'workspace', activeTabId: 'unified', tabOrder: ['unified'] }
     ],
-    unifiedTabs: [
+    groupTabs: [
       {
         id: 'unified',
         entityId: 'terminal',
@@ -54,7 +54,6 @@ function snapshot(title: string, generatedTitle: string): TabGroupWorktreeSnapsh
         createdAt: 0
       }
     ],
-    openFiles: [],
     browserTabs: [],
     expandedPaneByTabId: {},
     terminalLayoutsByTabId: {},
@@ -91,7 +90,7 @@ describe('Provider title survives grouped tab rendering', () => {
     (model) => {
       const state = snapshot('Provider name', 'Prompt fallback')
       if (model === 'terminal') {
-        state.unifiedTabs[0]!.aiVaultTitle = undefined
+        state.groupTabs[0]!.aiVaultTitle = undefined
       } else {
         state.terminalTabs[0]!.aiVaultTitle = undefined
       }
@@ -102,7 +101,7 @@ describe('Provider title survives grouped tab rendering', () => {
 
   it('still uses the generated fallback when neither model has a provider title', () => {
     const state = snapshot('Provider name', 'Prompt fallback')
-    state.unifiedTabs[0]!.aiVaultTitle = undefined
+    state.groupTabs[0]!.aiVaultTitle = undefined
     state.terminalTabs[0]!.aiVaultTitle = undefined
     const tab = project(state)
     expect(resolveTerminalTabTitle(tab, true, tab.title)).toBe('Prompt fallback')
@@ -113,16 +112,16 @@ describe('Provider title survives grouped tab rendering', () => {
     const terminal = state.terminalTabs[0]!
     terminal.aiVaultTitle = undefined
     terminal.title = 'Current code review'
-    state.unifiedTabs[0]!.aiVaultTitle = undefined
-    state.unifiedTabs[0]!.label = 'Previous code review'
+    state.groupTabs[0]!.aiVaultTitle = undefined
+    state.groupTabs[0]!.label = 'Previous code review'
     const tab = project(state)
     expect(resolveTerminalTabTitle(tab, false, tab.title)).toBe('Current code review')
   })
 
   it('drops the restored group name after a host-owned mirror clears its title', () => {
     const state = snapshot('Retired provider name', 'Retired task')
-    state.unifiedTabs[0]!.customLabel = 'Retired manual name'
-    state.unifiedTabs[0]!.label = 'Retired terminal title'
+    state.groupTabs[0]!.customLabel = 'Retired manual name'
+    state.groupTabs[0]!.label = 'Retired terminal title'
     const terminal = state.terminalTabs[0]!
     Object.assign(terminal, {
       title: 'Terminal',
@@ -137,7 +136,7 @@ describe('Provider title survives grouped tab rendering', () => {
 
   it('keeps a former session’s group rename out of the new terminal session', () => {
     const state = snapshot('Retired name', 'Retired task')
-    state.unifiedTabs[0]!.customLabel = 'Retired manual name'
+    state.groupTabs[0]!.customLabel = 'Retired manual name'
     state.terminalTabs[0]!.aiVaultTitle = {
       agent: 'codex',
       sessionId: 'new-session',

@@ -124,6 +124,21 @@
       ],
       "seams": [
         {
+          "file": "src/main/runtime/hosts/runtime-status.ts",
+          "mustContain": "withForkRuntimeCapabilities",
+          "why": "runtime status appends the fork's runtime capabilities in one call, keeping the upstream file within its line budget"
+        },
+        {
+          "file": "src/main/bots/team-share/teammate-rules.test.ts",
+          "mustContain": "'workspaceMentionsChanged',",
+          "why": "The upstream drop-list test names the fork's dropped mention event"
+        },
+        {
+          "file": "src/main/bots/team-share/teammate-client-events.ts",
+          "mustContain": "workspaceMentionsChanged: 'drop'",
+          "why": "Teammates never receive the host's workspace mention change events"
+        },
+        {
           "file": "mobile/src/bots/items/MobileBotItemCommentBox.tsx",
           "mustContain": "menu.confirmSuggestion()",
           "why": "Wait for file confirmation in the shared mobile comment composer."
@@ -229,7 +244,7 @@
           "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
         },
         {
-          "file": "mobile/src/transport/rpc/rpc-client-terminal-subscription.ts",
+          "file": "src/shared/remote-runtime/relay/client/relay-stream-unsubscribe.ts",
           "mustContain": "workspaceMentions.closeView",
           "why": "Release a conversation view when its panel closes on a shared mobile socket."
         },
@@ -264,7 +279,7 @@
           "why": "Use the same current or restored credential for candidate admission and terminal replies."
         },
         {
-          "file": "src/main/runtime/hosts/runtime-status.ts",
+          "file": "src/main/fork-runtime/fork-runtime-capabilities.ts",
           "mustContain": "WORKSPACE_SESSION_MENTIONS_CAPABILITY",
           "why": "Register workspace-scoped conversation mail with its execution host."
         },
@@ -345,7 +360,7 @@
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/editor/NativeChatPromptEditor.tsx",
-          "mustContain": "readDocument",
+          "mustContain": "withWorkspaceMentionInput",
           "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
         },
         {
@@ -1285,6 +1300,11 @@
       ],
       "seams": [
         {
+          "file": "src/main/runtime/hosts/runtime-status.ts",
+          "mustContain": "withForkRuntimeCapabilities",
+          "why": "runtime status appends the fork's runtime capabilities in one call, keeping the upstream file within its line budget"
+        },
+        {
           "file": "src/renderer/src/components/native-chat/composer/submit/use-native-chat-pty-composer-send.ts",
           "mustContain": "optimisticSendOutcome",
           "why": "Apply existing verified delivery outcomes to ordinary Codex terminal messages."
@@ -1330,7 +1350,7 @@
           "why": "Connect durable terminal Chat submission and transcript receipts."
         },
         {
-          "file": "src/main/runtime/hosts/runtime-status.ts",
+          "file": "src/main/fork-runtime/fork-runtime-capabilities.ts",
           "mustContain": "DURABLE_CHAT_COMPOSER_CAPABILITY",
           "why": "Connect durable terminal Chat submission and transcript receipts."
         },
@@ -1491,6 +1511,7 @@
       "goal": "同源发布 fork 内测包，并提供桌面更新清单和 Android 应用内更新",
       "journal": "docs/issue/集成分支自动出包/journal.md",
       "dependsOn": [
+        "src/main/runtime/rpc/callers/teammate-method-classes.json",
         "src/main/local-tasks/orcad-local-tasks.ts",
         "src/shared/remote-runtime/serve-supervisor/serve-update-handoff.ts",
         "src/shared/remote-runtime/serve-supervisor/serve-user-data-path.ts",
@@ -1560,6 +1581,11 @@
         "config/scripts/integration-builds/ai-release-summary.mjs"
       ],
       "seams": [
+        {
+          "file": "src/main/bots/team-share/teammate-rules.ts",
+          "mustContain": "integration-builds/fork-teammate-method-classes",
+          "why": "Teammates are refused every fork RPC method; the fork list extends upstream's method class table without editing its JSON"
+        },
         {
           "file": "config/tsconfig.node.json",
           "mustContain": "../src/fork-test-support/main/**/*",
@@ -2287,6 +2313,7 @@
       "goal": "同一会话在各入口使用一致名称，后台调用不顶替主身份",
       "journal": "docs/issue/会话命名与身份保护/journal.md",
       "dependsOn": [
+        "src/main/agent-hooks/server/server-hook-row-filing.ts",
         "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
         "src/shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts.ts",
         "src/renderer/src/components/terminal-pane/controller/tab-state/terminal-tab-lookup.ts",
@@ -2902,7 +2929,7 @@
           "why": "paired mobile session-tab projections receive host-resolved provider session titles"
         },
         {
-          "file": "src/main/runtime/rpc/methods/session-tabs/session-tabs.ts",
+          "file": "src/main/runtime/rpc/methods/session-tabs/session-tab-list-method.ts",
           "mustContain": "warmHeadlessMobileSessionTabTitles",
           "why": "mobile session.tabs.list warms host provider session titles before returning snapshots"
         },
@@ -3070,6 +3097,7 @@
       "goal": "文件在哪台电脑就由那台电脑的 Orca 在局域网提供链接，本机文件与 SSH 主机上的文件走同一套规则",
       "journal": "docs/issue/自托管产物后端/journal.md",
       "dependsOn": [
+        "src/main/runtime/rpc/callers/rpc-caller-scope.ts",
         "src/renderer/src/components/native-chat/media/visuals/native-chat-visual-owner.tsx",
         "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
         "src/cli/dispatch/dispatch.ts",
@@ -3778,7 +3806,7 @@
         },
         {
           "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
-          "mustContain": "['./h/_layout.tsx', 100]",
+          "mustContain": "['./h/_layout.tsx', 114]",
           "why": "the route-prefix sweep records continuation's measured chunk-sharing change"
         },
         {
@@ -4323,6 +4351,7 @@
       "goal": "终端窗格头部新增「切到聊天视图」，agent 运行中也能就地切换；原按钮中文改名「在新聊天中接管」，两个功能不再同名",
       "journal": "docs/issue/终端头部切到聊天视图/journal.md",
       "dependsOn": [
+        "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/i18n/i18n.ts",
         "src/renderer/src/components/ui/button.tsx",
         "src/renderer/src/components/ui/tooltip.tsx",
@@ -4802,6 +4831,11 @@
       ],
       "seams": [
         {
+          "file": "src/main/runtime/hosts/runtime-status.ts",
+          "mustContain": "withForkRuntimeCapabilities",
+          "why": "runtime status appends the fork's runtime capabilities in one call, keeping the upstream file within its line budget"
+        },
+        {
           "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
           "mustContain": "MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES + FORK_MOBILE_WEB_BUNDLE_ALLOWANCE_BYTES",
           "why": "The phone page's size fence counts the fork's routes against their own measured allowance, not upstream's headroom (REQ-017)"
@@ -4877,7 +4911,7 @@
           "why": "The task library is owned by the desktop task host (REQ-018)"
         },
         {
-          "file": "src/main/runtime/hosts/runtime-status.ts",
+          "file": "src/main/fork-runtime/fork-runtime-capabilities.ts",
           "mustContain": "capabilities.push(...localTasksRuntimeCapabilities())",
           "why": "Desktop, serve and orcad task hosts advertise local-tasks.v1/v2 while their own library is ready (REQ-017, REQ-018)"
         },
@@ -4893,11 +4927,11 @@
         },
         {
           "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
-          "mustContain": "['./h/[hostId]/local-tasks.tsx', 56],",
+          "mustContain": "['./h/[hostId]/local-tasks.tsx', 58],",
           "why": "The route-prefix sweep is re-measured with the task page's route in the tree (REQ-017)"
         },
         {
-          "file": "mobile/src/transport/rpc/rpc-client-server-subscription.ts",
+          "file": "src/shared/remote-runtime/relay/client/relay-stream-unsubscribe.ts",
           "mustContain": "['localTasks.subscribeChanges', 'localTasks.unsubscribeChanges']",
           "why": "The phone releases its task change subscription on the host (REQ-017)"
         },
@@ -5532,7 +5566,7 @@
           "why": "REQ-030: pass the existing connection lifetime to proposal handlers without replacing per-request cancellation"
         },
         {
-          "file": "src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts",
+          "file": "src/main/runtime/rpc/server/runtime-rpc-device-dispatch.ts",
           "mustContain": "connectionSignal: abortRegistration?.signal,",
           "why": "REQ-030: paired desktop socket retirement invalidates a delayed claim before ownership registration"
         },

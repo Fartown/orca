@@ -14,7 +14,10 @@ import { MobileSessionSidebar } from './tabs/MobileSessionSidebar'
 import { MobileSessionSidebarStage } from './tabs/MobileSessionSidebarStage'
 import { useMobileSessionSidebar } from './tabs/use-mobile-session-sidebar'
 import { SidebarPageDragContext } from './tabs/sidebar-page-drag'
-import { useMobileSessionTabSummaryChannel } from './tabs/use-mobile-session-tab-summaries'
+import {
+  MobileSessionTabSummariesContext,
+  useMobileSessionTabSummaryChannel
+} from './tabs/use-mobile-session-tab-summaries'
 import { useSessionRouteRequest } from './use-session-route-request'
 import { MobileSessionFileAttachmentsScope } from '../file-attachment-upload/MobileSessionFileAttachmentsScope'
 import { MobileSessionContinuationScope } from '../session-continuation/MobileSessionContinuationSheet'
@@ -95,7 +98,6 @@ export function MobileSessionSurface({ controller }: { controller: MobileSession
           <View style={styles.kavInner}>
             <MobileSessionHeader
               controller={controller}
-              homeChatId={homeChatId ?? null}
               summaries={summaries}
               sidebar={sidebar}
               connectionIssue={connectionIssue}
@@ -106,9 +108,12 @@ export function MobileSessionSurface({ controller }: { controller: MobileSession
               <BotChatOpenContext.Provider value={openChat}>
                 <BotPanelOpenContext.Provider value={panelOpener}>
                   <SidebarPageDragContext.Provider value={sidebar.pageDrag}>
-                    <MobileSessionFileAttachmentsScope files={controller.fileAttachments}>
-                      <MobileSessionContentRow controller={controller} />
-                    </MobileSessionFileAttachmentsScope>
+                    {/* Split pane headings read their agent marks from the bar's summaries. */}
+                    <MobileSessionTabSummariesContext.Provider value={summaries}>
+                      <MobileSessionFileAttachmentsScope files={controller.fileAttachments}>
+                        <MobileSessionContentRow controller={controller} />
+                      </MobileSessionFileAttachmentsScope>
+                    </MobileSessionTabSummariesContext.Provider>
                   </SidebarPageDragContext.Provider>
                 </BotPanelOpenContext.Provider>
               </BotChatOpenContext.Provider>

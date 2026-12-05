@@ -51,6 +51,7 @@ function service(): LocalTasksService {
 export const LOCAL_TASK_DISPATCHER_METHODS = [
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.dispatcher.prepareWorkspace',
     params: LocalTasksDispatcherPrepareWorkspaceParams,
     handler: (_params, context) =>
@@ -60,6 +61,7 @@ export const LOCAL_TASK_DISPATCHER_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.dispatcher.register',
     params: LocalTasksDispatcherRegisterParams,
     handler: (params, context) =>
@@ -67,12 +69,14 @@ export const LOCAL_TASK_DISPATCHER_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.dispatcher.inbox',
     params: LocalTasksDispatcherInboxParams,
     handler: (params) => service().dispatcher.inbox(params.paneKey, params.limit)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.dispatcher.recordFacts',
     params: LocalTasksDispatcherRecordFactsParams,
     handler: (params, context) =>
@@ -80,48 +84,56 @@ export const LOCAL_TASK_DISPATCHER_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.dispatcher.watches',
     params: LocalTasksDispatcherWatchesParams,
     handler: (params) => service().dispatcher.watches(params.paneKey)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.dispatcher.ack',
     params: LocalTasksDispatcherAckParams,
     handler: (params) => service().ackInbox(params)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.dispatcher.watch',
     params: LocalTasksDispatcherWatchParams,
     handler: (params) => service().watchTask(params)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.dispatcher.unwatch',
     params: LocalTasksDispatcherUnwatchParams,
     handler: (params) => service().unwatchTask(params)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.proposals.create',
     params: LocalTasksProposalsCreateParams,
     handler: (params) => service().createProposal(params)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.proposals.list',
     params: LocalTasksProposalsListParams,
     handler: (params) => service().dispatcher.listProposals(params)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.proposals.decide',
     params: LocalTasksProposalsDecideParams,
     handler: (params, context) => service().decideProposal(params, sourceOf(context))
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.proposals.claim',
     params: LocalTasksProposalsClaimParams,
     handler: (params, context) =>
@@ -139,6 +151,7 @@ export const LOCAL_TASK_DISPATCHER_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.proposals.release',
     params: LocalTasksProposalsClaimParams,
     handler: (params, context) =>
@@ -148,6 +161,7 @@ export const LOCAL_TASK_DISPATCHER_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.proposals.recordResults',
     params: LocalTasksProposalsRecordResultsParams,
     handler: (params, context) =>

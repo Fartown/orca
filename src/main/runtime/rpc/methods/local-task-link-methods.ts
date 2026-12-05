@@ -38,6 +38,7 @@ function execution(): LocalTaskExecutionService {
 export const LOCAL_TASK_LINK_METHODS = [
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.links.prepareSession',
     params: LocalTasksLinksPrepareSessionParams,
     handler: async (params, context) => {
@@ -60,18 +61,21 @@ export const LOCAL_TASK_LINK_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.links.list',
     params: LocalTasksLinksListParams,
     handler: () => execution().listLinks()
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.links.linkWorkspace',
     params: LocalTasksLinksLinkWorkspaceParams,
     handler: (params, context) => execution().linkWorkspace(params, sourceOf(context))
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.links.resolveWorkspace',
     params: LocalTasksLinksResolveWorkspaceParams,
     handler: (params, context) =>
@@ -81,12 +85,14 @@ export const LOCAL_TASK_LINK_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.links.unlinkWorkspace',
     params: LocalTasksLinksUnlinkWorkspaceParams,
     handler: (params, context) => execution().unlinkWorkspace(params, sourceOf(context))
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.links.recordSession',
     params: LocalTasksLinksRecordSessionParams,
     handler: (params, context) =>
@@ -98,30 +104,35 @@ export const LOCAL_TASK_LINK_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.links.unlinkSession',
     params: LocalTasksLinksUnlinkSessionParams,
     handler: (params, context) => execution().unlinkSession(params, sourceOf(context))
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.attention.get',
     params: LocalTasksAttentionGetParams,
     handler: () => execution().getProgress()
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.attention.acknowledge',
     params: LocalTasksAttentionAcknowledgeParams,
     handler: (params) => execution().acknowledge(params)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.attention.snooze',
     params: LocalTasksAttentionSnoozeParams,
     handler: (params) => execution().snooze(params)
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'localTasks.rules.applyPrMerged',
     params: LocalTasksRulesApplyPrMergedParams,
     // Why not the CLI: a merged PR completes tasks, and an agent must not complete its own.

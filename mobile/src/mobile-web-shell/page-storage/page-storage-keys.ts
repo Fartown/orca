@@ -30,7 +30,9 @@ export const TERMINAL_SETTINGS_STORAGE_KEYS = [
   /** Chat text size, font and spacing, so an open chat follows Settings too. */
   'orca:nativeChatText',
   /** Used or remaining on usage bars, so an open Accounts page follows Settings. */
-  'orca:usagePercentageDisplay'
+  'orca:usagePercentageDisplay',
+  /** Dictation and chat sends from other pages, so an open terminal's History shows them. */
+  'orca:terminal-input-history'
 ] as const
 
 export const PAGE_STORAGE_EXACT_KEYS = [
@@ -56,6 +58,10 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   'orca:newAgentSurface',
   /** Whether usage bars show the percentage used or remaining. */
   'orca:usagePercentageDisplay',
+  /** Dictation and sent chat messages, for the terminal toolbar's History. */
+  'orca:terminal-input-history',
+  /** Where the terminal toolbar's D-pad floats, and whether it's locked there. */
+  'orca:terminal-direction-pad',
   /** Fork local-tasks: the project, segment and layout each task library's page was left on. */
   'orca:localTasksView'
 ] as const
@@ -71,6 +77,8 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:nativeChatText',
   'orca:newAgentSurface',
   'orca:usagePercentageDisplay',
+  'orca:terminal-input-history',
+  'orca:terminal-direction-pad',
   /** Fork local-tasks. */
   'orca:localTasksView'
 ] as const

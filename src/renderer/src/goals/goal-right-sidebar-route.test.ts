@@ -11,7 +11,7 @@ describe('the native goals tab in the right sidebar route', () => {
 
   it('routes the removed Goal plugin tab onto the native goals tab', () => {
     expect(
-      normalizeRightSidebarRoute('plugin:stablyai.orca-goal/goal', undefined, {
+      normalizeRightSidebarRoute('plugin:stablyai.orca-goal/goal', {
         installedPluginTabKeys: new Set()
       })
     ).toEqual({

@@ -4,10 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync } from 'node:zlib'
-import * as esbuild from 'esbuild'
 import { buildMobileWebAppBundle } from './build-mobile-web-app-bundle.mjs'
 import { isDirectInvocation } from '../../tool-invocation/script-entry-detection.mjs'
 import { assertNoCarriageReturnsInSource } from './mobile-web-source-line-endings.mjs'
+import {
+  loadMobileWebManifestContract,
+  MOBILE_WEB_MANIFEST_CONTRACT
+} from './mobile-web-manifest-contract.mjs'
 import {
   entryIosMinimum,
   findFeaturesPastIosMinimum,
@@ -25,13 +28,6 @@ import {
 } from './mobile-web-bundle-manifest.mjs'
 
 const projectDir = fileURLToPath(new URL('../../../..', import.meta.url))
-const manifestContract = join(
-  projectDir,
-  'src',
-  'shared',
-  'mobile-web-bundle',
-  'manifest-contract.ts'
-)
 
 // Derive asset ceiling as chunks+images+document so chunk overflow reports splitting cause before generic count; flat ceiling drifts as routes grow.
 export function mobileWebAppBundleMaxAssets(routeCount, imageCount, catalogChunkCount = 0) {
@@ -59,8 +55,10 @@ export const MOBILE_WEB_APP_HOST_CATALOG_MAX_BYTES = 1024 * 1024
 // bytes (2026-11-24); +16 KiB when main reached 11,534,272 and item reply targets added ~1.8 KB (2026-11-26).
 // +1 MiB when React Compiler's memo caches took it from 11,530,494 to 12,657,291 (2026-11-27);
 // +16 KiB for main's growth since, 94 merges touching mobile code, to 12,699,706 (2026-11-28);
-// +240 KiB of room at 12,700,609 while the compiler's memo-cache cost is trimmed (2026-11-28).
-export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 12 * 1024 * 1024 + 368 * 1024
+// +240 KiB of room at 12,700,609 while the compiler's memo-cache cost is trimmed (2026-11-28);
+// +32 KiB when main reached 12,960,875 after message replies (#42650) crossed the 12,959,744 fence (2026-12-04);
+// +128 KiB for the teammate shared-agent screens (~70 KB) on top of that.
+export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 12 * 1024 * 1024 + 528 * 1024
 export const MOBILE_WEB_APP_BUNDLE_MAX_ON_DEMAND_BYTES = 1024 * 1024
 export const MOBILE_WEB_APP_BUNDLE_MAX_ON_DEMAND_FILE_BYTES = 128 * 1024
 
@@ -144,20 +142,22 @@ export const MOBILE_WEB_APP_BUNDLE_SCRIPT_SWEEP = [
   ['./h/[hostId]/automations.tsx', 16],
   ['./h/[hostId]/edit.tsx', 18],
   ['./h/[hostId]/files/[worktreeId].tsx', 21],
-  ['./h/[hostId]/files/preview/[worktreeId].tsx', 27],
-  ['./h/[hostId]/group/[groupId].tsx', 34],
-  ['./h/[hostId]/history/[worktreeId].tsx', 35],
-  ['./h/[hostId]/index.tsx', 44],
-  ['./h/[hostId]/items/[worktreeId].tsx', 44],
-  ['./h/[hostId]/local-tasks.tsx', 56],
-  ['./h/[hostId]/mcp.tsx', 59],
-  ['./h/[hostId]/new-workspace.tsx', 65],
-  ['./h/[hostId]/pr/[worktreeId].tsx', 66],
-  ['./h/[hostId]/review/[worktreeId].tsx', 75],
-  ['./h/[hostId]/session/[worktreeId].tsx', 94],
-  ['./h/[hostId]/source-control/[worktreeId].tsx', 96],
-  ['./h/[hostId]/tasks.tsx', 97],
-  ['./h/_layout.tsx', 100]
+  ['./h/[hostId]/files/preview/[worktreeId].tsx', 28],
+  ['./h/[hostId]/group/[groupId].tsx', 35],
+  ['./h/[hostId]/history/[worktreeId].tsx', 36],
+  ['./h/[hostId]/index.tsx', 46],
+  ['./h/[hostId]/items/[worktreeId].tsx', 46],
+  ['./h/[hostId]/local-tasks.tsx', 58],
+  ['./h/[hostId]/mcp.tsx', 61],
+  ['./h/[hostId]/new-workspace.tsx', 67],
+  ['./h/[hostId]/pr/[worktreeId].tsx', 68],
+  ['./h/[hostId]/review/[worktreeId].tsx', 77],
+  ['./h/[hostId]/session/[worktreeId].tsx', 96],
+  ['./h/[hostId]/shared/[environmentId]/[sessionId].tsx', 108],
+  ['./h/[hostId]/shared/[environmentId]/index.tsx', 107],
+  ['./h/[hostId]/source-control/[worktreeId].tsx', 109],
+  ['./h/[hostId]/tasks.tsx', 111],
+  ['./h/_layout.tsx', 114]
 ]
 
 const sweptScripts = MOBILE_WEB_APP_BUNDLE_SCRIPT_SWEEP.map(([, scripts]) => scripts)
@@ -171,7 +171,7 @@ export const MOBILE_WEB_APP_BUNDLE_ROUTE_SCRIPT_SPREAD = sweptScripts
 export const MOBILE_WEB_APP_BUNDLE_SCRIPT_MARGIN = 4
 
 // Ceiling is swept maximum+margin, flat below sweep length, growing by worst measured route beyond it; test both excess and unused headroom.
-// Route count remains sole term: deferred engine must be one artifact, not admit mermaid’s 103 diagram chunks through a new allowance. Entry closure budget below catches collapsed splitting.
+// Route count remains sole term: a deferred engine must be one artifact, not admit a library's per-type chunks through a new allowance. Entry closure budget below catches collapsed splitting.
 export function mobileWebAppBundleMaxChunks(routeCount) {
   const beyondTheSweep = Math.max(0, routeCount - MOBILE_WEB_APP_BUNDLE_SCRIPT_SWEEP.length)
   return (
@@ -200,20 +200,11 @@ function fail(message) {
 
 // Load phone’s manifest asset ceiling from contract through esbuild, which resolves extensionless TS imports; never copy native shell count.
 export async function readMobileWebBundleMaxAssets() {
-  const { outputFiles } = await esbuild.build({
-    entryPoints: [manifestContract],
-    bundle: true,
-    write: false,
-    format: 'esm',
-    platform: 'node',
-    logLevel: 'silent'
-  })
-  const source = Buffer.from(outputFiles[0].contents).toString('base64')
-  const { MOBILE_WEB_BUNDLE_MAX_ASSETS: ceiling } = await import(
-    `data:text/javascript;base64,${source}`
-  )
+  const { MOBILE_WEB_BUNDLE_MAX_ASSETS: ceiling } = await loadMobileWebManifestContract()
   if (typeof ceiling !== 'number') {
-    fail(`${manifestContract} exports no MOBILE_WEB_BUNDLE_MAX_ASSETS to bound the build with`)
+    fail(
+      `${MOBILE_WEB_MANIFEST_CONTRACT} exports no MOBILE_WEB_BUNDLE_MAX_ASSETS to bound the build with`
+    )
   }
   return ceiling
 }

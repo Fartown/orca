@@ -24,7 +24,7 @@
 1 src/main/self-hosted-artifacts/store/artifact-share-config.ts
 3 src/main/self-hosted-artifacts/store/artifact-share-records.ts
 1 src/main/self-hosted-artifacts/store/artifact-share-serving-state.ts
-30 src/shared/agent-session/journal/agent-session-journal-schemas.ts
+28 src/shared/agent-session/journal/agent-session-journal-schemas.ts
 1 src/shared/attachment-text/attachment-text-source.ts
 2 src/shared/bots/bot-chat-tree-schema.ts
 1 src/shared/bots/bot-proposal.ts
@@ -83,7 +83,6 @@
 1 src/shared/rpc-contract/google-call-params.ts
 1 src/shared/rpc-contract/google-files-params.ts
 1 src/shared/rpc-contract/preflight/preflight-params.ts
-2 src/shared/rpc-contract/session-tabs/session-tabs-schemas-params.ts
 1 src/shared/rpc-contract/session-tabs/session-terminal-scrollback-params.ts
 2 src/shared/rpc-contract/structured-agent-session/structured-agent-session-create-tab-params.ts
 11 src/shared/self-hosted-artifacts/artifact-share-comments-contract.ts

@@ -47,6 +47,7 @@ export const TERMINAL_SEND_METHODS = [
   defineMethod({
     name: 'terminal.send',
     permission: 'workspace',
+    share: 'not-shared',
     params: TerminalSend,
     handler: withTerminalInputSequence(
       async (
@@ -212,7 +213,6 @@ export const TERMINAL_SEND_METHODS = [
           params.interrupt !== true &&
           params.client?.type === 'desktop' &&
           (await runtime.isTerminalRunningSettledPromptAgent(params.terminal))
-        runtime.assertDurableChatSend(params, orchestrationMutation, useSettledAgentPrompt)
         const reserveWrite =
           params.inputKind !== 'query-reply' && leaf?.ptyId && mobileFloorClientId
             ? (ptyId: string): void => {
@@ -227,7 +227,7 @@ export const TERMINAL_SEND_METHODS = [
         let result
         let acceptedPromptCheckpoint: { send: RuntimeTerminalSend } | undefined
         try {
-          result = useSettledAgentPrompt
+          result = runtime.vetDurableChatSend(params, orchestrationMutation, useSettledAgentPrompt)
             ? await runtime.sendTerminalAgentPrompt(params.terminal, params.text!, {
                 inputKind: 'driving',
                 inputSource,

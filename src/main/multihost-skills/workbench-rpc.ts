@@ -115,12 +115,14 @@ export function workbenchRpcMethods(paramsSchema: typeof WorkbenchRpcParams) {
     defineMethod({
       name: 'skills.workbenchRead',
       permission: 'workspace',
+      share: 'not-shared',
       params: paramsSchema,
       handler: (params, context) => handleWorkbench(params, context, 'read')
     }),
     defineMethod({
       name: 'skills.workbenchWrite',
       permission: 'skills-admin',
+      share: 'not-shared',
       params: paramsSchema,
       handler: (params, context) => handleWorkbench(params, context, 'write')
     })

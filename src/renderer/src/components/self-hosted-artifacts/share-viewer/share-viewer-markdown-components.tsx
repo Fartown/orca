@@ -61,10 +61,9 @@ const ShareCode: NonNullable<Components['code']> = function ShareCode({
   children,
   ...props
 }) {
-  const isDark = React.useContext(ShareDarkContext)
   const expandDiagram = useMermaidDiagramExpand()
   return /language-mermaid/.test(className || '') ? (
-    <MermaidBlock content={String(children).trimEnd()} isDark={isDark} onExpand={expandDiagram} />
+    <MermaidBlock content={String(children).trimEnd()} onExpand={expandDiagram} />
   ) : (
     <code className={className} {...props}>
       {children}

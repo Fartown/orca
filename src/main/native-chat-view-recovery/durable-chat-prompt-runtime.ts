@@ -17,13 +17,14 @@ import { writeDurableChatComposerPrefix } from './durable-chat-composer-input'
 import { durableChatSend } from './durable-chat-send-options'
 
 export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAgentPromptWriteGuards {
-  /** terminal.send reaches its durable chat branch through the runtime it already holds, which costs that method no import line. */
-  assertDurableChatSend(
+  /** terminal.send branches on the returned `usesAgentPrompt`, so its durable chat check costs that method no import or statement. */
+  vetDurableChatSend(
     params: { chatComposer?: RuntimeAgentPromptWriteOptions['chatComposer'] },
     requestReceipt: unknown,
     usesAgentPrompt: boolean
-  ): void {
+  ): boolean {
     durableChatSend.assert(params.chatComposer, !!requestReceipt, usesAgentPrompt)
+    return usesAgentPrompt
   }
   durableChatPromptOptions(chatComposer: RuntimeAgentPromptWriteOptions['chatComposer']) {
     return durableChatSend.promptOptions(chatComposer)
