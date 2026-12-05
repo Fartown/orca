@@ -8,8 +8,9 @@ import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-
 import { loadMobileFilePreview } from '../preview/mobile-file-preview-request'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
 import { svgMarkupDataUri } from '../../../../src/shared/file-preview/svg-document'
+import { loadHostDocumentImage } from '../../markdown-host-images/host-document-image'
 
-// Absolute paths leave the workspace; an external-file tab's document has no workspace images.
+// Absolute paths leave the workspace, as does every image beside an external file.
 function isOutsideWorkspace(path: string): boolean {
   return /^[\\/]/.test(path) || isWindowsAbsolutePathLike(path) || path.includes('\0')
 }
@@ -18,7 +19,8 @@ export async function loadMarkdownPreviewImage(
   client: MobileFilePreviewRpcSender | null,
   worktreeId: string,
   documentPath: string,
-  href: string
+  href: string,
+  signal?: AbortSignal
 ): Promise<string> {
   if (/^https?:\/\//i.test(href)) {
     return href
@@ -29,7 +31,7 @@ export async function loadMarkdownPreviewImage(
   }
   const path = link.pathText
   if (isOutsideWorkspace(path) || isOutsideWorkspace(documentPath)) {
-    throw new Error('Image must be inside this workspace')
+    return loadHostDocumentImage(client, worktreeId, documentPath, path, signal)
   }
   const source = documentPath.replaceAll('\\', '/')
   const directory = source.slice(0, source.lastIndexOf('/') + 1)

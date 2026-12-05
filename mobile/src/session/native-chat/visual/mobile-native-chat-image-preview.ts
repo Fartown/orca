@@ -27,7 +27,7 @@ const storedImageRead = bindDeferredRpcOperation(
   })
 )
 
-const hostImageRead = bindDeferredRpcOperation(
+export const hostImageRead = bindDeferredRpcOperation(
   defineRpcOperation({
     name: 'files.read-chat-image',
     method: 'files.readChatImage',
@@ -50,7 +50,10 @@ const PAGED_STORED_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 const hostImageReads = new PrioritySemaphore(2)
 
 // One host read at a time per slot; throws when aborted so a caller never runs without one.
-async function withImageReadSlot<T>(signal: AbortSignal, read: () => Promise<T>): Promise<T> {
+export async function withImageReadSlot<T>(
+  signal: AbortSignal,
+  read: () => Promise<T>
+): Promise<T> {
   const release = await hostImageReads.acquire(0, signal)
   try {
     signal.throwIfAborted()
