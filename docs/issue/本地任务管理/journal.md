@@ -6,6 +6,7 @@ created: 2026-10-26
 updated: 2026-12-06
 external_ids:
   - 'Fartown/orca#188'
+  - 'Fartown/orca#192'
   - 'Fartown/orca#139'
   - 'Fartown/orca#135'
   - 'Fartown/orca#130'
@@ -519,6 +520,15 @@ external_ids:
 - 验证完再一起做两个切片
 
 ## 3. 开发记录
+
+### 2026-12-06 卡片悬浮测试首次打开放宽等待上限（done）
+
+- 本轮目标：修复 Fartown/orca#192，`LocalTaskCardDisplay.test.tsx` 第一个悬浮用例在 CI 上连续两次 1012 毫秒超时。
+- 完成内容：文件里第一次打开工作区悬浮卡片是冷启动，本地实测触发器打开约 566 毫秒、内容出现约 330 毫秒，后续用例约 136 毫秒和 3 毫秒；CI 满负载时超过 `findByRole` 默认 1 秒。预加载卡片内容模块实测无差别，因此只把 `openHover` 的等待上限放宽到 5 秒。
+- 代码或文档变更：`src/renderer/src/components/local-tasks/LocalTaskCardDisplay.test.tsx` 的 `openHover`。
+- 验证证据：本地该文件 4 项通过；分步计时见上。
+- 未解决问题：首次打开慢的具体环节（悬浮意图计时或首帧渲染）未继续细分，不影响产品行为。
+- 下一步：PR CI 全量单测通过后合入。
 
 ### 2026-12-06 会话页「…」与标题点了不立即弹菜单（done）
 
