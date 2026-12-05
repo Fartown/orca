@@ -6164,6 +6164,30 @@
         "pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/markdown-link-reader",
         "pnpm --dir mobile exec vitest run src/markdown-link-reader"
       ]
+    },
+    {
+      "id": "cross-host-project-sessions",
+      "title": "跨主机项目会话感知与协作（方案定板与交接）",
+      "journal": "docs/issue/跨主机项目会话感知与协作/journal.md",
+      "policyId": "cross-host-project-sessions",
+      "ownedPaths": ["docs/issue/跨主机项目会话感知与协作/**"],
+      "requiredFiles": [
+        "docs/issue/跨主机项目会话感知与协作/journal.md",
+        "docs/issue/跨主机项目会话感知与协作/baseline.md",
+        "docs/issue/跨主机项目会话感知与协作/handoff.md",
+        "docs/issue/跨主机项目会话感知与协作/requirements/跨主机项目会话感知与协作.md",
+        "docs/issue/跨主机项目会话感知与协作/solutions/跨主机项目会话感知与协作技术方案.md"
+      ],
+      "seams": [
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/跨主机项目会话感知与协作/**",
+          "why": "track the finalized design, baseline, requirements, and handoff documents"
+        }
+      ],
+      "dependsOn": [],
+      "tests": [],
+      "checks": ["pnpm run check:fork-docs"]
     }
   ]
 }

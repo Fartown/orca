@@ -1323,7 +1323,8 @@
             "config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs",
             "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/windows-conpty-routing-policy.test.ts",
             "src/renderer/src/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection.test.ts",
-            "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts"
+            "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
+            "docs/issue/跨主机项目会话感知与协作/**"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -2838,6 +2839,26 @@
             "mobile/src/files/MobileFilePreviewScreen.tsx"
           ],
           "message": "Change is outside the Markdown link reader feature and its journal."
+        }
+      ]
+    },
+    {
+      "id": "cross-host-project-sessions",
+      "description": "Cross-host project session discovery and collaboration design docs and handoff scope.",
+      "rules": [
+        {
+          "id": "cross-host-project-sessions-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": ["docs/issue/跨主机项目会话感知与协作/**"],
+          "allowedPaths": [
+            "docs/issue/跨主机项目会话感知与协作/**",
+            "docs/issue/README.md",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            ".gitignore"
+          ],
+          "message": "Change is outside the cross-host project sessions design docs scope."
         }
       ]
     }
