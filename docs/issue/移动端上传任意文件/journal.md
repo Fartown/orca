@@ -3,8 +3,8 @@ title: '移动端上传任意文件'
 slug: '移动端上传任意文件'
 status: testing
 created: 2026-10-06
-updated: 2026-11-03
-external_ids: []
+updated: 2026-12-05
+external_ids: [Fartown/orca#184]
 ---
 
 # 移动端上传任意文件 开发 Journal
@@ -235,3 +235,12 @@ external_ids: []
 - 验证证据：原始五分片日志及本地复验归档在 .docs/ci-baseline-repair/2026-10-22/evidence/；最终同树验证待完成。
 - 未解决问题：最终 CI 尚未通过；未部署或重启生产应用、远程服务或终端。
 - 下一步：同树完整检查、隐藏应用与 SSH 验证、最终 CI 后合入。
+
+## 2026-12-05 更多按键面板渲染时不再读取文件附件（testing）
+
+- 本轮目标：修复 12-04 同步上游后 `MobileTerminalMoreKeysSheet.test.tsx` 的 3 项失败（Fartown/orca#184），让手机端 PR 的「Mobile verify」恢复绿色。
+- 完成内容：终端「更多按键」面板改为点「文件」时才读取 `controller.fileAttachments`，渲染时不再读取；上游测试只模拟面板渲染时读取的字段，因此不用改。点「文件」的行为不变。
+- 代码或文档变更：接缝 `mobile/src/terminal/session/accessory-keys/MobileTerminalMoreKeysSheet.tsx`（登记的 `fileAttachments.attachFileToTerminal` 仍在）；本 journal。
+- 验证证据：手机端 `src/terminal/session/accessory-keys/` 7 个测试文件 127 项通过，其中原先失败的 3 项已通过。
+- 未解决问题：无。
+- 下一步：PR 合入 `fork/integration` 后，把 #183 更新到最新集成分支。
