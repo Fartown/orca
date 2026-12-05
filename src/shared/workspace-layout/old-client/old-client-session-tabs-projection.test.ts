@@ -131,7 +131,7 @@ describe('projectSessionTabs', () => {
     })
     const facts: SessionTabsFacts = {
       tabLabels: {},
-      terminalRows: { [agent!.tabId!]: { title: 'Claude Code' } },
+      terminalRows: { [agent!.tabId!]: { title: 'Fix the login redirect' } },
       browserTabs: {
         [WS]: {
           [browser!.tabId!]: {
@@ -213,7 +213,7 @@ describe('projectSessionTabs', () => {
           {
             type: 'terminal',
             id: `${agent!.tabId!}::${agent!.leafId!}`,
-            title: 'Claude Code',
+            title: 'Fix the login redirect',
             customTitle: null,
             parentTabId: agent!.tabId!,
             leafId: agent!.leafId!,

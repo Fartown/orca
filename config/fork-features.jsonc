@@ -2469,6 +2469,11 @@
           "why": "the existing store test follows the shared prompt-before-container title contract"
         },
         {
+          "file": "src/shared/workspace-layout/old-client/old-client-session-tabs-projection.test.ts",
+          "mustContain": "Fix the login redirect",
+          "why": "the projection fixture uses a conversation title; the bare agent name is not a session name under D-010"
+        },
+        {
           "file": "src/renderer/src/components/activity/threads/activity-thread-builder.ts",
           "mustContain": "resolveSessionTitle",
           "why": "Activity thread identities use the public name resolver separately from status previews"
