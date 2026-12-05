@@ -3,8 +3,9 @@ title: 本地任务管理
 slug: 本地任务管理
 status: done
 created: 2026-10-26
-updated: 2026-11-17
+updated: 2026-12-06
 external_ids:
+  - 'Fartown/orca#188'
   - 'Fartown/orca#139'
   - 'Fartown/orca#135'
   - 'Fartown/orca#130'
@@ -518,6 +519,15 @@ external_ids:
 - 验证完再一起做两个切片
 
 ## 3. 开发记录
+
+### 2026-12-06 会话页「…」与标题点了不立即弹菜单（done）
+
+- 本轮目标：修复手机会话页点右上角「…」或标签页标题后，菜单要几秒到一分钟才弹出的问题（Fartown/orca#188）。
+- 完成内容：真机取证（手机 App 打开 WebView 远程调试后用 CDP 探针）确认：点击 6 毫秒内到达网页，约 80 毫秒内菜单目标写进状态，但网页 DOM 直到别的无关更新才变化，期间 JS 空闲。根因是会话速览给 `useMobileSessionFoundation` 加覆盖参数时（`39fd22a8c72`），把上游的计算属性名解构改成了 `params[...]` 读取，React Compiler 因此开始编译这个 hook，输入不变时返回同一个对象；`useMobileSessionController` 把各段状态 `Object.assign` 到这个对象上，controller 身份就不再变化，`MobileSessionSurface` 按 controller 身份缓存的头部不重渲染。上游这个 hook 因计算属性名解构被编译器跳过，每次渲染都是新对象，所以上游没有这个问题。
+- 代码或文档变更：`mobile/src/session/use-mobile-session-foundation.ts` 恢复上游的解构写法再套覆盖参数，编译器重新跳过这个 hook，行为同上游；接缝 mustContain 不变。不用 `'use no memo'`，因为手机 React Compiler 危险项棘轮禁止新增退出指令。
+- 验证证据：用同一编译器编译确认修复前 `compiled=true`、修复后 `compiled=false`（`/Users/bytedance/dev/orca/.docs/mobile-header-menu-ui-validation/2026-12-05/round5/scripts/compile-session-files.mjs`）；修复前真机取证见同目录 round4、round5 的 README 与 evidence。修复后真机验证通过：dbox 隔离实例换上修复后的网页包（buildId `329b9601b3cc`），云真机点「…」5 次、点标题 2 次，点击到菜单出现 6～11 毫秒（`/Users/bytedance/dev/orca/.docs/mobile-header-menu-ui-validation/2026-12-06/fix-validation/README.md`，截图 `s6-menu-open-more.png`、`s6-menu-open-title.png`）。`pnpm check:changed`（17 项）、`check:fork-features`、`check:fork-docs`、`check:architecture-policies` 通过。
+- 未解决问题：同一根因也让新建会话面板、重命名、快捷命令等挂在 controller 状态上的弹层延迟出现，本修复一并解决，但真机只验证了「…」与标题；本地任务会话速览未做真机回归。上游 controller 依赖「foundation 不被编译」这一隐含前提，编译器以后若支持计算属性名解构，上游和 fork 会同时出现同样的问题。
+- 下一步：合入后随集成包发布，电脑端升级后手机生效。
 
 ### 2026-11-21 上游同步到 fa60d0a566（done）
 
