@@ -1298,6 +1298,11 @@
             "src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-actions.ts",
             "mobile/src/files/preview/documents/MobilePreviewSourceTabs.tsx",
             "src/shared/rpc-contract/terminal/terminal-handle-params.ts",
+            "mobile/src/markdown-host-images/**",
+            "docs/issue/手机Markdown图片显示/**",
+            "mobile/src/files/markdown/mobile-markdown-image-source.ts",
+            "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
+            "mobile/src/session/native-chat/visual/mobile-native-chat-image-preview.ts",
             "src/shared/workspace-session/workspace-session-tab-schemas.ts",
             "src/shared/rpc-contract/workspace-layout/workspace-layout-pane-commands.ts",
             "src/shared/sidebar-list/sections/project-grouping-index.ts",
@@ -2838,6 +2843,34 @@
             "mobile/src/files/MobileFilePreviewScreen.tsx"
           ],
           "message": "Change is outside the Markdown link reader feature and its journal."
+        }
+      ]
+    },
+    {
+      "id": "mobile-markdown-host-images",
+      "description": "Phone Markdown previews load images outside the workspace from its host; the read lives in its own module behind registered seams (REQ-1821～REQ-1823).",
+      "rules": [
+        {
+          "id": "mobile-markdown-host-images-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "mobile/src/markdown-host-images/**",
+            "docs/issue/手机Markdown图片显示/**"
+          ],
+          "allowedPaths": [
+            "mobile/src/markdown-host-images/**",
+            "docs/issue/手机Markdown图片显示/**",
+            "mobile/src/files/markdown/mobile-markdown-image-source.ts",
+            "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
+            "mobile/src/session/native-chat/visual/mobile-native-chat-image-preview.ts",
+            "mobile/src/files/MobileFilePreviewScreen.tsx",
+            ".gitignore",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "docs/issue/**"
+          ],
+          "message": "Change is outside the phone Markdown host images feature and its journal."
         }
       ]
     }

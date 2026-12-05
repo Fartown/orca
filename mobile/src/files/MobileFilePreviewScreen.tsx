@@ -366,7 +366,7 @@ function MobileFilePreviewDocument({ route }: Props) {
       <MobileFilePreviewBody
         preview={preview}
         client={client}
-        worktreeId={previewSource?.source === 'worktree' ? previewSource.worktreeId : undefined}
+        worktreeId={previewSource?.worktreeId}
         relativePath={displayPath}
         title={title || t('files.filePreviewScreen.fileTitle', 'File')}
         editable={editing}

@@ -6164,6 +6164,51 @@
         "pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/markdown-link-reader",
         "pnpm --dir mobile exec vitest run src/markdown-link-reader"
       ]
+    },
+    {
+      "id": "mobile-markdown-host-images",
+      "title": "手机 Markdown 预览显示工作区外的图片",
+      "goal": "手机打开工作区外的 Markdown，或工作区内用绝对路径引用图片时，图片直接显示，不再变成链接或报错；本地与 SSH 一致",
+      "journal": "docs/issue/手机Markdown图片显示/journal.md",
+      "policyId": "mobile-markdown-host-images",
+      "ownedPaths": ["mobile/src/markdown-host-images/**", "docs/issue/手机Markdown图片显示/**"],
+      "requiredFiles": ["mobile/src/markdown-host-images/host-document-image.ts"],
+      "dependsOn": [
+        "src/shared/file-access/cross-platform-path.ts",
+        "src/shared/file-preview/image-data-uri.ts",
+        "mobile/src/files/preview/mobile-file-preview-operations.ts",
+        "mobile/src/i18n/mobile-i18n.ts",
+        "mobile/src/session/native-chat/visual/mobile-native-chat-image-preview.ts"
+      ],
+      "seams": [
+        {
+          "file": "mobile/src/files/markdown/mobile-markdown-image-source.ts",
+          "mustContain": "return loadHostDocumentImage(client, worktreeId, documentPath, path, signal)",
+          "why": "images outside the workspace load from its host instead of being refused (REQ-1821, REQ-1822)"
+        },
+        {
+          "file": "mobile/src/files/MobileFilePreviewScreen.tsx",
+          "mustContain": "worktreeId={previewSource?.worktreeId}",
+          "why": "a file outside the workspace draws its images instead of links (REQ-1821)"
+        },
+        {
+          "file": "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
+          "mustContain": "unmounted.signal",
+          "why": "leaving the preview drops queued image reads (REQ-1823)"
+        },
+        {
+          "file": "mobile/src/session/native-chat/visual/mobile-native-chat-image-preview.ts",
+          "mustContain": "export const hostImageRead",
+          "why": "share the chat image read and its concurrency slots"
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/手机Markdown图片显示/**",
+          "why": "track the feature's requirement documents"
+        }
+      ],
+      "tests": ["mobile/src/markdown-host-images/host-document-image.test.ts"],
+      "checks": ["pnpm --dir mobile exec vitest run src/markdown-host-images"]
     }
   ]
 }

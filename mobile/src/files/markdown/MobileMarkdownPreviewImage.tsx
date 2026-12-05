@@ -28,7 +28,8 @@ export function MobileMarkdownPreviewImage({ client, worktreeId, documentPath, h
   const [expanded, setExpanded] = useState(false)
   useEffect(() => {
     let cancelled = false
-    void loadMarkdownPreviewImage(client, worktreeId, documentPath, href).then(
+    const unmounted = new AbortController()
+    void loadMarkdownPreviewImage(client, worktreeId, documentPath, href, unmounted.signal).then(
       (uri) => {
         if (!cancelled) {
           setLoad({ uri })
@@ -56,6 +57,7 @@ export function MobileMarkdownPreviewImage({ client, worktreeId, documentPath, h
     )
     return () => {
       cancelled = true
+      unmounted.abort()
     }
   }, [client, worktreeId, documentPath, href, attempt])
 
