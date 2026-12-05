@@ -3,10 +3,17 @@ title: 终端聊天视图恢复
 document_type: journal
 status: testing
 created: 2026-10-23
-updated: 2026-11-16
+updated: 2026-12-06
 issue: 终端聊天视图恢复
 external_ids:
-  [Fartown/orca#112, Fartown/orca#119, Fartown/orca#118, Fartown/orca#121, Fartown/orca#127]
+  [
+    Fartown/orca#112,
+    Fartown/orca#119,
+    Fartown/orca#118,
+    Fartown/orca#121,
+    Fartown/orca#127,
+    Fartown/orca#194
+  ]
 ---
 
 # 终端聊天视图恢复
@@ -116,3 +123,12 @@ external_ids:
 - 验证证据：登记 checks 渲染端 7 文件 35 项、主进程与共享 7 文件 31 项通过（`/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/sync-checks-run3.log`）；冲突解法与上述判断见 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/report-D-terminal-chat.md`、`phase2-D.tsv`、`decisions.tsv`；棘轮清单 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/ratchet-refactor-backlog.tsv`，当前 HEAD 复核 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/journal-records/ratchets-at-2abf3d8ad1.log`；最终门禁见 `/Users/bytedance/dev/orca/.docs/upstream-sync/2026-11-20/final-gates.log`。本机真机抽查通过：头部按钮与标签右键 ⌘⇧J 都能切到聊天视图（空会话「Start a chat with Codex」，测试桩无转录属预期），「Show terminal」切回（`/Users/bytedance/dev/orca/.docs/upstream-sync-ui-validation/2026-11-21/README.md` 第 4 项，截图 `evidence/cv-1`～`cv-3`）。持久提交、恢复行与 SSH 没有在同步后真机复验。
 - 未解决问题：retry 不走持久提交、`chatComposer` 不受上游新发送守卫约束这两处取舍只有单测覆盖；持久提交闭环与 SSH 场景未真机复验；棘轮基线登记的 5 条待重构，跟踪：Fartown/orca#153。
 - 下一步：下次真机回归按「持久提交闭环」「恢复态首条提交」用例在本机与 SSH 各跑一轮；按 Fartown/orca#153 改写渲染期翻译与 try/finally 写法后缩减基线。
+
+### 2026-12-06 粘贴时间改在写入前取（done）
+
+- 本轮目标：修复 Fartown/orca#194，上游 `dispatch-submit-withhold.test.ts` 的「input=x」用例在 CI 与本地偶发失败（回车没被扣住）。
+- 完成内容：提交守卫按 `typedAt >= pastedAt` 判断粘贴后有没有人打字。本功能把 `terminal-agent-prompt.ts` 的粘贴写入改成 `await write(...)` 后，`pastedAt` 在 await 之后才记；写入期间到达的输入时间可能早于它，守卫漏判，回车会把用户没打完的输入和简报一起提交。持久聊天路径要等 `writeWithSettlement` 确认，窗口更长。改为写入开始前取时间，写入期间的输入算作粘贴之后，与上游同步写入时的语义一致。
+- 代码或文档变更：`src/main/runtime/terminal/input/terminal-agent-prompt.ts` 粘贴时间取值位置（已登记接缝，mustContain 不变）；该文件已到 300 行上限，把本功能在其中附加聊天转录的三行挪到自有基类 `durable-chat-prompt-runtime.ts` 的 `attachDurableChatTranscript`，接缝里只剩一行调用。
+- 验证证据：临时把 `Date.now()` 换成每次调用前进 1 毫秒的时钟（实验改动未提交），修复前 3/3 失败、修复后 3/3 通过；真实时钟修复后连跑 5 次通过。
+- 未解决问题：没有新增确定性回归测试，上游用例在修复被回退时只会偶发失败；持久聊天路径的真机复验仍按上一条记录的计划进行。
+- 下一步：PR CI 全量单测通过后合入。

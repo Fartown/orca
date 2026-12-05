@@ -129,10 +129,12 @@ export abstract class OrcaRuntimeWithWriteTerminalAgentPrompt extends OrcaRuntim
         ? activeWrite.pastePayload + AGENT_PROMPT_SUBMIT
         : activeWrite.pastePayload
       assertTerminalInputAdmitted(this, ptyId, options.inputSource)
+      // Stamp before the awaited write so keys typed while it settles still count as after the paste.
+      const writeStartedAt = Date.now()
       if (!(await write(initialWrite))) {
         throw new Error('terminal_not_writable')
       }
-      pastedAt = Date.now()
+      pastedAt = writeStartedAt
       if (submitWithPaste) {
         enteredAt = pastedAt
         options.onSubmitWritten?.()
@@ -253,9 +255,7 @@ export abstract class OrcaRuntimeWithWriteTerminalAgentPrompt extends OrcaRuntim
         ? { pastedAt, renderWait, withheldFor }
         : { pastedAt, renderWait, enteredAt }
     })
-    if (chatTranscript) {
-      inputAccepted.chatTranscript = chatTranscript
-    }
+    this.attachDurableChatTranscript(inputAccepted, chatTranscript)
     options.onInputAccepted?.({ handle, accepted: true, bytesWritten, prompt: inputAccepted })
     // Without a lifecycle verifier, report accepted input; inability to prove submission must not fail Dispatch.
     if (!settlementAgent || withheldFor) {

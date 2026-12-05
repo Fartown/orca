@@ -1,5 +1,6 @@
 import { OrcaRuntimeWithAgentPromptWriteGuards } from '../runtime/terminal/input/terminal-agent-prompt-guards'
 import type { RuntimeAgentPromptWriteOptions } from '../runtime/terminal/input/agent-prompt-write-options'
+import type { RuntimeTerminalPromptDelivery } from '../../shared/terminal/runtime/runtime-terminal-send-contract'
 import type { AgentPromptActivity } from '../runtime/terminal/input/agent-prompt-submission-verification'
 import { assertTerminalInputAdmitted } from '../runtime/terminal/input/terminal-input-admission'
 import {
@@ -28,6 +29,14 @@ export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAg
   }
   durableChatPromptOptions(chatComposer: RuntimeAgentPromptWriteOptions['chatComposer']) {
     return durableChatSend.promptOptions(chatComposer)
+  }
+  protected attachDurableChatTranscript(
+    delivery: RuntimeTerminalPromptDelivery,
+    chatTranscript: RuntimeTerminalPromptDelivery['chatTranscript']
+  ): void {
+    if (chatTranscript) {
+      delivery.chatTranscript = chatTranscript
+    }
   }
   protected agentPromptWriteGuards(
     handle: string,
