@@ -117,7 +117,8 @@
             "src/main/daemon/providers/checkpointing/daemon-pty-buffer-snapshots.ts",
             "src/renderer/src/components/terminal-pane/pty-connection/test-fixtures/pty-connection-test-pane-fixtures.ts",
             "tests/tools/win-update-e2e/app-driver.mjs",
-            "tests/tools/win-update-e2e/app-driver-restored-terminal.test.mjs"
+            "tests/tools/win-update-e2e/app-driver-restored-terminal.test.mjs",
+            "tests/tools/win-update-e2e/serve-switch.mjs"
           ],
           "message": "Change is outside terminal output sequence authority."
         }
@@ -1228,6 +1229,7 @@
             "src/renderer/src/components/terminal-pane/pty-connection/test-fixtures/pty-connection-test-pane-fixtures.ts",
             "tests/tools/win-update-e2e/app-driver.mjs",
             "tests/tools/win-update-e2e/app-driver-restored-terminal.test.mjs",
+            "tests/tools/win-update-e2e/serve-switch.mjs",
             "src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx",
             "src/main/updater/lifecycle/updater-scheduling.ts",
             "src/main/updater/lifecycle/updater-menu-checks.ts",

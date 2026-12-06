@@ -6,6 +6,7 @@
 //   node tests/tools/win-update-e2e/serve-switch.mjs --installer dist/orca-windows-setup.exe \
 //     --template out/orcad-template
 
+import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -16,6 +17,7 @@ import {
   launchInstalledApp,
   ensureTerminal,
   dismissOverlays,
+  waitForTerminalReady,
   startMarker,
   readTerminalTextBestEffort,
   closeApp,
@@ -116,6 +118,22 @@ async function waitForText(page, text, timeoutMs = 30_000) {
   return false
 }
 
+async function callLocalTaskPreferences(page, method, params) {
+  const reply = await page.evaluate((request) => window.api.runtime.call(request), {
+    method,
+    params
+  })
+  assert.ok(reply.ok, JSON.stringify(reply))
+  return reply.result
+}
+
+function readActiveWorktreeId(page) {
+  return page
+    .locator('[role="option"][aria-current="page"][data-worktree-id]')
+    .first()
+    .getAttribute('data-worktree-id', { timeout: 15_000 })
+}
+
 async function run(ctx) {
   const installer = argValue('--installer')
   const template = argValue('--template')
@@ -133,8 +151,22 @@ async function run(ctx) {
 
   const seedProfile = buildFreshProfile({ repo: createSeededRepo(path.join(runDir, 'repo')) })
   ctx.session = await launchInstalledApp({ exePath: installed.exePath, userDataDir, seedProfile })
+  // The fork's task home overrides restored navigation unless this profile opens Workspaces.
+  const launchViewKey = 'openTasksOnLaunch'
+  const launchViewWrite = await callLocalTaskPreferences(
+    ctx.session.page,
+    'localTasks.preferences.set',
+    { key: launchViewKey, value: '0' }
+  )
+  assert.ok(launchViewWrite.ok, JSON.stringify(launchViewWrite))
   await ensureTerminal(ctx.session.page, { allowCreate: true })
   await dismissOverlays(ctx.session.page)
+  const worktreeId = await readActiveWorktreeId(ctx.session.page)
+  const terminalTabId = await ctx.session.page
+    .locator('[data-terminal-tab-id]:visible')
+    .first()
+    .getAttribute('data-terminal-tab-id', { timeout: 15_000 })
+  assert.ok(worktreeId && terminalTabId, 'Expected a workspace and terminal on first launch')
   await startMarker(ctx.session.page, {
     canary,
     pidFile: path.join(runDir, 'marker.pid'),
@@ -186,7 +218,19 @@ async function run(ctx) {
   check('daemon outlives orcad', isPidAlive(before.pid))
 
   ctx.session = await launchInstalledApp({ exePath: installed.exePath, userDataDir })
-  await ensureTerminal(ctx.session.page, { allowCreate: false })
+  const launchViewRead = await callLocalTaskPreferences(
+    ctx.session.page,
+    'localTasks.preferences.get',
+    { keys: [launchViewKey] }
+  )
+  assert.equal(launchViewRead.values[launchViewKey], '0', 'Expected Workspaces after relaunch')
+  log('PASS', 'desktop persists the Workspaces launch preference through the switch')
+  await waitForTerminalReady(ctx.session.page, 60_000, terminalTabId)
+  check(
+    'desktop restored the same workspace',
+    (await readActiveWorktreeId(ctx.session.page)) === worktreeId
+  )
+  log('PASS', 'desktop restored the original terminal tab')
   check('desktop reattached the same daemon', scopedDaemon(userDataDir).pid === before.pid)
   if (canaryReadable) {
     check('desktop shows the pre-switch terminal', await waitForText(ctx.session.page, canary))

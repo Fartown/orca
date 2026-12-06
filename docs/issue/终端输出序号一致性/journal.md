@@ -2,9 +2,10 @@
 title: 终端输出序号一致性
 status: done
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-06
 external_ids:
   - Fartown/orca#146
+  - Fartown/orca#200
 ---
 
 # 终端输出序号一致性
@@ -31,6 +32,15 @@ external_ids:
 - 影响范围：执行主机适配器、内部 providerSequence 与 runtime；客户端去重和远程 wire 不变。关联 REQ-001～004。
 
 ## 3. 开发记录
+
+### 2026-12-06 Windows 安装包切换后验证原终端
+
+- 本轮目标是在桌面与 orcad 切换后验证原工作区、终端及设置仍可用。
+- 完成内容为隔离测试配置写入产品已有的「启动时显示工作区」偏好，切回桌面后读回该偏好，再核对首次启动记录的工作区和终端标识。保留 daemon PID、心跳和 ACL 下的配置持久化断言。
+- 代码或文档变更新增 Windows `serve-switch.mjs` 的测试接缝并登记到架构策略。
+- 验证证据显示目标分支和跨主机项目会话分支均通过 orcad 接管与心跳，桌面重新启动后停在本地任务首页，等待终端超时。详见 [目标分支 CI](https://github.com/Fartown/orca/actions/runs/47612953969/job/145966551002) 和 [功能分支 CI](https://github.com/Fartown/orca/actions/runs/47624661609/job/146003295028)。
+- 未解决问题是修复后的 Windows 安装包完整验证尚待 CI 执行。
+- 下一步在独立 PR 的 Windows 安装包验证通过后更新受影响的功能分支。
 
 ### 2026-11-21：上游同步到 fa60d0a566
 

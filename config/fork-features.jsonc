@@ -856,6 +856,11 @@
           "file": "tests/tools/win-update-e2e/app-driver-restored-terminal.test.mjs",
           "mustContain": "reveals the restored terminal behind tasks",
           "why": "Keep the Windows continuity driver from masking terminal restoration with a newly created session."
+        },
+        {
+          "file": "tests/tools/win-update-e2e/serve-switch.mjs",
+          "mustContain": "openTasksOnLaunch",
+          "why": "Open the restored workspace in the packaged Windows continuity test profile."
         }
       ],
       "tests": [
