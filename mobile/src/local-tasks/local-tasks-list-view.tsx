@@ -20,6 +20,7 @@ import type { LocalTaskCardFacts } from './local-task-card-facts'
 import type { LocalTaskListGroup, LocalTaskListRow } from './local-task-list-projection'
 import type { LocalTaskRowSession } from './local-task-progress-projection'
 import { LocalTaskSessionDots } from './local-task-session-dots'
+import { LocalTaskQuietGroupHeader, localTaskListGroupOwner } from './local-task-quiet-group'
 import { localTaskStylesSheet } from './local-tasks-styles'
 import { LocalTaskStatusIcon, localTaskCategoryColor } from './local-tasks-visuals'
 
@@ -70,10 +71,7 @@ export function LocalTasksListView(props: Props) {
     props.groups.flatMap((group) =>
       group.rows.flatMap((row) => [row.task, ...row.subtasks.map((line) => line.task)])
     ),
-    (group, task) =>
-      group.status
-        ? task.statusId === group.status.id
-        : props.lookup.get(task.statusId)?.category === group.category,
+    localTaskListGroupOwner(props.groups, props.lookup),
     banded
   )
   const groups = props.groups
@@ -108,40 +106,47 @@ export function LocalTasksListView(props: Props) {
         </View>
       ) : null}
       {groups.map(({ group, rows, shown, inBand }) => {
-        const foldedByDefault = group.category !== null && FOLDED_CATEGORIES.has(group.category)
+        // Why the quiet group starts folded: it is parked work the user opens on purpose.
+        const foldedByDefault =
+          group.quiet === true || (group.category !== null && FOLDED_CATEGORIES.has(group.category))
         const folded = foldedByDefault !== toggledGroups.has(group.key)
+        const toggleGroup = () => setToggledGroups((previous) => toggle(previous, group.key))
         return (
           <View key={group.key}>
-            <Pressable
-              style={styles.groupHeader}
-              onPress={() => setToggledGroups((previous) => toggle(previous, group.key))}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: !folded }}
-            >
-              {folded ? (
-                <ChevronRight size={14} color={colors.textMuted} />
-              ) : (
-                <ChevronDown size={14} color={colors.textMuted} />
-              )}
-              <LocalTaskStatusIcon
-                category={group.category}
-                color={
-                  group.status?.color ??
-                  (group.category ? localTaskCategoryColor(group.category) : 'gray')
-                }
-                size={15}
-              />
-              <Text style={styles.groupTitle}>
-                {group.status?.name ??
-                  (group.category ? copy.categories[group.category] : copy.unknownStatus)}
-              </Text>
-              <Text style={localTaskStyles.meta}>{shown}</Text>
-              {inBand > 0 ? (
-                <Text style={[localTaskStyles.meta, styles.shrink]} numberOfLines={1}>
-                  {card.moreInNeedsYou(inBand)}
+            {group.quiet ? (
+              <LocalTaskQuietGroupHeader count={shown} folded={folded} onToggle={toggleGroup} />
+            ) : (
+              <Pressable
+                style={styles.groupHeader}
+                onPress={toggleGroup}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: !folded }}
+              >
+                {folded ? (
+                  <ChevronRight size={14} color={colors.textMuted} />
+                ) : (
+                  <ChevronDown size={14} color={colors.textMuted} />
+                )}
+                <LocalTaskStatusIcon
+                  category={group.category}
+                  color={
+                    group.status?.color ??
+                    (group.category ? localTaskCategoryColor(group.category) : 'gray')
+                  }
+                  size={15}
+                />
+                <Text style={styles.groupTitle}>
+                  {group.status?.name ??
+                    (group.category ? copy.categories[group.category] : copy.unknownStatus)}
                 </Text>
-              ) : null}
-            </Pressable>
+                <Text style={localTaskStyles.meta}>{shown}</Text>
+                {inBand > 0 ? (
+                  <Text style={[localTaskStyles.meta, styles.shrink]} numberOfLines={1}>
+                    {card.moreInNeedsYou(inBand)}
+                  </Text>
+                ) : null}
+              </Pressable>
+            )}
             {folded || rows.length === 0 ? null : (
               <View style={[localTaskStyles.card, localTaskCardStyles.group]}>
                 {rows.map((row, at) => (

@@ -9523,7 +9523,11 @@
       "prefixFor": "Prefix for {{name}}",
       "reposUnavailable": "This host hasn’t published its repositories yet, so they can’t be listed here.",
       "alsoIn": "Also in {{name}}",
-      "noRepos": "No repositories in Orca on this host yet. Make an empty project, or add a repository to Orca first."
+      "noRepos": "No repositories in Orca on this host yet. Make an empty project, or add a repository to Orca first.",
+      "createForAll": "Projects for all repositories",
+      "allTitle": "All repositories",
+      "allHint": "One project for each repository that has none yet. Names and prefixes are filled in; change them or untick the ones you don’t want.",
+      "allDone": "Every repository on this host already has a task project."
     },
     "failure": {
       "notFound": "It no longer exists. The list has been refreshed.",
@@ -9852,6 +9856,39 @@
     "latestProgress": {
       "showMore": "Show more",
       "showLess": "Show less"
+    },
+    "quiet": {
+      "title": "Quiet lately",
+      "hint": "No activity for 7 days; the status stays. A new session moves it back."
+    },
+    "recommend": {
+      "suggestNew": "Suggested new task",
+      "suggestExisting": "Suggested: file under",
+      "suggestChoose": "One of these fits; pick one",
+      "newUnder": "New task · under “{{title}}”",
+      "newInProject": "New task · {{name}}",
+      "newWithProject": "New task · new project “{{name}}”",
+      "decline": "Not now",
+      "edit": "Edit",
+      "createAndLink": "Create and link",
+      "pickAnother": "Another…",
+      "link": "Link",
+      "analyzing": "Sorting out a task…",
+      "offline": "The task library is on {{host}}, which is not connected. Confirm once it is back.",
+      "offlineUnnamed": "The task library's host is not connected. Confirm once it is back.",
+      "suggestion": "New suggestion: {{change}}",
+      "suggestTitle": "rename to “{{title}}”",
+      "suggestParent": "move under “{{title}}”",
+      "suggestTopLevel": "move to the top level",
+      "suggestDescription": "update the description",
+      "changeSeparator": "; ",
+      "ignore": "Ignore",
+      "apply": "Apply",
+      "stale": "The suggestion changed in the meantime. Check it again.",
+      "conflict": "This session is already linked to “{{title}}”.",
+      "conflictUnnamed": "This session is already linked to another task.",
+      "editorTitle": "Suggested task",
+      "newProjectChip": "{{name}} (new)"
     }
   },
   "nativeChat": {

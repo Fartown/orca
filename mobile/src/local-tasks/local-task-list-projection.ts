@@ -35,6 +35,8 @@ export type LocalTaskListGroup = {
   rows: LocalTaskListRow[]
   /** Tasks in this status, including same-status subtasks nested under its own rows (REQ-006). */
   count: number
+  /** The last group of the All list: started work with no sign of life for a week. */
+  quiet?: boolean
 }
 
 export function localTaskStatusLookup(
@@ -74,6 +76,8 @@ type GroupInput = {
   filter?: LocalTaskFilter
   /** The tasks "Needs you" holds, which the filter's `needsYou` narrows to. */
   needingYou?: ReadonlySet<string>
+  /** Tasks that leave their status for the quiet group (`local-task-quiet-band.ts`); list only. */
+  quietIds?: ReadonlySet<string>
 }
 
 export function buildLocalTaskGroups(
@@ -120,7 +124,8 @@ export function buildLocalTaskGroups(
   }
   return groupLocalTasksForList(scope, index, input.projectId, visibility, {
     groupBy: 'status',
-    sortBy: 'priority'
+    sortBy: 'priority',
+    quietIds: input.quietIds ?? new Set<string>()
   }).map((head) => ({
     key: head.kind === 'category' ? `category:${head.category}` : head.key,
     status: head.kind === 'status' ? head.status : null,
@@ -131,7 +136,8 @@ export function buildLocalTaskGroups(
           ? head.category
           : null,
     rows: head.entries.map((entry) => row(entry.task, entry.lines)),
-    count: head.count
+    count: head.count,
+    ...(head.kind === 'quiet' ? { quiet: true } : {})
   }))
 }
 

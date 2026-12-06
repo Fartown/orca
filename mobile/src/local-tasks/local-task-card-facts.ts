@@ -113,6 +113,10 @@ export function localTaskSessionSummary(args: {
   const task = args.index.tasksById.get(link.taskId) ?? null
   const workspace = task ? localTaskWorkspaceLinkFor(task, args.index.tasksById, args.links) : null
   const entry = args.snapshot?.sessions.find((session) => session.taskSessionId === link.id)
+  // Why checked: a manual or recommended link may run on another host or worktree than the task's.
+  const sameHost = workspace?.hostId === link.hostId ? workspace : null
+  const inWorkspace =
+    sameHost && (!link.worktreeId || link.worktreeId === sameHost.worktreeId) ? sameHost : null
   return {
     link,
     task,
@@ -124,10 +128,10 @@ export function localTaskSessionSummary(args: {
     stateSince: entry?.stateSince ?? null,
     workspaceName: link.executionOrigin
       ? (link.worktreeId ?? '')
-      : (workspace?.nameSnapshot ?? workspace?.branchSnapshot ?? ''),
+      : (inWorkspace?.nameSnapshot ?? inWorkspace?.branchSnapshot ?? ''),
     hostName:
       link.executionOrigin?.hostLabel ??
-      args.hostName(link.hostId, workspace?.hostLabelSnapshot ?? null)
+      args.hostName(link.hostId, sameHost?.hostLabelSnapshot ?? null)
   }
 }
 

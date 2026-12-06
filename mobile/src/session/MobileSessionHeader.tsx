@@ -32,6 +32,7 @@ import { useTopChromeSpace } from '../layout/use-top-chrome-space'
 import { useKeyboardPersistingTaps } from '../platform/keyboard/keyboard-persisting-taps'
 
 import { LocalTaskSessionReceiptMount } from '../local-tasks/local-task-session-card-slot'
+import { useLocalTaskRecommendationBadge } from '../local-tasks/session-recommendation/local-task-recommendation-badge'
 
 /** One 52 pt bar: back, the open tab (the workspace under it), ⋯ (a bot's Items), and the tab count that opens the sidebar. */
 export function MobileSessionHeader({
@@ -77,6 +78,7 @@ export function MobileSessionHeader({
   // While offline the header already says so; a resume queued for the reconnect isn't a refresh.
   const showRefreshLine = useRefreshHint(catchingUp && connState === 'connected')
   const moreRef = useRef<HostInstance>(null)
+  const taskBadge = useLocalTaskRecommendationBadge()
   const titleRef = useRef<HostInstance>(null)
   // A bot's home trades ⋯ for its Items; the title still opens the menu, centred under it.
   const botItems = itemsOnPhone && routeBot ? routeBot : null
@@ -184,6 +186,7 @@ export function MobileSessionHeader({
           ref={moreRef}
           accessibilityLabel={t('session.header.moreActions', 'More session actions')}
           icon={MoreHorizontal}
+          badge={taskBadge}
           onPress={press(openMenu)}
         />
       )}

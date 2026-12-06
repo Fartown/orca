@@ -61,6 +61,9 @@ vi.mock('./use-local-task-session-acknowledge', () => ({
 }))
 vi.mock('./local-task-choice-sheet', () => ({ LocalTaskChoiceSheet: 'ChoiceSheet' }))
 vi.mock('../agents/presentation/AgentStateDot', () => ({ AgentStateDot: () => null }))
+vi.mock('./session-recommendation/local-task-recommendation-editor', () => ({
+  LocalTaskRecommendationEditor: () => null
+}))
 
 import { localTasksCopy } from './local-tasks-copy'
 import { LocalTaskSessionCard } from './LocalTaskSessionCard'

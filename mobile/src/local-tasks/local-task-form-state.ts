@@ -5,12 +5,18 @@ import {
   type LocalTaskPriority
 } from '../../../src/shared/local-tasks/local-task-model'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
+import type {
+  LocalTaskRecommendation,
+  NewTaskDraft
+} from '../../../src/shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 
 export type LocalTaskFormMode =
   | { kind: 'create'; projectId: string; statusId?: string }
   /** A subtask form: the parent is fixed and a multi-line title can become several subtasks. */
   | { kind: 'subtask'; parent: LocalTask }
   | { kind: 'edit'; task: LocalTask }
+  /** A session's recommended task, filled in from `newTask`; saving confirms the recommendation. */
+  | { kind: 'recommendation'; recommendation: LocalTaskRecommendation; newTask: NewTaskDraft }
 
 /** One editable line. The id is local to this form, so editing or removing a line keeps the rest. */
 export type LocalTaskDraftEntry = { id: string; text: string }
@@ -51,6 +57,21 @@ export function initialLocalTaskDraft(mode: LocalTaskFormMode): LocalTaskDraft {
       priority: task.priority,
       labelsText: task.labels.join(', '),
       parentId: task.parentId,
+      subtasks: []
+    }
+  }
+  if (mode.kind === 'recommendation') {
+    const { newTask } = mode
+    return {
+      // Why empty: a project the confirmation creates has no id yet; the form names it instead.
+      projectId: newTask.newProject ? '' : (newTask.projectId ?? ''),
+      title: newTask.task.title,
+      description: newTask.task.description,
+      criteria: [],
+      statusId: newTask.task.statusId ?? null,
+      priority: newTask.task.priority ?? 0,
+      labelsText: (newTask.task.labels ?? []).join(', '),
+      parentId: newTask.parentId,
       subtasks: []
     }
   }

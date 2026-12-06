@@ -29,7 +29,11 @@ import {
   localTaskSessionRecord,
   localTaskSessionUnlink,
   localTaskWorkspaceLink,
-  localTaskWorkspaceUnlink
+  localTaskWorkspaceUnlink,
+  localTaskRecommendationsRead,
+  localTaskRecommendationConfirm,
+  localTaskRecommendationDismiss,
+  localTaskRecommendationResolve
 } from './local-tasks-operations'
 import type { LocalTaskWriteRefusal } from '../../../src/shared/local-tasks/local-task-read-schemas'
 
@@ -111,7 +115,15 @@ export function createLocalTasksApi(client: UnvalidatedRpcRequestPort) {
     acknowledge: (params: RpcSendParams<'localTasks.attention.acknowledge'>) =>
       settleLocalTaskWrite(runRpcOperation(client, localTaskAttentionAcknowledge, params)),
     snooze: (params: RpcSendParams<'localTasks.attention.snooze'>) =>
-      settleLocalTaskWrite(runRpcOperation(client, localTaskAttentionSnooze, params))
+      settleLocalTaskWrite(runRpcOperation(client, localTaskAttentionSnooze, params)),
+    recommendations: () => runRpcOperation(client, localTaskRecommendationsRead, {}),
+    confirmRecommendation: (params: RpcSendParams<'localTasks.recommendations.confirm'>) =>
+      settleLocalTaskWrite(runRpcOperation(client, localTaskRecommendationConfirm, params)),
+    dismissRecommendation: (params: RpcSendParams<'localTasks.recommendations.dismiss'>) =>
+      settleLocalTaskWrite(runRpcOperation(client, localTaskRecommendationDismiss, params)),
+    resolveRecommendation: (
+      params: RpcSendParams<'localTasks.recommendations.resolveSuggestion'>
+    ) => settleLocalTaskWrite(runRpcOperation(client, localTaskRecommendationResolve, params))
   }
 }
 

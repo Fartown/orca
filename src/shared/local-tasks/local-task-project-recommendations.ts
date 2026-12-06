@@ -2,16 +2,21 @@ import type { Project } from '../project/project-types'
 import type { LocalTaskProject } from './local-task-types'
 import { suggestLocalTaskPrefix, takenLocalTaskPrefixes } from './local-task-prefix-suggestion'
 
-export type LocalTaskProjectRecommendation = { project: Project; prefix: string }
+type NamedProject = Pick<Project, 'id' | 'displayName'>
+
+export type LocalTaskProjectRecommendation<P extends NamedProject = Project> = {
+  project: P
+  prefix: string
+}
 
 /** Orca projects no task project links yet, each with a prefix no other row or project uses. */
-export function recommendLocalTaskProjects(
-  orcaProjects: readonly Project[],
+export function recommendLocalTaskProjects<P extends NamedProject>(
+  orcaProjects: readonly P[],
   taskProjects: readonly LocalTaskProject[]
-): LocalTaskProjectRecommendation[] {
+): LocalTaskProjectRecommendation<P>[] {
   const linked = new Set(taskProjects.flatMap((project) => project.repos))
   const taken = takenLocalTaskPrefixes(taskProjects)
-  const recommendations: LocalTaskProjectRecommendation[] = []
+  const recommendations: LocalTaskProjectRecommendation<P>[] = []
   for (const project of orcaProjects) {
     if (linked.has(project.id)) {
       continue

@@ -9275,7 +9275,11 @@
       "prefixFor": "{{name}} 的前缀",
       "reposUnavailable": "这台主机还没有发布它的仓库，所以这里列不出来。",
       "alsoIn": "也在 {{name}} 中",
-      "noRepos": "这台主机的 Orca 里还没有仓库。可以先建一个空项目，或先在 Orca 里添加仓库。"
+      "noRepos": "这台主机的 Orca 里还没有仓库。可以先建一个空项目，或先在 Orca 里添加仓库。",
+      "createForAll": "为全部仓库生成项目",
+      "allTitle": "全部仓库",
+      "allHint": "为每个还没有项目的仓库建一个项目。名称和前缀已自动填好，可以改，也可以取消勾选。",
+      "allDone": "这台主机上的仓库都已经有任务项目了。"
     },
     "failure": {
       "notFound": "它已不存在，列表已刷新。",
@@ -9604,6 +9608,39 @@
     "latestProgress": {
       "showMore": "展开更多",
       "showLess": "收起"
+    },
+    "quiet": {
+      "title": "最近没动",
+      "hint": "7 天没有新动静，状态不变；有新会话时回到原来的组"
+    },
+    "recommend": {
+      "suggestNew": "建议新建任务",
+      "suggestExisting": "建议归到",
+      "suggestChoose": "这几个任务都可能，选一个",
+      "newUnder": "新任务 · 放在「{{title}}」下",
+      "newInProject": "新任务 · {{name}}",
+      "newWithProject": "新任务 · 新建项目「{{name}}」",
+      "decline": "不要",
+      "edit": "编辑",
+      "createAndLink": "创建并关联",
+      "pickAnother": "换一个…",
+      "link": "关联",
+      "analyzing": "正在整理任务…",
+      "offline": "任务库在「{{host}}」上，它现在未连接，恢复联系后才能确认。",
+      "offlineUnnamed": "任务库所在的主机现在未连接，恢复联系后才能确认。",
+      "suggestion": "新建议：{{change}}",
+      "suggestTitle": "标题改为「{{title}}」",
+      "suggestParent": "移到「{{title}}」下",
+      "suggestTopLevel": "移到顶层",
+      "suggestDescription": "更新描述",
+      "changeSeparator": "；",
+      "ignore": "忽略",
+      "apply": "采用",
+      "stale": "建议刚刚变了，请再看一眼。",
+      "conflict": "这个会话已经关联到「{{title}}」。",
+      "conflictUnnamed": "这个会话已经关联到别的任务。",
+      "editorTitle": "建议的任务",
+      "newProjectChip": "{{name}}（新建）"
     }
   }
 }
