@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type {
+  LocalTaskLinkOrigin,
   LocalTaskSessionLink,
   LocalTaskWorkspaceLink
 } from '../../shared/local-tasks/local-task-link-types'
@@ -29,8 +30,17 @@ import {
 } from './local-task-link-rows'
 import { applyLocalTaskStartRule } from './local-task-rules'
 import { readLocalTask, readLocalTaskLineageIds } from './local-task-store'
+import {
+  noteLocalTaskSessionLinked,
+  releaseUnlinkedLocalTaskRecommendations
+} from './session-recommendation/local-task-recommendation-store'
 
 type SessionResult = LocalTaskResult<{ session: LocalTaskSessionLink }>
+
+/** `recommend` is written only by a recommendation's confirm, never sent by a client. */
+export type LocalTaskRecordSessionInput = Omit<LocalTasksLinksRecordSessionInput, 'linkedVia'> & {
+  linkedVia: LocalTaskLinkOrigin
+}
 
 /** The workspace a task works in: its own, else the nearest ancestor's (REQ-009). */
 export function readEffectiveWorkspaceLink(
@@ -48,7 +58,7 @@ export function readEffectiveWorkspaceLink(
 
 function sameExecutionSession(
   existing: LocalTaskSessionLink,
-  input: LocalTasksLinksRecordSessionInput,
+  input: LocalTaskRecordSessionInput,
   hostId: string,
   selfInstallationId?: string | null
 ): boolean {
@@ -75,10 +85,13 @@ function sameExecutionSession(
   )
 }
 
-/** Started sessions use the default workspace; manually linked external sessions keep their own. */
+/**
+ * Started sessions run in the task's workspace. A session picked by hand or by a recommendation may
+ * run in any workspace of this library's hosts, and keeps its own place.
+ */
 export function recordLocalTaskSession(
   db: LocalTasksDatabase,
-  input: LocalTasksLinksRecordSessionInput,
+  input: LocalTaskRecordSessionInput,
   source: LocalTaskEventSource,
   now: number,
   selfInstallationId?: string | null
@@ -125,22 +138,16 @@ export function recordLocalTaskSession(
   const workspace = readEffectiveWorkspaceLink(db, task.id)
   const worktreeId = input.worktreeId ?? replacing?.worktreeId ?? null
   const instanceId = input.instanceId ?? replacing?.instanceId ?? null
-  if (!workspace && !executionOrigin) {
+  const chosen = input.linkedVia !== 'start'
+  if (!workspace && !executionOrigin && !chosen) {
     return { ok: false, code: 'workspace_required' }
   }
-  // Native starts retain workspace ownership checks; explicit external attachments move neither.
-  const claimsForeignPlace =
+  // Starts stay in the task's workspace; a chosen session keeps its own place and moves nothing.
+  const inWorkspace =
     !executionOrigin &&
-    workspace &&
-    !isPlaceInWorkspace(
-      {
-        hostId,
-        worktreeId,
-        instanceId
-      },
-      workspace
-    )
-  if (claimsForeignPlace) {
+    workspace !== null &&
+    isPlaceInWorkspace({ hostId, worktreeId, instanceId }, workspace)
+  if (!executionOrigin && workspace && !inWorkspace && !chosen) {
     return { ok: false, code: 'invalid_argument' }
   }
   const tabId = input.tabId ?? replacing?.tabId ?? null
@@ -178,8 +185,8 @@ export function recordLocalTaskSession(
     id,
     task.id,
     hostId,
-    worktreeId ?? (workspace ? localTaskLinkWorkspaceId(workspace) : null),
-    instanceId ?? (executionOrigin ? null : (workspace?.instanceId ?? null)),
+    worktreeId ?? (inWorkspace && workspace ? localTaskLinkWorkspaceId(workspace) : null),
+    instanceId ?? (inWorkspace ? (workspace?.instanceId ?? null) : null),
     input.surface,
     tabId,
     paneKey,
@@ -208,7 +215,11 @@ export function recordLocalTaskSession(
     applyLocalTaskStartRule(db, task.id, now)
   }
   const session = readSessionLink(db, id)
-  return session ? { ok: true, session } : { ok: false, code: 'not_found' }
+  if (!session) {
+    return { ok: false, code: 'not_found' }
+  }
+  noteLocalTaskSessionLinked(db, session, now, selfInstallationId)
+  return { ok: true, session }
 }
 
 /**
@@ -236,6 +247,7 @@ export function claimLocalTaskSessionPane(
   }
   db.prepare('UPDATE local_task_sessions SET pane_key = ? WHERE id = ?').run(paneKey, existing.id)
   db.touch('links')
+  noteLocalTaskSessionLinked(db, { ...existing, paneKey }, Date.now(), selfInstallationId)
   return true
 }
 
@@ -260,5 +272,6 @@ export function unlinkLocalTaskSession(
   })
   db.touch('links')
   db.touch('attention')
+  releaseUnlinkedLocalTaskRecommendations(db, now)
   return { ok: true }
 }

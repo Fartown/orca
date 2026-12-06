@@ -25,7 +25,7 @@ import { rowNullableString, rowNumber, rowString } from './local-tasks-sqlite-ro
 
 const WORKSPACE_KINDS: readonly LocalTaskWorkspaceKind[] = ['git-worktree', 'folder']
 const SURFACES: readonly LocalTaskSessionSurface[] = ['terminal', 'chat']
-const ORIGINS: readonly LocalTaskLinkOrigin[] = ['start', 'manual']
+const ORIGINS: readonly LocalTaskLinkOrigin[] = ['start', 'manual', 'recommend']
 
 const WORKSPACE_COLUMNS = `task_id, host_id, kind, instance_id, worktree_id, folder_workspace_id,
   repo_id, branch_snapshot, name_snapshot, host_label_snapshot, linked_via, linked_at`

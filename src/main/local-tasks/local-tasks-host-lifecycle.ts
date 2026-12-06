@@ -3,6 +3,7 @@ import { LocalTasksDatabase } from './local-tasks-database'
 import type { LocalTaskHostSessionSource } from './local-task-host-session-source'
 import { localTasksReadiness } from './local-tasks-readiness'
 import { LocalTasksService } from './local-tasks-service'
+import { tidyLocalTaskRecommendations } from './session-recommendation/local-task-recommendation-store'
 
 export type StartLocalTasksHostOptions = {
   profileId: string
@@ -42,6 +43,11 @@ export function startLocalTasksHost(options: StartLocalTasksHostOptions): () => 
   } catch (error) {
     // Why: progress then reads on demand; the library itself stays usable.
     console.error('[local-tasks] watching agent status failed', error)
+  }
+  try {
+    tidyLocalTaskRecommendations(database, Date.now())
+  } catch (error) {
+    console.error('[local-tasks] tidying session recommendations failed', error)
   }
   return () => {
     unregister()

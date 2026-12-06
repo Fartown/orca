@@ -6,7 +6,8 @@ import type {
 } from '../../../src/shared/local-tasks/local-task-link-types'
 import type {
   LocalTask,
-  LocalTaskChangeScope
+  LocalTaskChangeScope,
+  LocalTaskProject
 } from '../../../src/shared/local-tasks/local-task-types'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { createLocalTasksApi } from './local-tasks-api'
@@ -18,6 +19,8 @@ export type LocalTaskSessionLibraryData = {
   links: LocalTaskLinks | null
   tasks: LocalTask[] | null
   progress: LocalTaskProgressSnapshot | null
+  /** For which tasks are finished; the strip names its task without it. */
+  projects: LocalTaskProject[] | null
 }
 
 export type LocalTaskSessionLibrarySnapshot = {
@@ -30,8 +33,13 @@ type Part = keyof LocalTaskSessionLibraryData
 type Presence = 'unknown' | 'none' | 'some'
 type FeedAppState = Parameters<typeof startLocalTasksChangeFeed>[0]['appState']
 
-const ALL_PARTS: readonly Part[] = ['links', 'tasks', 'progress']
-const EMPTY_DATA: LocalTaskSessionLibraryData = { links: null, tasks: null, progress: null }
+const ALL_PARTS: readonly Part[] = ['links', 'tasks', 'progress', 'projects']
+const EMPTY_DATA: LocalTaskSessionLibraryData = {
+  links: null,
+  tasks: null,
+  progress: null,
+  projects: null
+}
 const EMPTY_SNAPSHOT: LocalTaskSessionLibrarySnapshot = { data: null, fresh: false }
 
 function partsFor(scopes: readonly LocalTaskChangeScope[]): Part[] {
@@ -41,6 +49,9 @@ function partsFor(scopes: readonly LocalTaskChangeScope[]): Part[] {
   }
   if (scopes.includes('tasks')) {
     parts.push('tasks')
+  }
+  if (scopes.includes('projects')) {
+    parts.push('projects')
   }
   // Why only progress: a "Needs you" change does not touch the tasks the strip names.
   if (scopes.includes('attention')) {
@@ -76,7 +87,7 @@ export function createLocalTaskSessionLibraryWatch(appState: FeedAppState) {
   let snapshot = EMPTY_SNAPSHOT
   const members = new Set<Member>()
   const listeners = new Set<() => void>()
-  const turns: Record<Part, number> = { links: 0, tasks: 0, progress: 0 }
+  const turns: Record<Part, number> = { links: 0, tasks: 0, progress: 0, projects: 0 }
 
   const publish = (next: LocalTaskSessionLibrarySnapshot): void => {
     snapshot = next
@@ -133,6 +144,9 @@ export function createLocalTaskSessionLibraryWatch(appState: FeedAppState) {
     }
     if (parts.includes('progress')) {
       readPart('progress', () => api.progress())
+    }
+    if (parts.includes('projects')) {
+      readPart('projects', () => api.projects())
     }
   }
 

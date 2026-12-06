@@ -9300,6 +9300,8 @@
       "hostNotOwned": "这个工作区或会话在另一台 Orca 上，请在那台主机的任务里关联。",
       "desktopOnly": "这项操作只能在桌面端或网页端进行，不能在手机上进行。",
       "attentionItemMismatch": "这条提醒属于另一个会话，没有做任何标记。",
+      "recommendationBusy": "这个会话正在分析中，请等它完成或先停止。",
+      "recommendationUnavailable": "这台主机上的 Orca 现在无法推荐任务。",
       "generic": "这台主机上的 Orca 拒绝了这项操作（{{code}}）。",
       "deliveryUnknown": "这台主机上的 Orca 回应前连接断开了。请重试，不会重复执行。",
       "writeError": "无法保存修改：{{message}}"

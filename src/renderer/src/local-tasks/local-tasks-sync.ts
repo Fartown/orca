@@ -23,7 +23,8 @@ const ALL_SCOPES: readonly LocalTaskChangeScope[] = [
   'events',
   'preferences',
   'links',
-  'attention'
+  'attention',
+  'recommendations'
 ]
 
 export type LocalTasksSync = {
@@ -125,6 +126,9 @@ export function createLocalTasksSync(
         return state.projectCount === 0 && state.projects.length === 0
           ? []
           : [guarded('attention', () => client.getProgress(), state.applyProgress)]
+      case 'recommendations':
+        // Read once the recommendation UI lands; until then nothing here shows them.
+        return []
     }
   }
 

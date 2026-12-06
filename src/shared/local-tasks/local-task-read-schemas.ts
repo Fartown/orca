@@ -156,6 +156,8 @@ export const localTasksStatusSchema: z.ZodType<LocalTasksStatus, unknown> = z.ob
   cardTaskHidden: z.boolean().optional(),
   taskBrief: z.boolean().optional(),
   sessionSend: z.enum(['submit', 'draft']).optional(),
+  recommendations: salvagedOptional('recommendations', z.literal(true)),
+  autoRecommend: salvagedOptional('autoRecommend', z.boolean()),
   state: openEnum(STATE_ARMS, 'unavailable'),
   reason: withDefault('reason', z.string().nullable(), () => null),
   revision: z.number(),

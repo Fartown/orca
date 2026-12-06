@@ -27,6 +27,8 @@ import type {
 } from '../../../../shared/local-tasks/local-task-link-types'
 import type { LocalTask } from '../../../../shared/local-tasks/local-task-types'
 import { localTaskDescendantIds } from '../../../../shared/local-tasks/local-task-tree'
+import { localTaskLinkWorkspaceId } from '../../../../shared/local-tasks/local-task-workspace-match'
+import { worktreeIdsEqual } from '../../../../shared/worktree/id'
 import { LocalTaskSessionDot, localTaskSessionStateLabel } from './LocalTaskProgress'
 import { useLocalTaskHostLabel } from './LocalTaskHostLabel'
 
@@ -37,6 +39,15 @@ export function localTaskSessionSurfaceLabel(
   return session.surface === 'chat'
     ? translate('localTasks.links.surfaceChat', 'Chat')
     : translate('localTasks.links.surfaceTerminal', 'Terminal')
+}
+
+/** Whether a session ran in this workspace; one that cannot say is taken to have, as the host does. */
+function ranInWorkspace(session: LocalTaskSessionLink, workspace: LocalTaskWorkspaceLink): boolean {
+  const workspaceId = localTaskLinkWorkspaceId(workspace)
+  return (
+    session.hostId === workspace.hostId &&
+    (!session.worktreeId || !workspaceId || worktreeIdsEqual(session.worktreeId, workspaceId))
+  )
 }
 
 export function localTaskSessionAgentName(session: Pick<LocalTaskSessionLink, 'agent'>): string {
@@ -227,7 +238,8 @@ export function LocalTaskSessionList({
             session={session}
             owner={index.tasksById.get(session.taskId)}
             showOwner={session.taskId !== task.id}
-            workspace={workspace}
+            // Why: a session linked by hand may have run elsewhere; never reopen the wrong workspace.
+            workspace={workspace && ranInWorkspace(session, workspace) ? workspace : null}
             writable={writable}
             compact={compact}
           />

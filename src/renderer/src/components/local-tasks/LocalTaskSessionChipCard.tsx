@@ -27,6 +27,7 @@ import { LocalTaskSummaryCard } from './LocalTaskSummaryCard'
 import { useLocalTaskIndex } from './use-local-task-list-model'
 import { useLocalTaskPaneWorkspaceLink } from '@/local-tasks/local-task-pane-workspace-link'
 import { localTaskSessionLinkChoices } from '@/local-tasks/local-task-session-link-choices'
+import { orcaProjectIdsForWorktree } from '@/local-tasks/local-task-workspace-resolution'
 import { localTaskIdEndpoint, localTaskOwnerId } from '@/local-tasks/local-task-endpoints'
 import { useLocalTaskHostLabel } from './LocalTaskHostLabel'
 
@@ -162,18 +163,32 @@ function LinkChooser({
 }): React.JSX.Element | null {
   const { hostId, link } = useLocalTaskPaneWorkspaceLink(pane.worktreeId)
   const agentType = useAppStore((state) => state.agentStatusByPaneKey.get(pane.paneKey)?.agentType)
+  const projects = useLocalTasksDomain((state) => state.projects)
   const tasks = useLocalTasksDomain((state) => state.tasks)
   const links = useLocalTasksDomain((state) => state.links)
   const instanceId = useAppStore(
     (state) => state.getKnownWorktreeById(pane.worktreeId, hostId)?.instanceId
   )
+  // Why a joined string: a fresh Set from the selector would re-render on every store change.
+  const repoIds = useAppStore((state) => {
+    const worktree = state.getKnownWorktreeById(pane.worktreeId, hostId)
+    return worktree ? [...orcaProjectIdsForWorktree(state, worktree)].join('\n') : ''
+  })
   const writeReason = useLocalTaskRowWriteReason(replacing?.id ?? null)
   const [busy, setBusy] = useState(false)
-  const choices = localTaskSessionLinkChoices(tasks, links, {
-    id: pane.worktreeId,
-    hostId,
-    ...(instanceId ? { instanceId } : {})
-  }).filter(({ task }) => task.id !== replacing?.taskId)
+  const sessionRepos = new Set(repoIds.split('\n'))
+  const relatedProjectIds = new Set(
+    projects
+      .filter((project) => project.repos.some((repo) => sessionRepos.has(repo)))
+      .map((project) => project.id)
+  )
+  const choices = localTaskSessionLinkChoices(
+    projects,
+    tasks,
+    links,
+    { id: pane.worktreeId, hostId, ...(instanceId ? { instanceId } : {}) },
+    relatedProjectIds
+  ).filter(({ task }) => task.id !== replacing?.taskId)
   const tabId = parsePaneKey(pane.paneKey)?.tabId ?? null
   const pick = async (task: LocalTask, crossHost: boolean): Promise<void> => {
     setBusy(true)
@@ -232,12 +247,12 @@ function LinkChooser({
         {translate('localTasks.links.linkSessionTo', 'Link this session to')}
       </span>
       {writeReason ? <p className="px-1 text-2xs text-muted-foreground">{writeReason}</p> : null}
-      {choices.map(({ task, crossHost }) => (
+      {choices.map(({ task, crossHost, inWorkspace }) => (
         <SessionTaskChoice
           key={task.id}
           task={task}
           crossHost={crossHost}
-          nested={!crossHost && task.id !== link?.taskId}
+          nested={inWorkspace && task.id !== link?.taskId}
           busy={busy || writeReason !== null}
           onPick={() => void pick(task, crossHost)}
         />

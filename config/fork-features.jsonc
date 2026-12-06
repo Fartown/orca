@@ -4436,6 +4436,7 @@
       "goal": "管理各主机的任务、会话与进展，支持直接派活、人工验收和需确认的总管提案",
       "journal": "docs/issue/本地任务管理/journal.md",
       "dependsOn": [
+        "src/shared/schema/lazy-zod-schema.ts",
         "mobile/src/new-workspace/creation/blank-workspace-create.ts",
         "mobile/src/new-workspace/creation/source-workspace-create.ts",
         "src/renderer/src/runtime/hosted-terminals/streams/runtime-terminal-data-subscription.ts",
@@ -4780,6 +4781,7 @@
         "docs/issue/本地任务管理/**",
         "src/main/runtime/rpc/methods/local-task-link-methods.ts",
         "src/cli/local-tasks/**",
+        "src/main/runtime/rpc/methods/local-task-recommendation-methods.ts",
         "src/main/runtime/rpc/methods/local-task-dispatcher-methods.ts"
       ],
       "requiredFiles": [

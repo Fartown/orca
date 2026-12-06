@@ -173,7 +173,10 @@ it('links an existing local pane to a paired task without taking over its worksp
     </TooltipProvider>
   )
   await openSessionChip('Link to task…')
-  const choice = await screen.findByRole('button', { name: /ORC-41.*Reconnect blank terminal/ })
+  // This library's own ORC-41 is offered too since links were relaxed; the paired copy follows it.
+  const choices = await screen.findAllByRole('button', { name: /ORC-41.*Reconnect blank terminal/ })
+  expect(choices).toHaveLength(2)
+  const choice = choices[1]
   expect(choice).toHaveProperty('disabled', false)
   fireEvent.click(choice)
   await waitFor(() =>
@@ -204,7 +207,8 @@ it('keeps an older task library visible while refusing an unsupported cross-host
     </TooltipProvider>
   )
   await openSessionChip('Link to task…')
-  const choice = await screen.findByRole('button', { name: /ORC-41.*Reconnect blank terminal/ })
+  const choices = await screen.findAllByRole('button', { name: /ORC-41.*Reconnect blank terminal/ })
+  const choice = choices[1]
   expect(choice).toHaveProperty('disabled', true)
   expect(choice.title).toMatch(/Update the task library/)
   expect(client.calls).toEqual([])

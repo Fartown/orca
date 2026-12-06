@@ -49,7 +49,9 @@ const FAILURE_CODES = everyMember<LocalTaskFailureCode>()([
   'session_already_linked',
   'host_not_owned',
   'desktop_only',
-  'attention_item_mismatch'
+  'attention_item_mismatch',
+  'recommendation_busy',
+  'recommendation_unavailable'
 ])
 
 const EVENT_KINDS = everyMember<LocalTaskEventKind>()([
@@ -79,7 +81,8 @@ const CHANGE_SCOPES = everyMember<LocalTaskChangeScope>()([
   'events',
   'preferences',
   'links',
-  'attention'
+  'attention',
+  'recommendations'
 ])
 
 const HOST_STATES = everyMember<LocalTasksHostState>()([
@@ -177,7 +180,7 @@ export const failureSchema: z.ZodType<LocalTaskFailure> = z.object({
   detail: z.string().optional()
 })
 
-const linkedVia = z.enum(everyMember<LocalTaskLinkOrigin>()(['start', 'manual']))
+const linkedVia = z.enum(everyMember<LocalTaskLinkOrigin>()(['start', 'manual', 'recommend']))
 
 export const workspaceLinkSchema: z.ZodType<LocalTaskWorkspaceLink> = z.object({
   taskId: z.string(),

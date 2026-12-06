@@ -5,7 +5,8 @@ import type {
   LocalTaskSessionLink,
   LocalTaskWorkspaceLink
 } from '../../../src/shared/local-tasks/local-task-link-types'
-import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
+import { isTerminalLocalTaskCategory } from '../../../src/shared/local-tasks/local-task-model'
+import type { LocalTask, LocalTaskProject } from '../../../src/shared/local-tasks/local-task-types'
 import { localTaskEffectiveWorkspace } from '../../../src/shared/local-tasks/local-task-tree'
 import { makePaneKey } from '../../../src/shared/workspace-layout/stable-pane-id'
 import { worktreeIdsEqual } from '../../../src/shared/worktree/id'
@@ -71,12 +72,15 @@ type StripData = {
   tasks: LocalTask[]
   /** Null when it could not be read; the strip still names the task. */
   progress: LocalTaskProgressSnapshot | null
+  /** Unread, only the workspace's own tasks are offered for linking a session. */
+  projects?: readonly LocalTaskProject[] | null
 }
 
 /**
  * The task a session screen names — its open session's, else its workspace's — with that
  * workspace's link and, for linking a session, the workspace's task and every task below it that
- * works in this same workspace (REQ-011). Null when neither is linked.
+ * works in this same workspace (REQ-011), then the library's other unfinished tasks, those of the
+ * workspace task's project first. Null when neither is linked.
  */
 export function localTaskStripLine(
   data: StripData,
@@ -91,12 +95,22 @@ export function localTaskStripLine(
   }
   const tasksById = new Map(data.tasks.map((entry) => [entry.id, entry]))
   const workspacesByTaskId = new Map(data.links.workspaces.map((link) => [link.taskId, link]))
+  const inWorkspace = (entry: LocalTask) =>
+    localTaskEffectiveWorkspace(entry, tasksById, workspacesByTaskId) === workspace
+  const category = new Map(
+    (data.projects ?? []).flatMap((project) => project.statuses).map((s) => [s.id, s.category])
+  )
+  const unfinished = (entry: LocalTask) => {
+    const known = category.get(entry.statusId)
+    return known !== undefined && !isTerminalLocalTaskCategory(known)
+  }
+  const projectId = workspace ? tasksById.get(workspace.taskId)?.projectId : undefined
+  const rank = (entry: LocalTask) =>
+    inWorkspace(entry) ? 0 : entry.projectId === projectId ? 1 : 2
   const sessionChoices = workspace
     ? data.tasks
-        .filter(
-          (entry) => localTaskEffectiveWorkspace(entry, tasksById, workspacesByTaskId) === workspace
-        )
-        .sort((a, b) => a.number - b.number)
+        .filter((entry) => inWorkspace(entry) || unfinished(entry))
+        .sort((a, b) => rank(a) - rank(b) || a.number - b.number)
     : []
   return { task, workspace, sessionChoices }
 }
@@ -164,7 +178,12 @@ export function useLocalTaskSessionStrip(
   const shown = library.data
   const data: StripData | null =
     shown?.links && shown.tasks
-      ? { links: shown.links, tasks: shown.tasks, progress: shown.progress }
+      ? {
+          links: shown.links,
+          tasks: shown.tasks,
+          progress: shown.progress,
+          projects: shown.projects
+        }
       : null
   const live = connected && advertised && library.fresh && data !== null
   const openSession = data

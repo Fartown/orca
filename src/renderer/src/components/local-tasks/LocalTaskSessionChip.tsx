@@ -114,12 +114,12 @@ function LinkedSessionChip({
       : undefined
   )
   const workspaceLinked = useLocalTaskPaneWorkspaceLink(pane.worktreeId).link !== null
-  const hasChoices = useLocalTasksDomain(
-    (state) =>
-      localTaskSessionLinkChoices(state.tasks, state.links, {
-        id: pane.worktreeId,
-        hostId
-      }).length > 0
+  // Why only these: other tasks of the library are offered once the chip shows, not a reason to.
+  const hasChoices = useLocalTasksDomain((state) =>
+    localTaskSessionLinkChoices(state.projects, state.tasks, state.links, {
+      id: pane.worktreeId,
+      hostId
+    }).some((choice) => choice.inWorkspace || choice.crossHost)
   )
   const panelOpen = useLocalTaskSessionPanel(
     (state) => state.mode !== 'closed' && session !== null && state.sessionLinkId === session.id

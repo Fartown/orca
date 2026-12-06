@@ -388,6 +388,7 @@ describe('the session tab task detail card', () => {
     expect(host.calls.sort()).toEqual([
       'localTasks.attention.get',
       'localTasks.links.list',
+      'localTasks.projects.list',
       'localTasks.status',
       'localTasks.subscribeChanges',
       'localTasks.tasks.list'

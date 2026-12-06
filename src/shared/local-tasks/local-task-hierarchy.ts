@@ -36,6 +36,32 @@ export function localTaskParentCandidates(
   )
 }
 
+/** Recommended tasks sit at most this deep: a requirement, its task, then a subtask. */
+export const LOCAL_TASK_RECOMMEND_MAX_DEPTH = 3
+
+/** How deep a task sits, counting tasks only: a top-level task is 1. */
+export function localTaskDepth(
+  task: Pick<LocalTask, 'id' | 'parentId'>,
+  tasksById: ReadonlyMap<string, LocalTask>
+): number {
+  return 1 + localTaskAncestors(task, tasksById).length
+}
+
+/**
+ * Parents a recommendation may use: the usual candidates, kept only where a new child stays within
+ * `LOCAL_TASK_RECOMMEND_MAX_DEPTH`. Manual pickers keep `localTaskParentCandidates`.
+ */
+export function localTaskRecommendParentCandidates(
+  task: Pick<LocalTask, 'id'> | null,
+  projectId: string | null,
+  tasks: readonly LocalTask[],
+  index: TreeIndex
+): LocalTask[] {
+  return localTaskParentCandidates(task, projectId, tasks, index).filter(
+    (candidate) => localTaskDepth(candidate, index.tasksById) < LOCAL_TASK_RECOMMEND_MAX_DEPTH
+  )
+}
+
 /**
  * The task and every descendant that works in the task's own workspace: a descendant with a
  * workspace of its own takes its subtree there (REQ-009, REQ-011).

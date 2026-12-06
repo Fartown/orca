@@ -9548,6 +9548,8 @@
       "hostNotOwned": "That workspace or session is on another Orca; link it in that host's tasks.",
       "desktopOnly": "Only a desktop or web client can do this, not the phone.",
       "attentionItemMismatch": "That item belongs to another session, so nothing was marked.",
+      "recommendationBusy": "This session is already being analyzed. Wait for it or stop it first.",
+      "recommendationUnavailable": "This host's Orca cannot recommend tasks right now.",
       "generic": "This host's Orca refused this ({{code}}).",
       "deliveryUnknown": "The connection dropped before this host's Orca answered. Try again; it will not be applied twice.",
       "writeError": "Could not save the change: {{message}}"
