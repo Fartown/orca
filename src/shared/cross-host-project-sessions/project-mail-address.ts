@@ -20,5 +20,8 @@ export function isProjectMailAddress(address: string): boolean {
 
 export const ProjectMailAddressSchema = lazyZodSchema(() => z.string().refine(isProjectMailAddress))
 export const ProjectMailAgentSessionIdSchema = lazyZodSchema(() =>
-  z.string().max(MAX_PROJECT_MAIL_ADDRESS_LENGTH).refine(isOrcaSessionId)
+  z
+    .string()
+    .max(MAX_PROJECT_MAIL_ADDRESS_LENGTH)
+    .refine((value): boolean => isOrcaSessionId(value))
 )
