@@ -6256,12 +6256,19 @@
       "journal": "docs/issue/跨主机项目会话感知与协作/journal.md",
       "policyId": "cross-host-project-sessions",
       "ownedPaths": [
+        "src/shared/rpc-contract/project-session-catalog-params.ts",
+        "src/main/cross-host-project-sessions/**",
+        "src/shared/rpc-contract/project-session-grant-params.ts",
         "src/shared/cross-host-project-sessions/**",
         "src/shared/file-access/workspace-cwd-containment.ts",
         "src/cli/cross-host-project-sessions/**",
         "docs/issue/跨主机项目会话感知与协作/**"
       ],
       "requiredFiles": [
+        "src/main/cross-host-project-sessions/shared-ready-control-lease.ts",
+        "src/main/cross-host-project-sessions/project-session-catalog-methods.ts",
+        "src/main/cross-host-project-sessions/project-session-grant-methods.ts",
+        "src/main/cross-host-project-sessions/project-session-grant-store.ts",
         "src/shared/cross-host-project-sessions/types.ts",
         "src/shared/cross-host-project-sessions/paired-server-selector.ts",
         "src/shared/cross-host-project-sessions/project-equivalence.ts",
@@ -6271,6 +6278,17 @@
         "src/cli/cross-host-project-sessions/project-sessions-format.ts"
       ],
       "dependsOn": [
+        "src/main/ipc/runtime-environments/connections/runtime-environment-request-connections.ts",
+        "src/main/ipc/runtime-environments/connectivity/runtime-environment-manual-disconnect.ts",
+        "src/shared/collections/bounded-map.ts",
+        "src/main/runtime/orca-runtime.ts",
+        "src/main/runtime/rpc/methods/orchestration/federation/peer-mail-methods.ts",
+        "src/main/runtime/orchestration/orchestration-error.ts",
+        "src/main/runtime/rpc/core.ts",
+        "src/main/runtime/rpc/methods/orchestration/access/worker-approval-access.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/main/credentials/credential-file-io.ts",
+        "src/shared/remote-runtime/host-store/runtime-environment-store-worker-client.ts",
         "src/cli/arguments/args.ts",
         "src/cli/arguments/flags.ts",
         "src/cli/arguments/shell-command-quote.ts",
@@ -6321,6 +6339,71 @@
         "src/shared/worktree/catalog/runtime-worktree-contracts.ts"
       ],
       "seams": [
+        {
+          "file": "src/main/runtime/rpc/callers/teammate-method-classes.json",
+          "mustContain": "projectSessions.getProjectCatalog",
+          "why": "Keep project catalog and authorization RPCs out of delegated teammate access."
+        },
+        {
+          "file": "src/main/ipc/runtime-environments/connections/runtime-environment-request-connections.ts",
+          "mustContain": "getMatchingRemoteRuntimeSharedControl",
+          "why": "Pin a project request to the current paired shared control socket."
+        },
+        {
+          "file": "src/main/ipc/runtime-environments/requests/orchestration-environment-transport.ts",
+          "mustContain": "acquireReadyOrchestrationEnvironment",
+          "why": "Read saved pairing identity and use only an existing ready control socket."
+        },
+        {
+          "file": "src/main/runtime/orchestration/federation/environment-transport.ts",
+          "mustContain": "ReadyOrchestrationEnvironmentTransport",
+          "why": "Expose a transport with the paired runtime bound for the entire request."
+        },
+        {
+          "file": "src/main/runtime/orchestration/federation/federation-send-interrupt-capability.ts",
+          "mustContain": "sendOnReadyFederationRuntime",
+          "why": "Verify the mutation capability on the socket sending the request."
+        },
+        {
+          "file": "src/main/runtime/orchestration/federation/runtime-orchestration-federation.ts",
+          "mustContain": "sendOnReadyFederationRuntime",
+          "why": "Keep ready-only federated requests on the shared control transport."
+        },
+        {
+          "file": "src/shared/project/groups/project-group-inheritance.ts",
+          "mustContain": "inheritProjectGroupsByIdentity",
+          "why": "Use the native group inheritance rules in the path-free project catalog."
+        },
+        {
+          "file": "src/shared/remote-runtime/control/remote-runtime-shared-control-requests.ts",
+          "mustContain": "readyGuard",
+          "why": "Run ready-only requests on a captured socket generation."
+        },
+        {
+          "file": "src/shared/remote-runtime/requests/remote-runtime-shared-control-requests.ts",
+          "mustContain": "beforeSend",
+          "why": "Recheck the expected socket and pairing immediately before transmission."
+        },
+        {
+          "file": "src/shared/sidebar-list/sections/project-grouping-index.ts",
+          "mustContain": "getProjectSectionGrouping",
+          "why": "Keep catalog grouping and protected checkout decisions aligned with the sidebar."
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "PROJECT_SESSION_GRANT_METHODS",
+          "why": "Register desktop project-session grant methods on the fork RPC entry point."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+          "mustContain": "PROJECT_SESSION_GRANT_METHODS",
+          "why": "Include project session grants in the complete runtime RPC schema registry."
+        },
+        {
+          "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+          "mustContain": "'projectSessions.collabAllow': ProjectSessionGrantUpdateParams",
+          "why": "Publish the generated RPC parameters for project session grants."
+        },
         {
           "file": "src/cli/specs/index.ts",
           "mustContain": "PROJECT_SESSIONS_COMMAND_SPECS",
@@ -6403,13 +6486,18 @@
         }
       ],
       "tests": [
+        "src/shared/cross-host-project-sessions/project-grouping-catalog.test.ts",
+        "src/main/cross-host-project-sessions/project-session-catalog-methods.test.ts",
+        "src/main/ipc/runtime-environments/requests/orchestration-environment-ready-only.test.ts",
+        "src/main/cross-host-project-sessions/project-session-grant-methods.test.ts",
+        "src/main/cross-host-project-sessions/project-session-grant-store.test.ts",
         "src/shared/cross-host-project-sessions/project-equivalence.test.ts",
         "src/shared/cross-host-project-sessions/session-routing.test.ts",
         "src/cli/cross-host-project-sessions/project-sessions-fetcher.test.ts",
         "src/cli/cross-host-project-sessions/project-sessions-format.test.ts"
       ],
       "checks": [
-        "pnpm exec vitest run --config config/vitest.config.ts src/shared/cross-host-project-sessions src/cli/cross-host-project-sessions"
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/cross-host-project-sessions src/shared/cross-host-project-sessions src/cli/cross-host-project-sessions src/main/ipc/runtime-environments/requests/orchestration-environment-ready-only.test.ts"
       ]
     }
   ]

@@ -4,6 +4,7 @@ import type {
   RuntimeRequestGuard,
   RuntimeRequestPreparation,
   RuntimeOrchestrationEnvelope,
+  RuntimeRpcFailure,
   RuntimeRpcResponse
 } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
@@ -26,8 +27,10 @@ export type OrchestrationEnvironmentCallOptions = {
   /** Probe a server for a read without making it an active status/connection owner. */
   observeOnly?: true
   signal?: AbortSignal
-  /** Only send if this host already has a ready connection; never wake an idle or disconnected server. */
+  /** Check for a ready request or shared control connection before using the regular route. */
   readyOnly?: boolean
+  /** Send only on the currently authenticated shared control generation, without acquiring a connection. */
+  sharedReadyOnly?: boolean
 }
 
 export type OrchestrationEnvironmentSendOptions = {
@@ -37,8 +40,24 @@ export type OrchestrationEnvironmentSendOptions = {
   expectedRuntimeId?: string
   observeOnly?: true
   signal?: AbortSignal
-  /** Only send if this host already has a ready connection; never wake an idle or disconnected server. */
+  /** Check for a ready request or shared control connection before using the regular route. */
   readyOnly?: boolean
+  /** Send only on the currently authenticated shared control generation, without acquiring a connection. */
+  sharedReadyOnly?: boolean
+}
+
+/** Calls made through this lease share one authenticated connection and its pairing revision. */
+export type ReadyOrchestrationEnvironmentTransport = {
+  call(
+    method: string,
+    params: unknown,
+    timeoutMs?: number,
+    envelope?: RuntimeOrchestrationEnvelope,
+    send?: Omit<
+      OrchestrationEnvironmentSendOptions,
+      'readyOnly' | 'sharedReadyOnly' | 'observeOnly'
+    >
+  ): Promise<RuntimeRpcResponse<unknown>>
 }
 
 export type OrchestrationEnvironmentTransport = {
@@ -47,6 +66,10 @@ export type OrchestrationEnvironmentTransport = {
   list?(): Promise<readonly { environmentId: string; name: string }[]>
   /** False once the server is removed from this host, so its relays stop instead of retrying forever. */
   hasEnvironment?(environmentId: string): boolean | Promise<boolean>
+  acquireReady?(
+    selector: string,
+    expectedPairingRevision?: number
+  ): Promise<ReadyOrchestrationEnvironmentTransport | RuntimeRpcFailure>
   call(
     selector: string,
     method: string,
@@ -63,6 +86,17 @@ export type OrchestrationEnvironmentTransport = {
   onEnvironmentReady?(listener: (environmentId: string) => void): () => void
   /** Fires when a paired server is removed, so cached verification state is released immediately. */
   onEnvironmentRemoved?(listener: (environmentId: string) => void): () => void
+}
+
+export function orchestrationReadyTransportUnavailable(id = ''): RuntimeRpcFailure {
+  return {
+    id,
+    ok: false,
+    error: {
+      code: 'runtime_unavailable',
+      message: 'Paired server is not currently connected.'
+    }
+  }
 }
 
 export function fingerprintOrchestrationPeer(publicKeyB64: string): string {

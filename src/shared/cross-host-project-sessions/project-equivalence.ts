@@ -1,15 +1,13 @@
 import type { ResolveRealPath } from '../file-access/workspace-cwd-containment'
-import {
-  buildProjectGroupingIndex,
-  type ProjectSectionModel
-} from '../sidebar-list/sections/project-grouping-index'
+import { locateCallerAnchors, resolveEffectiveAnchorRepo } from './project-anchor-resolution'
+import type { ProjectGroupingCatalog } from './project-grouping-catalog'
+import { collectScopedCatalogSnapshots, type ScopedCatalogCollection } from './project-host-folding'
 import {
   determineMatchSource,
-  locateCallerAnchors,
-  resolveEffectiveAnchorRepo
-} from './project-anchor-resolution'
-import { collectScopedCatalogSnapshots } from './project-host-folding'
-import { buildLogicalProjectGroups } from './project-logical-groups'
+  groupProjectCatalogs,
+  withProjectGroupSelectors,
+  type RawProjectGroup
+} from './project-logical-groups'
 import { resolveManagedHostFolding } from './project-managed-host-folding'
 import {
   encodeHostCheckoutSelector,
@@ -34,6 +32,7 @@ import type {
 } from './types'
 
 export {
+  determineMatchSource,
   encodeHostCheckoutSelector,
   encodeHostProjectSelector,
   encodeProjectDefaultSelector,
@@ -41,74 +40,69 @@ export {
   ProjectEquivalenceError,
   resolveManagedHostFolding,
   type ManagedHostFoldResolution,
+  type RawProjectGroup,
   type ResolvedProjectSelection,
   type ScopedRepoEntry,
   type ScopedWorktreeEntry
 }
 
-/**
- * Resolves the target project across all fetched host snapshots, honoring:
- * 1. Original host-partition caller anchor matching (before managed SSH folding);
- * 2. Managed SSH <-> runtime:<envId> folding using ssh.getState relay status;
- * 3. Six-field host-scoped internal key pre-encoding (zero cross-host repo.id collision);
- * 4. Three-level equivalence (authoritative projectId > sidebar_name_group > loose_name);
- * 5. Printable, reversible, globally unique external project selectors (`host-checkout:`,
- *    `project-default:`, `host-project:`, bare `projectId`).
- */
-export function resolveCrossHostProjectEquivalence(args: {
+export type CrossHostProjectCatalogInput = {
   snapshots: readonly HostCatalogSnapshot[]
   sshTargets: readonly SshTargetSnapshot[]
   pairedEnvironments: readonly PairedEnvironmentDescriptor[]
-  caller: CallerIdentityContext
-  projectSelector?: string | null
+}
+
+export type CrossHostProjectGroupingInput = CrossHostProjectCatalogInput & {
   mergeMode: ProjectSessionsMergeMode
-  resolveRealPath?: ResolveRealPath
-}): ResolvedProjectSelection {
-  const fold = resolveManagedHostFolding({
-    snapshots: args.snapshots,
-    sshTargets: args.sshTargets,
-    pairedEnvironments: args.pairedEnvironments
-  })
+}
 
-  const {
-    allRepoEntries,
-    repoEntryByInternalId,
-    allWorktrees,
-    modelProjects,
-    modelSetups,
-    modelRepoMap
-  } = collectScopedCatalogSnapshots({
-    snapshots: args.snapshots,
-    sshTargets: args.sshTargets,
-    fold
-  })
+export function projectCrossHostGroupingCatalogs(
+  args: CrossHostProjectCatalogInput
+): ProjectGroupingCatalog[] {
+  return collectScopedCatalogSnapshots({ ...args, fold: resolveManagedHostFolding(args) })
+    .groupingCatalogs
+}
 
-  const sectionModel: ProjectSectionModel = {
-    projects: [...modelProjects.values()],
-    projectHostSetups: modelSetups
+export function groupCrossHostProjectCatalogs(
+  catalogs: readonly { ownerId: string; catalog: ProjectGroupingCatalog }[],
+  mergeMode: ProjectSessionsMergeMode = 'default'
+): ReturnType<typeof groupProjectCatalogs> {
+  return groupProjectCatalogs(catalogs, mergeMode)
+}
+
+export function buildCrossHostProjectGrouping(args: CrossHostProjectGroupingInput): Pick<
+  ScopedCatalogCollection,
+  'allRepoEntries' | 'repoEntryByInternalId' | 'allWorktrees'
+> & {
+  rawGroups: RawProjectGroup[]
+  fold: ManagedHostFoldResolution
+} {
+  const fold = resolveManagedHostFolding(args)
+  const { allRepoEntries, repoEntryByInternalId, allWorktrees, groupingCatalogs } =
+    collectScopedCatalogSnapshots({ ...args, fold })
+  const rawGroups = groupProjectCatalogs(
+    groupingCatalogs.map((catalog) => ({ ownerId: null, catalog })),
+    args.mergeMode
+  ).map((group) => ({
+    ...group,
+    entries: group.entries.map(({ internalRepoId }) => repoEntryByInternalId.get(internalRepoId)!)
+  }))
+  return { allRepoEntries, repoEntryByInternalId, allWorktrees, rawGroups, fold }
+}
+
+export function resolveCrossHostProjectEquivalence(
+  args: CrossHostProjectGroupingInput & {
+    caller: CallerIdentityContext
+    projectSelector?: string | null
+    resolveRealPath?: ResolveRealPath
   }
-  const groupingIndex = buildProjectGroupingIndex(sectionModel, modelRepoMap)
-
-  const activeRepoEntries = allRepoEntries.filter(
-    (entry) => !fold.mergedAwayHostIds.has(entry.rawHostId)
-  )
-  const rawGroups = buildLogicalProjectGroups({
-    activeRepoEntries,
-    modelRepoMap,
-    groupingIndex,
-    folderGroupNames: new Map(
-      args.snapshots.flatMap((snapshot) =>
-        snapshot.projectGroups.map((group) => [group.id, group.name])
-      )
-    ),
-    mergeMode: args.mergeMode
-  })
-
+): ResolvedProjectSelection {
+  const { allRepoEntries, repoEntryByInternalId, allWorktrees, rawGroups, fold } =
+    buildCrossHostProjectGrouping(args)
+  const groups = withProjectGroupSelectors(rawGroups)
   const selector = args.projectSelector?.trim()
   const groupsByRepo = new Map(
-    rawGroups.flatMap((group) =>
-      group.entries.map((entry) => [entry.internalRepoId, group] as const)
-    )
+    groups.flatMap((group) => group.entries.map((entry) => [entry.internalRepoId, group] as const))
   )
   const anchors = locateCallerAnchors({
     caller: args.caller,
@@ -127,9 +121,7 @@ export function resolveCrossHostProjectEquivalence(args: {
       throwAmbiguousProject(args.caller.cwd || 'current workspace', anchoredGroups)
     }
   }
-  const chosenGroup = selector
-    ? selectGroupByExternalSelector(rawGroups, selector)
-    : anchors[0]?.group
+  const chosenGroup = selector ? selectGroupByExternalSelector(groups, selector) : anchors[0]?.group
 
   if (!chosenGroup) {
     throw new ProjectEquivalenceError(

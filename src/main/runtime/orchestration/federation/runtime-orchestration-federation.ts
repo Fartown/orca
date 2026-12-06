@@ -1,22 +1,18 @@
+import { ORCHESTRATION_CONTRACT_VERSION } from '../../../../shared/orchestration/orchestration-runtime-capabilities'
 import {
-  ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY,
-  ORCHESTRATION_CONTRACT_VERSION,
-  ORCHESTRATION_BEST_EFFORT_SEND_INTERRUPT_RUNTIME_CAPABILITY
-} from '../../../../shared/orchestration/orchestration-runtime-capabilities'
-import { sendResult, sendOnVerifiedFederationRuntime } from './federation-send-interrupt-capability'
+  readFederationRuntimeContract,
+  sendOnReadyFederationRuntime,
+  sendOnVerifiedFederationRuntime,
+  sendResult
+} from './federation-send-interrupt-capability'
 import type { RuntimeOrchestrationEnvelope } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import {
-  isOrchestrationMutation,
-  orchestrationMigrationData
-} from '../../../../shared/orchestration/orchestration-rpc-contract'
-import type { RuntimeStatus } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { isOrchestrationMutation } from '../../../../shared/orchestration/orchestration-rpc-contract'
 import type {
   OrchestrationEnvironmentCallOptions,
   OrchestrationEnvironmentTransport,
   OrchestrationWorkerServer
 } from './environment-transport'
 import { OrchestrationError } from '../orchestration-error'
-import { UnsentRequestError } from './unsent-request-error'
 import {
   clearFederationAckCheckpoints,
   releaseFederationAckCheckpoint
@@ -93,20 +89,32 @@ export class RuntimeOrchestrationFederation {
       )
     }
     const { expectedEnvironmentPairingRevision, contractVerified, ...sendOptions } = internal ?? {}
+    const callEnvelope = method.startsWith('orchestration.')
+      ? { ...envelope, orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION }
+      : envelope
     const send = (expectedRuntimeId?: string, selectedParams: unknown = params) =>
       transport.call(
         selector,
         method,
         selectedParams,
         timeoutMs,
-        method.startsWith('orchestration.')
-          ? { ...envelope, orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION }
-          : envelope,
+        callEnvelope,
         expectedEnvironmentPairingRevision,
         { ...sendOptions, expectedRuntimeId }
       )
-    const response =
-      isOrchestrationMutation(method, params) && !contractVerified
+    const mutation = isOrchestrationMutation(method, params)
+    const response = internal?.sharedReadyOnly
+      ? await sendOnReadyFederationRuntime({
+          transport,
+          selector,
+          method,
+          params,
+          timeoutMs,
+          envelope: callEnvelope,
+          mutation,
+          options: internal
+        })
+      : mutation && !contractVerified
         ? await sendOnVerifiedFederationRuntime({
             selector,
             method,
@@ -138,30 +146,12 @@ export class RuntimeOrchestrationFederation {
       undefined,
       internal?.expectedEnvironmentPairingRevision
     )
-    if (statusResponse.ok === false) {
-      throw new UnsentRequestError(
-        statusResponse.error.code,
-        statusResponse.error.message,
-        statusResponse.error.data
-      )
-    }
-    const status = statusResponse.result as RuntimeStatus
-    if (!status.capabilities?.includes(ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY)) {
-      throw new OrchestrationError(
-        'orchestration_migration_required',
-        'The connected worker server does not support the current orchestration contract. No effects were applied.',
-        orchestrationMigrationData('runtime_capability_missing')
-      )
-    }
-    const runtimeId = statusResponse._meta.runtimeId
-    const supportsSendInterrupt =
-      status.capabilities?.includes(ORCHESTRATION_BEST_EFFORT_SEND_INTERRUPT_RUNTIME_CAPABILITY) ===
-      true
+    const verified = readFederationRuntimeContract(statusResponse)
     if (generation === this.relayGeneration) {
-      this.contractVerifiedRuntimeIds.set(selector, runtimeId)
-      this.verifiedInterruptSupport.set(selector, supportsSendInterrupt)
+      this.contractVerifiedRuntimeIds.set(selector, verified.runtimeId)
+      this.verifiedInterruptSupport.set(selector, verified.supportsSendInterrupt)
     }
-    return { runtimeId, supportsSendInterrupt }
+    return verified
   }
 
   async sync(runId?: string): Promise<void> {

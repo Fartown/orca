@@ -76,6 +76,11 @@ export function isRemoteRuntimeConnectionReady(
   )
 }
 
+export function getMatchingRemoteRuntimeSharedControl(environmentId: string, pairingKey: string) {
+  const cached = sharedControlConnections.get(environmentId)
+  return cached?.pairingKey === pairingKey ? cached.connection : undefined
+}
+
 export function sendRemoteRuntimeConnectionRequest<TResult>(
   environmentId: string,
   pairedConnection: PairedRuntimeConnection,
@@ -199,13 +204,8 @@ export function subscribeRemoteRuntimeSharedControlRequest<TResult>(
   },
   signal?: AbortSignal
 ): Promise<RemoteRuntimeSharedSubscription> {
-  return getSharedControlConnection(environmentId, pairedConnection).subscribe(
-    method,
-    params,
-    timeoutMs,
-    callbacks,
-    signal
-  )
+  const shared = getSharedControlConnection(environmentId, pairedConnection)
+  return shared.subscribe(method, params, timeoutMs, callbacks, signal)
 }
 
 export function closeRemoteRuntimeSharedControlConnection(environmentId: string): void {

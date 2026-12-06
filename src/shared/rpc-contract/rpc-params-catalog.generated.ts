@@ -910,6 +910,11 @@ import {
   PreflightDetectRemoteWindowsTerminalCapabilities,
   PreflightProjectAgentDetection
 } from './preflight/preflight-params'
+import { ProjectSessionCatalogParams } from './project-session-catalog-params'
+import {
+  ProjectSessionGrantParams,
+  ProjectSessionGrantUpdateParams
+} from './project-session-grant-params'
 import {
   ProjectHostSetupClone,
   ProjectHostSetupCreate,
@@ -2383,6 +2388,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'projectHostSetup.list': null,
   'projectHostSetup.setupExistingFolder': ProjectHostSetupExistingFolder,
   'projectHostSetup.update': ProjectHostSetupUpdate,
+  'projectSessions.collabAllow': ProjectSessionGrantUpdateParams,
+  'projectSessions.collabDisallow': ProjectSessionGrantUpdateParams,
+  'projectSessions.collabStatus': ProjectSessionGrantParams,
+  'projectSessions.getProjectCatalog': ProjectSessionCatalogParams,
   'reference.find': ReferenceFind,
   'reference.list': ReferenceList,
   'repo.add': RepoPath,

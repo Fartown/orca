@@ -19,11 +19,7 @@ import type {
   ScopedRepoEntry,
   ScopedWorktreeEntry
 } from './project-selectors'
-import type {
-  CallerIdentityContext,
-  ProjectSessionsMatchSource,
-  ProjectSessionsMergeMode
-} from './types'
+import type { CallerIdentityContext } from './types'
 
 function matchesCallerWslDistro(path: string, callerWslDistro: string | null | undefined): boolean {
   if (!callerWslDistro) {
@@ -155,22 +151,4 @@ export function resolveEffectiveAnchorRepo(
 
 function checkoutPath(path: string): string {
   return normalizeRuntimePathForComparison(resolveRuntimePath(path, path))
-}
-
-export function determineMatchSource(args: {
-  entry: ScopedRepoEntry
-  anchorRepoInternalId: string | null
-  referenceProjectId: string | null
-  mergeMode: ProjectSessionsMergeMode
-}): ProjectSessionsMatchSource {
-  if (args.anchorRepoInternalId && args.entry.internalRepoId === args.anchorRepoInternalId) {
-    return 'anchor'
-  }
-  if (args.referenceProjectId && args.entry.authoritativeProjectId === args.referenceProjectId) {
-    return 'project_id'
-  }
-  if (args.mergeMode === 'strict_project_id') {
-    return 'project_id'
-  }
-  return args.mergeMode === 'loose_name' ? 'loose_name' : 'sidebar_name_group'
 }

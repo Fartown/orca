@@ -6,6 +6,14 @@ export function applyInheritedProjectGroups(
   previous: readonly Repo[],
   fetched: readonly Repo[]
 ): Repo[] {
+  return inheritProjectGroupsByIdentity(previous, fetched, getProjectIdentityKey)
+}
+
+export function inheritProjectGroupsByIdentity<T extends Pick<Repo, 'projectGroupId'>>(
+  previous: readonly T[],
+  fetched: readonly T[],
+  getIdentityKey: (item: T) => string | null
+): T[] {
   const projectGroupIdByProject = new Map<string, string | null>()
   for (const repo of previous) {
     const projectGroupId =
@@ -13,8 +21,8 @@ export function applyInheritedProjectGroups(
     if (projectGroupId === undefined) {
       continue
     }
-    const projectId = getProjectIdentityKey(repo)
-    if (projectId.startsWith('repo:')) {
+    const projectId = getIdentityKey(repo)
+    if (!projectId || projectId.startsWith('repo:')) {
       continue
     }
     if (!projectGroupIdByProject.has(projectId)) {
@@ -28,7 +36,8 @@ export function applyInheritedProjectGroups(
     if (repo.projectGroupId !== undefined) {
       return repo
     }
-    const inheritedProjectGroupId = projectGroupIdByProject.get(getProjectIdentityKey(repo))
+    const projectId = getIdentityKey(repo)
+    const inheritedProjectGroupId = projectId ? projectGroupIdByProject.get(projectId) : undefined
     if (inheritedProjectGroupId === undefined) {
       return repo
     }
