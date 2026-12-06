@@ -297,7 +297,7 @@ class ProjectClientSessionRelay {
         }
         return isCurrent()
       }
-      if (!snapshot?.accepted) {
+      if (snapshot?.kind !== 'accepted') {
         return isCurrent()
       }
       publisher.needsResync = false

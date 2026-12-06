@@ -77,7 +77,7 @@ export function projectMailRejectionError(reason: ProjectMailRejectionReason): O
 
 export async function withProjectMailRejectionNotice<T>(
   args: {
-    runtime: OrcaRuntimeService
+    runtime: Pick<OrcaRuntimeService, 'notifyMessageArrived'>
     db: OrchestrationDb
     to: string
     subject: string

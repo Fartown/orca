@@ -83,9 +83,12 @@ export async function publishProjectClientSnapshot(options: {
     catalogHash,
     scopeVerdicts
   )
-  const accepted = received?.projectSessions
-  if (accepted?.kind !== 'accepted') {
-    return received ? { kind: accepted?.kind, received, version } : null
+  if (!received) {
+    return null
+  }
+  const accepted = received.projectSessions
+  if (accepted.kind !== 'accepted') {
+    return { kind: accepted.kind }
   }
   if (
     signal.aborted ||

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
-import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
 import type { RpcContext } from '../runtime/rpc/core'
@@ -454,12 +454,11 @@ it('returns exact outcomes for a reset root and a healthy reply despite other it
     to: mail.binding.dbox.address,
     runId: undefined
   }))
-  const runtime = {
-    getOrchestrationDb: () => dbox,
-    ensureStructuredAgentSessionHost: async () => {
-      throw new OrchestrationError('runtime_unavailable', 'Session state temporarily unreadable.')
-    }
-  } as unknown as OrcaRuntimeService
+  const runtime = new OrcaRuntimeService(null)
+  runtime.setOrchestrationDb(dbox)
+  vi.spyOn(runtime, 'ensureStructuredAgentSessionHost').mockRejectedValue(
+    new OrchestrationError('runtime_unavailable', 'Session state temporarily unreadable.')
+  )
   const context = {
     runtime,
     clientKind: 'runtime',
@@ -467,10 +466,10 @@ it('returns exact outcomes for a reset root and a healthy reply despite other it
     connectionId: 'paired-connection',
     pairedDeviceId: dboxPairing.deviceId,
     authenticatedCallerFingerprint: dboxPairing.fingerprint
-  } satisfies Partial<RpcContext>
+  } satisfies RpcContext
   const items = [unverified, { kind: 'malformed' }, lost, healthy]
   expect(
-    await acceptProjectMailReturns(context as RpcContext, {
+    await acceptProjectMailReturns(context, {
       installationId: dboxPairing.installationId,
       items
     })
@@ -485,7 +484,7 @@ it('returns exact outcomes for a reset root and a healthy reply despite other it
   ])
   expect(
     await acceptProjectMailReturns(
-      { ...context, authenticatedCallerFingerprint: 'another-fingerprint' } as RpcContext,
+      { ...context, authenticatedCallerFingerprint: 'another-fingerprint' },
       { installationId: dboxPairing.installationId, items }
     )
   ).toEqual([])
@@ -536,7 +535,7 @@ it('preserves the exact Dbox receipt for a stored reply through a full reset wit
 })
 
 it('keeps one deliberate Dbox refusal per request across restart and leaves offline requests untouched', async () => {
-  const runtime = { notifyMessageArrived: () => undefined } as unknown as OrcaRuntimeService
+  const runtime = { notifyMessageArrived: () => undefined }
   const attempt = (id: string, error: OrchestrationError) =>
     withProjectMailRejectionNotice(
       {
