@@ -20,10 +20,9 @@ export function getPairingConnectionDependency(
   }
 }
 
-export function resolveEnvironmentFromStore<T extends PersistedRuntimeEnvironment>(
-  store: { environments: T[] },
-  selector: string
-): T {
+export function resolveEnvironmentFromStore<
+  T extends Pick<PersistedRuntimeEnvironment, 'id' | 'name'>
+>(store: { environments: readonly T[] }, selector: string): T {
   const byId = store.environments.find((entry) => entry.id === selector)
   if (byId) {
     return byId

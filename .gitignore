@@ -290,3 +290,6 @@ ci-shards/
 
 !docs/issue/multihost-skills/
 !docs/issue/multihost-skills/**
+
+!docs/issue/跨主机项目会话感知与协作/
+!docs/issue/跨主机项目会话感知与协作/**

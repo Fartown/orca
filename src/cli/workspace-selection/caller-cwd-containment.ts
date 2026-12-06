@@ -1,13 +1,9 @@
-import { resolve as resolvePath } from 'node:path'
-import {
-  isPathInsideOrEqual,
-  normalizeRuntimePathForComparison
-} from '../../shared/file-access/cross-platform-path'
-import {
-  LOCAL_EXECUTION_HOST_ID,
-  type ExecutionHostId
-} from '../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import { resolveRealPathSync } from '../../shared/file-access/real-path-sync'
+import {
+  createWorkspaceCwdContainment,
+  isWorkspaceOnCallerFilesystem
+} from '../../shared/file-access/workspace-cwd-containment'
 
 // One CLI process is one command, so the folder prefilter and ranking share each resolution.
 const realPaths = new Map<string, string>()
@@ -31,16 +27,7 @@ export function createCwdContainment(
   cwd: string,
   callerHostId: ExecutionHostId
 ): (path: string, onCallerFilesystem: boolean) => string | null {
-  const lexicalCwd = resolvePath(cwd)
-  const local = callerHostId === LOCAL_EXECUTION_HOST_ID
-  const realCwd = local ? realPathOf(lexicalCwd) : lexicalCwd
-  return (path, onCallerFilesystem) => {
-    const lexical = resolvePath(path)
-    const real = local && onCallerFilesystem ? realPathOf(lexical) : lexical
-    return isPathInsideOrEqual(real, realCwd) || isPathInsideOrEqual(lexical, lexicalCwd)
-      ? normalizeRuntimePathForComparison(real)
-      : null
-  }
+  return createWorkspaceCwdContainment(cwd, callerHostId, realPathOf)
 }
 
 /** Unstamped rows belong to the answering Orca, as the caller-host rule treats them. */
@@ -48,5 +35,5 @@ export function isOnCallerFilesystem(row: {
   hostId?: string | null
   hostUnresolved?: true
 }): boolean {
-  return !row.hostUnresolved && (!row.hostId || row.hostId === LOCAL_EXECUTION_HOST_ID)
+  return isWorkspaceOnCallerFilesystem(row)
 }

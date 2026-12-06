@@ -4,7 +4,14 @@ import { quotePowerShellLiteral } from '../../shared/shell/launch/powershell-nat
 import { quotePosixShell } from '../../shared/shell/launch/shell-argument-quoting'
 import { resolveWindowsShellStartupFamily } from '../../shared/shell/launch/windows-terminal-shell'
 
-function resolveWindowsCliShell(env: NodeJS.ProcessEnv): AgentStartupShell {
+export type CliCommandQuoteTarget = {
+  platform: string
+  shell?: AgentStartupShell
+}
+
+export function resolveLocalWindowsCliShell(
+  env: NodeJS.ProcessEnv = process.env
+): AgentStartupShell {
   const configured = env.ORCA_TERMINAL_WINDOWS_SHELL ?? env.ORCA_WINDOWS_SHELL
   if (configured?.trim()) {
     return resolveWindowsShellStartupFamily(configured)
@@ -19,12 +26,16 @@ function resolveWindowsCliShell(env: NodeJS.ProcessEnv): AgentStartupShell {
   return 'powershell'
 }
 
-export function quoteCliCommandArgument(value: string): string {
+export function quoteCliCommandArgumentForTarget(
+  value: string,
+  target?: CliCommandQuoteTarget
+): string {
   if (/^[a-zA-Z0-9._:/@-]+$/.test(value)) {
     return value
   }
-  if (process.platform === 'win32') {
-    const shell = resolveWindowsCliShell(process.env)
+  const platform = target?.platform ?? process.platform
+  if (platform === 'win32') {
+    const shell = target?.shell ?? resolveLocalWindowsCliShell(process.env)
     if (shell === 'cmd') {
       return quoteWindowsCmdArgument(value)
     }
@@ -38,4 +49,8 @@ export function quoteCliCommandArgument(value: string): string {
       : `"${value.replace(/"/g, '\\"')}"`
   }
   return quotePosixShell(value)
+}
+
+export function quoteCliCommandArgument(value: string): string {
+  return quoteCliCommandArgumentForTarget(value)
 }

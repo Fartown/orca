@@ -1323,7 +1323,22 @@
             "config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs",
             "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/windows-conpty-routing-policy.test.ts",
             "src/renderer/src/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection.test.ts",
-            "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts"
+            "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
+            "src/shared/cross-host-project-sessions/**",
+            "src/shared/file-access/workspace-cwd-containment.ts",
+            "src/shared/remote-runtime/host-store/runtime-environment-selection.ts",
+            "src/cli/cross-host-project-sessions/**",
+            "src/cli/workspace-selection/caller-cwd-containment.ts",
+            "src/cli/arguments/shell-command-quote.ts",
+            "src/cli/hosts/host-selector-alternatives.ts",
+            "src/cli/runtime/connection/types.ts",
+            "src/cli/runtime/connection/runtime-restart-wait.ts",
+            "src/cli/runtime/connection/runtime-source-fence.ts",
+            "src/cli/runtime/connection/remote-runtime-compat-gate.ts",
+            "src/cli/runtime/connection/transport.ts",
+            "src/cli/runtime/connection/local-runtime-send.ts",
+            "src/cli/runtime/client.ts",
+            "docs/issue/跨主机项目会话感知与协作/**"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -2838,6 +2853,48 @@
             "mobile/src/files/MobileFilePreviewScreen.tsx"
           ],
           "message": "Change is outside the Markdown link reader feature and its journal."
+        }
+      ]
+    },
+    {
+      "id": "cross-host-project-sessions",
+      "description": "Stage 1 cross-host project session discovery stays strictly inside shared + CLI modules and registered CLI seams with zero src/main/ changes.",
+      "rules": [
+        {
+          "id": "cross-host-project-sessions-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/shared/cross-host-project-sessions/**",
+            "src/cli/cross-host-project-sessions/**",
+            "docs/issue/跨主机项目会话感知与协作/**"
+          ],
+          "allowedPaths": [
+            "src/shared/cross-host-project-sessions/**",
+            "src/shared/file-access/workspace-cwd-containment.ts",
+            "src/shared/remote-runtime/host-store/runtime-environment-selection.ts",
+            "src/cli/cross-host-project-sessions/**",
+            "src/cli/arguments/shell-command-quote.ts",
+            "src/cli/dispatch/handler-group-manifest.ts",
+            "src/cli/hosts/host-selector-alternatives.ts",
+            "src/cli/runtime/client.ts",
+            "src/cli/runtime/connection/local-runtime-send.ts",
+            "src/cli/runtime/connection/remote-runtime-compat-gate.ts",
+            "src/cli/runtime/connection/runtime-restart-wait.ts",
+            "src/cli/runtime/connection/runtime-source-fence.ts",
+            "src/cli/runtime/connection/transport.ts",
+            "src/cli/runtime/connection/types.ts",
+            "src/cli/skills/bundled-skill-guides.ts",
+            "src/cli/specs/index.ts",
+            "src/cli/workspace-selection/caller-cwd-containment.ts",
+            "skill-guides/orca-cli.md",
+            "docs/issue/跨主机项目会话感知与协作/**",
+            "docs/issue/README.md",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            ".gitignore"
+          ],
+          "message": "Change is outside the cross-host project sessions feature and its registered seams."
         }
       ]
     }
