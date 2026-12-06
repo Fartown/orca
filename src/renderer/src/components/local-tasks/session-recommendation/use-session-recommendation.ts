@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { toast } from 'sonner'
 import type { LocalTaskFailure } from '../../../../../shared/local-tasks/local-task-types'
 import type {
@@ -13,10 +14,12 @@ import { openLocalTaskPage } from '@/local-tasks/local-task-navigation'
 import { localTaskPageStore } from '@/local-tasks/local-task-page-store'
 import { localTasksSync } from '@/local-tasks/local-tasks-sync'
 import {
+  localTaskEndpointEnvironmentId,
   localTaskEndpointForHost,
   localTaskIdEndpoint,
   type LocalTaskEndpointKey
 } from '@/local-tasks/local-task-endpoints'
+import { retainLocalTaskLibraryEndpoint } from '@/local-tasks/local-task-library-viewers'
 import {
   selectLocalTasksPartition,
   useLocalTasksDomain
@@ -25,6 +28,7 @@ import { localTaskLibraryWriteReason } from '@/local-tasks/local-task-write-reas
 import { localTaskRecommendationClient } from '@/local-tasks/session-recommendation/local-task-recommendation-client'
 import { describeLocalTaskRecommendationWriteFailure } from '@/local-tasks/session-recommendation/local-task-recommendation-failure-copy'
 import {
+  isLocalTaskLibraryAutoRecommendOn,
   localTaskRecommendationChipShown,
   selectLocalTaskRecommendationForPane,
   selectLocalTaskRecommendationPartition
@@ -86,6 +90,19 @@ export function useSessionRecommendation(pane: RecommendationPane): SessionRecom
   const writeReason = useLocalTasksDomain((state) =>
     localTaskLibraryWriteReason(selectLocalTasksPartition(state, endpoint), libraryLabel)
   )
+  const autoOn = useLocalTasksDomain((state) => {
+    const partition = selectLocalTaskRecommendationPartition(state, pane.hostId)
+    return partition !== null && isLocalTaskLibraryAutoRecommendOn(partition)
+  })
+  const follows = supported && (autoOn || row !== null)
+  // Why: a paired library that reported no project gets no change stream; a project made elsewhere
+  // would leave this header blind to its rows, so a header on screen keeps the stream open.
+  useEffect(() => {
+    if (!follows || !endpoint || localTaskEndpointEnvironmentId(endpoint) === null) {
+      return
+    }
+    return retainLocalTaskLibraryEndpoint(endpoint)
+  }, [follows, endpoint])
   if (!endpoint || !supported) {
     return null
   }
