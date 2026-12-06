@@ -122,9 +122,12 @@ export class LocalTaskRecommendationService {
         if (row?.state === 'analyzing') {
           return { ok: false, code: 'recommendation_busy' }
         }
+        // Why entry: a declined or unlinked row's old edits would come back on a fresh analysis.
         const kept = input.keep
           ? { draft: input.keep.draft, editedFields: input.keep.editedFields }
-          : {}
+          : row?.state === 'entry'
+            ? { editedFields: [] }
+            : {}
         const next = row
           ? transitionLocalTaskRecommendation(
               this.db,
