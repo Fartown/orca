@@ -859,8 +859,8 @@
         },
         {
           "file": "tests/tools/win-update-e2e/serve-switch.mjs",
-          "mustContain": "openTasksOnLaunch",
-          "why": "Open the restored workspace in the packaged Windows continuity test profile."
+          "mustContain": "waitForTerminalReady(page, 60_000, terminalTabId)",
+          "why": "Require the original terminal tab after the packaged Windows serve switch."
         }
       ],
       "tests": [

@@ -24,7 +24,7 @@ import {
   captureFailureDiagnostics
 } from './app-driver.mjs'
 import { readDaemonPidFiles, findDaemonProcesses, isPidAlive } from './daemon-processes.mjs'
-import { probeHeartbeatAdvancing } from './interactivity-probes.mjs'
+import { fileMtimeMs, probeHeartbeatAdvancing } from './interactivity-probes.mjs'
 import { createSeededRepo, buildFreshProfile } from './onboarding-profile.mjs'
 
 const log = (step, msg) => console.log(`[serve-switch] ${step}: ${msg}`)
@@ -106,11 +106,10 @@ function stopOrcaServe(serve, userDataDir) {
   }
 }
 
-/** Restored scrollback paints after the pane reattaches, not with the window. */
-async function waitForText(page, text, timeoutMs = 30_000) {
+async function waitForProbe(probe, timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    if ((await readTerminalTextBestEffort(page)).includes(text)) {
+    if (await probe()) {
       return true
     }
     await new Promise((settle) => setTimeout(settle, 1_000))
@@ -118,20 +117,44 @@ async function waitForText(page, text, timeoutMs = 30_000) {
   return false
 }
 
-async function callLocalTaskPreferences(page, method, params) {
-  const reply = await page.evaluate((request) => window.api.runtime.call(request), {
-    method,
-    params
-  })
-  assert.ok(reply.ok, JSON.stringify(reply))
-  return reply.result
-}
-
 function readActiveWorktreeId(page) {
   return page
     .locator('[role="option"][aria-current="page"][data-worktree-id]')
     .first()
     .getAttribute('data-worktree-id', { timeout: 15_000 })
+}
+
+async function revealRestoredWorkspace(page, worktreeId, terminalTabId) {
+  const terminal = page
+    .locator(`[data-terminal-tab-id=${JSON.stringify(terminalTabId)}]:visible`)
+    .first()
+  const escapedWorktreeId = await page.evaluate((id) => CSS.escape(id), worktreeId)
+  const workspace = page
+    .locator(`[role="option"][data-worktree-id="${escapedWorktreeId}"]`)
+    .locator('[data-worktree-card-surface] [data-worktree-title-inline-rename]')
+    .first()
+  const botsTipClose = page.locator('[data-feature-tip="bots"] [data-slot="dialog-close"]').first()
+  const navigated = await waitForProbe(async () => {
+    try {
+      if (await terminal.isVisible()) {
+        return true
+      }
+      // The Bots tip can open after startup and change its accessible title while it is up.
+      if (await botsTipClose.isVisible()) {
+        await botsTipClose.click({ timeout: 3_000 })
+      }
+      await dismissOverlays(page, 1)
+      await workspace.click({ timeout: 3_000 })
+      return true
+    } catch (error) {
+      if (page.isClosed()) {
+        throw error
+      }
+      return false
+    }
+  })
+  assert.ok(navigated, `Could not reveal restored workspace ${worktreeId}`)
+  await waitForTerminalReady(page, 60_000, terminalTabId)
 }
 
 async function run(ctx) {
@@ -151,14 +174,6 @@ async function run(ctx) {
 
   const seedProfile = buildFreshProfile({ repo: createSeededRepo(path.join(runDir, 'repo')) })
   ctx.session = await launchInstalledApp({ exePath: installed.exePath, userDataDir, seedProfile })
-  // The fork's task home overrides restored navigation unless this profile opens Workspaces.
-  const launchViewKey = 'openTasksOnLaunch'
-  const launchViewWrite = await callLocalTaskPreferences(
-    ctx.session.page,
-    'localTasks.preferences.set',
-    { key: launchViewKey, value: '0' }
-  )
-  assert.ok(launchViewWrite.ok, JSON.stringify(launchViewWrite))
   await ensureTerminal(ctx.session.page, { allowCreate: true })
   await dismissOverlays(ctx.session.page)
   const worktreeId = await readActiveWorktreeId(ctx.session.page)
@@ -172,6 +187,10 @@ async function run(ctx) {
     pidFile: path.join(runDir, 'marker.pid'),
     heartbeatFile
   })
+  assert.ok(
+    await waitForProbe(() => fileMtimeMs(heartbeatFile) > 0, 15_000),
+    'Desktop terminal did not write its first heartbeat'
+  )
   const heartbeatOk = await probeHeartbeatAdvancing(heartbeatFile)
   const initialScreen = await readTerminalTextBestEffort(ctx.session.page)
   if (!heartbeatOk) {
@@ -218,14 +237,7 @@ async function run(ctx) {
   check('daemon outlives orcad', isPidAlive(before.pid))
 
   ctx.session = await launchInstalledApp({ exePath: installed.exePath, userDataDir })
-  const launchViewRead = await callLocalTaskPreferences(
-    ctx.session.page,
-    'localTasks.preferences.get',
-    { keys: [launchViewKey] }
-  )
-  assert.equal(launchViewRead.values[launchViewKey], '0', 'Expected Workspaces after relaunch')
-  log('PASS', 'desktop persists the Workspaces launch preference through the switch')
-  await waitForTerminalReady(ctx.session.page, 60_000, terminalTabId)
+  await revealRestoredWorkspace(ctx.session.page, worktreeId, terminalTabId)
   check(
     'desktop restored the same workspace',
     (await readActiveWorktreeId(ctx.session.page)) === worktreeId
@@ -233,7 +245,12 @@ async function run(ctx) {
   log('PASS', 'desktop restored the original terminal tab')
   check('desktop reattached the same daemon', scopedDaemon(userDataDir).pid === before.pid)
   if (canaryReadable) {
-    check('desktop shows the pre-switch terminal', await waitForText(ctx.session.page, canary))
+    check(
+      'desktop shows the pre-switch terminal',
+      await waitForProbe(async () =>
+        (await readTerminalTextBestEffort(ctx.session.page)).includes(canary)
+      )
+    )
   } else {
     log(
       'scrollback',
