@@ -1,4 +1,5 @@
 import type { RuntimeClient } from '../runtime/client'
+import type { RuntimeCallOptions } from '../runtime/connection/types'
 import { normalizeTypedName } from '../../shared/text/typed-name-normalization'
 
 export type SshTargetSummary = {
@@ -93,16 +94,18 @@ export function crossKindNextSteps(
 
 /** Older hosts expose summaries through listTargets; propagate errors other than method_not_found. */
 export async function fetchSshTargetSummaries<T extends { id: string }>(
-  client: RuntimeClient
+  client: Pick<RuntimeClient, 'call'>,
+  options?: RuntimeCallOptions
 ): Promise<{ targets: T[]; legacy: boolean }> {
+  const callArgs = options ? ([undefined, options] as const) : ([] as const)
   try {
-    const result = await client.call<{ targets: T[] }>('ssh.listTargetSummaries')
+    const result = await client.call<{ targets: T[] }>('ssh.listTargetSummaries', ...callArgs)
     return { targets: result.result.targets, legacy: false }
   } catch (error) {
     if (!(error instanceof Error && 'code' in error && error.code === 'method_not_found')) {
       throw error
     }
-    const legacy = await client.call<{ targets: T[] }>('ssh.listTargets')
+    const legacy = await client.call<{ targets: T[] }>('ssh.listTargets', ...callArgs)
     return { targets: legacy.result.targets, legacy: true }
   }
 }

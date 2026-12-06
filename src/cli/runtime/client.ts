@@ -18,7 +18,10 @@ import { getCliStatus, getOfflineRuntimeAdmission } from './status/status'
 import type { OfflineRuntimeAdmission } from './status/status'
 import { projectRemoteAppStatus } from '../../shared/remote-runtime/session-graph/cli-app-status-projection'
 import { RuntimeRestartWait } from './connection/runtime-restart-wait'
-import { sendLocalRuntimeRequest } from './connection/local-runtime-send'
+import {
+  clampCallTimeoutToDeadline,
+  sendLocalRuntimeRequest
+} from './connection/local-runtime-send'
 import { attachMutationRecovery } from './connection/client-error-recovery'
 import { RuntimeClientError, RuntimeRpcFailureError } from './connection/types'
 import type { OrchestrationContractProbe, RuntimeCallOptions } from './connection/types'
@@ -93,12 +96,22 @@ export class RuntimeClient {
     return this.remoteSelected
   }
 
+  /** Non-secret host public key of the resolved remote connection (null for local clients). */
+  async getResolvedRemotePublicKeyB64(): Promise<string | null> {
+    return this.remoteSelected
+      ? ((await (this.remote ??= this.resolveRemote()))?.hostPublicKeyB64 ?? null)
+      : null
+  }
+
   async call<TResult>(
     method: string,
     params?: unknown,
     options?: RuntimeCallOptions
   ): Promise<RuntimeRpcSuccess<TResult>> {
-    const effectiveTimeoutMs = options?.timeoutMs ?? this.resolveMethodTimeoutMs(method, params)
+    const effectiveTimeoutMs = clampCallTimeoutToDeadline(
+      options?.timeoutMs ?? this.resolveMethodTimeoutMs(method, params),
+      options?.deadlineMs
+    )
     const orchestrationMutation = isOrchestrationMutation(method, params)
     const terminalPromptMutation = isTerminalPromptMutation(method, params)
     const legacyTerminalPrompt = options?.legacyTerminalPrompt === true && terminalPromptMutation
@@ -158,6 +171,7 @@ export class RuntimeClient {
           params,
           timeoutMs: effectiveTimeoutMs,
           signal: options?.signal,
+          skipUsageRecord: options?.skipUsageRecord,
           envelope,
           requestSelection: options?.requestSelection
         })
@@ -167,7 +181,7 @@ export class RuntimeClient {
       if (response.ok === false) {
         throw recover(new RuntimeRpcFailureError(response), null)
       }
-      if (this.environmentSelector) {
+      if (this.environmentSelector && !options?.skipUsageRecord) {
         recordRuntimeEnvironmentUsage(this.userDataPath, this.environmentSelector, {
           runtimeId: response._meta.runtimeId
         })
@@ -181,9 +195,8 @@ export class RuntimeClient {
       method,
       params,
       timeoutMs: effectiveTimeoutMs,
+      options,
       envelope,
-      requestSelection: options?.requestSelection,
-      pinnedRuntimeId: options?.preflightRuntimeId ?? options?.terminalPromptPreflight?.runtimeId,
       recover
     })
     if (response.ok === false) {
@@ -227,54 +240,41 @@ export class RuntimeClient {
   }
 
   async getCliStatus(): Promise<RuntimeRpcSuccess<CliStatusResult>> {
-    if (this.remoteSelected) {
-      const response = await this.call<RuntimeStatus>('status.get')
-      this.remoteCompat.noteVerifiedStatus(response.result)
-      const graphState = response.result.graphStatus
-      return {
-        id: response.id,
-        ok: true,
-        result: {
-          target: {
-            kind: 'environment',
-            environment: this.environmentSelector ?? 'pairing-code'
-          },
-          app: projectRemoteAppStatus(response.result),
-          runtime: {
-            state: graphState === 'ready' ? 'ready' : 'graph_not_ready',
-            reachable: true,
-            connectionState: runtimeHostConnectionState({
-              hasStatusEntry: true,
-              status: response.result
-            }),
-            runtimeId: response.result.runtimeId,
-            ...(response.result.appVersion ? { appVersion: response.result.appVersion } : {}),
-            ...(response.result.remoteUpdateSupport
-              ? { remoteUpdateSupport: response.result.remoteUpdateSupport }
-              : {}),
-            ...(response.result.capabilities ? { capabilities: response.result.capabilities } : {}),
-            ...(response.result.degradations ? { degradations: response.result.degradations } : {})
-          },
-          graph: {
-            state: graphState
-          }
-        },
-        _meta: response._meta
-      }
+    if (!this.remoteSelected) {
+      return getCliStatus(this.userDataPath)
     }
-    return getCliStatus(this.userDataPath)
+    const response = await this.call<RuntimeStatus>('status.get')
+    const status = response.result
+    this.remoteCompat.noteVerifiedStatus(status)
+    const { appVersion, remoteUpdateSupport, capabilities, degradations, graphStatus } = status
+    return {
+      id: response.id,
+      ok: true,
+      result: {
+        target: { kind: 'environment', environment: this.environmentSelector ?? 'pairing-code' },
+        app: projectRemoteAppStatus(status),
+        runtime: {
+          state: graphStatus === 'ready' ? 'ready' : 'graph_not_ready',
+          reachable: true,
+          connectionState: runtimeHostConnectionState({ hasStatusEntry: true, status }),
+          runtimeId: status.runtimeId,
+          ...(appVersion ? { appVersion } : {}),
+          ...(remoteUpdateSupport ? { remoteUpdateSupport } : {}),
+          ...(capabilities ? { capabilities } : {}),
+          ...(degradations ? { degradations } : {})
+        },
+        graph: { state: graphStatus }
+      },
+      _meta: response._meta
+    }
   }
 
   async getOfflineRuntimeAdmission(): Promise<OfflineRuntimeAdmission> {
-    if (this.remoteSelected) {
-      const status = await this.getCliStatus()
-      return {
-        reachable: status.result.runtime.reachable,
-        legacyPidRunning: status.result.app.running,
-        pid: status.result.app.pid ?? null
-      }
+    if (!this.remoteSelected) {
+      return getOfflineRuntimeAdmission(this.userDataPath)
     }
-    return getOfflineRuntimeAdmission(this.userDataPath)
+    const { runtime, app } = (await this.getCliStatus()).result
+    return { reachable: runtime.reachable, legacyPidRunning: app.running, pid: app.pid ?? null }
   }
 
   async ensureOrchestrationContractCompatible(ms = 15_000): Promise<OrchestrationContractProbe> {

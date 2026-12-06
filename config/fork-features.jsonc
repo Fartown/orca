@@ -6253,6 +6253,170 @@
       ],
       "tests": ["mobile/src/markdown-host-images/host-document-image.test.ts"],
       "checks": ["pnpm --dir mobile exec vitest run src/markdown-host-images"]
+    },
+    {
+      "id": "cross-host-project-sessions",
+      "title": "跨主机项目会话感知与协作",
+      "goal": "通过 orca project sessions 聚合本机、SSH 与已配对主机的同项目活跃会话并输出可直接执行的跨主机 Peer Mail 与读取命令",
+      "journal": "docs/issue/跨主机项目会话感知与协作/journal.md",
+      "policyId": "cross-host-project-sessions",
+      "ownedPaths": [
+        "src/shared/cross-host-project-sessions/**",
+        "src/shared/file-access/workspace-cwd-containment.ts",
+        "src/cli/cross-host-project-sessions/**",
+        "docs/issue/跨主机项目会话感知与协作/**"
+      ],
+      "requiredFiles": [
+        "src/shared/cross-host-project-sessions/types.ts",
+        "src/shared/cross-host-project-sessions/paired-server-selector.ts",
+        "src/shared/cross-host-project-sessions/project-equivalence.ts",
+        "src/shared/cross-host-project-sessions/session-routing.ts",
+        "src/cli/cross-host-project-sessions/project-sessions-command.ts",
+        "src/cli/cross-host-project-sessions/project-sessions-fetcher.ts",
+        "src/cli/cross-host-project-sessions/project-sessions-format.ts"
+      ],
+      "dependsOn": [
+        "src/cli/arguments/args.ts",
+        "src/cli/arguments/flags.ts",
+        "src/cli/arguments/shell-command-quote.ts",
+        "src/cli/discovery/command-spec.ts",
+        "src/cli/dispatch/dispatch.ts",
+        "src/cli/dispatch/handler-group-manifest.ts",
+        "src/cli/hosts/host-selector-alternatives.ts",
+        "src/cli/hosts/local-environment-selector.ts",
+        "src/cli/hosts/wsl-caller-distro.ts",
+        "src/cli/orchestration/recovery/orchestration-recovery-command.ts",
+        "src/cli/output/command-result-output.ts",
+        "src/cli/runtime/client.ts",
+        "src/cli/runtime/connection/runtime-restart-wait.ts",
+        "src/cli/runtime/connection/types.ts",
+        "src/cli/workspace-selection/caller-host-worktree-selection.ts",
+        "src/cli/workspaces/worktree-ps-recent.ts",
+        "src/shared/agent-launch/startup/tui-agent-startup-shell.ts",
+        "src/shared/agent-session/identity/orca-session-address.ts",
+        "src/shared/agent-status/contracts/agent-status-types.ts",
+        "src/shared/cli/cli-argument-boundary.ts",
+        "src/shared/concurrency/abort-signal-reason.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/execution-host/host-authority.ts",
+        "src/shared/execution-host/managed-orcad-execution-host.ts",
+        "src/shared/file-access/cross-platform-path.ts",
+        "src/shared/file-access/real-path-sync.ts",
+        "src/shared/file-access/wsl-paths.ts",
+        "src/shared/folder-workspaces/folder-workspace-worktree.ts",
+        "src/shared/project/groups/project-group-inheritance.ts",
+        "src/shared/project/groups/project-group-types.ts",
+        "src/shared/project/host-setup/project-host-setup-projection.ts",
+        "src/shared/project/project-types.ts",
+        "src/shared/remote-runtime/e2ee/node/e2ee-crypto.ts",
+        "src/shared/remote-runtime/host-catalog/runtime-environment-host-key-match.ts",
+        "src/shared/remote-runtime/host-catalog/runtime-environments.ts",
+        "src/shared/remote-runtime/host-store/runtime-environment-selection.ts",
+        "src/shared/remote-runtime/host-store/runtime-environment-store.ts",
+        "src/shared/remote-runtime/rpc/runtime-rpc-envelope.ts",
+        "src/shared/remote-runtime/session-graph/runtime-session-contracts.ts",
+        "src/shared/remote-runtime/ssh/ssh-types.ts",
+        "src/shared/repository/repo-types.ts",
+        "src/shared/shell/launch/powershell-native-argument.ts",
+        "src/shared/shell/launch/windows-terminal-shell.ts",
+        "src/shared/sidebar-list/catalog/paired-server-catalog.ts",
+        "src/shared/sidebar-list/folders/folder-workspace-occurrences.ts",
+        "src/shared/sidebar-list/sections/project-grouping-index.ts",
+        "src/shared/sidebar-project-merge/sidebar-project-name-groups.ts",
+        "src/shared/text/typed-name-normalization.ts",
+        "src/shared/worktree/catalog/runtime-worktree-contracts.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/cli/specs/index.ts",
+          "mustContain": "PROJECT_SESSIONS_COMMAND_SPECS",
+          "why": "Register `orca project sessions` command spec in the CLI spec index."
+        },
+        {
+          "file": "src/cli/dispatch/handler-group-manifest.ts",
+          "mustContain": "PROJECT_SESSIONS_HANDLER_GROUP",
+          "why": "Register lazy-loaded `project sessions` handler group in CLI dispatch."
+        },
+        {
+          "file": "src/cli/workspace-selection/caller-cwd-containment.ts",
+          "mustContain": "createWorkspaceCwdContainment",
+          "why": "Delegate caller CWD containment checks to shared workspace-cwd-containment helper."
+        },
+        {
+          "file": "src/cli/arguments/shell-command-quote.ts",
+          "mustContain": "quoteCliCommandArgumentForTarget",
+          "why": "Support target-aware shell quoting while preserving unary quoteCliCommandArgument."
+        },
+        {
+          "file": "src/cli/runtime/connection/types.ts",
+          "mustContain": "skipUsageRecord",
+          "why": "Allow read-only paired-server fan-out to skip lastUsedAt writes and share deadlineMs."
+        },
+        {
+          "file": "src/cli/runtime/connection/runtime-restart-wait.ts",
+          "mustContain": "deadlineCapMs",
+          "why": "Cap restart waits by the caller's shared deadline and AbortSignal."
+        },
+        {
+          "file": "src/cli/runtime/connection/transport.ts",
+          "mustContain": "signal?: AbortSignal",
+          "why": "Abort in-flight local socket requests when the shared primary deadline expires."
+        },
+        {
+          "file": "src/cli/runtime/connection/local-runtime-send.ts",
+          "mustContain": "deadlineMs",
+          "why": "Share a single absolute deadline across local restart wait and socket I/O."
+        },
+        {
+          "file": "src/cli/hosts/host-selector-alternatives.ts",
+          "mustContain": "fetchSshTargetSummaries",
+          "why": "Reuse the SSH target listing with the discovery deadline and cancellation signal."
+        },
+        {
+          "file": "src/cli/runtime/connection/remote-runtime-compat-gate.ts",
+          "mustContain": "skipUsageRecord",
+          "why": "Respect read-only discovery during the first paired-server compatibility check."
+        },
+        {
+          "file": "src/cli/runtime/connection/runtime-source-fence.ts",
+          "mustContain": "StatusProbeOptions",
+          "why": "Carry the discovery deadline through the local installation identity probe."
+        },
+        {
+          "file": "src/cli/runtime/client.ts",
+          "mustContain": "getResolvedRemotePublicKeyB64",
+          "why": "Expose resolved remote public key for non-secret unsaved hostId derivation and honor skipUsageRecord/deadlineMs."
+        },
+        {
+          "file": "src/shared/remote-runtime/host-store/runtime-environment-selection.ts",
+          "mustContain": "resolveEnvironmentFromStore",
+          "why": "Resolve paired server selectors against the discovery catalog's ID and name projection."
+        },
+        {
+          "file": "skill-guides/orca-cli.md",
+          "mustContain": "ORCA project sessions --json",
+          "why": "Document cross-host project session discovery, Peer Mail SOP, and controlled worker refusal handling."
+        },
+        {
+          "file": "src/cli/skills/bundled-skill-guides.ts",
+          "mustContain": "ORCA project sessions --json",
+          "why": "Keep bundled CLI skill guide synchronized with skill-guides/orca-cli.md."
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/跨主机项目会话感知与协作/**",
+          "why": "Track the feature's issue documentation directory."
+        }
+      ],
+      "tests": [
+        "src/shared/cross-host-project-sessions/project-equivalence.test.ts",
+        "src/shared/cross-host-project-sessions/session-routing.test.ts",
+        "src/cli/cross-host-project-sessions/project-sessions-fetcher.test.ts",
+        "src/cli/cross-host-project-sessions/project-sessions-format.test.ts"
+      ],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/cross-host-project-sessions src/cli/cross-host-project-sessions"
+      ]
     }
   ]
 }

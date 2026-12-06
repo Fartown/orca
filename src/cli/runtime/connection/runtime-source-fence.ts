@@ -14,7 +14,11 @@ import { isWindowsAbsolutePathLike } from '../../../shared/file-access/cross-pla
 import { sendRequest } from './transport'
 import { RuntimeClientError } from './types'
 
-type StatusProbe = (metadata: RuntimeMetadata) => Promise<RuntimeRpcResponse<RuntimeStatus>>
+type StatusProbeOptions = { timeoutMs?: number; signal?: AbortSignal }
+type StatusProbe = (
+  metadata: RuntimeMetadata,
+  options?: StatusProbeOptions
+) => Promise<RuntimeRpcResponse<RuntimeStatus>>
 
 /** A different nondefault profile opts out of the inherited runtime fence. */
 export function resolveFencedRuntimeSource(
@@ -51,7 +55,8 @@ export class RuntimeSourceFence {
 
   async check(
     metadata: RuntimeMetadata,
-    method: string
+    method: string,
+    options?: StatusProbeOptions
   ): Promise<ExpectedRuntimeSource | undefined> {
     // status.get is the read-only probe itself.
     if (!this.expected || method === 'status.get') {
@@ -62,7 +67,7 @@ export class RuntimeSourceFence {
       return expectation
     }
     // The transport verifies that this response came from metadata’s runtime.
-    const response = await this.probe(metadata)
+    const response = await this.probe(metadata, options)
     if (response.ok === false) {
       throw new RuntimeClientError(
         'runtime_source_unverifiable',
@@ -159,7 +164,15 @@ export function createRuntimeSourceFence(
   userDataPath: string,
   probeTimeoutMs: number
 ): RuntimeSourceFence {
-  return new RuntimeSourceFence(resolveEnvRuntimeSource(env, userDataPath), (metadata) =>
-    sendRequest<RuntimeStatus>(metadata, 'status.get', undefined, probeTimeoutMs)
+  return new RuntimeSourceFence(resolveEnvRuntimeSource(env, userDataPath), (metadata, options) =>
+    sendRequest<RuntimeStatus>(
+      metadata,
+      'status.get',
+      undefined,
+      Math.min(probeTimeoutMs, options?.timeoutMs ?? probeTimeoutMs),
+      undefined,
+      undefined,
+      { signal: options?.signal }
+    )
   )
 }

@@ -52,6 +52,7 @@ import { MCP_COMMAND_SPECS } from './mcp'
 
 import { LOCAL_TASK_COMMAND_SPECS } from '../local-tasks/local-task-command-specs'
 import { GOAL_COMMAND_SPECS } from '../goals/goal-command-specs'
+import { PROJECT_SESSIONS_COMMAND_SPECS } from '../cross-host-project-sessions/project-sessions-command-spec'
 
 export const COMMAND_SPECS: CommandSpec[] = [
   ...CORE_COMMAND_SPECS,
@@ -105,5 +106,6 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...GOAL_COMMAND_SPECS,
   ...PLUGIN_INSTALL_COMMAND_SPECS,
   ...PAIR_COMMAND_SPECS,
-  ...LOCAL_TASK_COMMAND_SPECS
+  ...LOCAL_TASK_COMMAND_SPECS,
+  ...PROJECT_SESSIONS_COMMAND_SPECS
 ]

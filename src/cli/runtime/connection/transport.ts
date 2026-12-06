@@ -38,13 +38,21 @@ export async function sendRequest<TResult>(
   options: {
     classifySocketError?: (error: Error) => RuntimeClientError | null
     requestSelection?: RuntimeRequestSelection
+    signal?: AbortSignal
   } = {}
 ): Promise<RuntimeRpcResponse<TResult>> {
-  const { classifySocketError = runtimeAccessDeniedError, requestSelection } = options
+  const { classifySocketError = runtimeAccessDeniedError, requestSelection, signal } = options
   if (!isSafeTimerDelayMs(timeoutMs)) {
     throw new RuntimeClientError(
       'invalid_argument',
       `Runtime request timeout must be an integer between 0 and ${MAX_TIMER_DELAY_MS}ms.`
+    )
+  }
+  if (signal?.aborted) {
+    throw new RuntimeClientError(
+      'runtime_timeout',
+      'Timed out waiting for the Orca runtime to respond.',
+      { requestSent: false }
     )
   }
   return await new Promise((resolve, reject) => {
@@ -78,12 +86,31 @@ export async function sendRequest<TResult>(
     // Until the request itself is written, a timeout proves it never reached the runtime.
     let requestWritten = false
 
+    const onAbort = (): void => {
+      if (settled) {
+        return
+      }
+      settled = true
+      lineSegments = []
+      clearTimeout(timeout)
+      socket.destroy()
+      reject(
+        new RuntimeClientError(
+          'runtime_timeout',
+          'Timed out waiting for the Orca runtime to respond.',
+          requestWritten ? undefined : { requestSent: false }
+        )
+      )
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+
     const timeout = setTimeout(() => {
       if (settled) {
         return
       }
       settled = true
       lineSegments = []
+      signal?.removeEventListener('abort', onAbort)
       socket.destroy()
       reject(
         new RuntimeClientError(
@@ -103,6 +130,7 @@ export async function sendRequest<TResult>(
       settled = true
       lineSegments = []
       clearTimeout(timeout)
+      signal?.removeEventListener('abort', onAbort)
       socket.end()
       if (result.ok === false) {
         reject(result.error)
