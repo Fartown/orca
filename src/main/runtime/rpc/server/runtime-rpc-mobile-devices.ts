@@ -1,3 +1,4 @@
+import { forgetProjectSessionDevice } from '../../../cross-host-project-sessions/project-session-listener-registry'
 import type {
   RelayDeviceBinding,
   RelayRevokeOutboxItem
@@ -166,7 +167,14 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
     }
     registry.removeDevices(revokedIds)
     for (const deviceId of revokedIds) {
+      forgetProjectSessionDevice(this.runtime, deviceId)
       this.mobileSocketWiring?.terminateDeviceConnections(deviceId)
+    }
+    if (plan.some(({ scope }) => scope === 'runtime')) {
+      void import('../../../cross-host-project-sessions/project-client-device-mail').then(
+        ({ settleProjectClientDeviceMail }) =>
+          settleProjectClientDeviceMail(this.runtime, (deviceId) => revokedIds.has(deviceId))
+      )
     }
     for (const device of plan) {
       const { deviceId } = device

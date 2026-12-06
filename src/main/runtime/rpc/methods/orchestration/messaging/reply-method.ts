@@ -148,6 +148,9 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
         original,
         route: peerRoute,
         params,
+        compatibilityEvidence: ctx.orchestrationCompatibilityEvidence,
+        pairedDeviceId: ctx.pairedDeviceId,
+        signal,
         orchestrationCaller,
         orchestrationMutation,
         recordMutationReceipt

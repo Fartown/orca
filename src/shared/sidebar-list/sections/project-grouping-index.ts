@@ -113,6 +113,25 @@ export function buildProjectGroupingIndex(
     cache.set(repos, null)
     return null
   }
+  const projectById = new Map<string, ProjectSectionProject>()
+  for (let i = 0; i < projects.length; i += 1) {
+    projectById.set(projects[i].id, projects[i])
+  }
+  const setupByRepoId = new Map<string, ProjectSectionSetup>()
+  for (let i = 0; i < projectHostSetups.length; i += 1) {
+    setupByRepoId.set(projectHostSetups[i].repoId, projectHostSetups[i])
+  }
+  const index = {
+    projectById,
+    setupByRepoId,
+    surfaceKeysRequiringSetupGroups: getProjectSurfacesRequiringSetupGroups(projectHostSetups)
+  }
+  return projectNameGroups.buildSidebarProjectNameGroupsIndex(index, model, repos, nameGroupRules)
+}
+
+export function getProjectSurfacesRequiringSetupGroups(
+  projectHostSetups: readonly ProjectSectionSetup[]
+): Set<string> {
   const checkoutsByProjectSurface = new Map<string, Set<string>>()
   for (const setup of projectHostSetups) {
     if (!isDistinctUserCheckout(setup)) {
@@ -132,22 +151,13 @@ export function buildProjectGroupingIndex(
       surfaceKeysRequiringSetupGroups.add(surfaceKey)
     }
   }
-  const projectById = new Map<string, ProjectSectionProject>()
-  for (let i = 0; i < projects.length; i += 1) {
-    projectById.set(projects[i].id, projects[i])
-  }
-  const setupByRepoId = new Map<string, ProjectSectionSetup>()
-  for (let i = 0; i < projectHostSetups.length; i += 1) {
-    setupByRepoId.set(projectHostSetups[i].repoId, projectHostSetups[i])
-  }
-  const index = { projectById, setupByRepoId, surfaceKeysRequiringSetupGroups }
-  return projectNameGroups.buildSidebarProjectNameGroupsIndex(index, model, repos, nameGroupRules)
+  return surfaceKeysRequiringSetupGroups
 }
 
 // Why: Settings splits projects by this same rule so it matches the sidebar headers.
 export function isCheckoutScopedProjectSetup(
   setup: ProjectSectionSetup,
-  projectIndex: ProjectGroupingIndex
+  projectIndex: Pick<ProjectGroupingIndex, 'surfaceKeysRequiringSetupGroups'>
 ): boolean {
   return (
     projectIndex.surfaceKeysRequiringSetupGroups.has(getProjectSetupSurfaceKey(setup)) &&
@@ -160,6 +170,26 @@ export type ProjectHeaderRevealTarget<R extends Pick<ProjectSectionRepo, 'displa
   label: string
   repo?: R
   projectId?: string
+}
+
+export function getProjectSectionGrouping(
+  repoId: string,
+  repoDisplayName: string | undefined,
+  project: ProjectSectionProject | undefined,
+  protectedCheckout: boolean,
+  setupDisplayName: string | undefined
+): { key: string; label: string; projectId?: string } {
+  if (!project) {
+    return { key: `repo:${repoId}`, label: repoDisplayName ?? 'Unknown' }
+  }
+  if (protectedCheckout) {
+    return {
+      key: `project:${project.id}::setup:${repoId}`,
+      label: repoDisplayName ?? setupDisplayName ?? 'Unknown',
+      projectId: project.id
+    }
+  }
+  return { key: `project:${project.id}`, label: project.displayName, projectId: project.id }
 }
 
 const NULL_PROJECT_GROUPING_INDEX_KEY: object = {}
@@ -184,29 +214,15 @@ export function getProjectGroupingForRepo<R extends Pick<ProjectSectionRepo, 'di
   }
   const setup = projectIndex?.setupByRepoId.get(repoId)
   const project = setup ? projectIndex?.projectById.get(setup.projectId) : undefined
-  let result: ProjectHeaderRevealTarget<R>
-  if (!setup || !project) {
-    result = {
-      key: `repo:${repoId}`,
-      label: repo?.displayName ?? 'Unknown',
-      repo
-    }
-  } else if (projectIndex && isCheckoutScopedProjectSetup(setup, projectIndex)) {
-    // Why: only the ambiguous surface needs checkout-specific headers.
-    result = {
-      key: `project:${project.id}::setup:${repoId}`,
-      label: repo?.displayName ?? setup.displayName,
-      repo,
-      projectId: project.id
-    }
-  } else {
-    // Provisioned copies and unambiguous checkouts share project identity rather than path-scoped setup identity.
-    result = {
-      key: `project:${project.id}`,
-      label: project.displayName,
-      repo,
-      projectId: project.id
-    }
+  const result: ProjectHeaderRevealTarget<R> = {
+    ...getProjectSectionGrouping(
+      repoId,
+      repo?.displayName,
+      project,
+      Boolean(setup && projectIndex && isCheckoutScopedProjectSetup(setup, projectIndex)),
+      setup?.displayName
+    ),
+    repo
   }
   if (!byIndex) {
     byIndex = new WeakMap()

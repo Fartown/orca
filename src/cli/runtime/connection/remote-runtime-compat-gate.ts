@@ -44,6 +44,7 @@ export class RemoteRuntimeCompatGate {
     params: unknown
     timeoutMs: number
     signal?: AbortSignal
+    skipUsageRecord?: boolean
     envelope?: RuntimeOrchestrationEnvelope
     requestSelection?: RuntimeRequestSelection
   }): Promise<RuntimeRpcResponse<TResult>> {
@@ -84,7 +85,7 @@ export class RemoteRuntimeCompatGate {
           throw new RuntimeRpcFailureError(response)
         }
         this.noteVerifiedStatus(response.result)
-        if (this.environmentSelector) {
+        if (this.environmentSelector && !args.skipUsageRecord) {
           recordRuntimeEnvironmentUsage(this.userDataPath, this.environmentSelector, {
             runtimeId: response._meta.runtimeId
           })

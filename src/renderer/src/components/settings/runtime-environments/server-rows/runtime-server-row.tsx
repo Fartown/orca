@@ -23,6 +23,7 @@ import {
 } from './runtime-server-row-presentation'
 import { RuntimeRepairDialog } from '../../../runtime-access/RuntimeRepairDialog'
 import { RuntimeServerRowDetails } from './runtime-server-row-details'
+import { ProjectSessionSharingSetting } from '../../../cross-host-project-sessions/ProjectSessionSharingSetting'
 import { RuntimeServerRowMenuItems } from './runtime-server-row-menu'
 import { useRuntimeServerRowState } from './runtime-server-row-state'
 import {
@@ -311,6 +312,7 @@ export function RuntimeServerRow({
             unreachable={row.probeFailed}
           >
             {managed ? <ManagedServerDetailLines lifecycle={managed} /> : null}
+            <ProjectSessionSharingSetting environmentId={environment.id} row={row} />
           </RuntimeServerRowDetails>
         ) : null}
       </>

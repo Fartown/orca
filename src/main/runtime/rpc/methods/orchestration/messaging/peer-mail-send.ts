@@ -172,7 +172,10 @@ export function withPeerMailSend<R>(
         orchestrationCaller: ctx.orchestrationCaller,
         attestedCaller: attested?.terminalHandle === params.from ? attested : undefined,
         orchestrationMutation: ctx.orchestrationMutation,
-        recordMutationReceipt: ctx.recordMutationReceipt
+        recordMutationReceipt: ctx.recordMutationReceipt,
+        compatibilityEvidence: ctx.orchestrationCompatibilityEvidence,
+        pairedDeviceId: ctx.pairedDeviceId,
+        signal: ctx.signal
       })
     }
     if (on === undefined) {

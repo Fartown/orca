@@ -14,6 +14,7 @@ import { WORKTREE_HANDLER_GROUPS } from '../workspaces/worktree-handler-groups'
 import { LOCAL_TASK_HANDLER_GROUP } from '../local-tasks/local-task-handler-group'
 import { GOAL_HANDLER_GROUP } from '../goals/goal-handler-group'
 import { ARTIFACT_SHARE_HANDLER_GROUP } from '../self-hosted-artifacts/artifact-share-handler-group'
+import { PROJECT_SESSIONS_HANDLER_GROUP } from '../cross-host-project-sessions/project-sessions-handler-group'
 
 export type HandlerGroup = {
   name: string
@@ -50,6 +51,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   AUTH_HANDLER_GROUP,
   ARTIFACT_SHARE_HANDLER_GROUP,
+  PROJECT_SESSIONS_HANDLER_GROUP,
   {
     name: 'automations',
     keys: [

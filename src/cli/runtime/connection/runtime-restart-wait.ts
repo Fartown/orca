@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { setTimeout as delay } from 'node:timers/promises'
 import {
   getRuntimeRestartMarkerPath,
   isRuntimeRestartOverdue,
@@ -23,11 +24,12 @@ export function isConnectFailureCode(code: unknown): boolean {
 /** A restart still in progress: fresh, and not one whose old process stayed alive. */
 export async function readActiveRuntimeRestart(
   userDataPath: string,
-  now = Date.now()
+  now = Date.now(),
+  signal?: AbortSignal
 ): Promise<RuntimeRestartMarker | null> {
   let raw: string
   try {
-    raw = await readFile(getRuntimeRestartMarkerPath(userDataPath), 'utf8')
+    raw = await readFile(getRuntimeRestartMarkerPath(userDataPath), { encoding: 'utf8', signal })
   } catch {
     return null
   }
@@ -42,10 +44,35 @@ export async function readActiveRuntimeRestart(
   return marker
 }
 
+type RestartSleep = (ms: number, signal?: AbortSignal) => Promise<void>
+
 export type RuntimeRestartWaitOptions = {
   now?: () => number
-  sleep?: (ms: number) => Promise<void>
+  sleep?: RestartSleep
   budgetMs?: number
+}
+
+export type RuntimeRestartWaitBudgetConstraint = {
+  deadlineCapMs?: number
+  signal?: AbortSignal
+}
+
+async function sleepWithSignal(
+  ms: number,
+  sleepFn: RestartSleep,
+  signal?: AbortSignal
+): Promise<boolean> {
+  if (signal?.aborted) {
+    return false
+  }
+  try {
+    await sleepFn(ms, signal)
+  } catch (error) {
+    if (!signal?.aborted || !(error instanceof Error) || error.name !== 'AbortError') {
+      throw error
+    }
+  }
+  return !signal?.aborted
 }
 
 /** Paces connect retries while a restart marker is fresh, within one budget per command. */
@@ -56,7 +83,7 @@ export class RuntimeRestartWait {
   /** The runtime that last answered this command; what it learned may not hold for a replacement. */
   servedBy: string | null = null
   private readonly now: () => number
-  private readonly sleep: (ms: number) => Promise<void>
+  private readonly sleep: RestartSleep
   private readonly budgetMs: number
 
   constructor(
@@ -64,7 +91,7 @@ export class RuntimeRestartWait {
     options: RuntimeRestartWaitOptions = {}
   ) {
     this.now = options.now ?? Date.now
-    this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+    this.sleep = options.sleep ?? ((ms, signal) => delay(ms, undefined, { signal }))
     this.budgetMs = options.budgetMs ?? RUNTIME_RESTART_WAIT_BUDGET_MS
   }
 
@@ -81,22 +108,34 @@ export class RuntimeRestartWait {
   }
 
   /** Sleeps within the budget a wait already started; false once it is spent or none started. */
-  async pause(ms = RUNTIME_RESTART_POLL_MS): Promise<boolean> {
-    if (this.deadline === null) {
+  async pause(
+    ms = RUNTIME_RESTART_POLL_MS,
+    constraint?: RuntimeRestartWaitBudgetConstraint
+  ): Promise<boolean> {
+    if (this.deadline === null || constraint?.signal?.aborted) {
       return false
     }
-    const remaining = this.deadline - this.now()
+    const effectiveDeadline =
+      constraint?.deadlineCapMs !== undefined
+        ? Math.min(this.deadline, constraint.deadlineCapMs)
+        : this.deadline
+    const remaining = effectiveDeadline - this.now()
     if (remaining <= 0) {
       return false
     }
-    await this.sleep(Math.min(ms, remaining))
-    return true
+    return await sleepWithSignal(Math.min(ms, remaining), this.sleep, constraint?.signal)
   }
 
   /** True after pausing when another unsent attempt is worth making; false at once without a live restart. */
-  async shouldRetry(): Promise<boolean> {
+  async shouldRetry(constraint?: RuntimeRestartWaitBudgetConstraint): Promise<boolean> {
+    if (constraint?.signal?.aborted) {
+      return false
+    }
     const now = this.now()
-    const restart = await readActiveRuntimeRestart(this.userDataPath, now)
+    if (constraint?.deadlineCapMs !== undefined && now >= constraint.deadlineCapMs) {
+      return false
+    }
+    const restart = await readActiveRuntimeRestart(this.userDataPath, now, constraint?.signal)
     if (!restart) {
       return false
     }
@@ -111,13 +150,22 @@ export class RuntimeRestartWait {
     }
     // Stop waiting when the restart turns overdue, rather than report a long-past restart as in progress.
     this.deadline ??= Math.min(now + this.budgetMs, restart.writtenAt + RUNTIME_RESTART_OVERDUE_MS)
-    const remaining = this.deadline - now
+    const effectiveDeadline =
+      constraint?.deadlineCapMs !== undefined
+        ? Math.min(this.deadline, constraint.deadlineCapMs)
+        : this.deadline
+    const remaining = effectiveDeadline - now
     if (remaining <= 0) {
       // A later call on a reused client gets its own budget.
-      this.deadline = null
+      if (this.deadline <= now) {
+        this.deadline = null
+      }
       return false
     }
-    await this.sleep(Math.min(RUNTIME_RESTART_POLL_MS, remaining))
-    return true
+    return await sleepWithSignal(
+      Math.min(RUNTIME_RESTART_POLL_MS, remaining),
+      this.sleep,
+      constraint?.signal
+    )
   }
 }

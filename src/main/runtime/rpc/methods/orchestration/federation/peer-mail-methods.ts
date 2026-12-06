@@ -24,6 +24,7 @@ import {
   clientAskPullStarted
 } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
 import { settleReplacedClientPairing } from '../../../../orchestration/federation/client-asks/client-ask-queue'
+import { acceptProjectClientPull } from '../../../../../cross-host-project-sessions/project-session-listeners'
 
 const NOTHING_DELIVERED = { effectsApplied: false } as const
 const MAX_PULL_WAIT_MS = 25_000
@@ -207,8 +208,26 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         })
       }
       const seenAs = asks ? { clientAsks: { seenAs: peerFingerprint } } : {}
-      if (asks?.leave) {
-        return { items: [], ...seenAs }
+      const projectSessions =
+        params.projectSessions === undefined
+          ? undefined
+          : await acceptProjectClientPull(ctx, params.projectSessions, params.projectMail)
+      const projectItems = async (waitMs: number) => {
+        if (!params.projectMail || projectSessions?.kind !== 'accepted') {
+          return {}
+        }
+        const { projectMailPullItems } =
+          await import('../../../../../cross-host-project-sessions/project-client-mail-pull')
+        return projectMailPullItems(ctx, params, projectSessions, waitMs)
+      }
+      if (asks?.leave || (projectSessions && !asks)) {
+        const waitMs = asks?.leave ? 0 : Math.min(Math.max(params.waitMs ?? 0, 0), MAX_PULL_WAIT_MS)
+        return {
+          items: [],
+          ...seenAs,
+          ...(projectSessions && { projectSessions }),
+          ...(await projectItems(waitMs))
+        }
       }
       const clientEnvironment =
         asks && ctx.pairedDeviceId
@@ -238,7 +257,9 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
             kind: item.kind,
             payload: item.payload
           })),
-          ...seenAs
+          ...seenAs,
+          ...(projectSessions && { projectSessions }),
+          ...(await projectItems(0))
         }
       } finally {
         if (listening) {
@@ -257,7 +278,7 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: PeerMailAckParams,
-    handler: (params, ctx) => {
+    handler: async (params, ctx) => {
       const peerFingerprint = requireRuntimePairing(ctx)
       const db = ctx.runtime.getOrchestrationDb()
       for (const ack of params.acknowledgments) {
@@ -277,7 +298,15 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
           throughSequence: ack.throughSequence
         })
       }
-      return { acknowledged: params.acknowledgments.length }
+      if (params.projectMail === undefined) {
+        return { acknowledged: params.acknowledgments.length }
+      }
+      const { acceptProjectMailAcknowledgments } =
+        await import('../../../../../cross-host-project-sessions/project-client-mail-ack-rpc')
+      return {
+        acknowledged: params.acknowledgments.length,
+        projectMailAcknowledgments: acceptProjectMailAcknowledgments(ctx, params.projectMail)
+      }
     }
   })
 ]

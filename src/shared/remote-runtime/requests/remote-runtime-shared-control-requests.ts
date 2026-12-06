@@ -41,6 +41,8 @@ export function requestSharedControl<TResult>(args: {
   binaryChannel?: number
   prepareGuard?: () => Promise<() => boolean | void>
   captureSendGuard?: () => () => void
+  /** Asserts a leased authenticated generation without waiting for or opening a socket. */
+  readyGuard?: () => void
 }): Promise<RuntimeRpcResponse<TResult>> {
   const { ensureReady, pendingRequests, send } = args
   if (args.signal?.aborted) {
@@ -49,6 +51,7 @@ export function requestSharedControl<TResult>(args: {
   const requestId = randomUUID()
   let preparedRequest: RemoteRuntimePreparedRequest
   try {
+    args.readyGuard?.()
     preparedRequest = prepareRemoteRuntimeRequest(pendingRequests, () =>
       serializePreparedRemoteRuntimeRequest(
         (params, envelope) =>
@@ -125,27 +128,30 @@ export function requestSharedControl<TResult>(args: {
       return true
     }
     const run = async (): Promise<void> => {
-      if (args.prepareGuard) {
-        for (;;) {
-          const commit = await args.prepareGuard()
-          if (!isCurrent()) {
-            return
-          }
-          if (commit() !== false) {
-            break
+      if (!args.readyGuard) {
+        if (args.prepareGuard) {
+          for (;;) {
+            const commit = await args.prepareGuard()
+            if (!isCurrent()) {
+              return
+            }
+            if (commit() !== false) {
+              break
+            }
           }
         }
-      }
-      try {
-        await ensureReady()
-      } catch (error) {
-        throw toRemoteRuntimeClientError(error)
+        try {
+          await ensureReady()
+        } catch (error) {
+          throw toRemoteRuntimeClientError(error)
+        }
       }
       if (!isCurrent()) {
         return
       }
-      const sendGuard = args.captureSendGuard?.()
+      const sendGuard = args.readyGuard ?? args.captureSendGuard?.()
       for (;;) {
+        args.readyGuard?.()
         const commit = args.prepareGuard ? await args.prepareGuard() : undefined
         if (!isCurrent()) {
           return
@@ -159,6 +165,7 @@ export function requestSharedControl<TResult>(args: {
         if (commit?.() === false) {
           continue
         }
+        args.readyGuard?.()
         send(requestId)
         break
       }

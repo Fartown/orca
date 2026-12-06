@@ -921,6 +921,14 @@ import {
   PreflightProjectAgentDetection
 } from './preflight/preflight-params'
 import {
+  ProjectSessionCatalogParams,
+  ProjectSessionClientListParams
+} from './project-session-catalog-params'
+import {
+  ProjectSessionGrantParams,
+  ProjectSessionGrantUpdateParams
+} from './project-session-grant-params'
+import {
   ProjectHostSetupClone,
   ProjectHostSetupCreate,
   ProjectHostSetupDelete,
@@ -2401,6 +2409,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'projectHostSetup.list': null,
   'projectHostSetup.setupExistingFolder': ProjectHostSetupExistingFolder,
   'projectHostSetup.update': ProjectHostSetupUpdate,
+  'projectSessions.collabAllow': ProjectSessionGrantUpdateParams,
+  'projectSessions.collabDisallow': ProjectSessionGrantUpdateParams,
+  'projectSessions.collabList': null,
+  'projectSessions.collabStatus': ProjectSessionGrantParams,
+  'projectSessions.getProjectCatalog': ProjectSessionCatalogParams,
+  'projectSessions.listClientSessions': ProjectSessionClientListParams,
   'reference.find': ReferenceFind,
   'reference.list': ReferenceList,
   'repo.add': RepoPath,

@@ -12,7 +12,11 @@ export type OrchestrationContractProbe = {
 
 export type RuntimeCallOptions = {
   timeoutMs?: number
+  /** Shared absolute epoch ms deadline across local restart waits and socket I/O. */
+  deadlineMs?: number
   signal?: AbortSignal
+  /** Skip writing lastUsedAt/runtimeId back to orca-environments.json for strictly read-only queries. */
+  skipUsageRecord?: boolean
   legacyTerminalPrompt?: true
   terminalPromptPreflight?: { runtimeId: string | null }
   /** The local runtime whose capabilities shaped this request; a restart must not redirect it to another. */

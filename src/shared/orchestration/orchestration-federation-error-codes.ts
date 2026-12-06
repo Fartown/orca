@@ -11,6 +11,13 @@ export const ORCHESTRATION_FEDERATION_ERROR_CODES = [
   'relay_quota_exceeded',
   'server_mail_unsupported',
   'mail_requires_server_pairing',
+  'project_mail_caller_required',
+  'project_mail_delivery_failed',
+  'project_mail_managed_worker',
+  'project_mail_recipient_gone',
+  'project_mail_scope_changed',
+  'project_mail_unauthorized',
+  'project_not_found',
   // The same mail is still being admitted there; nothing was applied, so the sender retries.
   'delivery_in_progress'
 ] as const
