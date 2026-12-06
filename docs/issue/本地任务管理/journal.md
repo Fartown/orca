@@ -1,12 +1,13 @@
 ---
 title: 本地任务管理
 slug: 本地任务管理
-status: done
+status: designing
 created: 2026-10-26
 updated: 2026-12-06
 external_ids:
   - 'Fartown/orca#188'
   - 'Fartown/orca#192'
+  - 'Fartown/orca#181'
   - 'Fartown/orca#139'
   - 'Fartown/orca#135'
   - 'Fartown/orca#130'
@@ -33,6 +34,7 @@ external_ids:
 | 交互     | [interaction/prototype-task-first](interaction/prototype-task-first/README.md)                 | completed | 以任务为主的交互原型，桌面和手机，迭代 5 轮（D-011～D-014）；浏览器打开 `index.html`                                                                                              |
 | 交互     | -                                                                                              | approved  | 切片 1、2 的设计稿在本机 `.docs/本地任务管理调研/2026-10-24/prototype-v4/`，不进仓库                                                                                              |
 | 产品方案 | [interaction/任务为主的工作流产品方案.md](interaction/任务为主的工作流产品方案.md)             | approved  | 2026-10-30 以任务为主的工作流与通用对话；2026-11-02 评审后修订（D-012）                                                                                                           |
+| 产品方案 | [interaction/会话自动推荐任务产品方案.md](interaction/会话自动推荐任务产品方案.md)             | reviewing | REQ-034、D-031；聊完 2 轮推荐任务，确认后创建并关联；补充 3 项于 2026-12-06 确认                                                                                                  |
 | 评审     | [interaction/任务为主的工作流方案评审.md](interaction/任务为主的工作流方案评审.md)             | completed | 2026-11-02 评审稿：用户故事、动线、交互、复用与兼容；用户全部采纳，一处改掉（D-012）                                                                                              |
 | 调研     | -                                                                                              | completed | 产品与代码调研在本机 `.docs/本地任务管理调研/`，不进仓库；结论已并入方案                                                                                                          |
 | 方案     | [solutions/任务为主的工作流技术方案.md](solutions/任务为主的工作流技术方案.md)                 | draft     | 2026-11-03 切片 3a～3d：复用优先，上游接缝新开 5 处；§2.3 有 5 个待定问题                                                                                                         |
@@ -57,6 +59,19 @@ external_ids:
 | 测试记录 | [tests/runs/2026-11-17-任务界面整页走查.md](tests/runs/2026-11-17-任务界面整页走查.md)         | completed | 828源码/99396构建；2400登记测试，PC23态、手机本机24态与真实SSH24态，三行/320表单/连续性及未覆盖项                                                                                 |
 
 ## 2. 决策点记录
+
+### D-031 会话自动推荐任务，用户确认后才创建
+
+- 日期：2026-12-05
+- 背景：直接开的会话要手动建任务、手动关联，多数会话没有任务记录。
+- 备选项：
+  1. 按会话改过的需求文档自动关联
+  2. 自动建任务，归属拿不准时再确认
+  3. 聊完约 2 轮后推荐，全部由用户确认
+- 最终决定：采用 3；允许编辑、拒绝和重新生成，推荐常驻会话头部
+- 原因：会话不一定有需求，碰过需求文档也不代表在做它；自动写入判断错了要用户清理
+- 影响范围：REQ-034；修订 REQ-011、REQ-016 的会话头部入口和会话关联范围
+- 补充（2026-12-06）：用户回复「好」，按建议确认 3 项：手机推荐放在会话标题卡里，不占顶部一行；fork、交接出来的会话不等 2 轮，打开即推荐来源任务，仍需确认；7 天没动静的进行中任务收进「最近没动」，状态不变
 
 ### D-030 手机网页包体积：fork 路由单独计额度
 
@@ -538,6 +553,15 @@ external_ids:
 - 验证证据：用同一编译器编译确认修复前 `compiled=true`、修复后 `compiled=false`（`/Users/bytedance/dev/orca/.docs/mobile-header-menu-ui-validation/2026-12-05/round5/scripts/compile-session-files.mjs`）；修复前真机取证见同目录 round4、round5 的 README 与 evidence。修复后真机验证通过：dbox 隔离实例换上修复后的网页包（buildId `329b9601b3cc`），云真机点「…」5 次、点标题 2 次，点击到菜单出现 6～11 毫秒（`/Users/bytedance/dev/orca/.docs/mobile-header-menu-ui-validation/2026-12-06/fix-validation/README.md`，截图 `s6-menu-open-more.png`、`s6-menu-open-title.png`）。`pnpm check:changed`（17 项）、`check:fork-features`、`check:fork-docs`、`check:architecture-policies` 通过。
 - 未解决问题：同一根因也让新建会话面板、重命名、快捷命令等挂在 controller 状态上的弹层延迟出现，本修复一并解决，但真机只验证了「…」与标题；本地任务会话速览未做真机回归。上游 controller 依赖「foundation 不被编译」这一隐含前提，编译器以后若支持计算属性名解构，上游和 fork 会同时出现同样的问题。
 - 下一步：合入后随集成包发布，电脑端升级后手机生效。
+
+### 2026-12-05 会话自动推荐任务产品方案（designing）
+
+- 本轮目标：设计会话自动生成任务并关联的能力，写出可评审的产品方案。
+- 完成内容：登记 REQ-034 和 Fartown/orca#181；产品方案写完，沿用 Fartown/orca#134 已确认的「按工作目标划分任务」。2026-12-06 用户按建议确认方案里的 3 项待定（见 D-031 补充），已写入方案第 2、4、8、9 节和验收标准。
+- 代码或文档变更：新增 `interaction/会话自动推荐任务产品方案.md`，更新需求文档和本 journal；没有改代码。
+- 验证证据：只读核对了会话头部标签、会话关联准入和新建表单的现有代码；没有运行产品测试，也没有实测模型判断的准确率。
+- 未解决问题：模型判断归属的准确率没有实测；「7 天」是按一周工作节奏估的，没有数据支撑。
+- 下一步：方案文档合入后，用真实组件做会话头部原型给用户看，再写技术方案。
 
 ### 2026-11-21 上游同步到 fa60d0a566（done）
 
