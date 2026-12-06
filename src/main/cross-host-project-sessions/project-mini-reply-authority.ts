@@ -92,7 +92,7 @@ export async function withMiniProjectReplyAuthority<T>(
     ) {
       throw offline()
     }
-    const recipient = readProjectMailRecipient(runtime, db, mini.address)
+    const recipient = readProjectMailRecipient(runtime, db, mini.address, mini.orcaSessionId)
     if (
       recipient.kind !== 'recipient' ||
       currentProjectMailMemberRef(runtime, prepared, recipient) !== mini.memberRef ||

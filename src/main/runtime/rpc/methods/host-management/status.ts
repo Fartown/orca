@@ -47,7 +47,12 @@ export const STATUS_METHODS = [
         ...(hostMachine ? { hostMachine } : {}),
         ...(pairedDeviceId ? { pairedDeviceId } : {}),
         ...(clientKind === 'runtime' && pairedDeviceId && !teammate
-          ? { orchestrationProjectSessionPull: true, orchestrationProjectSessionMail: true }
+          ? {
+              orchestrationProjectSessionPull: true,
+              orchestrationProjectSessionMail: true,
+              orchestrationProjectSessionPty: true,
+              orchestrationProjectMailScope: true
+            }
           : {}),
         // A phone holding a desktop pairing link sees no chats; this tells it why.
         ...(sessionTabsHideAllAgentSessions(clientKind, clientCapabilities)

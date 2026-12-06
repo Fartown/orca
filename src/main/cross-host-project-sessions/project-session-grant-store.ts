@@ -76,6 +76,16 @@ export class ProjectSessionGrantStore {
     return this.withCurrent(binding, (grant) => grant)
   }
 
+  getMany(bindings: readonly ProjectSessionGrantBinding[]): Promise<ProjectSessionGrant[]> {
+    return inCredentialFileOrder(this.path, async () => {
+      const entries = await this.read()
+      return bindings.map((binding) => {
+        const current = entries.get(binding.serverFingerprint)
+        return publicGrant(current && samePairing(current, binding) ? current : undefined)
+      })
+    })
+  }
+
   observe(binding: ProjectSessionGrantBinding): Promise<{
     grant: ProjectSessionGrant
     isCurrent: () => boolean

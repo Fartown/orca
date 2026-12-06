@@ -16,10 +16,24 @@ import {
   pendingProjectClientMailAcknowledgments,
   type ProjectClientMailPairing
 } from './project-client-mail-receipts'
+import { settleProjectPeerReplies } from './project-peer-reply-queue'
 import { rememberMiniProjectReplyAuthority } from './project-mini-reply-authority'
 
 const ProjectItems = lazyZodSchema(() => z.array(z.unknown()).max(PROJECT_MAIL_ACK_MAX_ITEMS))
 export const PROJECT_MAIL_WAIT_MS = 15_000
+
+export function settleRevokedLocalProjectReplies(
+  runtime: OrcaRuntimeService,
+  pairing: ProjectClientMailPairing,
+  revokedThrough: number
+): void {
+  const db = runtime.getOrchestrationDb()
+  for (const notice of settleProjectPeerReplies(db, pairing, (binding) =>
+    binding.grantRevision <= revokedThrough ? 'unauthorized' : undefined
+  )) {
+    runtime.notifyMessageArrived(notice.to_handle, notice.type)
+  }
+}
 
 export function createProjectClientMailRelay(args: {
   runtime: OrcaRuntimeService

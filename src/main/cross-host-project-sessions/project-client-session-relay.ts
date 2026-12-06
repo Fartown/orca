@@ -1,42 +1,30 @@
 import { randomUUID } from 'node:crypto'
-import * as z from 'zod'
-import { projectGroupingCatalogSchema } from '../../shared/cross-host-project-sessions/project-grouping-catalog'
+import type { ProjectMailBinding } from '../../shared/cross-host-project-sessions/project-mail-binding'
 import {
   PROJECT_SESSION_LEASE_MS,
-  type ProjectClientPull,
   type ProjectClientPullReply
 } from '../../shared/cross-host-project-sessions/project-session-pull'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { readStoreInstallationId } from '../runtime/hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { OrchestrationEnvironmentTransport } from '../runtime/orchestration/federation/environment-transport'
-import { createProjectClientMailRelay } from './project-client-mail-relay'
-import { pendingProjectClientMailAcknowledgments } from './project-client-mail-receipts'
+import { publishProjectClientSnapshot } from './project-client-publish-snapshot'
 import {
-  buildProjectClientSessionSnapshot,
-  projectClientSessionMatches
-} from './project-client-session-snapshot'
-import { sendProjectClientSessionPull } from './project-client-session-pull'
-import { readOwnProjectSessionCatalogVersion } from './project-session-catalog'
+  createProjectClientMailRelay,
+  settleRevokedLocalProjectReplies
+} from './project-client-mail-relay'
+import { pendingProjectClientMailAcknowledgments } from './project-client-mail-receipts'
+import { ProjectClientPublisherCatalog } from './project-client-publisher-catalog'
+import { bindProjectClientSessionPull } from './project-client-session-pull'
 import { ProjectSessionGrantStore } from './project-session-grant-store'
-import { projectSessionSnapshotDigest } from './project-session-snapshot-digest'
 
 const REFRESH_MS = PROJECT_SESSION_LEASE_MS / 3
 
-const RemoteStatus = lazyZodSchema(() =>
-  z.object({
-    orchestrationProjectSessionPull: z.literal(true),
-    orchestrationProjectSessionMail: z.literal(true).optional()
-  })
-)
-const RemoteCatalog = lazyZodSchema(() =>
-  projectGroupingCatalogSchema.extend({
-    listenerToken: z.string().min(1).max(256),
-    projectSetHash: z.string().regex(/^[A-Za-z0-9_-]{43}$/)
-  })
-)
 type Publisher = {
   instanceId: string
+  catalog: ProjectClientPublisherCatalog
+  profileDirectory?: string
+  needsResync?: boolean
+  scopeChecks?: ProjectMailBinding[]
   pairingRevision?: number
   listenerToken?: string
   snapshotSeq: number
@@ -65,6 +53,7 @@ export function wakeProjectClientSessionRelay(runtime: OrcaRuntimeService, envir
 
 class ProjectClientSessionRelay {
   private readonly publishers = new Map<string, Publisher>()
+  private activity = new AbortController()
 
   constructor(
     private readonly runtime: OrcaRuntimeService,
@@ -72,6 +61,27 @@ class ProjectClientSessionRelay {
   ) {}
 
   start(): void {
+    this.runtime.onClientEvent?.(
+      ({ type }) => {
+        if (
+          type === 'agentListChanged' ||
+          type === 'worktreesChanged' ||
+          type === 'workspaceMetadataSet' ||
+          type === 'sshStateChanged'
+        ) {
+          this.activity.abort()
+          this.activity = new AbortController()
+        }
+        if (type === 'reposChanged') {
+          queueMicrotask(() => {
+            for (const id of this.publishers.keys()) {
+              this.wake(id)
+            }
+          })
+        }
+      },
+      { consumesTerminalSideEffects: false }
+    )
     this.transport.onEnvironmentReady?.((id) => {
       const publisher = this.publishers.get(id)
       if (publisher?.running) {
@@ -94,7 +104,11 @@ class ProjectClientSessionRelay {
   }
 
   wake(id: string): void {
-    const publisher = this.publishers.get(id) ?? { instanceId: randomUUID(), snapshotSeq: 0 }
+    const publisher = this.publishers.get(id) ?? {
+      instanceId: randomUUID(),
+      catalog: new ProjectClientPublisherCatalog(),
+      snapshotSeq: 0
+    }
     clearTimeout(publisher.refresh)
     publisher.running?.abort()
     const attempt = new AbortController()
@@ -151,14 +165,31 @@ class ProjectClientSessionRelay {
     const grants = new ProjectSessionGrantStore(profileDirectory)
     const grant = await grants.get(binding).catch(() => undefined)
     const pairing = { ...binding, environmentId: id }
+    const acquire = () => this.transport.acquireReady?.(id, binding.pairingRevision)
+    if (!grant) {
+      const ready = await acquire()
+      return !signal.aborted && !!ready && 'call' in ready && (ready.isCurrent?.() ?? true)
+    }
+    const revokedThrough = grant.pendingRevokeRevision
+    if (revokedThrough !== null && !signal.aborted && this.runtime.requireStore() === store) {
+      settleRevokedLocalProjectReplies(this.runtime, pairing, revokedThrough)
+    }
     if (
-      (!grant || (!grant.enabled && grant.pendingRevokeRevision === null)) &&
+      !grant.enabled &&
+      grant.pendingRevokeRevision === null &&
       pendingProjectClientMailAcknowledgments(this.runtime.getOrchestrationDb(), pairing).length ===
         0
     ) {
       return false
     }
-    if (publisher.pairingRevision !== server.pairingRevision) {
+    if (
+      publisher.pairingRevision !== server.pairingRevision ||
+      publisher.profileDirectory !== profileDirectory
+    ) {
+      publisher.profileDirectory = profileDirectory
+      publisher.catalog = new ProjectClientPublisherCatalog()
+      publisher.needsResync = false
+      publisher.scopeChecks = undefined
       publisher.instanceId = randomUUID()
       publisher.pairingRevision = server.pairingRevision
       publisher.listenerToken = undefined
@@ -166,26 +197,23 @@ class ProjectClientSessionRelay {
       publisher.snapshotSeq = 0
     }
 
-    const connection = await this.transport.acquireReady?.(id, binding.pairingRevision)
+    const connection = await acquire()
     if (!connection || !('call' in connection) || signal.aborted) {
       return false
     }
     const isCurrent = () =>
       !signal.aborted && (connection.isCurrent?.() ?? true) && this.runtime.requireStore() === store
-    const call = (method: string, params?: unknown) =>
-      connection.call(method, params, undefined, undefined, { signal })
     try {
-      const status = await call('status.get')
-      const capabilities = status.ok ? RemoteStatus.safeParse(status.result) : undefined
-      if (!capabilities?.success) {
-        return !status.ok && isCurrent()
+      const capabilities = await publisher.catalog.readSupport(connection, signal)
+      if (!capabilities) {
+        return capabilities === undefined && isCurrent()
       }
       const installationId = await readStoreInstallationId(null, profileDirectory)
       if (!installationId || !isCurrent()) {
         return false
       }
       const mail =
-        capabilities.data.orchestrationProjectSessionMail && connection.isCurrent?.()
+        capabilities.orchestrationProjectSessionMail && connection.isCurrent?.()
           ? createProjectClientMailRelay({
               runtime: this.runtime,
               connection,
@@ -195,44 +223,30 @@ class ProjectClientSessionRelay {
             })
           : undefined
       await mail?.flush()
-      if (!grant || (!grant.enabled && grant.pendingRevokeRevision === null)) {
+      if (!grant.enabled && grant.pendingRevokeRevision === null) {
         return mail?.owesAcknowledgment() === true && isCurrent()
       }
       const identity = { installationId, instanceId: publisher.instanceId }
-      const catalogReply = await call('projectSessions.getProjectCatalog', identity)
-      if (!catalogReply.ok) {
+      const remote = await publisher.catalog.readRemote(connection, identity, signal)
+      if (!remote) {
         return isCurrent()
       }
-      const remote = RemoteCatalog.parse(catalogReply.result)
       if (remote.listenerToken !== publisher.listenerToken) {
         publisher.listenerToken = remote.listenerToken
+        publisher.scopeChecks = undefined
         publisher.accepted = undefined
         publisher.snapshotSeq = 0
       }
 
-      const pull = (projectSessions: ProjectClientPull, catalogHash?: string) =>
-        sendProjectClientSessionPull(connection, projectSessions, {
-          takesMail: mail !== undefined,
-          signal,
-          prepareGuard: async () => {
-            const { grant: current, isCurrent: grantIsCurrent } = await grants.observe(binding)
-            return () => {
-              if (!grantIsCurrent()) {
-                return false
-              }
-              if (
-                !isCurrent() ||
-                current.revision !== grant.revision ||
-                current.pendingRevokeRevision !== grant.pendingRevokeRevision ||
-                (catalogHash !== undefined &&
-                  readOwnProjectSessionCatalogVersion(this.runtime).projectSetHash !== catalogHash)
-              ) {
-                throw new Error('Project session authorization or catalog changed before publish.')
-              }
-              return true
-            }
-          }
-        })
+      const pull = bindProjectClientSessionPull(connection, {
+        runtime: this.runtime,
+        isCurrent,
+        grants,
+        binding,
+        grant,
+        signal,
+        takesMail: mail !== undefined
+      })
 
       if (grant.pendingRevokeRevision !== null) {
         const response = await pull({
@@ -258,56 +272,42 @@ class ProjectClientSessionRelay {
         return isCurrent()
       }
 
-      const local = readOwnProjectSessionCatalogVersion(this.runtime)
-      const projectMatches = projectClientSessionMatches(remote, local)
-      const workspaces = projectMatches.size
-        ? (await this.runtime.getWorktreePs(Number.MAX_SAFE_INTEGER)).worktrees
-        : []
-      const { sessions, moreSessions } = buildProjectClientSessionSnapshot(
-        projectMatches,
-        workspaces
-      )
-      const digest = projectSessionSnapshotDigest(sessions, moreSessions)
-      const version = {
-        listenerToken: remote.listenerToken,
+      const snapshot = await publishProjectClientSnapshot({
+        runtime: this.runtime,
+        publisher,
+        remote,
+        identity,
+        activity: this.activity.signal,
+        signal,
         grantRevision: grant.revision,
-        projectSetHash: remote.projectSetHash,
-        snapshotSeq: ++publisher.snapshotSeq,
-        digest
-      }
-      const latest = publisher.accepted
-      const canOmit =
-        latest?.listenerToken === version.listenerToken &&
-        latest.projectSetHash === version.projectSetHash &&
-        latest.grantRevision === version.grantRevision &&
-        latest.digest === version.digest
-      const received = await pull(
-        canOmit
-          ? { ...identity, ...version, kind: 'unchanged' }
-          : { ...identity, ...version, kind: 'snapshot', sessions, moreSessions },
-        local.projectSetHash
-      )
-      if (!received) {
-        return isCurrent()
-      }
-      const accepted = received.projectSessions
-      if (accepted.kind === 'resync') {
+        capabilities: {
+          mail: mail !== undefined,
+          pty: capabilities.orchestrationProjectSessionPty,
+          scope: capabilities.orchestrationProjectMailScope
+        },
+        pull
+      })
+      if (snapshot?.kind === 'resync') {
         publisher.accepted = undefined
+        publisher.catalog.invalidateRemote()
+        publisher.scopeChecks = undefined
+        if (!publisher.needsResync && isCurrent()) {
+          publisher.needsResync = true
+          publisher.readyWhileRunning = true
+        }
         return isCurrent()
       }
-      if (
-        signal.aborted ||
-        accepted.kind !== 'accepted' ||
-        accepted.listenerToken !== version.listenerToken ||
-        accepted.grantRevision !== version.grantRevision ||
-        accepted.projectSetHash !== version.projectSetHash ||
-        accepted.snapshotSeq !== version.snapshotSeq ||
-        accepted.digest !== version.digest
-      ) {
-        return false
+      if (!snapshot?.accepted) {
+        return isCurrent()
       }
-      publisher.accepted = accepted
-      await mail?.exchange(received.projectMailItems, remote, version.grantRevision)
+      publisher.needsResync = false
+      publisher.accepted = snapshot.accepted
+      publisher.scopeChecks = snapshot.received.projectMailScopeChecks
+      await mail?.exchange(
+        snapshot.received.projectMailItems,
+        remote,
+        snapshot.version.grantRevision
+      )
       return isCurrent()
     } catch {
       return isCurrent()

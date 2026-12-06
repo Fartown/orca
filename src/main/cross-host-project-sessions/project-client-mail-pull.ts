@@ -5,10 +5,18 @@ import {
   ProjectClientPullSchema,
   type ProjectClientPullReply
 } from '../../shared/cross-host-project-sessions/project-session-pull'
+import {
+  PROJECT_MAIL_SCOPE_PAGE_SIZE,
+  ProjectMailScopeVerdicts,
+  type ProjectMailScopeVerdict
+} from '../../shared/cross-host-project-sessions/project-mail-scope'
 import type { ProjectMailBinding } from '../../shared/cross-host-project-sessions/project-mail-binding'
 import type { RpcContext } from '../runtime/rpc/core'
 import { waitForPeerMail } from '../runtime/orchestration/federation/peer-mail/peer-mail-waiters'
-import { readOwnProjectSessionCatalogVersion } from './project-session-catalog'
+import {
+  projectSessionCatalogChangeSignal,
+  readOwnProjectSessionCatalogVersion
+} from './project-session-catalog'
 import {
   listenerKey,
   listenersFor,
@@ -20,7 +28,8 @@ import {
 import { inProjectSessionRevisionOrder } from './project-session-revision-store'
 import {
   readProjectClientMailBatchBindings,
-  takeProjectClientMailBatch
+  settleProjectClientMailBindings,
+  takeProjectClientMailPage
 } from './project-client-mail-queue'
 import {
   currentProjectMailMemberRef,
@@ -43,8 +52,10 @@ export async function pullProjectClientMail(
   ctx: RpcContext,
   input: unknown,
   accepted: ProjectClientPullReply,
-  holdBack?: ReadonlySet<string>
+  holdBack?: ReadonlySet<string>,
+  scopeVerdicts?: readonly ProjectMailScopeVerdict[]
 ) {
+  const empty = { items: [], checks: [] }
   const parsed = ProjectClientPullSchema.safeParse(input)
   if (
     accepted.kind !== 'accepted' ||
@@ -52,7 +63,7 @@ export async function pullProjectClientMail(
     parsed.data.kind === 'revoke' ||
     parsed.data.snapshotSeq !== accepted.snapshotSeq
   ) {
-    return []
+    return empty
   }
   const { installationId, instanceId } = parsed.data
   const { deviceId, fingerprint, connectionId } = pairingFor(ctx)
@@ -67,15 +78,17 @@ export async function pullProjectClientMail(
     listener.token !== accepted.listenerToken ||
     !listener.snapshot?.takesProjectMail
   ) {
-    return []
+    return empty
   }
   const db = ctx.runtime.getOrchestrationDb()
   const sessionScope = listener.snapshot
   const sameProject = (binding: ProjectMailBinding) =>
     binding.grantRevision === sessionScope.grantRevision &&
     sessionScope.sessions.some(
-      ({ address, miniMemberRef, dboxMatches }) =>
+      ({ address, miniMemberRef, dboxMatches, orcaSessionId }) =>
         address === binding.mini.address &&
+        (binding.mini.orcaSessionId === undefined ||
+          binding.mini.orcaSessionId === orcaSessionId) &&
         miniMemberRef === binding.mini.memberRef &&
         dboxMatches.some(({ memberRef }) => memberRef === binding.dbox.memberRef)
     )
@@ -88,24 +101,20 @@ export async function pullProjectClientMail(
   const offsets = offsetsFor(ctx.runtime)
   const offset = offsets.peek(key) ?? 0
   const candidates = readProjectClientMailBatchBindings(db, { ...selection, offset })
-  offsets.set(
-    key,
-    candidates.length === PROJECT_MAIL_ACK_MAX_ITEMS ? offset + candidates.length : 0
-  )
   const senders = new Set(candidates.map(({ dbox }) => dbox.address))
   const workspaces = new Map<string, Awaited<ReturnType<typeof prepareProjectMailWorkspace>>>()
   for (const sender of senders) {
     if (ctx.signal?.aborted || ctx.connectionSignal?.aborted) {
-      return []
+      return empty
     }
     workspaces.set(
       sender,
       await prepareProjectMailWorkspace(ctx.runtime, db, sender).catch(() => undefined)
     )
   }
-  return inProjectSessionRevisionOrder(listener.profileDirectory, (revisions) => {
+  const result = await inProjectSessionRevisionOrder(listener.profileDirectory, (revisions) => {
     if (ctx.signal?.aborted || ctx.connectionSignal?.aborted) {
-      return []
+      return empty
     }
     const { store, profileDirectory } = requireProjectProfile(ctx.runtime)
     const snapshot = listener.snapshot
@@ -126,40 +135,130 @@ export async function pullProjectClientMail(
       revision?.highestRevision !== snapshot.grantRevision ||
       revision.revokedThrough >= snapshot.grantRevision
     ) {
-      return []
+      return empty
     }
-    return takeProjectClientMailBatch(db, { ...selection, offset }, (binding) => {
+    const scopeKey = `scope:${key}`
+    const scopeOffset = offsets.peek(scopeKey) ?? 0
+    const verdicts = new Map(
+      scopeVerdicts?.map(({ binding, reason }) => [JSON.stringify(binding), reason])
+    )
+    const currentSenders = new Set<string>()
+    for (const binding of candidates) {
       const prepared = workspaces.get(binding.dbox.address)
       if (!prepared) {
-        return false
+        continue
       }
       try {
-        const sender = readProjectMailRecipient(ctx.runtime, db, binding.dbox.address)
-        return (
-          sender.kind === 'recipient' &&
-          currentProjectMailMemberRef(ctx.runtime, prepared, sender) === binding.dbox.memberRef
+        const sender = readProjectMailRecipient(
+          ctx.runtime,
+          db,
+          binding.dbox.address,
+          binding.dbox.orcaSessionId
         )
+        if (sender.kind === 'recipient') {
+          const memberRef = currentProjectMailMemberRef(ctx.runtime, prepared, sender)
+          if (memberRef === binding.dbox.memberRef) {
+            currentSenders.add(JSON.stringify(binding))
+          } else if (memberRef !== undefined) {
+            verdicts.set(JSON.stringify(binding), 'project_out_of_scope')
+          }
+        }
       } catch {
-        return false
+        // An unverifiable sender stays queued.
       }
-    })
+    }
+    const notices = verdicts.size
+      ? settleProjectClientMailBindings(db, selection.pairing, (binding) =>
+          binding.grantRevision === snapshot.grantRevision
+            ? verdicts.get(JSON.stringify(binding))
+            : undefined
+        )
+      : []
+    const checks = scopeVerdicts
+      ? readProjectClientMailBatchBindings(db, {
+          ...selection,
+          offset: scopeOffset,
+          limit: PROJECT_MAIL_SCOPE_PAGE_SIZE,
+          admits: (binding) =>
+            binding.grantRevision === snapshot.grantRevision && !sameProject(binding)
+        })
+      : []
+    if (scopeVerdicts) {
+      offsets.set(
+        scopeKey,
+        checks.length === PROJECT_MAIL_SCOPE_PAGE_SIZE ? scopeOffset + checks.length : 0
+      )
+    }
+    const { items, nextOffset } = takeProjectClientMailPage(
+      db,
+      { ...selection, offset },
+      (binding) => currentSenders.has(JSON.stringify(binding))
+    )
+    offsets.set(key, nextOffset)
+    return { items, checks, notices }
   })
+  for (const notice of 'notices' in result ? result.notices : []) {
+    ctx.runtime.notifyMessageArrived(notice.to_handle, notice.type)
+  }
+  return result
 }
 
 export async function projectMailPullItems(
   ctx: RpcContext,
+  params: { projectSessions?: unknown; holdBack?: readonly string[]; projectMailScope?: unknown },
+  accepted: Extract<ProjectClientPullReply, { kind: 'accepted' }>,
+  waitMs: number
+) {
+  try {
+    return await waitForProjectClientMail(
+      ctx,
+      params.projectSessions,
+      accepted,
+      waitMs,
+      params.holdBack,
+      params.projectMailScope
+    )
+  } catch {
+    return {}
+  }
+}
+
+async function waitForProjectClientMail(
+  ctx: RpcContext,
   input: unknown,
-  accepted: ProjectClientPullReply,
+  accepted: Extract<ProjectClientPullReply, { kind: 'accepted' }>,
   waitMs: number,
-  holdBack?: readonly string[]
+  holdBack?: readonly string[],
+  scopeInput?: unknown
 ) {
   const held = new Set(holdBack)
+  let scope = ProjectMailScopeVerdicts.safeParse(scopeInput).data
   const deadline = Date.now() + waitMs
   const db = ctx.runtime.getOrchestrationDb()
-  let items = await pullProjectClientMail(ctx, input, accepted, held)
-  while (!items.length && Date.now() < deadline && !ctx.signal?.aborted) {
-    await waitForPeerMail(db.db, deadline - Date.now(), ctx.signal)
-    items = await pullProjectClientMail(ctx, input, accepted, held)
+  const connectionSignals = [ctx.signal, ctx.connectionSignal].filter(
+    (signal): signal is AbortSignal => signal !== undefined
+  )
+  for (;;) {
+    const catalogChanged = projectSessionCatalogChangeSignal(ctx.runtime)
+    const { projectSetHash } = readOwnProjectSessionCatalogVersion(ctx.runtime)
+    if (projectSetHash !== accepted.projectSetHash) {
+      return { projectSessions: { kind: 'resync', projectSetHash } as const }
+    }
+    const { items, checks } = await pullProjectClientMail(ctx, input, accepted, held, scope)
+    if (scope?.length) {
+      scope = []
+    }
+    // A directory event that arrived during async workspace resolution must also invalidate this pull.
+    if (catalogChanged.aborted) {
+      continue
+    }
+    if (items.length || checks.length || connectionSignals.some((signal) => signal.aborted)) {
+      return { projectMailItems: items, ...(checks.length && { projectMailScopeChecks: checks }) }
+    }
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) {
+      return { projectMailItems: [] }
+    }
+    await waitForPeerMail(db.db, remaining, AbortSignal.any([catalogChanged, ...connectionSignals]))
   }
-  return items
 }

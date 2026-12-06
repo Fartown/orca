@@ -75,7 +75,12 @@ export async function importProjectClientMail(args: {
       ) {
         return { kind: 'rejected', reason: 'unauthorized' }
       }
-      const recipient = readProjectMailRecipient(runtime, db, binding.mini.address)
+      const recipient = readProjectMailRecipient(
+        runtime,
+        db,
+        binding.mini.address,
+        binding.mini.orcaSessionId
+      )
       if (recipient.kind === 'rejected') {
         return recipient
       }

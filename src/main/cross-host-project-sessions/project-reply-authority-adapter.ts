@@ -1,5 +1,6 @@
 import { withDboxProjectReplyAuthority } from './project-dbox-reply-authority'
 import { withMiniProjectReplyAuthority } from './project-mini-reply-authority'
+import type { ProjectMailRecipient } from './project-mail-current-workspace'
 import { replyToProjectMail } from './project-reply-mail'
 
 export async function replyToAuthorizedProjectMail(
@@ -10,12 +11,11 @@ export async function replyToAuthorizedProjectMail(
   const result = await replyToProjectMail({
     ...args,
     withCurrent: (thread, commit) => {
-      const use = (recipient: { to: string; location: { workspaceId: string } }) =>
+      const use = (recipient: ProjectMailRecipient) =>
         commit({
           memberRef: thread.binding[thread.side].memberRef,
-          address: recipient.to,
-          grantRevision: thread.binding.grantRevision,
-          workspaceId: recipient.location.workspaceId
+          recipient,
+          grantRevision: thread.binding.grantRevision
         })
       if (thread.side === 'dbox') {
         return withDboxProjectReplyAuthority(runtime, thread, use)

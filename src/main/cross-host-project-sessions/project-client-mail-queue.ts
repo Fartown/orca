@@ -17,6 +17,7 @@ import {
   sameProjectMailPairing,
   writeProjectClientMailState,
   type ProjectClientMailQueueItem,
+  type ProjectClientMailSettlement,
   type ProjectMailPairing
 } from './project-client-mail-store'
 import { insertProjectMailDeliveryNotice } from './project-mail-delivery-notice'
@@ -102,7 +103,7 @@ function projectClientMailWireItem({ row, item }: ProjectClientMailQueueItem) {
 }
 
 /** The caller holds current project-listener admission through this synchronous SQLite commit. */
-export function takeProjectClientMailBatch(
+export function takeProjectClientMailPage(
   db: OrchestrationDb,
   args: ProjectClientMailSelection,
   validateWorkspace: (binding: ProjectMailBinding) => boolean = () => true
@@ -110,9 +111,12 @@ export function takeProjectClientMailBatch(
   return db.commitMailboxMutation(() => {
     const items: ReturnType<typeof projectClientMailWireItem>[] = []
     let remainingBytes = PROJECT_MAIL_PULL_CONTENT_BYTES
-    for (const queued of selectProjectClientMailBatch(db, args)) {
+    const candidates = selectProjectClientMailBatch(db, args)
+    let consumed = 0
+    for (const queued of candidates) {
       const { row, item } = queued
       if (!validateWorkspace(item.mail.binding)) {
+        consumed += 1
         continue
       }
       const wire = projectClientMailWireItem(queued)
@@ -124,9 +128,18 @@ export function takeProjectClientMailBatch(
         writeProjectClientMailState(db, row, { ...item, mayHaveBeenDispatched: true })
       }
       items.push(wire)
+      consumed += 1
     }
-    return items
+    const reachedEnd =
+      consumed === candidates.length &&
+      candidates.length < Math.min(args.limit, PROJECT_MAIL_ACK_MAX_ITEMS)
+    const nextOffset = reachedEnd ? 0 : (args.offset ?? 0) + Math.max(consumed, 1)
+    return { items, nextOffset }
   })
+}
+
+export function takeProjectClientMailBatch(db: OrchestrationDb, args: ProjectClientMailSelection) {
+  return takeProjectClientMailPage(db, args).items
 }
 
 function insertProjectMailNotice(
@@ -200,11 +213,15 @@ export function acknowledgeProjectClientMail(
   })
 }
 
+type PendingReason = Exclude<
+  Extract<ProjectClientMailSettlement, { kind: 'revoked' }>['reasonCode'],
+  'delivery_unverified'
+>
+
 function settlePendingProjectClientMail(
   db: OrchestrationDb,
-  matches: (binding: ProjectMailBinding, pairing: ProjectMailPairing) => boolean,
-  fingerprint?: string,
-  unsentReason: 'unauthorized' | 'project_out_of_scope' = 'unauthorized'
+  verdict: (binding: ProjectMailBinding, pairing: ProjectMailPairing) => PendingReason | undefined,
+  fingerprint?: string
 ): MessageRow[] {
   return db.commitMailboxMutation(() => {
     const notices: MessageRow[] = []
@@ -215,20 +232,36 @@ function settlePendingProjectClientMail(
         String(candidate.dispatch_id),
         Number(candidate.sequence)
       )
-      if (
-        !queued ||
-        queued.item.settlement ||
-        !matches(queued.item.mail.binding, queued.item.pairing)
-      ) {
+      if (!queued || queued.item.settlement) {
         continue
       }
       const { row, item } = queued
+      const unsentReason = verdict(item.mail.binding, item.pairing)
+      if (!unsentReason) {
+        continue
+      }
       const reasonCode = item.mayHaveBeenDispatched === false ? unsentReason : 'delivery_unverified'
-      writeProjectClientMailState(db, row, { ...item, settlement: { kind: 'revoked', reasonCode } })
+      writeProjectClientMailState(db, row, {
+        ...item,
+        settlement: { kind: 'revoked', reasonCode, closedReason: unsentReason }
+      })
       notices.push(insertProjectMailNotice(db, queued, reasonCode))
     }
     return notices
   })
+}
+
+export function settleProjectClientMailBindings(
+  db: OrchestrationDb,
+  pairing: ProjectMailPairing,
+  verdict: (binding: ProjectMailBinding) => Exclude<PendingReason, 'unauthorized'> | undefined
+): MessageRow[] {
+  return settlePendingProjectClientMail(
+    db,
+    (binding, queuedPairing) =>
+      sameProjectMailPairing(queuedPairing, pairing) ? verdict(binding) : undefined,
+    pairing.fingerprint
+  )
 }
 
 export function settleProjectClientMailOutsideCatalog(
@@ -236,12 +269,8 @@ export function settleProjectClientMailOutsideCatalog(
   pairing: ProjectMailPairing,
   dboxMembers: ReadonlySet<string>
 ): MessageRow[] {
-  return settlePendingProjectClientMail(
-    db,
-    (binding, queuedPairing) =>
-      sameProjectMailPairing(queuedPairing, pairing) && !dboxMembers.has(binding.dbox.memberRef),
-    pairing.fingerprint,
-    'project_out_of_scope'
+  return settleProjectClientMailBindings(db, pairing, (binding) =>
+    dboxMembers.has(binding.dbox.memberRef) ? undefined : 'project_out_of_scope'
   )
 }
 
@@ -253,7 +282,9 @@ export function settleRevokedProjectClientMail(
   return settlePendingProjectClientMail(
     db,
     (binding, queuedPairing) =>
-      binding.grantRevision <= revokedThrough && sameProjectMailPairing(queuedPairing, pairing),
+      binding.grantRevision <= revokedThrough && sameProjectMailPairing(queuedPairing, pairing)
+        ? 'unauthorized'
+        : undefined,
     pairing.fingerprint
   )
 }
@@ -262,5 +293,7 @@ export function settleRemovedProjectClientMail(
   db: OrchestrationDb,
   isPairingRemoved: (pairing: ProjectMailPairing) => boolean
 ): MessageRow[] {
-  return settlePendingProjectClientMail(db, (_binding, pairing) => isPairingRemoved(pairing))
+  return settlePendingProjectClientMail(db, (_binding, pairing) =>
+    isPairingRemoved(pairing) ? 'unauthorized' : undefined
+  )
 }

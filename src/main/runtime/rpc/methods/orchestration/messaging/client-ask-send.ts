@@ -41,6 +41,8 @@ import { peerMailSendingAskers } from './peer-mail-sending-askers'
 import { clientAskCard } from './client-ask-card'
 import { botOfSession } from '../../../../../bots/bot-session-tabs'
 import { parseOrcaSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address'
+import { isProjectMailAddress } from '../../../../../../shared/cross-host-project-sessions/project-mail-address'
+import type { OrchestrationCompatibilityEvidence } from '../../../../../../shared/orchestration/orchestration-compatibility-evidence'
 
 const NOTHING_SENT = { effectsApplied: false } as const
 
@@ -51,6 +53,8 @@ export async function sendClientAsk(args: {
   runtime: OrcaRuntimeService
   orchestrationCaller: OrchestrationEntryCaller | undefined
   attestedCaller: OrchestrationCompatibilityCallerAuthority | undefined
+  compatibilityEvidence?: OrchestrationCompatibilityEvidence
+  pairedDeviceId?: string
   orchestrationMutation: { callerFingerprint: string; requestId: string } | undefined
   recordMutationReceipt: ((receipt: unknown) => void) | undefined
   signal?: AbortSignal
@@ -86,9 +90,7 @@ export async function sendClientAsk(args: {
       NOTHING_SENT
     )
   }
-  const caller = peerMailLocalCaller({ ...args, from: params.from })
-  const native = sessionCallerOf(args.orchestrationCaller)
-  if (parseOrcaSessionAddress(to)) {
+  if (isProjectMailAddress(to)) {
     const explicitProjectClient = params.onClient.startsWith('client:')
     const installationId = explicitProjectClient
       ? params.onClient.slice('client:'.length)
@@ -100,7 +102,12 @@ export async function sendClientAsk(args: {
         await import('../../../../../cross-host-project-sessions/project-client-mail-send')
       return sendProjectClientFirstMail({
         ...args,
-        caller: native?.address === caller.address ? native : undefined,
+        caller: {
+          orchestrationCaller: args.orchestrationCaller,
+          from: params.from,
+          compatibilityEvidence: args.compatibilityEvidence,
+          pairedDeviceId: args.pairedDeviceId
+        },
         installationId,
         to,
         content: {
@@ -112,6 +119,7 @@ export async function sendClientAsk(args: {
       })
     }
   }
+  const caller = peerMailLocalCaller({ ...args, from: params.from })
   const bindGroupPeerMail = prepareGroupPeerMailBinding(
     runtime,
     sessionCallerOf(args.orchestrationCaller)?.sessionId

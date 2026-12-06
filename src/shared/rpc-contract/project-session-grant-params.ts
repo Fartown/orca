@@ -8,3 +8,11 @@ export const ProjectSessionGrantParams = lazyZodSchema(() =>
 export const ProjectSessionGrantUpdateParams = lazyZodSchema(() =>
   ProjectSessionGrantParams.extend({ expectedPairingRevision: z.int().nonnegative() })
 )
+
+export type ProjectSessionGrantListRow = {
+  environmentId: string
+  name: string
+  enabled: boolean
+  revision: number
+  pendingRevokeRevision: number | null
+}

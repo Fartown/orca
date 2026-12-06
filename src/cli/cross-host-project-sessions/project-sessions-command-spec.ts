@@ -32,5 +32,13 @@ export const PROJECT_SESSIONS_COMMAND_SPECS: CommandSpec[] = [
       'orca project sessions --active-only --minimal --json',
       'orca project sessions --project github.com/org/repo --since 24h --json'
     ]
+  },
+  {
+    path: ['project', 'sessions-collab', 'list'],
+    summary: 'List saved project session sharing permissions on this Orca',
+    usage: 'orca project sessions-collab list [--json]',
+    allowedFlags: [...GLOBAL_FLAGS],
+    booleanFlags: [],
+    examples: ['orca project sessions-collab list --json']
   }
 ]

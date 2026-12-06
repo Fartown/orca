@@ -3,6 +3,7 @@ import {
   isOrcaSessionId,
   parseOrcaSessionAddress
 } from '../../shared/agent-session/identity/orca-session-address'
+import { isProjectMailTerminalAddress } from '../../shared/cross-host-project-sessions/project-mail-address'
 import {
   determineMatchSource,
   groupCrossHostProjectCatalogs
@@ -21,14 +22,16 @@ import type {
   RuntimeWorktreeAgentRow,
   RuntimeWorktreePsSummary
 } from '../../shared/worktree/catalog/runtime-worktree-contracts'
+import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { readProjectMailTerminal } from './project-mail-current-workspace'
 
 type SnapshotAgent = Pick<
   RuntimeWorktreeAgentRow,
-  'address' | 'orcaSessionId' | 'state' | 'updatedAt' | 'agentType'
+  'address' | 'orcaSessionId' | 'paneKey' | 'hasLivePty' | 'state' | 'updatedAt' | 'agentType'
 >
 type SnapshotWorkspace = Pick<
   RuntimeWorktreePsSummary,
-  'hostId' | 'repoId' | 'isArchived' | 'removalRecorded'
+  'hostId' | 'worktreeId' | 'repoId' | 'isArchived' | 'removalRecorded'
 > & {
   agents: readonly SnapshotAgent[]
 }
@@ -70,20 +73,43 @@ export function projectClientSessionMatches(
   return matches
 }
 
-function snapshotAddress(agent: SnapshotAgent): string | null {
-  const sessionId = agent.orcaSessionId ?? parseOrcaSessionAddress(agent.address)
-  return sessionId && isOrcaSessionId(sessionId) ? formatOrcaSessionAddress(sessionId) : null
+function snapshotIdentity(
+  agent: SnapshotAgent,
+  workspace: Pick<SnapshotWorkspace, 'hostId' | 'worktreeId'>,
+  ptyRuntime: OrcaRuntimeService | undefined
+): Pick<ProjectCollabSession, 'address' | 'orcaSessionId'> | undefined {
+  const { address, orcaSessionId, paneKey } = agent
+  const sessionId = parseOrcaSessionAddress(address)
+  if (sessionId) {
+    const canonical = orcaSessionId ?? sessionId
+    return isOrcaSessionId(canonical) ? { address: formatOrcaSessionAddress(canonical) } : undefined
+  }
+  if (!address || !isProjectMailTerminalAddress(address) || !agent.hasLivePty || !ptyRuntime) {
+    return undefined
+  }
+  const terminal = readProjectMailTerminal(ptyRuntime, ptyRuntime.getOrchestrationDb(), address)
+  if (
+    terminal.kind !== 'terminal' ||
+    terminal.paneKey !== paneKey ||
+    terminal.location.workspaceId !== workspace.worktreeId ||
+    terminal.location.executionHostId !== workspace.hostId
+  ) {
+    return undefined
+  }
+  return { address, orcaSessionId: terminal.orcaSessionId ?? undefined }
 }
 
 export function buildProjectClientSessionSnapshot(
   matches: ReturnType<typeof projectClientSessionMatches>,
-  workspaces: readonly SnapshotWorkspace[]
+  workspaces: readonly SnapshotWorkspace[],
+  ptyRuntime?: OrcaRuntimeService
 ): { sessions: ProjectCollabSession[]; moreSessions: boolean } {
   const observedMembers = new Map<string, string>()
   const ambiguousAddresses = new Set<string>()
   const candidates = new Map<string, ProjectCollabSession>()
 
-  for (const { hostId, repoId, agents, isArchived, removalRecorded } of workspaces) {
+  for (const workspace of workspaces) {
+    const { hostId, repoId, agents, isArchived, removalRecorded } = workspace
     if (!hostId || isArchived || removalRecorded) {
       continue
     }
@@ -91,10 +117,11 @@ export function buildProjectClientSessionSnapshot(
     const match = matches.get(miniMemberRef)
 
     for (const agent of agents) {
-      const address = snapshotAddress(agent)
-      if (!address) {
+      const identity = snapshotIdentity(agent, workspace, ptyRuntime)
+      if (!identity) {
         continue
       }
+      const { address } = identity
       const previousMember = observedMembers.get(address)
       if (previousMember && previousMember !== miniMemberRef) {
         ambiguousAddresses.add(address)
@@ -107,7 +134,7 @@ export function buildProjectClientSessionSnapshot(
       const session = ProjectCollabSessionSchema.safeParse({
         miniMemberRef,
         dboxMatches: match.dboxMatches,
-        address,
+        ...identity,
         state: agent.state,
         updatedAt: agent.updatedAt,
         projectName: match.projectName.slice(0, 500) || undefined,
@@ -131,8 +158,10 @@ export function buildProjectClientSessionSnapshot(
       break
     }
     if (
-      Buffer.byteLength(projectSessionSnapshotContent([...sessions, session], true), 'utf8') <=
-      PROJECT_SESSION_SNAPSHOT_MAX_BYTES
+      Buffer.byteLength(
+        projectSessionSnapshotContent([...sessions, session], true, ptyRuntime && true),
+        'utf8'
+      ) <= PROJECT_SESSION_SNAPSHOT_MAX_BYTES
     ) {
       sessions.push(session)
     }

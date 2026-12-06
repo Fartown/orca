@@ -6,6 +6,8 @@ import {
   PROJECT_PEER_REPLY_KIND,
   PROJECT_RETURN_MAIL_RECEIPT_KIND
 } from '../../../../../shared/cross-host-project-sessions/project-mail-reply'
+import { settleProjectPeerRepliesWithoutRoots } from '../../../../cross-host-project-sessions/project-peer-reply-queue'
+import { bindProjectReturnReceiptsBeforeReset } from '../../../../cross-host-project-sessions/project-peer-reply-return'
 import type { OrchestrationDb } from '../orchestration-db'
 import { notifyPeerMailQueued } from '../../federation/peer-mail/peer-mail-waiters'
 import type { ResetRemovedWork } from '../../../../../shared/orchestration/orchestration-removed-work'
@@ -29,7 +31,15 @@ const TASK_RESET_PRESERVED_PROJECT_MAIL_KINDS = [
 export function runResetTransaction(
   this: OrchestrationDb,
   statements: string,
-  { removesDispatches = false }: { removesDispatches?: boolean } = {}
+  {
+    removesDispatches = false,
+    beforeStatements,
+    afterStatements
+  }: {
+    removesDispatches?: boolean
+    beforeStatements?: () => void
+    afterStatements?: () => void
+  } = {}
 ): number {
   this.db.exec('BEGIN IMMEDIATE')
   try {
@@ -39,7 +49,9 @@ export function runResetTransaction(
       // Their paired coordinator learns of it from its queue, which the reset keeps.
       this.queueRemovedPeerRunDispatches('reset on the server running it')
     }
+    beforeStatements?.()
     this.db.exec(statements)
+    afterStatements?.()
     this.db.exec('COMMIT')
     notifyPeerMailQueued(this.db)
     return watermark
@@ -68,7 +80,9 @@ export function resetAll(this: OrchestrationDb): void {
     DELETE FROM legacy_operation_receipts;
     DELETE FROM legacy_compatibility_principals;
     DELETE FROM legacy_adoptions;
-    DELETE FROM federation_relay_items WHERE NOT (direction = 'to_home' AND dispatch_id IN (SELECT conversation_id FROM peer_runs));
+    DELETE FROM federation_relay_items WHERE NOT (direction = 'to_home' AND dispatch_id IN (SELECT conversation_id FROM peer_runs))
+      AND NOT (direction = 'to_home' AND kind = '${PROJECT_RETURN_MAIL_RECEIPT_KIND}' AND acked_at IS NOT NULL
+        AND CASE WHEN json_valid(payload) THEN COALESCE(json_type(payload, '$.pairing') = 'object', 0) ELSE 0 END);
     DELETE FROM remote_dispatch_attachments;
     DELETE FROM federated_dispatches;
     DELETE FROM worker_terminal_archives;
@@ -87,7 +101,7 @@ export function resetAll(this: OrchestrationDb): void {
     INSERT INTO runs (id, objective, home_database, consumer_generation, legacy)
       VALUES ('${LEGACY_RUN_ID}', 'Legacy orchestration state (inspect only)', 'this_database', 0, 1);
   `,
-    { removesDispatches: true }
+    { removesDispatches: true, beforeStatements: () => bindProjectReturnReceiptsBeforeReset(this) }
   )
   this.hasAnyDispatchContextsCache = undefined
 }
@@ -132,7 +146,8 @@ export function resetTasks(this: OrchestrationDb): ResetRemovedWork | undefined 
 
 export function resetMessages(this: OrchestrationDb): void {
   // Keep relay rows for contiguous cross-server cursors; drop pointer operations whose deleted message batch no longer exists.
-  this.runResetTransaction(`
+  this.runResetTransaction(
+    `
     DELETE FROM legacy_mail_receipts;
     DELETE FROM question_threads;
     DELETE FROM deliveries;
@@ -140,7 +155,9 @@ export function resetMessages(this: OrchestrationDb): void {
     DELETE FROM message_dispatch_provenance;
     DELETE FROM structured_pointer_operations;
     DELETE FROM worker_dock_delegations;
-  `)
+    `,
+    { afterStatements: () => settleProjectPeerRepliesWithoutRoots(this) }
+  )
 }
 
 export type OrchestrationResetMethods = {

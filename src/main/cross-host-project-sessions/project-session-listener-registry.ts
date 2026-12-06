@@ -17,6 +17,7 @@ type Snapshot = {
   expiresAt: number
   powerGeneration: number
   takesProjectMail: boolean
+  takesPtyMail?: true
   receivedAt: number
 }
 
@@ -34,6 +35,7 @@ export type ProjectSessionListener = {
   fingerprint: string
   connectionId: string | null
   snapshot?: Snapshot
+  previousSnapshot?: Snapshot
 }
 
 const listenerRegistries = new WeakMap<
@@ -108,7 +110,13 @@ export function registerProjectSessionListener(ctx: RpcContext, client: ClientId
     listener.store !== profile.store ||
     listener.profileDirectory !== profile.profileDirectory
   ) {
-    listener = { ...profile, ...pairing, ...client, token: randomUUID() }
+    const previousSnapshot =
+      listener?.fingerprint === pairing.fingerprint &&
+      listener.store === profile.store &&
+      listener.profileDirectory === profile.profileDirectory
+        ? (listener.snapshot ?? listener.previousSnapshot)
+        : undefined
+    listener = { ...profile, ...pairing, ...client, token: randomUUID(), previousSnapshot }
     listeners.set(key, listener)
   }
   return listener.token

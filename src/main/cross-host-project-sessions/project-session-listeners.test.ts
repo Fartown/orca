@@ -5,7 +5,10 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { Repo } from '../../shared/repository/repo-types'
-import type { ProjectCollabSession } from '../../shared/cross-host-project-sessions/project-session-pull'
+import {
+  ProjectCollabSessionSchema,
+  type ProjectCollabSession
+} from '../../shared/cross-host-project-sessions/project-session-pull'
 import { LAZY_FORK_RPC_METHOD_GROUPS } from '../fork-runtime/lazy-fork-rpc-method-groups'
 import { publishSystemResume, publishSystemSuspend } from '../power/system-power-lifecycle'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -18,6 +21,11 @@ import {
   forgetProjectSessionConnection,
   forgetProjectSessionDevice
 } from './project-session-listener-registry'
+import { withProjectClientMailTarget } from './project-session-visibility'
+import {
+  enqueueProjectClientFirstMail,
+  readProjectClientFirstMail
+} from './project-client-mail-store'
 import { projectSessionSnapshotDigest } from './project-session-snapshot-digest'
 
 const paired: RpcDispatchStreamingOptions = {
@@ -133,6 +141,50 @@ function snapshot(
 const empty = { ok: true, result: { clients: [] } }
 const rejected = { ok: true, result: { projectSessions: { kind: 'rejected' } } }
 
+it('binds terminal mail capability and the current agent ID to the authenticated snapshot digest', async () => {
+  const binding = await catalog()
+  const terminal = ProjectCollabSessionSchema.parse({
+    ...notes,
+    address: 'term_current',
+    orcaSessionId: 'terminal_agent_current'
+  })
+  const original = snapshot(binding, [terminal])
+  await expect(
+    pull({ ...original, takesPtyMail: true }, paired, { projectMail: true })
+  ).resolves.toMatchObject(rejected)
+
+  const current = {
+    ...original,
+    takesPtyMail: true as const,
+    digest: projectSessionSnapshotDigest([terminal], false, true)
+  }
+  await expect(pull(current, paired, { projectMail: true })).resolves.toMatchObject({
+    ok: true,
+    result: { projectSessions: { kind: 'accepted' } }
+  })
+  const {
+    kind: _kind,
+    sessions: _sessions,
+    moreSessions: _more,
+    takesPtyMail: _pty,
+    ...version
+  } = current
+  await expect(
+    pull({ ...version, kind: 'unchanged', snapshotSeq: 2 }, paired, { projectMail: true })
+  ).resolves.toMatchObject({ ok: true, result: { projectSessions: { kind: 'accepted' } } })
+  await expect(
+    withProjectClientMailTarget(
+      runtime,
+      {
+        installationId: client.installationId,
+        address: terminal.address,
+        dboxMemberRef: notes.dboxMatches[0].memberRef
+      },
+      (target) => target
+    )
+  ).resolves.toMatchObject({ takesPtyMail: true, orcaSessionId: 'terminal_agent_current' })
+})
+
 it('publishes only for a current catalog member and does not extend the lease on a replay', async () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(5_000)
   const binding = await catalog()
@@ -208,6 +260,72 @@ it('publishes only for a current catalog member and does not extend the lease on
   await expect(pull({ ...unchanged, snapshotSeq: 3 })).resolves.toMatchObject({
     result: { projectSessions: { kind: 'resync', projectSetHash: binding.projectSetHash } }
   })
+})
+
+it('resyncs an in-flight mail pull when the Dbox project directory changes', async () => {
+  const binding = await catalog()
+  const request = pull(snapshot(binding), paired, { waitMs: 25_000, projectMail: true })
+  await expect
+    .poll(() => query(), { timeout: 1_500 })
+    .toMatchObject({
+      result: { clients: [{ takesProjectMail: true }] }
+    })
+  repos = repos.map((repo) => ({ ...repo, displayName: 'Renamed project' }))
+  runtime.notifyReposChangedForRemoteClients()
+  expect(await request).toMatchObject({
+    ok: true,
+    result: { items: [], projectSessions: { kind: 'resync' } }
+  })
+})
+
+it('settles only the exact queued binding after a paired scope check', async () => {
+  const binding = await catalog()
+  const initial = snapshot(binding, [])
+  const queued = {
+    collabScope: 'project_session',
+    grantRevision: 1,
+    rootMessageId: 'msg_4b99d27ba6cb',
+    dbox: { memberRef: '["local","notes"]', address: 'orca_session_id:local_sender' },
+    mini: { memberRef: notes.miniMemberRef, address: notes.address }
+  } as const
+  enqueueProjectClientFirstMail(
+    db,
+    {
+      binding: queued,
+      senderLabel: 'Local sender',
+      sender: { name: 'Local sender', computer: 'Dbox' },
+      subject: 'Queued',
+      body: 'Private body',
+      type: 'status'
+    },
+    {
+      deviceId: 'paired-mini',
+      fingerprint: 'mini-fingerprint',
+      installationId: client.installationId
+    }
+  )
+  const check = await pull(initial, paired, { projectMail: true, projectMailScope: [] })
+  expect(check).toMatchObject({
+    result: { projectMailItems: [], projectMailScopeChecks: [queued] }
+  })
+  expect(JSON.stringify(check)).not.toContain('Private body')
+  await pull(snapshot(binding, [], 1, 2), paired, {
+    projectMail: true,
+    projectMailScope: [{ binding: { ...queued, grantRevision: 2 }, reason: 'recipient_gone' }]
+  })
+  expect(
+    readProjectClientFirstMail(db, 'projectconv_4b99d27ba6cb')?.root.settlement
+  ).toBeUndefined()
+  await pull(snapshot(binding, [], 1, 3), paired, {
+    projectMail: true,
+    projectMailScope: [{ binding: queued, reason: 'recipient_gone' }]
+  })
+  expect(readProjectClientFirstMail(db, 'projectconv_4b99d27ba6cb')?.root.settlement).toMatchObject(
+    {
+      kind: 'revoked',
+      reasonCode: 'recipient_gone'
+    }
+  )
 })
 
 it('requires a full snapshot on the first publish after a power transition', async () => {

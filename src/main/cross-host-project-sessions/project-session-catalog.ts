@@ -84,3 +84,25 @@ export function readOwnProjectSessionCatalogVersion(runtime: OrcaRuntimeService)
   const projectSetHash = createHash('sha256').update(JSON.stringify(catalog)).digest('base64url')
   return { ...catalog, projectSetHash }
 }
+
+const catalogChanges = new WeakMap<OrcaRuntimeService, { current: AbortController }>()
+
+export function projectSessionCatalogChangeSignal(runtime: OrcaRuntimeService): AbortSignal {
+  let changes = catalogChanges.get(runtime)
+  if (!changes) {
+    const watched = { current: new AbortController() }
+    catalogChanges.set(runtime, watched)
+    runtime.onClientEvent?.(
+      (event) => {
+        if (event.type === 'reposChanged') {
+          const previous = watched.current
+          watched.current = new AbortController()
+          previous.abort()
+        }
+      },
+      { consumesTerminalSideEffects: false }
+    )
+    changes = watched
+  }
+  return changes.current.signal
+}

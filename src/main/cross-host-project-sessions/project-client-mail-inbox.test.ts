@@ -11,6 +11,7 @@ import {
 import type { ProjectGroupingCatalog } from '../../shared/cross-host-project-sessions/project-grouping-catalog'
 import type { Repo } from '../../shared/repository/repo-types'
 import { setStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import type { PtyLivenessVerdict } from '../../shared/terminal/pty/lifecycle/pty-liveness-verdict'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import {
@@ -92,7 +93,20 @@ afterEach(() => {
   rmSync(directory, { recursive: true, force: true })
 })
 
-function mini(beforeWorkspace?: () => Promise<void>, assertCurrent: () => void = () => undefined) {
+const terminalAddress = 'term_mini_agent'
+const terminalPane = 'tab_fixture:leaf_fixture'
+const terminalIncarnation = 'pty_fixture:process_fixture'
+type TerminalFixture = {
+  orcaSessionId?: string
+  liveness: PtyLivenessVerdict | null
+  issued?: boolean
+}
+
+function mini(
+  beforeWorkspace?: () => Promise<void>,
+  assertCurrent: () => void = () => undefined,
+  terminal?: TerminalFixture
+) {
   const record = agentSessionRecordFixture(agentSessionLeaseFixture({ sessionId }))
   const conversation = agentSessionConversationView({
     ...record,
@@ -122,6 +136,33 @@ function mini(beforeWorkspace?: () => Promise<void>, assertCurrent: () => void =
     requireStore: () => profile,
     getOrchestrationDb: () => db,
     ensureStructuredAgentSessionHost: async () => undefined,
+    getRuntimeId: () => 'runtime_mini',
+    getTerminalLivenessVerdict: () => terminal?.liveness ?? null,
+    getOrchestrationDispatchAuthority: (handle: string) =>
+      terminal?.issued && handle === terminalAddress
+        ? {
+            terminalHandle: handle,
+            ptyId: 'pty_fixture',
+            worktreeId: workspaceId,
+            paneKey: terminalPane,
+            processIncarnation: terminalIncarnation,
+            hostScope: { kind: 'local', hostId: 'local' }
+          }
+        : null,
+    getLiveTerminalPaneKey: (handle: string) =>
+      terminal?.issued && handle === terminalAddress ? terminalPane : null,
+    readAgentStatusOfPanes: () =>
+      terminal?.orcaSessionId
+        ? [
+            {
+              terminalHandle: terminalAddress,
+              paneKey: terminalPane,
+              worktreeId: workspaceId,
+              connectionId: null,
+              orcaSessionId: terminal.orcaSessionId
+            }
+          ]
+        : [],
     resolveRuntimeFileTarget: async () => {
       await beforeWorkspace?.()
       return {
@@ -151,6 +192,61 @@ function mini(beforeWorkspace?: () => Promise<void>, assertCurrent: () => void =
       })
   }
 }
+
+function terminalMail() {
+  return {
+    ...item,
+    payload: JSON.stringify({
+      ...mail,
+      binding: {
+        ...mail.binding,
+        dbox: { ...mail.binding.dbox, address: 'term_dbox_agent' },
+        mini: {
+          ...mail.binding.mini,
+          address: terminalAddress,
+          orcaSessionId: 'terminal-agent-first'
+        }
+      }
+    })
+  }
+}
+
+it('stores a live terminal message at its exact mailbox and binds the reply thread', async () => {
+  const { import: receive } = mini(undefined, undefined, {
+    orcaSessionId: 'terminal-agent-first',
+    issued: true,
+    liveness: { status: 'live', ptyIds: ['pty_fixture'] }
+  })
+  const result = await receive(terminalMail())
+  expect(result.acknowledgment.outcome).toEqual({ kind: 'stored' })
+  expect(db.getMessageById(itemKey.messageId)).toMatchObject({ to_handle: terminalAddress })
+  expect(readProjectReplyThread(db, itemKey.conversationId)?.binding).toMatchObject({
+    dbox: { address: 'term_dbox_agent' },
+    mini: { address: terminalAddress, orcaSessionId: 'terminal-agent-first' }
+  })
+})
+
+it('makes lost contact retryable and rejects mail for a replaced agent in the same live pane', async () => {
+  const terminal: TerminalFixture = {
+    orcaSessionId: 'terminal-agent-first',
+    issued: true,
+    liveness: { status: 'unverifiable', reason: 'owning host out of contact' }
+  }
+  const { import: receive } = mini(undefined, undefined, terminal)
+  await expect(receive(terminalMail())).rejects.toMatchObject({ code: 'runtime_unavailable' })
+  expect(db.getMessageById(itemKey.messageId)).toBeUndefined()
+  terminal.liveness = null
+  terminal.issued = false
+  await expect(receive(terminalMail())).rejects.toMatchObject({ code: 'runtime_unavailable' })
+  expect(pendingProjectClientMailAcknowledgments(db, pairing)).toEqual([])
+
+  terminal.issued = true
+  terminal.liveness = { status: 'live', ptyIds: ['pty_fixture'] }
+  terminal.orcaSessionId = 'terminal-agent-replacement'
+  const rejected = await receive(terminalMail())
+  expect(rejected.acknowledgment.outcome).toEqual({ kind: 'rejected', reason: 'recipient_gone' })
+  expect(db.getMessageById(itemKey.messageId)).toBeUndefined()
+})
 
 it('commits the message and exact custody proof together, including concurrent replay and restart', async () => {
   const receiver = mini()

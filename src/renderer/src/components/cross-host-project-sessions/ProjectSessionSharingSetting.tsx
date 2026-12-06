@@ -1,9 +1,14 @@
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useEffect, useId, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../ui/button'
 import { Switch } from '../ui/switch'
 
-type Grant = { enabled: boolean; pairingRevision: number }
+type Grant = {
+  enabled: boolean
+  pairingRevision: number
+  pendingRevokeRevision: number | null
+}
 
 function readGrant(value: unknown): Grant {
   if (
@@ -12,11 +17,17 @@ function readGrant(value: unknown): Grant {
     !('enabled' in value) ||
     typeof value.enabled !== 'boolean' ||
     !('pairingRevision' in value) ||
-    typeof value.pairingRevision !== 'number'
+    typeof value.pairingRevision !== 'number' ||
+    !('pendingRevokeRevision' in value) ||
+    (value.pendingRevokeRevision !== null && typeof value.pendingRevokeRevision !== 'number')
   ) {
     throw new Error('Invalid project session grant')
   }
-  return { enabled: value.enabled, pairingRevision: value.pairingRevision }
+  return {
+    enabled: value.enabled,
+    pairingRevision: value.pairingRevision,
+    pendingRevokeRevision: value.pendingRevokeRevision
+  }
 }
 
 async function projectSessionGrant(
@@ -41,7 +52,35 @@ async function projectSessionGrant(
   return readGrant(response.result)
 }
 
-export function ProjectSessionSharingSetting({ environmentId }: { environmentId: string }) {
+export function ProjectSessionSharingSetting({
+  environmentId,
+  row
+}: {
+  environmentId: string
+  row: {
+    isReachable: boolean
+    effectiveDetails?: { status: string; runtimeStatus: object | null } | null
+  }
+}) {
+  if (isWebClientLocation()) {
+    return null
+  }
+  const runtimeStatus =
+    row.isReachable && row.effectiveDetails?.status === 'ready'
+      ? row.effectiveDetails.runtimeStatus
+      : null
+  return (
+    <ProjectSessionSharingControl environmentId={environmentId} runtimeStatus={runtimeStatus} />
+  )
+}
+
+function ProjectSessionSharingControl({
+  environmentId,
+  runtimeStatus
+}: {
+  environmentId: string
+  runtimeStatus: object | null
+}) {
   const t = useTranslate()
   const label = useId()
   const description = useId()
@@ -49,6 +88,29 @@ export function ProjectSessionSharingSetting({ environmentId }: { environmentId:
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState(false)
   const [refresh, setRefresh] = useState(0)
+  const unsupported =
+    runtimeStatus !== null &&
+    !(
+      'orchestrationProjectSessionPull' in runtimeStatus &&
+      runtimeStatus.orchestrationProjectSessionPull === true
+    )
+  const waiting = useId()
+  const status = unsupported
+    ? t(
+        'auto.components.settings.serverList.projectSessionsUpdate',
+        'Update Orca on this server to share project sessions.'
+      )
+    : grant?.pendingRevokeRevision != null
+      ? t(
+          'auto.components.settings.serverList.projectSessionsRevokePending',
+          'Sharing is turned off here. The server will be notified when it reconnects.'
+        )
+      : runtimeStatus === null && grant?.enabled
+        ? t(
+            'auto.components.settings.serverList.projectSessionsWaiting',
+            'Sharing will start when this server is connected.'
+          )
+        : null
 
   useEffect(() => {
     let active = true
@@ -70,7 +132,7 @@ export function ProjectSessionSharingSetting({ environmentId }: { environmentId:
   }, [environmentId, refresh])
 
   function update(enabled: boolean): void {
-    if (!grant || saving) {
+    if (!grant || saving || (enabled && unsupported)) {
       return
     }
     setSaving(true)
@@ -109,13 +171,18 @@ export function ProjectSessionSharingSetting({ environmentId }: { environmentId:
         </div>
         <Switch
           aria-labelledby={label}
-          aria-describedby={description}
+          aria-describedby={status ? `${description} ${waiting}` : description}
           checked={grant?.enabled ?? false}
-          disabled={!grant || saving}
+          disabled={!grant || saving || (unsupported && !grant.enabled)}
           pending={saving ? 'saving' : undefined}
           onCheckedChange={update}
         />
       </div>
+      {status ? (
+        <p id={waiting} className="text-muted-foreground" role="status">
+          {status}
+        </p>
+      ) : null}
       {error ? (
         <div className="flex items-center justify-between gap-3" role="status">
           <p className="text-muted-foreground">

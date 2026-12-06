@@ -3,7 +3,10 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
+import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
+import type { RpcContext } from '../runtime/rpc/core'
 import type { ProjectClientMailPairing } from './project-client-mail-receipts'
 import { commitProjectClientMail } from './project-client-mail-inbox-store'
 import {
@@ -15,7 +18,16 @@ import {
   type ProjectClientFirstMail,
   type ProjectMailPairing
 } from './project-client-mail-store'
-import { acknowledgeProjectPeerReply, takeProjectPeerReplyBatch } from './project-peer-reply-queue'
+import {
+  acknowledgeProjectPeerReply,
+  settleProjectPeerReplies,
+  takeProjectPeerReplyBatch
+} from './project-peer-reply-queue'
+import { acceptProjectMailReturns } from './project-client-mail-return-rpc'
+import {
+  projectMailRejectionError,
+  withProjectMailRejectionNotice
+} from './project-mail-delivery-notice'
 import { commitProjectPeerReplyReturn } from './project-peer-reply-return'
 import { readProjectReplyAnchor, readProjectReplyThread } from './project-reply-thread'
 import { enqueueProjectReply } from './project-reply-mail-store'
@@ -313,4 +325,255 @@ it('stores the rejection and one notice in the Mini sender inbox, including afte
     }
   ])
   expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
+})
+
+it('settles replies after losing the Mini root and only upgrades custody on a late exact ACK', () => {
+  const { thread, outgoing } = deliverRootAndQueueMiniReply()
+  const original = mini.getMessageById(mail.binding.rootMessageId)
+  assert(original)
+  const unsentId = 'msg_111122223334'
+  enqueueProjectReply(mini, thread, original, unsentId, miniReply)
+  mini.resetMessages()
+
+  expect(
+    settleProjectPeerReplies(mini, { ...miniPairing, pairingRevision: 9 }, () => undefined)
+  ).toEqual([])
+  expect(
+    mini
+      .getInbox()
+      .map(({ reply_to, payload }) => [reply_to, JSON.parse(payload ?? '{}').notice.reasonCode])
+      .sort()
+  ).toEqual([
+    ['msg_111122223333', 'delivery_unverified'],
+    ['msg_111122223334', 'delivery_failed']
+  ])
+
+  mini.close()
+  mini = new OrchestrationDb(join(directory, 'mini.sqlite'))
+  expect(settleProjectPeerReplies(mini, miniPairing, () => 'unauthorized')).toEqual([])
+  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toEqual([])
+  const exactAck = {
+    conversationId,
+    messageId: replyId,
+    sequence: 1,
+    outcome: { kind: 'stored' }
+  }
+  expect(
+    acknowledgeProjectPeerReply(
+      mini,
+      thread,
+      miniPairing,
+      { ...outgoing, payload: outgoing.payload.replace('Reviewed', 'Changed') },
+      exactAck
+    )
+  ).toBe(false)
+  expect(
+    acknowledgeProjectPeerReply(
+      mini,
+      thread,
+      miniPairing,
+      { ...outgoing, messageId: unsentId, sequence: 2 },
+      { ...exactAck, messageId: unsentId, sequence: 2 }
+    )
+  ).toBe(false)
+  expect(acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, exactAck)).toBe(true)
+  expect(acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, exactAck)).toBe(true)
+  expect(
+    mini
+      .getInbox()
+      .filter(
+        ({ reply_to, body }) =>
+          reply_to === replyId && body === 'The receiving Orca has now confirmed delivery.'
+      )
+  ).toHaveLength(1)
+})
+
+it('moves the attempted return page behind an unattempted reply even after restart', () => {
+  const [first] = takeProjectClientMailBatch(dbox, {
+    pairing: dboxPairing,
+    admits: () => true,
+    limit: 1
+  })
+  assert(first)
+  const inbox = commitProjectClientMail(mini, first, miniPairing, () => ({
+    kind: 'store',
+    to: mail.binding.mini.address,
+    runId: undefined
+  }))
+  const thread = readProjectReplyThread(mini, conversationId)
+  assert(thread?.side === 'mini' && inbox.storedMessage)
+  for (let index = 0; index <= 50; index++) {
+    enqueueProjectReply(
+      mini,
+      thread,
+      inbox.storedMessage,
+      `msg_${index.toString(16).padStart(12, '0')}`,
+      miniReply
+    )
+  }
+  const selection = { pairing: miniPairing, admits: () => true }
+  expect(takeProjectPeerReplyBatch(mini, selection).at(-1)?.item.sequence).toBe(50)
+  mini.close()
+  mini = new OrchestrationDb(join(directory, 'mini.sqlite'))
+  expect(takeProjectPeerReplyBatch(mini, selection)[0]?.item).toMatchObject({
+    conversationId,
+    sequence: 51,
+    messageId: 'msg_000000000032'
+  })
+  expect(mini.getFederationRelayItem(conversationId, 'to_home', 51)?.acked_at).toBeNull()
+})
+
+it('returns exact outcomes for a reset root and a healthy reply despite other items being temporarily unverified', async () => {
+  const { outgoing: lost } = deliverRootAndQueueMiniReply()
+  dbox.resetAll()
+  const [healthy, unverified] = ['111100000001', '111100000002'].map((id) => {
+    const current = {
+      ...mail,
+      binding: { ...mail.binding, rootMessageId: `msg_${id}` }
+    }
+    enqueueProjectClientFirstMail(dbox, current, dboxPairing)
+    takeProjectClientMailBatch(dbox, {
+      pairing: dboxPairing,
+      admits: (binding) => binding.rootMessageId === current.binding.rootMessageId,
+      limit: 1
+    })
+    return {
+      ...lost,
+      conversationId: `projectconv_${id}`,
+      messageId: `msg_${id.replace('1111', '2222')}`,
+      payload: JSON.stringify({
+        ...miniReply,
+        binding: current.binding,
+        replyTo: current.binding.rootMessageId
+      })
+    }
+  })
+  assert(healthy && unverified)
+  const stored = commitProjectPeerReplyReturn(dbox, healthy, dboxPairing, () => ({
+    kind: 'store',
+    to: mail.binding.dbox.address,
+    runId: undefined
+  }))
+  const runtime = {
+    getOrchestrationDb: () => dbox,
+    ensureStructuredAgentSessionHost: async () => {
+      throw new OrchestrationError('runtime_unavailable', 'Session state temporarily unreadable.')
+    }
+  } as unknown as OrcaRuntimeService
+  const context = {
+    runtime,
+    clientKind: 'runtime',
+    callerScope: { kind: 'runtime-paired', grants: [] },
+    connectionId: 'paired-connection',
+    pairedDeviceId: dboxPairing.deviceId,
+    authenticatedCallerFingerprint: dboxPairing.fingerprint
+  } satisfies Partial<RpcContext>
+  const items = [unverified, { kind: 'malformed' }, lost, healthy]
+  expect(
+    await acceptProjectMailReturns(context as RpcContext, {
+      installationId: dboxPairing.installationId,
+      items
+    })
+  ).toEqual([
+    {
+      conversationId: 'projectconv_aabbccddeeff',
+      messageId: 'msg_111122223333',
+      sequence: 1,
+      outcome: { kind: 'rejected', reason: 'delivery_failed' }
+    },
+    stored.acknowledgment
+  ])
+  expect(
+    await acceptProjectMailReturns(
+      { ...context, authenticatedCallerFingerprint: 'another-fingerprint' } as RpcContext,
+      { installationId: dboxPairing.installationId, items }
+    )
+  ).toEqual([])
+  expect(dbox.getFederationRelayItem(lost.conversationId, 'to_home', lost.sequence)).toBeUndefined()
+  expect(dbox.getFederationRelayItem(unverified.conversationId, 'to_home', 1)).toBeUndefined()
+  expect(dbox.getMessageById(healthy.messageId)?.body).toBe('Reviewed')
+})
+
+it('preserves the exact Dbox receipt for a stored reply through a full reset without restoring mail', () => {
+  const { outgoing } = deliverRootAndQueueMiniReply()
+  const stored = commitProjectPeerReplyReturn(dbox, outgoing, dboxPairing, () => ({
+    kind: 'store',
+    to: mail.binding.dbox.address,
+    runId: undefined
+  }))
+  dbox.db.exec(`
+    UPDATE federation_relay_items SET payload = json_remove(payload, '$.pairing')
+    WHERE direction = 'to_home' AND kind = 'project_return_receipt'
+  `)
+  dbox.resetAll()
+  dbox.close()
+  dbox = new OrchestrationDb(join(directory, 'dbox.sqlite'))
+  expect(dbox.getMessageById(replyId)).toBeUndefined()
+  expect(dbox.getFederationRelayItem(conversationId, 'to_worker', 1)).toBeUndefined()
+  const neverStore = () => {
+    throw new Error('A reset erased this project thread.')
+  }
+  expect(commitProjectPeerReplyReturn(dbox, outgoing, dboxPairing, neverStore)).toEqual({
+    acknowledgment: stored.acknowledgment
+  })
+  expect(() =>
+    commitProjectPeerReplyReturn(
+      dbox,
+      outgoing,
+      { ...dboxPairing, installationId: 'other-installation' },
+      neverStore
+    )
+  ).toThrow('different reply')
+  expect(() =>
+    commitProjectPeerReplyReturn(
+      dbox,
+      { ...outgoing, payload: outgoing.payload.replace('Reviewed', 'Changed') },
+      dboxPairing,
+      neverStore
+    )
+  ).toThrow('different reply')
+  expect(dbox.getMessageById(replyId)).toBeUndefined()
+})
+
+it('keeps one deliberate Dbox refusal per request across restart and leaves offline requests untouched', async () => {
+  const runtime = { notifyMessageArrived: () => undefined } as unknown as OrcaRuntimeService
+  const attempt = (id: string, error: OrchestrationError) =>
+    withProjectMailRejectionNotice(
+      {
+        runtime,
+        db: dbox,
+        to: mail.binding.dbox.address,
+        subject: 'Review',
+        messageId: id,
+        rootMessageId: mail.binding.rootMessageId,
+        assertCurrent: () => undefined
+      },
+      async () => {
+        throw error
+      }
+    )
+  await expect(attempt(replyId, projectMailRejectionError('unauthorized'))).rejects.toMatchObject({
+    code: 'project_mail_unauthorized'
+  })
+  dbox.close()
+  dbox = new OrchestrationDb(join(directory, 'dbox.sqlite'))
+  await expect(attempt(replyId, projectMailRejectionError('unauthorized'))).rejects.toMatchObject({
+    code: 'project_mail_unauthorized'
+  })
+  await expect(
+    attempt(
+      'msg_111122223334',
+      new OrchestrationError('remote_runtime_unavailable', 'Session offline.')
+    )
+  ).rejects.toMatchObject({ code: 'remote_runtime_unavailable' })
+  expect(
+    dbox.getInbox().map(({ payload, reply_to }) => [reply_to, JSON.parse(payload ?? '{}')])
+  ).toEqual([
+    [
+      'msg_111122223333',
+      {
+        notice: { requestId: 'msg_111122223333', reasonCode: 'unauthorized' }
+      }
+    ]
+  ])
 })

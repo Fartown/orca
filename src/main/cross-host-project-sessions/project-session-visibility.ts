@@ -15,7 +15,10 @@ import {
   revisionKey,
   type ProjectSessionListener
 } from './project-session-listener-registry'
-import { inProjectSessionRevisionOrder } from './project-session-revision-store'
+import {
+  inProjectSessionRevisionOrder,
+  type ProjectSessionRevision
+} from './project-session-revision-store'
 
 type MemberListener = {
   listener: ProjectSessionListener
@@ -30,7 +33,15 @@ type MemberListener = {
 function withProjectSessionMember<T>(
   runtime: OrcaRuntimeService,
   memberRef: string,
-  use: (listeners: readonly MemberListener[]) => T
+  use: (
+    listeners: readonly MemberListener[],
+    context: {
+      state: readonly ProjectSessionListener[]
+      projectSetHash: string
+      now: number
+      revisions: ReadonlyMap<string, ProjectSessionRevision>
+    }
+  ) => T
 ): Promise<T> {
   const { store, profileDirectory } = requireProjectProfile(runtime)
   return inProjectSessionRevisionOrder(profileDirectory, (revisions) => {
@@ -50,39 +61,39 @@ function withProjectSessionMember<T>(
     }
 
     const now = performance.now()
-    const listeners = listenersFor(runtime)
+    const state = listenersFor(runtime)
       .values()
-      .flatMap((listener) => {
-        const snapshot = listener.snapshot
-        const revision = revisions.get(revisionKey(listener))
-        if (
-          listener.store !== store ||
-          listener.profileDirectory !== profileDirectory ||
-          !snapshot ||
-          snapshot.projectSetHash !== projectSetHash ||
-          revision?.highestRevision !== snapshot.grantRevision ||
-          revision.revokedThrough >= snapshot.grantRevision
-        ) {
-          return []
-        }
+      .filter(
+        (listener) => listener.store === store && listener.profileDirectory === profileDirectory
+      )
+    const listeners = state.flatMap((listener) => {
+      const snapshot = listener.snapshot
+      const revision = revisions.get(revisionKey(listener))
+      if (
+        !snapshot ||
+        snapshot.projectSetHash !== projectSetHash ||
+        revision?.highestRevision !== snapshot.grantRevision ||
+        revision.revokedThrough >= snapshot.grantRevision
+      ) {
+        return []
+      }
 
-        const matches = snapshot.sessions.flatMap((session) => {
-          const match = session.dboxMatches.find((candidate) => candidate.memberRef === memberRef)
-          return match ? [{ session, matchSource: match.matchSource }] : []
-        })
-        return matches.length
-          ? [
-              {
-                listener,
-                snapshot,
-                matches,
-                live:
-                  listener.connectionId !== null && projectSessionSnapshotIsCurrent(snapshot, now)
-              }
-            ]
-          : []
+      const matches = snapshot.sessions.flatMap((session) => {
+        const match = session.dboxMatches.find((candidate) => candidate.memberRef === memberRef)
+        return match ? [{ session, matchSource: match.matchSource }] : []
       })
-    return use(listeners)
+      return matches.length
+        ? [
+            {
+              listener,
+              snapshot,
+              matches,
+              live: listener.connectionId !== null && projectSessionSnapshotIsCurrent(snapshot, now)
+            }
+          ]
+        : []
+    })
+    return use(listeners, { state, projectSetHash, now, revisions })
   })
 }
 
@@ -116,6 +127,8 @@ export type ProjectClientMailTarget = {
   installationId: string
   grantRevision: number
   miniMemberRef: string
+  orcaSessionId?: ProjectCollabSession['orcaSessionId']
+  takesPtyMail: boolean
 }
 
 export function couldBeProjectClientMailTarget(
@@ -128,8 +141,11 @@ export function couldBeProjectClientMailTarget(
     .some(
       (listener) =>
         listener.installationId === installationId &&
-        listener.snapshot?.takesProjectMail &&
-        listener.snapshot.sessions.some((session) => session.address === address)
+        [listener.snapshot, listener.previousSnapshot].some(
+          (snapshot) =>
+            snapshot?.takesProjectMail &&
+            snapshot.sessions.some((session) => session.address === address)
+        )
     )
 }
 
@@ -138,7 +154,7 @@ export function withProjectClientMailTarget<T>(
   query: { installationId: string; address: string; dboxMemberRef: string },
   commit: (target: ProjectClientMailTarget) => T
 ): Promise<T> {
-  return withProjectSessionMember(runtime, query.dboxMemberRef, (listeners) => {
+  return withProjectSessionMember(runtime, query.dboxMemberRef, (listeners, context) => {
     const matches = listeners.flatMap(({ listener, snapshot, matches, live }) => {
       if (!live || listener.installationId !== query.installationId || !snapshot.takesProjectMail) {
         return []
@@ -154,10 +170,54 @@ export function withProjectClientMailTarget<T>(
           fingerprint,
           installationId,
           grantRevision: snapshot.grantRevision,
-          miniMemberRef: match.session.miniMemberRef
+          miniMemberRef: match.session.miniMemberRef,
+          orcaSessionId: match.session.orcaSessionId,
+          takesPtyMail: snapshot.takesPtyMail === true
         }
       ]
     })
+    if (matches.length === 0) {
+      const prior = context.state.filter(
+        ({ installationId, previousSnapshot }) =>
+          installationId === query.installationId &&
+          previousSnapshot?.takesProjectMail &&
+          previousSnapshot.sessions.some(
+            (session) =>
+              session.address === query.address &&
+              session.dboxMatches.some(({ memberRef }) => memberRef === query.dboxMemberRef)
+          )
+      )
+      const listener = prior.length === 1 ? prior[0] : undefined
+      if (listener?.previousSnapshot) {
+        const revokedThrough = context.revisions.get(revisionKey(listener))?.revokedThrough ?? 0
+        const snapshot = listener.snapshot
+        if (!snapshot && revokedThrough >= listener.previousSnapshot.grantRevision) {
+          throw new OrchestrationError(
+            'project_mail_unauthorized',
+            'Sharing was revoked for this paired project session.',
+            { effectsApplied: false }
+          )
+        }
+        if (
+          snapshot?.takesProjectMail &&
+          snapshot.grantRevision === listener.previousSnapshot.grantRevision &&
+          snapshot.projectSetHash === context.projectSetHash &&
+          listener.connectionId !== null &&
+          projectSessionSnapshotIsCurrent(snapshot, context.now) &&
+          snapshot.sessions.some(
+            (session) =>
+              session.address === query.address &&
+              !session.dboxMatches.some(({ memberRef }) => memberRef === query.dboxMemberRef)
+          )
+        ) {
+          throw new OrchestrationError(
+            'project_mail_scope_changed',
+            'The previously shared session now belongs to a different project.',
+            { effectsApplied: false }
+          )
+        }
+      }
+    }
     if (matches.length !== 1) {
       throw new OrchestrationError(
         'remote_runtime_unavailable',

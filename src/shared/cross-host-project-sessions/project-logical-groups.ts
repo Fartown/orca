@@ -196,7 +196,7 @@ export function withProjectGroupSelectors(
     let projectSelector: string
     if (isProtectedCheckoutGroup && authoritativeProjectId) {
       projectSelector = encodeHostCheckoutSelector(
-        first.effectiveHostId,
+        first.effectiveHostKey,
         authoritativeProjectId,
         first.rawRepoId
       )
@@ -207,7 +207,7 @@ export function withProjectGroupSelectors(
           ? encodeProjectDefaultSelector(authoritativeProjectId)
           : authoritativeProjectId
     } else {
-      projectSelector = encodeHostProjectSelector(first.effectiveHostId, first.rawProjectId)
+      projectSelector = encodeHostProjectSelector(first.effectiveHostKey, first.rawProjectId)
     }
 
     return {

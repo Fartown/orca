@@ -1,11 +1,14 @@
 import {
   LOCAL_EXECUTION_HOST_ID,
   getRepoExecutionHostId,
+  getRepoSshConnectionId,
   getWorktreeExecutionHostId,
   parseExecutionHostId,
   toRuntimeExecutionHostId,
-  toSshExecutionHostId
+  toSshExecutionHostId,
+  type ExecutionHostId
 } from '../execution-host/execution-host'
+import { authorityKey } from '../execution-host/host-authority'
 import { projectGroupIdFromRepoId } from '../folder-workspaces/folder-workspace-worktree'
 import {
   getProjectIdentityKey,
@@ -29,22 +32,70 @@ import {
 } from './project-selectors'
 import type { HostCatalogSnapshot, SshTargetSnapshot } from './types'
 
-function resolveRawRepoHostId(snapshot: HostCatalogSnapshot, repo: Repo): string {
-  if (snapshot.endpointHostId !== LOCAL_EXECUTION_HOST_ID) {
-    return snapshot.endpointHostId
-  }
-  return getRepoExecutionHostId(repo)
+function resolvePairedRepoExecutionHost(
+  repo: Repo | undefined,
+  setup: ProjectHostSetup | undefined
+): ExecutionHostId {
+  const setupTarget =
+    setup &&
+    getRepoSshConnectionId({
+      executionHostId: setup.executionHostId ?? setup.hostId,
+      connectionId: setup.connectionId
+    })
+  const target = setupTarget ?? getRepoSshConnectionId(repo ?? {})
+  return target ? toSshExecutionHostId(target) : LOCAL_EXECUTION_HOST_ID
 }
 
-function resolveRawWorktreeHostId(
+function scopeCatalogHost(
   snapshot: HostCatalogSnapshot,
-  wt: RuntimeWorktreePsSummary,
-  repoByRawId: ReadonlyMap<string, Repo>
-): string {
-  if (snapshot.endpointHostId !== LOCAL_EXECUTION_HOST_ID) {
-    return snapshot.endpointHostId
+  executionHostId: ExecutionHostId,
+  fold: ManagedHostFoldResolution,
+  sshNameByHostId: ReadonlyMap<string, string>
+) {
+  const { endpointHostId } = snapshot
+  const paired = endpointHostId !== LOCAL_EXECUTION_HOST_ID
+  const executionHost = parseExecutionHostId(executionHostId)
+  const nested = paired && executionHost?.kind === 'ssh' ? executionHost : null
+  const endpoint = parseExecutionHostId(endpointHostId)
+  const rawHostId = nested
+    ? authorityKey({
+        endpoint: {
+          kind: 'environment',
+          environmentId: endpoint?.kind === 'runtime' ? endpoint.environmentId : endpointHostId
+        },
+        at: toSshExecutionHostId(nested.targetId)
+      })
+    : paired
+      ? endpointHostId
+      : executionHostId
+  const effectiveHostId =
+    fold.foldedToHostId.get(rawHostId) ?? (nested ? endpointHostId : rawHostId)
+
+  return {
+    endpointHostId,
+    rawHostId,
+    effectiveHostId,
+    effectiveHostKey: nested ? rawHostId : effectiveHostId,
+    hostLabel:
+      fold.labelOverrideByHostId.get(effectiveHostId) ??
+      sshNameByHostId.get(effectiveHostId) ??
+      snapshot.hostLabel,
+    environmentId: effectiveHostId === endpointHostId ? snapshot.environmentId : null,
+    environmentName: effectiveHostId === endpointHostId ? snapshot.environmentName : null,
+    unsavedRemote: Boolean(snapshot.unsavedRemote)
   }
-  return getWorktreeExecutionHostId(wt, repoByRawId.get(wt.repoId))
+}
+
+function resolveWorktreeExecutionHost(
+  snapshot: HostCatalogSnapshot,
+  worktree: RuntimeWorktreePsSummary,
+  repo: Repo | undefined,
+  setup: ProjectHostSetup | undefined
+): ExecutionHostId {
+  if (snapshot.endpointHostId === LOCAL_EXECUTION_HOST_ID) {
+    return getWorktreeExecutionHostId(worktree, repo)
+  }
+  return worktree.hostId ?? resolvePairedRepoExecutionHost(repo, setup)
 }
 
 export type ScopedCatalogCollection = {
@@ -87,15 +138,15 @@ export function collectScopedCatalogSnapshots(args: {
     )
 
     for (const repo of snapshot.repos) {
-      const rawHostId = resolveRawRepoHostId(snapshot, repo)
-      const effectiveHostId = fold.foldedToHostId.get(rawHostId) ?? rawHostId
-      const hostLabel =
-        fold.labelOverrideByHostId.get(effectiveHostId) ??
-        sshNameByHostId.get(effectiveHostId) ??
-        snapshot.hostLabel
-
+      const repoExecutionHostId = getRepoExecutionHostId(repo)
+      const setup = setupByOwnedRepoId.get(encodeInternalKey(repoExecutionHostId, repo.id))
+      const executionHostId =
+        snapshot.endpointHostId === LOCAL_EXECUTION_HOST_ID
+          ? repoExecutionHostId
+          : resolvePairedRepoExecutionHost(repo, setup)
+      const host = scopeCatalogHost(snapshot, executionHostId, fold, sshNameByHostId)
+      const { rawHostId, effectiveHostId, effectiveHostKey } = host
       const internalRepoId = encodeInternalKey(rawHostId, repo.id)
-      const setup = setupByOwnedRepoId.get(encodeInternalKey(getRepoExecutionHostId(repo), repo.id))
       const rawProject = setup ? projectByRawId.get(setup.projectId) : undefined
       const folderGroupId = projectGroupIdFromRepoId(repo.id)
       const rawProjectId = folderGroupId
@@ -113,16 +164,9 @@ export function collectScopedCatalogSnapshots(args: {
         rawProjectId.startsWith('folder-workspace:')
 
       const scopedEntry: ScopedRepoEntry = {
+        ...host,
         internalRepoId,
         rawRepoId: repo.id,
-        endpointHostId: snapshot.endpointHostId,
-        rawHostId,
-        effectiveHostId,
-        hostLabel,
-        environmentId: effectiveHostId === snapshot.endpointHostId ? snapshot.environmentId : null,
-        environmentName:
-          effectiveHostId === snapshot.endpointHostId ? snapshot.environmentName : null,
-        unsavedRemote: Boolean(snapshot.unsavedRemote),
         repo,
         rawProjectId,
         authoritativeProjectId,
@@ -162,17 +206,17 @@ export function collectScopedCatalogSnapshots(args: {
         setupMethod: setup?.setupMethod ?? 'imported-existing-folder',
         ...(setup?.kind ? { kind: setup.kind } : {}),
         ...(effectiveHostId.startsWith('ssh:') ? { connectionId: effectiveHostId.slice(4) } : {}),
-        executionHostId: groupingHostId
+        executionHostId: effectiveHostKey === effectiveHostId ? groupingHostId : executionHostId
       })
     }
 
     for (const wt of snapshot.worktrees) {
-      const rawHostId = resolveRawWorktreeHostId(snapshot, wt, repoByRawId)
-      const effectiveHostId = fold.foldedToHostId.get(rawHostId) ?? rawHostId
-      const hostLabel =
-        fold.labelOverrideByHostId.get(effectiveHostId) ??
-        sshNameByHostId.get(effectiveHostId) ??
-        snapshot.hostLabel
+      const repo = repoByRawId.get(wt.repoId)
+      const setup =
+        repo && setupByOwnedRepoId.get(encodeInternalKey(getRepoExecutionHostId(repo), repo.id))
+      const executionHostId = resolveWorktreeExecutionHost(snapshot, wt, repo, setup)
+      const host = scopeCatalogHost(snapshot, executionHostId, fold, sshNameByHostId)
+      const { rawHostId } = host
       const internalRepoId = encodeInternalKey(rawHostId, wt.repoId)
 
       if (
@@ -190,17 +234,9 @@ export function collectScopedCatalogSnapshots(args: {
           ...(parentGroupId ? { projectGroupId: parentGroupId } : {})
         }
         const syntheticEntry: ScopedRepoEntry = {
+          ...host,
           internalRepoId,
           rawRepoId: wt.repoId,
-          endpointHostId: snapshot.endpointHostId,
-          rawHostId,
-          effectiveHostId,
-          hostLabel,
-          environmentId:
-            effectiveHostId === snapshot.endpointHostId ? snapshot.environmentId : null,
-          environmentName:
-            effectiveHostId === snapshot.endpointHostId ? snapshot.environmentName : null,
-          unsavedRemote: Boolean(snapshot.unsavedRemote),
           repo: syntheticRepo,
           rawProjectId: syntheticRawProjectId,
           authoritativeProjectId: null,
@@ -224,15 +260,8 @@ export function collectScopedCatalogSnapshots(args: {
       }
 
       allWorktrees.push({
+        ...host,
         worktree: wt,
-        endpointHostId: snapshot.endpointHostId,
-        rawHostId,
-        effectiveHostId,
-        hostLabel,
-        environmentId: effectiveHostId === snapshot.endpointHostId ? snapshot.environmentId : null,
-        environmentName:
-          effectiveHostId === snapshot.endpointHostId ? snapshot.environmentName : null,
-        unsavedRemote: Boolean(snapshot.unsavedRemote),
         internalRepoId: repoEntryByInternalId.has(internalRepoId) ? internalRepoId : null,
         rawRepoId: wt.repoId,
         truncated: snapshot.truncated,

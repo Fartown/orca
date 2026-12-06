@@ -151,7 +151,7 @@ export async function appendPairedClientSessions(args: {
         branch: null,
         path: null,
         address: session.address,
-        orcaSessionId: parseOrcaSessionAddress(session.address),
+        orcaSessionId: parseOrcaSessionAddress(session.address) ?? session.orcaSessionId ?? null,
         paneKey: null,
         parentPaneKey: null,
         agentType: session.agentType ?? null,

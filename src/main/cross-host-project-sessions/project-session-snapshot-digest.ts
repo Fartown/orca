@@ -6,9 +6,10 @@ import {
 
 export function projectSessionSnapshotDigest(
   sessions: readonly ProjectCollabSession[],
-  moreSessions: boolean
+  moreSessions: boolean,
+  takesPtyMail?: true
 ): string {
   return createHash('sha256')
-    .update(projectSessionSnapshotContent(sessions, moreSessions))
+    .update(projectSessionSnapshotContent(sessions, moreSessions, takesPtyMail))
     .digest('base64url')
 }

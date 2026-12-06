@@ -1,17 +1,24 @@
 import * as z from 'zod'
-import { parseOrcaSessionAddress } from '../agent-session/identity/orca-session-address'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import {
+  isProjectMailTerminalAddress,
+  ProjectMailAddressSchema,
+  ProjectMailAgentSessionIdSchema
+} from './project-mail-address'
 
 export const PROJECT_CLIENT_FIRST_MAIL_KIND = 'project_client_ask'
 
 const endpoint = lazyZodSchema(() =>
-  z.strictObject({
-    memberRef: z.string().min(1).max(2048),
-    address: z
-      .string()
-      .max(256)
-      .refine((address) => parseOrcaSessionAddress(address) !== null)
-  })
+  z
+    .strictObject({
+      memberRef: z.string().min(1).max(2048),
+      address: ProjectMailAddressSchema,
+      orcaSessionId: ProjectMailAgentSessionIdSchema.optional()
+    })
+    .refine(
+      ({ address, orcaSessionId }) =>
+        orcaSessionId === undefined || isProjectMailTerminalAddress(address)
+    )
 )
 
 export const ProjectMailBindingSchema = lazyZodSchema(() =>

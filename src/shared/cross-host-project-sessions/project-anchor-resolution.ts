@@ -118,10 +118,10 @@ export function resolveEffectiveAnchorRepo(
   if (!anchorRepo || !fold.mergedAwayHostIds.has(anchorRepo.rawHostId)) {
     return anchorRepo
   }
-  const targetHostId = anchorRepo.effectiveHostId
+  const targetHostKey = anchorRepo.effectiveHostKey
   const sameHostEntries = allRepoEntries.filter(
     (entry) =>
-      !fold.mergedAwayHostIds.has(entry.rawHostId) && entry.effectiveHostId === targetHostId
+      !fold.mergedAwayHostIds.has(entry.rawHostId) && entry.effectiveHostKey === targetHostKey
   )
   if (projectGroupIdFromRepoId(anchorRepo.rawRepoId)) {
     return sameHostEntries.find((entry) => entry.rawRepoId === anchorRepo.rawRepoId) ?? null

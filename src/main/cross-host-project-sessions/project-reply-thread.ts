@@ -9,7 +9,11 @@ import {
   ProjectMailReplySchema,
   sameProjectMailBinding
 } from '../../shared/cross-host-project-sessions/project-mail-reply'
-import { ProjectMailAdmissionOutcomeSchema } from '../../shared/cross-host-project-sessions/project-mail-acknowledgment'
+import {
+  ProjectMailAdmissionOutcomeSchema,
+  ProjectMailRejectionReasonSchema,
+  type ProjectMailRejectionReason
+} from '../../shared/cross-host-project-sessions/project-mail-acknowledgment'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import type {
@@ -43,6 +47,10 @@ const ProjectPeerReplyEntrySchema = lazyZodSchema(() =>
     mail: ProjectMailReplySchema,
     pairing: ProjectClientMailPairingSchema,
     mayHaveBeenDispatched: z.boolean(),
+    attempts: z.int().nonnegative().optional(),
+    localSettlement: z
+      .union([ProjectMailRejectionReasonSchema, z.literal('delivery_unverified')])
+      .optional(),
     outcome: ProjectMailAdmissionOutcomeSchema.optional()
   })
 )
@@ -79,6 +87,41 @@ export function requireSameProjectReplyThread(
   }
 }
 
+export function readDboxProjectReplyThread(
+  db: OrchestrationDb,
+  conversationId: string
+):
+  | {
+      thread: Extract<ProjectReplyThread, { side: 'dbox' }>
+      rejection?: ProjectMailRejectionReason
+    }
+  | undefined {
+  if (!isProjectMailRoute(conversationId) || db.getPeerRunForConversation(conversationId)) {
+    return undefined
+  }
+  const first = readProjectClientFirstMail(db, conversationId)
+  if (!first) {
+    return undefined
+  }
+  const settlement = first.root.settlement
+  const rejection =
+    settlement?.kind === 'revoked'
+      ? (settlement.closedReason ??
+        (settlement.reasonCode === 'delivery_unverified' ? 'unauthorized' : settlement.reasonCode))
+      : settlement?.kind === 'acknowledged' && settlement.outcome.kind === 'rejected'
+        ? settlement.outcome.reason
+        : undefined
+  return {
+    thread: {
+      side: 'dbox',
+      conversationId,
+      binding: first.root.mail.binding,
+      pairing: first.root.pairing
+    },
+    rejection
+  }
+}
+
 export function readProjectReplyThread(
   db: OrchestrationDb,
   conversationId: string
@@ -86,21 +129,9 @@ export function readProjectReplyThread(
   if (!isProjectMailRoute(conversationId) || db.getPeerRunForConversation(conversationId)) {
     return undefined
   }
-  const first = readProjectClientFirstMail(db, conversationId)
-  if (first) {
-    const settlement = first.root.settlement
-    if (
-      settlement?.kind === 'revoked' ||
-      (settlement?.kind === 'acknowledged' && settlement.outcome.kind === 'rejected')
-    ) {
-      return undefined
-    }
-    return {
-      side: 'dbox',
-      conversationId,
-      binding: first.root.mail.binding,
-      pairing: first.root.pairing
-    }
+  const dbox = readDboxProjectReplyThread(db, conversationId)
+  if (dbox) {
+    return dbox.rejection ? undefined : dbox.thread
   }
   const root = readProjectClientMailReceipt(db, conversationId, 1)
   if (root?.acknowledgment.outcome.kind !== 'stored') {
@@ -140,22 +171,55 @@ export function projectReplyQueueSequence(
   return z.object({ sequence: z.int().positive() }).safeParse(key).data?.sequence
 }
 
-export function readQueuedProjectPeerReply(
+export function readProjectPeerReplyQueueItem(
   db: OrchestrationDb,
-  thread: Extract<ProjectReplyThread, { side: 'mini' }>,
+  conversationId: string,
   sequence: number
 ) {
-  const row = db.getFederationRelayItem(thread.conversationId, 'to_home', sequence)
+  const row = db.getFederationRelayItem(conversationId, 'to_home', sequence)
   const queued =
     row?.kind === PROJECT_PEER_REPLY_KIND
       ? ProjectPeerReplyEntrySchema.safeParse(parsedPayload(row.payload)).data
       : undefined
   return row &&
     queued &&
-    sameProjectClientMailPairing(queued.pairing, thread.pairing) &&
-    sameProjectMailBinding(queued.mail.binding, thread.binding)
+    conversationId === projectMailConversationId(queued.mail.binding.rootMessageId) &&
+    row.message_id !== queued.mail.binding.rootMessageId
     ? { row, queued }
     : undefined
+}
+
+export function readQueuedProjectPeerReply(
+  db: OrchestrationDb,
+  thread: Extract<ProjectReplyThread, { side: 'mini' }>,
+  sequence: number
+) {
+  const entry = readProjectPeerReplyQueueItem(db, thread.conversationId, sequence)
+  return entry &&
+    sameProjectClientMailPairing(entry.queued.pairing, thread.pairing) &&
+    sameProjectMailBinding(entry.queued.mail.binding, thread.binding)
+    ? entry
+    : undefined
+}
+
+export function projectReplyRootWasRemoved(
+  db: OrchestrationDb,
+  { row, queued }: NonNullable<ReturnType<typeof readProjectPeerReplyQueueItem>>
+): boolean {
+  const binding = queued.mail.binding
+  if (db.getMessageById(binding.rootMessageId)) {
+    return false
+  }
+  const receipt = readProjectClientMailReceipt(db, row.dispatch_id, 1)
+  const route = db.getPeerMailMessage(binding.rootMessageId)
+  return (
+    receipt?.acknowledgment.outcome.kind === 'stored' &&
+    receipt.acknowledgment.messageId === binding.rootMessageId &&
+    sameProjectClientMailPairing(receipt.receipt.pairing, queued.pairing) &&
+    route?.conversation_id === row.dispatch_id &&
+    route.remote_party === binding.dbox.address &&
+    db.getPeerMailConversation(row.dispatch_id)?.local_party === binding.mini.address
+  )
 }
 
 export function hasProjectReplyAnchor(
@@ -174,7 +238,11 @@ export function hasProjectReplyAnchor(
   }
   if (thread.side === 'mini') {
     const sent = readQueuedProjectPeerReply(db, thread, sequence)
-    return sent?.queued.mayHaveBeenDispatched === true && sent.queued.outcome?.kind !== 'rejected'
+    return (
+      sent?.queued.mayHaveBeenDispatched === true &&
+      (sent.queued.outcome?.kind === 'stored' ||
+        (sent.queued.outcome === undefined && sent.queued.localSettlement === undefined))
+    )
   }
   const sent = readProjectClientMailItem(db, thread.conversationId, sequence)
   return (
@@ -211,6 +279,17 @@ export function originalBelongsToThread(
   thread: ProjectReplyThread,
   original: MessageRow
 ): boolean {
+  return (
+    originalProjectMailIdentityMatches(db, thread, original) &&
+    (typeof original.reply_to !== 'string' || hasProjectReplyAnchor(db, thread, original.reply_to))
+  )
+}
+
+export function originalProjectMailIdentityMatches(
+  db: OrchestrationDb,
+  thread: ProjectReplyThread,
+  original: MessageRow
+): boolean {
   const route = db.getPeerMailMessage(original.id)
   const binding = ProjectMailBindingSchema.safeParse(parsedPayload(original.payload)).data
   const remote = thread.side === 'mini' ? thread.binding.dbox : thread.binding.mini
@@ -222,8 +301,6 @@ export function originalBelongsToThread(
     sameProjectMailBinding(binding, thread.binding) &&
     (original.id === binding.rootMessageId
       ? thread.side === 'mini' && original.reply_to === null
-      : original.thread_id === binding.rootMessageId &&
-        !!original.reply_to &&
-        hasProjectReplyAnchor(db, thread, original.reply_to))
+      : original.thread_id === binding.rootMessageId && !!original.reply_to)
   )
 }

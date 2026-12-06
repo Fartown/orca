@@ -85,6 +85,7 @@ export const PeerMailPullParams = lazyZodSchema(() =>
     holdBack: z.array(z.string()).max(50).optional(),
     clientAsks: PeerMailClientAsksPull.optional(),
     projectMail: z.literal(true).optional().catch(undefined),
+    projectMailScope: z.unknown().optional(),
     // The paired project listener validates this branch independently of Bot mail.
     projectSessions: z.unknown().optional()
   })

@@ -218,15 +218,7 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         }
         const { projectMailPullItems } =
           await import('../../../../../cross-host-project-sessions/project-client-mail-pull')
-        return {
-          projectMailItems: await projectMailPullItems(
-            ctx,
-            params.projectSessions,
-            projectSessions,
-            waitMs,
-            params.holdBack
-          )
-        }
+        return projectMailPullItems(ctx, params, projectSessions, waitMs)
       }
       if (asks?.leave || (projectSessions && !asks)) {
         const waitMs = asks?.leave ? 0 : Math.min(Math.max(params.waitMs ?? 0, 0), MAX_PULL_WAIT_MS)
@@ -266,8 +258,8 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
             payload: item.payload
           })),
           ...seenAs,
-          ...(await projectItems(0)),
-          ...(projectSessions && { projectSessions })
+          ...(projectSessions && { projectSessions }),
+          ...(await projectItems(0))
         }
       } finally {
         if (listening) {

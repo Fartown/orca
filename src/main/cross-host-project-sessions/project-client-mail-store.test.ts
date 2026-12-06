@@ -8,9 +8,11 @@ import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { clientEnvironmentId } from '../runtime/orchestration/federation/client-asks/client-ask-environment'
 import {
   acknowledgeProjectClientMail,
+  settleProjectClientMailBindings,
   settleRemovedProjectClientMail,
   settleRevokedProjectClientMail,
-  takeProjectClientMailBatch
+  takeProjectClientMailBatch,
+  takeProjectClientMailPage
 } from './project-client-mail-queue'
 import {
   enqueueProjectClientFirstMail,
@@ -43,6 +45,36 @@ const mail: ProjectClientFirstMail = {
 let directory: string
 let path: string
 let db: OrchestrationDb
+
+it('settles a proven removed recipient without changing a healthy binding or inventing custody', () => {
+  const removed = {
+    ...mail.binding,
+    mini: { ...mail.binding.mini, address: 'orca_session_id:mini_ended' }
+  }
+  const healthy = { ...mail.binding, rootMessageId: 'msg_59ccbd45e111' }
+  enqueueProjectClientFirstMail(db, { ...mail, binding: removed }, pairing)
+  enqueueProjectClientFirstMail(db, { ...mail, binding: healthy }, pairing)
+  expect(
+    settleProjectClientMailBindings(db, pairing, (binding) =>
+      binding.mini.address === removed.mini.address ? 'recipient_gone' : undefined
+    ).map(({ reply_to, payload }) => [reply_to, JSON.parse(payload ?? '{}').notice.reasonCode])
+  ).toEqual([['msg_59ccbd45e110', 'recipient_gone']])
+  expect(
+    acknowledgeProjectClientMail(db, pairing, [
+      {
+        conversationId,
+        messageId: 'msg_59ccbd45e110',
+        sequence: 1,
+        outcome: { kind: 'stored' }
+      }
+    ]).acknowledgments
+  ).toEqual([])
+  expect(
+    takeProjectClientMailBatch(db, { pairing, admits: () => true, limit: 50 }).map(
+      ({ messageId }) => messageId
+    )
+  ).toEqual(['msg_59ccbd45e111'])
+})
 
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'orca-project-first-mail-'))
@@ -147,7 +179,7 @@ it('records dispatch only for the bounded wire page and can advance to another p
     )
   }
   const selection = { pairing, admits: () => true, limit: 50 }
-  const batch = takeProjectClientMailBatch(db, selection)
+  const { items: batch, nextOffset } = takeProjectClientMailPage(db, selection)
   expect(batch.length).toBeGreaterThan(20)
   expect(batch.length).toBeLessThan(50)
   expect(Buffer.byteLength(JSON.stringify(batch))).toBeLessThan(2 * 1024 * 1024)
@@ -155,7 +187,7 @@ it('records dispatch only for the bounded wire page and can advance to another p
   expect(readProjectClientFirstMail(db, `projectconv_${nextId}`)?.root.mayHaveBeenDispatched).toBe(
     false
   )
-  const nextPage = takeProjectClientMailBatch(db, { ...selection, offset: batch.length })
+  const nextPage = takeProjectClientMailBatch(db, { ...selection, offset: nextOffset })
   expect(nextPage[0]?.messageId).toBe(`msg_${nextId}`)
   expect(readProjectClientFirstMail(db, `projectconv_${nextId}`)?.root.mayHaveBeenDispatched).toBe(
     true

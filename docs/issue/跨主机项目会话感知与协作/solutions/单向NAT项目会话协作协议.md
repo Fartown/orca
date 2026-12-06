@@ -91,8 +91,10 @@ sequenceDiagram
 
 ## 兼容性与验收
 
-- 双端明确支持阶段二后才发项目摘要、创建项目线程或发送项目回执。能力失效时隐藏项目协作入口并保留已有待处理记录，当前阶段一的原生首信与回复可以继续按自身协议工作。
+- 双端明确支持阶段二后才发项目摘要、创建项目线程或发送项目回执。已连接的旧版 Dbox 在服务器详情提示更新并禁用新授权，保存过的授权仍可关闭。阶段一首信与回复沿用既有协议。Mini 本机的 `orca project sessions-collab list` 只读返回各配对服务器的授权和待同步版本；授权变更继续由本机桌面执行。
 - `peerMailPull` 用并列的可选 `projectSessions` 分支承载项目 `snapshot`、`unchanged` 或 `revoke`，每包带独立 installation 和实例身份。仅项目包不携带外层 Bot `clientAsks`，也不触发现有 Bot `started/ended`、`previousPairing` 和 `leave`。两类实际授权均在用时可通过同一个已就绪连接同时传输，服务端独立处理。非法的项目分支只拒绝项目动作，已有合法 Bot 字段仍独立处理。双端均限制摘要 100 条及 32 KiB UTF-8。
+- 新版两端确认普通 PTY 能力后，完整快照携带 `takesPtyMail`。普通 PTY 使用 `term_*` 邮箱地址，收发均核对当前执行主机、面板、进程代际和已有规范会话 ID，托管 Worker 使用自身投递链路。任一端仍使用旧版项目邮件协议时，项目快照继续只发布原生会话。
+- Mini 在目录事件发生时重算归并，Dbox 在目录变化时唤醒已在途的项目 pull 并返回 `resync`。正常续租复用版本无变化的目录与会话摘要，仅在项目交集范围内刷新进程证据。Dbox 可向已认证的 Mini 校验少量仍待处置的项目绑定，不附带邮件正文。只有确认改组、收件人已退出或已成为托管 Worker 时才按精确绑定结案；分页遗漏和执行状态不可验证仍保留原队列。Mini 的旧代回信在本地撤权后结案，明确未发送与可能已派发分别记录；回信单条失败不阻塞同一配对的其他会话。
 
 ```ts
 type ProjectGrantVersion = { listenerToken: string; grantRevision: number }
@@ -108,6 +110,7 @@ type ProjectSession = {
     matchSource: 'project_id' | 'sidebar_name_group'
   }>
   address: string
+  orcaSessionId?: string
   state: AgentStatusState
   updatedAt: number
   projectName?: string
@@ -126,6 +129,7 @@ type ProjectClientAction =
       kind: 'snapshot'
       sessions: ProjectSession[]
       moreSessions: boolean
+      takesPtyMail?: true
     })
   | (ProjectSnapshotVersion & { kind: 'unchanged' })
   | (ProjectGrantVersion & { kind: 'revoke' })

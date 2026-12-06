@@ -6,6 +6,7 @@ import { ProjectMailBindingSchema, type ProjectMailBinding } from './project-mai
 export const PROJECT_CLIENT_REPLY_KIND = 'project_client_reply'
 export const PROJECT_PEER_REPLY_KIND = 'project_peer_reply'
 export const PROJECT_RETURN_MAIL_RECEIPT_KIND = 'project_return_receipt'
+export const PROJECT_PEER_REPLY_MAX_BYTES = 64 * 1024
 
 export const ProjectMailReplySchema = lazyZodSchema(() =>
   z.strictObject({
@@ -30,7 +31,9 @@ export function sameProjectMailBinding(
     left.rootMessageId === right.rootMessageId &&
     left.dbox.memberRef === right.dbox.memberRef &&
     left.dbox.address === right.dbox.address &&
+    left.dbox.orcaSessionId === right.dbox.orcaSessionId &&
     left.mini.memberRef === right.mini.memberRef &&
-    left.mini.address === right.mini.address
+    left.mini.address === right.mini.address &&
+    left.mini.orcaSessionId === right.mini.orcaSessionId
   )
 }

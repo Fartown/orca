@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
+import { isProjectMailTerminalAddress } from '../../shared/cross-host-project-sessions/project-mail-address'
 import {
   PROJECT_SESSION_LEASE_MS,
   PROJECT_SESSION_SNAPSHOT_MAX_BYTES,
@@ -34,7 +35,11 @@ function matchesCurrentCatalog(
   action: Extract<ProjectClientPull, { kind: 'snapshot' }>,
   catalog: ReturnType<typeof readOwnProjectSessionCatalogVersion>
 ): boolean {
-  const content = projectSessionSnapshotContent(action.sessions, action.moreSessions)
+  const content = projectSessionSnapshotContent(
+    action.sessions,
+    action.moreSessions,
+    action.takesPtyMail
+  )
   if (
     Buffer.byteLength(content, 'utf8') > PROJECT_SESSION_SNAPSHOT_MAX_BYTES ||
     createHash('sha256').update(content).digest('base64url') !== action.digest
@@ -45,7 +50,10 @@ function matchesCurrentCatalog(
   const validMembers = new Set(catalog.members.map(projectSessionMemberRef))
   const addresses = new Set<string>()
   for (const session of action.sessions) {
-    if (addresses.has(session.address)) {
+    if (
+      addresses.has(session.address) ||
+      (!action.takesPtyMail && isProjectMailTerminalAddress(session.address))
+    ) {
       return false
     }
     addresses.add(session.address)
@@ -124,6 +132,7 @@ export async function acceptProjectClientPull(
 
         if (action.kind === 'revoke' && grantRevision > revokedThrough) {
           if (listener.snapshot && listener.snapshot.grantRevision <= grantRevision) {
+            listener.previousSnapshot = listener.snapshot
             listener.snapshot = undefined
           }
           watermark = {
@@ -209,6 +218,9 @@ export async function acceptProjectClientPull(
             return { kind: 'resync', projectSetHash: currentHash }
           }
         }
+        if (current && action.digest !== current.digest && action.kind === 'snapshot') {
+          listener.previousSnapshot = current
+        }
         listener.snapshot = {
           grantRevision,
           projectSetHash: action.projectSetHash,
@@ -219,6 +231,7 @@ export async function acceptProjectClientPull(
           expiresAt: performance.now() + PROJECT_SESSION_LEASE_MS,
           powerGeneration: systemPowerGeneration(),
           takesProjectMail,
+          takesPtyMail: content.takesPtyMail,
           receivedAt: Date.now()
         }
         return accepted(action)

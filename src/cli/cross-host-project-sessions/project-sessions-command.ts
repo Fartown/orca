@@ -38,6 +38,7 @@ import {
   resolveCommandRenderTarget,
   type CommandRenderTarget
 } from './project-sessions-format'
+import { listProjectSessionSharing } from './project-sessions-collab-command'
 import { appendPairedClientSessions } from './project-sessions-paired-clients'
 
 const MIN_LIMIT = 1
@@ -277,5 +278,6 @@ export async function runProjectSessionsCommand(ctx: HandlerContext): Promise<vo
 }
 
 export const PROJECT_SESSIONS_CLI_HANDLERS: Record<string, CommandHandler> = {
+  'project sessions-collab list': listProjectSessionSharing,
   'project sessions': runProjectSessionsCommand
 }

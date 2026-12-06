@@ -1,8 +1,12 @@
-import { PROJECT_PEER_REPLY_KIND } from '../../shared/cross-host-project-sessions/project-mail-reply'
+import {
+  PROJECT_PEER_REPLY_KIND,
+  PROJECT_PEER_REPLY_MAX_BYTES
+} from '../../shared/cross-host-project-sessions/project-mail-reply'
 import {
   PROJECT_MAIL_ACK_MAX_ITEMS,
   ProjectMailAcknowledgmentSchema,
-  type ProjectMailAcknowledgment
+  type ProjectMailAcknowledgment,
+  type ProjectMailRejectionReason
 } from '../../shared/cross-host-project-sessions/project-mail-acknowledgment'
 import type { ProjectMailBinding } from '../../shared/cross-host-project-sessions/project-mail-binding'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
@@ -10,6 +14,8 @@ import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-
 import type { MessageRow } from '../runtime/orchestration/db/orchestration-records'
 import { insertProjectMailDeliveryNotice } from './project-mail-delivery-notice'
 import {
+  projectReplyRootWasRemoved,
+  readProjectPeerReplyQueueItem,
   readProjectReplyThread,
   readQueuedProjectPeerReply,
   requireSameProjectReplyThread,
@@ -28,30 +34,133 @@ type ProjectPeerReply = {
   }
 }
 
-export function readProjectPeerReplyBatch(
-  db: OrchestrationDb,
-  args: { pairing: ProjectClientMailPairing; admits: (binding: ProjectMailBinding) => boolean }
-) {
-  const candidates = db.db
+type QueueItem = NonNullable<ReturnType<typeof readProjectPeerReplyQueueItem>>
+
+function pendingProjectPeerReplies(db: OrchestrationDb, pairing?: ProjectClientMailPairing) {
+  return db.db
     .prepare(
       `SELECT i.dispatch_id, i.sequence FROM federation_relay_items i
          JOIN peer_mail_conversations c ON c.conversation_id = i.dispatch_id
          WHERE i.direction = 'to_home' AND i.kind = ? AND i.acked_at IS NULL
            AND c.role = 'home' AND c.environment_id IS NULL AND c.local_pane_key IS NULL
-           AND c.peer_fingerprint = ? AND CASE WHEN json_valid(i.payload) THEN
+           AND json_valid(i.payload)
+           ${
+             pairing
+               ? `AND c.peer_fingerprint = ? AND CASE WHEN json_valid(i.payload) THEN
              json_extract(i.payload, '$.pairing.environmentId') = ? AND
+             json_extract(i.payload, '$.pairing.serverFingerprint') = ? AND
              json_extract(i.payload, '$.pairing.pairingRevision') = ?
-           END
-         ORDER BY i.created_at, i.dispatch_id, i.sequence`
+           END`
+               : ''
+           }
+         ORDER BY COALESCE(json_extract(i.payload, '$.attempts'),
+                           json_extract(i.payload, '$.mayHaveBeenDispatched'), 0),
+                  i.created_at, i.dispatch_id, i.sequence`
     )
     .iterate(
       PROJECT_PEER_REPLY_KIND,
-      args.pairing.pairingFingerprint,
-      args.pairing.environmentId,
-      args.pairing.pairingRevision
+      ...(pairing
+        ? [
+            pairing.pairingFingerprint,
+            pairing.environmentId,
+            pairing.serverFingerprint,
+            pairing.pairingRevision
+          ]
+        : [])
     )
+}
+
+function writeProjectPeerReply(
+  db: OrchestrationDb,
+  { row }: QueueItem,
+  queued: QueueItem['queued']
+): void {
+  const payload = JSON.stringify(queued)
+  db.db
+    .prepare(
+      `UPDATE federation_relay_items
+       SET payload = ?, byte_count = ?,
+           acked_at = CASE WHEN ? THEN COALESCE(acked_at, datetime('now')) ELSE acked_at END
+       WHERE dispatch_id = ? AND direction = 'to_home' AND sequence = ? AND message_id = ? AND kind = ?`
+    )
+    .run(
+      payload,
+      Buffer.byteLength(payload, 'utf8'),
+      queued.localSettlement || queued.outcome ? 1 : 0,
+      row.dispatch_id,
+      row.sequence,
+      row.message_id,
+      PROJECT_PEER_REPLY_KIND
+    )
+}
+
+function insertReplyNotice(
+  db: OrchestrationDb,
+  found: QueueItem,
+  reasonCode?: QueueItem['queued']['localSettlement']
+) {
+  return insertProjectMailDeliveryNotice(db, {
+    to: found.queued.mail.binding.mini.address,
+    subject: found.queued.mail.subject,
+    messageId: found.row.message_id,
+    rootMessageId: found.queued.mail.binding.rootMessageId,
+    reasonCode
+  })
+}
+
+function settlePendingProjectPeerReplies(
+  db: OrchestrationDb,
+  pairing: ProjectClientMailPairing | undefined,
+  verdict: (found: QueueItem) => ProjectMailRejectionReason | undefined
+): MessageRow[] {
+  return db.commitMailboxMutation(() => {
+    const notices: MessageRow[] = []
+    for (const { dispatch_id, sequence } of Array.from(pendingProjectPeerReplies(db, pairing))) {
+      const found = readProjectPeerReplyQueueItem(db, String(dispatch_id), Number(sequence))
+      if (!found || (pairing && !sameProjectClientMailPairing(found.queued.pairing, pairing))) {
+        continue
+      }
+      const { queued } = found
+      const reason = verdict(found)
+      if (reason) {
+        const localSettlement = queued.mayHaveBeenDispatched ? 'delivery_unverified' : reason
+        writeProjectPeerReply(db, found, { ...queued, localSettlement })
+        notices.push(insertReplyNotice(db, found, localSettlement))
+      }
+    }
+    return notices
+  })
+}
+
+export function settleProjectPeerReplies(
+  db: OrchestrationDb,
+  pairing: ProjectClientMailPairing,
+  verdict: (binding: ProjectMailBinding) => ProjectMailRejectionReason | undefined
+): MessageRow[] {
+  return settlePendingProjectPeerReplies(
+    db,
+    pairing,
+    (found) =>
+      verdict(found.queued.mail.binding) ??
+      (projectReplyRootWasRemoved(db, found) ||
+      Buffer.byteLength(JSON.stringify(found.queued.mail), 'utf8') > PROJECT_PEER_REPLY_MAX_BYTES
+        ? 'delivery_failed'
+        : undefined)
+  )
+}
+
+export function settleProjectPeerRepliesWithoutRoots(db: OrchestrationDb): void {
+  settlePendingProjectPeerReplies(db, undefined, (found) =>
+    projectReplyRootWasRemoved(db, found) ? 'delivery_failed' : undefined
+  )
+}
+
+export function readProjectPeerReplyBatch(
+  db: OrchestrationDb,
+  args: { pairing: ProjectClientMailPairing; admits: (binding: ProjectMailBinding) => boolean }
+) {
   const batch: ProjectPeerReply[] = []
-  for (const { dispatch_id, sequence } of candidates) {
+  for (const { dispatch_id, sequence } of pendingProjectPeerReplies(db, args.pairing)) {
     const thread = readProjectReplyThread(db, String(dispatch_id))
     if (
       thread?.side !== 'mini' ||
@@ -81,6 +190,43 @@ export function readProjectPeerReplyBatch(
   return batch
 }
 
+function readSelectedProjectPeerReply(db: OrchestrationDb, { thread, item }: ProjectPeerReply) {
+  const found = readQueuedProjectPeerReply(db, thread, item.sequence)
+  return found?.row.acked_at === null &&
+    found.row.message_id === item.messageId &&
+    JSON.stringify(found.queued.mail) === item.payload
+    ? found
+    : undefined
+}
+
+// A temporary failure moves behind equally old work next time, including after a restart.
+function nextProjectPeerReplyAttempt({ queued }: QueueItem): number {
+  return Math.min(
+    (queued.attempts ?? Number(queued.mayHaveBeenDispatched)) + 1,
+    Number.MAX_SAFE_INTEGER
+  )
+}
+
+export function deferProjectPeerReplyBatch(
+  db: OrchestrationDb,
+  temporary: ProjectPeerReply[]
+): void {
+  if (!temporary.length) {
+    return
+  }
+  db.commitMailboxMutation(() => {
+    for (const selected of temporary) {
+      const found = readSelectedProjectPeerReply(db, selected)
+      if (found) {
+        writeProjectPeerReply(db, found, {
+          ...found.queued,
+          attempts: nextProjectPeerReplyAttempt(found)
+        })
+      }
+    }
+  })
+}
+
 export function takeProjectPeerReplyBatch(
   db: OrchestrationDb,
   args: Parameters<typeof readProjectPeerReplyBatch>[1],
@@ -88,14 +234,12 @@ export function takeProjectPeerReplyBatch(
 ) {
   return db.commitMailboxMutation(() => {
     const batch = selected ?? readProjectPeerReplyBatch(db, args)
-    for (const { thread, item } of batch) {
+    for (const selectedReply of batch) {
+      const { thread } = selectedReply
       requireSameProjectReplyThread(readProjectReplyThread(db, thread.conversationId), thread)
-      const found = readQueuedProjectPeerReply(db, thread, item.sequence)
+      const found = readSelectedProjectPeerReply(db, selectedReply)
       if (
         !found ||
-        found.row.acked_at !== null ||
-        found.row.message_id !== item.messageId ||
-        JSON.stringify(found.queued.mail) !== item.payload ||
         !sameProjectClientMailPairing(args.pairing, thread.pairing) ||
         !args.admits(thread.binding)
       ) {
@@ -104,15 +248,11 @@ export function takeProjectPeerReplyBatch(
           'The queued project reply changed before dispatch.'
         )
       }
-      if (!found.queued.mayHaveBeenDispatched) {
-        const payload = JSON.stringify({ ...found.queued, mayHaveBeenDispatched: true })
-        db.db
-          .prepare(
-            `UPDATE federation_relay_items SET payload = ?, byte_count = ?
-           WHERE dispatch_id = ? AND direction = 'to_home' AND sequence = ?`
-          )
-          .run(payload, Buffer.byteLength(payload, 'utf8'), thread.conversationId, item.sequence)
-      }
+      writeProjectPeerReply(db, found, {
+        ...found.queued,
+        mayHaveBeenDispatched: true,
+        attempts: nextProjectPeerReplyAttempt(found)
+      })
     }
     return batch
   })
@@ -122,7 +262,7 @@ export function acknowledgeProjectPeerReply(
   db: OrchestrationDb,
   thread: Extract<ProjectReplyThread, { side: 'mini' }>,
   pairing: ProjectClientMailPairing,
-  sent: Pick<ProjectMailAcknowledgment, 'conversationId' | 'messageId' | 'sequence'>,
+  sent: ProjectPeerReply['item'],
   acknowledgment: unknown,
   onNotice?: (notice: MessageRow) => void
 ): boolean {
@@ -140,38 +280,31 @@ export function acknowledgeProjectPeerReply(
   let notice: MessageRow | undefined
   const acknowledged = db.commitMailboxMutation(() => {
     const found = readQueuedProjectPeerReply(db, thread, ack.sequence)
-    if (found?.row.message_id !== ack.messageId || !found.queued.mayHaveBeenDispatched) {
+    if (
+      found?.row.message_id !== ack.messageId ||
+      !found.queued.mayHaveBeenDispatched ||
+      JSON.stringify(found.queued.mail) !== sent.payload
+    ) {
       return false
     }
-    if (found.row.acked_at !== null) {
-      const prior = found.queued.outcome
+    const prior = found.queued.outcome
+    if (prior) {
       return (
-        prior?.kind === ack.outcome.kind &&
+        prior.kind === ack.outcome.kind &&
         (prior.kind === 'stored' ||
           (ack.outcome.kind === 'rejected' && prior.reason === ack.outcome.reason))
       )
     }
-    const payload = JSON.stringify({ ...found.queued, outcome: ack.outcome })
-    db.db
-      .prepare(
-        `UPDATE federation_relay_items SET acked_at = datetime('now'), payload = ?, byte_count = ?
-       WHERE dispatch_id = ? AND direction = 'to_home' AND sequence = ? AND message_id = ?`
+    if (found.row.acked_at !== null && !found.queued.localSettlement) {
+      return false
+    }
+    writeProjectPeerReply(db, found, { ...found.queued, outcome: ack.outcome })
+    if (ack.outcome.kind === 'rejected' || found.queued.localSettlement) {
+      notice = insertReplyNotice(
+        db,
+        found,
+        ack.outcome.kind === 'rejected' ? ack.outcome.reason : undefined
       )
-      .run(
-        payload,
-        Buffer.byteLength(payload, 'utf8'),
-        ack.conversationId,
-        ack.sequence,
-        ack.messageId
-      )
-    if (ack.outcome.kind === 'rejected') {
-      notice = insertProjectMailDeliveryNotice(db, {
-        to: thread.binding.mini.address,
-        subject: found.queued.mail.subject,
-        messageId: ack.messageId,
-        rootMessageId: thread.binding.rootMessageId,
-        reasonCode: ack.outcome.reason
-      })
     }
     return true
   })

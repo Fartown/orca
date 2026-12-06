@@ -2393,6 +2393,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'projectHostSetup.update': ProjectHostSetupUpdate,
   'projectSessions.collabAllow': ProjectSessionGrantUpdateParams,
   'projectSessions.collabDisallow': ProjectSessionGrantUpdateParams,
+  'projectSessions.collabList': null,
   'projectSessions.collabStatus': ProjectSessionGrantParams,
   'projectSessions.getProjectCatalog': ProjectSessionCatalogParams,
   'projectSessions.listClientSessions': ProjectSessionClientListParams,

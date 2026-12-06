@@ -18,6 +18,7 @@ it('keeps project session sharing writable only by the local desktop', async () 
     const runtimeFixture = {
       getRuntimeId: () => 'mini',
       requireStore: () => profile,
+      listOrchestrationWorkerServers: async () => [{ environmentId: 'dbox', name: 'Dbox' }],
       resolveOrchestrationWorkerServer: async () => ({
         environmentId: 'dbox',
         name: 'Dbox',
@@ -77,6 +78,15 @@ it('keeps project session sharing writable only by the local desktop', async () 
       ok: true,
       result: { enabled: true, revision: 1 }
     })
+    await expect(
+      call('projectSessions.collabList', { caller: LOCAL_CLI_RPC_CALLER })
+    ).resolves.toMatchObject({
+      ok: true,
+      result: { servers: [{ environmentId: 'dbox', name: 'Dbox', enabled: true, revision: 1 }] }
+    })
+    const localList = await call('projectSessions.collabList', { caller: LOCAL_CLI_RPC_CALLER })
+    expect(JSON.stringify(localList)).not.toContain('mini-credential')
+    await expect(call('projectSessions.collabList', paired)).resolves.toMatchObject({ ok: false })
     await expect(call('projectSessions.collabDisallow', paired)).resolves.toMatchObject({
       ok: false
     })

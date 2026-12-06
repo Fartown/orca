@@ -24,12 +24,12 @@ const revisionFile = lazyZodSchema(() =>
   })
 )
 
-type Revision = z.infer<typeof revisionFile>['grants'][number]
+export type ProjectSessionRevision = z.infer<typeof revisionFile>['grants'][number]
 type SaveRevisions = (assertCurrent: () => void) => Promise<void>
 
 export function inProjectSessionRevisionOrder<T>(
   profileDirectory: string,
-  run: (revisions: Map<string, Revision>, save: SaveRevisions) => Promise<T> | T
+  run: (revisions: Map<string, ProjectSessionRevision>, save: SaveRevisions) => Promise<T> | T
 ): Promise<T> {
   const path = join(profileDirectory, 'cross-host-session-revocations.json')
   return inCredentialFileOrder(path, async () => {
@@ -52,7 +52,9 @@ export function inProjectSessionRevisionOrder<T>(
   })
 }
 
-async function readProjectSessionRevisions(path: string): Promise<Map<string, Revision>> {
+async function readProjectSessionRevisions(
+  path: string
+): Promise<Map<string, ProjectSessionRevision>> {
   try {
     const { grants } = revisionFile.parse(JSON.parse(await readFile(path, 'utf8')))
     const byPairing = new Map(grants.map((grant) => [grant.binding, grant]))

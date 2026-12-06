@@ -1,8 +1,12 @@
 import * as z from 'zod'
-import { parseOrcaSessionAddress } from '../agent-session/identity/orca-session-address'
 import { AGENT_STATUS_STATES } from '../agent-status/contracts/agent-status-types'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { ProjectGroupingMember } from './project-grouping-catalog'
+import {
+  isProjectMailTerminalAddress,
+  ProjectMailAddressSchema,
+  ProjectMailAgentSessionIdSchema
+} from './project-mail-address'
 
 export const PROJECT_SESSION_SNAPSHOT_MAX_SESSIONS = 100
 export const PROJECT_SESSION_SNAPSHOT_MAX_BYTES = 32 * 1024
@@ -14,28 +18,31 @@ const hash = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_-]{43}$/))
 const summaryLine = lazyZodSchema(() => z.string().min(1).max(500).optional())
 
 export const ProjectCollabSessionSchema = lazyZodSchema(() =>
-  z.strictObject({
-    miniMemberRef: memberRef,
-    dboxMatches: z
-      .array(
-        z.strictObject({
-          memberRef,
-          matchSource: z.enum(['project_id', 'sidebar_name_group'])
-        })
-      )
-      .min(1)
-      .max(PROJECT_SESSION_SNAPSHOT_MAX_BYTES),
-    address: z
-      .string()
-      .max(256)
-      .refine((address) => parseOrcaSessionAddress(address) !== null),
-    state: z.enum(AGENT_STATUS_STATES),
-    updatedAt: z.int().nonnegative(),
-    projectName: summaryLine,
-    agentType: summaryLine,
-    conversationName: summaryLine,
-    taskTitle: summaryLine
-  })
+  z
+    .strictObject({
+      miniMemberRef: memberRef,
+      dboxMatches: z
+        .array(
+          z.strictObject({
+            memberRef,
+            matchSource: z.enum(['project_id', 'sidebar_name_group'])
+          })
+        )
+        .min(1)
+        .max(PROJECT_SESSION_SNAPSHOT_MAX_BYTES),
+      address: ProjectMailAddressSchema,
+      orcaSessionId: ProjectMailAgentSessionIdSchema.optional(),
+      state: z.enum(AGENT_STATUS_STATES),
+      updatedAt: z.int().nonnegative(),
+      projectName: summaryLine,
+      agentType: summaryLine,
+      conversationName: summaryLine,
+      taskTitle: summaryLine
+    })
+    .refine(
+      ({ address, orcaSessionId }) =>
+        orcaSessionId === undefined || isProjectMailTerminalAddress(address)
+    )
 )
 
 const identity = { installationId: identifier, instanceId: identifier }
@@ -54,7 +61,8 @@ export const ProjectClientPullSchema = lazyZodSchema(() =>
       ...snapshotVersion,
       kind: z.literal('snapshot'),
       sessions: z.array(ProjectCollabSessionSchema).max(PROJECT_SESSION_SNAPSHOT_MAX_SESSIONS),
-      moreSessions: z.boolean()
+      moreSessions: z.boolean(),
+      takesPtyMail: z.literal(true).optional()
     }),
     z.strictObject({ ...identity, ...snapshotVersion, kind: z.literal('unchanged') }),
     z.strictObject({ ...identity, ...grant, kind: z.literal('revoke') })
@@ -83,7 +91,8 @@ export function projectSessionMemberRef({
 
 export function projectSessionSnapshotContent(
   sessions: readonly ProjectCollabSession[],
-  moreSessions: boolean
+  moreSessions: boolean,
+  takesPtyMail?: true
 ): string {
   return JSON.stringify({
     sessions: sessions.map((session) => ({
@@ -93,6 +102,7 @@ export function projectSessionSnapshotContent(
         matchSource
       })),
       address: session.address,
+      orcaSessionId: session.orcaSessionId,
       state: session.state,
       updatedAt: session.updatedAt,
       projectName: session.projectName,
@@ -100,6 +110,7 @@ export function projectSessionSnapshotContent(
       conversationName: session.conversationName,
       taskTitle: session.taskTitle
     })),
-    moreSessions
+    moreSessions,
+    takesPtyMail
   })
 }

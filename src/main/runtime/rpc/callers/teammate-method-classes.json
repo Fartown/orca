@@ -1163,6 +1163,7 @@
     "projectHostSetup.update",
     "projectSessions.collabAllow",
     "projectSessions.collabDisallow",
+    "projectSessions.collabList",
     "projectSessions.collabStatus",
     "projectSessions.getProjectCatalog",
     "projectSessions.listClientSessions",

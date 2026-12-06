@@ -33,7 +33,7 @@ export const ProjectClientFirstMailSchema = lazyZodSchema(() =>
 
 const PROJECT_FIRST_MAIL_SEQUENCE = 1
 
-const ProjectMailPairingSchema = lazyZodSchema(() =>
+export const ProjectMailPairingSchema = lazyZodSchema(() =>
   z.strictObject({
     deviceId: z.string().min(1).max(256),
     fingerprint: z.string().min(1).max(256),
@@ -45,7 +45,16 @@ const ProjectClientMailSettlementSchema = lazyZodSchema(() =>
   z.discriminatedUnion('kind', [
     z.strictObject({
       kind: z.literal('revoked'),
-      reasonCode: z.enum(['unauthorized', 'delivery_unverified', 'project_out_of_scope'])
+      reasonCode: z.enum([
+        'unauthorized',
+        'delivery_unverified',
+        'project_out_of_scope',
+        'recipient_gone',
+        'managed_worker'
+      ]),
+      closedReason: z
+        .enum(['unauthorized', 'project_out_of_scope', 'recipient_gone', 'managed_worker'])
+        .optional()
     }),
     z.strictObject({
       kind: z.literal('acknowledged'),

@@ -2,7 +2,8 @@ import * as z from 'zod'
 import type { ProjectGroupingCatalog } from '../../shared/cross-host-project-sessions/project-grouping-catalog'
 import {
   PROJECT_MAIL_ACK_MAX_ITEMS,
-  ProjectMailAcknowledgmentSchema
+  ProjectMailAcknowledgmentSchema,
+  type ProjectMailRejectionReason
 } from '../../shared/cross-host-project-sessions/project-mail-acknowledgment'
 import type { ProjectMailBinding } from '../../shared/cross-host-project-sessions/project-mail-binding'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../shared/orchestration/orchestration-runtime-capabilities'
@@ -22,7 +23,9 @@ import {
 } from './project-mail-current-workspace'
 import {
   acknowledgeProjectPeerReply,
+  deferProjectPeerReplyBatch,
   readProjectPeerReplyBatch,
+  settleProjectPeerReplies,
   takeProjectPeerReplyBatch
 } from './project-peer-reply-queue'
 import { readOwnProjectSessionCatalogVersion } from './project-session-catalog'
@@ -30,9 +33,7 @@ import { ProjectSessionGrantStore } from './project-session-grant-store'
 
 const ProjectReturnResult = lazyZodSchema(() =>
   z.object({
-    projectMailAcknowledgments: z
-      .array(ProjectMailAcknowledgmentSchema)
-      .max(PROJECT_MAIL_ACK_MAX_ITEMS)
+    projectMailAcknowledgments: z.array(z.unknown()).max(PROJECT_MAIL_ACK_MAX_ITEMS)
   })
 )
 
@@ -48,7 +49,8 @@ export async function relayProjectClientReplies(args: {
 }): Promise<void> {
   const { runtime, db, connection, pairing, installationId, signal, remoteCatalog, assertCurrent } =
     args
-  const profileDirectory = runtime.requireStore().getProfileStorageDirectory?.()
+  const profile = runtime.requireStore()
+  const profileDirectory = profile.getProfileStorageDirectory?.()
   if (!profileDirectory) {
     return
   }
@@ -62,39 +64,90 @@ export async function relayProjectClientReplies(args: {
       ?.dboxMatches.some(({ memberRef }) => memberRef === binding.dbox.memberRef) === true
   const candidates = readProjectPeerReplyBatch(db, { pairing, admits: sharesProject })
   const workspaces = new Map<string, Awaited<ReturnType<typeof prepareProjectMailWorkspace>>>()
-  for (const sender of new Set(candidates.map(({ thread }) => thread.binding.mini.address))) {
+  const senderKey = (binding: ProjectMailBinding) =>
+    JSON.stringify([binding.mini.address, binding.mini.orcaSessionId])
+  for (const { thread } of candidates) {
+    const key = senderKey(thread.binding)
+    if (workspaces.has(key)) {
+      continue
+    }
     assertCurrent()
     workspaces.set(
-      sender,
-      await prepareProjectMailWorkspace(runtime, db, sender).catch(() => undefined)
+      key,
+      await prepareProjectMailWorkspace(runtime, db, thread.binding.mini.address).catch(
+        () => undefined
+      )
     )
   }
-  const admitted = (binding: ProjectMailBinding) => {
-    const prepared = workspaces.get(binding.mini.address)
-    if (!prepared || !sharesProject(binding)) {
-      return false
+  const workspaceState = (
+    binding: ProjectMailBinding
+  ): 'current' | ProjectMailRejectionReason | undefined => {
+    const key = senderKey(binding)
+    if (!workspaces.has(key)) {
+      return undefined
     }
     try {
-      const sender = readProjectMailRecipient(runtime, db, binding.mini.address)
-      return (
-        sender.kind === 'recipient' &&
-        currentProjectMailMemberRef(runtime, prepared, sender) === binding.mini.memberRef
+      const sender = readProjectMailRecipient(
+        runtime,
+        db,
+        binding.mini.address,
+        binding.mini.orcaSessionId
       )
+      if (sender.kind === 'rejected') {
+        return sender.reason
+      }
+      const member = currentProjectMailMemberRef(runtime, workspaces.get(key), sender)
+      return member === binding.mini.memberRef
+        ? 'current'
+        : member !== undefined
+          ? 'project_out_of_scope'
+          : undefined
     } catch {
-      return false
+      return undefined
     }
   }
-  const batch = await grants.withCurrent(pairing, (grant) => {
+  const admitted = (binding: ProjectMailBinding) =>
+    sharesProject(binding) && workspaceState(binding) === 'current'
+  const { batch, notices } = await grants.withCurrent(pairing, (grant) => {
     assertCurrent()
-    return grant.enabled &&
-      grant.pendingRevokeRevision === null &&
-      readOwnProjectSessionCatalogVersion(runtime).projectSetHash === local.projectSetHash
-      ? readProjectPeerReplyBatch(db, {
-          pairing,
-          admits: (binding) => binding.grantRevision === grant.revision && admitted(binding)
-        })
-      : []
+    if (readOwnProjectSessionCatalogVersion(runtime).projectSetHash !== local.projectSetHash) {
+      return { batch: [], notices: [] }
+    }
+    const notices = settleProjectPeerReplies(db, pairing, (binding) => {
+      if (
+        binding.grantRevision < grant.revision ||
+        (!grant.enabled && binding.grantRevision === grant.revision)
+      ) {
+        return 'unauthorized'
+      }
+      if (!sharesProject(binding)) {
+        return 'project_out_of_scope'
+      }
+      const state = workspaceState(binding)
+      return state === 'current' ? undefined : state
+    })
+    if (!grant.enabled || grant.pendingRevokeRevision !== null) {
+      return { batch: [], notices }
+    }
+    deferProjectPeerReplyBatch(
+      db,
+      candidates.filter(
+        ({ thread }) =>
+          thread.binding.grantRevision === grant.revision &&
+          workspaceState(thread.binding) === undefined
+      )
+    )
+    return {
+      batch: readProjectPeerReplyBatch(db, {
+        pairing,
+        admits: (binding) => binding.grantRevision === grant.revision && admitted(binding)
+      }),
+      notices
+    }
   })
+  for (const notice of notices) {
+    runtime.notifyMessageArrived(notice.to_handle, notice.type)
+  }
   if (!batch.length) {
     return
   }
@@ -169,13 +222,18 @@ export async function relayProjectClientReplies(args: {
       }
     }
   )
-  if (!result.ok || signal.aborted) {
+  if (!result.ok || runtime.getOrchestrationDb() !== db || runtime.requireStore() !== profile) {
     return
   }
-  assertCurrent()
-  const returned = ProjectReturnResult.parse(result.result)
+  // The authenticated reply can settle its exact old rows after a grant or connection changes.
+  const returned = ProjectReturnResult.parse(result.result).projectMailAcknowledgments.flatMap(
+    (candidate) => {
+      const ack = ProjectMailAcknowledgmentSchema.safeParse(candidate).data
+      return ack ? [ack] : []
+    }
+  )
   for (const { thread, item } of selected) {
-    const ack = returned.projectMailAcknowledgments.find(
+    const ack = returned.find(
       (candidate) =>
         candidate.conversationId === item.conversationId &&
         candidate.messageId === item.messageId &&

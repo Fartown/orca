@@ -127,7 +127,7 @@ export function buildProjectSessionsResult(args: {
     }
   }
 
-  // Dedupe independent addressable rows by (effectiveHostId, address ?? paneKey).
+  // The paired endpoint can serve the same pane identity on distinct execution hosts.
   // Rows with `parentPaneKey !== null` are preserved; nested `children` / `subagents` are NOT expanded.
   const seenSessionKeys = new Set<string>()
   const sessions: ProjectSessionItem[] = []
@@ -172,7 +172,7 @@ export function buildProjectSessionsResult(args: {
       }
 
       const stableIdentity = agent.address ?? agent.paneKey
-      const dedupeKey = `${wtEntry.effectiveHostId}\0${stableIdentity}`
+      const dedupeKey = `${wtEntry.effectiveHostKey}\0${stableIdentity}`
       if (seenSessionKeys.has(dedupeKey)) {
         continue
       }
