@@ -1,5 +1,6 @@
 import { bindLocalTaskHostSessions } from '../local-tasks/local-task-host-session-binding'
 import { startLocalTasksHost } from '../local-tasks/local-tasks-host-lifecycle'
+import { bindLocalTaskRecommendationPorts } from '../local-tasks/session-recommendation/local-task-recommendation-host-binding'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { isOrcadSidecarLaunch } from '../window/activation/foreground-activation-policy'
 import { mainProcessState as state } from './main-process-state'
@@ -24,7 +25,8 @@ export function startLocalTasksForMainProcess(): void {
   stopLocalTasks = startLocalTasksHost({
     profileId: profile.profile.id,
     userDataPath: getCanonicalUserDataPath(),
-    sessions: bindLocalTaskHostSessions(runtime)
+    sessions: bindLocalTaskHostSessions(runtime),
+    recommendations: bindLocalTaskRecommendationPorts(runtime)
   })
 }
 

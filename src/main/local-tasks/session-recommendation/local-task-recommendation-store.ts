@@ -158,7 +158,15 @@ export function transitionLocalTaskRecommendation(
   touchIfShown(db, current.state, to)
   if (current.state !== to) {
     const failure = patch.failure?.code ?? ''
-    console.info(LOG, id, current.paneKey ?? current.sessionId, `${current.state} → ${to}`, failure)
+    const took = typeof patch.meta?.durationMs === 'number' ? `${patch.meta.durationMs}ms` : ''
+    console.info(
+      LOG,
+      id,
+      current.paneKey ?? current.sessionId,
+      `${current.state} → ${to}`,
+      failure,
+      took
+    )
   }
   const row = readLocalTaskRecommendation(db, id)
   return row ? { ok: true, row } : { ok: false, row: null }
