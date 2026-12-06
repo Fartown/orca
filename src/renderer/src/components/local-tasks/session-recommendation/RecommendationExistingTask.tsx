@@ -1,4 +1,4 @@
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { LocalTask } from '../../../../../shared/local-tasks/local-task-types'
 import type { LocalTaskIndex } from '@/local-tasks/local-task-grouping'
 import { LocalTaskSummaryCard } from '../LocalTaskSummaryCard'
@@ -14,18 +14,15 @@ export function RecommendationExistingTask({
   index: LocalTaskIndex
   reason: string
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <>
       <LocalTaskSummaryCard
         task={task}
         index={index}
-        caption={translate(
-          'localTasks.recommend.existingCaption',
-          '{{ref}} · Suggested for this session',
-          {
-            ref: task.ref
-          }
-        )}
+        caption={t('localTasks.recommend.existingCaption', '{{ref}} · Suggested for this session', {
+          ref: task.ref
+        })}
       />
       {reason ? <RecommendationReason>{reason}</RecommendationReason> : null}
     </>

@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { runWhileBusy } from './recommendation-busy-action'
 import { toast } from 'sonner'
 import { AlertCircle, Check, ChevronDown, Sparkles, Unplug, X } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { LocalTaskRecommendation } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import { localTaskRecommendationShownFailure } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-failures'
@@ -65,6 +66,7 @@ function InlineIcon({
 
 /** What a pending draft proposes, in the chip's few words. */
 function usePendingLabel(row: LocalTaskRecommendation): { label: string; title: string } {
+  const t = useTranslate()
   const draft = row.draft
   const targetId = draft?.kind === 'existing' ? draft.taskId : null
   const target = useLocalTasksDomain((state) =>
@@ -72,20 +74,20 @@ function usePendingLabel(row: LocalTaskRecommendation): { label: string; title: 
   )
   if (draft?.kind === 'existing') {
     return {
-      label: translate('localTasks.recommend.chip.existing', 'Suggested for:'),
+      label: t('localTasks.recommend.chip.existing', 'Suggested for:'),
       title: target ?? ''
     }
   }
   if (draft?.kind === 'choose') {
     return {
-      label: translate('localTasks.recommend.chip.new', 'Suggested:'),
-      title: translate('localTasks.recommend.chip.choose', '{{count}} tasks fit, pick one', {
+      label: t('localTasks.recommend.chip.new', 'Suggested:'),
+      title: t('localTasks.recommend.chip.choose', '{{count}} tasks fit, pick one', {
         count: draft.candidateIds.length
       })
     }
   }
   return {
-    label: translate('localTasks.recommend.chip.new', 'Suggested:'),
+    label: t('localTasks.recommend.chip.new', 'Suggested:'),
     title: draft?.task.title ?? ''
   }
 }
@@ -129,19 +131,14 @@ export function LocalTaskRecommendationChip({
   align?: 'start' | 'end'
   className?: string
 }): React.JSX.Element {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [conflict, setConflict] = useState<RecommendationConflict | null>(null)
   const [creatingProjects, setCreatingProjects] = useState(false)
   const blocked = recommendation.writeReason !== null
-  const run = async (action: () => Promise<unknown>): Promise<void> => {
-    setBusy(true)
-    try {
-      await action()
-    } finally {
-      setBusy(false)
-    }
-  }
+  const run = (action: () => Promise<unknown>): Promise<void> =>
+    runWhileBusy(setBusy, true, false, action)
   const generate = () =>
     run(() => generateSessionRecommendation(recommendation.endpoint, recommendation.session))
   const confirm = () =>
@@ -155,7 +152,7 @@ export function LocalTaskRecommendationChip({
         recommendation.endpoint
       )
       if (outcome?.outcome === 'stale') {
-        toast.message(translate('localTasks.recommend.updated', 'The suggestion was updated.'))
+        toast.message(t('localTasks.recommend.updated', 'The suggestion was updated.'))
         setOpen(true)
       } else if (outcome?.outcome === 'conflict') {
         setConflict({ linkedTaskId: outcome.linkedTaskId })
@@ -167,10 +164,10 @@ export function LocalTaskRecommendationChip({
       <span className={cn(PILL, 'text-muted-foreground', className)}>
         <LoadingSpinner className="size-3" />
         <span className="truncate">
-          {translate('localTasks.recommend.chip.analyzing', 'Working out a task…')}
+          {t('localTasks.recommend.chip.analyzing', 'Working out a task…')}
         </span>
         <InlineIcon
-          label={translate('localTasks.recommend.stop', 'Stop')}
+          label={t('localTasks.recommend.stop', 'Stop')}
           disabled={busy || blocked}
           onClick={() => void run(() => cancelSessionRecommendation(row))}
         >
@@ -196,9 +193,7 @@ export function LocalTaskRecommendationChip({
         )}
       >
         <Sparkles className="size-3 shrink-0" />
-        <span className="truncate">
-          {translate('localTasks.recommend.chip.entry', 'Make a task')}
-        </span>
+        <span className="truncate">{t('localTasks.recommend.chip.entry', 'Make a task')}</span>
       </button>
     )
   }
@@ -229,8 +224,8 @@ export function LocalTaskRecommendationChip({
                 <AlertCircle className="size-3 shrink-0 text-status-warning" />
                 <span className="truncate">
                   {conflict
-                    ? translate('localTasks.recommend.chip.taken', 'Already linked')
-                    : translate('localTasks.recommend.chip.failed', 'No task worked out')}
+                    ? t('localTasks.recommend.chip.taken', 'Already linked')
+                    : t('localTasks.recommend.chip.failed', 'No task worked out')}
                 </span>
                 <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
               </>
@@ -268,14 +263,14 @@ export function LocalTaskRecommendationChip({
         <>
           <span className="h-3 w-px shrink-0 bg-border" aria-hidden />
           <InlineIcon
-            label={translate('localTasks.recommend.confirm', 'Confirm')}
+            label={t('localTasks.recommend.confirm', 'Confirm')}
             disabled={busy || blocked || choose}
             onClick={() => void confirm()}
           >
             <Check className="size-3" />
           </InlineIcon>
           <InlineIcon
-            label={translate('localTasks.recommend.dismiss', 'Not this')}
+            label={t('localTasks.recommend.dismiss', 'Not this')}
             disabled={busy || blocked}
             onClick={() => void run(() => dismissSessionRecommendation(row))}
           >

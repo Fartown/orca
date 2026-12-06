@@ -8,7 +8,7 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   LocalTask,
   LocalTaskProject
@@ -28,6 +28,7 @@ export function RecommendationTaskSearch({
   onPick: (taskId: string) => void
   onBack: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const statusOf = (task: LocalTask) =>
     projects
       .find((project) => project.id === task.projectId)
@@ -36,17 +37,15 @@ export function RecommendationTaskSearch({
     <div className="flex flex-col gap-2">
       <Button size="xs" variant="ghost-muted" className="self-start" onClick={onBack}>
         <ArrowLeft />
-        {translate('localTasks.recommend.backToSuggestion', 'Back to the suggestion')}
+        {t('localTasks.recommend.backToSuggestion', 'Back to the suggestion')}
       </Button>
       <Command surface="inline" density="menu">
         <CommandInput
           autoFocus
-          placeholder={translate('localTasks.recommend.searchPlaceholder', 'Find a task to link')}
+          placeholder={t('localTasks.recommend.searchPlaceholder', 'Find a task to link')}
         />
         <CommandList className="max-h-64">
-          <CommandEmpty>
-            {translate('localTasks.recommend.searchEmpty', 'No matching task.')}
-          </CommandEmpty>
+          <CommandEmpty>{t('localTasks.recommend.searchEmpty', 'No matching task.')}</CommandEmpty>
           <CommandGroup>
             {tasks.map((task) => {
               const status = statusOf(task)

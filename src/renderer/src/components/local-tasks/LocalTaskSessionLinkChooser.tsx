@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { runWhileBusy } from './session-recommendation/recommendation-busy-action'
 import { toast } from 'sonner'
 import { CornerDownRight, Unlink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -41,6 +42,7 @@ function SessionTaskChoice({
   busy: boolean
   onPick: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const reason = useLocalTaskRowWriteReason(task.id)
   const hostLabel = useLocalTaskHostLabel(localTaskIdEndpoint(task.id))
   const supported = useLocalTasksDomain(
@@ -51,7 +53,7 @@ function SessionTaskChoice({
   const unavailable =
     reason ??
     (!supported
-      ? translate(
+      ? t(
           'localTasks.crossHost.updateRequired',
           'Update the task library’s Orca to link sessions across hosts.'
         )
@@ -89,6 +91,7 @@ export function LocalTaskSessionLinkChooser({
   onDone: () => void
   onBack?: () => void
 }): React.JSX.Element | null {
+  const t = useTranslate()
   const { hostId, link } = useLocalTaskPaneWorkspaceLink(pane.worktreeId)
   const agentType = useAppStore((state) => state.agentStatusByPaneKey.get(pane.paneKey)?.agentType)
   const projects = useLocalTasksDomain((state) => state.projects)
@@ -118,9 +121,8 @@ export function LocalTaskSessionLinkChooser({
     relatedProjectIds
   ).filter(({ task }) => task.id !== replacing?.taskId)
   const tabId = parsePaneKey(pane.paneKey)?.tabId ?? null
-  const pick = async (task: LocalTask, crossHost: boolean): Promise<void> => {
-    setBusy(true)
-    try {
+  const pick = (task: LocalTask, crossHost: boolean): Promise<void> =>
+    runWhileBusy(setBusy, true, false, async () => {
       const acrossLibraries =
         replacing !== null && localTaskIdEndpoint(replacing.id) !== localTaskIdEndpoint(task.id)
       const ids = pane.sessionId
@@ -156,7 +158,7 @@ export function LocalTaskSessionLinkChooser({
           !(await runLocalTaskWrite(() => localTasksClient.unlinkSession(replacing.id)))
         ) {
           toast.error(
-            translate(
+            t(
               'localTasks.crossHost.previousLinkUnconfirmed',
               'Linked to the new task, but removing the previous link could not be confirmed. Check both tasks.'
             )
@@ -165,14 +167,11 @@ export function LocalTaskSessionLinkChooser({
         }
         onDone()
       }
-    } finally {
-      setBusy(false)
-    }
-  }
+    })
   return (
     <div className="flex flex-col gap-1">
       <span className="px-1 text-2xs text-muted-foreground">
-        {translate('localTasks.links.linkSessionTo', 'Link this session to')}
+        {t('localTasks.links.linkSessionTo', 'Link this session to')}
       </span>
       {writeReason ? <p className="px-1 text-2xs text-muted-foreground">{writeReason}</p> : null}
       {choices.map(({ task, crossHost, inWorkspace }) => (
@@ -189,7 +188,7 @@ export function LocalTaskSessionLinkChooser({
         <div className="mt-1 flex gap-1.5 border-t border-border pt-2">
           {onBack ? (
             <Button size="xs" variant="ghost" onClick={onBack}>
-              {translate('localTasks.sessionChip.back', 'Back')}
+              {t('localTasks.sessionChip.back', 'Back')}
             </Button>
           ) : null}
           <Button
@@ -203,7 +202,7 @@ export function LocalTaskSessionLinkChooser({
             }}
           >
             <Unlink className="size-3" />
-            {translate('localTasks.links.unlink', 'Unlink')}
+            {t('localTasks.links.unlink', 'Unlink')}
           </Button>
         </div>
       ) : null}

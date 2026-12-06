@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { AlertCircle, ArrowUpRight, Info, RotateCw, Sparkles, Unplug } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useLocalTasksDomain } from '@/local-tasks/local-tasks-domain-store'
 import { openLocalTaskPage } from '@/local-tasks/local-task-navigation'
 
@@ -54,10 +54,11 @@ export function RecommendationBlockedNotice({
   libraryLabel: string
   reason: string
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <RecommendationNotice icon="offline">
       {offline
-        ? translate(
+        ? t(
             'localTasks.recommend.offline',
             'The task library is on {{host}}, which is not connected. The task can be created once it is back; the fields can be changed now.',
             { host: libraryLabel }
@@ -75,17 +76,18 @@ export function RecommendationAnalyzing({
   disabled: boolean
   onStop: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="flex items-center gap-2 text-xs text-muted-foreground">
       <LoadingSpinner className="size-3.5" />
       <span className="min-w-0 flex-1">
-        {translate(
+        {t(
           'localTasks.recommend.analyzingLong',
           'Working out a task from the latest conversation…'
         )}
       </span>
       <Button size="xs" variant="ghost" disabled={disabled} onClick={onStop}>
-        {translate('localTasks.recommend.stop', 'Stop')}
+        {t('localTasks.recommend.stop', 'Stop')}
       </Button>
     </div>
   )
@@ -103,18 +105,19 @@ export function RecommendationFailed({
   onManual: () => void
   onRetry: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="flex flex-col gap-3">
       <RecommendationNotice icon="error">
-        {translate('localTasks.recommend.failedWith', 'No task worked out: {{reason}}', { reason })}
+        {t('localTasks.recommend.failedWith', 'No task worked out: {{reason}}', { reason })}
       </RecommendationNotice>
       <div className="flex items-center gap-1 border-t border-border/60 pt-3">
         <Button size="xs" variant="ghost" onClick={onManual}>
-          {translate('localTasks.recommend.manual', 'New task by hand…')}
+          {t('localTasks.recommend.manual', 'New task by hand…')}
         </Button>
         <Button size="sm" className="ml-auto" disabled={disabled} onClick={onRetry}>
           <RotateCw />
-          {translate('localTasks.recommend.retry', 'Try again')}
+          {t('localTasks.recommend.retry', 'Try again')}
         </Button>
       </div>
     </div>
@@ -135,6 +138,7 @@ export function RecommendationConflictView({
   onDone: () => void
   onRelink: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const task = useLocalTasksDomain((state) =>
     state.tasks.find((candidate) => candidate.id === conflict.linkedTaskId)
   )
@@ -142,12 +146,12 @@ export function RecommendationConflictView({
     <div className="flex flex-col gap-3">
       <RecommendationNotice icon="error">
         {task
-          ? translate(
+          ? t(
               'localTasks.recommend.conflict',
               'No task was created: this session was just linked to {{ref}} “{{title}}” elsewhere.',
               { ref: task.ref, title: task.title }
             )
-          : translate(
+          : t(
               'localTasks.recommend.conflictUnknown',
               'No task was created: this session was just linked to another task elsewhere.'
             )}
@@ -163,12 +167,12 @@ export function RecommendationConflictView({
             }}
           >
             <ArrowUpRight />
-            {translate('localTasks.recommend.openRef', 'Open {{ref}}', { ref: task.ref })}
+            {t('localTasks.recommend.openRef', 'Open {{ref}}', { ref: task.ref })}
           </Button>
         ) : null}
         <Button size="sm" className="ml-auto" disabled={disabled || busy} onClick={onRelink}>
           {busy ? <LoadingSpinner className="size-3.5" /> : null}
-          {translate('localTasks.recommend.relinkAnyway', 'Create as suggested and relink')}
+          {t('localTasks.recommend.relinkAnyway', 'Create as suggested and relink')}
         </Button>
       </div>
     </div>

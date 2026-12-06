@@ -5,7 +5,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useWritableLocalTaskEndpoints } from '@/local-tasks/local-tasks-domain-store'
 import { LocalTaskProjectCreator } from './LocalTaskProjectCreator'
 
@@ -17,16 +17,17 @@ export function LocalTaskProjectCreatorDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const writable = useWritableLocalTaskEndpoints().length > 0
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            {translate('localTasks.projects.generateTitle', 'Projects for your repositories')}
+            {t('localTasks.projects.generateTitle', 'Projects for your repositories')}
           </DialogTitle>
           <DialogDescription>
-            {translate(
+            {t(
               'localTasks.projects.generateDescription',
               'One task project per repository that has none yet. Sessions there can then be suggested tasks.'
             )}

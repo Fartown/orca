@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { localTaskRecommendParentCandidates } from '../../../../../shared/local-tasks/local-task-hierarchy'
 import type {
   LocalTask,
@@ -47,13 +47,14 @@ function NewProjectSelect({
   projects: readonly LocalTaskProject[]
   dispatch: Dispatch<RecommendationCardAction>
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="xs" className="max-w-56">
           <FolderPlus className="size-3.5" />
           <span className="truncate">
-            {translate('localTasks.recommend.newProject', 'New project: {{name}}', {
+            {t('localTasks.recommend.newProject', 'New project: {{name}}', {
               name: newProject.name
             })}
           </span>
@@ -90,6 +91,7 @@ function MoreFields({
   labelSuggestions: readonly string[]
   dispatch: Dispatch<RecommendationCardAction>
 }): React.JSX.Element {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
   // Why this default: the host gives a task without a status its project's first unstarted one.
   const statusId =
@@ -104,7 +106,7 @@ function MoreFields({
   const summary = [
     statusName,
     localTaskPriorityLabel(priority),
-    labels.length > 0 ? labels.join(', ') : translate('localTasks.recommend.noLabels', 'No labels')
+    labels.length > 0 ? labels.join(', ') : t('localTasks.recommend.noLabels', 'No labels')
   ].join(' · ')
   return (
     <div className="flex flex-col gap-2">
@@ -121,8 +123,8 @@ function MoreFields({
         )}
         <span className="truncate">
           {open
-            ? translate('localTasks.recommend.more', 'More')
-            : translate('localTasks.recommend.moreSummary', 'More: {{summary}}', { summary })}
+            ? t('localTasks.recommend.more', 'More')
+            : t('localTasks.recommend.moreSummary', 'More: {{summary}}', { summary })}
         </span>
       </button>
       {open ? (
@@ -169,6 +171,7 @@ export function RecommendationTaskDraftForm({
   /** Why this draft; it sits above the collapsed fields, as the reading order of the card. */
   reason: ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
   const project = projects.find((candidate) => candidate.id === draft.projectId)
   const parents = useMemo(
     () =>
@@ -184,13 +187,13 @@ export function RecommendationTaskDraftForm({
         value={draft.task.title}
         maxLength={200}
         onChange={(event) => dispatch({ type: 'title', value: event.target.value })}
-        aria-label={translate('localTasks.recommend.field.title', 'Title')}
+        aria-label={t('localTasks.recommend.field.title', 'Title')}
       />
       <Textarea
         value={draft.task.description}
         maxLength={4000}
         onChange={(event) => dispatch({ type: 'description', value: event.target.value })}
-        aria-label={translate('localTasks.recommend.field.description', 'Description')}
+        aria-label={t('localTasks.recommend.field.description', 'Description')}
         className="max-h-40 min-h-16"
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -207,12 +210,12 @@ export function RecommendationTaskDraftForm({
           candidates={parents}
           value={draft.parentId}
           onChange={(parentId) => dispatch({ type: 'parent', parentId })}
-          emptyText={translate('localTasks.recommend.noParent', 'No parent task')}
+          emptyText={t('localTasks.recommend.noParent', 'No parent task')}
           disabled={parents.length === 0 && draft.parentId === null}
         />
         <Button variant="ghost-muted" size="xs" disabled={tasks.length === 0} onClick={onSearch}>
           <Link2 />
-          {translate('localTasks.recommend.attachExisting', 'Link to an existing task instead…')}
+          {t('localTasks.recommend.attachExisting', 'Link to an existing task instead…')}
         </Button>
       </div>
       {reason}

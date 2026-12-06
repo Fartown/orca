@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { LocalTaskSessionRef } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import type { LocalTaskSessionLink } from '../../../../../shared/local-tasks/local-task-link-types'
 import { localTasksDomainStore } from '@/local-tasks/local-tasks-domain-store'
@@ -34,6 +34,7 @@ export function RecommendationConflictCard({
   onConflict: (conflict: RecommendationConflict | null) => void
   onDone: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const [busy, setBusy] = useState(false)
   const { endpoint, session } = recommendation
   const relink = async (): Promise<void> => {
@@ -66,7 +67,7 @@ export function RecommendationConflictCard({
       return
     }
     if (result?.outcome === 'stale') {
-      toast.message(translate('localTasks.recommend.updated', 'The suggestion was updated.'))
+      toast.message(t('localTasks.recommend.updated', 'The suggestion was updated.'))
     }
     onConflict(null)
     if (result?.outcome === 'linked' || result?.outcome === 'already') {

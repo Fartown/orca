@@ -1,5 +1,5 @@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { LocalTask } from '../../../../../shared/local-tasks/local-task-types'
 
@@ -51,13 +51,14 @@ export function RecommendationCandidateList({
   disabled: boolean
   onChoose: (choice: Choice) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const value = !choice ? '' : 'taskId' in choice ? choice.taskId : NEW
   return (
     <RadioGroup
       layout="rows"
       value={value}
       disabled={disabled}
-      aria-label={translate('localTasks.recommend.chooseCaption', 'Several tasks fit, pick one')}
+      aria-label={t('localTasks.recommend.chooseCaption', 'Several tasks fit, pick one')}
       onValueChange={(next) => onChoose(next === NEW ? { newTask: true } : { taskId: next })}
     >
       {candidates.map((task) => (
@@ -71,14 +72,14 @@ export function RecommendationCandidateList({
         checked={value === NEW}
         hint={
           newParentTitle
-            ? translate('localTasks.recommend.newTaskUnder', 'Under “{{title}}”', {
+            ? t('localTasks.recommend.newTaskUnder', 'Under “{{title}}”', {
                 title: newParentTitle
               })
             : null
         }
       >
         <span className="min-w-0 truncate text-foreground">
-          {translate('localTasks.recommend.newTaskOption', 'New task: {{title}}', {
+          {t('localTasks.recommend.newTaskOption', 'New task: {{title}}', {
             title: newTitle
           })}
         </span>

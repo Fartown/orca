@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { runWhileBusy } from './recommendation-busy-action'
 import { Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { LocalTaskRecommendation } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import { useLocalTasksDomain } from '@/local-tasks/local-tasks-domain-store'
 import { useLocalTaskRowWriteReason } from '@/local-tasks/local-task-write-reason'
@@ -38,6 +39,7 @@ export function LinkedTaskSuggestion({
 }: {
   row: LocalTaskRecommendation
 }): React.JSX.Element | null {
+  const t = useTranslate()
   const tasks = useLocalTasksDomain((state) => state.tasks)
   const task = row.taskId ? tasks.find((candidate) => candidate.id === row.taskId) : undefined
   const parentTitle = (id: string | null | undefined): string | null =>
@@ -51,44 +53,37 @@ export function LinkedTaskSuggestion({
   const changes = [
     suggestion.title !== undefined && suggestion.title !== task.title
       ? {
-          label: translate('localTasks.recommend.field.title', 'Title'),
+          label: t('localTasks.recommend.field.title', 'Title'),
           before: task.title,
           after: suggestion.title
         }
       : null,
     suggestion.description !== undefined && suggestion.description !== task.description
       ? {
-          label: translate('localTasks.recommend.field.description', 'Description'),
+          label: t('localTasks.recommend.field.description', 'Description'),
           before: null,
           after: suggestion.description
         }
       : null,
     suggestion.parentId !== undefined && suggestion.parentId !== task.parentId
       ? {
-          label: translate('localTasks.recommend.field.parent', 'Parent'),
+          label: t('localTasks.recommend.field.parent', 'Parent'),
           before: parentTitle(task.parentId),
-          after:
-            parentTitle(suggestion.parentId) ?? translate('localTasks.field.noParent', 'No parent')
+          after: parentTitle(suggestion.parentId) ?? t('localTasks.field.noParent', 'No parent')
         }
       : null
   ].filter((change) => change !== null)
   if (changes.length === 0) {
     return null
   }
-  const resolve = async (decision: 'apply' | 'ignore'): Promise<void> => {
-    setBusy(true)
-    try {
-      await resolveSessionRecommendationSuggestion(row, decision)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const resolve = (decision: 'apply' | 'ignore'): Promise<void> =>
+    runWhileBusy(setBusy, true, false, () => resolveSessionRecommendationSuggestion(row, decision))
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border/60 p-2">
       <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
         <Sparkles className="size-3 shrink-0" />
         <span className="truncate">
-          {translate(
+          {t(
             'localTasks.recommend.suggestionCaption',
             'New suggestion · from the latest conversation'
           )}
@@ -106,7 +101,7 @@ export function LinkedTaskSuggestion({
           disabled={busy || writeReason !== null}
           onClick={() => void resolve('ignore')}
         >
-          {translate('localTasks.recommend.ignore', 'Ignore')}
+          {t('localTasks.recommend.ignore', 'Ignore')}
         </Button>
         <Button
           size="xs"
@@ -114,7 +109,7 @@ export function LinkedTaskSuggestion({
           disabled={busy || writeReason !== null}
           onClick={() => void resolve('apply')}
         >
-          {translate('localTasks.recommend.apply', 'Apply')}
+          {t('localTasks.recommend.apply', 'Apply')}
         </Button>
       </div>
     </div>

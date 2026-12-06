@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
+import { runWhileBusy } from './recommendation-busy-action'
 import { localTaskRecommendationShownFailure } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-failures'
 import { FolderPlus, RotateCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   LocalTaskRecommendation,
   RecommendationDraft
@@ -82,6 +84,7 @@ function PendingCard({
   onDone: () => void
   onGenerateProjects?: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const { endpoint, writeReason, offline, libraryLabel } = recommendation
   const { projects, tasks, index } = useLibrary(endpoint)
   const { state, dispatch, settle } = useRecommendationCardDraft(row, writeReason === null)
@@ -94,47 +97,36 @@ function PendingCard({
     draft.kind === 'choose'
       ? draft.candidateIds.flatMap((id) => index.tasksById.get(id) ?? [])
       : EMPTY
-  const run = async (action: () => Promise<unknown>): Promise<void> => {
-    setBusy('other')
-    try {
-      await action()
-    } finally {
-      setBusy(null)
-    }
-  }
-  const confirm = async (): Promise<void> => {
-    setBusy('confirm')
-    setError(null)
-    try {
-      const choice = draft.kind === 'choose' ? (state.choice ?? undefined) : undefined
-      const result = await localTaskRecommendationClient.confirm(row, draft, choice)
-      if (!result.ok) {
-        setError(describeLocalTaskRecommendationWriteFailure(result))
-      } else if (result.outcome === 'stale') {
-        toast.message(translate('localTasks.recommend.updated', 'The suggestion was updated.'))
-      } else if (result.outcome === 'conflict') {
-        onConflict({ linkedTaskId: result.linkedTaskId })
-      } else {
-        settle()
-        onDone()
+  const run = (action: () => Promise<unknown>): Promise<void> =>
+    runWhileBusy(setBusy, 'other', null, action)
+  const confirm = (): Promise<void> =>
+    runWhileBusy(setBusy, 'confirm', null, async () => {
+      setError(null)
+      try {
+        const choice = draft.kind === 'choose' ? (state.choice ?? undefined) : undefined
+        const result = await localTaskRecommendationClient.confirm(row, draft, choice)
+        if (!result.ok) {
+          setError(describeLocalTaskRecommendationWriteFailure(result))
+        } else if (result.outcome === 'stale') {
+          toast.message(t('localTasks.recommend.updated', 'The suggestion was updated.'))
+        } else if (result.outcome === 'conflict') {
+          onConflict({ linkedTaskId: result.linkedTaskId })
+        } else {
+          settle()
+          onDone()
+        }
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : String(failure))
       }
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
-    } finally {
-      setBusy(null)
-    }
-  }
+    })
   const primary =
     draft.kind === 'existing'
-      ? translate('localTasks.recommend.linkThis', 'Link to this task')
+      ? t('localTasks.recommend.linkThis', 'Link to this task')
       : draft.kind === 'choose' && !(state.choice && 'newTask' in state.choice)
-        ? translate('localTasks.recommend.link', 'Link')
+        ? t('localTasks.recommend.link', 'Link')
         : fallback.newProject
-          ? translate(
-              'localTasks.recommend.createProjectAndTask',
-              'Create project and task, then link'
-            )
-          : translate('localTasks.recommend.createAndLink', 'Create and link')
+          ? t('localTasks.recommend.createProjectAndTask', 'Create project and task, then link')
+          : t('localTasks.recommend.createAndLink', 'Create and link')
   if (state.mode === 'search') {
     return (
       <RecommendationTaskSearch
@@ -188,7 +180,7 @@ function PendingCard({
           reason={
             fallback.newProject ? (
               <RecommendationReason>
-                {translate(
+                {t(
                   'localTasks.recommend.newProjectReason',
                   'This repository has no task project yet; confirming also creates the project “{{name}}” with prefix {{prefix}}.',
                   { name: fallback.newProject.name, prefix: fallback.newProject.prefix }
@@ -201,7 +193,7 @@ function PendingCard({
                     onClick={onGenerateProjects}
                   >
                     <FolderPlus />
-                    {translate(
+                    {t(
                       'localTasks.recommend.generateProjects',
                       'Make projects for every repository…'
                     )}
@@ -237,7 +229,7 @@ function PendingCard({
           }
         >
           <RotateCw />
-          {translate('localTasks.recommend.regenerate', 'Regenerate')}
+          {t('localTasks.recommend.regenerate', 'Regenerate')}
         </Button>
         <Button
           size="xs"
@@ -252,7 +244,7 @@ function PendingCard({
             })
           }
         >
-          {translate('localTasks.recommend.dismiss', 'Not this')}
+          {t('localTasks.recommend.dismiss', 'Not this')}
         </Button>
         {draft.kind === 'existing' ? (
           <Button
@@ -261,7 +253,7 @@ function PendingCard({
             disabled={busy !== null}
             onClick={() => dispatch({ type: 'asNew' })}
           >
-            {translate('localTasks.recommend.asNew', 'Make it a new task')}
+            {t('localTasks.recommend.asNew', 'Make it a new task')}
           </Button>
         ) : null}
         <Button

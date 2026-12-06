@@ -35,7 +35,9 @@ export function useRecommendationCardDraft(
     (initial) => unsavedRecommendationCard(initial) ?? initialRecommendationCardState(initial)
   )
   const latest = useRef({ state, row, writable, settled: false })
-  latest.current = { ...latest.current, state, row, writable }
+  useEffect(() => {
+    latest.current = { ...latest.current, state, row, writable }
+  })
 
   useEffect(() => {
     if (row.id !== state.rowId || (row.revision !== state.revision && !state.dirty)) {

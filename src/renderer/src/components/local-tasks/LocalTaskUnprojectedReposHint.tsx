@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { FolderPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { recommendLocalTaskProjects } from '@/local-tasks/local-task-project-recommendations'
 import { useLocalTasksDomain } from '@/local-tasks/local-tasks-domain-store'
@@ -17,6 +17,7 @@ const LocalTaskProjectCreatorDialog = lazy(() =>
  * no suggested task. Shown only where a library offers suggestions.
  */
 export function LocalTaskUnprojectedReposHint(): React.JSX.Element | null {
+  const t = useTranslate()
   const orcaProjects = useAppStore((state) => state.projects)
   const taskProjects = useLocalTasksDomain((state) => state.projects)
   const offered = useLocalTasksDomain((state) =>
@@ -37,7 +38,7 @@ export function LocalTaskUnprojectedReposHint(): React.JSX.Element | null {
     >
       <FolderPlus className="size-3.5 shrink-0" />
       <span className="min-w-0 flex-1">
-        {translate(
+        {t(
           'localTasks.projects.missingHint',
           '{{count}} repositories have no task project, so their sessions get no suggested task.',
           {
@@ -48,7 +49,7 @@ export function LocalTaskUnprojectedReposHint(): React.JSX.Element | null {
         )}
       </span>
       <Button variant="ghost" size="xs" onClick={() => setOpen(true)}>
-        {translate('localTasks.recommend.generateProjects', 'Make projects for every repository…')}
+        {t('localTasks.recommend.generateProjects', 'Make projects for every repository…')}
       </Button>
       {open ? (
         <Suspense fallback={null}>

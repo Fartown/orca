@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Switch } from '@/components/ui/switch'
 import { SourceControlTextActionAgentPicker } from '@/components/settings/source-control/text-actions/SourceControlTextActionAgentPicker'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { LOCAL_COMMIT_MESSAGE_HOST_KEY } from '../../../../../shared/source-control/ai/generation/commit-message-host-key'
@@ -69,6 +69,7 @@ function RecommendAgentPicker({
   endpoint: LocalTaskEndpointKey
   disabled: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const raw = useLocalTasksDomain(
     (state) =>
       selectLocalTasksPartition(state, endpoint)?.preferences[
@@ -93,7 +94,7 @@ function RecommendAgentPicker({
         actionId="conversationName"
         agent={agent}
         disabled={disabled}
-        defaultAgentLabel={translate('localTasks.settings.recommendAgentDefault', 'Default')}
+        defaultAgentLabel={t('localTasks.settings.recommendAgentDefault', 'Default')}
         draft={{
           commandInputTemplate: '{basePrompt}',
           agentArgs: '',
@@ -137,6 +138,7 @@ function LibraryRows({
   endpoint: LocalTaskEndpointKey
   named: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const label = useLocalTaskHostLabel(endpoint)
   const on = useLocalTasksDomain((state) => {
     const partition = selectLocalTasksPartition(state, endpoint)
@@ -144,10 +146,10 @@ function LibraryRows({
   })
   const writable = useLocalTasksDomain((state) => isLocalTasksWritable(state, endpoint))
   const controlId = `local-task-auto-recommend-${endpoint}`
-  const title = translate('localTasks.settings.autoRecommend', 'Suggest tasks automatically')
+  const title = t('localTasks.settings.autoRecommend', 'Suggest tasks automatically')
   const offline = writable
     ? null
-    : translate(
+    : t(
         'localTasks.settings.libraryOffline',
         '{{library}} is not connected, so this can’t be changed now.',
         {
@@ -161,7 +163,7 @@ function LibraryRows({
         title={named ? `${title} · ${label}` : title}
         description={
           <>
-            {translate(
+            {t(
               'localTasks.settings.autoRecommendHelp',
               'After a new session’s first 2 exchanges, its header suggests a task; nothing is created or linked until you confirm. Turned off, sessions are no longer worked out on their own; suggestions and tasks already there stay.'
             )}
@@ -180,8 +182,8 @@ function LibraryRows({
         }
       />
       <LocalTaskSettingsRow
-        title={translate('localTasks.settings.recommendAgent', 'Agent for suggestions')}
-        description={translate(
+        title={t('localTasks.settings.recommendAgent', 'Agent for suggestions')}
+        description={t(
           'localTasks.settings.recommendAgentHelp',
           'By default, the session’s own agent, or the one picked for chat names. Runs on the Orca that keeps {{library}}’s tasks.',
           { library: label }

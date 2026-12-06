@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { openLocalTaskPage } from '@/local-tasks/local-task-navigation'
 import {
   localTaskPageStore,
@@ -18,6 +18,7 @@ type CreateSource = NonNullable<LocalTaskCreateDefaults['source']>
 
 /** 记成任务…: the new-task form, titled from the session and placed in its workspace. */
 function RecordButton({ source }: { source: CreateSource }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <Button
       variant="ghost"
@@ -30,7 +31,7 @@ function RecordButton({ source }: { source: CreateSource }): React.JSX.Element {
       }}
     >
       <Plus className="size-3" />
-      <span className="text-2xs">{translate('localTasks.sidebar.record', 'Make task…')}</span>
+      <span className="text-2xs">{t('localTasks.sidebar.record', 'Make task…')}</span>
     </Button>
   )
 }
@@ -40,6 +41,7 @@ function RecordButton({ source }: { source: CreateSource }): React.JSX.Element {
  * the session's header. Hidden where the library offers no recommendations or one is waiting.
  */
 function GenerateButton({ pane }: { pane: RecommendationPane }): React.JSX.Element | null {
+  const t = useTranslate()
   const recommendation = useSessionRecommendation(pane)
   const [asking, setAsking] = useState(false)
   const state = recommendation?.row?.state
@@ -52,7 +54,7 @@ function GenerateButton({ pane }: { pane: RecommendationPane }): React.JSX.Eleme
     return (
       <span
         role="status"
-        aria-label={translate('localTasks.recommend.chip.analyzing', 'Working out a task…')}
+        aria-label={t('localTasks.recommend.chip.analyzing', 'Working out a task…')}
         className="flex size-5 items-center justify-center text-muted-foreground"
       >
         <LoadingSpinner className="size-3" />
@@ -74,9 +76,7 @@ function GenerateButton({ pane }: { pane: RecommendationPane }): React.JSX.Eleme
       }}
     >
       <Sparkles className="size-3" />
-      <span className="text-2xs">
-        {translate('localTasks.recommend.chip.entry', 'Make a task')}
-      </span>
+      <span className="text-2xs">{t('localTasks.recommend.chip.entry', 'Make a task')}</span>
     </Button>
   )
 }
