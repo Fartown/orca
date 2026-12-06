@@ -31,6 +31,7 @@ import {
   statusPayload
 } from './local-task-mutation-rules'
 import { rowNumber } from './local-tasks-sqlite-row'
+import { releaseUnlinkedLocalTaskRecommendations } from './session-recommendation/local-task-recommendation-store'
 
 export function createLocalTask(
   db: LocalTasksDatabase,
@@ -261,6 +262,7 @@ export function removeLocalTask(
   if (hadLinks) {
     db.touch('links')
     db.touch('attention')
+    releaseUnlinkedLocalTaskRecommendations(db, Date.now())
   }
   return { ok: true, removed: subtree.length }
 }

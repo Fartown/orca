@@ -70,7 +70,8 @@ function answers<T>(calls: string[], name: string) {
 // Why answered at once: these tests pin the slice-1 resources; links and progress have their own.
 const SLICE_TWO_READS = {
   listLinks: async () => ({ workspaces: [], sessions: [] }),
-  getProgress: async () => ({ observedAt: 0, sessions: [], items: [] })
+  getProgress: async () => ({ observedAt: 0, sessions: [], items: [] }),
+  listRecommendations: async () => []
 }
 
 function scriptedHost() {
@@ -170,7 +171,8 @@ describe('createLocalTasksSync', () => {
       getProgress: async () => {
         asked.push('attention')
         return { observedAt: 0, sessions: [], items: [] }
-      }
+      },
+      listRecommendations: async () => []
     }
     const sync = createLocalTasksSync(client, ownLibrary())
     await sync.refresh(null)

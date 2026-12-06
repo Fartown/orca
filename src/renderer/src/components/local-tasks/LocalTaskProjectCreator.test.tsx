@@ -92,10 +92,7 @@ it('names each project’s own hosts and creates it in the library serving them,
   expect(screen.getByText('Mini')).toBeTruthy()
   expect(screen.getByText('Build server')).toBeTruthy()
   expect(screen.queryByText('Focused server')).toBeNull()
-  for (const name of ['One', 'Two', 'Three']) {
-    fireEvent.click(screen.getByRole('checkbox', { name }))
-  }
-  fireEvent.click(screen.getByRole('button', { name: 'Create selected (3)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create 3 projects' }))
   await waitFor(() => expect(fixture.createProject).toHaveBeenCalledTimes(3))
   expect(
     fixture.createProject.mock.calls.map(([endpoint, input]) => [input.repos[0], endpoint])
@@ -109,12 +106,11 @@ it('names each project’s own hosts and creates it in the library serving them,
 it('retains failed rows for correction and retries only projects not already created', async () => {
   const done = vi.fn()
   render(<LocalTaskProjectCreator writable onDone={done} />)
-  fireEvent.click(screen.getByRole('checkbox', { name: 'One' }))
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Two' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Three' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Prefix for Two' }), {
     target: { value: 'DUP' }
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Create selected (2)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create 2 projects' }))
   await waitFor(() => expect(fixture.createProject).toHaveBeenCalledTimes(2))
   expect(done).not.toHaveBeenCalled()
   expect(screen.getByText(/One.*prefix/i)).toBeTruthy()
@@ -123,7 +119,7 @@ it('retains failed rows for correction and retries only projects not already cre
   fireEvent.change(screen.getByRole('textbox', { name: 'Prefix for Two' }), {
     target: { value: 'FIX' }
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Create selected (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create 1 project' }))
   await waitFor(() => expect(done).toHaveBeenCalledTimes(1))
   expect(fixture.createProject.mock.calls.map(([, input]) => input.repos[0])).toEqual([
     'one',
@@ -134,12 +130,11 @@ it('retains failed rows for correction and retries only projects not already cre
 
 it('keeps the initial setup visible when its first project succeeds but another fails', async () => {
   render(<LocalTaskPage sourceBar={null} />)
-  fireEvent.click(screen.getByRole('checkbox', { name: 'One' }))
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Two' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Three' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Prefix for Two' }), {
     target: { value: 'DUP' }
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Create selected (2)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create 2 projects' }))
   await waitFor(() => expect(fixture.createProject).toHaveBeenCalledTimes(2))
   expect(screen.getByRole('textbox', { name: 'Prefix for Two' })).toBeTruthy()
   expect(screen.getByRole('textbox', { name: 'Prefix for Two' }).getAttribute('aria-invalid')).toBe(
@@ -150,12 +145,11 @@ it('keeps the initial setup visible when its first project succeeds but another 
 it('keeps the settings dialog open for a failed row after another project succeeds', async () => {
   render(<LocalTasksSettingsPane />)
   fireEvent.click(screen.getByRole('button', { name: 'New project' }))
-  fireEvent.click(screen.getByRole('checkbox', { name: 'One' }))
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Two' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Three' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Prefix for Two' }), {
     target: { value: 'DUP' }
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Create selected (2)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create 2 projects' }))
   await waitFor(() => expect(fixture.createProject).toHaveBeenCalledTimes(2))
   expect(screen.getByRole('dialog')).toBeTruthy()
   expect(screen.getByRole('textbox', { name: 'Prefix for Two' }).getAttribute('aria-invalid')).toBe(

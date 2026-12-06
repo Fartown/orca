@@ -3,8 +3,9 @@ import { createStore } from 'zustand/vanilla'
 
 /**
  * How many surfaces that add or pick a task project's tasks on any host are on screen (the Local
- * task page, Settings → Local Tasks, a Local tasks source tab's host). While one is, paired Orcas'
- * libraries are streamed even when they reported no project.
+ * task page, Settings → Local Tasks, a Local tasks source tab's host, a session header following
+ * its recommendations). While one is, paired Orcas' libraries are streamed even when they reported
+ * no project.
  */
 export const localTaskLibraryViewerStore = createStore<{
   viewers: number

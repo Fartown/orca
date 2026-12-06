@@ -45,6 +45,7 @@ import {
   chooseInitialContinuationAgent,
   isContinuationAgentAllowed
 } from './agent-session-continuation-selection'
+import { noteLocalTaskHandoffSource } from '@/local-tasks/session-recommendation/local-task-session-source-note'
 
 type AgentSessionContinuationDialogProps = {
   open: boolean
@@ -231,6 +232,7 @@ export function AgentSessionContinuationDialog({
     setStartingFor((current) => (current === start ? null : current))
     // A late finish is reported by the launch's own owners, never by a dialog it no longer holds.
     if (launched && !signal?.aborted) {
+      noteLocalTaskHandoffSource(request, selectedAgent)
       onOpenChange(false)
       onStarted?.()
     }

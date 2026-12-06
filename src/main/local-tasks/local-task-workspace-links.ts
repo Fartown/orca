@@ -1,5 +1,6 @@
 import { toLocalTaskOwnedHostId } from '../../shared/local-tasks/local-task-endpoint-ids'
 import type {
+  LocalTaskLinkOrigin,
   LocalTaskSessionLink,
   LocalTaskWorkspaceLink
 } from '../../shared/local-tasks/local-task-link-types'
@@ -26,13 +27,19 @@ import {
 import { applyLocalTaskStartRule } from './local-task-rules'
 import { readEffectiveWorkspaceLink } from './local-task-session-links'
 import { readLocalTask, readLocalTaskSubtreeIds } from './local-task-store'
+import { releaseUnlinkedLocalTaskRecommendations } from './session-recommendation/local-task-recommendation-store'
 
 type WorkspaceResult = LocalTaskResult<{ workspace: LocalTaskWorkspaceLink }>
+
+/** `recommend` is written only by a recommendation's confirm, never sent by a client. */
+export type LocalTaskLinkWorkspaceInput = Omit<LocalTasksLinksLinkWorkspaceInput, 'linkedVia'> & {
+  linkedVia: LocalTaskLinkOrigin
+}
 
 /** Links a task (any level) to one workspace; a workspace belongs to at most one task. */
 export function linkLocalTaskWorkspace(
   db: LocalTasksDatabase,
-  input: LocalTasksLinksLinkWorkspaceInput,
+  input: LocalTaskLinkWorkspaceInput,
   source: LocalTaskEventSource,
   now: number
 ): WorkspaceResult {
@@ -65,7 +72,7 @@ export function linkLocalTaskWorkspace(
     return localTaskRefusal('task_has_workspace', existing.nameSnapshot)
   }
   if (existing) {
-    removeFamilySessions(db, task.id, existing)
+    removeFamilySessions(db, task.id, existing, now)
     db.prepare('DELETE FROM local_task_workspaces WHERE task_id = ?').run(task.id)
   }
   db.prepare(
@@ -187,7 +194,7 @@ export function unlinkLocalTaskWorkspace(
   if (!existing) {
     return { ok: true }
   }
-  const removedSessions = removeFamilySessions(db, taskId, existing)
+  const removedSessions = removeFamilySessions(db, taskId, existing, now)
   db.prepare('DELETE FROM local_task_workspaces WHERE task_id = ?').run(taskId)
   appendLocalTaskEvent(db, {
     taskId,
@@ -213,7 +220,8 @@ export function unlinkLocalTaskWorkspace(
 function removeFamilySessions(
   db: LocalTasksDatabase,
   taskId: string,
-  workspace: LocalTaskWorkspaceLink
+  workspace: LocalTaskWorkspaceLink,
+  now: number
 ): number {
   const doomed: LocalTaskSessionLink[] = readTaskSessionLinks(
     db,
@@ -230,6 +238,7 @@ function removeFamilySessions(
   }
   if (doomed.length > 0) {
     db.touch('attention')
+    releaseUnlinkedLocalTaskRecommendations(db, now)
   }
   return doomed.length
 }

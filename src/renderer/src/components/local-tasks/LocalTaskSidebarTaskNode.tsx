@@ -44,6 +44,7 @@ import {
 import { LocalTaskSidebarSessionNode } from './LocalTaskSidebarSessionNode'
 import { LocalTaskSidebarTreeRow } from './LocalTaskSidebarTreeRow'
 import { LocalTaskSummaryCard } from './LocalTaskSummaryCard'
+import { useLocalTaskLeadContact } from './use-local-task-lead-contact'
 
 function reviewWords(review: WorktreeCardPrDisplay, inContact: boolean): string {
   const label = `${getReviewLabel(review)} #${review.number}`
@@ -249,8 +250,9 @@ export function LocalTaskSidebarTaskNode({
   const workspace = useLocalTaskRowWorkspace(task, index)
   const family = useLocalTaskRowSessions(task, index, workspace.link)
   const lead = useLocalTaskLeadSession(family)
+  const contact = useLocalTaskLeadContact(workspace, lead)
   const status = index.statusesById.get(task.statusId)
-  const offline = workspace.hostId !== null && !workspace.inContact
+  const offline = contact.hostId !== null && !contact.inContact
   const expandable = sessions.length > 0 || children.length > 0
   // Why: a search opens the path to every hit; sessions stay folded until asked for.
   const expanded = expandable && (stored || (searchIds !== null && children.length > 0))
@@ -258,7 +260,7 @@ export function LocalTaskSidebarTaskNode({
   const note = need ? (
     <NeedNote need={need} workspace={workspace} />
   ) : offline ? (
-    <OfflineNote task={task} index={index} workspace={workspace} />
+    <OfflineNote task={task} index={index} workspace={contact} />
   ) : null
   return (
     <>

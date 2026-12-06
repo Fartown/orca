@@ -2,8 +2,11 @@ import type { LocalTaskSessionExecutionOrigin } from './local-task-session-origi
 
 export type LocalTaskWorkspaceKind = 'git-worktree' | 'folder'
 
-/** How a link was made: from the task's Start, or by picking an existing workspace or session. */
-export type LocalTaskLinkOrigin = 'start' | 'manual'
+/**
+ * How a link was made: from the task's Start, by picking an existing workspace or session, or by
+ * confirming a session recommendation.
+ */
+export type LocalTaskLinkOrigin = 'start' | 'manual' | 'recommend'
 
 /**
  * A task's own workspace; any level may hold one. Host ids here and on sessions are relative to the
@@ -27,7 +30,10 @@ export type LocalTaskWorkspaceLink = {
 
 export type LocalTaskSessionSurface = 'terminal' | 'chat'
 
-/** An agent session opened for a task, inside its own workspace or the nearest ancestor's. */
+/**
+ * An agent session opened for a task. Started ones run in its own workspace or the nearest
+ * ancestor's; manual and recommended ones may run in any workspace of the library's hosts.
+ */
 export type LocalTaskSessionLink = {
   id: string
   taskId: string

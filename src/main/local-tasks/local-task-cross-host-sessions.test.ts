@@ -50,7 +50,7 @@ describe('manual cross-host task session links', () => {
     expect(work.listLinks().sessions).toMatchObject([{ executionOrigin: ORIGIN }])
   })
 
-  it('links to a task without a default workspace only through the explicit manual origin path', () => {
+  it('starts no session without a workspace, while a chosen one links natively or by origin', () => {
     const { work, task } = setup()
     const owner = task('A task with no default workspace')
     const input = {
@@ -61,9 +61,12 @@ describe('manual cross-host task session links', () => {
       sessionId: 'chat-1',
       linkedVia: 'manual' as const
     }
-    expect(work.recordSession({ ...input, clientOperationId: op() }, 'desktop')).toEqual({
-      ok: false,
-      code: 'workspace_required'
+    expect(
+      work.recordSession({ ...input, linkedVia: 'start', clientOperationId: op() }, 'desktop')
+    ).toEqual({ ok: false, code: 'workspace_required' })
+    expect(work.recordSession({ ...input, clientOperationId: op() }, 'desktop')).toMatchObject({
+      ok: true,
+      session: { hostId: 'local', worktreeId: FOREIGN_WORKSPACE }
     })
     expect(
       work.recordSession({ ...input, executionOrigin: ORIGIN, clientOperationId: op() }, 'desktop')

@@ -62,7 +62,7 @@ describe('folder workspace links', () => {
     expect(later.worktreeId).toBe('folder:notes-2')
   })
 
-  it('accepts only sessions in a folder workspace itself, not another workspace on the host', () => {
+  it('starts sessions only in a folder workspace itself, not another workspace on the host', () => {
     const { work, task } = setup()
     const parent = task('文件夹任务')
     work.linkWorkspace(
@@ -85,7 +85,7 @@ describe('folder workspace links', () => {
           worktreeId,
           surface: 'terminal',
           paneKey,
-          linkedVia: 'manual'
+          linkedVia: 'start'
         },
         'desktop'
       )

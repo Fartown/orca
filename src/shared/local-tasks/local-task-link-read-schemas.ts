@@ -22,7 +22,11 @@ const WORKSPACE_KIND_ARMS = hostUnionArms<LocalTaskWorkspaceKind>({
   'git-worktree': true,
   folder: true
 })
-const ORIGIN_ARMS = hostUnionArms<LocalTaskLinkOrigin>({ start: true, manual: true })
+const ORIGIN_ARMS = hostUnionArms<LocalTaskLinkOrigin>({
+  start: true,
+  manual: true,
+  recommend: true
+})
 const SURFACE_ARMS = hostUnionArms<LocalTaskSessionSurface>({ terminal: true, chat: true })
 const SESSION_STATE_ARMS = hostUnionArms<LocalTaskSessionState>({
   working: true,

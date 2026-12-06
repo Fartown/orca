@@ -16,6 +16,7 @@ import {
   prefixOwnerName
 } from './local-task-project-prefixes'
 import { readLocalTaskProject } from './local-task-project-store'
+import { releaseUnlinkedLocalTaskRecommendations } from './session-recommendation/local-task-recommendation-store'
 
 export function createLocalTaskProject(
   db: LocalTasksDatabase,
@@ -183,6 +184,7 @@ export function removeLocalTaskProject(
   if (hadLinks) {
     db.touch('links')
     db.touch('attention')
+    releaseUnlinkedLocalTaskRecommendations(db, Date.now())
   }
   return { ok: true }
 }

@@ -25,6 +25,10 @@ import {
   taskSchema,
   writeResultSchema
 } from '../../shared/local-tasks/local-task-result-schemas'
+import {
+  isLocalTaskAutoRecommendOn,
+  LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY
+} from '../../shared/local-tasks/session-recommendation/local-task-recommendation-preferences'
 import type { LocalTasksDatabase } from './local-tasks-database'
 import {
   addLocalTaskComment,
@@ -62,6 +66,7 @@ import { LOCAL_TASK_SOURCE_HIDDEN_PREFERENCE_KEY } from '../../shared/local-task
 import { LOCAL_TASK_CARD_SHOW_PREFERENCE_KEY } from '../../shared/local-tasks/local-task-card-display'
 import { updateLocalTask } from './local-task-update'
 import { rowNumber, rowString } from './local-tasks-sqlite-row'
+import { LocalTaskRecommendationService } from './session-recommendation/local-task-recommendation-service'
 
 const READ_ONLY: LocalTaskFailure = { ok: false, code: 'read_only' }
 export const LOCAL_TASK_BRIEF_PREFERENCE_KEY = 'taskBrief'
@@ -83,6 +88,7 @@ const EVENT_RESULT = writeResultSchema({ eventId: z.string() })
 export class LocalTasksService extends LocalTaskDispatcherService {
   /** Links, the host's "needs you" judgment and rules. */
   readonly execution: LocalTaskExecutionService
+  readonly recommendations: LocalTaskRecommendationService
 
   constructor(
     private readonly db: LocalTasksDatabase,
@@ -92,6 +98,7 @@ export class LocalTasksService extends LocalTaskDispatcherService {
   ) {
     super(db, now)
     this.execution = new LocalTaskExecutionService(db, now, onVolatileChange, sessions)
+    this.recommendations = new LocalTaskRecommendationService(db, now)
   }
 
   protected dispatcherProgress() {
@@ -147,6 +154,11 @@ export class LocalTasksService extends LocalTaskDispatcherService {
     ] === 'draft'
       ? 'draft'
       : 'submit'
+  }
+
+  autoRecommend(): boolean {
+    const key = LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY
+    return isLocalTaskAutoRecommendOn(this.getPreferences([key]).values[key])
   }
 
   taskHostId(): string | null {

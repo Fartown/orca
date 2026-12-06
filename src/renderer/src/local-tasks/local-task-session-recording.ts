@@ -5,10 +5,7 @@ import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import type { LocalTasksLinksRecordSessionInput } from '../../../shared/local-tasks/local-tasks-link-rpc-params'
-import type {
-  LocalTaskLinkOrigin,
-  LocalTaskSessionLink
-} from '../../../shared/local-tasks/local-task-link-types'
+import type { LocalTaskSessionLink } from '../../../shared/local-tasks/local-task-link-types'
 import { localTasksClient } from './local-tasks-runtime-client'
 import { runLocalTaskWrite } from './local-task-writes'
 import { crossHostLocalTaskSessionInput } from './local-task-cross-host-session-link'
@@ -20,7 +17,7 @@ export type LocalTaskSessionTarget = {
   instanceId: string | null
   /** Null when an existing session is linked and its agent never reported. */
   agent: TuiAgent | null
-  linkedVia: LocalTaskLinkOrigin
+  linkedVia: LocalTasksLinksRecordSessionInput['linkedVia']
   crossHost?: boolean
   replacingSessionLinkId?: string
 }

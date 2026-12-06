@@ -2,13 +2,17 @@ import { createStore } from 'zustand/vanilla'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import type { LocalTask, LocalTaskProject } from '../../../shared/local-tasks/local-task-types'
-import { LOCAL_TASK_SOURCE_HIDDEN_PREFERENCE_KEY } from '../../../shared/local-tasks/local-task-source-visibility'
 import {
   SELF_LOCAL_TASK_ENDPOINT,
   localTaskIdEndpoint,
   type LocalTaskEndpointKey
 } from './local-task-endpoints'
 import { createDerive, type LocalTasksDerived } from './local-tasks-derived-state'
+import { localTasksStatusPatch } from './local-tasks-status-patch'
+import {
+  mergeLocalTaskRecommendationRows,
+  upsertLocalTaskRecommendationRow
+} from './session-recommendation/local-task-recommendation-row-merge'
 import {
   emptyLocalTasksPartition,
   type LocalTasksPartition,
@@ -100,44 +104,7 @@ export function createLocalTasksDomainStore() {
         setHostState: (hostState, hostReason) =>
           update(endpoint, () => ({ hostState, hostReason })),
         applyStatus: (status) =>
-          update(endpoint, (partition) => ({
-            hostState: status.state,
-            hostReason: status.reason,
-            installationId: status.installationId ?? null,
-            projectCount: status.projectCount ?? 'unreported',
-            ...(status.taskBrief !== undefined || status.sessionSend !== undefined
-              ? {
-                  preferences: {
-                    ...partition.preferences,
-                    ...(status.taskBrief !== undefined && !('taskBrief' in partition.preferences)
-                      ? { taskBrief: status.taskBrief ? '1' : '0' }
-                      : {}),
-                    ...(status.sessionSend !== undefined &&
-                    !('sessionSend' in partition.preferences)
-                      ? { sessionSend: status.sessionSend }
-                      : {})
-                  }
-                }
-              : {}),
-            // Why only until preferences are read: a library with no project never reads them, and
-            // once read, the preference stream owns the value so a stale status cannot undo a write.
-            ...(status.sourceHidden !== undefined &&
-            !(LOCAL_TASK_SOURCE_HIDDEN_PREFERENCE_KEY in partition.preferences)
-              ? {
-                  preferences: {
-                    ...partition.preferences,
-                    ...(status.taskBrief !== undefined && !('taskBrief' in partition.preferences)
-                      ? { taskBrief: status.taskBrief ? '1' : '0' }
-                      : {}),
-                    ...(status.sessionSend !== undefined &&
-                    !('sessionSend' in partition.preferences)
-                      ? { sessionSend: status.sessionSend }
-                      : {}),
-                    [LOCAL_TASK_SOURCE_HIDDEN_PREFERENCE_KEY]: status.sourceHidden ? '1' : null
-                  }
-                }
-              : {})
-          })),
+          update(endpoint, (partition) => localTasksStatusPatch(partition, status)),
         setReadError: (resource, message) =>
           update(endpoint, (partition) => {
             if (message === null && !(resource in partition.readErrors)) {
@@ -182,7 +149,16 @@ export function createLocalTasksDomainStore() {
             preferences: { ...partition.preferences, ...values }
           })),
         applyLinks: (links) => update(endpoint, () => ({ links, linksLoaded: true })),
-        applyProgress: (progress) => update(endpoint, () => ({ progress }))
+        applyProgress: (progress) => update(endpoint, () => ({ progress })),
+        applyRecommendations: (rows) =>
+          update(endpoint, (partition) => ({
+            recommendations: mergeLocalTaskRecommendationRows(partition.recommendations, rows)
+          })),
+        upsertRecommendation: (row) =>
+          update(endpoint, (partition) => {
+            const recommendations = upsertLocalTaskRecommendationRow(partition.recommendations, row)
+            return recommendations ? { recommendations } : null
+          })
       }
       writers.set(endpoint, created)
       return created

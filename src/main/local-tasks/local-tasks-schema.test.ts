@@ -331,9 +331,77 @@ describe('local tasks schema upgrade', () => {
     expect(reader.execution.listLinks().sessions).toContainEqual(
       expect.objectContaining({ executionOrigin: origin, worktreeId: 'folder:folder-on-build' })
     )
-    expect(reopened.prepare('PRAGMA user_version').get()).toEqual({ user_version: 8 })
+    expect(reopened.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 })
     reader.execution.dispose()
     reopened.close()
+  })
+
+  it('adds v9 session recommendations to a v8 library without touching what it held', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'local-tasks-v8-'))
+    directories.push(directory)
+    const db = LocalTasksDatabase.open('profile', directory)
+    const service = new LocalTasksService(db, () => 1_000)
+    const project = service.createProject({ clientOperationId: 'p', name: 'Shop', prefix: 'SHOP' })
+    if (!project.ok) {
+      throw new Error(project.code)
+    }
+    const task = service.createTask(
+      { clientOperationId: 't', projectId: project.project.id, title: 'Export' },
+      'desktop'
+    )
+    if (!task.ok) {
+      throw new Error(task.code)
+    }
+    const workspace = {
+      clientOperationId: 'w',
+      taskId: task.task.id,
+      hostId: 'local',
+      kind: 'git-worktree' as const,
+      worktreeId: SHOP_WORKTREE,
+      linkedVia: 'start' as const
+    }
+    expect(service.execution.linkWorkspace(workspace, 'desktop').ok).toBe(true)
+    const session = { taskId: task.task.id, hostId: 'local', surface: 'terminal' as const }
+    const start = { ...session, paneKey: 'tab:leaf', linkedVia: 'start' as const }
+    expect(
+      service.execution.recordSession({ clientOperationId: 's', ...start }, 'desktop').ok
+    ).toBe(true)
+    const before = {
+      projects: service.listProjects(),
+      tasks: service.listTasks(),
+      links: service.execution.listLinks()
+    }
+    service.execution.dispose()
+    db.close()
+    const raw = new SyncDatabase(getLocalTasksDatabasePath('profile', directory))
+    raw.exec('DROP TABLE local_task_session_recommendations')
+    raw.pragma('user_version = 8')
+    raw.close()
+
+    const upgraded = LocalTasksDatabase.open('profile', directory)
+    const reader = new LocalTasksService(upgraded, () => 2_000)
+    expect(upgraded.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 })
+    expect({
+      projects: reader.listProjects(),
+      tasks: reader.listTasks(),
+      links: reader.execution.listLinks()
+    }).toEqual(before)
+    expect(
+      upgraded
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE tbl_name = 'local_task_session_recommendations' ORDER BY name"
+        )
+        .all()
+    ).toEqual([
+      { name: 'local_task_session_recommendations' },
+      { name: 'local_task_session_recommendations_pane' },
+      { name: 'local_task_session_recommendations_session' },
+      { name: 'local_task_session_recommendations_state' },
+      { name: 'sqlite_autoindex_local_task_session_recommendations_1' }
+    ])
+    expect(reader.recommendations.list()).toEqual({ recommendations: [] })
+    reader.execution.dispose()
+    upgraded.close()
   })
 
   it.each([1, 2, 3])('brings a library stamped v%i to the host-owned model', (stamped) => {

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useFocusEffect } from 'expo-router'
-import { LocalTaskSessionCard } from './LocalTaskSessionCard'
+import { LocalTaskSessionCard, type RecommendationEditRequest } from './LocalTaskSessionCard'
 import { LocalTaskSessionReceipt } from './local-task-session-receipt'
 import { LocalTaskSessionLinkSheet, type SessionLinkRequest } from './local-task-session-link-sheet'
 import {
@@ -9,11 +9,15 @@ import {
   type SessionTaskController,
   type SessionTaskReceiptController
 } from './local-task-session-card-slot'
+import { LocalTaskRecommendationWaitingContext } from './session-recommendation/local-task-recommendation-badge'
+import { LocalTaskRecommendationEditor } from './session-recommendation/local-task-recommendation-editor'
 
 type LinkOpening = { id: number; request: SessionLinkRequest; visible: boolean }
 
 export function LocalTaskSessionCardProvider({ children }: { children: ReactNode }) {
   const [opening, setOpening] = useState<LinkOpening | null>(null)
+  const [editing, setEditing] = useState<RecommendationEditRequest | null>(null)
+  const [waiting, setWaiting] = useState(false)
   const currentOpening = useRef<LinkOpening | null>(null)
   const nextOpeningId = useRef(0)
   const openLinkRequest = useCallback((request: SessionLinkRequest) => {
@@ -28,11 +32,13 @@ export function LocalTaskSessionCardProvider({ children }: { children: ReactNode
     currentOpening.current = null
     setOpening((current) => (current?.id === id ? { ...current, visible: false } : current))
   }, [])
+  const closeEditor = useCallback(() => setEditing(null), [])
   useFocusEffect(
     useCallback(
       () => () => {
         currentOpening.current = null
         setOpening(null)
+        setEditing(null)
       },
       []
     )
@@ -43,6 +49,7 @@ export function LocalTaskSessionCardProvider({ children }: { children: ReactNode
         controller={controller}
         onOpenTask={onOpenTask}
         onLinkSession={openLinkRequest}
+        onEditRecommendation={setEditing}
       />
     ),
     [openLinkRequest]
@@ -50,7 +57,7 @@ export function LocalTaskSessionCardProvider({ children }: { children: ReactNode
   const renderReceipt = useCallback(
     (controller: SessionTaskReceiptController) => (
       <>
-        <LocalTaskSessionReceipt controller={controller} />
+        <LocalTaskSessionReceipt controller={controller} onRecommendationWaiting={setWaiting} />
         {opening ? (
           <LocalTaskSessionLinkSheet
             key={opening.id}
@@ -59,15 +66,18 @@ export function LocalTaskSessionCardProvider({ children }: { children: ReactNode
             onClose={() => closeLinkOpening(opening.id)}
           />
         ) : null}
+        <LocalTaskRecommendationEditor request={editing} onClose={closeEditor} />
       </>
     ),
-    [closeLinkOpening, opening]
+    [closeEditor, closeLinkOpening, editing, opening]
   )
   return (
-    <LocalTaskSessionReceiptSlot.Provider value={renderReceipt}>
-      <LocalTaskSessionCardSlot.Provider value={renderCard}>
-        {children}
-      </LocalTaskSessionCardSlot.Provider>
-    </LocalTaskSessionReceiptSlot.Provider>
+    <LocalTaskRecommendationWaitingContext.Provider value={waiting}>
+      <LocalTaskSessionReceiptSlot.Provider value={renderReceipt}>
+        <LocalTaskSessionCardSlot.Provider value={renderCard}>
+          {children}
+        </LocalTaskSessionCardSlot.Provider>
+      </LocalTaskSessionReceiptSlot.Provider>
+    </LocalTaskRecommendationWaitingContext.Provider>
   )
 }

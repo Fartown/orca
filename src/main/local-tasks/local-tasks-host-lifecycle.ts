@@ -3,12 +3,17 @@ import { LocalTasksDatabase } from './local-tasks-database'
 import type { LocalTaskHostSessionSource } from './local-task-host-session-source'
 import { localTasksReadiness } from './local-tasks-readiness'
 import { LocalTasksService } from './local-tasks-service'
+import { startLocalTaskRecommendations } from './session-recommendation/local-task-recommendation-host'
+import type { LocalTaskRecommendationPorts } from './session-recommendation/local-task-recommendation-ports'
+import { tidyLocalTaskRecommendations } from './session-recommendation/local-task-recommendation-store'
 
 export type StartLocalTasksHostOptions = {
   profileId: string
   userDataPath?: string
   /** This process's agent status and terminals; omitted, every session reads `unknown`. */
   sessions?: LocalTaskHostSessionSource
+  /** What the host reads and runs to recommend tasks; omitted, only stored rows are served. */
+  recommendations?: LocalTaskRecommendationPorts
 }
 
 /**
@@ -43,7 +48,26 @@ export function startLocalTasksHost(options: StartLocalTasksHostOptions): () => 
     // Why: progress then reads on demand; the library itself stays usable.
     console.error('[local-tasks] watching agent status failed', error)
   }
+  try {
+    tidyLocalTaskRecommendations(database, Date.now())
+  } catch (error) {
+    console.error('[local-tasks] tidying session recommendations failed', error)
+  }
+  let stopRecommendations = () => {}
+  try {
+    stopRecommendations = options.recommendations
+      ? startLocalTaskRecommendations({
+          db: database,
+          service,
+          ports: options.recommendations,
+          installationId: () => options.sessions?.installationId?.() ?? null
+        })
+      : stopRecommendations
+  } catch (error) {
+    console.error('[local-tasks] starting session recommendations failed', error)
+  }
   return () => {
+    stopRecommendations()
     unregister()
     stopFeed()
     service.execution.dispose()

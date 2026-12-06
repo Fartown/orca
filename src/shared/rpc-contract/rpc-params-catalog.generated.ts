@@ -109,6 +109,16 @@ import {
   LocalTasksTasksUpdateParams,
   LocalTasksUnsubscribeChangesParams
 } from '../local-tasks/local-tasks-rpc-params'
+import {
+  LocalTaskRecommendationCancel,
+  LocalTaskRecommendationConfirm,
+  LocalTaskRecommendationDismiss,
+  LocalTaskRecommendationEdit,
+  LocalTaskRecommendationGenerate,
+  LocalTaskRecommendationResolveSuggestion,
+  LocalTaskRecommendationSeed,
+  LocalTaskRecommendationsList
+} from '../local-tasks/session-recommendation/local-task-recommendation-schemas'
 import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
 import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
 import { WorkbenchRpcParams } from '../multihost-skills/workbench-rpc'
@@ -2173,6 +2183,14 @@ export const RPC_PARAMS_BY_METHOD = {
   'localTasks.proposals.list': LocalTasksProposalsListParams,
   'localTasks.proposals.recordResults': LocalTasksProposalsRecordResultsParams,
   'localTasks.proposals.release': LocalTasksProposalsClaimParams,
+  'localTasks.recommendations.cancel': LocalTaskRecommendationCancel,
+  'localTasks.recommendations.confirm': LocalTaskRecommendationConfirm,
+  'localTasks.recommendations.dismiss': LocalTaskRecommendationDismiss,
+  'localTasks.recommendations.edit': LocalTaskRecommendationEdit,
+  'localTasks.recommendations.generate': LocalTaskRecommendationGenerate,
+  'localTasks.recommendations.list': LocalTaskRecommendationsList,
+  'localTasks.recommendations.resolveSuggestion': LocalTaskRecommendationResolveSuggestion,
+  'localTasks.recommendations.seed': LocalTaskRecommendationSeed,
   'localTasks.rules.applyPrMerged': LocalTasksRulesApplyPrMergedParams,
   'localTasks.status': null,
   'localTasks.statuses.remove': LocalTasksStatusesRemoveParams,

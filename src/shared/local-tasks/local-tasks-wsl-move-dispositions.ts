@@ -40,6 +40,11 @@ const DISPATCHER_RECORDS_STAY = notApplicableDisposition(
   "The dispatcher's records key by its own pane and by task ids. A proposal naming a moved workspace reports that workspace as missing when run, so the mover writes nothing."
 )
 
+const RECOMMENDATIONS_STAY = notApplicableDisposition(
+  52,
+  'Session recommendations key by a pane or chat session on its host. A moved workspace runs new sessions, so their old rows close or age out and the mover writes nothing.'
+)
+
 /** The task library's tables by `<database>.<table>` for the WSL move census (REQ-018). */
 export const LOCAL_TASKS_SQLITE_TABLE_DISPOSITIONS: [string, WslMoveFieldDisposition][] = [
   ...LOCAL_TASK_TABLES.map((name): [string, WslMoveFieldDisposition] => [
@@ -49,5 +54,6 @@ export const LOCAL_TASKS_SQLITE_TABLE_DISPOSITIONS: [string, WslMoveFieldDisposi
   ...DISPATCHER_TABLES.map((name): [string, WslMoveFieldDisposition] => [
     `local-tasks.${name}`,
     DISPATCHER_RECORDS_STAY
-  ])
+  ]),
+  ['local-tasks.local_task_session_recommendations', RECOMMENDATIONS_STAY]
 ]

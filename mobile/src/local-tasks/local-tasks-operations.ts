@@ -20,6 +20,11 @@ import {
   writeTasksSuccess,
   writeTaskSuccess
 } from '../../../src/shared/local-tasks/local-task-read-schemas'
+import {
+  LocalTaskRecommendationConfirmResult,
+  LocalTaskRecommendationsListResult,
+  LocalTaskRecommendationWriteResult
+} from '../../../src/shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 
 // Every `localTasks.*` call the phone makes. Each runs on the Orca whose library it reads: the
 // paired host itself, or one of its servers when the client's envelope names `executionHost`.
@@ -114,3 +119,22 @@ export const localTaskAttentionAcknowledge = write(
   writeAnySuccess
 )
 export const localTaskAttentionSnooze = write('localTasks.attention.snooze', writeAnySuccess)
+
+// Session recommendations: the library's open rows, and the phone's answers to the pending ones.
+export const localTaskRecommendationsRead = read(
+  'localTasks.recommendations.list',
+  'local-task-recommendations',
+  LocalTaskRecommendationsListResult
+)
+export const localTaskRecommendationConfirm = write(
+  'localTasks.recommendations.confirm',
+  LocalTaskRecommendationConfirmResult
+)
+export const localTaskRecommendationDismiss = write(
+  'localTasks.recommendations.dismiss',
+  LocalTaskRecommendationWriteResult
+)
+export const localTaskRecommendationResolve = write(
+  'localTasks.recommendations.resolveSuggestion',
+  LocalTaskRecommendationWriteResult
+)

@@ -6,7 +6,6 @@ import type { ExecutionHostId } from '../../../shared/execution-host/execution-h
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { getWorktreeGitIdentityDisplay } from '../../../shared/worktree/row-display/git-identity-display'
 import type { Worktree } from '../../../shared/worktree/types'
-import type { LocalTaskLinkOrigin } from '../../../shared/local-tasks/local-task-link-types'
 import type { LocalTasksLinksLinkWorkspaceInput } from '../../../shared/local-tasks/local-tasks-link-rpc-params'
 import { localTasksClient } from './local-tasks-runtime-client'
 import { runLocalTaskWrite } from './local-task-writes'
@@ -37,7 +36,7 @@ export function buildLocalTaskWorkspaceLinkInput(
     taskId: string
     worktree: LinkableWorkspace
     hostId?: ExecutionHostId
-    linkedVia: LocalTaskLinkOrigin
+    linkedVia: LocalTasksLinksLinkWorkspaceInput['linkedVia']
     replace?: boolean
   }
 ): Omit<LocalTasksLinksLinkWorkspaceInput, 'clientOperationId'> {

@@ -61,6 +61,9 @@ vi.mock('./use-local-task-session-acknowledge', () => ({
 }))
 vi.mock('./local-task-choice-sheet', () => ({ LocalTaskChoiceSheet: 'ChoiceSheet' }))
 vi.mock('../agents/presentation/AgentStateDot', () => ({ AgentStateDot: () => null }))
+vi.mock('./session-recommendation/local-task-recommendation-editor', () => ({
+  LocalTaskRecommendationEditor: () => null
+}))
 
 import { localTasksCopy } from './local-tasks-copy'
 import { LocalTaskSessionCard } from './LocalTaskSessionCard'
@@ -388,6 +391,7 @@ describe('the session tab task detail card', () => {
     expect(host.calls.sort()).toEqual([
       'localTasks.attention.get',
       'localTasks.links.list',
+      'localTasks.projects.list',
       'localTasks.status',
       'localTasks.subscribeChanges',
       'localTasks.tasks.list'

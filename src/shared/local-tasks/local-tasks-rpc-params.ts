@@ -17,7 +17,7 @@ import {
 import { LOCAL_TASK_NEEDS_YOU_MAX } from './local-task-progress'
 
 // Why: every write carries one so a phone that resends after a dropped socket gets the first result back.
-const clientOperationId = z.string().min(1).max(128)
+export const clientOperationId = z.string().min(1).max(128)
 const id = z.string().min(1).max(128)
 const title = z.string().trim().min(1).max(LOCAL_TASK_TITLE_MAX)
 const description = z.string().max(LOCAL_TASK_DESCRIPTION_MAX)

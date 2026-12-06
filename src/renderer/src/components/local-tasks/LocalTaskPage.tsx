@@ -22,6 +22,7 @@ import {
   refreshHomeLibrary
 } from './LocalTaskHostStatePanel'
 import { LocalTaskBootstrap } from './LocalTaskBootstrap'
+import { LocalTaskUnprojectedReposHint } from './LocalTaskUnprojectedReposHint'
 import { LocalTaskNav, LocalTaskScopeMenu } from './LocalTaskNav'
 import { LocalTaskToolbar } from './LocalTaskToolbar'
 import { LocalTaskList } from './LocalTaskList'
@@ -111,6 +112,7 @@ export function LocalTaskPage({ sourceBar }: { sourceBar: ReactNode }): React.JS
       {detailTaskId && ready ? null : sourceBar}
       <LocalTaskReadOnlyNotice />
       <LocalTaskLibraryNotices />
+      {ready && !detailTaskId ? <LocalTaskUnprojectedReposHint /> : null}
       {readError && cachedReadable ? (
         <LocalTaskReadErrorPanel detail={readError} onRetry={retryRead} compact />
       ) : null}

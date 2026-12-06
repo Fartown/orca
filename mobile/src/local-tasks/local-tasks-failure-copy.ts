@@ -111,6 +111,14 @@ export function localTasksFailureCopy(translate: Translate) {
       attention_item_mismatch: translate(
         'localTasks.failure.attentionItemMismatch',
         'That item belongs to another session, so nothing was marked.'
+      ),
+      recommendation_busy: translate(
+        'localTasks.failure.recommendationBusy',
+        'This session is already being analyzed. Wait for it or stop it first.'
+      ),
+      recommendation_unavailable: translate(
+        'localTasks.failure.recommendationUnavailable',
+        "This host's Orca cannot recommend tasks right now."
       )
     } satisfies Record<LocalTaskFailureCode, string | ((detail: string) => string)>,
     failureGeneric: (code: string): string =>

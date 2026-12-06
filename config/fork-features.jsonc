@@ -4441,6 +4441,35 @@
       "goal": "管理各主机的任务、会话与进展，支持直接派活、人工验收和需确认的总管提案",
       "journal": "docs/issue/本地任务管理/journal.md",
       "dependsOn": [
+        "mobile/src/host-catalog/use-host-profile.ts",
+        "src/main/agent-hooks/first-work/first-work-generation-target.ts",
+        "src/main/native-chat/agent-session-wire/host/structured-agent-session-host.ts",
+        "src/main/native-chat/agent-session-wire/host/structured-agent-session-registry.ts",
+        "src/main/runtime/agent-conversations/agent-conversation-read.ts",
+        "src/main/runtime/agent-session/launch/structured-agent-launch-support.ts",
+        "src/main/runtime/agent-session/naming/structured-chat-naming-agent-launch.ts",
+        "src/main/runtime/construction/runtime-store-contract.ts",
+        "src/main/text-generation/agent-generation-request.ts",
+        "src/main/text-generation/execution/commit-message-agent-environment.ts",
+        "src/main/text-generation/execution/source-control-agent-launch.ts",
+        "src/main/text-generation/execution/source-control-generation-lanes.ts",
+        "src/main/text-generation/source-control-text-generation-types.ts",
+        "src/renderer/src/component-fixtures/component-fixture.ts",
+        "src/renderer/src/components/settings/source-control/text-actions/SourceControlTextActionAgentPicker.tsx",
+        "src/shared/agent-conversations/agent-conversation-contracts.ts",
+        "src/shared/agent-session/conversation-context/agent-session-continuation.ts",
+        "src/shared/agent-session/identity/orca-session-address.ts",
+        "src/shared/agent-session/lifecycle/agent-session-record.ts",
+        "src/shared/source-control/ai/generation/commit-message-agent-spec.ts",
+        "src/shared/source-control/ai/generation/commit-message-host-key.ts",
+        "src/shared/source-control/ai/recipes/source-control-ai-actions.ts",
+        "src/shared/source-control/ai/settings/source-control-ai-model-selection.ts",
+        "src/shared/source-control/ai/settings/source-control-ai-settings-types.ts",
+        "src/shared/source-control/ai/settings/source-control-ai-settings.ts",
+        "src/shared/source-control/ai/source-control-ai-operation-policy.ts",
+        "src/shared/source-control/ai/source-control-ai-operation-resolution.ts",
+        "src/shared/text-generation/text-generation-failure-copy.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
         "mobile/src/new-workspace/creation/blank-workspace-create.ts",
         "mobile/src/new-workspace/creation/source-workspace-create.ts",
         "src/renderer/src/runtime/hosted-terminals/streams/runtime-terminal-data-subscription.ts",
@@ -4524,6 +4553,7 @@
         "src/renderer/src/components/sidebar/worktree-list/controls/use-sidebar-host-scope-options.ts",
         "src/renderer/src/lib/window-activity/use-now.ts",
         "src/renderer/src/i18n/i18n.ts",
+        "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/i18n/localized-catalog.ts",
         "src/renderer/src/i18n/relative-time-format.ts",
         "src/renderer/src/i18n/use-ui-language-revision.ts",
@@ -4785,6 +4815,7 @@
         "docs/issue/本地任务管理/**",
         "src/main/runtime/rpc/methods/local-task-link-methods.ts",
         "src/cli/local-tasks/**",
+        "src/main/runtime/rpc/methods/local-task-recommendation-methods.ts",
         "src/main/runtime/rpc/methods/local-task-dispatcher-methods.ts"
       ],
       "requiredFiles": [
@@ -5209,6 +5240,36 @@
           "file": "mobile/src/session/MobileSessionHeader.tsx",
           "mustContain": "<LocalTaskSessionReceiptMount controller={controller} />",
           "why": "The header keeps the current session read receipt active while task context is shown in the tab detail card (REQ-014, REQ-017)"
+        },
+        {
+          "file": "mobile/src/session/MobileSessionHeader.tsx",
+          "mustContain": "badge={taskBadge}",
+          "why": "The ⋯ button carries a badge while the session has a task recommendation waiting, since the card sits inside the menu (REQ-034)"
+        },
+        {
+          "file": "src/main/text-generation/source-control-text-generation-types.ts",
+          "mustContain": "'task-recommendation'",
+          "why": "Session task recommendations run through text generation under their own operation, so their lane cancels apart from other generations (REQ-034)"
+        },
+        {
+          "file": "src/main/text-generation/agent-generation-request.ts",
+          "mustContain": "'task-recommendation'",
+          "why": "A task recommendation only reads the prompt it is given; the agent runs without tools where it supports that (REQ-034)"
+        },
+        {
+          "file": "src/main/text-generation/failures/source-control-agent-failure.ts",
+          "mustContain": "'task-recommendation'",
+          "why": "The empty-result tables are exhaustive over generation operations and name the recommendation one (REQ-034)"
+        },
+        {
+          "file": "src/renderer/src/components/terminal-pane/session-fork/terminal-agent-session-fork.ts",
+          "mustContain": "noteLocalTaskSessionSource(",
+          "why": "A terminal fork that launched asks the source task's library to recommend that task for the new session (REQ-034)"
+        },
+        {
+          "file": "src/renderer/src/components/agent-session-continuation/AgentSessionContinuationDialog.tsx",
+          "mustContain": "noteLocalTaskHandoffSource(request, selectedAgent)",
+          "why": "A handoff that launched asks the source task's library to recommend that task for the new session (REQ-034)"
         },
         {
           "file": "mobile/src/session/MobileSessionHeaderMoreMenu.tsx",

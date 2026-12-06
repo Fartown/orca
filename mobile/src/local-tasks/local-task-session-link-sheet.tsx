@@ -12,16 +12,25 @@ import { localTaskEndpointFor } from './local-task-endpoint'
 import { localTaskWriteMessage } from './local-task-failure-message'
 import { createLocalTaskOperationIds, sendLocalTaskWrite } from './local-task-operation-ids'
 import { safePaneKey, useLocalTaskSessionStrip } from './use-local-task-session-strip'
+import { localTaskRecommendationCopy } from './session-recommendation/local-task-recommendation-copy'
+import { localTaskRecommendationChoices } from './session-recommendation/local-task-recommendation-view'
+import {
+  confirmForTask,
+  sendRecommendationConfirm
+} from './session-recommendation/mobile-recommendation-actions'
 
 export type SessionLinkRequest = {
   hostId: string
   worktreeId: string
   activeSessionTab: MobileSessionTab | null
-  workspaceTaskId: string
+  /** The workspace task the choices were offered under; null when picking for a recommendation. */
+  workspaceTaskId: string | null
   record: Omit<
     RpcSendParams<'localTasks.links.recordSession'>,
     'taskId' | 'linkedVia' | 'clientOperationId'
   >
+  /** "Another…" on a pending recommendation: the pick confirms it for that task instead. */
+  recommendation?: { id: string }
 }
 
 function requestedTabPresent(
@@ -100,6 +109,14 @@ export function LocalTaskSessionLinkSheet({
     }
   }, [onClose, request, tabGone])
   const currentLine = snapshot.line
+  const recommended = request?.recommendation
+    ? (snapshot.data?.recommendations?.find((entry) => entry.id === request.recommendation?.id) ??
+      null)
+    : null
+  const target = request?.recommendation
+    ? recommended?.state === 'pending'
+    : currentLine?.workspace?.taskId === request?.workspaceTaskId &&
+      currentLine?.workspace?.hostId === request?.record.hostId
   const writable = Boolean(
     request &&
     inventoryAuthoritative &&
@@ -107,8 +124,7 @@ export function LocalTaskSessionLinkSheet({
     snapshot.live &&
     snapshot.client &&
     !snapshot.openSession &&
-    currentLine?.workspace?.taskId === request.workspaceTaskId &&
-    currentLine?.workspace?.hostId === request.record.hostId
+    target
   )
   const writableRef = useRef(writable)
   useLayoutEffect(() => {
@@ -117,7 +133,11 @@ export function LocalTaskSessionLinkSheet({
       writableRef.current = false
     }
   }, [writable])
-  const choices = writable ? (currentLine?.sessionChoices ?? []) : []
+  const choices = !writable
+    ? []
+    : recommended && snapshot.data
+      ? localTaskRecommendationChoices(snapshot.data, recommended)
+      : (currentLine?.sessionChoices ?? [])
   const operation = useMemo(() => ({ request, ids: createLocalTaskOperationIds() }), [request])
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -132,19 +152,34 @@ export function LocalTaskSessionLinkSheet({
     ) {
       return
     }
-    const outcome = await sendLocalTaskWrite(
-      operation.ids,
-      { ...request.record, taskId, linkedVia: 'manual' as const },
-      createLocalTasksApi(snapshot.client).recordSession
-    )
-    if (outcome.kind === 'ok') {
+    const api = createLocalTasksApi(snapshot.client)
+    const confirm = recommended ? confirmForTask(recommended, taskId) : null
+    const read = confirm
+      ? await sendRecommendationConfirm(
+          api,
+          operation.ids,
+          confirm,
+          { copy, recommend: localTaskRecommendationCopy(t) },
+          snapshot.data?.tasks ?? []
+        )
+      : await sendLocalTaskWrite(
+          operation.ids,
+          { ...request.record, taskId, linkedVia: 'manual' as const },
+          api.recordSession
+        ).then((outcome) =>
+          outcome.kind === 'ok'
+            ? { taskId }
+            : { message: localTaskWriteMessage(copy, outcome, choices) }
+        )
+    const linked = 'taskId' in read
+    if (linked) {
       snapshot.reload()
     }
     if (currentRequest.current !== request) {
       return
     }
-    setError(localTaskWriteMessage(copy, outcome, choices))
-    if (outcome.kind === 'ok') {
+    setError(linked ? null : read.message)
+    if (linked) {
       onClose(request)
     }
   }

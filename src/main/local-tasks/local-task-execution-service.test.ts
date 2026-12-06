@@ -228,11 +228,11 @@ describe('task workspace links', () => {
     ).toEqual({ ok: false, code: 'host_not_owned' })
   })
 
-  it('refuses a session on a host or worktree that is not the task’s workspace', () => {
+  it('starts a session only in the task’s workspace; a chosen one keeps its own place', () => {
     const { work, task } = setup()
     const parent = task('订单导出')
     linkWorktree(work, parent.id, SHOP)
-    const foreign = (hostId: string, worktreeId?: string) =>
+    const record = (linkedVia: 'start' | 'manual', hostId: string, worktreeId?: string) =>
       work.recordSession(
         {
           clientOperationId: op(),
@@ -240,15 +240,19 @@ describe('task workspace links', () => {
           hostId,
           worktreeId,
           surface: 'terminal',
-          paneKey: `tab-${hostId}:leaf`,
-          linkedVia: 'manual'
+          paneKey: `tab-${linkedVia}-${hostId}:leaf`,
+          linkedVia
         },
         'mobile'
       )
-    expect(foreign('ssh:other')).toEqual({ ok: false, code: 'invalid_argument' })
-    expect(foreign(HOST, 'repo-shop::/Users/me/elsewhere')).toEqual({
+    expect(record('start', 'ssh:other')).toEqual({ ok: false, code: 'invalid_argument' })
+    expect(record('start', HOST, 'repo-shop::/Users/me/elsewhere')).toEqual({
       ok: false,
       code: 'invalid_argument'
+    })
+    expect(record('manual', HOST, 'repo-shop::/Users/me/elsewhere')).toMatchObject({
+      ok: true,
+      session: { hostId: HOST, worktreeId: 'repo-shop::/Users/me/elsewhere', instanceId: null }
     })
   })
 
@@ -311,7 +315,7 @@ describe('task workspace links', () => {
           worktreeId: SHOP,
           surface: 'terminal',
           tabId: 'tab-old-new',
-          linkedVia: 'manual'
+          linkedVia: 'start'
         },
         'desktop'
       )

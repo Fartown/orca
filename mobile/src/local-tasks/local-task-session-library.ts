@@ -1,24 +1,19 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
-import type {
-  LocalTaskLinks,
-  LocalTaskProgressSnapshot
-} from '../../../src/shared/local-tasks/local-task-link-types'
-import type {
-  LocalTask,
-  LocalTaskChangeScope
-} from '../../../src/shared/local-tasks/local-task-types'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { createLocalTasksApi } from './local-tasks-api'
 import { localTaskLibraryHasProjects } from './local-tasks-access'
 import { startLocalTasksChangeFeed } from './local-tasks-change-feed'
+import {
+  ALL_LOCAL_TASK_SESSION_PARTS as ALL_PARTS,
+  EMPTY_LOCAL_TASK_SESSION_DATA as EMPTY_DATA,
+  LOCAL_TASK_SESSION_PART_READERS,
+  localTaskSessionPartsFor,
+  type LocalTaskSessionLibraryData,
+  type LocalTaskSessionLibraryPart as Part
+} from './local-task-session-library-parts'
 
-/** What session screens show of one library; each part stays null until it is first read. */
-export type LocalTaskSessionLibraryData = {
-  links: LocalTaskLinks | null
-  tasks: LocalTask[] | null
-  progress: LocalTaskProgressSnapshot | null
-}
+export type { LocalTaskSessionLibraryData } from './local-task-session-library-parts'
 
 export type LocalTaskSessionLibrarySnapshot = {
   data: LocalTaskSessionLibraryData | null
@@ -26,28 +21,10 @@ export type LocalTaskSessionLibrarySnapshot = {
   fresh: boolean
 }
 
-type Part = keyof LocalTaskSessionLibraryData
 type Presence = 'unknown' | 'none' | 'some'
 type FeedAppState = Parameters<typeof startLocalTasksChangeFeed>[0]['appState']
 
-const ALL_PARTS: readonly Part[] = ['links', 'tasks', 'progress']
-const EMPTY_DATA: LocalTaskSessionLibraryData = { links: null, tasks: null, progress: null }
 const EMPTY_SNAPSHOT: LocalTaskSessionLibrarySnapshot = { data: null, fresh: false }
-
-function partsFor(scopes: readonly LocalTaskChangeScope[]): Part[] {
-  const parts: Part[] = []
-  if (scopes.includes('links')) {
-    parts.push('links')
-  }
-  if (scopes.includes('tasks')) {
-    parts.push('tasks')
-  }
-  // Why only progress: a "Needs you" change does not touch the tasks the strip names.
-  if (scopes.includes('attention')) {
-    parts.push('progress')
-  }
-  return parts
-}
 
 type Member = { reachable: boolean; asked: boolean }
 
@@ -76,7 +53,15 @@ export function createLocalTaskSessionLibraryWatch(appState: FeedAppState) {
   let snapshot = EMPTY_SNAPSHOT
   const members = new Set<Member>()
   const listeners = new Set<() => void>()
-  const turns: Record<Part, number> = { links: 0, tasks: 0, progress: 0 }
+  // Whether the host keeps session recommendations; an older one is never asked for them.
+  let recommends = false
+  const turns: Record<Part, number> = {
+    links: 0,
+    tasks: 0,
+    progress: 0,
+    projects: 0,
+    recommendations: 0
+  }
 
   const publish = (next: LocalTaskSessionLibrarySnapshot): void => {
     snapshot = next
@@ -125,14 +110,10 @@ export function createLocalTaskSessionLibraryWatch(appState: FeedAppState) {
       return
     }
     const api = createLocalTasksApi(client)
-    if (parts.includes('links')) {
-      readPart('links', () => api.links())
-    }
-    if (parts.includes('tasks')) {
-      readPart('tasks', () => api.tasks())
-    }
-    if (parts.includes('progress')) {
-      readPart('progress', () => api.progress())
+    for (const part of parts) {
+      if (part !== 'recommendations' || recommends) {
+        readPart(part, () => LOCAL_TASK_SESSION_PART_READERS[part](api))
+      }
     }
   }
 
@@ -147,7 +128,7 @@ export function createLocalTaskSessionLibraryWatch(appState: FeedAppState) {
         client,
         appState,
         onFullReload: () => reload(ALL_PARTS),
-        onScopes: (scopes) => reload(partsFor(scopes))
+        onScopes: (scopes) => reload(localTaskSessionPartsFor(scopes))
       })
     }
   }
@@ -167,6 +148,7 @@ export function createLocalTaskSessionLibraryWatch(appState: FeedAppState) {
           }
           statusFlight = null
           presence = localTaskLibraryHasProjects(status) ? 'some' : 'none'
+          recommends = status.recommendations === true
           if (presence === 'none' && snapshot.data) {
             publish(EMPTY_SNAPSHOT)
           }
