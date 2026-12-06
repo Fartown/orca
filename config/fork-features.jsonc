@@ -6326,6 +6326,7 @@
         "src/main/runtime/orchestration/federation/environment-transport.ts",
         "src/shared/orchestration/orchestration-runtime-capabilities.ts",
         "src/shared/terminal/output/terminal-control-character-escape.ts",
+        "src/renderer/src/app-shell/platform/web-client-location.ts",
         "src/renderer/src/i18n/use-translate.ts",
         "src/main/ipc/runtime-environments/connections/runtime-environment-request-connections.ts",
         "src/main/ipc/runtime-environments/connectivity/runtime-environment-manual-disconnect.ts",
