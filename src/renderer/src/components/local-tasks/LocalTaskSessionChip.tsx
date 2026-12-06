@@ -22,6 +22,7 @@ import { localTaskSessionLinkChoices } from '@/local-tasks/local-task-session-li
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { LocalTaskRecommendationChip } from './session-recommendation/LocalTaskRecommendationChip'
 import { useSessionRecommendation } from './session-recommendation/use-session-recommendation'
+import { useFollowSessionLibrary } from './session-recommendation/use-follow-session-library'
 
 // Why lazy: every terminal header mounts the chip; the card and its task summary load on hover.
 const loadChipCard = () => import('./LocalTaskSessionChipCard')
@@ -89,6 +90,8 @@ export function LocalTaskSessionChip({
 const CHAT_CHIP_CLASS = 'absolute top-2 left-4 z-20 backdrop-blur-sm'
 
 function SessionChip(props: LocalTaskSessionChipProps): React.JSX.Element | null {
+  const hostId = useAppStore((state) => getExecutionHostIdForWorktree(state, props.pane.worktreeId))
+  useFollowSessionLibrary(hostId)
   const anyLinked = useLocalTasksDomain(
     (state) =>
       state.tasks.length > 0 ||
