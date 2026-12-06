@@ -93,10 +93,7 @@ function RecommendAgentPicker({
         actionId="conversationName"
         agent={agent}
         disabled={disabled}
-        defaultAgentLabel={translate(
-          'localTasks.settings.recommendAgentDefault',
-          'Same as chat names'
-        )}
+        defaultAgentLabel={translate('localTasks.settings.recommendAgentDefault', 'Default')}
         draft={{
           commandInputTemplate: '{basePrompt}',
           agentArgs: '',
@@ -186,7 +183,7 @@ function LibraryRows({
         title={translate('localTasks.settings.recommendAgent', 'Agent for suggestions')}
         description={translate(
           'localTasks.settings.recommendAgentHelp',
-          'Runs on the Orca that keeps {{library}}’s tasks. A small, fast model keeps the wait short.',
+          'By default, the session’s own agent, or the one picked for chat names. Runs on the Orca that keeps {{library}}’s tasks.',
           { library: label }
         )}
         control={<RecommendAgentPicker endpoint={endpoint} disabled={!writable} />}

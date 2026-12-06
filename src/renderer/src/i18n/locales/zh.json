@@ -32464,8 +32464,8 @@
       "autoRecommendHelp": "新会话聊完 2 轮后，在会话头部推荐一个任务，确认后才创建并关联。关掉后不再自动整理，已有的推荐和任务不受影响。",
       "libraryOffline": "「{{library}}」未连接，现在不能修改。",
       "recommendAgent": "用哪个智能体",
-      "recommendAgentDefault": "跟会话命名一致",
-      "recommendAgentHelp": "在保存「{{library}}」任务的 Orca 上运行。选小而快的模型，等待更短。"
+      "recommendAgentDefault": "默认",
+      "recommendAgentHelp": "默认用会话自己的智能体；给会话命名单独选过智能体时用那个。在保存「{{library}}」任务的 Orca 上运行。"
     },
     "failure": {
       "lastStatusInCategory": "每个类别至少要保留一个状态。",

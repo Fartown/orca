@@ -33748,8 +33748,8 @@
       "autoRecommendHelp": "After a new session’s first 2 exchanges, its header suggests a task; nothing is created or linked until you confirm. Turned off, sessions are no longer worked out on their own; suggestions and tasks already there stay.",
       "libraryOffline": "{{library}} is not connected, so this can’t be changed now.",
       "recommendAgent": "Agent for suggestions",
-      "recommendAgentDefault": "Same as chat names",
-      "recommendAgentHelp": "Runs on the Orca that keeps {{library}}’s tasks. A small, fast model keeps the wait short."
+      "recommendAgentDefault": "Default",
+      "recommendAgentHelp": "By default, the session’s own agent, or the one picked for chat names. Runs on the Orca that keeps {{library}}’s tasks."
     },
     "failure": {
       "lastStatusInCategory": "Each category needs at least one status.",
