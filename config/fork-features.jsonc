@@ -4553,6 +4553,7 @@
         "src/renderer/src/components/sidebar/worktree-list/controls/use-sidebar-host-scope-options.ts",
         "src/renderer/src/lib/window-activity/use-now.ts",
         "src/renderer/src/i18n/i18n.ts",
+        "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/i18n/localized-catalog.ts",
         "src/renderer/src/i18n/relative-time-format.ts",
         "src/renderer/src/i18n/use-ui-language-revision.ts",
