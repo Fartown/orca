@@ -16,6 +16,7 @@ type Snapshot = {
   moreSessions: boolean
   expiresAt: number
   powerGeneration: number
+  takesProjectMail: boolean
   receivedAt: number
 }
 

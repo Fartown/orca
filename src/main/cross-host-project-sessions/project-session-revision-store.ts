@@ -12,9 +12,14 @@ const revisionFile = lazyZodSchema(() =>
         .strictObject({
           binding: z.string().min(1),
           highestRevision: z.int().positive(),
-          revokedThrough: z.int().nonnegative()
+          revokedThrough: z.int().nonnegative(),
+          pendingRevokedThrough: z.int().positive().optional()
         })
-        .refine(({ highestRevision, revokedThrough }) => highestRevision >= revokedThrough)
+        .refine(
+          ({ highestRevision, revokedThrough, pendingRevokedThrough }) =>
+            highestRevision >= revokedThrough &&
+            (pendingRevokedThrough === undefined || pendingRevokedThrough <= revokedThrough)
+        )
     )
   })
 )

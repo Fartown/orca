@@ -1,0 +1,316 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
+import type { ProjectClientMailPairing } from './project-client-mail-receipts'
+import { commitProjectClientMail } from './project-client-mail-inbox-store'
+import {
+  acknowledgeProjectClientMail,
+  takeProjectClientMailBatch
+} from './project-client-mail-queue'
+import {
+  enqueueProjectClientFirstMail,
+  type ProjectClientFirstMail,
+  type ProjectMailPairing
+} from './project-client-mail-store'
+import { acknowledgeProjectPeerReply, takeProjectPeerReplyBatch } from './project-peer-reply-queue'
+import { commitProjectPeerReplyReturn } from './project-peer-reply-return'
+import { readProjectReplyAnchor, readProjectReplyThread } from './project-reply-thread'
+import { enqueueProjectReply } from './project-reply-mail-store'
+
+const conversationId = 'projectconv_aabbccddeeff'
+const replyId = 'msg_111122223333'
+const dboxPairing: ProjectMailPairing = {
+  deviceId: 'mini-device',
+  fingerprint: 'current-pairing-fingerprint',
+  installationId: 'mini-installation'
+}
+const miniPairing: ProjectClientMailPairing = {
+  environmentId: 'dbox-environment',
+  serverFingerprint: 'dbox-server-fingerprint',
+  pairingFingerprint: dboxPairing.fingerprint,
+  pairingRevision: 8
+}
+const mail: ProjectClientFirstMail = {
+  binding: {
+    collabScope: 'project_session',
+    grantRevision: 5,
+    rootMessageId: 'msg_aabbccddeeff',
+    dbox: { memberRef: '["local","dbox-notes"]', address: 'orca_session_id:dbox_native' },
+    mini: { memberRef: '["local","mini-notes"]', address: 'orca_session_id:mini_native' }
+  },
+  senderLabel: 'Dbox Agent',
+  sender: { name: 'Agent', computer: 'Dbox' },
+  subject: 'Review',
+  body: 'Review the notes',
+  type: 'status'
+}
+
+const miniReply = {
+  senderLabel: 'Mini Agent',
+  sender: { name: 'Agent', computer: 'Mini' },
+  subject: 'Re: Review',
+  body: 'Reviewed'
+}
+
+let directory: string
+let dbox: OrchestrationDb
+let mini: OrchestrationDb
+
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), 'orca-project-reply-'))
+  dbox = new OrchestrationDb(join(directory, 'dbox.sqlite'))
+  mini = new OrchestrationDb(join(directory, 'mini.sqlite'))
+  enqueueProjectClientFirstMail(dbox, mail, dboxPairing)
+})
+
+afterEach(() => {
+  dbox.close()
+  mini.close()
+  rmSync(directory, { recursive: true, force: true })
+})
+
+function deliverRootAndQueueMiniReply() {
+  const [first] = takeProjectClientMailBatch(dbox, {
+    pairing: dboxPairing,
+    admits: () => true,
+    limit: 1
+  })
+  assert(first)
+  const inbox = commitProjectClientMail(mini, first, miniPairing, () => ({
+    kind: 'store',
+    to: mail.binding.mini.address,
+    runId: undefined
+  }))
+  const thread = readProjectReplyThread(mini, conversationId)
+  const original = inbox.storedMessage
+  assert(original && thread?.side === 'mini')
+
+  expect(() =>
+    enqueueProjectReply(mini, thread, original, replyId, miniReply, () => {
+      throw new Error('receipt unavailable')
+    })
+  ).toThrow('receipt unavailable')
+  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
+  expect(mini.getMessageById(mail.binding.rootMessageId)?.read).toBe(0)
+
+  enqueueProjectReply(mini, thread, original, replyId, miniReply)
+  enqueueProjectReply(mini, thread, original, replyId, miniReply)
+  expect(mini.getMessageById(mail.binding.rootMessageId)?.read).toBe(1)
+  expect(takeProjectPeerReplyBatch(mini, { pairing: miniPairing, admits: () => false })).toEqual([])
+  expect(
+    takeProjectPeerReplyBatch(mini, {
+      pairing: { ...miniPairing, pairingRevision: 9 },
+      admits: () => true
+    })
+  ).toEqual([])
+  const [outgoing] = takeProjectPeerReplyBatch(mini, { pairing: miniPairing, admits: () => true })
+  assert(outgoing)
+  return { thread, outgoing: outgoing.item, rootAck: inbox.acknowledgment }
+}
+
+it('replays Mini custody once and preserves one root through five bidirectional continuations and restart', () => {
+  const { outgoing, thread, rootAck } = deliverRootAndQueueMiniReply()
+  const admitted = commitProjectPeerReplyReturn(dbox, outgoing, dboxPairing, () => ({
+    kind: 'store',
+    to: mail.binding.dbox.address,
+    runId: undefined
+  }))
+  expect(admitted.acknowledgment).toEqual({
+    conversationId: 'projectconv_aabbccddeeff',
+    messageId: 'msg_111122223333',
+    sequence: 1,
+    outcome: { kind: 'stored' }
+  })
+  expect(admitted.storedMessage).toMatchObject({
+    id: replyId,
+    to_handle: mail.binding.dbox.address,
+    thread_id: 'msg_aabbccddeeff',
+    reply_to: 'msg_aabbccddeeff',
+    body: 'Reviewed'
+  })
+  expect(
+    acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, {
+      ...admitted.acknowledgment,
+      messageId: 'msg_000000000000'
+    })
+  ).toBe(false)
+  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(1)
+  expect(
+    acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, admitted.acknowledgment)
+  ).toBe(true)
+  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
+  expect(
+    acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, {
+      ...admitted.acknowledgment,
+      outcome: { kind: 'rejected', reason: 'unauthorized' }
+    })
+  ).toBe(false)
+  expect(
+    readProjectReplyAnchor(mini, {
+      conversationId,
+      binding: mail.binding,
+      side: 'mini',
+      replyTo: replyId
+    })
+  ).toBe(true)
+
+  dbox.close()
+  dbox = new OrchestrationDb(join(directory, 'dbox.sqlite'))
+  expect(
+    commitProjectPeerReplyReturn(dbox, outgoing, dboxPairing, () => {
+      throw new Error('a replay cannot authorize new mail')
+    })
+  ).toEqual({ acknowledgment: admitted.acknowledgment })
+
+  expect(acknowledgeProjectClientMail(dbox, dboxPairing, [rootAck]).acknowledgments).toEqual([
+    rootAck
+  ])
+  mini.close()
+  mini = new OrchestrationDb(join(directory, 'mini.sqlite'))
+  let previousReplyId = replyId
+  const rounds = [
+    ['msg_555566667771', 'msg_777788889991'],
+    ['msg_555566667772', 'msg_777788889992'],
+    ['msg_555566667773', 'msg_777788889993'],
+    ['msg_555566667774', 'msg_777788889994'],
+    ['msg_555566667775', 'msg_777788889995']
+  ]
+  for (const [round, [outboundId, inboundId]] of rounds.entries()) {
+    const dboxThread = readProjectReplyThread(dbox, conversationId)
+    const returned = dbox.getMessageById(previousReplyId)
+    assert(dboxThread?.side === 'dbox' && returned)
+    enqueueProjectReply(dbox, dboxThread, returned, outboundId, {
+      ...mail,
+      subject: 'Re: Review',
+      body: 'Thank you'
+    })
+    const [continuation] = takeProjectClientMailBatch(dbox, {
+      pairing: dboxPairing,
+      admits: () => true,
+      limit: 1
+    })
+    expect(continuation).toMatchObject({
+      conversationId,
+      messageId: outboundId,
+      sequence: round + 2,
+      kind: 'project_client_reply'
+    })
+
+    const miniInbox = commitProjectClientMail(mini, continuation, miniPairing, () => ({
+      kind: 'store',
+      to: mail.binding.mini.address,
+      runId: undefined
+    }))
+    expect(miniInbox.storedMessage).toMatchObject({
+      id: outboundId,
+      thread_id: 'msg_aabbccddeeff',
+      reply_to: previousReplyId,
+      body: 'Thank you'
+    })
+    acknowledgeProjectClientMail(dbox, dboxPairing, [miniInbox.acknowledgment])
+    const miniThread = readProjectReplyThread(mini, conversationId)
+    assert(miniThread?.side === 'mini' && miniInbox.storedMessage)
+
+    enqueueProjectReply(mini, miniThread, miniInbox.storedMessage, inboundId, miniReply)
+    const [next] = takeProjectPeerReplyBatch(mini, { pairing: miniPairing, admits: () => true })
+    assert(next)
+    const dboxInbox = commitProjectPeerReplyReturn(dbox, next.item, dboxPairing, () => ({
+      kind: 'store',
+      to: mail.binding.dbox.address,
+      runId: undefined
+    }))
+    expect(dboxInbox.storedMessage).toMatchObject({
+      id: inboundId,
+      thread_id: 'msg_aabbccddeeff',
+      reply_to: outboundId,
+      body: 'Reviewed'
+    })
+    expect(
+      acknowledgeProjectPeerReply(
+        mini,
+        next.thread,
+        miniPairing,
+        next.item,
+        dboxInbox.acknowledgment
+      )
+    ).toBe(true)
+    previousReplyId = inboundId
+  }
+})
+
+it('rejects an unproven anchor without storing mail, and cannot reuse custody for a different pairing or payload', () => {
+  const unproven = {
+    conversationId,
+    messageId: replyId,
+    sequence: 1,
+    kind: 'project_peer_reply',
+    payload: JSON.stringify({
+      ...miniReply,
+      binding: mail.binding,
+      replyTo: mail.binding.rootMessageId
+    })
+  }
+  const refused = commitProjectPeerReplyReturn(dbox, unproven, dboxPairing, () => {
+    throw new Error('an unproven anchor cannot authorize mail')
+  })
+  expect(refused.acknowledgment.outcome).toEqual({ kind: 'rejected', reason: 'delivery_failed' })
+  expect(dbox.getMessageById(replyId)).toBeUndefined()
+  expect(() =>
+    commitProjectPeerReplyReturn(
+      dbox,
+      unproven,
+      {
+        ...dboxPairing,
+        fingerprint: 'another-current-pair'
+      },
+      () => ({ kind: 'rejected', reason: 'unauthorized' })
+    )
+  ).toThrow('for this pairing')
+  expect(() =>
+    commitProjectPeerReplyReturn(
+      dbox,
+      {
+        ...unproven,
+        payload: unproven.payload.replace('Reviewed', 'Replacement')
+      },
+      dboxPairing,
+      () => ({ kind: 'rejected', reason: 'unauthorized' })
+    )
+  ).toThrow('different reply')
+})
+
+it('stores the rejection and one notice in the Mini sender inbox, including after restart', () => {
+  const { thread, outgoing } = deliverRootAndQueueMiniReply()
+  acknowledgeProjectClientMail(dbox, dboxPairing, [
+    {
+      conversationId,
+      messageId: mail.binding.rootMessageId,
+      sequence: 1,
+      outcome: { kind: 'stored' }
+    }
+  ])
+  const refusal = commitProjectPeerReplyReturn(dbox, outgoing, dboxPairing, () => ({
+    kind: 'rejected',
+    reason: 'project_out_of_scope'
+  }))
+  expect(refusal.storedMessage).toBeUndefined()
+  expect(
+    acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, refusal.acknowledgment)
+  ).toBe(true)
+  mini.close()
+  mini = new OrchestrationDb(join(directory, 'mini.sqlite'))
+  expect(
+    acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, refusal.acknowledgment)
+  ).toBe(true)
+  expect(mini.getInbox().filter((row) => row.reply_to === replyId)).toMatchObject([
+    {
+      to_handle: mail.binding.mini.address,
+      thread_id: mail.binding.rootMessageId,
+      body: 'The sessions no longer share a project.'
+    }
+  ])
+  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
+})

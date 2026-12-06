@@ -37,8 +37,14 @@ export async function replyOverPeerMail(args: {
   orchestrationCaller: OrchestrationEntryCaller | undefined
   orchestrationMutation: { callerFingerprint: string; requestId: string } | undefined
   recordMutationReceipt: ((receipt: unknown) => void) | undefined
+  signal?: AbortSignal
 }): Promise<unknown> {
   const { runtime, original, route, params } = args
+  if (route.conversation_id.startsWith('projectconv_')) {
+    const { replyToAuthorizedProjectMail } =
+      await import('../../../../../cross-host-project-sessions/project-reply-authority-adapter')
+    return replyToAuthorizedProjectMail(args)
+  }
   const db = runtime.getOrchestrationDb()
   const conversation = db.getPeerMailConversation(route.conversation_id)
   if (!conversation) {

@@ -148,6 +148,7 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
         original,
         route: peerRoute,
         params,
+        signal,
         orchestrationCaller,
         orchestrationMutation,
         recordMutationReceipt

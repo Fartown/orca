@@ -163,11 +163,13 @@ export async function appendPairedClientSessions(args: {
         updatedAt: session.updatedAt,
         isSelf: false,
         livenessEvidence: 'unverifiable',
-        reachableForMail: false,
+        reachableForMail: peer.takesProjectMail === true,
         unreachableReason: null,
         workerOwnership: 'unverified',
         commandShell,
-        mailRoute: null,
+        mailRoute: peer.takesProjectMail
+          ? { kind: 'paired_client', onClient: host.hostId, to: session.address }
+          : null,
         readRoute: null,
         mailCommand: null,
         readCommand: null

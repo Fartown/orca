@@ -148,6 +148,21 @@ describe('ProjectSessionGrantStore', () => {
     })
   })
 
+  it('invalidates an observed grant when another store publishes revocation', async () => {
+    const store = new ProjectSessionGrantStore(profile)
+    const writer = new ProjectSessionGrantStore(profile)
+    await store.setEnabled(pairing, true)
+    const observation = await store.observe(pairing)
+    expect(observation.grant.enabled).toBe(true)
+    expect(observation.isCurrent()).toBe(true)
+    await writer.setEnabled(pairing, false)
+    expect(observation.isCurrent()).toBe(false)
+    expect((await store.observe(pairing)).grant).toMatchObject({
+      enabled: false,
+      pendingRevokeRevision: 2
+    })
+  })
+
   it('refuses to load or replace an invalid grant file', async () => {
     const store = new ProjectSessionGrantStore(profile)
     await store.setEnabled(pairing, true)

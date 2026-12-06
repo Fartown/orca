@@ -48,6 +48,7 @@ export type OrchestrationEnvironmentSendOptions = {
 
 /** Calls made through this lease share one authenticated connection and its pairing revision. */
 export type ReadyOrchestrationEnvironmentTransport = {
+  isCurrent?: () => boolean
   call(
     method: string,
     params: unknown,

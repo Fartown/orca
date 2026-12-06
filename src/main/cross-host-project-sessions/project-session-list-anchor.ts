@@ -17,7 +17,8 @@ export async function resolveProjectClientListAnchor(
   if (target.worktree.id !== params.worktreeId) {
     throw new OrchestrationError(
       'project_not_found',
-      'The workspace is not in the local project catalog.'
+      'The workspace is not in the local project catalog.',
+      { effectsApplied: false }
     )
   }
   return { rawHostId: target.executionHostId, rawRepoId: target.worktree.repoId }

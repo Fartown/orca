@@ -9,6 +9,7 @@ export type ProjectClientSessionsListResult = {
     status: 'live' | 'stale_offline'
     matchSource: ClientProjectMatchSource
     moreSessions: boolean
+    takesProjectMail?: boolean
     sessions: (Omit<ProjectCollabSession, 'miniMemberRef' | 'dboxMatches'> & {
       matchSource: ClientProjectMatchSource
     })[]

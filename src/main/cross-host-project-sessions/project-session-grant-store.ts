@@ -48,6 +48,8 @@ const DEFAULT_GRANT: ProjectSessionGrant = {
   pendingRevokeRevision: null
 }
 
+const grantFileGenerations = new Map<string, number>()
+
 function samePairing(current: StoredGrant, binding: ProjectSessionGrantBinding): boolean {
   return (
     current.pairingFingerprint === binding.pairingFingerprint &&
@@ -71,9 +73,26 @@ export class ProjectSessionGrantStore {
   }
 
   get(binding: ProjectSessionGrantBinding): Promise<ProjectSessionGrant> {
+    return this.withCurrent(binding, (grant) => grant)
+  }
+
+  observe(binding: ProjectSessionGrantBinding): Promise<{
+    grant: ProjectSessionGrant
+    isCurrent: () => boolean
+  }> {
+    return this.withCurrent(binding, (grant) => {
+      const generation = grantFileGenerations.get(this.path)
+      return { grant, isCurrent: () => generation === grantFileGenerations.get(this.path) }
+    })
+  }
+
+  withCurrent<T>(
+    binding: ProjectSessionGrantBinding,
+    commit: (grant: ProjectSessionGrant) => T
+  ): Promise<T> {
     return inCredentialFileOrder(this.path, async () => {
       const current = (await this.read()).get(binding.serverFingerprint)
-      return publicGrant(current && samePairing(current, binding) ? current : undefined)
+      return commit(publicGrant(current && samePairing(current, binding) ? current : undefined))
     })
   }
 
@@ -179,6 +198,7 @@ export class ProjectSessionGrantStore {
       requirePrivateWindowsFile: true,
       shouldPublish: () => {
         assertCurrent?.()
+        grantFileGenerations.set(this.path, (grantFileGenerations.get(this.path) ?? 0) + 1)
         return true
       }
     })

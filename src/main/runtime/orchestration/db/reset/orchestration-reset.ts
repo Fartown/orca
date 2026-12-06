@@ -1,4 +1,11 @@
 import { ORCHESTRATION_LEGACY_RUN_ID as LEGACY_RUN_ID } from '../../../../../shared/orchestration/orchestration-rpc-contract'
+import { PROJECT_CLIENT_MAIL_RECEIPT_KIND } from '../../../../../shared/cross-host-project-sessions/project-mail-acknowledgment'
+import { PROJECT_CLIENT_FIRST_MAIL_KIND } from '../../../../../shared/cross-host-project-sessions/project-mail-binding'
+import {
+  PROJECT_CLIENT_REPLY_KIND,
+  PROJECT_PEER_REPLY_KIND,
+  PROJECT_RETURN_MAIL_RECEIPT_KIND
+} from '../../../../../shared/cross-host-project-sessions/project-mail-reply'
 import type { OrchestrationDb } from '../orchestration-db'
 import { notifyPeerMailQueued } from '../../federation/peer-mail/peer-mail-waiters'
 import type { ResetRemovedWork } from '../../../../../shared/orchestration/orchestration-removed-work'
@@ -7,6 +14,16 @@ import {
   summarizeRemovedWorkSince
 } from './removed-orchestration-work-read'
 import { OWE_REMOTE_RUN_CANCELS_SQL } from '../remote-owned/remote-run-links'
+
+const TASK_RESET_PRESERVED_PROJECT_MAIL_KINDS = [
+  PROJECT_CLIENT_FIRST_MAIL_KIND,
+  PROJECT_CLIENT_MAIL_RECEIPT_KIND,
+  PROJECT_CLIENT_REPLY_KIND,
+  PROJECT_PEER_REPLY_KIND,
+  PROJECT_RETURN_MAIL_RECEIPT_KIND
+]
+  .map((kind) => `'${kind}'`)
+  .join(', ')
 
 /** Returns the removed-work watermark, read inside the transaction so the reply counts only this reset. */
 export function runResetTransaction(
@@ -90,7 +107,12 @@ export function resetTasks(this: OrchestrationDb): ResetRemovedWork | undefined 
     DELETE FROM legacy_operation_receipts;
     DELETE FROM legacy_compatibility_principals;
     DELETE FROM legacy_adoptions;
-    DELETE FROM federation_relay_items WHERE kind <> 'peer_mail' AND NOT (direction = 'to_home' AND dispatch_id IN (SELECT conversation_id FROM peer_runs));
+    DELETE FROM federation_relay_items WHERE kind <> 'peer_mail'
+      AND NOT (kind IN (${TASK_RESET_PRESERVED_PROJECT_MAIL_KINDS}) AND dispatch_id IN (
+        SELECT conversation_id FROM peer_mail_conversations
+        WHERE role = 'home' AND environment_id IS NULL AND conversation_id GLOB 'projectconv_*'
+      ))
+      AND NOT (direction = 'to_home' AND dispatch_id IN (SELECT conversation_id FROM peer_runs));
     DELETE FROM remote_dispatch_attachments;
     DELETE FROM federated_dispatches;
     DELETE FROM worker_terminal_archives;

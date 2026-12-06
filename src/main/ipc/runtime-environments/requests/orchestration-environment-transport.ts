@@ -120,6 +120,7 @@ async function acquireReadyOrchestrationEnvironment(
   }
 
   const transport: ReadyOrchestrationEnvironmentTransport = {
+    isCurrent: lease.isCurrent,
     call: async (method, params, timeoutMs, envelope, send) => {
       if (method === 'status.get' || runtimeId === undefined) {
         const status =

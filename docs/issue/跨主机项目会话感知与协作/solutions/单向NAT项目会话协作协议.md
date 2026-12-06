@@ -137,6 +137,10 @@ type ProjectClientPullReply =
 
 `getProjectCatalog({ installationId, instanceId })` 只向已认证的配对端返回目录及绑定到该 installation 与实例的令牌。后续项目 pull 使用同一来源的安装 ID。重复取目录可复用同一实例的有效令牌，换实例或连接代际才作废旧令牌。`resync` 从当前目录重新取令牌与哈希，并按当前授权生成全量快照，或优先补达待撤权。源端只有收到同令牌、授权版本、目录哈希、序号及摘要都一致的 `accepted`，才可在下一次 `unchanged` 省略明细。`revoked` 回执同时由共享连接核验认证配对，Mini 再对照当前待撤权版本。
 
+支持投递的 Mini 随项目摘要声明 `projectMail: true`。Dbox 在同一次 pull 的 `projectMailItems` 返回已通过实际派发校验的项目邮件。`peerMailAck` 与 `peerMailReturn` 使用可选的 `projectMail` 分支，带 installation 和逐条确认或回信。确认结果为 `projectMailAcknowledgments`，每条包含会话 ID、消息 ID、序号及落库或拒信结果。普通 Bot 继续使用原有的 `items` 与累计确认字段。正文响应按实际 JSON 字节分批，只有进入批次的队列项记录可能派发。
+
+Dbox CLI 仅为声明可投递且租约在线的共享会话生成 `--on-client client:<installationId>` 命令。首信校验本机规范发件人和双方项目成员。续信按持久根绑定路由，随最新目录、连接和授权复核。
+
 | 验收场景                                                                          | 可判定结果                                                                                                                                      |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | 两端同名目录没有 Git remote，默认侧栏将它们合为一组                               | Dbox 查询能看到 Mini 同组的活跃会话，匹配来源为 `sidebar_name_group`，首信和回复都可按该组路由。                                                |

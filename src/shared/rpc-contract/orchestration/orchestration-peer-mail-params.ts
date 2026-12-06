@@ -84,6 +84,7 @@ export const PeerMailPullParams = lazyZodSchema(() =>
     /** Conversations it could not read and is waiting to retry: their items neither return nor end the wait. */
     holdBack: z.array(z.string()).max(50).optional(),
     clientAsks: PeerMailClientAsksPull.optional(),
+    projectMail: z.literal(true).optional().catch(undefined),
     // The paired project listener validates this branch independently of Bot mail.
     projectSessions: z.unknown().optional()
   })
@@ -103,12 +104,14 @@ export const PeerMailItem = lazyZodSchema(() =>
 /** Replies and notices a paired computer owes asks from this Orca's agents, in the pull's item shape. */
 export const PeerMailReturnParams = lazyZodSchema(() =>
   z.object({
-    items: z.array(PeerMailItem).max(50)
+    items: z.array(PeerMailItem).max(50),
+    projectMail: z.unknown().optional()
   })
 )
 
 export const PeerMailAckParams = lazyZodSchema(() =>
   z.object({
+    projectMail: z.unknown().optional(),
     acknowledgments: z
       .array(
         z.object({

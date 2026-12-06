@@ -53,6 +53,7 @@ export async function sendClientAsk(args: {
   attestedCaller: OrchestrationCompatibilityCallerAuthority | undefined
   orchestrationMutation: { callerFingerprint: string; requestId: string } | undefined
   recordMutationReceipt: ((receipt: unknown) => void) | undefined
+  signal?: AbortSignal
 }): Promise<unknown> {
   const { params, runtime } = args
   const to = params.to
@@ -86,6 +87,31 @@ export async function sendClientAsk(args: {
     )
   }
   const caller = peerMailLocalCaller({ ...args, from: params.from })
+  const native = sessionCallerOf(args.orchestrationCaller)
+  if (parseOrcaSessionAddress(to)) {
+    const explicitProjectClient = params.onClient.startsWith('client:')
+    const installationId = explicitProjectClient
+      ? params.onClient.slice('client:'.length)
+      : params.onClient
+    const { couldBeProjectClientMailTarget } =
+      await import('../../../../../cross-host-project-sessions/project-session-visibility')
+    if (explicitProjectClient || couldBeProjectClientMailTarget(runtime, installationId, to)) {
+      const { sendProjectClientFirstMail } =
+        await import('../../../../../cross-host-project-sessions/project-client-mail-send')
+      return sendProjectClientFirstMail({
+        ...args,
+        caller: native?.address === caller.address ? native : undefined,
+        installationId,
+        to,
+        content: {
+          subject: params.subject,
+          body: params.body,
+          type: type.data,
+          priority: params.priority
+        }
+      })
+    }
+  }
   const bindGroupPeerMail = prepareGroupPeerMailBinding(
     runtime,
     sessionCallerOf(args.orchestrationCaller)?.sessionId

@@ -1,5 +1,6 @@
 import { stat } from 'node:fs/promises'
 import { forgetProjectSessionConnection } from '../../../cross-host-project-sessions/project-session-listener-registry'
+import { recoverProjectMailForPairedDevices } from '../../../cross-host-project-sessions/project-client-session-startup'
 import { basename, join } from 'node:path'
 import { AGENT_LAUNCH_RUNTIME_CAPABILITY } from '../../../../shared/agent-launch/contracts/agent-launch-runtime-capability'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
@@ -174,6 +175,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     }
 
     this.watchMetadataOwnership()
+    recoverProjectMailForPairedDevices(this.runtime, this.deviceRegistry)
   }
 
   // Default to loopback until explicit network pairing or a connected network-reach grant; local-only browser grants must never trigger reconnect exposure (STA-2370).

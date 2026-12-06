@@ -1,3 +1,4 @@
+import type { ProjectMailQueuedReceipt } from '../../../shared/cross-host-project-sessions/project-mail-receipt'
 import type { CommandHandler } from '../../dispatch/dispatch'
 import { printResult } from '../../output/command-result-output'
 import {
@@ -24,11 +25,12 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
     const { flags, client, cwd, json } = ctx
     await requirePeerMailCarrier(ctx)
     const from = await resolveOrchestrationTerminalHandle(flags, cwd, client, 'from')
-    const result = await callOrchestrationMutation<{
-      message: { id: string }
-      warnings?: { message: string }[]
-      next?: string
-    }>(client, flags, 'orchestration.reply', {
+    const result = await callOrchestrationMutation<
+      { warnings?: { message: string }[]; next?: string } & (
+        | { message: { id: string } }
+        | ProjectMailQueuedReceipt
+      )
+    >(client, flags, 'orchestration.reply', {
       id: getRequiredStringFlag(flags, 'id'),
       body: await readTextOrFileFlag(flags, cwd, 'body', true),
       run: getOptionalStringFlag(flags, 'run'),
@@ -39,6 +41,9 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
       printOrchestrationResult(result, json, {
         fields: (value) => ({
           messageId: value.message.id,
+          ...('conversationId' in value
+            ? { delivery: value.delivery, conversationId: value.conversationId }
+            : {}),
           warnings: value.warnings?.length
             ? value.warnings.map((warning) => warning.message)
             : undefined,
@@ -50,7 +55,9 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, (value) =>
       withReceiptNext(
         [
-          `Replied ${value.message.id}`,
+          'conversationId' in value
+            ? `Queued reply ${value.message.id} in ${value.conversationId}`
+            : `Replied ${value.message.id}`,
           ...(value.warnings ?? []).map((warning) => `Warning: ${warning.message}`)
         ].join('\n'),
         value

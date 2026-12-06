@@ -170,6 +170,12 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
       forgetProjectSessionDevice(this.runtime, deviceId)
       this.mobileSocketWiring?.terminateDeviceConnections(deviceId)
     }
+    if (plan.some(({ scope }) => scope === 'runtime')) {
+      void import('../../../cross-host-project-sessions/project-client-device-mail').then(
+        ({ settleProjectClientDeviceMail }) =>
+          settleProjectClientDeviceMail(this.runtime, (deviceId) => revokedIds.has(deviceId))
+      )
+    }
     for (const device of plan) {
       const { deviceId } = device
       if (device.scope === 'mobile' || device.relayBinding) {

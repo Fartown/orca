@@ -11,6 +11,10 @@ import {
 } from '../../shared/cross-host-project-sessions/project-session-pull'
 import { systemPowerGeneration } from '../power/system-power-lifecycle'
 import type { RpcContext } from '../runtime/rpc/core'
+import {
+  settleProjectClientMailOutsideCatalog,
+  settleRevokedProjectClientMail
+} from './project-client-mail-queue'
 import { readOwnProjectSessionCatalogVersion } from './project-session-catalog'
 import { inProjectSessionRevisionOrder } from './project-session-revision-store'
 
@@ -68,7 +72,8 @@ function accepted({
 
 export async function acceptProjectClientPull(
   ctx: RpcContext,
-  input: unknown
+  input: unknown,
+  takesProjectMail = false
 ): Promise<ProjectClientPullReply> {
   try {
     const { deviceId, fingerprint, connectionId } = pairingFor(ctx)
@@ -113,23 +118,39 @@ export async function acceptProjectClientPull(
         assertCurrent()
         const { grantRevision, listenerToken } = action
         const binding = revisionKey(listener)
-        const watermark = revisions.get(binding)
+        let watermark = revisions.get(binding)
         const highestRevision = watermark?.highestRevision ?? 0
         const revokedThrough = watermark?.revokedThrough ?? 0
 
-        if (action.kind === 'revoke') {
-          if (grantRevision > revokedThrough) {
-            if (listener.snapshot && listener.snapshot.grantRevision <= grantRevision) {
-              listener.snapshot = undefined
-            }
-            revisions.set(binding, {
-              binding,
-              highestRevision: Math.max(highestRevision, grantRevision),
-              revokedThrough: grantRevision
-            })
-            await save(assertCurrent)
-            assertCurrent()
+        if (action.kind === 'revoke' && grantRevision > revokedThrough) {
+          if (listener.snapshot && listener.snapshot.grantRevision <= grantRevision) {
+            listener.snapshot = undefined
           }
+          watermark = {
+            binding,
+            highestRevision: Math.max(highestRevision, grantRevision),
+            revokedThrough: grantRevision,
+            pendingRevokedThrough: grantRevision
+          }
+          revisions.set(binding, watermark)
+          await save(assertCurrent)
+          assertCurrent()
+        }
+        if (watermark?.pendingRevokedThrough !== undefined) {
+          const notices = settleRevokedProjectClientMail(
+            ctx.runtime.getOrchestrationDb(),
+            { deviceId, fingerprint, installationId: listener.installationId },
+            watermark.pendingRevokedThrough
+          )
+          for (const notice of notices) {
+            ctx.runtime.notifyMessageArrived(notice.to_handle, notice.type)
+          }
+          const { pendingRevokedThrough: _settled, ...committed } = watermark
+          revisions.set(binding, committed)
+          await save(assertCurrent)
+          assertCurrent()
+        }
+        if (action.kind === 'revoke') {
           return { kind: 'revoked', listenerToken, grantRevision }
         }
         if (grantRevision <= revokedThrough || grantRevision < highestRevision) {
@@ -140,6 +161,15 @@ export async function acceptProjectClientPull(
         const resync = { kind: 'resync', projectSetHash: catalog.projectSetHash } as const
         if (action.projectSetHash !== catalog.projectSetHash) {
           return resync
+        }
+        if (takesProjectMail && listener.snapshot?.projectSetHash !== catalog.projectSetHash) {
+          for (const notice of settleProjectClientMailOutsideCatalog(
+            ctx.runtime.getOrchestrationDb(),
+            { deviceId, fingerprint, installationId: listener.installationId },
+            new Set(catalog.members.map(projectSessionMemberRef))
+          )) {
+            ctx.runtime.notifyMessageArrived(notice.to_handle, notice.type)
+          }
         }
 
         const current = listener.snapshot
@@ -188,6 +218,7 @@ export async function acceptProjectClientPull(
           moreSessions: content.moreSessions,
           expiresAt: performance.now() + PROJECT_SESSION_LEASE_MS,
           powerGeneration: systemPowerGeneration(),
+          takesProjectMail,
           receivedAt: Date.now()
         }
         return accepted(action)

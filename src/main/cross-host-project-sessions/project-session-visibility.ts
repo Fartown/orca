@@ -36,13 +36,16 @@ function withProjectSessionMember<T>(
   return inProjectSessionRevisionOrder(profileDirectory, (revisions) => {
     const currentProfile = requireProjectProfile(runtime)
     if (currentProfile.store !== store || currentProfile.profileDirectory !== profileDirectory) {
-      throw new OrchestrationError('runtime_unavailable', 'The local Orca profile changed.')
+      throw new OrchestrationError('runtime_unavailable', 'The local Orca profile changed.', {
+        effectsApplied: false
+      })
     }
     const { members, projectSetHash } = readOwnProjectSessionCatalogVersion(runtime)
     if (!members.some((member) => projectSessionMemberRef(member) === memberRef)) {
       throw new OrchestrationError(
         'project_not_found',
-        'The workspace is not in the local project catalog.'
+        'The workspace is not in the local project catalog.',
+        { effectsApplied: false }
       )
     }
 
@@ -96,6 +99,7 @@ export function listClientProjectSessions(
         ? ('project_id' as const)
         : ('sidebar_name_group' as const),
       moreSessions: live && snapshot.moreSessions,
+      ...(live && snapshot.takesProjectMail && { takesProjectMail: true }),
       sessions: live
         ? matches.map(({ session, matchSource }) => {
             const { dboxMatches: _matches, miniMemberRef: _member, ...summary } = session
@@ -114,6 +118,21 @@ export type ProjectClientMailTarget = {
   miniMemberRef: string
 }
 
+export function couldBeProjectClientMailTarget(
+  runtime: OrcaRuntimeService,
+  installationId: string,
+  address: string
+): boolean {
+  return listenersFor(runtime)
+    .values()
+    .some(
+      (listener) =>
+        listener.installationId === installationId &&
+        listener.snapshot?.takesProjectMail &&
+        listener.snapshot.sessions.some((session) => session.address === address)
+    )
+}
+
 export function withProjectClientMailTarget<T>(
   runtime: OrcaRuntimeService,
   query: { installationId: string; address: string; dboxMemberRef: string },
@@ -121,7 +140,7 @@ export function withProjectClientMailTarget<T>(
 ): Promise<T> {
   return withProjectSessionMember(runtime, query.dboxMemberRef, (listeners) => {
     const matches = listeners.flatMap(({ listener, snapshot, matches, live }) => {
-      if (!live || listener.installationId !== query.installationId) {
+      if (!live || listener.installationId !== query.installationId || !snapshot.takesProjectMail) {
         return []
       }
       const match = matches.find(({ session }) => session.address === query.address)
