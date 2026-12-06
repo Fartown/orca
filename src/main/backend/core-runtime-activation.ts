@@ -38,6 +38,7 @@ import {
 import { installOrcadConnectorHost } from '../orcad/orcad-orca-account'
 import {
   attachOrcadRuntimeServices,
+  installOrcadDaemonProviderRelayRoute,
   publishOrcadRuntimeGraph,
   registerOrcadRuntimeShutdownSteps,
   repairOrcadDuplicatePtyPanes,
@@ -121,6 +122,7 @@ export async function activateBackendRuntime(
     createOrcadProfileStateStartup(runtimeUserDataPath)
   )
   profileShutdown.store = profileStore
+  installOrcadDaemonProviderRelayRoute(daemonStartup, profileStore)
   const { installOrcadUsageService } = await import('../orcad/host-runtime/orcad-usage-service')
   const usageClients = installOrcadUsageService(profileStore, runtimeUserDataPath, registerCleanup)
   registerCleanup(() => worktreeRemovalLifetime.close())
@@ -223,6 +225,10 @@ export async function activateBackendRuntime(
     registerCleanup,
     attachAccounts: () => accountLaunch?.attachToRuntime(runtime)
   })
+  // A headless host dials its own paired servers; one removed by `orca environment rm` must stop.
+  const { watchRemovedRuntimeEnvironmentTransports } =
+    await import('../ipc/runtime-environments/catalog/runtime-environment-removed-transports')
+  registerCleanup(watchRemovedRuntimeEnvironmentTransports(runtimeUserDataPath))
   // Restore prior desktop-pushed account selection before automations or CLI launches.
   const { restoreOrcadHostAccountLaunchEnv } =
     await import('../orcad/account-launch/orcad-host-account-launch-env-store')
@@ -250,9 +256,7 @@ export async function activateBackendRuntime(
     accountLaunch?.prepareClaudeAuth,
     profileStore,
     accountLaunch?.prepareCodexSessionResume
-  )
-
-  await startOrcadForkServices(runtime, profileStore, registerCleanup)
+  ).then(() => startOrcadForkServices(runtime, profileStore, registerCleanup))
 
   // Recover browser/orchestration authority before clients attach to the runtime graph.
   runtime.rehydrateClientHostedBrowserPages()

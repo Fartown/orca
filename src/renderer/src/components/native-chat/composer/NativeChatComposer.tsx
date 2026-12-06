@@ -10,7 +10,7 @@ import type {
 export const NativeChatComposer = forwardRef<NativeChatComposerHandle, NativeChatComposerProps>(
   function NativeChatComposer(props, ref): React.JSX.Element {
     return (
-      <NativeChatTextAttachmentScope enabled={Boolean(props.structuredTransport)}>
+      <NativeChatTextAttachmentScope enabled>
         <LocalTaskDispatcherPanelDock tabId={props.terminalTabId} />
         <NativeChatComposerPane {...props} ref={ref} />
       </NativeChatTextAttachmentScope>

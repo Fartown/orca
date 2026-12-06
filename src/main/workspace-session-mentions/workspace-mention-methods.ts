@@ -66,6 +66,7 @@ export const WORKSPACE_MENTION_METHODS = [
   defineMethod({
     name: 'workspaceMentions.list',
     permission: 'workspace',
+    share: 'not-shared',
     params: mentionReadParams,
     handler: async ({ source }, ctx) => {
       await prepareContext(ctx, source)
@@ -92,6 +93,7 @@ export const WORKSPACE_MENTION_METHODS = [
   defineMethod({
     name: 'workspaceMentions.history',
     permission: 'workspace',
+    share: 'not-shared',
     params: mentionHistoryParams,
     handler: async ({ source, before, requestId, expectedBody }, ctx) => {
       await prepareContext(ctx, source)
@@ -107,6 +109,7 @@ export const WORKSPACE_MENTION_METHODS = [
   defineMethod({
     name: 'workspaceMentions.submit',
     permission: 'workspace',
+    share: 'not-shared',
     params: mentionSubmitParams,
     handler: async ({ source, action, requestId }, ctx): Promise<MentionReceipt> => {
       await prepareContext(ctx, source)

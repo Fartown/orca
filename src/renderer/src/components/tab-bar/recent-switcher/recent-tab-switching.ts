@@ -1,4 +1,7 @@
-import { resolveStoredTabLabel } from '@/session-names/terminal-group-label'
+import {
+  resolveStoredTabLabel,
+  terminalGroupLabelFields
+} from '@/session-names/terminal-group-label'
 import { workspaceEditorFiles } from '@/store/slices/editor/tabs/workspace-editor-files'
 import type {
   CtrlTabOrderMode,
@@ -6,6 +9,11 @@ import type {
   TabContentType,
   TabGroup
 } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+import {
+  disambiguatePlainShellTabTitles,
+  type PlainShellDisambiguatedLabel
+} from '../../../../../shared/workspace-layout/tab-groups/tab-title-resolution'
+import { resolveTerminalDisplayLabel } from '../../../../../shared/workspace-layout/tab-groups/terminal-display-label'
 import { readLiveTabLabel } from '@/store/keyed-subscriptions/live-tab-title-store'
 import type { AppState } from '../../../store/types'
 import { sanitizeRecentTabIds } from '../../../store/slices/tabs/tab-selection-history'
@@ -83,22 +91,58 @@ function getActiveVisibleTabKey(
   return activeEntry ? getVisibleTabKey(activeEntry) : null
 }
 
+function getTabLabel(
+  tab: Tab | undefined,
+  generatedTitlesEnabled: boolean,
+  fallback: string,
+  state: AppState,
+  worktreeId: string,
+  disambiguatedTerminalTitles: ReadonlyMap<string, PlainShellDisambiguatedLabel>
+): string {
+  const effectiveTab =
+    tab && readLiveTabLabel(tab.id, tab.label) !== tab.label
+      ? { ...tab, label: readLiveTabLabel(tab.id, tab.label) }
+      : tab
+  if (effectiveTab?.contentType !== 'terminal') {
+    return resolveStoredTabLabel(state, effectiveTab, fallback)
+  }
+  const terminalTab =
+    state.tabsByWorktree?.[effectiveTab.worktreeId]?.find(
+      (candidate) => candidate.id === effectiveTab.entityId
+    ) ?? null
+  // Why: hydrating group fields must not outrank the terminal's own session title.
+  const fields = terminalGroupLabelFields(effectiveTab, terminalTab)
+  return resolveTerminalDisplayLabel({
+    tab: { ...effectiveTab, ...fields },
+    terminalTab,
+    generatedTitlesEnabled,
+    disambiguatedTitles:
+      effectiveTab.worktreeId === worktreeId ? disambiguatedTerminalTitles : undefined,
+    fallback: fields.label || fallback
+  })
+}
+
 function toSwitcherItem(
   entry: VisibleTabRef,
   tabById: ReadonlyMap<string, Tab>,
   dirtyFileIds: ReadonlySet<string>,
-  state: AppState
+  generatedTitlesEnabled: boolean,
+  state: AppState,
+  worktreeId: string,
+  disambiguatedTerminalTitles: ReadonlyMap<string, PlainShellDisambiguatedLabel>
 ): RecentTabSwitcherItem {
   const backingTab = entry.tabId ? tabById.get(entry.tabId) : undefined
-  const liveLabel = backingTab && readLiveTabLabel(backingTab.id, backingTab.label)
-  const effectiveTab =
-    backingTab && liveLabel !== undefined && liveLabel !== backingTab.label
-      ? { ...backingTab, label: liveLabel }
-      : backingTab
   return {
     ...entry,
     key: getVisibleTabKey(entry),
-    label: resolveStoredTabLabel(state, effectiveTab, entry.id),
+    label: getTabLabel(
+      backingTab,
+      generatedTitlesEnabled,
+      entry.id,
+      state,
+      worktreeId,
+      disambiguatedTerminalTitles
+    ),
     contentType: backingTab?.contentType ?? (entry.type === 'editor' ? 'editor' : entry.type),
     isDirty: entry.type === 'editor' && dirtyFileIds.has(entry.id)
   }
@@ -162,9 +206,22 @@ export function buildRecentTabSwitcherModel(
       .filter((file) => file.isDirty)
       .map((file) => file.id)
   )
+  const generatedTitlesEnabled = state.settings?.tabAutoGenerateTitle === true
+  const disambiguatedTerminalTitles = disambiguatePlainShellTabTitles(
+    state.tabsByWorktree?.[worktreeId] ?? [],
+    generatedTitlesEnabled
+  )
   const itemByKey = new Map(
     visibleEntries.map((entry) => {
-      const item = toSwitcherItem(entry, tabById, dirtyFileIds, state)
+      const item = toSwitcherItem(
+        entry,
+        tabById,
+        dirtyFileIds,
+        generatedTitlesEnabled,
+        state,
+        worktreeId,
+        disambiguatedTerminalTitles
+      )
       return [item.key, item] as const
     })
   )

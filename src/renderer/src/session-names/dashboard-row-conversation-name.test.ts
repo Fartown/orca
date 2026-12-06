@@ -42,6 +42,9 @@ vi.mock('@/session-names/session-name-subscriptions', () => ({
 vi.mock('@/runtime/native-chat/naming/structured-conversation-name', () => ({
   useStructuredChatTabNaming: () => ({ name: null, forkSourceId: null })
 }))
+vi.mock('@/components/bots/bot-workspace', () => ({
+  useBotForChatTab: () => null
+}))
 
 function makeAgent(overrides: Partial<DashboardAgentRow> = {}): DashboardAgentRow {
   return {

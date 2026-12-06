@@ -13,6 +13,7 @@ function service(): GoalControlService {
 export const GOAL_METHODS = [
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.status',
     params: GoalRpcParams['goals.status'],
     handler: (params, context) =>
@@ -20,6 +21,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.draftAcceptance',
     params: GoalRpcParams['goals.draftAcceptance'],
     handler: (params, context) =>
@@ -29,6 +31,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.getAcceptanceDraft',
     params: GoalRpcParams['goals.getAcceptanceDraft'],
     handler: (params, context) =>
@@ -38,6 +41,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.cancelAcceptanceDraft',
     params: GoalRpcParams['goals.cancelAcceptanceDraft'],
     handler: (params, context) =>
@@ -47,6 +51,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.listEditorDrafts',
     params: GoalRpcParams['goals.listEditorDrafts'],
     handler: (params, context) =>
@@ -56,6 +61,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.getEditorDraft',
     params: GoalRpcParams['goals.getEditorDraft'],
     handler: (params, context) =>
@@ -65,6 +71,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.saveEditorDraft',
     params: GoalRpcParams['goals.saveEditorDraft'],
     handler: (params, context) =>
@@ -74,6 +81,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.deleteEditorDraft',
     params: GoalRpcParams['goals.deleteEditorDraft'],
     handler: (params, context) =>
@@ -83,6 +91,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.list',
     params: GoalRpcParams['goals.list'],
     handler: (params, context) =>
@@ -90,6 +99,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.get',
     params: GoalRpcParams['goals.get'],
     handler: (params, context) =>
@@ -97,6 +107,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.create',
     params: GoalRpcParams['goals.create'],
     handler: (params, context) =>
@@ -104,6 +115,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.control',
     params: GoalRpcParams['goals.control'],
     handler: (params, context) =>
@@ -111,6 +123,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.amend',
     params: GoalRpcParams['goals.amend'],
     handler: (params, context) =>
@@ -118,6 +131,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.rebind',
     params: GoalRpcParams['goals.rebind'],
     handler: (params, context) =>
@@ -125,6 +139,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.archive',
     params: GoalRpcParams['goals.archive'],
     handler: (params, context) =>
@@ -132,6 +147,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.versions',
     params: GoalRpcParams['goals.versions'],
     handler: (params, context) =>
@@ -139,6 +155,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.adoptLegacy',
     params: GoalRpcParams['goals.adoptLegacy'],
     handler: (params, context) =>
@@ -146,6 +163,7 @@ export const GOAL_METHODS = [
   }),
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'goals.operation',
     params: GoalRpcParams['goals.operation'],
     handler: (params, context) =>

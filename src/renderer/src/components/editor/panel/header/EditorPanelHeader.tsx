@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react'
+import type { ArtifactRequestSource } from '@/components/artifacts/artifact-publish-flow'
 import { ArrowDown, ArrowUp, Columns2, Eye, FileText, ListTree, Rows2 } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useVisibleWorktreeDiffComments } from '../../../diff-comments/use-visible-worktree-diff-comments'
@@ -24,7 +25,6 @@ import { EditorPanelHeaderPath } from './EditorPanelHeaderPath'
 import { useDiffNavigation } from '../../diff/review/diff-navigation-context'
 import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
-import type { ArtifactWriteRequest } from '../../../../../../shared/artifacts/artifacts'
 import { EditorFileLanShareButton } from '@/components/self-hosted-artifacts/share-button/LanArtifactShareEntryButtons'
 import { useEditorHeaderReloadControls } from '../../external-changes/reload-from-disk/EditorHeaderReloadControls'
 import type { EditorReloadUi } from '../../external-changes/reload-from-disk/editor-reload-from-disk-feedback'
@@ -67,7 +67,7 @@ type EditorPanelHeaderProps = {
   onToggleMarkdownTableOfContents: () => void
   onToggleMarkdownFrontmatter: () => void
   onExportMarkdownToPdf: () => void
-  createArtifactRequest?: () => Promise<ArtifactWriteRequest>
+  createArtifactRequest?: ArtifactRequestSource
   /** Reload from Disk; absent where the panel can't reload (e.g. fixtures without a panel). */
   onReloadFromDisk?: (ui?: EditorReloadUi) => void
 }

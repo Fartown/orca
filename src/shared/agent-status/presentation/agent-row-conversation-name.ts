@@ -35,7 +35,8 @@ const SYNTHETIC_STATUS_TITLES_LOWER: ReadonlySet<string> = new Set(
 const FALLBACK_TAB_TITLE_LOWER = 'agent'
 
 const AGENT_IDENTITY_ALIASES_LOWER: Readonly<Record<string, readonly string[]>> = {
-  claude: ['claude code']
+  claude: ['claude code'],
+  gemini: ['gemini cli']
 }
 
 const STATUS_WITH_CONTEXT_RE = /^(?:ready|idle|done)(?:\s+\([^)]*\))?$/i
@@ -83,6 +84,20 @@ export function resolveAgentConversationLiveTitle(
   agentType: AgentType | null | undefined,
   defaultTitle: string | undefined
 ): string | null {
+  return conversationNameFromLiveTitle(
+    liveTitle,
+    agentType,
+    formatAgentTypeLabel(agentType).toLowerCase(),
+    defaultTitle
+  )
+}
+
+export function conversationNameFromLiveTitle(
+  liveTitle: string,
+  agentType: AgentType | null | undefined,
+  agentTypeLabelLower: string,
+  defaultTitle: string | undefined
+): string | null {
   const stripped = stripLeadingAgentTitleDecorationOrEmpty(liveTitle.trim()).trim()
   if (!stripped) {
     return null
@@ -91,7 +106,7 @@ export function resolveAgentConversationLiveTitle(
   if (
     SYNTHETIC_STATUS_TITLES_LOWER.has(lower) ||
     lower === FALLBACK_TAB_TITLE_LOWER ||
-    isAgentIdentityStatusTitle(lower, agentType, formatAgentTypeLabel(agentType).toLowerCase()) ||
+    isAgentIdentityStatusTitle(lower, agentType, agentTypeLabelLower) ||
     STATUS_WITH_CONTEXT_RE.test(stripped) ||
     DEFAULT_TERMINAL_TITLE_RE.test(stripped) ||
     isClaudeManagementTitle(stripped) ||

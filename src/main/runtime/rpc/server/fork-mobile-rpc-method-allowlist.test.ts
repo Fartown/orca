@@ -5,16 +5,27 @@ import { denyRpcMethodForCaller } from '../callers/rpc-caller-scope'
 describe('isMobileRpcMethodAllowed', () => {
   it('keeps fork uploads admitted by the central mobile scope without widening other access', () => {
     expect(
-      denyRpcMethodForCaller({ kind: 'mobile' }, 'fileAttachment.startUpload', 'workspace')
+      denyRpcMethodForCaller(
+        { kind: 'mobile' },
+        'fileAttachment.startUpload',
+        'workspace',
+        'not-shared'
+      )
     ).toBeNull()
     expect(
-      denyRpcMethodForCaller({ kind: 'mobile' }, 'files.writeBase64Chunk', 'workspace')
+      denyRpcMethodForCaller(
+        { kind: 'mobile' },
+        'files.writeBase64Chunk',
+        'workspace',
+        'not-shared'
+      )
     ).not.toBeNull()
     expect(
       denyRpcMethodForCaller(
         { kind: 'runtime-paired', grants: [] },
         'pairing.createOffer',
-        'pairing-admin'
+        'pairing-admin',
+        'not-shared'
       )
     ).not.toBeNull()
   })

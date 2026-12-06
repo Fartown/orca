@@ -81,7 +81,8 @@ describe('fresh terminal inventory for an independent folder workspace', () => {
     await expect(
       runtime.activateManagedWorktree(`id:${WORKSPACE_ID}`, {
         clientKind: 'mobile',
-        navigation: 'caller'
+        navigation: 'caller',
+        reader: { kind: 'mobile' }
       })
     ).resolves.toMatchObject({ worktreeId: WORKSPACE_ID, activated: true })
   })

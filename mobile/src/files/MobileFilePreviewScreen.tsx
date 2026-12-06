@@ -1,5 +1,4 @@
 import { previewError, type MobileFilePreviewResult } from './preview/mobile-file-preview-response'
-import { MobileChatAttachmentPreview } from './attachments/MobileChatAttachmentPreview'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -48,13 +47,15 @@ import {
 import { dropDocumentEditDraft } from '../drafts/document-edit-draft-rows'
 import { useThemedStyles } from '../theme/themed-styles'
 
+import { MobileChatAttachmentRoute } from './attachments/MobileChatAttachmentFilePreview'
+
 type Props = {
   route: MobileFilePreviewRouteState
 }
 
 export const MobileFilePreviewScreen = ({ route }: Props) =>
   route.ok && route.params.source === 'chatAttachment' ? (
-    <MobileChatAttachmentPreview key={JSON.stringify(route.params)} params={route.params} />
+    <MobileChatAttachmentRoute key={JSON.stringify(route.params)} params={route.params} />
   ) : (
     <WorkspaceFilePreviewScreen route={route} />
   )
@@ -366,7 +367,7 @@ function MobileFilePreviewDocument({ route }: Props) {
       <MobileFilePreviewBody
         preview={preview}
         client={client}
-        worktreeId={previewSource?.source === 'worktree' ? previewSource.worktreeId : undefined}
+        worktreeId={previewSource?.worktreeId}
         relativePath={displayPath}
         title={title || t('files.filePreviewScreen.fileTitle', 'File')}
         editable={editing}

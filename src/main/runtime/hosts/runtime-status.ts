@@ -1,5 +1,4 @@
-import { WORKSPACE_SESSION_MENTIONS_CAPABILITY } from '../../../shared/workspace-session-mentions/contracts'
-import { DURABLE_CHAT_COMPOSER_CAPABILITY } from '../../../shared/native-chat-view-recovery/durable-chat-submit'
+import { withForkRuntimeCapabilities } from '../../fork-runtime/fork-runtime-capabilities'
 import {
   BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY,
   BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY,
@@ -83,7 +82,13 @@ import {
 } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import { getRecipeVmWaker } from '../workspaces/sleep/recipe-vm-waker-registry'
 import { HOST_RECIPE_VM_WAKE_CAPABILITY } from '../../../shared/remote-runtime/recipe-vm-wake'
-import { isDesktopBrowserBridgeHostEnabled } from '../desktop-browser-bridge/desktop-browser-bridge-registry'
+import {
+  isDesktopBrowserBridgeHostEnabled,
+  peekDesktopBrowserBridgeRegistry
+} from '../desktop-browser-bridge/desktop-browser-bridge-registry'
+import { peekBrowserHostLeaseRegistry } from '../browser-host/leases/browser-host-lease-registry-instance'
+import { hasActivePairedPageHost } from '../browser-host/leases/browser-host-lease-controllers'
+import { peekBrowserHostRequestRegistry } from '../browser-host/leases/browser-host-request-registry'
 import { DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY } from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import { darkSwitchRuntimeCapabilities } from '../construction/dark-switch-runtime-capabilities'
 import { supportsDurableTerminalPromptDelivery } from '../terminal/input/durable-terminal-prompt-delivery-support'
@@ -91,9 +96,6 @@ import { RuntimeWorkspaceChangeEvents } from '../workspaces/catalog/runtime-work
 import { BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY } from '../../../shared/bots/bot-item-version-capability'
 import { resolveAvailableWindowsTerminalShell } from '../../../shared/shell/launch/windows-terminal-shell'
 import { readCachedGitBashAvailability } from '../../pty/shell-startup/git-bash'
-
-import { localTasksReadiness } from '../../local-tasks/local-tasks-readiness'
-import { localTasksRuntimeCapabilities } from '../../local-tasks/local-tasks-runtime-capability'
 
 export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEvents {
   private cachedCapabilitiesMask = -1
@@ -139,7 +141,6 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const desktopBrowserBridge = isDesktopBrowserBridgeHostEnabled()
     const olderUnreadHost = process.env.ORCA_E2E_OLDER_UNREAD_HOST === '1'
     const mobileWebBundle = hasValidBundledMobileWebBundle()
-    const servesLocalTasks = localTasksReadiness.isTaskHost()
 
     const settings = this.store?.getSettings?.()
     const floatingWorkspaceEnabled = settings?.floatingTerminalEnabled === true
@@ -172,8 +173,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       (olderUnreadHost ? 1 << 21 : 0) |
       (mobileWebBundle ? 1 << 22 : 0) |
       (clientPagesTakeAnyProfile ? 1 << 23 : 0) |
-      (floatingWorkspaceEnabled ? 1 << 24 : 0) |
-      (servesLocalTasks ? 1 << 25 : 0)
+      (floatingWorkspaceEnabled ? 1 << 24 : 0)
 
     let capabilities = this.cachedCapabilities
     if (capabilities === null || capabilitiesMask !== this.cachedCapabilitiesMask) {
@@ -198,20 +198,14 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
           (!disablePairedParking || capability !== TERMINAL_PAIRED_PARKING_RUNTIME_CAPABILITY) &&
           (!disableAuthSessionTabs ||
             capability !== SESSION_TABS_AUTHORITATIVE_INVENTORY_RUNTIME_CAPABILITY) &&
-          ((capability !== TERMINAL_PROMPT_DELIVERY_RUNTIME_CAPABILITY &&
-            capability !== DURABLE_CHAT_COMPOSER_CAPABILITY) ||
-            durablePromptDelivery) &&
+          (capability !== TERMINAL_PROMPT_DELIVERY_RUNTIME_CAPABILITY || durablePromptDelivery) &&
           (capability !== REMOTE_SERVER_UPDATE_CAPABILITY || remoteUpdater) &&
           (capability !== REMOTE_SERVER_UPDATE_PINNED_CAPABILITY || remoteUpdater) &&
           // Only hosts running their own usage poller can consume saved keys.
           (capability !== USAGE_CREDENTIALS_RUNTIME_CAPABILITY || hasUsageRateLimits) &&
           (capability !== MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY || hostAccountSignIn)
       )
-      capabilities.push(
-        BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY,
-        WORKSPACE_SESSION_MENTIONS_CAPABILITY
-      )
-      capabilities.push(...localTasksRuntimeCapabilities())
+      capabilities.push(BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY)
       if (hasOffscreen || hasHeadlessCommands) {
         capabilities.push(BROWSER_HEADLESS_RUNTIME_CAPABILITY)
       }
@@ -253,7 +247,15 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const windowsProcessStartTimeAvailable =
       process.platform === 'win32' && isWindowsProcessStartTimeAvailable()
     // Report the actual failure so operators are not told to fix already-correct configuration.
-    const cause = canBrowse || hasHeadlessCommands ? null : runtimeBrowserUnavailableCause()
+    const rawCause = canBrowse || hasHeadlessCommands ? null : runtimeBrowserUnavailableCause()
+    const leases =
+      rawCause?.reason === 'unconfigured' ? peekBrowserHostLeaseRegistry(this) : undefined
+    const hasPairedDesktopBrowser =
+      rawCause?.reason === 'unconfigured' &&
+      (Boolean(peekBrowserHostRequestRegistry(this)?.hasVolunteer()) ||
+        (leases !== undefined && hasActivePairedPageHost(leases) === true) ||
+        (desktopBrowserBridge && Boolean(peekDesktopBrowserBridgeRegistry(this)?.hasAttachment())))
+    const cause = hasPairedDesktopBrowser ? null : rawCause
     const terminalDegradation = runtimeTerminalDegradation()
     const persistentPtysUnavailable = !this.canRecoverPersistentLocalPtysFn()
     let degradations: RuntimeDegradation[] | undefined
@@ -297,7 +299,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       liveLeafCount: this.leaves.size,
       runtimeProtocolVersion: RUNTIME_PROTOCOL_VERSION,
       minCompatibleRuntimeClientVersion: MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION,
-      capabilities,
+      capabilities: withForkRuntimeCapabilities(capabilities, durablePromptDelivery),
       ...(degradations ? { degradations } : {}),
       worktreeCreateIdempotency: { dedupeTtlMs: WORKTREE_CREATE_MIN_RETENTION_MS },
       ...(windowsProcessStartTimeAvailable ? { windowsProcessStartTimeAvailable } : {}),

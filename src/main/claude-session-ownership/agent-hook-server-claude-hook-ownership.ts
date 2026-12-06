@@ -1,10 +1,10 @@
-import { AgentHookServerTmuxStatus } from '../agent-hooks/server/server-tmux-status'
+import { AgentHookServerHookRowFiling } from '../agent-hooks/server/server-hook-row-filing'
 import { normalizeHookPayload } from '../../shared/agent-hook-listener/normalization/normalize-hook-payload'
 import type { AgentHookSource } from '../../shared/agent-hook-listener/transport/agent-hook-relay'
 import { checkOwnerAfterRefusedClaudeHook } from '../../shared/claude-session-ownership/claude-session-activity'
 
 /** Seats the Claude session-ownership guard around the hook server's pane-scoped local normalization. */
-export abstract class AgentHookServerClaudeHookOwnership extends AgentHookServerTmuxStatus {
+export abstract class AgentHookServerClaudeHookOwnership extends AgentHookServerHookRowFiling {
   protected normalizeOwnedLocalHook(
     paneKey: string,
     source: AgentHookSource,

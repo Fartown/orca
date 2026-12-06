@@ -9,8 +9,16 @@ export type RightSidebarRoute = {
   rightSidebarExplorerView: RightSidebarExplorerView
 }
 
-function normalizeRightSidebarExplorerView(view: unknown): RightSidebarExplorerView {
-  return view === 'search' ? 'search' : 'files'
+/** The Files tree hides under search results; consumers that watch or decorate it treat that like the old search view. */
+export function getExplorerTreeView(state: {
+  rightSidebarExplorerView: RightSidebarExplorerView
+  activeWorktreeId?: string | null
+  fileSearchStateByWorktree?: Record<string, { active?: boolean } | undefined>
+}): RightSidebarExplorerView {
+  const searchState = state.activeWorktreeId
+    ? state.fileSearchStateByWorktree?.[state.activeWorktreeId]
+    : undefined
+  return searchState?.active ? 'search' : state.rightSidebarExplorerView
 }
 
 export type NormalizeRightSidebarRouteOptions = {
@@ -23,12 +31,11 @@ export const LEGACY_GOAL_PLUGIN_TAB_KEY = 'plugin:stablyai.orca-goal/goal'
 
 export function normalizeRightSidebarRoute(
   tab: unknown,
-  explorerView?: unknown,
   options?: NormalizeRightSidebarRouteOptions
 ): RightSidebarRoute {
-  // Why: older builds persisted Search as a standalone activity tab.
+  // Why: older builds persisted Search as a standalone activity tab; search now lives in the Files view.
   if (tab === 'search') {
-    return { rightSidebarTab: 'explorer', rightSidebarExplorerView: 'search' }
+    return { rightSidebarTab: 'explorer', rightSidebarExplorerView: 'files' }
   }
   // Why: a route persisted by the removed Goal plugin lands on the native tab, not on Explorer.
   if (tab === LEGACY_GOAL_PLUGIN_TAB_KEY) {
@@ -53,12 +60,13 @@ export function normalizeRightSidebarRoute(
     tab === 'bot-automations' ||
     tab === 'bot-connectors' ||
     tab === 'bot-chats' ||
+    tab === 'bot-people' ||
     tab === 'goals'
   ) {
     return {
       rightSidebarTab: tab,
-      rightSidebarExplorerView:
-        tab === 'explorer' ? normalizeRightSidebarExplorerView(explorerView) : 'files'
+      // Why: the Files view searches names and text together; a persisted 'search' view maps to it.
+      rightSidebarExplorerView: 'files'
     }
   }
   return { rightSidebarTab: 'explorer', rightSidebarExplorerView: 'files' }

@@ -131,7 +131,7 @@ describe('projectSessionTabs', () => {
     })
     const facts: SessionTabsFacts = {
       tabLabels: {},
-      terminalRows: { [agent!.tabId!]: { title: 'Claude Code' } },
+      terminalRows: { [agent!.tabId!]: { title: 'Fix the login redirect' } },
       browserTabs: {
         [WS]: {
           [browser!.tabId!]: {
@@ -213,7 +213,7 @@ describe('projectSessionTabs', () => {
           {
             type: 'terminal',
             id: `${agent!.tabId!}::${agent!.leafId!}`,
-            title: 'Claude Code',
+            title: 'Fix the login redirect',
             customTitle: null,
             parentTabId: agent!.tabId!,
             leafId: agent!.leafId!,
@@ -334,7 +334,7 @@ describe('projectSessionTabs', () => {
           }
         }
       }
-      expect(titleOf(generated)).toBe('zsh')
+      expect(titleOf(generated)).toBe('orca')
       expect(titleOf(generated, true)).toBe('Fix login')
     })
 
@@ -384,7 +384,7 @@ describe('projectSessionTabs', () => {
     })
     expect(projected.tabGroups).toHaveLength(1)
     expect(projected).not.toHaveProperty('tabGroupLayout')
-    expect(projected.tabs[0]).toMatchObject({ title: 'Terminal 1', isActive: true })
+    expect(projected.tabs[0]).toMatchObject({ title: 'orca', isActive: true })
   })
 
   it('keeps the tab it last showed for a view that never picked one, across a reorder', () => {

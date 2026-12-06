@@ -3,6 +3,7 @@ import { sha256 } from '../../../shared/hashing/sha256'
 import { bytesToHex } from '../../../shared/hashing/orca-hook-content-hash'
 import type { Editor, JSONContent } from '@tiptap/react'
 import { promptLeafString } from '@/components/native-chat/composer/editor/native-chat-prompt-document-text'
+import type { NativeChatComposerInput } from '@/components/native-chat/composer/editor/native-chat-composer-input'
 
 export const RECIPIENT_NODE = 'workspaceSessionRecipient'
 
@@ -113,4 +114,15 @@ export function updateWorkspaceMentionRequest(
   }
   editor.view.dispatch(tr.setMeta(RECIPIENT_NODE, true).setMeta('addToHistory', false))
   return true
+}
+
+/** Adds in place, since the composer input's value and selection are accessors a copy would freeze. */
+export function withWorkspaceMentionInput(
+  editor: Editor,
+  input: NativeChatComposerInput
+): NativeChatComposerInput {
+  input.readDocument = () => editor.getJSON()
+  input.updateMentionRequest = (nonce, requestId, submitted) =>
+    updateWorkspaceMentionRequest(editor, nonce, requestId, submitted)
+  return input
 }

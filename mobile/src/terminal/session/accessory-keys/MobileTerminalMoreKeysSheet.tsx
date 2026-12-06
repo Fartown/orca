@@ -50,7 +50,6 @@ export function MobileTerminalMoreKeysSheet({
     isAttaching,
     isAttachmentBusy,
     attachImage,
-    fileAttachments,
     toggleDisplayMode,
     handleAccessoryKey,
     dockKeys: keys,
@@ -85,7 +84,7 @@ export function MobileTerminalMoreKeysSheet({
       customKeys={customKeys}
       onPaste={() => void handlePaste()}
       onAttachImage={() => void attachImage('library')}
-      onAttachFile={fileAttachments.attachFileToTerminal}
+      onAttachFile={() => controller.fileAttachments.attachFileToTerminal()}
       onToggleDisplay={() => {
         if (activeHandle) {
           void toggleDisplayMode(activeHandle)

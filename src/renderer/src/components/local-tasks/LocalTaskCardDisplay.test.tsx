@@ -133,7 +133,8 @@ async function openHover(linkedItems?: WorkspaceAttachment[]): Promise<void> {
   fireEvent.pointerEnter(trigger)
   fireEvent.pointerMove(trigger, { pointerType: 'mouse', buttons: 0, clientX: 1 })
   fireEvent.pointerMove(trigger, { pointerType: 'mouse', buttons: 0, clientX: 2 })
-  await screen.findByRole('button', { name: 'Add reference' })
+  // The first hover in a file opens cold (~0.9 s locally) and outlasts the 1 s default on a loaded CI runner.
+  await screen.findByRole('button', { name: 'Add reference' }, { timeout: 5000 })
 }
 
 beforeEach(() => {

@@ -30,12 +30,13 @@ vi.mock('@/store', async () => {
     worktreesByRepo: {},
     detectedWorktreesByRepo: {},
     folderWorkspaces: [],
-    sshConnectionStates: new Map()
+    sshConnectionStates: new Map(),
+    tabsByWorktree: {}
   })
   return {
     useAppStore: Object.assign(
       <T,>(selector: (state: ReturnType<typeof getState>) => T) => selector(getState()),
-      { getState }
+      { getState, subscribe: () => () => {} }
     )
   }
 })
@@ -86,9 +87,11 @@ function renderHeader(canShowTerminal: boolean) {
         showAlwaysOnHeaders
         isTabPinned={false}
         paneCount={2}
+        isSplit={false}
         activePaneId={1}
         panes={[makePane(1), makePane(2)]}
         paneTitles={{}}
+        sessionRestoredBannerPaneIds={new Map()}
         paneTitleOverlayRects={{
           1: { left: 0, top: 0, width: 200 },
           2: { left: 220, top: 0, width: 200 }

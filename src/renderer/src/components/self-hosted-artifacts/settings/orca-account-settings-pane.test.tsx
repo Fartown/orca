@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('@/i18n/i18n', () => ({
+  i18n: { language: 'en' },
   getIntlLocale: () => 'en',
   translate: (_key: string, fallback: string) => fallback
 }))

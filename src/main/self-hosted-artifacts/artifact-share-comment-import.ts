@@ -6,6 +6,10 @@ import { relativePathInsideRoot } from '../../shared/file-access/cross-platform-
 import { parseExecutionHostId } from '../../shared/execution-host/execution-host'
 import type { ArtifactShareComment } from '../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import {
+  OWNER_RPC_CALLER_SCOPE,
+  type RpcCallerScope
+} from '../runtime/rpc/callers/rpc-caller-scope'
+import {
   listArtifactShareCommentFiles,
   readArtifactShareCommentImportLedger,
   recordArtifactShareCommentImports,
@@ -27,7 +31,8 @@ export type ArtifactShareCommentImportRuntime = {
   showManagedWorktree(selector: string, requiredHostId?: 'local'): Promise<ImportWorktree>
   updateManagedWorktreeMeta(
     selector: string,
-    updates: { diffComments: DiffComment[]; diffCommentsBase: DiffComment[] }
+    updates: { diffComments: DiffComment[]; diffCommentsBase: DiffComment[] },
+    writer: RpcCallerScope | undefined
   ): Promise<unknown>
 }
 
@@ -176,10 +181,11 @@ async function syncCommentFile(
   }
   if (changes > 0) {
     // Why the base: the owner merges, so notes another client added meanwhile are kept.
-    await runtime.updateManagedWorktreeMeta(`id:${worktree.id}`, {
-      diffComments: next,
-      diffCommentsBase: base
-    })
+    await runtime.updateManagedWorktreeMeta(
+      `id:${worktree.id}`,
+      { diffComments: next, diffCommentsBase: base },
+      OWNER_RPC_CALLER_SCOPE
+    )
   }
   return changes
 }
@@ -253,10 +259,11 @@ export async function removeArtifactShareReviewNotes(
   const base = worktree.diffComments ?? []
   const kept = base.filter((note) => !noteIds.has(note.id))
   if (kept.length !== base.length) {
-    await runtime.updateManagedWorktreeMeta(`id:${worktree.id}`, {
-      diffComments: kept,
-      diffCommentsBase: base
-    })
+    await runtime.updateManagedWorktreeMeta(
+      `id:${worktree.id}`,
+      { diffComments: kept, diffCommentsBase: base },
+      OWNER_RPC_CALLER_SCOPE
+    )
   }
   return base.length - kept.length
 }

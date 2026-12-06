@@ -49,6 +49,7 @@ function subscriptionKey(ctx: RpcContext, requestId: string): string {
 export const MENTION_CLOSE_VIEW = defineMethod({
   name: 'workspaceMentions.closeView',
   permission: 'workspace',
+  share: 'not-shared',
   params: mentionCloseViewParams,
   handler: ({ subscriptionId }, ctx) => {
     viewOwner(ctx)
@@ -60,6 +61,7 @@ export const MENTION_CLOSE_VIEW = defineMethod({
 export const MENTION_OPEN_VIEW = defineStreamingMethod({
   name: 'workspaceMentions.openView',
   permission: 'workspace',
+  share: 'not-shared',
   params: mentionOpenViewParams,
   handler: async ({ source }, ctx, emit) => {
     const owner = viewOwner(ctx)

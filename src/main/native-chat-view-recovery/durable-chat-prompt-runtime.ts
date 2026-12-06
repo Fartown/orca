@@ -1,5 +1,6 @@
 import { OrcaRuntimeWithAgentPromptWriteGuards } from '../runtime/terminal/input/terminal-agent-prompt-guards'
 import type { RuntimeAgentPromptWriteOptions } from '../runtime/terminal/input/agent-prompt-write-options'
+import type { RuntimeTerminalPromptDelivery } from '../../shared/terminal/runtime/runtime-terminal-send-contract'
 import type { AgentPromptActivity } from '../runtime/terminal/input/agent-prompt-submission-verification'
 import { assertTerminalInputAdmitted } from '../runtime/terminal/input/terminal-input-admission'
 import {
@@ -17,16 +18,25 @@ import { writeDurableChatComposerPrefix } from './durable-chat-composer-input'
 import { durableChatSend } from './durable-chat-send-options'
 
 export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAgentPromptWriteGuards {
-  /** terminal.send reaches its durable chat branch through the runtime it already holds, which costs that method no import line. */
-  assertDurableChatSend(
+  /** terminal.send branches on the returned `usesAgentPrompt`, so its durable chat check costs that method no import or statement. */
+  vetDurableChatSend(
     params: { chatComposer?: RuntimeAgentPromptWriteOptions['chatComposer'] },
     requestReceipt: unknown,
     usesAgentPrompt: boolean
-  ): void {
+  ): boolean {
     durableChatSend.assert(params.chatComposer, !!requestReceipt, usesAgentPrompt)
+    return usesAgentPrompt
   }
   durableChatPromptOptions(chatComposer: RuntimeAgentPromptWriteOptions['chatComposer']) {
     return durableChatSend.promptOptions(chatComposer)
+  }
+  protected attachDurableChatTranscript(
+    delivery: RuntimeTerminalPromptDelivery,
+    chatTranscript: RuntimeTerminalPromptDelivery['chatTranscript']
+  ): void {
+    if (chatTranscript) {
+      delivery.chatTranscript = chatTranscript
+    }
   }
   protected agentPromptWriteGuards(
     handle: string,

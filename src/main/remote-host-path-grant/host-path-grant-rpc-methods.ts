@@ -5,6 +5,7 @@ import { HostPathGrant } from '../../shared/rpc-contract/filesystem/files-params
 export const HOST_PATH_GRANT_METHODS = [
   defineMethod({
     permission: 'workspace',
+    share: 'not-shared',
     name: 'files.grantHostPath',
     params: HostPathGrant,
     handler: async (params, { runtime, clientId }) =>

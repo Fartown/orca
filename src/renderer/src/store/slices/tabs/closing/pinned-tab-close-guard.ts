@@ -1,5 +1,9 @@
-import { resolveStoredTabLabel } from '@/session-names/terminal-group-label'
+import {
+  resolveStoredTabLabel,
+  terminalGroupLabelFields
+} from '@/session-names/terminal-group-label'
 import { useAppStore } from '@/store'
+import { resolveTerminalDisplayLabel } from '../../../../../../shared/workspace-layout/tab-groups/terminal-display-label'
 import type { AppState } from '../../../types'
 
 export function resolvePinnedTabLabel(
@@ -10,7 +14,20 @@ export function resolvePinnedTabLabel(
   const tab = (state.unifiedTabsByWorktree?.[worktreeId] ?? []).find(
     (candidate) => candidate.id === visibleId || candidate.entityId === visibleId
   )
-  return resolveStoredTabLabel(state, tab)
+  if (tab?.contentType !== 'terminal') {
+    return resolveStoredTabLabel(state, tab)
+  }
+  const worktreeTerminalTabs = state.tabsByWorktree?.[worktreeId] ?? []
+  const terminalTab =
+    worktreeTerminalTabs.find((candidate) => candidate.id === tab.entityId) ?? null
+  const fields = terminalGroupLabelFields(tab, terminalTab)
+  return resolveTerminalDisplayLabel({
+    tab: { ...tab, ...fields },
+    worktreeTerminalTabs,
+    terminalTab,
+    generatedTitlesEnabled: state.settings?.tabAutoGenerateTitle === true,
+    fallback: fields.label
+  })
 }
 
 /** Check unified id/entityId pin state before running-process confirmation. */

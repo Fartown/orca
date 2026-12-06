@@ -32,7 +32,17 @@ export type MobileSessionScopeOverride = {
 }
 
 export function useMobileSessionFoundation(override?: MobileSessionScopeOverride) {
-  const params = useLocalSearchParams<{
+  // Upstream's computed-key destructuring keeps React Compiler off this hook; a memoized result froze the controller assigned onto it.
+  const {
+    hostId: routeHostId,
+    worktreeId: routeWorktreeId,
+    name: routeName,
+    created: routeCreated,
+    warning: routeWarning,
+    [CREATED_SETUP_UPDATE_PARAM]: routeSetupParam,
+    [CREATED_HOST_WARNING_PARAM]: routeHostWarningParam,
+    [STANDALONE_SESSION_PARAM]: routeStandaloneParam
+  } = useLocalSearchParams<{
     hostId: string
     worktreeId: string
     name?: string
@@ -42,14 +52,14 @@ export function useMobileSessionFoundation(override?: MobileSessionScopeOverride
     [CREATED_HOST_WARNING_PARAM]?: string
     [STANDALONE_SESSION_PARAM]?: string
   }>()
-  const hostId = override?.hostId ?? params.hostId
-  const worktreeId = override?.worktreeId ?? params.worktreeId
-  const routeWorktreeName = override ? undefined : params.name
-  const created = override ? undefined : params.created
-  const createdWarning = override ? undefined : params.warning
-  const setupParam = override ? undefined : params[CREATED_SETUP_UPDATE_PARAM]
-  const hostWarningParam = override ? undefined : params[CREATED_HOST_WARNING_PARAM]
-  const standaloneParam = override ? undefined : params[STANDALONE_SESSION_PARAM]
+  const hostId = override?.hostId ?? routeHostId
+  const worktreeId = override?.worktreeId ?? routeWorktreeId
+  const routeWorktreeName = override ? undefined : routeName
+  const created = override ? undefined : routeCreated
+  const createdWarning = override ? undefined : routeWarning
+  const setupParam = override ? undefined : routeSetupParam
+  const hostWarningParam = override ? undefined : routeHostWarningParam
+  const standaloneParam = override ? undefined : routeStandaloneParam
   const isFolderWorkspaceRoute = worktreeId.startsWith('folder:')
   const isFloatingWorkspaceRoute = isFloatingWorkspaceWorktreeId(worktreeId)
   const router = useRouteHandoff()
