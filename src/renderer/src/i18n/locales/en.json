@@ -15084,6 +15084,9 @@
           "selectConfigGroup": "Select all hosts from ~/.ssh/config"
         },
         "serverList": {
+          "projectSessionsLabel": "Share project sessions",
+          "projectSessionsDescription": "Let this server discover sessions from projects that appear together in the sidebar.",
+          "projectSessionsUnavailable": "Orca couldn’t load project session sharing for this server.",
           "addTitle": "Add server",
           "installNoHosts": "No SSH hosts without an Orca server.",
           "installHostHelp": "Only hosts without an Orca server.",

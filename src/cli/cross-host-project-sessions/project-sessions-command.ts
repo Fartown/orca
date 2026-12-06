@@ -38,6 +38,7 @@ import {
   resolveCommandRenderTarget,
   type CommandRenderTarget
 } from './project-sessions-format'
+import { appendPairedClientSessions } from './project-sessions-paired-clients'
 
 const MIN_LIMIT = 1
 const MAX_LIMIT = 10_000
@@ -230,17 +231,18 @@ export async function runProjectSessionsCommand(ctx: HandlerContext): Promise<vo
   })
 
   const sinceAfterMs = sinceDurationMs !== undefined ? fetched.fetchedAt - sinceDurationMs : null
+  const options = {
+    projectSelector: projectSelector ?? null,
+    mergeMode,
+    activeOnly,
+    sinceAfterMs,
+    minimal
+  }
 
   const baseResult = buildProjectSessionsResult({
     selection,
     caller,
-    options: {
-      projectSelector: projectSelector ?? null,
-      mergeMode,
-      activeOnly,
-      sinceAfterMs,
-      minimal
-    },
+    options,
     pairedEnvironments: fetched.pairedEnvironments,
     sshTargets: fetched.sshTargets,
     unreachableHosts: [...fetched.unreachableHosts, ...disconnectedSshHosts],
@@ -253,6 +255,14 @@ export async function runProjectSessionsCommand(ctx: HandlerContext): Promise<vo
     fetchedAt: fetched.fetchedAt
   })
 
+  await appendPairedClientSessions({
+    client: ctx.client,
+    selection,
+    options,
+    result: baseResult,
+    deadlineMs: fetched.primaryDeadlineMs,
+    commandShell: renderTarget.commandShell
+  })
   const finalResult = attachRenderedCommands(baseResult, renderTarget)
   printResult(
     {

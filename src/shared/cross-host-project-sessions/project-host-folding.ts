@@ -82,8 +82,8 @@ export function collectScopedCatalogSnapshots(args: {
         ? { projects: snapshot.projects, setups: snapshot.setups }
         : projectHostSetupProjectionFromRepos(snapshot.repos)
     const projectByRawId = new Map<string, Project>(projection.projects.map((p) => [p.id, p]))
-    const setupByRawRepoId = new Map<string, ProjectHostSetup>(
-      projection.setups.map((s) => [s.repoId, s])
+    const setupByOwnedRepoId = new Map<string, ProjectHostSetup>(
+      projection.setups.map((setup) => [encodeInternalKey(setup.hostId, setup.repoId), setup])
     )
 
     for (const repo of snapshot.repos) {
@@ -95,7 +95,7 @@ export function collectScopedCatalogSnapshots(args: {
         snapshot.hostLabel
 
       const internalRepoId = encodeInternalKey(rawHostId, repo.id)
-      const setup = setupByRawRepoId.get(repo.id)
+      const setup = setupByOwnedRepoId.get(encodeInternalKey(getRepoExecutionHostId(repo), repo.id))
       const rawProject = setup ? projectByRawId.get(setup.projectId) : undefined
       const folderGroupId = projectGroupIdFromRepoId(repo.id)
       const rawProjectId = folderGroupId

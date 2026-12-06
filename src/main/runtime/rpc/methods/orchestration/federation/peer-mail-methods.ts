@@ -24,6 +24,7 @@ import {
   clientAskPullStarted
 } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
 import { settleReplacedClientPairing } from '../../../../orchestration/federation/client-asks/client-ask-queue'
+import { acceptProjectClientPull } from '../../../../../cross-host-project-sessions/project-session-listeners'
 
 const NOTHING_DELIVERED = { effectsApplied: false } as const
 const MAX_PULL_WAIT_MS = 25_000
@@ -207,8 +208,12 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         })
       }
       const seenAs = asks ? { clientAsks: { seenAs: peerFingerprint } } : {}
-      if (asks?.leave) {
-        return { items: [], ...seenAs }
+      const projectSessions =
+        params.projectSessions === undefined
+          ? undefined
+          : await acceptProjectClientPull(ctx, params.projectSessions)
+      if (asks?.leave || (projectSessions && !asks)) {
+        return { items: [], ...seenAs, ...(projectSessions && { projectSessions }) }
       }
       const clientEnvironment =
         asks && ctx.pairedDeviceId
@@ -238,7 +243,8 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
             kind: item.kind,
             payload: item.payload
           })),
-          ...seenAs
+          ...seenAs,
+          ...(projectSessions && { projectSessions })
         }
       } finally {
         if (listening) {

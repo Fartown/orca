@@ -62,6 +62,54 @@ describe('buildCrossHostProjectGrouping', () => {
 })
 
 describe('cross-host project grouping catalogs', () => {
+  it('keeps separate repository identities when a local and SSH row share a raw repo id', () => {
+    const dbox = projectOwnedCatalog(
+      makeSnapshot({
+        endpointHostId: 'local',
+        hostLabel: 'Dbox',
+        repos: [
+          makeRepo({
+            id: 'repo',
+            path: '/home/private',
+            displayName: 'Private',
+            upstream: { owner: 'org', repo: 'private' }
+          }),
+          makeRepo({
+            id: 'repo',
+            path: '/srv/public',
+            displayName: 'Public',
+            executionHostId: 'ssh:edge',
+            upstream: { owner: 'org', repo: 'public' }
+          })
+        ]
+      })
+    )
+    const mini = projectOwnedCatalog(
+      makeSnapshot({
+        endpointHostId: 'local',
+        hostLabel: 'Mini',
+        repos: [
+          makeRepo({
+            id: 'mini-public',
+            path: '/home/public',
+            displayName: 'Another name',
+            upstream: { owner: 'org', repo: 'public' }
+          })
+        ]
+      })
+    )
+    const shared = groupCrossHostProjectCatalogs([
+      { ownerId: 'dbox', catalog: dbox },
+      { ownerId: 'mini', catalog: mini }
+    ]).find(({ entries }) => entries.some(({ ownerId }) => ownerId === 'mini'))
+    expect(
+      shared?.entries.map(({ ownerId, rawHostId, rawRepoId }) => [ownerId, rawHostId, rawRepoId])
+    ).toEqual([
+      ['dbox', 'ssh:edge', 'repo'],
+      ['mini', 'local', 'mini-public']
+    ])
+  })
+
   it('matches same-remote and remote-less same-name projects from owned catalogs, using each anchor ID', () => {
     const upstream = { owner: 'org', repo: 'notes' }
     const dbox = projectOwnedCatalog(

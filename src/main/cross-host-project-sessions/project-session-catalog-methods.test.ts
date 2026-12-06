@@ -22,7 +22,9 @@ it('returns only the owner catalog to a paired runtime and rebinds tokens on rec
     displayName: 'Other host project',
     executionHostId: 'runtime:other'
   }
+  const store = { getProfileStorageDirectory: () => '/fixture/profile' }
   const runtimeFixture = {
+    requireStore: () => store,
     getRuntimeId: () => 'dbox',
     listVisibleRepos: () => [local, other],
     listProjects: () => [],

@@ -1165,6 +1165,7 @@
     "projectSessions.collabDisallow",
     "projectSessions.collabStatus",
     "projectSessions.getProjectCatalog",
+    "projectSessions.listClientSessions",
     "reference.find",
     "reference.list",
     "repo.add",

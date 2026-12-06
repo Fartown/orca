@@ -68,6 +68,9 @@ async function accessPairedServerGrant(
     : await grants.get(binding)
   if (!update) {
     assertCurrent()
+  } else {
+    const { wakeProjectClientSessionRelay } = await import('./project-client-session-relay')
+    wakeProjectClientSessionRelay(ctx.runtime, environmentId)
   }
   return { ...grant, pairingRevision }
 }

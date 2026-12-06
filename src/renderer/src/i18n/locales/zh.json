@@ -13847,6 +13847,9 @@
           "alreadyConnected": "{{count}} 个已连接"
         },
         "serverList": {
+          "projectSessionsLabel": "共享项目会话",
+          "projectSessionsDescription": "允许此服务器发现侧栏中归为同一项目的会话。",
+          "projectSessionsUnavailable": "无法读取此服务器的项目会话共享设置。",
           "addTitle": "添加服务器",
           "installNoHosts": "没有未安装 Orca 服务器的 SSH 主机",
           "installHostHelp": "仅显示未安装 Orca 服务器的主机",

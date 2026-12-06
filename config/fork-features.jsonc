@@ -6256,6 +6256,7 @@
       "journal": "docs/issue/跨主机项目会话感知与协作/journal.md",
       "policyId": "cross-host-project-sessions",
       "ownedPaths": [
+        "src/renderer/src/components/cross-host-project-sessions/**",
         "src/shared/rpc-contract/project-session-catalog-params.ts",
         "src/main/cross-host-project-sessions/**",
         "src/shared/rpc-contract/project-session-grant-params.ts",
@@ -6265,6 +6266,13 @@
         "docs/issue/跨主机项目会话感知与协作/**"
       ],
       "requiredFiles": [
+        "src/main/cross-host-project-sessions/project-client-session-relay.ts",
+        "src/main/cross-host-project-sessions/project-client-session-snapshot.ts",
+        "src/main/cross-host-project-sessions/project-session-listeners.ts",
+        "src/main/cross-host-project-sessions/project-session-revision-store.ts",
+        "src/shared/cross-host-project-sessions/project-session-pull.ts",
+        "src/cli/cross-host-project-sessions/project-sessions-paired-clients.ts",
+        "src/renderer/src/components/cross-host-project-sessions/ProjectSessionSharingSetting.tsx",
         "src/main/cross-host-project-sessions/shared-ready-control-lease.ts",
         "src/main/cross-host-project-sessions/project-session-catalog-methods.ts",
         "src/main/cross-host-project-sessions/project-session-grant-methods.ts",
@@ -6278,6 +6286,12 @@
         "src/cli/cross-host-project-sessions/project-sessions-format.ts"
       ],
       "dependsOn": [
+        "src/main/runtime/hosts/platform-probe/host-descriptor.ts",
+        "src/main/power/system-power-lifecycle.ts",
+        "src/main/runtime/orchestration/federation/environment-transport.ts",
+        "src/shared/orchestration/orchestration-runtime-capabilities.ts",
+        "src/shared/terminal/output/terminal-control-character-escape.ts",
+        "src/renderer/src/i18n/use-translate.ts",
         "src/main/ipc/runtime-environments/connections/runtime-environment-request-connections.ts",
         "src/main/ipc/runtime-environments/connectivity/runtime-environment-manual-disconnect.ts",
         "src/shared/collections/bounded-map.ts",
@@ -6339,6 +6353,51 @@
         "src/shared/worktree/catalog/runtime-worktree-contracts.ts"
       ],
       "seams": [
+        {
+          "file": "src/main/runtime/orca-runtime.ts",
+          "mustContain": "registerProjectClientSessionRelay",
+          "why": "Observe the existing ready transport for opted-in project summaries."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/host-management/status.ts",
+          "mustContain": "orchestrationProjectSessionPull",
+          "why": "Advertise project summary handling to a directly paired runtime."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/orchestration/federation/peer-mail-methods.ts",
+          "mustContain": "acceptProjectClientPull",
+          "why": "Accept the project part of the existing peer mail pull independently."
+        },
+        {
+          "file": "src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts",
+          "mustContain": "forgetProjectSessionConnection",
+          "why": "Drop project summary visibility when its authenticated connection closes."
+        },
+        {
+          "file": "src/main/runtime/rpc/server/runtime-rpc-mobile-devices.ts",
+          "mustContain": "forgetProjectSessionDevice",
+          "why": "Clear project session visibility when the paired device is removed."
+        },
+        {
+          "file": "src/shared/rpc-contract/orchestration/orchestration-peer-mail-params.ts",
+          "mustContain": "projectSessions: z.unknown()",
+          "why": "Validate the project branch independently of ordinary peer mail fields."
+        },
+        {
+          "file": "src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx",
+          "mustContain": "ProjectSessionSharingSetting",
+          "why": "Expose per-server consent in desktop Servers settings."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"projectSessionsLabel\": \"Share project sessions\"",
+          "why": "Provide the English desktop consent label."
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"projectSessionsLabel\": \"共享项目会话\"",
+          "why": "Provide the Simplified Chinese desktop consent label."
+        },
         {
           "file": "src/main/runtime/rpc/callers/teammate-method-classes.json",
           "mustContain": "projectSessions.getProjectCatalog",
@@ -6486,6 +6545,8 @@
         }
       ],
       "tests": [
+        "src/main/cross-host-project-sessions/project-client-session-snapshot.test.ts",
+        "src/main/cross-host-project-sessions/project-session-listeners.test.ts",
         "src/shared/cross-host-project-sessions/project-grouping-catalog.test.ts",
         "src/main/cross-host-project-sessions/project-session-catalog-methods.test.ts",
         "src/main/ipc/runtime-environments/requests/orchestration-environment-ready-only.test.ts",

@@ -83,7 +83,9 @@ export const PeerMailPullParams = lazyZodSchema(() =>
     waitMs: OptionalFiniteNumber,
     /** Conversations it could not read and is waiting to retry: their items neither return nor end the wait. */
     holdBack: z.array(z.string()).max(50).optional(),
-    clientAsks: PeerMailClientAsksPull.optional()
+    clientAsks: PeerMailClientAsksPull.optional(),
+    // The paired project listener validates this branch independently of Bot mail.
+    projectSessions: z.unknown().optional()
   })
 )
 
