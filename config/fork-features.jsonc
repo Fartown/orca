@@ -6293,6 +6293,7 @@
         "src/shared/cli/cli-argument-boundary.ts",
         "src/shared/concurrency/abort-signal-reason.ts",
         "src/shared/execution-host/execution-host.ts",
+        "src/shared/execution-host/host-authority.ts",
         "src/shared/execution-host/managed-orcad-execution-host.ts",
         "src/shared/file-access/cross-platform-path.ts",
         "src/shared/file-access/real-path-sync.ts",

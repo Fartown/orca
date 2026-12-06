@@ -140,7 +140,7 @@ export function buildLogicalProjectGroups(args: {
     let projectSelector: string
     if (bucket.isProtectedCheckoutGroup && authoritativeProjectId) {
       projectSelector = encodeHostCheckoutSelector(
-        first.effectiveHostId,
+        first.effectiveHostKey,
         authoritativeProjectId,
         first.rawRepoId
       )
@@ -151,7 +151,7 @@ export function buildLogicalProjectGroups(args: {
           ? encodeProjectDefaultSelector(authoritativeProjectId)
           : authoritativeProjectId
     } else {
-      projectSelector = encodeHostProjectSelector(first.effectiveHostId, first.rawProjectId)
+      projectSelector = encodeHostProjectSelector(first.effectiveHostKey, first.rawProjectId)
     }
 
     groups.push({

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { resolveEnvironmentFromStore } from '../remote-runtime/host-store/runtime-environment-selection'
+import { projectHostSetupProjectionFromRepos } from '../project/host-setup/project-host-setup-projection'
+import { fetchPairedServerCatalog } from '../sidebar-list/catalog/paired-server-catalog'
 import type { Repo } from '../repository/repo-types'
 import type {
   RuntimeWorktreeAgentRow,
@@ -292,6 +294,128 @@ describe('buildProjectSessionsResult', () => {
       )
     ).toBe(true)
   })
+
+  it.each([false, true])(
+    'groups separate paired execution surfaces with a second SSH checkout=%s',
+    async (hasSecondSshCheckout) => {
+      const mini = makeRepo({
+        id: 'mini',
+        path: '/dev/orca',
+        displayName: 'Orca',
+        gitRemoteIdentity: gitRemote
+      })
+      const downstream = makeRepo({
+        id: 'downstream',
+        path: '/home/dev/orca',
+        displayName: 'Orca',
+        gitRemoteIdentity: gitRemote,
+        connectionId: 'build-box',
+        executionHostId: 'ssh:build-box'
+      })
+      const repos = [
+        makeRepo({
+          id: 'dbox',
+          path: '/srv/orca',
+          displayName: 'Orca',
+          gitRemoteIdentity: gitRemote
+        }),
+        downstream
+      ]
+      if (hasSecondSshCheckout) {
+        repos.push({ ...downstream, id: 'downstream-copy', path: '/home/dev/orca-copy' })
+      }
+      const { projects, setups } = projectHostSetupProjectionFromRepos(repos)
+      const replies = new Map<string, unknown>([
+        ['repo.list', { repos }],
+        ['projectGroup.list', { groups: [] }],
+        ['project.list', { projects }],
+        ['projectHostSetup.list', { setups }]
+      ])
+      const catalog = await fetchPairedServerCatalog(
+        'env-dbox',
+        async (method) => ({
+          id: 'reply',
+          ok: true,
+          result: replies.get(method),
+          _meta: { runtimeId: 'dbox' }
+        }),
+        null
+      )
+      const caller: CallerIdentityContext = {
+        cwd: mini.path,
+        isRemote: false,
+        callerExecutionHostId: 'local',
+        callerWorkspaceIds: []
+      }
+      const pairedEnvironments = [{ id: 'env-dbox', name: 'Dbox' }]
+      const selection = resolveCrossHostProjectEquivalence({
+        snapshots: [
+          {
+            endpointHostId: 'local',
+            hostLabel: 'Mini',
+            environmentId: null,
+            environmentName: null,
+            repos: [mini],
+            projects: [],
+            setups: [],
+            projectGroups: [],
+            worktrees: [],
+            truncated: false
+          },
+          {
+            endpointHostId: 'runtime:env-dbox',
+            hostLabel: 'Dbox',
+            environmentId: 'env-dbox',
+            environmentName: 'Dbox',
+            repos: catalog!.repos,
+            projects: [...catalog!.projection.projects],
+            setups: [...catalog!.projection.setups],
+            projectGroups: catalog!.projectGroups,
+            truncated: false,
+            worktrees: repos.map((repo) =>
+              makeWorktree({
+                worktreeId: `wt-${repo.id}`,
+                repoId: repo.id,
+                ...(repo.executionHostId ? { hostId: repo.executionHostId } : {}),
+                path: repo.path,
+                repo: repo.displayName,
+                agents: [makeAgent({ paneKey: 'p1', address: `term_${repo.id}`, state: 'working' })]
+              })
+            )
+          }
+        ],
+        sshTargets: [],
+        pairedEnvironments,
+        caller,
+        mergeMode: 'default'
+      })
+      const result = buildProjectSessionsResult({
+        selection,
+        caller,
+        options: { mergeMode: 'default', activeOnly: false, minimal: false },
+        pairedEnvironments,
+        sshTargets: [],
+        unreachableHosts: [],
+        truncatedEndpointIds: new Set(),
+        commandShell: 'posix',
+        fetchedAt: 3000
+      })
+      expect(selection.matchedWorktrees.map(({ entry }) => entry.rawHostId)).toEqual(
+        hasSecondSshCheckout
+          ? ['runtime:env-dbox']
+          : ['runtime:env-dbox', 'nested:env-dbox/build-box']
+      )
+      const route = { kind: 'paired_server', on: 'Dbox', environmentId: 'env-dbox' }
+      expect(result.sessions.map((session) => session.mailRoute)).toEqual(
+        hasSecondSshCheckout
+          ? [{ ...route, to: 'term_dbox' }]
+          : [
+              { ...route, to: 'term_dbox' },
+              { ...route, to: 'term_downstream' }
+            ]
+      )
+    }
+  )
 
   it('never leaks pairing codes and marks unsaved remote routes as non-executable', () => {
     const unsavedSnap: HostCatalogSnapshot = {

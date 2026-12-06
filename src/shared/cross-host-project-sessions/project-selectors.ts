@@ -38,10 +38,11 @@ export type ScopedRepoEntry = {
   internalRepoId: string
   rawRepoId: string
   endpointHostId: string
-  /** Original host partition before managed SSH folding (e.g. 'local', 'ssh:t1', 'runtime:e1'). */
+  /** Original execution partition before managed SSH folding, including paired downstream SSH. */
   rawHostId: string
-  /** Effective display/delivery hostId after managed SSH folding. */
+  /** Effective display and delivery host after managed SSH folding. */
   effectiveHostId: string
+  effectiveHostKey: string
   hostLabel: string
   environmentId: string | null
   environmentName: string | null
@@ -57,6 +58,7 @@ export type ScopedWorktreeEntry = {
   endpointHostId: string
   rawHostId: string
   effectiveHostId: string
+  effectiveHostKey: string
   hostLabel: string
   environmentId: string | null
   environmentName: string | null
@@ -238,7 +240,9 @@ export function selectGroupByExternalSelector(
         g.isProtectedCheckoutGroup &&
         g.authoritativeProjectId === parsed.projectId &&
         g.entries.some(
-          (e) => e.effectiveHostId === parsed.hostId && e.rawRepoId === parsed.rawRepoId
+          (e) =>
+            (e.effectiveHostKey === parsed.hostId || e.effectiveHostId === parsed.hostId) &&
+            e.rawRepoId === parsed.rawRepoId
         )
     )
     return pickUniqueOrThrow(selector, exact)
@@ -260,7 +264,9 @@ export function selectGroupByExternalSelector(
       selector,
       groups.filter((g) =>
         g.entries.some(
-          (e) => e.effectiveHostId === parsed.hostId && e.rawProjectId === parsed.rawProjectId
+          (e) =>
+            (e.effectiveHostKey === parsed.hostId || e.effectiveHostId === parsed.hostId) &&
+            e.rawProjectId === parsed.rawProjectId
         )
       )
     )
