@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { resolveEnvironmentFromStore } from '../remote-runtime/host-store/runtime-environment-selection'
 import { projectHostSetupProjectionFromRepos } from '../project/host-setup/project-host-setup-projection'
-import { fetchPairedServerCatalog } from '../sidebar-list/catalog/paired-server-catalog'
 import type { Repo } from '../repository/repo-types'
+import { fetchPairedServerCatalog } from '../sidebar-list/catalog/paired-server-catalog'
 import type {
   RuntimeWorktreeAgentRow,
   RuntimeWorktreePsSummary

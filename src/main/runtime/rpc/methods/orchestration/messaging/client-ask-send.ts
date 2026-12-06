@@ -41,6 +41,8 @@ import { peerMailSendingAskers } from './peer-mail-sending-askers'
 import { clientAskCard } from './client-ask-card'
 import { botOfSession } from '../../../../../bots/bot-session-tabs'
 import { parseOrcaSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address'
+import { isProjectMailAddress } from '../../../../../../shared/cross-host-project-sessions/project-mail-address'
+import type { OrchestrationCompatibilityEvidence } from '../../../../../../shared/orchestration/orchestration-compatibility-evidence'
 
 const NOTHING_SENT = { effectsApplied: false } as const
 
@@ -51,8 +53,11 @@ export async function sendClientAsk(args: {
   runtime: OrcaRuntimeService
   orchestrationCaller: OrchestrationEntryCaller | undefined
   attestedCaller: OrchestrationCompatibilityCallerAuthority | undefined
+  compatibilityEvidence?: OrchestrationCompatibilityEvidence
+  pairedDeviceId?: string
   orchestrationMutation: { callerFingerprint: string; requestId: string } | undefined
   recordMutationReceipt: ((receipt: unknown) => void) | undefined
+  signal?: AbortSignal
 }): Promise<unknown> {
   const { params, runtime } = args
   const to = params.to
@@ -84,6 +89,35 @@ export async function sendClientAsk(args: {
       '--on-client carries a subject and body; --chat, --item and payload fields name work on this Orca only. Nothing was sent.',
       NOTHING_SENT
     )
+  }
+  if (isProjectMailAddress(to)) {
+    const explicitProjectClient = params.onClient.startsWith('client:')
+    const installationId = explicitProjectClient
+      ? params.onClient.slice('client:'.length)
+      : params.onClient
+    const { couldBeProjectClientMailTarget } =
+      await import('../../../../../cross-host-project-sessions/project-session-visibility')
+    if (explicitProjectClient || couldBeProjectClientMailTarget(runtime, installationId, to)) {
+      const { sendProjectClientFirstMail } =
+        await import('../../../../../cross-host-project-sessions/project-client-mail-send')
+      return sendProjectClientFirstMail({
+        ...args,
+        caller: {
+          orchestrationCaller: args.orchestrationCaller,
+          from: params.from,
+          compatibilityEvidence: args.compatibilityEvidence,
+          pairedDeviceId: args.pairedDeviceId
+        },
+        installationId,
+        to,
+        content: {
+          subject: params.subject,
+          body: params.body,
+          type: type.data,
+          priority: params.priority
+        }
+      })
+    }
   }
   const caller = peerMailLocalCaller({ ...args, from: params.from })
   const bindGroupPeerMail = prepareGroupPeerMailBinding(

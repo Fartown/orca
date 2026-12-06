@@ -56,6 +56,7 @@ export type FetchedProjectSessionsData = {
   pairedEnvironments: PairedEnvironmentDescriptor[]
   unreachableHosts: ProjectSessionsUnreachableHost[]
   fetchedAt: number
+  primaryDeadlineMs: number
 }
 
 type RawSshTargetSummary = {
@@ -267,7 +268,8 @@ export async function fetchCrossHostProjectSessions(
         ...primaryResult.unreachableHosts,
         ...pairedOutcomes.flatMap(({ unreachable }) => (unreachable ? [unreachable] : []))
       ],
-      fetchedAt: now()
+      fetchedAt: now(),
+      primaryDeadlineMs
     }
   } finally {
     clearTimeout(primaryTimer)

@@ -28,20 +28,39 @@ function truncateSummary(value: string | null | undefined): string | null {
     : `${trimmed.slice(0, SUMMARY_MAX_CHARS - 1)}…`
 }
 
-function compareSessions(a: ProjectSessionItem, b: ProjectSessionItem): number {
+export function compareProjectSessionActivity(
+  a: Pick<ProjectSessionItem, 'state' | 'updatedAt'>,
+  b: Pick<ProjectSessionItem, 'state' | 'updatedAt'>
+): number {
   return (
     AGENT_STATUS_STATES.indexOf(a.state) - AGENT_STATUS_STATES.indexOf(b.state) ||
-    b.updatedAt - a.updatedAt ||
+    b.updatedAt - a.updatedAt
+  )
+}
+
+export function compareProjectSessions(a: ProjectSessionItem, b: ProjectSessionItem): number {
+  return (
+    compareProjectSessionActivity(a, b) ||
     a.hostId.localeCompare(b.hostId) ||
     (a.address ?? a.paneKey ?? '').localeCompare(b.address ?? b.paneKey ?? '')
   )
 }
 
-function compareHosts(a: ProjectSessionsHostSummary, b: ProjectSessionsHostSummary): number {
+export function compareProjectSessionHosts(
+  a: ProjectSessionsHostSummary,
+  b: ProjectSessionsHostSummary
+): number {
   return (
     Number(b.hostId === LOCAL_EXECUTION_HOST_ID) - Number(a.hostId === LOCAL_EXECUTION_HOST_ID) ||
     a.hostId.localeCompare(b.hostId)
   )
+}
+
+export function matchesProjectSessionActivity(
+  { state, updatedAt }: Pick<ProjectSessionItem, 'state' | 'updatedAt'>,
+  { activeOnly, sinceAfterMs }: Pick<ProjectSessionsQueryOptions, 'activeOnly' | 'sinceAfterMs'>
+): boolean {
+  return state !== 'done' || (!activeOnly && (sinceAfterMs == null || updatedAt >= sinceAfterMs))
 }
 
 export function buildProjectSessionsResult(args: {
@@ -148,15 +167,7 @@ export function buildProjectSessionsResult(args: {
     }
 
     for (const agent of wt.agents) {
-      if (options.activeOnly && agent.state === 'done') {
-        continue
-      }
-      if (
-        options.sinceAfterMs !== null &&
-        options.sinceAfterMs !== undefined &&
-        agent.state === 'done' &&
-        agent.updatedAt < options.sinceAfterMs
-      ) {
+      if (!matchesProjectSessionActivity(agent, options)) {
         continue
       }
 
@@ -223,8 +234,8 @@ export function buildProjectSessionsResult(args: {
 
   return {
     project: selection.project,
-    hosts: [...hostSummaryMap.values()].sort(compareHosts),
-    sessions: sessions.sort(compareSessions),
+    hosts: [...hostSummaryMap.values()].sort(compareProjectSessionHosts),
+    sessions: sessions.sort(compareProjectSessions),
     unreachableHosts: [...unreachableHosts],
     partial: truncatedEndpointIds.size > 0 || unreachableHosts.length > 0,
     fetchedAt

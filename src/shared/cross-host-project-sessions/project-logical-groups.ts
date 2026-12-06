@@ -1,31 +1,43 @@
 import { projectGroupIdFromRepoId } from '../folder-workspaces/folder-workspace-worktree'
+import { inheritProjectGroupsByIdentity } from '../project/groups/project-group-inheritance'
 import { getFolderLaneSectionKey } from '../sidebar-list/folders/folder-workspace-occurrences'
 import {
-  getProjectGroupingForRepo,
-  isCheckoutScopedProjectSetup,
-  type buildProjectGroupingIndex,
-  type ProjectSectionRepo
+  getProjectSectionGrouping,
+  type ProjectSectionProject
 } from '../sidebar-list/sections/project-grouping-index'
-import { toDisplayedProjectGrouping } from '../sidebar-project-merge/sidebar-project-name-groups'
+import { buildSidebarProjectNameGroups } from '../sidebar-project-merge/sidebar-project-name-groups'
 import { normalizeTypedName } from '../text/typed-name-normalization'
+import type { ProjectGroupingCatalog, ProjectGroupingMember } from './project-grouping-catalog'
 import {
   encodeHostCheckoutSelector,
   encodeHostProjectSelector,
+  encodeInternalKey,
   encodeProjectDefaultSelector,
   type LogicalProjectGroup,
   type ScopedRepoEntry
 } from './project-selectors'
-import type { ProjectSessionsMergeMode } from './types'
+import type { ProjectSessionsMatchSource, ProjectSessionsMergeMode } from './types'
 
-type ProjectBucket = {
-  entries: ScopedRepoEntry[]
-  label: string
+export type GroupedProjectMember = ProjectGroupingMember & {
+  internalRepoId: string
+  ownerId: string | null
+}
+
+type ProjectBucket<Entry> = {
+  entries: Entry[]
+  displayName: string
   isProtectedCheckoutGroup: boolean
 }
 
+type ProjectGroup<Entry> = ProjectBucket<Entry> & {
+  internalGroupKey: string
+}
+
+export type RawProjectGroup = ProjectGroup<ScopedRepoEntry>
+
 function mergeLooseNameBuckets(
-  buckets: ReadonlyMap<string, ProjectBucket>
-): Map<string, ProjectBucket> {
+  buckets: ReadonlyMap<string, ProjectBucket<GroupedProjectMember>>
+): Map<string, ProjectBucket<GroupedProjectMember>> {
   const rootByKey = new Map<string, string>()
   const anchorByName = new Map<string, string>()
   const rootOf = (key: string): string => {
@@ -45,7 +57,7 @@ function mergeLooseNameBuckets(
       continue
     }
     for (const entry of bucket.entries) {
-      const name = normalizeTypedName(entry.repo.displayName)
+      const name = normalizeTypedName(entry.repoDisplayName)
       if (!name) {
         continue
       }
@@ -62,7 +74,7 @@ function mergeLooseNameBuckets(
     }
   }
 
-  const merged = new Map<string, ProjectBucket>()
+  const merged = new Map<string, ProjectBucket<GroupedProjectMember>>()
   for (const [key, bucket] of buckets) {
     const root = rootOf(key)
     const existing = merged.get(root)
@@ -75,33 +87,74 @@ function mergeLooseNameBuckets(
   return merged
 }
 
-export function buildLogicalProjectGroups(args: {
-  activeRepoEntries: readonly ScopedRepoEntry[]
-  modelRepoMap: ReadonlyMap<string, ProjectSectionRepo>
-  groupingIndex: ReturnType<typeof buildProjectGroupingIndex>
-  folderGroupNames: ReadonlyMap<string, string>
+export function groupProjectCatalogs(
+  catalogs: readonly { ownerId: string | null; catalog: ProjectGroupingCatalog }[],
   mergeMode: ProjectSessionsMergeMode
-}): LogicalProjectGroup[] {
-  const { activeRepoEntries, modelRepoMap, groupingIndex, folderGroupNames, mergeMode } = args
-  const buckets = new Map<string, ProjectBucket>()
-  for (const entry of [...activeRepoEntries].sort((left, right) =>
-    left.internalRepoId.localeCompare(right.internalRepoId)
-  )) {
-    const setup = groupingIndex?.setupByRepoId.get(entry.internalRepoId)
-    const isProtected = Boolean(
-      setup && groupingIndex && isCheckoutScopedProjectSetup(setup, groupingIndex)
+): ProjectGroup<GroupedProjectMember>[] {
+  const projects = new Map<string, ProjectSectionProject>()
+  const folderGroupNames = new Map<string, string>()
+  const previousGroupSources: ProjectGroupingMember[] = []
+  const targets = catalogs.flatMap(({ ownerId, catalog }) => {
+    for (const { id, name } of catalog.folderGroupNames) {
+      folderGroupNames.set(id, name)
+    }
+
+    const inherited = inheritProjectGroupsByIdentity(
+      previousGroupSources,
+      catalog.members,
+      (member) => member.inheritanceProjectId
     )
-    const folderGroupId = mergeMode === 'default' ? projectGroupIdFromRepoId(entry.rawRepoId) : null
-    const baseGrouping = folderGroupId
-      ? {
-          key: getFolderLaneSectionKey(folderGroupId),
-          label: folderGroupNames.get(folderGroupId) ?? entry.repo.displayName
-        }
-      : getProjectGroupingForRepo(entry.internalRepoId, modelRepoMap, groupingIndex)
+    for (const member of inherited) {
+      if (member.projectGroupId !== undefined) {
+        previousGroupSources.push(member)
+      }
+    }
+
+    return inherited.map((member) => {
+      // Phase one already resolves globally scoped endpoint IDs. Paired catalogs each have their own local partition.
+      const hostScope =
+        ownerId === null ? member.rawHostId : JSON.stringify([ownerId, member.rawHostId])
+      const internalRepoId = encodeInternalKey(hostScope, member.rawRepoId)
+      const entry = { ...member, internalRepoId, ownerId }
+      const nativeFolderGroupId = projectGroupIdFromRepoId(member.rawRepoId)
+      const projectId =
+        member.authoritativeProjectId ?? encodeInternalKey(hostScope, member.rawProjectId)
+      if (!nativeFolderGroupId && !projects.has(projectId)) {
+        projects.set(projectId, { id: projectId, displayName: member.projectDisplayName })
+      }
+      return { entry, nativeFolderGroupId, projectId }
+    })
+  })
+
+  const baseTargets = targets.map(({ entry, nativeFolderGroupId, projectId }) => ({
+    entry,
+    nativeFolderGroupId,
+    ...getProjectSectionGrouping(
+      entry.internalRepoId,
+      entry.repoDisplayName,
+      nativeFolderGroupId ? undefined : projects.get(projectId),
+      entry.protectedCheckout,
+      undefined
+    ),
+    repoId: entry.internalRepoId,
+    containerKey: entry.projectGroupId,
+    protectedCheckout: entry.protectedCheckout
+  }))
+  const nameGroups =
+    mergeMode === 'default'
+      ? buildSidebarProjectNameGroups(baseTargets.filter((target) => !target.nativeFolderGroupId))
+      : null
+
+  const buckets = new Map<string, ProjectBucket<GroupedProjectMember>>()
+  for (const target of baseTargets.sort((left, right) => left.repoId.localeCompare(right.repoId))) {
+    const { entry, nativeFolderGroupId } = target
     const displayedGrouping =
-      mergeMode === 'default'
-        ? toDisplayedProjectGrouping(baseGrouping, groupingIndex)
-        : baseGrouping
+      mergeMode === 'default' && nativeFolderGroupId
+        ? {
+            key: getFolderLaneSectionKey(nativeFolderGroupId),
+            label: folderGroupNames.get(nativeFolderGroupId) ?? entry.repoDisplayName
+          }
+        : (nameGroups?.get(target.key) ?? target)
 
     const existing = buckets.get(displayedGrouping.key)
     if (existing) {
@@ -109,36 +162,39 @@ export function buildLogicalProjectGroups(args: {
     } else {
       buckets.set(displayedGrouping.key, {
         entries: [entry],
-        label: displayedGrouping.label || entry.repo.displayName,
-        isProtectedCheckoutGroup: isProtected
+        displayName: displayedGrouping.label || entry.repoDisplayName,
+        isProtectedCheckoutGroup: entry.protectedCheckout
       })
     }
   }
 
   const grouped = mergeMode === 'loose_name' ? mergeLooseNameBuckets(buckets) : buckets
+  return [...grouped].map(([internalGroupKey, bucket]) => ({ internalGroupKey, ...bucket }))
+}
+
+export function withProjectGroupSelectors(
+  rawGroups: readonly RawProjectGroup[]
+): LogicalProjectGroup[] {
   const groupCountByAuthoritativeProjectId = new Map<string, number>()
-  const authoritativeIdsByGroup = new Map<string, string[]>()
-  for (const [key, bucket] of grouped) {
+  const groups = rawGroups.map((group) => {
     const projectIds = [
-      ...new Set(bucket.entries.flatMap((entry) => entry.authoritativeProjectId ?? []))
+      ...new Set(group.entries.flatMap((entry) => entry.authoritativeProjectId ?? []))
     ].sort()
-    authoritativeIdsByGroup.set(key, projectIds)
     for (const id of projectIds) {
       groupCountByAuthoritativeProjectId.set(
         id,
         (groupCountByAuthoritativeProjectId.get(id) ?? 0) + 1
       )
     }
-  }
+    return { ...group, authoritativeProjectId: projectIds[0] ?? null }
+  })
 
-  const groups: LogicalProjectGroup[] = []
-  for (const [internalGroupKey, bucket] of grouped) {
-    const first = bucket.entries[0]!
-    const hostIds = [...new Set(bucket.entries.map((e) => e.effectiveHostId))].sort()
-    const authoritativeProjectId = authoritativeIdsByGroup.get(internalGroupKey)?.[0] ?? null
-
+  return groups.map((group) => {
+    const { authoritativeProjectId, entries, isProtectedCheckoutGroup } = group
+    const first = entries[0]!
+    const hostIds = [...new Set(entries.map((entry) => entry.effectiveHostId))].sort()
     let projectSelector: string
-    if (bucket.isProtectedCheckoutGroup && authoritativeProjectId) {
+    if (isProtectedCheckoutGroup && authoritativeProjectId) {
       projectSelector = encodeHostCheckoutSelector(
         first.effectiveHostKey,
         authoritativeProjectId,
@@ -154,16 +210,29 @@ export function buildLogicalProjectGroups(args: {
       projectSelector = encodeHostProjectSelector(first.effectiveHostKey, first.rawProjectId)
     }
 
-    groups.push({
-      internalGroupKey,
+    return {
+      ...group,
       projectSelector,
-      authoritativeProjectId,
-      isProtectedCheckoutGroup: bucket.isProtectedCheckoutGroup,
       isLocalSyntheticGroup: authoritativeProjectId === null,
-      displayName: bucket.label,
-      entries: bucket.entries,
       hostIds
-    })
+    }
+  })
+}
+
+export function determineMatchSource(args: {
+  entry: Pick<ScopedRepoEntry, 'internalRepoId' | 'authoritativeProjectId'>
+  anchorRepoInternalId: string | null
+  referenceProjectId: string | null
+  mergeMode: ProjectSessionsMergeMode
+}): ProjectSessionsMatchSource {
+  if (args.anchorRepoInternalId && args.entry.internalRepoId === args.anchorRepoInternalId) {
+    return 'anchor'
   }
-  return groups
+  if (args.referenceProjectId && args.entry.authoritativeProjectId === args.referenceProjectId) {
+    return 'project_id'
+  }
+  if (args.mergeMode === 'strict_project_id') {
+    return 'project_id'
+  }
+  return args.mergeMode === 'loose_name' ? 'loose_name' : 'sidebar_name_group'
 }

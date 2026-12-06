@@ -15,7 +15,7 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
   permission: 'workspace',
   share: 'not-shared',
   params: PeerMailReturnParams,
-  handler: (params, ctx) => {
+  handler: async (params, ctx) => {
     const peerFingerprint = requireRuntimePairing(ctx)
     const { runtime } = ctx
     const db = runtime.getOrchestrationDb()
@@ -53,12 +53,19 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
     if (returned) {
       runtime.notifyPeerMailReturned()
     }
+    const projectMailAcknowledgments =
+      params.projectMail === undefined
+        ? undefined
+        : await import('../../../../../cross-host-project-sessions/project-client-mail-return-rpc').then(
+            ({ acceptProjectMailReturns }) => acceptProjectMailReturns(ctx, params.projectMail)
+          )
     return {
       acknowledgments: [...through].map(([conversationId, throughSequence]) => ({
         conversationId,
         throughSequence
       })),
-      gone: [...gone]
+      gone: [...gone],
+      ...(projectMailAcknowledgments !== undefined && { projectMailAcknowledgments })
     }
   }
 })

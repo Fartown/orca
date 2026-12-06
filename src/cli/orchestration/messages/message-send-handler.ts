@@ -167,7 +167,7 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
       throw new RuntimeClientError(result.result.lifecycle.code, result.result.lifecycle.reason)
     }
     if (!flags.has('full')) {
-      if ('delivery' in result.result) {
+      if ('followUpOf' in result.result) {
         const followUp = withResolvedNextCommands(result.result)
         printOrchestrationResult({ ...result, result: followUp }, json, {
           ...WORKER_FOLLOW_UP_VIEW,
@@ -185,11 +185,11 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
       }
       return
     }
-    if ('delivery' in result.result && result.result.state !== 'ready') {
+    if ('followUpOf' in result.result && result.result.state !== 'ready') {
       process.exitCode = 1
     }
     const rendered =
-      'delivery' in result.result
+      'followUpOf' in result.result
         ? { ...result, result: withResolvedNextCommands(result.result) }
         : result
     printResult(rendered, json, (value) => {
@@ -207,6 +207,9 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
           ].join('\n'),
           value
         )
+      if ('conversationId' in value) {
+        return withWarnings(`Queued ${value.message.id} in ${value.conversationId}`)
+      }
       if ('message' in value) {
         const lifecycle = 'lifecycle' in value ? value.lifecycle : undefined
         const autoRelease =
@@ -215,7 +218,7 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
             : ''
         return withWarnings(`Sent ${value.message.id}${autoRelease}`)
       }
-      if ('delivery' in value) {
+      if ('followUpOf' in value) {
         return withWarnings(
           `Follow-up of ${value.followUpOf} (${value.delivery})\n${formatWorkerStart(
             // The mode line describes a new launch; only a fresh start is one.
@@ -246,6 +249,8 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
 
 type SendFields = {
   messageId?: string
+  delivery?: 'queued'
+  conversationId?: string
   recordedOnItem?: number
   recordedOnTask?: string
   messageIds?: string[]
@@ -266,7 +271,7 @@ function formatUnlinkedQuestion(value: OrchestrationSendResult): string | undefi
 }
 
 // The message row echoes what the caller just sent; only its id is new.
-function sendFields(value: Exclude<OrchestrationSendResult, { delivery: string }>): SendFields {
+function sendFields(value: Exclude<OrchestrationSendResult, { followUpOf: string }>): SendFields {
   const lifecycle = 'lifecycle' in value ? value.lifecycle : undefined
   const common = {
     lifecycle: lifecycle?.action,
@@ -275,6 +280,14 @@ function sendFields(value: Exclude<OrchestrationSendResult, { delivery: string }
     warnings: value.warnings?.length ? value.warnings.map((warning) => warning.message) : undefined,
     interrupt: value.interrupt,
     next: value.next
+  }
+  if ('conversationId' in value) {
+    return {
+      messageId: value.message.id,
+      delivery: value.delivery,
+      conversationId: value.conversationId,
+      ...common
+    }
   }
   if ('message' in value) {
     return { messageId: value.message.id, ...common }

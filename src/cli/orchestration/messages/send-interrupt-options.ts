@@ -4,6 +4,7 @@ import type { WorkerFollowUpReceipt } from '../workers/worker-start-agent-view'
 import type { SendInterruptStatus } from '../../../shared/rpc-contract/orchestration/orchestration-params'
 import { escapeTerminalControlCharacters } from '../../../shared/terminal/output/terminal-control-character-escape'
 import { ORCHESTRATION_BEST_EFFORT_SEND_INTERRUPT_RUNTIME_CAPABILITY } from '../../../shared/orchestration/orchestration-runtime-capabilities'
+import type { ProjectMailQueuedReceipt } from '../../../shared/cross-host-project-sessions/project-mail-receipt'
 import type { RuntimeClient } from '../../runtime/client'
 import type { RuntimeCallOptions } from '../../runtime/connection/types'
 
@@ -82,6 +83,7 @@ export type OrchestrationSendResult = { next?: string; interrupt?: SendInterrupt
       recipients: number
       warnings?: SendRecipientWarning[]
     }
+  | (ProjectMailQueuedReceipt & { warnings?: SendRecipientWarning[] })
   | (WorkerFollowUpReceipt & { warnings?: SendRecipientWarning[] })
   | {
       relay: {

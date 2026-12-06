@@ -10,19 +10,19 @@ import {
 } from '../execution-host/execution-host'
 import { authorityKey } from '../execution-host/host-authority'
 import { projectGroupIdFromRepoId } from '../folder-workspaces/folder-workspace-worktree'
-import { applyInheritedProjectGroups } from '../project/groups/project-group-inheritance'
 import {
   getProjectIdentityKey,
   projectHostSetupProjectionFromRepos
 } from '../project/host-setup/project-host-setup-projection'
 import type { Project, ProjectHostSetup } from '../project/project-types'
 import type { Repo } from '../repository/repo-types'
-import type {
-  ProjectSectionProject,
-  ProjectSectionRepo,
-  ProjectSectionSetup
+import {
+  getProjectSurfacesRequiringSetupGroups,
+  isCheckoutScopedProjectSetup,
+  type ProjectSectionSetup
 } from '../sidebar-list/sections/project-grouping-index'
 import type { RuntimeWorktreePsSummary } from '../worktree/catalog/runtime-worktree-contracts'
+import type { ProjectGroupingCatalog, ProjectGroupingMember } from './project-grouping-catalog'
 import {
   encodeInternalKey,
   isLocalSyntheticProjectId,
@@ -102,9 +102,7 @@ export type ScopedCatalogCollection = {
   allRepoEntries: ScopedRepoEntry[]
   repoEntryByInternalId: Map<string, ScopedRepoEntry>
   allWorktrees: ScopedWorktreeEntry[]
-  modelProjects: Map<string, ProjectSectionProject>
-  modelSetups: ProjectSectionSetup[]
-  modelRepoMap: Map<string, ProjectSectionRepo>
+  groupingCatalogs: ProjectGroupingCatalog[]
 }
 
 export function collectScopedCatalogSnapshots(args: {
@@ -120,28 +118,31 @@ export function collectScopedCatalogSnapshots(args: {
   const allRepoEntries: ScopedRepoEntry[] = []
   const repoEntryByInternalId = new Map<string, ScopedRepoEntry>()
   const allWorktrees: ScopedWorktreeEntry[] = []
-  const modelProjects = new Map<string, ProjectSectionProject>()
   const modelSetups: ProjectSectionSetup[] = []
-  const modelRepoMap = new Map<string, ProjectSectionRepo>()
-  const previousGroupSources: Repo[] = []
+  const groupingCatalogs: ProjectGroupingCatalog[] = []
 
   for (const snapshot of snapshots) {
-    const currentGroupSources: Repo[] = []
+    const members: ProjectGroupingMember[] = []
+    groupingCatalogs.push({
+      members,
+      folderGroupNames: snapshot.projectGroups.map(({ id, name }) => ({ id, name }))
+    })
     const repoByRawId = new Map(snapshot.repos.map((r) => [r.id, r]))
     const projection =
       snapshot.projects.length > 0 && snapshot.setups.length > 0
         ? { projects: snapshot.projects, setups: snapshot.setups }
         : projectHostSetupProjectionFromRepos(snapshot.repos)
     const projectByRawId = new Map<string, Project>(projection.projects.map((p) => [p.id, p]))
-    const setupByRawRepoId = new Map<string, ProjectHostSetup>(
-      projection.setups.map((s) => [s.repoId, s])
+    const setupByOwnedRepoId = new Map<string, ProjectHostSetup>(
+      projection.setups.map((setup) => [encodeInternalKey(setup.hostId, setup.repoId), setup])
     )
 
     for (const repo of snapshot.repos) {
-      const setup = setupByRawRepoId.get(repo.id)
+      const repoExecutionHostId = getRepoExecutionHostId(repo)
+      const setup = setupByOwnedRepoId.get(encodeInternalKey(repoExecutionHostId, repo.id))
       const executionHostId =
         snapshot.endpointHostId === LOCAL_EXECUTION_HOST_ID
-          ? getRepoExecutionHostId(repo)
+          ? repoExecutionHostId
           : resolvePairedRepoExecutionHost(repo, setup)
       const host = scopeCatalogHost(snapshot, executionHostId, fold, sshNameByHostId)
       const { rawHostId, effectiveHostId, effectiveHostKey } = host
@@ -178,29 +179,23 @@ export function collectScopedCatalogSnapshots(args: {
         continue
       }
 
-      const groupingHostId =
-        parseExecutionHostId(effectiveHostId)?.id ?? toRuntimeExecutionHostId(effectiveHostId)
-      const groupingExecutionHostId =
-        effectiveHostKey === effectiveHostId ? groupingHostId : executionHostId
-      modelRepoMap.set(internalRepoId, {
-        id: internalRepoId,
-        displayName: repo.displayName,
-        path: repo.path,
-        addedAt: repo.addedAt,
+      members.push({
+        rawHostId,
+        rawRepoId: repo.id,
+        rawProjectId,
+        authoritativeProjectId,
+        inheritanceProjectId: folderGroupId ? null : getProjectIdentityKey(repo),
+        repoDisplayName: repo.displayName,
+        projectDisplayName: rawProject?.displayName ?? setup?.displayName ?? repo.displayName,
         projectGroupId: repo.projectGroupId,
-        connectionId: effectiveHostId.startsWith('ssh:') ? effectiveHostId.slice(4) : null,
-        executionHostId: groupingExecutionHostId
+        protectedCheckout: false
       })
       if (folderGroupId) {
         continue
       }
 
-      const displayName = rawProject?.displayName ?? setup?.displayName ?? repo.displayName
-      if (!modelProjects.has(scopedProjectId)) {
-        modelProjects.set(scopedProjectId, { id: scopedProjectId, displayName })
-      }
-      currentGroupSources.push({ ...repo, id: internalRepoId })
-
+      const groupingHostId =
+        parseExecutionHostId(effectiveHostId)?.id ?? toRuntimeExecutionHostId(effectiveHostId)
       modelSetups.push({
         id: encodeInternalKey(rawHostId, setup?.id ?? `setup:${repo.id}`),
         projectId: scopedProjectId,
@@ -211,33 +206,17 @@ export function collectScopedCatalogSnapshots(args: {
         setupMethod: setup?.setupMethod ?? 'imported-existing-folder',
         ...(setup?.kind ? { kind: setup.kind } : {}),
         ...(effectiveHostId.startsWith('ssh:') ? { connectionId: effectiveHostId.slice(4) } : {}),
-        executionHostId: groupingExecutionHostId
+        executionHostId: effectiveHostKey === effectiveHostId ? groupingHostId : executionHostId
       })
     }
 
-    const inheritedGroupSources = applyInheritedProjectGroups(
-      previousGroupSources,
-      currentGroupSources
-    )
-    for (const repo of inheritedGroupSources) {
-      const modelRepo = modelRepoMap.get(repo.id)
-      if (modelRepo) {
-        modelRepo.projectGroupId = repo.projectGroupId
-      }
-    }
-    previousGroupSources.push(
-      ...inheritedGroupSources.filter((repo) => repo.projectGroupId !== undefined)
-    )
-
     for (const wt of snapshot.worktrees) {
-      const executionHostId = resolveWorktreeExecutionHost(
-        snapshot,
-        wt,
-        repoByRawId.get(wt.repoId),
-        setupByRawRepoId.get(wt.repoId)
-      )
+      const repo = repoByRawId.get(wt.repoId)
+      const setup =
+        repo && setupByOwnedRepoId.get(encodeInternalKey(getRepoExecutionHostId(repo), repo.id))
+      const executionHostId = resolveWorktreeExecutionHost(snapshot, wt, repo, setup)
       const host = scopeCatalogHost(snapshot, executionHostId, fold, sshNameByHostId)
-      const { rawHostId, effectiveHostId, effectiveHostKey } = host
+      const { rawHostId } = host
       const internalRepoId = encodeInternalKey(rawHostId, wt.repoId)
 
       if (
@@ -267,35 +246,16 @@ export function collectScopedCatalogSnapshots(args: {
         repoEntryByInternalId.set(internalRepoId, syntheticEntry)
 
         if (!fold.mergedAwayHostIds.has(rawHostId)) {
-          const groupingHostId =
-            parseExecutionHostId(effectiveHostId)?.id ?? toRuntimeExecutionHostId(effectiveHostId)
-          const groupingExecutionHostId =
-            effectiveHostKey === effectiveHostId ? groupingHostId : executionHostId
-          modelRepoMap.set(internalRepoId, {
-            id: internalRepoId,
-            displayName: syntheticRepo.displayName,
-            path: wt.path,
-            executionHostId: groupingExecutionHostId
+          members.push({
+            rawHostId,
+            rawRepoId: wt.repoId,
+            rawProjectId: syntheticRawProjectId,
+            authoritativeProjectId: null,
+            inheritanceProjectId: null,
+            repoDisplayName: syntheticRepo.displayName,
+            projectDisplayName: syntheticRepo.displayName,
+            protectedCheckout: false
           })
-          // Known Folder Workspaces use native lanes outside the sidebar project-name index.
-          if (!parentGroupId) {
-            const scopedProjectId = encodeInternalKey(rawHostId, syntheticRawProjectId)
-            modelProjects.set(scopedProjectId, {
-              id: scopedProjectId,
-              displayName: syntheticRepo.displayName
-            })
-            modelSetups.push({
-              id: encodeInternalKey(rawHostId, `setup:${wt.repoId}`),
-              projectId: scopedProjectId,
-              hostId: groupingHostId,
-              repoId: internalRepoId,
-              path: wt.path,
-              displayName: syntheticRepo.displayName,
-              setupMethod: 'imported-existing-folder',
-              kind: 'folder',
-              executionHostId: groupingExecutionHostId
-            })
-          }
         }
       }
 
@@ -310,12 +270,26 @@ export function collectScopedCatalogSnapshots(args: {
     }
   }
 
+  const protection = {
+    surfaceKeysRequiringSetupGroups: getProjectSurfacesRequiringSetupGroups(modelSetups)
+  }
+  const protectedRepoIds = new Set(
+    modelSetups
+      .filter((setup) => isCheckoutScopedProjectSetup(setup, protection))
+      .map((setup) => setup.repoId)
+  )
+  for (const { members } of groupingCatalogs) {
+    for (const member of members) {
+      member.protectedCheckout = protectedRepoIds.has(
+        encodeInternalKey(member.rawHostId, member.rawRepoId)
+      )
+    }
+  }
+
   return {
     allRepoEntries,
     repoEntryByInternalId,
     allWorktrees,
-    modelProjects,
-    modelSetups,
-    modelRepoMap
+    groupingCatalogs
   }
 }

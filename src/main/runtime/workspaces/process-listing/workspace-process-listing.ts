@@ -38,15 +38,22 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
     includeAgentWait = false,
     worktreeId?: string,
     /** Whose terminals it counts: the owner's, and for a teammate their own too, in its Home's row. */
-    viewer: TabPerson = 'owner'
+    viewer: TabPerson = 'owner',
+    includeProjectMember?: (hostId: string, repoId: string) => boolean
   ): Promise<RuntimeWorktreePsResult> {
     if (!Number.isInteger(limit) || limit <= 0) {
       throw new Error('invalid_limit')
     }
-    const { worktrees: resolvedWorktrees, platformByRepoId } = this.visibleResolvedWorktreeSnapshot(
+    const { worktrees, platformByRepoId } = this.visibleResolvedWorktreeSnapshot(
       await this.listResolvedWorktreeSnapshot(),
       sourceDefaultsSupported
     )
+    const resolvedWorktrees = includeProjectMember
+      ? worktrees.filter((worktree) => {
+          const hostId = worktree.identity?.executionHostId ?? worktree.hostId
+          return hostId !== undefined && includeProjectMember(hostId, worktree.repoId)
+        })
+      : worktrees
     const freshPtyLiveness = await this.refreshPtyWorktreeRecordsFromController(resolvedWorktrees)
     const [
       { collectRuntimeWorktreeAgentSources },
@@ -71,6 +78,13 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
       platformByRepoId,
       worktreeId
     })
+    if (includeProjectMember) {
+      for (const [key, { hostId, repoId }] of summaries) {
+        if (!hostId || !includeProjectMember(hostId, repoId)) {
+          summaries.delete(key)
+        }
+      }
+    }
     const ptysById = this.ptysVisibleTo(viewer)
     const getSummary = worktreePsView(viewer, summaries, platformByRepoId)
     const session = this.store?.getWorkspaceSession?.()

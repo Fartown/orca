@@ -1,4 +1,6 @@
 import { WORKSPACE_MENTION_METHODS } from '../../../workspace-session-mentions/workspace-mention-methods'
+import { PROJECT_SESSION_CATALOG_METHODS } from '../../../cross-host-project-sessions/project-session-catalog-methods'
+import { PROJECT_SESSION_GRANT_METHODS } from '../../../cross-host-project-sessions/project-session-grant-methods'
 import { ARTIFACT_SHARE_METHODS } from './artifact-share'
 import { GOAL_METHODS } from './goals'
 import { LOCAL_TASK_METHODS } from './local-tasks'
@@ -106,6 +108,8 @@ const CORE_RPC_METHODS = [
   ...LOCAL_TASK_METHODS,
   ...FILE_ATTACHMENT_UPLOAD_METHODS,
   ...WORKSPACE_MENTION_METHODS,
+  ...PROJECT_SESSION_CATALOG_METHODS,
+  ...PROJECT_SESSION_GRANT_METHODS,
   ...EAGER_CORE_RPC_METHODS,
   ...DESKTOP_WINDOW_METHODS,
   ...AGENT_HOOK_METHODS,

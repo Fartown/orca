@@ -66,6 +66,7 @@ import { structuredAgentSessionHostTabId } from '../../shared/agent-session/view
 import { runtimeBotChatTreeIndex } from '../bots/bot-chat-tree-host'
 import { watchPairedServerAskListening } from './orchestration/federation/paired-server-asks/paired-server-ask-listening'
 import { publishEveryonesActivityMarkChanges } from './client/activity-marks/teammate-activity-marks'
+import { registerProjectClientSessionRelay } from '../cross-host-project-sessions/project-client-session-startup'
 
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- SAFETY: The existing Linear installer supplies the canonical prototype surface.
 class OrcaRuntimeService extends OrcaRuntimeWithClosedTabReopen {
@@ -215,6 +216,7 @@ class OrcaRuntimeService extends OrcaRuntimeWithClosedTabReopen {
     this.botSessions = botSessionHooks(this)
     this.botChatTreeIndex = runtimeBotChatTreeIndex(this)
     watchPairedServerAskListening(this, this.store?.onSettingsChanged?.bind(this.store))
+    registerProjectClientSessionRelay(this, this.orchestrationEnvironmentTransport)
     this.automation.botChat = botGroups.withGroupRoomChats(this, this.automation.botChat)
     syncPRAutoRefreshCadence(this.store)
   }

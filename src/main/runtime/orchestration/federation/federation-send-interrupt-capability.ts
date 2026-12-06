@@ -1,6 +1,20 @@
-import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import type {
+  RuntimeOrchestrationEnvelope,
+  RuntimeRpcResponse
+} from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import {
+  ORCHESTRATION_BEST_EFFORT_SEND_INTERRUPT_RUNTIME_CAPABILITY,
+  ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY
+} from '../../../../shared/orchestration/orchestration-runtime-capabilities'
+import { orchestrationMigrationData } from '../../../../shared/orchestration/orchestration-rpc-contract'
 import { INTERRUPT_UNAVAILABLE } from '../../../../shared/rpc-contract/orchestration/orchestration-params'
 import { OrchestrationError } from '../orchestration-error'
+import {
+  orchestrationReadyTransportUnavailable,
+  type OrchestrationEnvironmentCallOptions,
+  type OrchestrationEnvironmentTransport
+} from './environment-transport'
+import { UnsentRequestError } from './unsent-request-error'
 
 function isInterruptSend(method: string, params: unknown): params is { interrupt: true } {
   return (
@@ -9,6 +23,88 @@ function isInterruptSend(method: string, params: unknown): params is { interrupt
     params !== null &&
     'interrupt' in params &&
     params.interrupt === true
+  )
+}
+
+async function sendWithInterruptSupport(
+  method: string,
+  params: unknown,
+  supportsInterrupt: boolean,
+  send: (params: unknown) => Promise<RuntimeRpcResponse<unknown>>
+): Promise<RuntimeRpcResponse<unknown>> {
+  if (!isInterruptSend(method, params) || supportsInterrupt) {
+    return send(params)
+  }
+  const { interrupt: _interrupt, ...plainSend } = params
+  const response = await send(plainSend)
+  if (response.ok && typeof response.result === 'object' && response.result !== null) {
+    return { ...response, result: { ...response.result, interrupt: INTERRUPT_UNAVAILABLE } }
+  }
+  return response
+}
+
+export function readFederationRuntimeContract(response: RuntimeRpcResponse<unknown>): {
+  runtimeId: string
+  supportsSendInterrupt: boolean
+} {
+  if (!response.ok) {
+    throw new UnsentRequestError(response.error.code, response.error.message, response.error.data)
+  }
+  const { result } = response
+  const capabilities =
+    result &&
+    typeof result === 'object' &&
+    'capabilities' in result &&
+    Array.isArray(result.capabilities)
+      ? result.capabilities
+      : []
+  if (!capabilities.includes(ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY)) {
+    throw new OrchestrationError(
+      'orchestration_migration_required',
+      'The connected worker server does not support the current orchestration contract. No effects were applied.',
+      orchestrationMigrationData('runtime_capability_missing')
+    )
+  }
+  return {
+    runtimeId: response._meta.runtimeId,
+    supportsSendInterrupt: capabilities.includes(
+      ORCHESTRATION_BEST_EFFORT_SEND_INTERRUPT_RUNTIME_CAPABILITY
+    )
+  }
+}
+
+export async function sendOnReadyFederationRuntime(args: {
+  transport: OrchestrationEnvironmentTransport
+  selector: string
+  method: string
+  params: unknown
+  timeoutMs?: number
+  envelope?: RuntimeOrchestrationEnvelope
+  mutation: boolean
+  options: OrchestrationEnvironmentCallOptions
+}): Promise<RuntimeRpcResponse<unknown>> {
+  const { transport, selector, method, params, timeoutMs, envelope, mutation, options } = args
+  const ready =
+    (await transport.acquireReady?.(selector, options.expectedEnvironmentPairingRevision)) ??
+    orchestrationReadyTransportUnavailable(method)
+  if (!('call' in ready)) {
+    throw new UnsentRequestError(ready.error.code, ready.error.message, ready.error.data)
+  }
+  if (!mutation) {
+    return ready.call(method, params, timeoutMs, envelope, options)
+  }
+  const verified = readFederationRuntimeContract(
+    await ready.call('status.get', undefined, timeoutMs, undefined, { signal: options.signal })
+  )
+  return sendWithInterruptSupport(
+    method,
+    params,
+    verified.supportsSendInterrupt,
+    (selectedParams) =>
+      ready.call(method, selectedParams, timeoutMs, envelope, {
+        ...options,
+        expectedRuntimeId: verified.runtimeId
+      })
   )
 }
 
@@ -27,17 +123,10 @@ export async function sendOnVerifiedFederationRuntime(args: {
     args
   const verifiedRuntimeId = verifiedRuntimeIds.get(selector)
   const needsInterrupt = isInterruptSend(method, params)
-  const sendVerified = async (runtimeId: string, supportsInterrupt: boolean) => {
-    if (!needsInterrupt || supportsInterrupt) {
-      return send(runtimeId, params)
-    }
-    const { interrupt: _interrupt, ...plainSend } = params
-    const response = await send(runtimeId, plainSend)
-    if (response.ok && typeof response.result === 'object' && response.result !== null) {
-      return { ...response, result: { ...response.result, interrupt: INTERRUPT_UNAVAILABLE } }
-    }
-    return response
-  }
+  const sendVerified = (runtimeId: string, supportsInterrupt: boolean) =>
+    sendWithInterruptSupport(method, params, supportsInterrupt, (selectedParams) =>
+      send(runtimeId, selectedParams)
+    )
   const cachedSupportsInterrupt = verifiedInterruptSupport.get(selector) === true
 
   if (verifiedRuntimeId && (!needsInterrupt || cachedSupportsInterrupt)) {

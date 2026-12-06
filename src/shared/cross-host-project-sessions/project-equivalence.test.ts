@@ -1,71 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Repo } from '../repository/repo-types'
-import type { RuntimeWorktreePsSummary } from '../worktree/catalog/runtime-worktree-contracts'
+import { makeRepo, makeSnapshot, makeWorktree } from './project-catalog-test-fixtures'
 import { ProjectEquivalenceError, resolveCrossHostProjectEquivalence } from './project-equivalence'
-import type {
-  CallerIdentityContext,
-  HostCatalogSnapshot,
-  PairedEnvironmentDescriptor,
-  SshTargetSnapshot
-} from './types'
-
-function makeRepo(overrides: Partial<Repo> & Pick<Repo, 'id' | 'path' | 'displayName'>): Repo {
-  return {
-    badgeColor: '#3b82f6',
-    addedAt: 1000,
-    ...overrides
-  }
-}
-
-function makeWorktree(
-  overrides: Partial<RuntimeWorktreePsSummary> &
-    Pick<RuntimeWorktreePsSummary, 'worktreeId' | 'repoId' | 'path' | 'repo'>
-): RuntimeWorktreePsSummary {
-  return {
-    branch: 'main',
-    isArchived: false,
-    isMainWorktree: true,
-    hasHostSidebarActivity: true,
-    parentWorktreeId: null,
-    childWorktreeIds: [],
-    displayName: overrides.repo,
-    workspaceStatus: 'active',
-    sortOrder: 0,
-    linkedIssue: null,
-    linkedPR: null,
-    linkedLinearIssue: null,
-    linkedGitLabMR: null,
-    linkedGitLabIssue: null,
-    comment: '',
-    isPinned: false,
-    isActive: true,
-    unread: false,
-    liveTerminalCount: 1,
-    hasAttachedPty: true,
-    lastOutputAt: 1000,
-    preview: '',
-    status: 'active',
-    agents: [],
-    ...overrides
-  }
-}
-
-function makeSnapshot(
-  overrides: Partial<HostCatalogSnapshot> &
-    Pick<HostCatalogSnapshot, 'endpointHostId' | 'hostLabel'>
-): HostCatalogSnapshot {
-  return {
-    environmentId: null,
-    environmentName: null,
-    repos: [],
-    projects: [],
-    setups: [],
-    projectGroups: [],
-    worktrees: [],
-    truncated: false,
-    ...overrides
-  }
-}
+import type { CallerIdentityContext, PairedEnvironmentDescriptor, SshTargetSnapshot } from './types'
 
 const DEFAULT_CALLER: CallerIdentityContext = {
   cwd: '/Users/alice/work/orca',

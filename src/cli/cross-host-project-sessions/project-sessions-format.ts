@@ -10,6 +10,7 @@ import {
   canonicalizeWindowsShellOverride,
   resolveWindowsShellStartupFamily
 } from '../../shared/shell/launch/windows-terminal-shell'
+import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
 import {
   quoteCliCommandArgumentForTarget,
   resolveLocalWindowsCliShell,
@@ -213,8 +214,14 @@ export function formatProjectSessionsText(result: ProjectSessionsResult): string
     if (host.durationMs !== undefined) {
       flags.push(`${host.durationMs}ms`)
     }
+    if (host.lastSeenAt !== undefined) {
+      flags.push(`last seen ${new Date(host.lastSeenAt).toISOString()}`)
+    }
+    const hostId = host.hostId.startsWith('client:')
+      ? escapeTerminalControlCharacters(host.hostId, true)
+      : host.hostId
     lines.push(
-      `  - ${host.hostLabel} [${host.hostId}] (${flags.join(', ')}) worktrees=${host.worktreeCount} sessions=${host.sessionCount}`
+      `  - ${host.hostLabel} [${hostId}] (${flags.join(', ')}) worktrees=${host.worktreeCount} sessions=${host.sessionCount}`
     )
     for (const path of host.repoPaths) {
       lines.push(`      repo: ${path}`)
@@ -231,8 +238,9 @@ export function formatProjectSessionsText(result: ProjectSessionsResult): string
     for (const s of result.sessions) {
       const selfTag = s.isSelf ? ' [self]' : ''
       const title = s.conversationName ?? s.taskTitle ?? s.branch ?? s.worktreeId ?? 'session'
+      const heading = `${s.hostLabel} (${s.hostId})${selfTag} | ${title} | address=${s.address ?? 'none'}`
       lines.push(
-        `  - [${s.state}] ${s.hostLabel} (${s.hostId})${selfTag} | ${title} | address=${s.address ?? 'none'} | liveness=${s.livenessEvidence}`
+        `  - [${s.state}] ${s.hostId.startsWith('client:') ? escapeTerminalControlCharacters(heading, true) : heading} | liveness=${s.livenessEvidence}`
       )
       if (s.prompt) {
         lines.push(`      prompt: ${s.prompt}`)
@@ -257,7 +265,14 @@ export function formatProjectSessionsText(result: ProjectSessionsResult): string
   if (result.unreachableHosts.length > 0) {
     lines.push(`Unreachable hosts (${result.unreachableHosts.length}):`)
     for (const host of result.unreachableHosts) {
-      lines.push(`  - ${host.hostLabel} [${host.hostId}] (${host.reason}): ${host.message}`)
+      const hostId = host.hostId.startsWith('client:')
+        ? escapeTerminalControlCharacters(host.hostId, true)
+        : host.hostId
+      const lastSeen =
+        host.lastSeenAt === undefined
+          ? ''
+          : ` (last seen ${new Date(host.lastSeenAt).toISOString()})`
+      lines.push(`  - ${host.hostLabel} [${hostId}] (${host.reason}): ${host.message}${lastSeen}`)
     }
   }
   if (result.partial) {
