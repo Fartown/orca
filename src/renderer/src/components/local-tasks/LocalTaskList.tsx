@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo } from 'react'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { clampLocalTaskCursor } from '@/local-tasks/local-task-cursor'
 import {
@@ -10,6 +10,7 @@ import {
   tallyLocalTaskGroups,
   unfoldedLocalTaskLines,
   type LocalTaskGroupTally,
+  type LocalTaskListEntry,
   type LocalTaskListGroup
 } from '@/local-tasks/local-task-list-groups'
 import { localTaskPageStore, useLocalTaskPage } from '@/local-tasks/local-task-page-store'
@@ -23,8 +24,12 @@ import {
 import { LocalTaskRow, localTaskStatusHeading } from './LocalTaskRow'
 import { LocalTaskNeedsYouBand } from './LocalTaskNeedsYouBand'
 import { LocalTaskEmptyView } from './LocalTaskEmptyView'
-import { isLocalTaskGroupCollapsed } from '@/local-tasks/local-task-group-collapse'
+import {
+  isLocalTaskGroupCollapsed,
+  isLocalTaskQuietGroupCollapsed
+} from '@/local-tasks/local-task-group-collapse'
 import type { LocalTaskListModel } from './use-local-task-list-model'
+import { LocalTaskQuietGroupHeader } from './LocalTaskQuietGroupHeader'
 
 function GroupHeader({
   group,
@@ -39,6 +44,7 @@ function GroupHeader({
   model: LocalTaskListModel
   tally: LocalTaskGroupTally
 }): React.JSX.Element {
+  const t = useTranslate()
   const { shown, inBand } = tally
   const writable = useLocalTasksDomain((state) => canCreateInGroup(state, group, model))
   return (
@@ -59,13 +65,9 @@ function GroupHeader({
         <span className="text-2xs tabular-nums text-muted-foreground">{shown}</span>
         {inBand > 0 ? (
           <span className="truncate text-2xs font-normal text-muted-foreground">
-            {translate(
-              'localTasks.list.moreInNeedsYou',
-              'View {{count}} more through Needs you tasks',
-              {
-                count: inBand
-              }
-            )}
+            {t('localTasks.list.moreInNeedsYou', 'View {{count}} more through Needs you tasks', {
+              count: inBand
+            })}
           </span>
         ) : null}
       </button>
@@ -74,7 +76,7 @@ function GroupHeader({
           variant="ghost"
           size="icon-xs"
           onClick={() => openCreateInGroup(group, model)}
-          aria-label={translate('localTasks.list.addInGroup', 'New task in {{group}}', {
+          aria-label={t('localTasks.list.addInGroup', 'New task in {{group}}', {
             group: localTaskGroupLabel(group)
           })}
         >
@@ -82,6 +84,48 @@ function GroupHeader({
         </Button>
       ) : null}
     </div>
+  )
+}
+
+function GroupEntries({
+  entries,
+  model,
+  statusHeading
+}: {
+  entries: readonly LocalTaskListEntry[]
+  model: LocalTaskListModel
+  statusHeading: ReturnType<typeof localTaskStatusHeading> | null
+}): React.JSX.Element {
+  const folded = model.foldedTaskIds
+  const banded = model.band.ids
+  return (
+    <>
+      {entries.map((entry) => (
+        <div key={entry.task.id}>
+          <LocalTaskRow
+            task={entry.task}
+            index={model.index}
+            statusHeading={statusHeading}
+            depth={0}
+            folded={entry.children.length > 0 ? folded.has(entry.task.id) : null}
+            hostLabels={model.hostLabels}
+          />
+          {unfoldedLocalTaskLines(entry.lines, folded)
+            .filter((line) => !banded.has(line.task.id))
+            .map((line) => (
+              <LocalTaskRow
+                key={line.task.id}
+                task={line.task}
+                index={model.index}
+                statusHeading={statusHeading}
+                depth={line.depth}
+                folded={line.childCount > 0 ? folded.has(line.task.id) : null}
+                hostLabels={model.hostLabels}
+              />
+            ))}
+        </div>
+      ))}
+    </>
   )
 }
 
@@ -94,11 +138,12 @@ export const LocalTaskList = memo(function LocalTaskList({
 }: {
   model: LocalTaskListModel
 }): React.JSX.Element {
+  const t = useTranslate()
   useUiLanguageRevision()
   const collapsed = useLocalTaskPage((state) => state.collapsedGroupKeys)
   const previewOpen = useLocalTaskPage((state) => state.previewOpen)
-  const folded = model.foldedTaskIds
   const banded = model.band.ids
+  const quietCollapsed = isLocalTaskQuietGroupCollapsed(collapsed)
   const tallies = useMemo(
     () =>
       tallyLocalTaskGroups(
@@ -119,7 +164,7 @@ export const LocalTaskList = memo(function LocalTaskList({
       page.setCursor(cursor)
     }
   }, [model.listTaskIds, model.orderedTaskIds, previewOpen])
-  if (model.groups.length === 0 && banded.size === 0) {
+  if (model.groups.length === 0 && !model.quiet && banded.size === 0) {
     return (
       <LocalTaskEmptyView
         hasTasks={model.scopeTasks.length > 0}
@@ -151,36 +196,24 @@ export const LocalTaskList = memo(function LocalTaskList({
               tally={tally}
               onToggle={() => localTaskPageStore.getState().toggleGroupCollapsed(group.key)}
             />
-            {isCollapsed
-              ? null
-              : entries.map((entry) => (
-                  <div key={entry.task.id}>
-                    <LocalTaskRow
-                      task={entry.task}
-                      index={model.index}
-                      statusHeading={statusHeading}
-                      depth={0}
-                      folded={entry.children.length > 0 ? folded.has(entry.task.id) : null}
-                      hostLabels={model.hostLabels}
-                    />
-                    {unfoldedLocalTaskLines(entry.lines, folded)
-                      .filter((line) => !banded.has(line.task.id))
-                      .map((line) => (
-                        <LocalTaskRow
-                          key={line.task.id}
-                          task={line.task}
-                          index={model.index}
-                          statusHeading={statusHeading}
-                          depth={line.depth}
-                          folded={line.childCount > 0 ? folded.has(line.task.id) : null}
-                          hostLabels={model.hostLabels}
-                        />
-                      ))}
-                  </div>
-                ))}
+            {isCollapsed ? null : (
+              <GroupEntries entries={entries} model={model} statusHeading={statusHeading} />
+            )}
           </section>
         )
       })}
+      {model.quiet ? (
+        <section aria-label={t('localTasks.list.quiet', 'Quiet lately')}>
+          <LocalTaskQuietGroupHeader
+            count={model.quiet.count}
+            collapsed={quietCollapsed}
+            onToggle={() => localTaskPageStore.getState().toggleGroupCollapsed('quiet')}
+          />
+          {quietCollapsed ? null : (
+            <GroupEntries entries={model.quiet.entries} model={model} statusHeading={null} />
+          )}
+        </section>
+      ) : null}
     </div>
   )
 })

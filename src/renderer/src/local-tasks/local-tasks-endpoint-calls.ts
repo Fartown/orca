@@ -21,6 +21,8 @@ import type {
   LocalTaskFailure,
   LocalTaskFailureCode
 } from '../../../shared/local-tasks/local-task-types'
+import { LocalTaskRecommendationsListResult } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
+import { toClientLocalTaskRecommendation } from './session-recommendation/local-task-recommendation-ids'
 import {
   localTaskOwnerHostId,
   toClientLocalTask,
@@ -127,7 +129,16 @@ export function localTasksEndpointReads(endpoint: LocalTaskEndpointKey) {
           {},
           localTaskProgressSnapshotSchema
         )
-      )
+      ),
+    listRecommendations: async () =>
+      (
+        await callLocalTasks(
+          endpoint,
+          'localTasks.recommendations.list',
+          {},
+          LocalTaskRecommendationsListResult
+        )
+      ).recommendations.map((row) => toClientLocalTaskRecommendation(endpoint, row))
   }
 }
 

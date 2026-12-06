@@ -300,7 +300,7 @@ export function localTaskListGroupTasks(groups: readonly LocalTaskListGroup[]): 
 
 /** Display order of every row for J/K: tree order, skipping what folded tasks hide. */
 export function flattenLocalTaskGroups(
-  groups: readonly LocalTaskListGroup[],
+  groups: readonly Pick<LocalTaskListGroup, 'entries'>[],
   folded: ReadonlySet<string> = new Set()
 ): string[] {
   return groups.flatMap((group) =>

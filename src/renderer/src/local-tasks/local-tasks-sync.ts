@@ -14,7 +14,10 @@ import {
   localTaskIdEndpoint,
   type LocalTaskEndpointKey
 } from './local-task-endpoints'
-import { LOCAL_TASK_PREFERENCE_KEYS } from './local-task-preference-keys'
+import {
+  LOCAL_TASK_PREFERENCE_KEYS,
+  LOCAL_TASK_RECOMMENDATION_PREFERENCE_KEYS
+} from './local-task-preference-keys'
 import { publishLocalTaskChanges } from './local-task-self-changes'
 
 const ALL_SCOPES: readonly LocalTaskChangeScope[] = [
@@ -110,11 +113,17 @@ export function createLocalTasksSync(
       case 'events':
         return [...watchers.keys()].map(readEvents)
       case 'preferences':
-        return options.preferences
+        // Why another Orca's two keys: each library's recommendation settings are its own.
+        return options.preferences || state.recommendationsSupported
           ? [
               guarded(
                 'preferences',
-                () => client.getPreferences(LOCAL_TASK_PREFERENCE_KEYS),
+                () =>
+                  client.getPreferences(
+                    options.preferences
+                      ? LOCAL_TASK_PREFERENCE_KEYS
+                      : LOCAL_TASK_RECOMMENDATION_PREFERENCE_KEYS
+                  ),
                 state.applyPreferences
               )
             ]
@@ -127,8 +136,16 @@ export function createLocalTasksSync(
           ? []
           : [guarded('attention', () => client.getProgress(), state.applyProgress)]
       case 'recommendations':
-        // Read once the recommendation UI lands; until then nothing here shows them.
-        return []
+        // Why: an older host has no such method; its status says so and its sessions show none.
+        return state.recommendationsSupported
+          ? [
+              guarded(
+                'recommendations',
+                () => client.listRecommendations(),
+                state.applyRecommendations
+              )
+            ]
+          : []
     }
   }
 

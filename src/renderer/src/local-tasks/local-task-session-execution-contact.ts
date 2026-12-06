@@ -34,10 +34,18 @@ export function isLocalTaskSessionInContact(
 }
 
 export function useLocalTaskSessionInContact(session: LocalTaskSessionLink): boolean {
+  return useLocalTaskLeadInContact(session) ?? false
+}
+
+/** A session's own contact, or null without one; a row's lead may run away from its workspace. */
+export function useLocalTaskLeadInContact(session: LocalTaskSessionLink | null): boolean | null {
   const selfId = useLocalTasksDomain(
     (state) => selectLocalTasksPartition(state, 'local')?.installationId
   )
   return useAppStore((state) => {
+    if (!session) {
+      return null
+    }
     if (!session.executionOrigin) {
       return isLocalTaskHostInContact(state, session.hostId)
     }

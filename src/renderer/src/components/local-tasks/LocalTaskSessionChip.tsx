@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
-import { ChevronDown, Link2, PanelLeftClose } from 'lucide-react'
+import { ChevronDown, Link2, PanelLeftClose, Sparkles } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import type {
@@ -20,6 +20,8 @@ import { useLocalTaskPaneWorkspaceLink } from '@/local-tasks/local-task-pane-wor
 import { resolveLocalTaskSessionPaneKey } from '@/local-tasks/local-task-session-panel-portal'
 import { localTaskSessionLinkChoices } from '@/local-tasks/local-task-session-link-choices'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { LocalTaskRecommendationChip } from './session-recommendation/LocalTaskRecommendationChip'
+import { useSessionRecommendation } from './session-recommendation/use-session-recommendation'
 
 // Why lazy: every terminal header mounts the chip; the card and its task summary load on hover.
 const loadChipCard = () => import('./LocalTaskSessionChipCard')
@@ -88,7 +90,10 @@ const CHAT_CHIP_CLASS = 'absolute top-2 left-4 z-20 backdrop-blur-sm'
 
 function SessionChip(props: LocalTaskSessionChipProps): React.JSX.Element | null {
   const anyLinked = useLocalTasksDomain(
-    (state) => state.tasks.length > 0 || state.links.sessions.length > 0
+    (state) =>
+      state.tasks.length > 0 ||
+      state.links.sessions.length > 0 ||
+      state.partitions.some((partition) => partition.recommendations.length > 0)
   )
   return anyLinked ? <LinkedSessionChip {...props} /> : null
 }
@@ -98,6 +103,7 @@ function LinkedSessionChip({
   compact = false,
   className
 }: LocalTaskSessionChipProps): React.JSX.Element | null {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
   const hostId = useAppStore((state) => getExecutionHostIdForWorktree(state, pane.worktreeId))
   const session = useLocalTasksDomain((state) =>
@@ -113,6 +119,7 @@ function LinkedSessionChip({
           ?.statuses.find((candidate) => candidate.id === task.statusId)
       : undefined
   )
+  const recommendation = useSessionRecommendation({ ...pane, hostId })
   const workspaceLinked = useLocalTaskPaneWorkspaceLink(pane.worktreeId).link !== null
   // Why only these: other tasks of the library are offered once the chip shows, not a reason to.
   const hasChoices = useLocalTasksDomain((state) =>
@@ -145,22 +152,34 @@ function LinkedSessionChip({
       )
     )
   })
-  if (!task && !workspaceLinked && !hasChoices) {
-    return null
-  }
   if (previewingPane) {
     return null
   }
+  if (!session && recommendation?.row && recommendation.shown) {
+    return (
+      <LocalTaskRecommendationChip
+        recommendation={recommendation}
+        row={recommendation.row}
+        compact={compact}
+        align={pane.sessionId ? 'start' : 'end'}
+        className={className}
+      />
+    )
+  }
+  if (!task && !workspaceLinked && !hasChoices) {
+    return null
+  }
+  const suggested = Boolean(task && recommendation?.row?.suggestion)
   const label = task
     ? `${task.title} · ${task.ref}`
-    : translate('localTasks.links.menuLink', 'Link to task…')
+    : t('localTasks.links.menuLink', 'Link to task…')
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1', className)}>
       {task && session ? (
         // Why: REQ-028 — a session shown full size goes back to its task with the panel wide.
         <button
           type="button"
-          title={translate(
+          title={t(
             'localTasks.sessionChip.backToPanelHint',
             'Back to the overview, with this session in the wide panel on the left'
           )}
@@ -173,7 +192,7 @@ function LinkedSessionChip({
           className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-input bg-popover/95 px-1.5 text-2xs text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground"
         >
           <PanelLeftClose className="size-3" />
-          {translate('localTasks.sessionChip.backToPanel', 'Back to side')}
+          {t('localTasks.sessionChip.backToPanel', 'Back to side')}
         </button>
       ) : null}
       <Popover open={open} onOpenChange={setOpen}>
@@ -203,6 +222,12 @@ function LinkedSessionChip({
                 ) : null}
                 <span className="min-w-0 truncate">{task.title}</span>
                 <span className="shrink-0 text-muted-foreground">· {task.ref}</span>
+                {suggested ? (
+                  <Sparkles
+                    aria-label={t('localTasks.recommend.newSuggestion', 'New suggestion')}
+                    className="size-3 shrink-0 text-muted-foreground"
+                  />
+                ) : null}
               </>
             ) : (
               <>
@@ -226,7 +251,7 @@ function LinkedSessionChip({
             {open ? (
               <Suspense fallback={null}>
                 <LocalTaskSessionChipCard
-                  pane={pane}
+                  pane={{ ...pane, hostId }}
                   session={session}
                   onDone={() => setOpen(false)}
                 />

@@ -56,15 +56,18 @@ const taskResult = writeResultSchema({ task: taskSchema })
  * (solution doc §17.2).
  */
 export const localTasksClient = {
-  /** UI choices follow the library this window opens first: its own, or the paired host's. */
-  setPreference: (key: string, value: string | null) => {
-    const { home } = localTasksDomainStore.getState()
-    if (!home) {
+  /**
+   * UI choices follow the library this window opens first: its own, or the paired host's. A
+   * library's own settings (automatic recommendation) name it as `endpoint`.
+   */
+  setPreference: (key: string, value: string | null, endpoint?: LocalTaskEndpointKey) => {
+    const target = endpoint ?? localTasksDomainStore.getState().home
+    if (!target) {
       return Promise.reject(new Error('No task library is open'))
     }
     // Why no operation id: the host stores the last value per key, so a replay is harmless.
     return callLocalTasks(
-      home,
+      target,
       'localTasks.preferences.set',
       { key, value },
       z.union([z.object({ ok: z.literal(true) }), failureSchema])

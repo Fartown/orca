@@ -38,6 +38,7 @@ import {
   type LocalTaskRowWorkspace
 } from './LocalTaskRowFacts'
 import { LocalTaskAttentionLine, LocalTaskProgressLine } from './LocalTaskRowProgress'
+import { useLocalTaskLeadContact } from './use-local-task-lead-contact'
 import type { LocalTaskBandRow } from '@/local-tasks/local-task-needs-you-band'
 
 export function LocalTaskLabelChips({
@@ -212,6 +213,7 @@ export const LocalTaskRow = memo(function LocalTaskRow({
   const workspace = useLocalTaskRowWorkspace(task, index)
   const sessions = useLocalTaskRowSessions(task, index, workspace.link)
   const lead = useLocalTaskLeadSession(sessions)
+  const contact = useLocalTaskLeadContact(workspace, lead)
   useEffect(() => {
     if (reveal) {
       rowRef.current?.scrollIntoView({ block: 'nearest' })
@@ -335,15 +337,15 @@ export const LocalTaskRow = memo(function LocalTaskRow({
             task={task}
             index={index}
             band={band}
-            workspace={workspace}
+            workspace={contact}
             hasSessions={sessions.length > 0}
           />
         </span>
         <LocalTaskRowReview workspace={workspace} />
         {band ? (
           <LocalTaskRowBandActions band={band} lead={lead} />
-        ) : workspace.hostId && !workspace.inContact ? (
-          <LocalTaskOfflineNote workspace={workspace} />
+        ) : contact.hostId && !contact.inContact ? (
+          <LocalTaskOfflineNote workspace={contact} />
         ) : lead ? (
           <LocalTaskRowHoverPreview lead={lead} />
         ) : null}

@@ -344,7 +344,13 @@ it('renders a cross-status child in its own PC group with its real parent path',
     name: 'In Progress'
   }
   const todo = { ...project.statuses[0], id: 'todo', name: 'Todo' }
-  const parent = { ...task, statusId: started.id, title: 'Parent work' }
+  // Why far ahead: started work idle for a week moves to the quiet group with its subtasks.
+  const parent = {
+    ...task,
+    statusId: started.id,
+    title: 'Parent work',
+    updatedAt: Date.UTC(2100, 0, 1)
+  }
   const childTask = { ...child(2, task.id), statusId: todo.id, title: 'Child work' }
   const library = localTasksDomainStore.getState().writer('local')
   library.applyProjects([{ ...project, statuses: [started, todo] }])

@@ -6,6 +6,7 @@ import { useLocalTasksDomain, localTasksDomainStore } from '@/local-tasks/local-
 import { localTasksClient } from '@/local-tasks/local-tasks-runtime-client'
 import { runLocalTaskWrite } from '@/local-tasks/local-task-writes'
 import { LocalTaskBriefPreviewDialog } from './LocalTaskBriefPreviewDialog'
+import { LocalTaskRecommendationSettings } from './LocalTaskRecommendationSettings'
 import {
   LocalTaskSettingsCard,
   LocalTaskSettingsLinkButton,
@@ -109,6 +110,7 @@ export function LocalTaskWorkflowSettings(): React.JSX.Element {
             />
           }
         />
+        <LocalTaskRecommendationSettings />
       </div>
       <LocalTaskBriefPreviewDialog open={briefOpen} onOpenChange={setBriefOpen} />
     </LocalTaskSettingsCard>

@@ -9,6 +9,7 @@ import type {
   LocalTaskLinks,
   LocalTaskProgressSnapshot
 } from '../../../shared/local-tasks/local-task-link-types'
+import type { LocalTaskRecommendation } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import type { LocalTaskEndpointKey } from './local-task-endpoints'
 
 /**
@@ -50,6 +51,12 @@ export type LocalTasksPartition = {
   linksLoaded: boolean
   /** The host's own judgement (`attention.get`), seen and snoozed items already left out. */
   progress: LocalTaskProgressSnapshot | null
+  /** Open session recommendations in client ids; read only from hosts that offer them. */
+  recommendations: LocalTaskRecommendation[]
+  /** The last status said the host offers recommendations; an older host hides them and the switch. */
+  recommendationsSupported: boolean
+  /** The host's automatic recommendation switch from its last status; null until reported. */
+  autoRecommend: boolean | null
   /** Bumped by the user's explicit retry; the sync gate re-subscribes when it changes. */
   subscriptionEpoch: number
 }
@@ -67,6 +74,9 @@ export type PartitionWriter = {
   applyPreferences: (values: Record<string, string | null>) => void
   applyLinks: (links: LocalTaskLinks) => void
   applyProgress: (progress: LocalTaskProgressSnapshot) => void
+  applyRecommendations: (recommendations: LocalTaskRecommendation[]) => void
+  /** A write's own row, ahead of the change notice; an older revision never replaces a newer one. */
+  upsertRecommendation: (recommendation: LocalTaskRecommendation) => void
 }
 
 /** Whether the host's last status says the library holds a project; an older host is taken to. */
@@ -96,6 +106,9 @@ export function emptyLocalTasksPartition(endpoint: LocalTaskEndpointKey): LocalT
     links: { workspaces: [], sessions: [] },
     linksLoaded: false,
     progress: null,
+    recommendations: [],
+    recommendationsSupported: false,
+    autoRecommend: null,
     subscriptionEpoch: 0
   }
 }

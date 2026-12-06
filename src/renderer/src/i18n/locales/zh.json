@@ -32119,7 +32119,9 @@
       "noMatches": "没有符合这个视图的任务。",
       "showAll": "显示全部任务",
       "empty": "还没有任务。按 C 记下第一件。",
-      "moreInNeedsYou": "在「需要你」任务中查看另 {{count}} 项"
+      "moreInNeedsYou": "在「需要你」任务中查看另 {{count}} 项",
+      "quiet": "最近没动",
+      "quietHint": "7 天没有新动静，状态不变；有新会话时回到原来的组"
     },
     "board": {
       "canceledHidden": "「已取消」列已隐藏，可在「筛选」里打开。",
@@ -32304,14 +32306,17 @@
       "noOrcaProjects": "Orca 里还没有仓库。可以先建一个空项目，或先在 Orca 里添加仓库。",
       "allLinked": "每个仓库都已有项目。可以在设置里让多个项目共用一个仓库。",
       "prefixFor": "{{name}} 的前缀",
-      "create": "创建所选（{{count}}）",
       "continue": "继续使用已创建的项目",
       "noLibrary": "这个项目所在的主机都没有已连接且可写的任务库。",
       "createEmpty": "新建空项目",
       "emptyHost": "保存在",
       "emptyName": "项目名称",
       "emptyNamePlaceholder": "例如：调研",
-      "noWritableLibrary": "现在没有在联系、可以新建项目的 Orca。"
+      "noWritableLibrary": "现在没有在联系、可以新建项目的 Orca。",
+      "generateDescription": "为每个还没有任务项目的仓库建一个项目，之后这些仓库里的会话就能推荐任务。",
+      "generateTitle": "为仓库生成项目",
+      "createCount_other": "生成 {{count}} 个项目",
+      "missingHint_other": "还有 {{count}} 个仓库没有任务项目，这些仓库里的会话不会推荐任务。"
     },
     "row": {
       "subtaskProgress": "已完成子任务：{{done}} / {{total}}",
@@ -32454,7 +32459,13 @@
       "mergedAction": "任务工作区的 PR 合并后",
       "mergedReview": "进入待验收",
       "mergedComplete": "进入已完成",
-      "mergedNone": "不动"
+      "mergedNone": "不动",
+      "autoRecommend": "自动推荐任务",
+      "autoRecommendHelp": "新会话聊完 2 轮后，在会话头部推荐一个任务，确认后才创建并关联。关掉后不再自动整理，已有的推荐和任务不受影响。",
+      "libraryOffline": "「{{library}}」未连接，现在不能修改。",
+      "recommendAgent": "用哪个智能体",
+      "recommendAgentDefault": "跟会话命名一致",
+      "recommendAgentHelp": "在保存「{{library}}」任务的 Orca 上运行。选小而快的模型，等待更短。"
     },
     "failure": {
       "lastStatusInCategory": "每个类别至少要保留一个状态。",
@@ -32783,6 +32794,78 @@
     },
     "host": {
       "thisMachine": "本机"
+    },
+    "recommend": {
+      "analyzingLong": "正在根据最新对话重新整理…",
+      "apply": "采用",
+      "asNew": "改为新任务",
+      "attachExisting": "改为挂到已有任务…",
+      "backToSuggestion": "回到建议",
+      "chip": {
+        "analyzing": "正在整理任务…",
+        "entry": "生成任务",
+        "existing": "建议归到：",
+        "failed": "没整理出来",
+        "new": "建议：",
+        "taken": "已被关联",
+        "choose": "{{count}} 个任务都像，选一个"
+      },
+      "chooseCaption": "有几个任务都像，选一个",
+      "confirm": "确认",
+      "conflict": "没有建任务：这个会话刚在别处关联到 {{ref}}「{{title}}」。",
+      "conflictUnknown": "没有建任务：这个会话刚在别处关联到了另一个任务。",
+      "createAndLink": "创建并关联",
+      "createProjectAndTask": "创建项目和任务并关联",
+      "dismiss": "不要",
+      "editedCaption": "建议新建任务 · 改过的内容重新生成时保留",
+      "existingCaption": "{{ref}} · 建议归到这个任务",
+      "failedWith": "没有整理出任务：{{reason}}",
+      "failure": {
+        "abandoned": "排队太久，已被放弃。",
+        "agentFailed": "{{host}} 上的智能体出错退出了。",
+        "busy": "这个会话正在整理，等它结束再试。",
+        "invalidOutput": "智能体返回的内容不是可用的任务建议。",
+        "noAgent": "{{host}} 上没有能运行的智能体。可以在「设置 → 本地任务」里给这个任务库换一个。",
+        "noProject": "这个任务库里还没有对应这个仓库的项目。",
+        "nothingToTrack": "这个会话还没有可以记成任务的工作。",
+        "signedOut": "{{host}} 上的智能体没有登录。",
+        "startFailed": "{{host}} 上的智能体没能启动。",
+        "timeout": "{{host}} 上的智能体 60 秒内没有返回结果。",
+        "unavailable": "这个任务库所在的 Orca 现在不能分析会话。",
+        "unknown": "分析中断了，没有结果。",
+        "workspaceUnavailable": "{{host}} 上找不到这个会话的工作区。"
+      },
+      "field": {
+        "description": "描述",
+        "parent": "上级",
+        "title": "标题"
+      },
+      "generateProjects": "为全部仓库生成项目…",
+      "ignore": "忽略",
+      "link": "关联",
+      "linkThis": "关联到这个任务",
+      "manual": "手动新建任务…",
+      "more": "更多",
+      "moreSummary": "更多：{{summary}}",
+      "newCaption": "建议新建任务 · 根据这个会话的对话",
+      "newProject": "新项目：{{name}}",
+      "newProjectReason": "这个仓库还没有任务项目，确认时会一起创建项目「{{name}}」，前缀 {{prefix}}。",
+      "newSuggestion": "有新建议",
+      "newTaskOption": "新任务：{{title}}",
+      "newTaskUnder": "放在「{{title}}」下",
+      "noLabels": "无标签",
+      "noParent": "无上级任务",
+      "offline": "任务库在「{{host}}」上，它现在未连接。恢复联系后才能创建任务，现在可以先改内容。",
+      "openRef": "打开 {{ref}}",
+      "regenerate": "重新生成",
+      "regenerating": "正在重新生成…",
+      "relinkAnyway": "仍按推荐新建并改关联",
+      "retry": "重试",
+      "searchEmpty": "没有匹配的任务。",
+      "searchPlaceholder": "搜索要关联的任务",
+      "stop": "停止整理",
+      "suggestionCaption": "新建议 · 根据最新对话",
+      "updated": "推荐已更新"
     }
   },
   "markdownReviewAnchorRecovery": {

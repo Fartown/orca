@@ -30,6 +30,7 @@ import {
 } from './LocalTaskRowFacts'
 import { LocalTaskProgressLine } from './LocalTaskRowProgress'
 import { localTaskSessionAgentName } from './LocalTaskSessionList'
+import { useLocalTaskLeadContact } from './use-local-task-lead-contact'
 
 /** The lead session in words: its agent, state and since when; out of contact it can't be confirmed. */
 function WatchSession({
@@ -78,9 +79,10 @@ function WatchRow({
   const workspace = useLocalTaskRowWorkspace(task, index)
   const sessions = useLocalTaskRowSessions(task, index, workspace.link)
   const lead = useLocalTaskLeadSession(sessions)
+  const contact = useLocalTaskLeadContact(workspace, lead)
   // Why the library too: a paired server out of contact holds tasks with no workspace as well.
   const libraryInContact = useLocalTaskHostInContact(localTaskIdEndpoint(task.id))
-  const offline = !libraryInContact || (workspace.hostId !== null && !workspace.inContact)
+  const offline = !libraryInContact || (contact.hostId !== null && !contact.inContact)
   const status = index.statusesById.get(task.statusId)
   const origin =
     watch.addedBy === 'proposal'
@@ -136,7 +138,7 @@ function WatchRow({
         </span>
       </div>
       <div className="min-w-0 pl-5.5">
-        <LocalTaskProgressLine task={task} index={index} workspace={workspace} />
+        <LocalTaskProgressLine task={task} index={index} workspace={contact} />
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 pl-5.5 text-2xs text-muted-foreground">
         {lead ? (

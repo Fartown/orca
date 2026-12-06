@@ -17,3 +17,8 @@ export function isLocalTaskGroupCollapsed(
 ): boolean {
   return toggledKeys.includes(head.key) !== startsCollapsed(head)
 }
+
+/** "Quiet lately" starts folded: it holds work nobody is looking at; a toggle opens it. */
+export function isLocalTaskQuietGroupCollapsed(toggledKeys: readonly string[]): boolean {
+  return !toggledKeys.includes('quiet')
+}
