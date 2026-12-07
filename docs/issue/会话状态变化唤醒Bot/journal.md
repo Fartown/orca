@@ -115,7 +115,7 @@ external_ids: ['Fartown/orca#207']
 
 - 日期：2026-12-08
 - 背景：评审指出任何 agent 的 CLI 都能改这份设置，agent 可以把通知指向自己造成回路。评审要求参照 `bots.create` 用 `ownerOnly`。
-- 最终决定：`sessionStatusBotWake.set` 先过 `ownerOnly`；`get` 不限制。CLI 的 `enable` / `disable` 两个命令删除，只保留 `status`；修改只在设置页做。
+- 最终决定：`sessionStatusBotWake.set` 先过 `ownerOnly`；`get` 不限制。CLI 只有 `status` 会发请求；`enable` / `disable` 两个名字保留但不发请求，只提示去设置里改并以非零状态退出（先是整个删掉，真实应用复验时只报「未知命令」不够明确，于是改成这样）。修改只在设置页做。
 - 原因：Orca 把本机 CLI 的调用方一律算作 agent（分不出是用户在终端里敲的还是 agent 敲的），所以加上限制后 CLI 的 `enable` / `disable` 对谁都会被拒绝。对谁都被拒绝的命令不留，所以删掉。为了让「未选 Bot」这个状态仍然可达，设置页的 Bot 下拉加了「不选 Bot」。
 - 影响范围：REQ-8；测试用例的准备步骤改为用设置页或预置设置文件。
 
@@ -192,3 +192,15 @@ external_ids: ['Fartown/orca#207']
 - 验证证据：`pnpm check:changed`、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies -- --base Fartown/main` 的结果见 PR 描述。没有真实应用证据。
 - 未解决问题：第二轮列出的各项不变。RPC `sessionStatusBotWake.set` 仍接受 `botName` 参数，现在没有调用方用它。
 - 下一步：真实应用验证。
+
+### 2026-12-08 第四轮：远程主机上的 Bot 会话排除，CLI 提示
+
+- 本轮目标：真实应用复验 30 项里 29 项通过，修剩下两处。一是配对服务器上的 Bot 每回复一次，客户端的 Bot 就收到一条通知，约 5 分钟耗光每小时 6 条的额度；二是敲 `enable` / `disable` 只报未知命令。
+- 完成内容：
+  - 远程会话行里有可靠判据：`worktree.ps` 的工作区行带 `bot` 和 `botHome`，由那台主机按自己的 Bot 主目录加谱系规则算出（依据见方案第 5 节）。客户端读到任一字段就排除该工作区里的会话，不读 `bots.list`，不按名字判断。
+  - `enable` / `disable` 两个名字加回 CLI，但不发任何请求，只提示「启用和修改在设置里做，CLI 只读」并以非零状态退出；旧参数照样接受，敲了也能看到提示。
+  - `sessionStatusBotWake.set` 去掉没有调用方的 `botName` 参数。
+- 代码或文档变更：`src/shared/session-status-bot-wake/remote-session-rows.ts`、`src/main/session-status-bot-wake/remote-session-stop-source.ts` 及其单测、`bot-wake-controller.ts`、`src/shared/rpc-contract/session-status-bot-wake-params.ts`、`src/shared/session-status-bot-wake/bot-wake-settings.ts`、`src/cli/session-status-bot-wake/` 下三个文件；需求文档的已知边界和 REQ-3、REQ-8，方案第 5、7 节，测试用例 L-17、P-3、新增 P-6。
+- 验证证据：单测 4 个文件 16 条通过，新增一条「那台主机上 Bot 的聊天和它之下工作区里的会话不通知，用户自己的会话照常通知」。门禁结果见 PR 描述。没有真实应用证据；CLI 的提示没有实际敲过。
+- 未解决问题：没有 `bot` / `botHome` 字段的旧版服务器标不出 Bot 的工作区，它上面 Bot 的会话仍会通知。服务器上 Bot 群聊的主目录不在 `bot` 字段的覆盖范围内，没有核实它在列表里怎么出现。
+- 下一步：真实应用复验 P-3、P-6、L-17。

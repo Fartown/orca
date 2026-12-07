@@ -133,20 +133,6 @@ function startWatching(
   }
 }
 
-function botNamed(bots: readonly { id: string; name: string }[], wanted: string): string {
-  const lowered = wanted.toLowerCase()
-  const named = bots.filter((bot) => bot.name.toLowerCase() === lowered || bot.id === wanted)
-  if (named.length === 1) {
-    return named[0]!.id
-  }
-  const known = bots.map((bot) => bot.name).join(', ') || 'none'
-  throw new InvalidArgumentError(
-    named.length
-      ? `More than one bot is named "${wanted}" on this Orca; pass its id instead.`
-      : `No bot named "${wanted}" on this Orca. Its bots: ${known}.`
-  )
-}
-
 function createController(runtime: OrcaRuntimeService, directory: string): BotWakeController {
   const store = new BotWakeSettingsStore(directory)
   let running: { botId: string; stop: () => void } | null = null
@@ -220,16 +206,12 @@ function createController(runtime: OrcaRuntimeService, directory: string): BotWa
 
   return {
     view,
-    update: async ({ botName, ...change }) => {
+    update: async (change) => {
       const before = await current()
-      const known = bots()
-      let botId = change.botId === undefined ? before.botId : change.botId
-      if (botName !== undefined) {
-        botId = botNamed(known, botName)
-      } else if (change.botId && !known.some((bot) => bot.id === change.botId)) {
+      if (change.botId && !bots().some((bot) => bot.id === change.botId)) {
         throw new InvalidArgumentError(`No bot with id "${change.botId}" on this Orca.`)
       }
-      const next = { ...before, ...change, botId }
+      const next = { ...before, ...change }
       if (next.enabled && !next.botId) {
         throw new InvalidArgumentError(
           change.botId === null

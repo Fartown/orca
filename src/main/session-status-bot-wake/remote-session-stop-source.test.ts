@@ -28,6 +28,7 @@ function agent(paneKey: string, state: string, stateStartedAt: number) {
 function pairedServer() {
   let health: DescribedRelayHost['health'] = 'available'
   let agents: ReturnType<typeof agent>[] = []
+  let botAgents: Record<'home' | 'below', ReturnType<typeof agent>[]> = { home: [], below: [] }
   let statusListener: (() => void) | null = null
   let stream: { callbacks: WatchCallbacks; open: boolean } | null = null
   let calls = 0
@@ -59,7 +60,24 @@ function pairedServer() {
         id: 'worktree.ps',
         ok: true,
         result: {
-          worktrees: [{ worktreeId: 'w1', displayName: 'main', repo: 'orca', agents }]
+          worktrees: [
+            { worktreeId: 'w1', displayName: 'main', repo: 'orca', agents },
+            // As the server's own listing marks a bot's home and a workspace under it.
+            {
+              worktreeId: 'bot-home',
+              displayName: 'Server Bot',
+              bot: 'Server Bot',
+              botHome: true,
+              agents: botAgents.home
+            },
+            {
+              worktreeId: 'w2',
+              displayName: 'handed',
+              repo: 'orca',
+              bot: 'Server Bot',
+              agents: botAgents.below
+            }
+          ]
         },
         _meta: { runtimeId: 'runtime-1' }
       }
@@ -69,6 +87,7 @@ function pairedServer() {
     servers,
     calls: () => calls,
     list: (next: ReturnType<typeof agent>[]) => (agents = next),
+    listBot: (next: typeof botAgents) => (botAgents = next),
     ready: () => stream?.callbacks.onChange({ catalog: true }),
     rowsChanged: () => stream?.callbacks.onRowsChanged?.(),
     loseContact: () => {
@@ -143,6 +162,33 @@ describe('sessions on a paired server', () => {
       project: 'orca',
       workspace: 'main'
     })
+  })
+
+  it("never tells the owner's bot about that host's bots or the workspaces under them", async () => {
+    const server = pairedServer()
+    server.list([agent('mine:1', 'working', 100)])
+    server.listBot({
+      home: [agent('bot-chat:1', 'working', 100)],
+      below: [agent('bot-agent:1', 'working', 100)]
+    })
+    const { told } = watching(server.servers)
+    await vi.advanceTimersByTimeAsync(0)
+    server.ready()
+    await vi.advanceTimersByTimeAsync(5_000)
+
+    // The server's bot answers twice, its handed workspace's agent finishes, and so does the owner's.
+    server.listBot({
+      home: [agent('bot-chat:1', 'done', 200)],
+      below: [agent('bot-agent:1', 'done', 200)]
+    })
+    server.list([agent('mine:1', 'done', 200)])
+    server.rowsChanged()
+    await vi.advanceTimersByTimeAsync(60_000)
+    server.listBot({ home: [agent('bot-chat:1', 'done', 300)], below: [] })
+    server.rowsChanged()
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(told.map((notice) => notice.paneKey)).toEqual(['runtime:env-1\nmine:1'])
   })
 
   it('sends nothing for a host that is out of contact when the delay ends, nor on its return', async () => {

@@ -43,10 +43,8 @@ export const DEFAULT_SESSION_STATUS_BOT_WAKE_SETTINGS: SessionStatusBotWakeSetti
   quietHours: { enabled: true, start: '22:00', end: '08:00' }
 }
 
-/** A change to the saved settings; `botName` picks the bot by its name on that runtime. */
-export type SessionStatusBotWakeSetInput = Partial<SessionStatusBotWakeSettings> & {
-  botName?: string
-}
+/** A change to the saved settings; fields left out keep their saved values. */
+export type SessionStatusBotWakeSetInput = Partial<SessionStatusBotWakeSettings>
 
 /** `bots`: those of the runtime that keeps these settings. `watching`: it follows sessions now. */
 export const SessionStatusBotWakeViewSchema = lazyZodSchema(() =>

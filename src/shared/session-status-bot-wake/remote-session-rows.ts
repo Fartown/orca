@@ -11,8 +11,9 @@ export type RemoteSessionRow = {
   paneKey: string
   state: AgentStatusState
   stateStartedAt: number
-  /** A coordinator's worker: its coordinator hears of it, not the owner's bot. */
-  worker: boolean
+  /** Not the owner's own session: a coordinator's worker, a bot's chat, or anything under a bot's
+   *  home, as that host's listing marks its workspace (`bot`, `botHome`). */
+  excluded: boolean
   project: string | null
   workspace: string
   sessionName: string
@@ -77,6 +78,8 @@ export function readRemoteSessionRows(worktrees: readonly unknown[]): RemoteSess
     }
     const workspace = text(worktree.displayName) ?? text(worktree.branch) ?? 'workspace'
     const project = worktree.workspaceKind === 'folder-workspace' ? null : text(worktree.repo)
+    // The host applies its own bot-home rule (homes and the lineage below them) and reports the result.
+    const botOwned = worktree.botHome === true || text(worktree.bot) !== null
     for (const candidate of worktree.agents) {
       const agent = record(candidate)
       const paneKey = text(agent?.paneKey)
@@ -93,7 +96,7 @@ export function readRemoteSessionRows(worktrees: readonly unknown[]): RemoteSess
         paneKey,
         state: agent.state,
         stateStartedAt: agent.stateStartedAt,
-        worker: text(agent.parentPaneKey) !== null,
+        excluded: botOwned || text(agent.parentPaneKey) !== null,
         project,
         workspace,
         sessionName:

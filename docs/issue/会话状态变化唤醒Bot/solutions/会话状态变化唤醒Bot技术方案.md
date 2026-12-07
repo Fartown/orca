@@ -106,7 +106,9 @@ sequenceDiagram
 - 推送优先：只听服务器推来的变化通知，不发布该能力的旧服务器不观察。变化通知合并成最多每 2 秒读一次（持续变化时最多等 5 秒）。
 - 失联不等于进程死亡：失联只让停留被丢弃，不产生任何通知。
 
-远程列表给得出、给不出的东西见需求文档「已知边界」：没有已读标记、分不出出错与做完、排除规则只认 worker。
+远程会话的排除：`worktree.ps` 的工作区行带 `bot`（这个工作区在哪个 Bot 之下）和 `botHome`（它就是某个 Bot 的主目录），定义在 `src/shared/worktree/catalog/runtime-worktree-contracts.ts` 第 160 至 163 行，由服务器在 `src/main/runtime/workspaces/process-listing/runtime-worktree-ps-summaries.ts` 第 249 至 292 行按「Bot 主目录，加上谱系里挂在主目录之下的工作区」算出。这与本机排除规则用的 `readBotWorkspacePlace`（`src/main/bots/bot-workspace-place.ts` 第 47 行起）是同一套主目录加谱系的判据。客户端读到任一字段就排除该工作区里的全部会话，另外仍排除 coordinator 派出的 worker。不需要再读 `bots.list`，也不按名字判断。
+
+远程列表给不出的东西见需求文档「已知边界」：没有已读标记、分不出出错与做完、旧版服务器没有 `bot` / `botHome`。
 
 仍走旧 relay 的 SSH 连接：状态行在客户端本机的 hook 存储里，由本机来源覆盖；到点时用 SSH 连接管理器的状态核对，不是「已连接」就不发。
 
@@ -141,7 +143,7 @@ flowchart TD
 
 - 设置文件：客户端数据目录下的 `session-status-bot-wake.json`，先写临时文件再改名。延迟按秒存，界面也按秒显示和输入。
 - 控制器（`bot-wake-controller.ts`）：开启且选了 Bot 且有触发状态时才启动两个来源。只有换 Bot 或关闭才停掉重来；延迟、触发状态、静默时段在用到时读当前值。
-- RPC：`sessionStatusBotWake.get` 可读；`sessionStatusBotWake.set` 先过 `ownerOnly`。本机 CLI 的调用方身份一律是 agent（`rpc-caller-identity.ts` 第 20 至 22 行），所以 CLI 发起的修改对谁都会被拒绝。因此 CLI 只保留只读的 `status`，`enable` / `disable` 两个命令已删除，修改只在设置页做。队友（共享 agent 的调用方）两个方法都不可调用。
+- RPC：`sessionStatusBotWake.get` 可读；`sessionStatusBotWake.set` 先过 `ownerOnly`。本机 CLI 的调用方身份一律是 agent（`rpc-caller-identity.ts` 第 20 至 22 行），所以 CLI 发起的修改对谁都会被拒绝。因此 CLI 只有 `status` 会发请求；`enable` / `disable` 两个名字保留，但不发任何请求，只提示「启用和修改在设置里做，CLI 只读」并以非零状态退出。修改只在设置页做。`set` 不再接受 `botName`。队友（共享 agent 的调用方）两个方法都不可调用。
 - 所选 Bot 被删除后 `get` 的 `watching` 为 false，`status` 说明 Bot 已不存在。
 - 设置页：Bot 下拉里有「不选 Bot」，选它同时关闭功能；静默时段的时间输入在失焦或回车时保存。
 

@@ -12,5 +12,23 @@ export const SESSION_STATUS_BOT_WAKE_COMMAND_SPECS: CommandSpec[] = [
       'Read-only. The owner turns this on or off and chooses the bot, triggers, delays and quiet hours in Orca’s Settings.'
     ],
     examples: ['orca session-status-bot-wake status --json']
-  }
+  },
+  ...(['enable', 'disable'] as const).map((name): CommandSpec => ({
+    path: ['session-status-bot-wake', name],
+    summary: 'Not available from the CLI: change this in Orca’s Settings',
+    usage: `orca session-status-bot-wake ${name}`,
+    // The flags an earlier build took, so typing them still reaches the explanation.
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'bot',
+      'triggers',
+      'attention-delay-seconds',
+      'finished-delay-seconds',
+      'quiet-hours',
+      'clear-bot'
+    ],
+    notes: [
+      'Changes nothing: it prints where the change is made and exits non-zero. The CLI is read-only: use `orca session-status-bot-wake status`.'
+    ]
+  }))
 ]

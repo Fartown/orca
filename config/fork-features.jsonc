@@ -6798,6 +6798,7 @@
         "src/cli/dispatch/dispatch.ts",
         "src/cli/dispatch/handler-group-manifest.ts",
         "src/cli/output/command-result-output.ts",
+        "src/cli/runtime/connection/types.ts",
         "src/renderer/src/app-shell/platform/web-client-location.ts",
         "src/renderer/src/components/settings/form-controls/SettingsFormControls.tsx",
         "src/renderer/src/components/settings/navigation/settings-navigation-types.ts",

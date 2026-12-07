@@ -142,7 +142,7 @@ export function startRemoteSessionStopSource(
             transition: change.row ? remoteSessionStopKind(change.row.state) : null
           },
           change.row
-            ? { stateStartedAt: change.row.stateStartedAt, excluded: change.row.worker }
+            ? { stateStartedAt: change.row.stateStartedAt, excluded: change.row.excluded }
             : null
         )
       }
@@ -303,7 +303,7 @@ export function startRemoteSessionStopSource(
           phase: remoteSessionPhase(row.state),
           // Read marks live on the server; its listing does not carry them.
           acknowledgedAt: undefined,
-          excluded: row.worker
+          excluded: row.excluded
         },
         notice: {
           ...stop,
