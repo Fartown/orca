@@ -130,15 +130,18 @@ export function localTasksEndpointReads(endpoint: LocalTaskEndpointKey) {
           localTaskProgressSnapshotSchema
         )
       ),
-    listRecommendations: async () =>
-      (
-        await callLocalTasks(
-          endpoint,
-          'localTasks.recommendations.list',
-          {},
-          LocalTaskRecommendationsListResult
-        )
-      ).recommendations.map((row) => toClientLocalTaskRecommendation(endpoint, row))
+    /** Open rows, then the drafts of ended sessions; `closedAt` tells them apart. */
+    listRecommendations: async () => {
+      const reply = await callLocalTasks(
+        endpoint,
+        'localTasks.recommendations.list',
+        {},
+        LocalTaskRecommendationsListResult
+      )
+      return [...reply.recommendations, ...(reply.closed ?? [])].map((row) =>
+        toClientLocalTaskRecommendation(endpoint, row)
+      )
+    }
   }
 }
 

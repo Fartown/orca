@@ -4448,6 +4448,10 @@
         "src/main/runtime/agent-conversations/agent-conversation-read.ts",
         "src/main/runtime/orchestration/workers/transcripts/worker-transcript-read.ts",
         "src/main/agent-hooks/identity/agent-identity-worker-protocol.ts",
+        // Continuing an ended session's draft resumes the agent through the session history launch.
+        "src/renderer/src/lib/agent-session/resume/history/ai-vault-resume-command.ts",
+        "src/renderer/src/lib/agent-session/resume/history/launch-ai-vault-session-and-reveal.ts",
+        "src/shared/ai-vault/contracts/ai-vault-types.ts",
         "src/main/runtime/agent-session/launch/structured-agent-launch-support.ts",
         "src/main/runtime/agent-session/naming/structured-chat-naming-agent-launch.ts",
         "src/main/runtime/construction/runtime-store-contract.ts",

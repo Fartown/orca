@@ -24,6 +24,7 @@ const RECORDED_PROMPTS = 10
 const RECORDED_REPLIES = 3
 
 type TerminalSession = {
+  resumedFrom: string | null
   resumed: boolean
   /** The first prompt this process saw the session run; a new session's transcript opens with it. */
   firstPrompt: string | null
@@ -64,6 +65,10 @@ export type LocalTaskRecommendationSeenTurn = {
   firstPrompt: string | null
   prompt: string | null
   reply: string | null
+  cwd?: string | null
+  transcriptPath?: string | null
+  /** The agent session this pane was launched to resume, which may report under a new id. */
+  resumedFrom?: string | null
 }
 
 /**
@@ -73,7 +78,8 @@ export type LocalTaskRecommendationSeenTurn = {
 export class LocalTaskRecommendationTerminalTurns {
   private readonly ledgers = new Map<string, LocalTaskTurnLedger>()
   private readonly sessions = new Map<string, TerminalSession>()
-  private readonly resumedPanes = new Set<string>()
+  /** Pane → the agent session Orca launched it to resume. */
+  private readonly resumedPanes = new Map<string, string>()
   private counting: Promise<void> = Promise.resolve()
 
   constructor(private readonly deps: Deps) {}
@@ -89,7 +95,7 @@ export class LocalTaskRecommendationTerminalTurns {
     }
     // Why: Orca seeds a resumed session's identity at launch, before its first turn.
     if (event.providerSessionOnly === true && event.observation?.origin === 'launch') {
-      this.resumedPanes.add(event.paneKey)
+      this.resumedPanes.set(event.paneKey, id)
       return
     }
     const live =
@@ -99,12 +105,14 @@ export class LocalTaskRecommendationTerminalTurns {
       !event.providerSessionOnly &&
       !event.toolAgentId
     // Why on every live event: a resumed session this process already knows would leave it set.
+    const resumedFrom = live ? this.resumedPanes.get(event.paneKey) : undefined
     const resumedHere = live && this.resumedPanes.delete(event.paneKey)
     let session = this.sessions.get(id)
     if (!session && live) {
       const matched = this.deps.sources.matchTerminal(event, id)
       session = {
         resumed: !matched && resumedHere,
+        resumedFrom: resumedFrom ?? null,
         firstPrompt: null,
         userMessages: [],
         replies: []
@@ -140,8 +148,14 @@ export class LocalTaskRecommendationTerminalTurns {
       providerSessionId: id,
       agent: event.payload.agentType ?? null
     }
-    const { firstPrompt, resumed } = session
-    const said = { prompt: event.payload.prompt, reply: reply ?? null }
+    const { firstPrompt, resumed, resumedFrom: from } = session
+    const said = {
+      prompt: event.payload.prompt,
+      reply: reply ?? null,
+      cwd: event.providerSession?.cwd ?? null,
+      transcriptPath: event.providerSession?.transcriptPath ?? null,
+      resumedFrom: from
+    }
     // Why serial: the first turn may read the transcript, and the next must see its row.
     this.counting = this.counting.then(() => this.count(counted, firstPrompt, resumed, said))
   }
@@ -162,7 +176,10 @@ export class LocalTaskRecommendationTerminalTurns {
     session: LocalTaskRecommendationCountedSession,
     firstPrompt: string | null,
     resumed: boolean,
-    said: { prompt: string; reply: string | null }
+    said: Pick<
+      LocalTaskRecommendationSeenTurn,
+      'prompt' | 'reply' | 'cwd' | 'transcriptPath' | 'resumedFrom'
+    >
   ): Promise<void> {
     try {
       const { db, ports } = this.deps

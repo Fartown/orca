@@ -31,6 +31,7 @@ import {
   type LocalTaskRecommendationRow
 } from './local-task-recommendation-rows'
 import {
+  findOpenLocalTaskRecommendation,
   readLocalTaskRecommendation,
   transitionLocalTaskRecommendation
 } from './local-task-recommendation-store'
@@ -121,9 +122,17 @@ export function confirmLocalTaskRecommendation(
   selfInstallationId?: string | null
 ): ConfirmOutcome {
   const row = readLocalTaskRecommendation(db, input.id)
-  if (!row || row.closedAt !== null) {
+  // Why a closed pending row passes: an ended session's draft is still there to answer (#203).
+  if (!row || (row.closedAt !== null && row.state !== 'pending')) {
     return { ok: false, code: 'not_found' }
   }
+  // Why: a newer agent session may run in the pane now, and the link must not claim that one.
+  const paneKey =
+    row.closedAt !== null &&
+    row.paneKey &&
+    findOpenLocalTaskRecommendation(db, { hostId: row.hostId, paneKey: row.paneKey })
+      ? null
+      : row.paneKey
   if (row.state === 'linked') {
     const link = row.linkId ? readSessionLink(db, row.linkId) : null
     if (!link) {
@@ -139,7 +148,7 @@ export function confirmLocalTaskRecommendation(
   }
   const holder = findSessionConflict(
     db,
-    { hostId: row.hostId, paneKey: row.paneKey, sessionId: row.sessionId },
+    { hostId: row.hostId, paneKey, sessionId: row.sessionId },
     null,
     selfInstallationId
   )
@@ -178,7 +187,7 @@ export function confirmLocalTaskRecommendation(
       hostId: row.hostId,
       worktreeId: row.worktreeId,
       surface: row.surface,
-      paneKey: row.paneKey ?? undefined,
+      paneKey: paneKey ?? undefined,
       sessionId: row.sessionId ?? undefined,
       providerSession: row.providerSessionId ?? undefined,
       agent: row.agent ?? undefined,
@@ -223,7 +232,9 @@ export function confirmLocalTaskRecommendation(
       taskId,
       linkId: session.session.id
     },
-    now
+    now,
+    undefined,
+    true
   )
   return {
     ok: true,

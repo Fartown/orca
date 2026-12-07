@@ -236,7 +236,8 @@ function PendingCard({
         <Button
           size="xs"
           variant="ghost"
-          disabled={busy !== null || writeReason !== null}
+          // Why not for an ended session: its host can no longer read the conversation's pane.
+          disabled={busy !== null || writeReason !== null || (row.closedAt ?? null) !== null}
           onClick={() =>
             void run(() =>
               generateSessionRecommendation(

@@ -115,6 +115,17 @@ export const LocalTaskRecommendation = lazyZodSchema(() =>
     draft: RecommendationDraft.nullable(),
     /** `rule`: built from the session itself, before or without an analysis. */
     draftSource: z.enum(LOCAL_TASK_RECOMMENDATION_DRAFT_SOURCES).nullable().optional(),
+    /** What the session itself shows, for a list of drafts away from their panes (#203). */
+    title: z.string().nullable().optional(),
+    agent: z.string().nullable().optional(),
+    providerSessionId: z.string().nullable().optional(),
+    branch: z.string().nullable().optional(),
+    cwd: z.string().nullable().optional(),
+    transcriptPath: z.string().nullable().optional(),
+    progress: z.object({ text: z.string(), at: z.number() }).nullable().optional(),
+    /** Set once the session ended; such a row is listed under `closed`, never among open rows. */
+    closedAt: z.number().nullable().optional(),
+    createdAt: z.number().optional(),
     editedFields: z.array(RecommendationEditedField),
     failure: RecommendationFailure.nullable(),
     taskId: z.string().nullable(),
@@ -129,7 +140,9 @@ export const LocalTaskRecommendationsList = lazyZodSchema(() => z.object({}))
 
 export const LocalTaskRecommendationsListResult = lazyZodSchema(() =>
   z.object({
-    recommendations: z.array(LocalTaskRecommendation)
+    recommendations: z.array(LocalTaskRecommendation),
+    /** Drafts of ended sessions still waiting for an answer; older hosts send none. */
+    closed: z.array(LocalTaskRecommendation).optional()
   })
 )
 

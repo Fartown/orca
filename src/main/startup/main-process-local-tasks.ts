@@ -26,7 +26,8 @@ export function startLocalTasksForMainProcess(): void {
     profileId: profile.profile.id,
     userDataPath: getCanonicalUserDataPath(),
     sessions: bindLocalTaskHostSessions(runtime),
-    recommendations: bindLocalTaskRecommendationPorts(runtime)
+    // Why this promise: by then terminals and their restored agent status are back in place.
+    recommendations: bindLocalTaskRecommendationPorts(runtime, state.localPtyStartupReady)
   })
 }
 

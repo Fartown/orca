@@ -29,6 +29,8 @@ import type {
 } from './local-task-recommendation-ports'
 import type { LocalTaskRecommendationRow } from './local-task-recommendation-rows'
 import type { LocalTaskRecommendationRequest } from './local-task-recommendation-service'
+import { adoptResumedLocalTaskRecommendation } from './local-task-recommendation-session-end'
+import { LocalTaskRecommendationSessionEnds } from './local-task-recommendation-session-ends'
 import { LocalTaskRecommendationSourceMatcher } from './local-task-recommendation-source-matching'
 import {
   LocalTaskRecommendationTerminalTurns,
@@ -55,6 +57,7 @@ type Deps = {
 export class LocalTaskRecommendationMonitor {
   readonly sources: LocalTaskRecommendationSourceMatcher
   private readonly terminals: LocalTaskRecommendationTerminalTurns
+  private readonly ends: LocalTaskRecommendationSessionEnds
   private stopWatching: (() => void) | null = null
   private stopCommits: (() => void) | null = null
   private readonly chatTurns = new Map<string, Set<string>>()
@@ -63,6 +66,14 @@ export class LocalTaskRecommendationMonitor {
 
   constructor(private readonly deps: Deps) {
     this.sources = new LocalTaskRecommendationSourceMatcher(deps)
+    this.ends = new LocalTaskRecommendationSessionEnds({
+      ...deps,
+      watching: () => this.watching,
+      // Why queued: a turn being counted for the pane must land before its row closes.
+      queue: (work) => {
+        this.counting = this.counting.then(work)
+      }
+    })
     this.terminals = new LocalTaskRecommendationTerminalTurns({
       ...deps,
       sources: this.sources,
@@ -122,11 +133,18 @@ export class LocalTaskRecommendationMonitor {
     const stops = [
       ports.subscribeHookStatus(guard((event) => this.terminals.onHook(event))),
       ports.subscribeChatTurns(guard((turn) => this.onChatTurn(turn))),
-      ports.subscribeChatRecords(guard((ids) => this.sources.onChatRecords(ids)))
+      ports.subscribeChatRecords(
+        guard((ids) => {
+          this.sources.onChatRecords(ids)
+          this.ends.onChatRecords(ids)
+        })
+      ),
+      ports.subscribePaneEnded(guard((paneKey) => this.ends.onPaneEnded(paneKey)))
     ]
     this.stopWatching = () => stops.forEach((stop) => stop())
     console.info(LOG, 'watching sessions')
     this.counting = this.counting.then(() => this.draftOpenSessions())
+    this.ends.reconcile()
   }
 
   private unwatch(): void {
@@ -237,12 +255,20 @@ export class LocalTaskRecommendationMonitor {
         if (db.readOnly) {
           return
         }
-        const rule = needsLocalTaskRuleDraft(db, session)
+        if (turn.resumedFrom) {
+          adoptResumedLocalTaskRecommendation(db, session, turn.resumedFrom, this.deps.now())
+        }
+        const first = needsLocalTaskRuleDraft(db, session)
+        const rule = first
           ? await this.ruleDraft(
               session.worktreeId,
               localTaskRuleDraftTitle(sessionTitle, turn.firstPrompt, session.agent)
             )
           : null
+        // Why only then: reading git on every turn end is not worth a branch that rarely moves.
+        const branch = first
+          ? await this.deps.ports.branch(session.worktreeId).catch(() => null)
+          : undefined
         const request = countLocalTaskRecommendationTurn(
           db,
           session,
@@ -252,7 +278,8 @@ export class LocalTaskRecommendationMonitor {
             title: sessionTitle ?? rule?.task.title ?? null,
             rule,
             prompt: turn.prompt,
-            reply: turn.reply
+            reply: turn.reply,
+            place: { branch, cwd: turn.cwd, transcriptPath: turn.transcriptPath }
           },
           this.deps.now()
         )

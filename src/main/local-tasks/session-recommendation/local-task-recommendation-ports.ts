@@ -79,6 +79,22 @@ export type LocalTaskRecommendationPorts = {
   /** Live hook status events; nothing is replayed to a late subscriber. */
   subscribeHookStatus(listener: (event: LocalTaskRecommendationHookEvent) => void): () => void
   hookSessionsNow(): readonly LocalTaskRecommendationHookSession[]
+  /**
+   * A pane's agent status was taken away: its tab closed, its agent exited, or its terminal died.
+   * Not sent for a host out of contact, nor for a status a program only withdrew.
+   */
+  subscribePaneEnded(listener: (paneKey: string) => void): () => void
+  /**
+   * Whether a terminal pane still has an agent session: `exited` on evidence (only its resume
+   * identity is kept), `unknown` when the status table holds nothing for it.
+   */
+  paneSession(paneKey: string): 'live' | 'exited' | 'unknown'
+  /** Settles once this process has restored the terminals and status it had; absent, never. */
+  sessionsRestored?: Promise<void>
+  /** True once a chat was deleted or closed by a person; null while that cannot be told. */
+  chatEnded(sessionId: string): boolean | null
+  /** The workspace's branch now; null for a folder or a detached head. */
+  branch(worktreeId: string): Promise<string | null>
   /** Chat turn completions on this host, followed across host reinstalls. */
   subscribeChatTurns(
     listener: (turn: LocalTaskRecommendationChatTurn & { local: boolean }) => void

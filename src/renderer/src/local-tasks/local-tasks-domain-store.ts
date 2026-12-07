@@ -10,8 +10,8 @@ import {
 import { createDerive, type LocalTasksDerived } from './local-tasks-derived-state'
 import { localTasksStatusPatch } from './local-tasks-status-patch'
 import {
-  mergeLocalTaskRecommendationRows,
-  upsertLocalTaskRecommendationRow
+  placeLocalTaskRecommendationRow,
+  splitLocalTaskRecommendationRows
 } from './session-recommendation/local-task-recommendation-row-merge'
 import {
   emptyLocalTasksPartition,
@@ -151,14 +151,9 @@ export function createLocalTasksDomainStore() {
         applyLinks: (links) => update(endpoint, () => ({ links, linksLoaded: true })),
         applyProgress: (progress) => update(endpoint, () => ({ progress })),
         applyRecommendations: (rows) =>
-          update(endpoint, (partition) => ({
-            recommendations: mergeLocalTaskRecommendationRows(partition.recommendations, rows)
-          })),
+          update(endpoint, (partition) => splitLocalTaskRecommendationRows(partition, rows)),
         upsertRecommendation: (row) =>
-          update(endpoint, (partition) => {
-            const recommendations = upsertLocalTaskRecommendationRow(partition.recommendations, row)
-            return recommendations ? { recommendations } : null
-          })
+          update(endpoint, (partition) => placeLocalTaskRecommendationRow(partition, row))
       }
       writers.set(endpoint, created)
       return created

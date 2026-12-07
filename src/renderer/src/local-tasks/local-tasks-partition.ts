@@ -53,6 +53,8 @@ export type LocalTasksPartition = {
   progress: LocalTaskProgressSnapshot | null
   /** Open session recommendations in client ids; read only from hosts that offer them. */
   recommendations: LocalTaskRecommendation[]
+  /** Drafts of sessions that ended before anyone answered them (Fartown/orca#203). */
+  closedDrafts: LocalTaskRecommendation[]
   /** The last status said the host offers recommendations; an older host hides them and the switch. */
   recommendationsSupported: boolean
   /** The host's automatic recommendation switch from its last status; null until reported. */
@@ -107,6 +109,7 @@ export function emptyLocalTasksPartition(endpoint: LocalTaskEndpointKey): LocalT
     linksLoaded: false,
     progress: null,
     recommendations: [],
+    closedDrafts: [],
     recommendationsSupported: false,
     autoRecommend: null,
     subscriptionEpoch: 0

@@ -1,4 +1,13 @@
-import { BellDot, Bot, ChevronDown, FolderKanban, Layers, ListTodo, Settings } from 'lucide-react'
+import {
+  BellDot,
+  Bot,
+  ChevronDown,
+  FileQuestion,
+  FolderKanban,
+  Layers,
+  ListTodo,
+  Settings
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -12,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
   LOCAL_TASK_VIEWS,
@@ -24,6 +34,7 @@ import { openLocalTaskPage, openLocalTasksSettings } from '@/local-tasks/local-t
 import { localTaskNeedsYouCount } from '@/local-tasks/local-task-needs-you-rows'
 import { useLocalTasksDomain } from '@/local-tasks/local-tasks-domain-store'
 import { localTaskHostLabelFor } from '@/local-tasks/local-task-endpoint-labels'
+import { countLocalTaskPendingDrafts } from '@/local-tasks/session-recommendation/local-task-pending-drafts'
 import { LocalTaskStatusIcon } from './LocalTaskIcons'
 import type { LocalTaskListModel } from './use-local-task-list-model'
 import { useLocalTaskDispatcherWaitingCount } from './LocalTaskDispatcherView'
@@ -78,7 +89,13 @@ function useNeedsYouCount(model: LocalTaskListModel): number {
   return useLocalTasksDomain((state) => localTaskNeedsYouCount(state, model.scopeProjectId))
 }
 
+/** Drafts across every library: a session's draft has no project until it is confirmed. */
+export function useLocalTaskPendingDraftCount(): number {
+  return useLocalTasksDomain((state) => countLocalTaskPendingDrafts(state.partitions))
+}
+
 function useScopeLabel(model: LocalTaskListModel): { scope: string; view: string } {
+  const t = useTranslate()
   const view = useLocalTaskPage((state) => state.view)
   return {
     scope: model.scopeProject?.name ?? translate('localTasks.nav.allProjects', 'All projects'),
@@ -87,7 +104,9 @@ function useScopeLabel(model: LocalTaskListModel): { scope: string; view: string
         ? translate('localTasks.needsYou.title', 'Needs you')
         : view === 'dispatcher'
           ? translate('localTasks.dispatcher.title', 'Dispatcher')
-          : localTaskViewLabel(view)
+          : view === 'drafts'
+            ? t('localTasks.drafts.title', 'To confirm')
+            : localTaskViewLabel(view)
   }
 }
 
@@ -118,9 +137,11 @@ export function LocalTaskScopeMenu({
   model: LocalTaskListModel
   className?: string
 }): React.JSX.Element {
+  const t = useTranslate()
   const view = useLocalTaskPage((state) => state.view)
   const needsYouCount = useNeedsYouCount(model)
   const dispatcherCount = useLocalTaskDispatcherWaitingCount()
+  const draftCount = useLocalTaskPendingDraftCount()
   const label = useScopeLabel(model)
   const page = localTaskPageStore.getState()
   return (
@@ -136,7 +157,7 @@ export function LocalTaskScopeMenu({
         <DropdownMenuRadioGroup
           value={view}
           onValueChange={(next) => {
-            if (next === 'needs-you' || next === 'dispatcher') {
+            if (next === 'needs-you' || next === 'dispatcher' || next === 'drafts') {
               page.setView(next)
               return
             }
@@ -153,6 +174,10 @@ export function LocalTaskScopeMenu({
           <MenuOption value="needs-you" count={needsYouCount}>
             <BellDot className="size-3.5" />
             {translate('localTasks.needsYou.title', 'Needs you')}
+          </MenuOption>
+          <MenuOption value="drafts" count={draftCount}>
+            <FileQuestion className="size-3.5" />
+            {t('localTasks.drafts.title', 'To confirm')}
           </MenuOption>
           {LOCAL_TASK_VIEWS.map((candidate) => (
             <MenuOption key={candidate} value={candidate} count={model.counts[candidate]}>
@@ -217,10 +242,12 @@ export function LocalTaskNav({
   model: LocalTaskListModel
   sidebar?: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const view = useLocalTaskPage((state) => state.view)
   const scopeProjectId = model.scopeProjectId
   const needsYouCount = useNeedsYouCount(model)
   const dispatcherCount = useLocalTaskDispatcherWaitingCount()
+  const draftCount = useLocalTaskPendingDraftCount()
   return (
     <nav
       aria-label={translate('localTasks.nav.label', 'Task views')}
@@ -245,6 +272,13 @@ export function LocalTaskNav({
           label={translate('localTasks.needsYou.title', 'Needs you')}
           count={needsYouCount}
           onSelect={() => localTaskPageStore.getState().setView('needs-you')}
+        />
+        <NavRow
+          active={view === 'drafts'}
+          icon={<FileQuestion className="size-3.5" />}
+          label={t('localTasks.drafts.title', 'To confirm')}
+          count={draftCount}
+          onSelect={() => localTaskPageStore.getState().setView('drafts')}
         />
         {LOCAL_TASK_VIEWS.map((candidate) => (
           <NavRow

@@ -36,7 +36,7 @@ export type LocalTaskRecommendationHookEvent = {
   providerPromptId?: string
   turnEndedAt?: number
   turnEndDisposition?: TurnEndDisposition
-  providerSession?: { id: string; transcriptPath?: string }
+  providerSession?: { id: string; transcriptPath?: string; cwd?: string }
   observation?: { origin: string }
   payload: {
     state: string

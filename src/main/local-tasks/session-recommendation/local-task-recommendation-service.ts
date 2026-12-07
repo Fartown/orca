@@ -29,6 +29,7 @@ import {
   confirmLocalTaskRecommendation,
   resolveLocalTaskRecommendationSuggestion
 } from './local-task-recommendation-confirm'
+import { listClosedLocalTaskRecommendationDrafts } from './local-task-recommendation-closed-rows'
 import { toLocalTaskRecommendation } from './local-task-recommendation-rows'
 import { readLocalTask } from '../local-task-store'
 import {
@@ -94,9 +95,10 @@ export class LocalTaskRecommendationService {
     }
   }
 
-  list(): { recommendations: LocalTaskRecommendation[] } {
+  list(): { recommendations: LocalTaskRecommendation[]; closed: LocalTaskRecommendation[] } {
     return {
-      recommendations: listOpenLocalTaskRecommendations(this.db).map(toLocalTaskRecommendation)
+      recommendations: listOpenLocalTaskRecommendations(this.db).map(toLocalTaskRecommendation),
+      closed: listClosedLocalTaskRecommendationDrafts(this.db).map(toLocalTaskRecommendation)
     }
   }
 

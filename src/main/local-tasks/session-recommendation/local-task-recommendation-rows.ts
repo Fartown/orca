@@ -29,6 +29,8 @@ const RecommendationSource = lazyZodSchema(() =>
 export type LocalTaskRecommendationSource = z.infer<typeof RecommendationSource>
 export type LocalTaskRecommendationDraftSource =
   (typeof LOCAL_TASK_RECOMMENDATION_DRAFT_SOURCES)[number]
+/** `exited`: the host saw the session end; `reconciled`: it was gone when the host came back. */
+export type LocalTaskRecommendationEndedReason = 'exited' | 'reconciled'
 
 /** Every column; the client sees `toLocalTaskRecommendation` of it. */
 export type LocalTaskRecommendationRow = {
@@ -52,6 +54,15 @@ export type LocalTaskRecommendationRow = {
   title: string | null
   /** One line per finished turn, oldest first, for an analysis that cannot read the whole talk. */
   turnNotes: string[]
+  branch: string | null
+  /** Where the agent runs; a resume starts there. */
+  cwd: string | null
+  transcriptPath: string | null
+  /** The agent's last words of its newest turn. */
+  progressText: string | null
+  progressAt: number | null
+  /** Why a closed row closed: its session ended; null when a newer session took its pane. */
+  endedReason: LocalTaskRecommendationEndedReason | null
   editedFields: RecommendationEditedField[]
   failure: RecommendationFailure | null
   source: LocalTaskRecommendationSource | null
@@ -79,6 +90,12 @@ export type LocalTaskRecommendationPatch = Partial<
     | 'draftSource'
     | 'title'
     | 'turnNotes'
+    | 'branch'
+    | 'cwd'
+    | 'transcriptPath'
+    | 'progressText'
+    | 'progressAt'
+    | 'endedReason'
     | 'editedFields'
     | 'failure'
     | 'source'
@@ -111,6 +128,10 @@ function draftSourceOf(value: string | null): LocalTaskRecommendationDraftSource
   return LOCAL_TASK_RECOMMENDATION_DRAFT_SOURCES.find((source) => source === value) ?? null
 }
 
+function endedReasonOf(value: string | null): LocalTaskRecommendationEndedReason | null {
+  return value === 'exited' || value === 'reconciled' ? value : null
+}
+
 function isOrigin(value: string): value is LocalTaskRecommendationOrigin {
   return LOCAL_TASK_RECOMMENDATION_ORIGINS.some((origin) => origin === value)
 }
@@ -141,6 +162,12 @@ export function toLocalTaskRecommendationRow(row: SqliteRow): LocalTaskRecommend
     draftSource: draftSourceOf(rowNullableString(row, 'draft_source')),
     title: rowNullableString(row, 'title'),
     turnNotes: parsedColumn(row, 'turn_notes_json', z.array(z.string())) ?? [],
+    branch: rowNullableString(row, 'branch'),
+    cwd: rowNullableString(row, 'cwd'),
+    transcriptPath: rowNullableString(row, 'transcript_path'),
+    progressText: rowNullableString(row, 'progress_text'),
+    progressAt: rowNullableNumber(row, 'progress_at'),
+    endedReason: endedReasonOf(rowNullableString(row, 'ended_reason')),
     editedFields: parsedColumn(row, 'edited_json', z.array(RecommendationEditedField)) ?? [],
     failure: parsedColumn(row, 'failure_json', RecommendationFailure),
     source: parsedColumn(row, 'source_json', RecommendationSource),
@@ -167,6 +194,12 @@ const PATCH_COLUMNS = {
   draftSource: 'draft_source',
   title: 'title',
   turnNotes: 'turn_notes_json',
+  branch: 'branch',
+  cwd: 'cwd',
+  transcriptPath: 'transcript_path',
+  progressText: 'progress_text',
+  progressAt: 'progress_at',
+  endedReason: 'ended_reason',
   editedFields: 'edited_json',
   failure: 'failure_json',
   source: 'source_json',
@@ -222,6 +255,18 @@ export function toLocalTaskRecommendation(
     origin: row.origin,
     draft: row.draft,
     draftSource: row.draftSource,
+    title: row.title,
+    agent: row.agent,
+    providerSessionId: row.providerSessionId,
+    branch: row.branch,
+    cwd: row.cwd,
+    transcriptPath: row.transcriptPath,
+    progress:
+      row.progressText && row.progressAt !== null
+        ? { text: row.progressText, at: row.progressAt }
+        : null,
+    closedAt: row.closedAt,
+    createdAt: row.createdAt,
     editedFields: row.editedFields,
     failure: row.failure,
     taskId: row.taskId,

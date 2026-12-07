@@ -15,7 +15,7 @@ export function openLocalTaskReceiptPreview(task: LocalTask): void {
   if (page.scopeProjectId !== task.projectId) {
     page.setScope(task.projectId)
   }
-  if (page.view === 'needs-you' || page.view === 'dispatcher') {
+  if (page.view === 'needs-you' || page.view === 'dispatcher' || page.view === 'drafts') {
     page.setView('all')
   }
   if (
@@ -35,7 +35,10 @@ export function openLocalTaskReceiptPreview(task: LocalTask): void {
   }
   if (
     !isLocalTaskVisible(task, index, {
-      view: page.view === 'needs-you' || page.view === 'dispatcher' ? 'all' : page.view,
+      view:
+        page.view === 'needs-you' || page.view === 'dispatcher' || page.view === 'drafts'
+          ? 'all'
+          : page.view,
       filters: EMPTY_LOCAL_TASK_FILTERS,
       query: ''
     })

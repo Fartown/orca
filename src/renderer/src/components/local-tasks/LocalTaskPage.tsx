@@ -35,6 +35,7 @@ import { LocalTaskQuickPicker } from './LocalTaskQuickPicker'
 import { LocalTaskLinkDialogHost } from './LocalTaskLinkDialogHost'
 import { LocalTaskKeyHints } from './LocalTaskKeyHints'
 import { LocalTaskNeedsYouView } from './LocalTaskNeedsYouView'
+import { LocalTaskPendingDrafts } from './session-recommendation/LocalTaskPendingDrafts'
 import { LocalTaskDispatcherView } from './LocalTaskDispatcherView'
 import { useLocalTaskListModel, type LocalTaskListModel } from './use-local-task-list-model'
 import { useLocalTaskEscapeLayer, useLocalTaskPageKeys } from './use-local-task-page-keys'
@@ -132,6 +133,7 @@ function LocalTaskOverview({ model }: { model: LocalTaskListModel }): React.JSX.
   const hasSelection = useLocalTaskPage((state) => state.selectedTaskIds.length > 0)
   const needsYou = useLocalTaskPage((state) => state.view === 'needs-you')
   const dispatcher = useLocalTaskPage((state) => state.view === 'dispatcher')
+  const drafts = useLocalTaskPage((state) => state.view === 'drafts')
   const previewStillVisible =
     cursorTaskId !== null &&
     (needsYou ? model.needsYouTaskIds.has(cursorTaskId) : model.shownTaskIds.has(cursorTaskId))
@@ -185,6 +187,11 @@ function LocalTaskOverview({ model }: { model: LocalTaskListModel }): React.JSX.
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
               {!navExpanded ? <LocalTaskScopeMenu model={model} className="self-start" /> : null}
               <LocalTaskDispatcherView model={model} />
+            </div>
+          ) : drafts ? (
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+              {!navExpanded ? <LocalTaskScopeMenu model={model} className="self-start" /> : null}
+              <LocalTaskPendingDrafts />
             </div>
           ) : needsYou ? (
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">

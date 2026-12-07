@@ -66,7 +66,9 @@ export function canRecommendWithRuntime(
 
 /** This process's hook status, chats, git and agents as the recommendation host reads them. */
 export function bindLocalTaskRecommendationPorts(
-  runtime: OrcaRuntimeService
+  runtime: OrcaRuntimeService,
+  /** When this process has its terminals and their status back; a host that cannot tell omits it. */
+  sessionsRestored?: Promise<void>
 ): LocalTaskRecommendationPorts {
   const records = () => getStructuredAgentSessionHost()?.deps.store ?? null
   const chat = (sessionId: string): LocalTaskRecommendationChat | null => {
@@ -114,6 +116,30 @@ export function bindLocalTaskRecommendationPorts(
             ]
           : []
       ),
+    subscribePaneEnded: (listener) =>
+      agentHookServer.subscribePaneStatusClear((clear) => {
+        // Why: a program withdrawing its own status, or tmux losing sight of it, ends no session.
+        if ('paneKey' in clear && !clear.programStatusRemoved && !clear.statusUnavailable) {
+          listener(clear.paneKey)
+        }
+      }),
+    paneSession: (paneKey) => {
+      const rows = agentHookServer.getStatusSnapshotForPane(paneKey)
+      if (rows.some((row) => !row.providerSessionOnly)) {
+        return 'live'
+      }
+      return rows.length > 0 ? 'exited' : 'unknown'
+    },
+    ...(sessionsRestored ? { sessionsRestored } : {}),
+    chatEnded: (sessionId) => {
+      const store = records()
+      if (!store) {
+        return null
+      }
+      return store.getRecord(sessionId) === null || store.isSessionExplicitlyClosed(sessionId)
+    },
+    branch: async (worktreeId) =>
+      (await runtime.getRuntimeGitStatus(`id:${worktreeId}`)).branch ?? null,
     subscribeChatTurns: (listener) =>
       followChatHost((host) =>
         host.subscribeTurnCompletions({

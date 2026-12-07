@@ -30,6 +30,10 @@ describe('a session recommendation analysis', () => {
     const throwing: LocalTaskRecommendationPorts = {
       subscribeHookStatus: fail,
       hookSessionsNow: fail,
+      subscribePaneEnded: fail,
+      paneSession: fail,
+      chatEnded: fail,
+      branch: fail,
       subscribeChatTurns: fail,
       subscribeChatRecords: fail,
       chat: fail,

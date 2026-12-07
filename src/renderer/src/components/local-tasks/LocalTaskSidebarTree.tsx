@@ -1,9 +1,19 @@
 import { useMemo, useState } from 'react'
-import { BellDot, Bot, FolderKanban, Layers, ListTodo, Plus, Settings } from 'lucide-react'
+import {
+  BellDot,
+  Bot,
+  FileQuestion,
+  FolderKanban,
+  Layers,
+  ListTodo,
+  Plus,
+  Settings
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { localTaskCategory } from '@/local-tasks/local-task-grouping'
 import { useLocalTaskLibraryViewer } from '@/local-tasks/local-task-library-viewers'
@@ -27,6 +37,7 @@ import { localTaskViewLabel } from '@/local-tasks/local-task-vocabulary-copy'
 import { useLocalTasksDomain } from '@/local-tasks/local-tasks-domain-store'
 import type { LocalTask } from '../../../../shared/local-tasks/local-task-types'
 import { useLocalTaskDispatcherWaitingCount } from './LocalTaskDispatcherView'
+import { useLocalTaskPendingDraftCount } from './LocalTaskNav'
 import { LocalTaskStatusIcon } from './LocalTaskIcons'
 import { LocalTaskSidebarTaskNode } from './LocalTaskSidebarTaskNode'
 import { LocalTaskSidebarTreeRow, type LocalTaskTreeNodeKind } from './LocalTaskSidebarTreeRow'
@@ -176,6 +187,8 @@ export function LocalTaskSidebarTree(): React.JSX.Element {
   const view = useLocalTaskPage((state) => state.view)
   const progress = useLocalTasksDomain((state) => state.progress)
   const dispatcherCount = useLocalTaskDispatcherWaitingCount()
+  const draftCount = useLocalTaskPendingDraftCount()
+  const t = useTranslate()
   const { index, scopeTasks, tasks, projects, scopeProjectId } = model
   const searchIds = useMemo(
     () => localTaskTreeSearchIds(tasks, index, query),
@@ -315,6 +328,16 @@ export function LocalTaskSidebarTree(): React.JSX.Element {
               />
             ))
           }
+        />
+        <TreeBranch
+          treeKey="view:drafts"
+          node="view"
+          icon={<FileQuestion className="size-3.5" />}
+          label={t('localTasks.drafts.title', 'To confirm')}
+          count={draftCount}
+          selected={view === 'drafts'}
+          onSelect={() => page.setView('drafts')}
+          expandable={false}
         />
         {LOCAL_TASK_VIEWS.map((candidate) => {
           const roots = viewRoots.get(candidate) ?? []

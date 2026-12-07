@@ -8,6 +8,7 @@ import {
   type LocalTaskRecommendationRow
 } from './local-task-recommendation-rows'
 import type { LocalTaskRecommendationRequest } from './local-task-recommendation-service'
+import { reopenLocalTaskRecommendationSession } from './local-task-recommendation-session-end'
 import {
   findOpenLocalTaskRecommendation,
   insertLocalTaskRecommendation,
@@ -61,12 +62,23 @@ export function currentLocalTaskRecommendationRow(
   now: number
 ): LocalTaskRecommendationRow | null {
   const row = findOpenLocalTaskRecommendation(db, claimOf(session))
-  if (!row || !session.providerSessionId || row.providerSessionId === session.providerSessionId) {
+  if (!row) {
+    return reopenLocalTaskRecommendationSession(db, session, now)
+  }
+  if (!session.providerSessionId || row.providerSessionId === session.providerSessionId) {
     return row
   }
   if (row.providerSessionId !== null) {
-    transitionLocalTaskRecommendation(db, row.id, [row.state], row.state, { closedAt: now }, now)
-    return null
+    // Why `exited`: the agent session that held this pane is over, and its draft stays to answer.
+    transitionLocalTaskRecommendation(
+      db,
+      row.id,
+      [row.state],
+      row.state,
+      { closedAt: now, endedReason: 'exited' },
+      now
+    )
+    return reopenLocalTaskRecommendationSession(db, session, now)
   }
   const adopted = transitionLocalTaskRecommendation(
     db,
@@ -89,6 +101,21 @@ export type LocalTaskRecommendationTurn = {
   rule: NewTaskDraft | null
   prompt?: string | null
   reply?: string | null
+  /** Where the session runs, when this turn showed it; undefined leaves what is stored. */
+  place?: { branch?: string | null; cwd?: string | null; transcriptPath?: string | null }
+}
+
+const PROGRESS_MAX = 500
+
+/** What a finished turn leaves on its row besides the count: the last words and where it runs. */
+function turnFacts(turn: LocalTaskRecommendationTurn, now: number) {
+  const reply = turn.reply?.trim()
+  return {
+    ...(reply ? { progressText: reply.slice(0, PROGRESS_MAX), progressAt: now } : {}),
+    ...(turn.place?.branch ? { branch: turn.place.branch } : {}),
+    ...(turn.place?.cwd ? { cwd: turn.place.cwd } : {}),
+    ...(turn.place?.transcriptPath ? { transcriptPath: turn.place.transcriptPath } : {})
+  }
 }
 
 /** True while the row's draft is still the session's own, so a rename follows through. */
@@ -148,7 +175,8 @@ export function countLocalTaskRecommendationTurn(
           draft: turn.rule,
           draftSource: 'rule',
           title: turn.title,
-          turnNotes: noted
+          turnNotes: noted,
+          ...turnFacts(turn, now)
         },
         now
       )
@@ -181,6 +209,7 @@ export function countLocalTaskRecommendationTurn(
         turns,
         title,
         turnNotes: noted,
+        ...turnFacts(turn, now),
         ...(draft ? { draft } : {}),
         ...(adopts ? { draftSource: 'rule', failure: null } : {}),
         // Why: a row adopted from before the feature had its one automatic analysis or never gets it.
@@ -219,7 +248,9 @@ export function draftLocalTaskRecommendationsForOpenSessions(
       if (!rule || isLocalTaskSessionLinked(db, session, selfInstallationId)) {
         continue
       }
-      const row = findOpenLocalTaskRecommendation(db, claimOf(session))
+      const row =
+        findOpenLocalTaskRecommendation(db, claimOf(session)) ??
+        reopenLocalTaskRecommendationSession(db, session, now)
       if (!row) {
         insertLocalTaskRecommendation(
           db,

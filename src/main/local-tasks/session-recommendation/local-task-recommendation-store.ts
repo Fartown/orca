@@ -25,7 +25,11 @@ const TABLE = 'local_task_session_recommendations'
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000
 const LOG = '[local-tasks:recommend]'
 
-function readRows(db: LocalTasksDatabase, where: string, ...params: SqlValue[]) {
+export function readLocalTaskRecommendationRows(
+  db: LocalTasksDatabase,
+  where: string,
+  ...params: SqlValue[]
+) {
   return db
     .prepare(`SELECT * FROM ${TABLE} WHERE ${where}`)
     .all(...params)
@@ -39,7 +43,7 @@ export function readLocalTaskRecommendation(
   db: LocalTasksDatabase,
   id: string
 ): LocalTaskRecommendationRow | null {
-  return readRows(db, 'id = ?', id)[0] ?? null
+  return readLocalTaskRecommendationRows(db, 'id = ?', id)[0] ?? null
 }
 
 /** The session's open row; `hostId` is the library's own spelling. */
@@ -50,10 +54,20 @@ export function findOpenLocalTaskRecommendation(
   const open = 'host_id = ? AND closed_at IS NULL'
   return (
     (session.paneKey
-      ? readRows(db, `${open} AND pane_key = ?`, session.hostId, session.paneKey)[0]
+      ? readLocalTaskRecommendationRows(
+          db,
+          `${open} AND pane_key = ?`,
+          session.hostId,
+          session.paneKey
+        )[0]
       : undefined) ??
     (session.sessionId
-      ? readRows(db, `${open} AND session_id = ?`, session.hostId, session.sessionId)[0]
+      ? readLocalTaskRecommendationRows(
+          db,
+          `${open} AND session_id = ?`,
+          session.hostId,
+          session.sessionId
+        )[0]
       : undefined) ??
     null
   )
@@ -63,7 +77,10 @@ export function findOpenLocalTaskRecommendation(
 export function listOpenLocalTaskRecommendations(
   db: LocalTasksDatabase
 ): LocalTaskRecommendationRow[] {
-  return readRows(db, "closed_at IS NULL AND state != 'counting' ORDER BY updated_at DESC")
+  return readLocalTaskRecommendationRows(
+    db,
+    "closed_at IS NULL AND state != 'counting' ORDER BY updated_at DESC"
+  )
 }
 
 // Why: a row only counting turns is not listed, so changing it tells no client anything.
@@ -140,12 +157,14 @@ export function transitionLocalTaskRecommendation(
   to: LocalTaskRecommendationState,
   patch: LocalTaskRecommendationPatch,
   now: number,
-  expectedRevision?: number
+  expectedRevision?: number,
+  /** Confirming or declining the draft of an ended session. */
+  closedToo = false
 ): LocalTaskRecommendationTransition {
   const current = readLocalTaskRecommendation(db, id)
   if (
     !current ||
-    current.closedAt !== null ||
+    (current.closedAt !== null && !closedToo) ||
     !from.includes(current.state) ||
     (expectedRevision !== undefined && expectedRevision !== current.revision)
   ) {
@@ -182,12 +201,18 @@ export function tidyLocalTaskRecommendations(db: LocalTasksDatabase, now: number
   }
   db.transaction(() => {
     const purged = db
-      .prepare(`DELETE FROM ${TABLE} WHERE updated_at < ? AND state NOT IN ('pending', 'linked')`)
-      .run(now - RETENTION_MS)
+      .prepare(
+        `DELETE FROM ${TABLE} WHERE (updated_at < ? AND state NOT IN ('pending', 'linked'))
+           OR (closed_at < ? AND state = 'pending')`
+      )
+      .run(now - RETENTION_MS, now - RETENTION_MS)
     if (purged.changes > 0) {
       db.touch('recommendations')
     }
-    for (const row of readRows(db, "state = 'analyzing' AND closed_at IS NULL")) {
+    for (const row of readLocalTaskRecommendationRows(
+      db,
+      "state = 'analyzing' AND closed_at IS NULL"
+    )) {
       const to = row.draft ? 'pending' : 'entry'
       transitionLocalTaskRecommendation(db, row.id, ['analyzing'], to, {}, now)
     }
@@ -232,7 +257,7 @@ export function noteLocalTaskSessionLinked(
 
 /** Rows whose link is gone (unlinked, its workspace unlinked, its task deleted) go back to entry. */
 export function releaseUnlinkedLocalTaskRecommendations(db: LocalTasksDatabase, now: number): void {
-  const orphans = readRows(
+  const orphans = readLocalTaskRecommendationRows(
     db,
     `state = 'linked' AND closed_at IS NULL
        AND (link_id IS NULL OR link_id NOT IN (SELECT id FROM local_task_sessions))`
@@ -262,7 +287,8 @@ export function editLocalTaskRecommendation(
     'pending',
     { draft: input.draft, editedFields: input.editedFields },
     now,
-    input.expectedRevision
+    input.expectedRevision,
+    true
   )
   return moved.ok
     ? { ok: true, recommendation: toLocalTaskRecommendation(moved.row) }
@@ -284,7 +310,8 @@ export function dismissLocalTaskRecommendation(
     'entry',
     { failure: null, meta: { ...meta, declined: true } },
     now,
-    input.expectedRevision
+    input.expectedRevision,
+    true
   )
   return moved.ok
     ? { ok: true, recommendation: toLocalTaskRecommendation(moved.row) }

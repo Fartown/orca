@@ -32801,6 +32801,21 @@
     "host": {
       "thisMachine": "本机"
     },
+    "drafts": {
+      "title": "待确认",
+      "unverifiable": "无法确认：{{host}} 未连接",
+      "closedAt": "会话已关闭 · {{time}}",
+      "running": "会话进行中",
+      "continue": "继续",
+      "openSession": "打开会话",
+      "review": "查看并确认",
+      "empty": "没有待确认的草稿。会话发出第一条消息后会有一份草稿，确认后才建任务。",
+      "open": "会话进行中",
+      "closed": "会话已关闭",
+      "archive": "关闭超过两周（{{count}}）",
+      "continueUnsupported": "这个会话无法恢复，可以在它的工作区里新开一个。",
+      "continueNoWorkspace": "它的工作区已经不在这里了。"
+    },
     "recommend": {
       "analyzingLong": "正在根据最新对话重新整理…",
       "apply": "采用",

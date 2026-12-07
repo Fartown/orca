@@ -34161,6 +34161,21 @@
       "newProjectNotice": "This repository has no task project yet; confirming also creates this one.",
       "newProjectName": "Project name",
       "newProjectPrefix": "Prefix"
+    },
+    "drafts": {
+      "title": "To confirm",
+      "unverifiable": "Cannot tell: {{host}} is out of contact",
+      "closedAt": "Session closed {{time}}",
+      "running": "Session open",
+      "continue": "Continue",
+      "openSession": "Open session",
+      "review": "Review and confirm",
+      "empty": "No drafts waiting. A session gets one after its first message; confirm it to make a task.",
+      "open": "Sessions open",
+      "closed": "Sessions closed",
+      "archive": "Closed two weeks ago or more ({{count}})",
+      "continueUnsupported": "This session cannot be resumed; start a new one in its workspace.",
+      "continueNoWorkspace": "Its workspace is no longer here."
     }
   },
   "markdownReviewAnchorRecovery": {

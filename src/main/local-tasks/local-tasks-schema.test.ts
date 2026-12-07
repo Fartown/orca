@@ -400,7 +400,7 @@ describe('local tasks schema upgrade', () => {
       { name: 'local_task_session_recommendations_state' },
       { name: 'sqlite_autoindex_local_task_session_recommendations_1' }
     ])
-    expect(reader.recommendations.list()).toEqual({ recommendations: [] })
+    expect(reader.recommendations.list()).toEqual({ recommendations: [], closed: [] })
     reader.execution.dispose()
     upgraded.close()
   })
