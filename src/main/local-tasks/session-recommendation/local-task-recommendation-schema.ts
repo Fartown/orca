@@ -12,7 +12,9 @@ export const LOCAL_TASK_RECOMMENDATION_V10_COLUMNS = [
   'progress_text TEXT',
   'progress_at INTEGER',
   'summary_json TEXT',
-  'ended_reason TEXT'
+  'ended_reason TEXT',
+  // The agent's own session file; its host resolves the account home from it when resuming.
+  'transcript_path TEXT'
 ] as const
 
 export const LOCAL_TASK_RECOMMENDATION_SCHEMA = `
