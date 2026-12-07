@@ -56,7 +56,12 @@ export function useRecommendationCardDraft(
         return
       }
       dropUnsavedRecommendationCard(last.rowId)
-      void saveSessionRecommendationDraft(shown, last.draft, last.editedFields)
+      // Why the edit's own revision: a change made elsewhere meanwhile wins over this one.
+      void saveSessionRecommendationDraft(
+        { id: last.rowId, revision: last.revision },
+        last.draft,
+        last.editedFields
+      )
     },
     []
   )

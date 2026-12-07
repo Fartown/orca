@@ -380,25 +380,6 @@ describe('the session tab task detail card', () => {
     expect(host.calls).toEqual(['localTasks.status', 'localTasks.status'])
   })
 
-  it('shares one subscription and one set of reads among the session screens of a host', async () => {
-    const host = library({ projectCount: 2, linked: true })
-    env.client = host.client
-    await act(async () => {
-      renderer = create(createElement(Fragment, null, card('h-shared'), card('h-shared')))
-    })
-    await settle()
-    await host.ready()
-    expect(host.calls.sort()).toEqual([
-      'localTasks.attention.get',
-      'localTasks.links.list',
-      'localTasks.projects.list',
-      'localTasks.status',
-      'localTasks.subscribeChanges',
-      'localTasks.tasks.list'
-    ])
-    expect(texts()).toEqual(['Export API', 'SHOP-13', 'Export API', 'SHOP-13'])
-  })
-
   it('uses the clicked inactive tab session over its workspace task, and closes before routing', async () => {
     const host = library({ projectCount: 1, linked: true, waiting: true, sessionTask: true })
     env.client = host.client

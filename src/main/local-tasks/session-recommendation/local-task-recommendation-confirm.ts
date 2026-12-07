@@ -18,7 +18,7 @@ import { createLocalTask } from '../local-task-mutations'
 import { createLocalTaskProject } from '../local-task-project-mutations'
 import { recordLocalTaskSession } from '../local-task-session-links'
 import { readLocalTask, readLocalTaskLineageIds } from '../local-task-store'
-import { readLocalTaskProject } from '../local-task-project-store'
+import { readLocalTaskProject, readLocalTaskProjects } from '../local-task-project-store'
 import { updateLocalTask } from '../local-task-update'
 import { linkLocalTaskWorkspace } from '../local-task-workspace-links'
 import {
@@ -53,7 +53,14 @@ function createDraftTask(
 ): LocalTaskResult<{ taskId: string; projectId?: string }> {
   let projectId = draft.projectId
   let createdProjectId: string | undefined
-  if (draft.newProject) {
+  const repoId = draft.newProject?.repoId
+  // Why: another session's confirm may have made the repo's project since this draft was written.
+  const bound = repoId
+    ? readLocalTaskProjects(db).findLast((project) => project.repos.includes(repoId))
+    : undefined
+  if (bound) {
+    projectId = bound.id
+  } else if (draft.newProject) {
     const project = createLocalTaskProject(
       db,
       {

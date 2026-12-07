@@ -87,11 +87,17 @@ export class LocalTaskRecommendationTerminalTurns {
       !event.structuredHost &&
       !event.providerSessionOnly &&
       !event.toolAgentId
+    // Why on every live event: a resumed session this process already knows would leave it set.
+    const resumedHere = live && this.resumedPanes.delete(event.paneKey)
     let session = this.sessions.get(id)
     if (!session && live) {
       const matched = this.deps.sources.matchTerminal(event, id)
-      const resumed = !matched && this.resumedPanes.delete(event.paneKey)
-      session = { resumed, firstPrompt: null, userMessages: [], replies: [] }
+      session = {
+        resumed: !matched && resumedHere,
+        firstPrompt: null,
+        userMessages: [],
+        replies: []
+      }
       rememberRecent(this.sessions, id, session)
     }
     const prompt = event.payload.prompt
@@ -106,7 +112,11 @@ export class LocalTaskRecommendationTerminalTurns {
       return
     }
     rememberRecent(this.ledgers, id, judged.ledger)
-    session.userMessages = [...session.userMessages, event.payload.prompt].slice(-RECORDED_PROMPTS)
+    if (isLocalTaskHumanPrompt(event.payload.prompt)) {
+      session.userMessages = [...session.userMessages, event.payload.prompt].slice(
+        -RECORDED_PROMPTS
+      )
+    }
     const reply = event.payload.lastAssistantMessage
     session.replies = reply ? [...session.replies, reply].slice(-RECORDED_REPLIES) : session.replies
     if (!judged.counts) {

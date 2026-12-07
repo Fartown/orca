@@ -110,7 +110,12 @@ export async function generateLocalTaskRecommendation(
           ...source,
           actions: {
             ...source.actions,
-            conversationName: normalizeSourceControlActionRecipe({ ...recipe, agentId })
+            // Why drop args: they were written for the chat-naming agent, not another one.
+            conversationName: normalizeSourceControlActionRecipe({
+              ...recipe,
+              agentId,
+              ...(agentId === recipe.agentId ? {} : { agentArgs: undefined })
+            })
           }
         }
       }

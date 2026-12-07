@@ -32,6 +32,27 @@ export async function runLocalTaskRecommendationAnalysis(
   request: LocalTaskRecommendationRequest,
   signal: AbortSignal
 ): Promise<void> {
+  try {
+    await analyze(deps, request, signal)
+  } catch (error) {
+    console.error('[local-tasks:recommend]', request.id, 'analysis threw', error)
+    // Why: an unexpected throw would leave the row analyzing until Orca restarts.
+    settleLocalTaskRecommendation(
+      deps.db,
+      request,
+      { kind: 'failed', code: 'agent_failed' },
+      { threw: true },
+      deps.now(),
+      null
+    )
+  }
+}
+
+async function analyze(
+  deps: LocalTaskRecommendationAnalysisDeps,
+  request: LocalTaskRecommendationRequest,
+  signal: AbortSignal
+): Promise<void> {
   const { db, ports } = deps
   const started = deps.now()
   const row = readLocalTaskRecommendation(db, request.id)

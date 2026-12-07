@@ -11,7 +11,8 @@ import type {
   LocalTaskRecommendation,
   RecommendationDraft
 } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
-import { buildLocalTaskIndex } from '@/local-tasks/local-task-grouping'
+import { buildLocalTaskIndex, localTaskCategory } from '@/local-tasks/local-task-grouping'
+import { isTerminalLocalTaskCategory } from '../../../../../shared/local-tasks/local-task-model'
 import {
   selectLocalTasksPartition,
   useLocalTasksDomain
@@ -131,11 +132,17 @@ function PendingCard({
     return (
       <RecommendationTaskSearch
         projects={projects}
-        tasks={tasks.toSorted(
-          (a, b) =>
-            Number(b.projectId === fallback.projectId) -
-              Number(a.projectId === fallback.projectId) || b.updatedAt - a.updatedAt
-        )}
+        tasks={tasks
+          .filter((task) => {
+            // Why: confirm refuses a completed or canceled task, so offering one only fails later.
+            const category = localTaskCategory(task, index)
+            return category !== null && !isTerminalLocalTaskCategory(category)
+          })
+          .toSorted(
+            (a, b) =>
+              Number(b.projectId === fallback.projectId) -
+                Number(a.projectId === fallback.projectId) || b.updatedAt - a.updatedAt
+          )}
         onBack={() => dispatch({ type: 'mode', mode: 'view' })}
         onPick={(taskId) => dispatch({ type: 'attach', taskId })}
       />

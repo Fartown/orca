@@ -5790,7 +5790,6 @@
         "src/main/runtime/rpc/methods/local-tasks.test.ts",
         "src/renderer/src/components/local-tasks/LocalTaskDetailBody.test.tsx",
         "src/renderer/src/components/local-tasks/LocalTaskActivity.test.tsx",
-        "src/renderer/src/components/local-tasks/LocalTaskProjectCreator.test.tsx",
         "src/renderer/src/components/local-tasks/LocalTaskPage.test.tsx",
         "src/renderer/src/local-tasks/local-task-failure-copy.test.ts",
         "src/renderer/src/local-tasks/local-task-grouping.test.ts",

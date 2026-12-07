@@ -65,7 +65,7 @@ function readDecisions(
     .prepare(
       `SELECT * FROM local_task_session_recommendations
        WHERE id != ? AND draft_json IS NOT NULL AND failure_json IS NULL
-         AND state IN ('linked', 'entry')
+         AND (state = 'linked' OR (state = 'entry' AND json_extract(meta_json, '$.declined') = 1))
        ORDER BY updated_at DESC LIMIT ${DECISION_ROWS}`
     )
     .all(exceptId)

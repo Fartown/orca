@@ -274,12 +274,14 @@ export function dismissLocalTaskRecommendation(
   input: LocalTaskRecommendationDismiss,
   now: number
 ): LocalTaskResult<{ recommendation: LocalTaskRecommendation }> {
+  const meta = readLocalTaskRecommendation(db, input.id)?.meta
+  // Why marked: only 不要 is a refusal; unlinking or stopping leaves a draft nobody turned down.
   const moved = transitionLocalTaskRecommendation(
     db,
     input.id,
     ['pending'],
     'entry',
-    { failure: null },
+    { failure: null, meta: { ...meta, declined: true } },
     now,
     input.expectedRevision
   )

@@ -69,4 +69,60 @@ describe('confirming a session recommendation', () => {
     service.execution.dispose()
     db.close()
   })
+
+  it('files a second session under the project the first confirm made for the same repo', () => {
+    const db = LocalTasksDatabase.openTransient()
+    const service = new LocalTasksService(db, () => 1_000)
+    const pending = (paneKey: string, title: string) =>
+      db.transaction(() =>
+        insertLocalTaskRecommendation(
+          db,
+          {
+            session: {
+              hostId: 'local',
+              worktreeId: 'repo::/work/shop',
+              surface: 'terminal',
+              paneKey
+            },
+            state: 'pending',
+            origin: 'auto',
+            draft: {
+              kind: 'new',
+              task: { title, description: '' },
+              projectId: null,
+              newProject: { name: 'Shop', prefix: 'SHOP', repoId: 'repo' },
+              parentId: null,
+              reason: ''
+            }
+          },
+          1_000
+        )
+      )
+    const rows = [pending('tab:a', 'Export orders'), pending('tab:b', 'Refund flow')]
+
+    const results = rows.map((row) =>
+      service.recommendations.confirm(
+        { clientOperationId: row.id, id: row.id, expectedRevision: 0, draft: row.draft! },
+        'desktop'
+      )
+    )
+
+    expect(results).toMatchObject([
+      { ok: true, outcome: 'linked' },
+      { ok: true, outcome: 'linked' }
+    ])
+    const projects = service.listProjects().projects
+    expect(projects.map((project) => [project.name, project.repos])).toEqual([['Shop', ['repo']]])
+    expect(
+      service
+        .listTasks()
+        .tasks.map((task) => [task.title, task.projectId])
+        .sort()
+    ).toEqual([
+      ['Export orders', projects[0].id],
+      ['Refund flow', projects[0].id]
+    ])
+    service.execution.dispose()
+    db.close()
+  })
 })
