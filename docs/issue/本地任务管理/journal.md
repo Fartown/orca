@@ -549,8 +549,8 @@ external_ids:
 - 本轮目标：REQ-035 第三步。会话关闭后留下一两句小结，日后不用翻会话就知道做到了哪里；可以在设置里关掉。
 - 完成内容：本机的会话聊满 2 轮后关闭时，主进程用行里已存的标题、轮次摘录和最后回复生成小结，不读工作区和转录；开始监视会话时补上最近一天内关闭、还没有小结的行。小结显示在「待确认」的草稿行上，已关联任务的会话显示在任务详情的会话行上。每个库多一个开关「会话关闭后写小结」，默认开，自动推荐关闭时不生效。写入不改版本号；失败不落库、不提示。
 - 代码或文档变更：新增 `local-task-recommendation-summary.ts`、`-summary-rows.ts`，共享目录新增 `local-task-recommendation-summary-prompt.ts`；行与下发视图加 `summary`，列表接口返回多一个可选字段 `summaries`；偏好键 `closeSummary`；`LocalTaskSessionList.tsx`、`LocalTaskPendingDraftRow.tsx`、`LocalTaskRecommendationSettings.tsx` 相应修改。技术方案第 4.8 节按实现改写，变更记录写明四处偏差。新增 1 条测试（每次关闭写一次小结，写入不改版本号）。
-- 验证证据：`.docs/local-tasks-session-summary-ui-validation/2026-12-08/`（`README.md` 含重跑方法）。11 个场景通过：聊 2 轮后关闭写出小结且版本号不变；只聊 1 轮不写；已关联任务的会话在任务详情显示；生成失败不落库、界面无提示；开关默认开、关掉后不生成、自动推荐关闭时置灰；继续后再关闭重写；确认卡片开着时小结落库不报冲突；聊天视图；重启后补写；SSH 主机上由远端 Orca 生成并写进远端库，断开后小结文字仍在；1440 与 900 两种宽度、超长小结截到 200 字以内。验证发现小结解析的正则里有中文引号，远端服务的包不允许非 ASCII 字符，打包失败；已改成转义，本机打包通过这项检查。`pnpm check:changed`（基准 fork/integration）49 项、`check:architecture-policies`、`check:fork-features`、`check:fork-docs` 通过。
-- 未解决问题：SSH 场景是在验证代理打了同样补丁的副本上跑的，修正后的提交没有在 SSH 上重跑；本机只确认了打包不再报非 ASCII 错误。没有做手动重写小结。手机端的「待确认」清单未做。
+- 验证证据：`.docs/local-tasks-session-summary-ui-validation/2026-12-08/`（`README.md` 含重跑方法）。11 个场景通过：聊 2 轮后关闭写出小结且版本号不变；只聊 1 轮不写；已关联任务的会话在任务详情显示；生成失败不落库、界面无提示；开关默认开、关掉后不生成、自动推荐关闭时置灰；继续后再关闭重写；确认卡片开着时小结落库不报冲突；聊天视图；重启后补写；SSH 主机上由远端 Orca 生成并写进远端库，断开后小结文字仍在；1440 与 900 两种宽度、超长小结截到 200 字以内。验证发现小结解析的正则里有中文引号，远端服务的包不允许非 ASCII 字符，打包失败；已改成转义。复测（`evidence/recheck/`）用修正后的提交在工作目录里构建远端服务模板通过，并用它重跑了 SSH 场景，含带中文引号的输出去掉首尾引号；截图里还发现任务预览面板的小结被截成一行，改成最多三行后复测通过。`pnpm check:changed`（基准 fork/integration）49 项、`check:architecture-policies`、`check:fork-features`、`check:fork-docs` 通过。
+- 未解决问题：没有做手动重写小结。手机端的「待确认」清单未做。复测里在同一次运行中连开第二个 SSH 会话时没有出现待确认行，单独运行正常，原因没有查。
 - 下一步：第三步提 PR；做手机端清单。
 
 ### 2026-12-08 会话任务草稿与确认：第二步会话关闭、对账与「待确认」清单（implementing）
