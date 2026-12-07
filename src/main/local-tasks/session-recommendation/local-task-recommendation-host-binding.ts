@@ -100,6 +100,8 @@ export function bindLocalTaskRecommendationPorts(
       agentHookServer.getStatusSnapshot().flatMap((row) =>
         row.connectionId === null &&
         !row.structuredHost &&
+        // Why: a row kept only for its resume identity is a session that already exited.
+        !row.providerSessionOnly &&
         row.providerSession?.id &&
         row.worktreeId
           ? [

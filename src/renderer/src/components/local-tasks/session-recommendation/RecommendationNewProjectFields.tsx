@@ -15,7 +15,7 @@ export function RecommendationNewProjectFields({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="flex items-center gap-2">
+    <div className="my-1 flex items-center gap-2 text-foreground">
       <Input
         value={newProject.name}
         maxLength={LOCAL_TASK_PROJECT_NAME_MAX}

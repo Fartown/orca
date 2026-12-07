@@ -32858,7 +32858,7 @@
       "ruleCaption": "新建任务 · 标题取自会话",
       "keptDraft": "这次没有生成出新内容，草稿保持不变。",
       "newProject": "新项目：{{name}}",
-      "newProjectNotice": "这个仓库还没有任务项目，确认时会一起创建下面这个项目。",
+      "newProjectNotice": "这个仓库还没有任务项目，确认时一起创建：",
       "newProjectName": "项目名称",
       "newProjectPrefix": "前缀",
       "newSuggestion": "有新建议",

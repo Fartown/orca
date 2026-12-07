@@ -74,16 +74,21 @@ export function selectLocalTaskSessionGivenName(
   if (!worktreeId || !tabId) {
     return selectLocalTaskSessionTabLabel(state, link)
   }
+  // Why: a hosted terminal's status reports the bare placeholder upstream filters only when numbered.
+  const reported = (): string | null => {
+    const name = agentStatusLabel(state, link)
+    return name && !/^terminal$/i.test(name.trim()) ? name : null
+  }
   const entityId =
     (state.unifiedTabsByWorktree?.[worktreeId] ?? []).find((tab) => tab.id === tabId)?.entityId ??
     tabId
   const terminal = (state.tabsByWorktree?.[worktreeId] ?? []).find((tab) => tab.id === entityId)
   if (!terminal) {
-    return selectLocalTaskSessionTabLabel(state, link)
+    return reported()
   }
   const agent = link.paneKey ? state.agentStatusByPaneKey.get(link.paneKey)?.agentType : undefined
   return (
     getAgentRowConversationName(terminal, agent, state.settings?.tabAutoGenerateTitle === true) ??
-    agentStatusLabel(state, link)
+    reported()
   )
 }
