@@ -39,11 +39,12 @@ export function parseLocalTaskSessionSummary(raw: string): string | null {
     .replace(/```[a-z]*\n?|```/gi, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/^["'“「]+|["'”」]+$/g, '')
+    // Why escapes: the orcad server bundle must stay ASCII.
+    .replace(/^["'\u201c\u300c]+|["'\u201d\u300d]+$/g, '')
   if (!text) {
     return null
   }
   return text.length > LOCAL_TASK_SESSION_SUMMARY_MAX
-    ? `${text.slice(0, LOCAL_TASK_SESSION_SUMMARY_MAX - 1)}…`
+    ? `${text.slice(0, LOCAL_TASK_SESSION_SUMMARY_MAX - 1)}\u2026`
     : text
 }
