@@ -1,6 +1,6 @@
 import { Folder, GitBranch, Unplug } from 'lucide-react'
 import { useNow } from '@/lib/window-activity/use-now'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { LocalTaskIndex } from '@/local-tasks/local-task-grouping'
 import { formatLocalTaskTime } from '@/local-tasks/local-task-time'
@@ -11,6 +11,8 @@ import { useLocalTasksDomain } from '@/local-tasks/local-tasks-domain-store'
 import type { LocalTask } from '../../../../shared/local-tasks/local-task-types'
 import { LocalTaskPriorityIcon, LocalTaskStatusIcon } from './LocalTaskIcons'
 import { useLocalTaskRowWorkspace, type LocalTaskRowWorkspace } from './LocalTaskRowFacts'
+import type { LocalTaskSessionPlace } from './use-local-task-session-place'
+import { LocalTaskHostIcon } from './LocalTaskHostLabel'
 
 function Field({
   label,
@@ -30,10 +32,11 @@ function Field({
 }
 
 function WorkspaceValue({ workspace }: { workspace: LocalTaskRowWorkspace }): React.JSX.Element {
+  const t = useTranslate()
   if (!workspace.link) {
     return (
       <span className="text-muted-foreground">
-        {translate('localTasks.taskSummary.noWorkspace', 'No workspace yet')}
+        {t('localTasks.taskSummary.noWorkspace', 'No workspace yet')}
       </span>
     )
   }
@@ -41,7 +44,7 @@ function WorkspaceValue({ workspace }: { workspace: LocalTaskRowWorkspace }): Re
   // Why the host's own words: loss of contact says nothing about the workspace, only that it can't be read.
   const host =
     workspace.hostId && !workspace.inContact
-      ? translate('localTasks.links.hostOffline', '{{host}} is not connected', {
+      ? t('localTasks.links.hostOffline', '{{host}} is not connected', {
           host: workspace.hostLabel ?? ''
         })
       : workspace.hostLabel
@@ -63,19 +66,49 @@ function WorkspaceValue({ workspace }: { workspace: LocalTaskRowWorkspace }): Re
   )
 }
 
+function SessionPlaceValue({ place }: { place: LocalTaskSessionPlace }): React.JSX.Element {
+  const t = useTranslate()
+  const Icon = place.folder ? Folder : GitBranch
+  const host = place.inContact
+    ? place.hostLabel
+    : t('localTasks.links.hostOffline', '{{host}} is not connected', {
+        host: place.hostLabel
+      })
+  const tone = place.inContact ? 'text-muted-foreground' : 'text-status-warning'
+  // Why the host alone without a name: this window may not list a workspace another host runs.
+  return place.name ? (
+    <>
+      <Icon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 truncate">{place.name}</span>
+      <span className={cn('flex shrink-0 items-center gap-1', tone)}>
+        {place.inContact ? null : <Unplug className="size-3" aria-hidden />}· {host}
+      </span>
+    </>
+  ) : (
+    <span className={cn('flex min-w-0 items-center gap-1', tone)}>
+      <LocalTaskHostIcon hostId={place.hostId} inContact={place.inContact} className="size-3" />
+      <span className="truncate">{host}</span>
+    </span>
+  )
+}
+
 /**
  * A task at a glance: status and priority, the newest progress, and where it works. Shared by the
- * session chip's card and the task tree's hover card, so both say the same thing.
+ * session chip's card and the task tree's hover card, so both say the same thing. A session's card
+ * passes `place`: a manual or recommended link may run outside the task's own workspace.
  */
 export function LocalTaskSummaryCard({
   task,
   index,
-  caption
+  caption,
+  place
 }: {
   task: LocalTask
   index: LocalTaskIndex
   caption: string
+  place?: LocalTaskSessionPlace
 }): React.JSX.Element {
+  const t = useTranslate()
   const now = useNow(60_000)
   const progress = useLocalTasksDomain((state) => state.progress)
   const links = useLocalTasksDomain((state) => state.links)
@@ -97,7 +130,7 @@ export function LocalTaskSummaryCard({
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-1">
-        <Field label={translate('localTasks.taskSummary.status', 'Status')}>
+        <Field label={t('localTasks.taskSummary.status', 'Status')}>
           {status ? (
             <>
               <LocalTaskStatusIcon category={status.category} color={status.color} />
@@ -109,12 +142,12 @@ export function LocalTaskSummaryCard({
           <span className="truncate">{localTaskPriorityLabel(task.priority)}</span>
         </Field>
         {latest ? (
-          <Field label={translate('localTasks.now.latest', 'Latest progress')} top>
+          <Field label={t('localTasks.now.latest', 'Latest progress')} top>
             <p className="line-clamp-4 min-w-0 break-words leading-relaxed">
               <span className="mr-1 rounded-sm bg-muted px-1 text-2xs text-muted-foreground">
                 {latest.progress.kind === 'progress'
-                  ? translate('localTasks.taskSummary.writeback', 'Writeback')
-                  : translate('localTasks.taskSummary.lastLine', 'Last line')}
+                  ? t('localTasks.taskSummary.writeback', 'Writeback')
+                  : t('localTasks.taskSummary.lastLine', 'Last line')}
               </span>
               {latest.task.id === task.id ? null : (
                 <span className="mr-1 text-muted-foreground">{latest.task.ref}</span>
@@ -127,11 +160,11 @@ export function LocalTaskSummaryCard({
             </p>
           </Field>
         ) : null}
-        <Field label={translate('localTasks.links.workspace', 'Workspace')}>
-          <WorkspaceValue workspace={workspace} />
+        <Field label={t('localTasks.links.workspace', 'Workspace')}>
+          {place ? <SessionPlaceValue place={place} /> : <WorkspaceValue workspace={workspace} />}
         </Field>
         {parent ? (
-          <Field label={translate('localTasks.links.parentTask', 'Parent task')}>
+          <Field label={t('localTasks.links.parentTask', 'Parent task')}>
             <span className="shrink-0 text-2xs text-muted-foreground">{parent.ref}</span>
             <span className="min-w-0 truncate">{parent.title}</span>
           </Field>

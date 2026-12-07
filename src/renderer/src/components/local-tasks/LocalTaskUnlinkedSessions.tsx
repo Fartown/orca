@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MessageSquare, Plus } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
-import { Button } from '@/components/ui/button'
 import { AgentStateDot, agentStateLabel } from '@/components/agent/status/AgentStateDot'
 import { useWorktreeAgentRows } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
 import { translate } from '@/i18n/i18n'
@@ -16,11 +15,6 @@ import {
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useLocalTaskHostInContact } from '@/local-tasks/local-task-host-contact'
 import { findLocalTaskLinkForWorkspace } from '@/local-tasks/local-task-link-selectors'
-import { openLocalTaskPage } from '@/local-tasks/local-task-navigation'
-import {
-  localTaskPageStore,
-  type LocalTaskCreateDefaults
-} from '@/local-tasks/local-task-page-store'
 import {
   LOCAL_TASK_TREE_UNLINKED_KEY,
   localTaskSidebarTreeStore,
@@ -34,29 +28,9 @@ import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-typ
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { LocalTaskSidebarTreeRow } from './LocalTaskSidebarTreeRow'
+import { LocalTaskUnlinkedSessionActions } from './LocalTaskUnlinkedSessionActions'
 
 const EMPTY_TABS: Tab[] = []
-
-type CreateSource = NonNullable<LocalTaskCreateDefaults['source']>
-
-/** 记成任务…: the new-task form, titled from the session and placed in its workspace. */
-function RecordButton({ source }: { source: CreateSource }): React.JSX.Element {
-  return (
-    <Button
-      variant="ghost"
-      size="xs"
-      tabIndex={-1}
-      className="h-5"
-      onClick={() => {
-        openLocalTaskPage({ create: true })
-        localTaskPageStore.getState().openCreate({ source })
-      }}
-    >
-      <Plus className="size-3" />
-      <span className="text-2xs">{translate('localTasks.sidebar.record', 'Make task…')}</span>
-    </Button>
-  )
-}
 
 function SessionLine({
   icon,
@@ -162,7 +136,12 @@ function WorkspaceSessions({
               }
             }}
             trailing={
-              <RecordButton
+              <LocalTaskUnlinkedSessionActions
+                pane={{
+                  hostId,
+                  worktreeId: worktree.id,
+                  paneKey: row.activationPaneKey ?? row.paneKey
+                }}
                 source={{
                   worktree,
                   paneKey: row.activationPaneKey ?? row.paneKey,
@@ -201,7 +180,8 @@ function WorkspaceSessions({
               activateStructuredAgentSessionTab({ worktreeId: worktree.id, tabId: tab.id })
             }
             trailing={
-              <RecordButton
+              <LocalTaskUnlinkedSessionActions
+                pane={{ hostId, worktreeId: worktree.id, paneKey: '', sessionId: tab.entityId }}
                 source={{
                   worktree,
                   paneKey: '',

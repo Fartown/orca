@@ -33407,7 +33407,9 @@
       "noMatches": "No tasks match this view.",
       "showAll": "Show all tasks",
       "empty": "No tasks yet. Press C to write down the first one.",
-      "moreInNeedsYou": "View {{count}} more through Needs you tasks"
+      "moreInNeedsYou": "View {{count}} more through Needs you tasks",
+      "quiet": "Quiet lately",
+      "quietHint": "Nothing new for 7 days; the status stays. A new session moves it back to its group."
     },
     "board": {
       "canceledHidden": "The Canceled column is hidden. Turn it on under Filter.",
@@ -33592,14 +33594,19 @@
       "noOrcaProjects": "No repositories in Orca yet. Make an empty project, or add a repository to Orca first.",
       "allLinked": "Every repository already has a project. More projects can share one from settings.",
       "prefixFor": "Prefix for {{name}}",
-      "create": "Create selected ({{count}})",
       "continue": "Continue with created projects",
       "noLibrary": "None of this project’s hosts has a task library that is connected and writable.",
       "createEmpty": "Create empty project",
       "emptyHost": "Kept on",
       "emptyName": "Project name",
       "emptyNamePlaceholder": "e.g. Research",
-      "noWritableLibrary": "No Orca in contact can take a new project right now."
+      "noWritableLibrary": "No Orca in contact can take a new project right now.",
+      "generateDescription": "One task project per repository that has none yet. Sessions there can then be suggested tasks.",
+      "generateTitle": "Projects for your repositories",
+      "createCount_one": "Create {{count}} project",
+      "createCount_other": "Create {{count}} projects",
+      "missingHint_one": "{{count}} repository has no task project, so its sessions get no suggested task.",
+      "missingHint_other": "{{count}} repositories have no task project, so their sessions get no suggested task."
     },
     "row": {
       "subtaskProgress": "Subtasks done: {{done}} of {{total}}",
@@ -33742,7 +33749,13 @@
       "mergedAction": "After the PR of the task’s workspace is merged",
       "mergedReview": "Move to acceptance",
       "mergedComplete": "Move to completed",
-      "mergedNone": "Leave as is"
+      "mergedNone": "Leave as is",
+      "autoRecommend": "Suggest tasks automatically",
+      "autoRecommendHelp": "After a new session’s first 2 exchanges, its header suggests a task; nothing is created or linked until you confirm. Turned off, sessions are no longer worked out on their own; suggestions and tasks already there stay.",
+      "libraryOffline": "{{library}} is not connected, so this can’t be changed now.",
+      "recommendAgent": "Agent for suggestions",
+      "recommendAgentDefault": "Default",
+      "recommendAgentHelp": "By default, the session’s own agent, or the one picked for chat names. Runs on the Orca that keeps {{library}}’s tasks."
     },
     "failure": {
       "lastStatusInCategory": "Each category needs at least one status.",
@@ -34071,6 +34084,78 @@
     },
     "host": {
       "thisMachine": "This machine"
+    },
+    "recommend": {
+      "analyzingLong": "Working out a task from the latest conversation…",
+      "apply": "Apply",
+      "asNew": "Make it a new task",
+      "attachExisting": "Link to an existing task instead…",
+      "backToSuggestion": "Back to the suggestion",
+      "chip": {
+        "analyzing": "Working out a task…",
+        "entry": "Make a task",
+        "existing": "Suggested for:",
+        "failed": "No task worked out",
+        "new": "Suggested:",
+        "taken": "Already linked",
+        "choose": "{{count}} tasks fit, pick one"
+      },
+      "chooseCaption": "Several tasks fit, pick one",
+      "confirm": "Confirm",
+      "conflict": "No task was created: this session was just linked to {{ref}} “{{title}}” elsewhere.",
+      "conflictUnknown": "No task was created: this session was just linked to another task elsewhere.",
+      "createAndLink": "Create and link",
+      "createProjectAndTask": "Create project and task, then link",
+      "dismiss": "Not this",
+      "editedCaption": "Suggested new task · your changes are kept when it regenerates",
+      "existingCaption": "{{ref}} · Suggested for this session",
+      "failedWith": "No task worked out: {{reason}}",
+      "failure": {
+        "abandoned": "It waited in line too long and was dropped.",
+        "agentFailed": "The agent on {{host}} stopped with an error.",
+        "busy": "This session is already being analyzed. Try again when it finishes.",
+        "invalidOutput": "The agent’s answer was not a usable task suggestion.",
+        "noAgent": "No agent that can run was found on {{host}}. Choose another one for this library in Settings → Local tasks.",
+        "noProject": "This library has no task project for the session’s repository yet.",
+        "nothingToTrack": "This conversation has no piece of work to track yet.",
+        "signedOut": "The agent on {{host}} is not signed in.",
+        "startFailed": "The agent on {{host}} could not start.",
+        "timeout": "The agent on {{host}} gave no answer within 60 seconds.",
+        "unavailable": "The Orca that keeps this task library can’t analyze sessions right now.",
+        "unknown": "The analysis stopped without a result.",
+        "workspaceUnavailable": "The session’s workspace is not available on {{host}}."
+      },
+      "field": {
+        "description": "Description",
+        "parent": "Parent",
+        "title": "Title"
+      },
+      "generateProjects": "Make projects for every repository…",
+      "ignore": "Ignore",
+      "link": "Link",
+      "linkThis": "Link to this task",
+      "manual": "New task by hand…",
+      "more": "More",
+      "moreSummary": "More: {{summary}}",
+      "newCaption": "Suggested new task · from this conversation",
+      "newProject": "New project: {{name}}",
+      "newProjectReason": "This repository has no task project yet; confirming also creates the project “{{name}}” with prefix {{prefix}}.",
+      "newSuggestion": "New suggestion",
+      "newTaskOption": "New task: {{title}}",
+      "newTaskUnder": "Under “{{title}}”",
+      "noLabels": "No labels",
+      "noParent": "No parent task",
+      "offline": "The task library is on {{host}}, which is not connected. The task can be created once it is back; the fields can be changed now.",
+      "openRef": "Open {{ref}}",
+      "regenerate": "Regenerate",
+      "regenerating": "Regenerating…",
+      "relinkAnyway": "Create as suggested and relink",
+      "retry": "Try again",
+      "searchEmpty": "No matching task.",
+      "searchPlaceholder": "Find a task to link",
+      "stop": "Stop",
+      "suggestionCaption": "New suggestion · from the latest conversation",
+      "updated": "The suggestion was updated."
     }
   },
   "markdownReviewAnchorRecovery": {

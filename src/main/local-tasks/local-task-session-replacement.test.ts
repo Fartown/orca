@@ -164,10 +164,13 @@ describe('atomic manual session replacement', () => {
     const { work, task, original, input } = nativePair()
     const other = task('Different default workspace')
     linkWorktree(work, other.id, 'repo::/different/default')
+    // A manual link may name a task working elsewhere; the session stays where it runs.
     expect(
       work.recordSession({ ...input, taskId: other.id, worktreeId: undefined }, 'desktop')
-    ).toEqual({ ok: false, code: 'invalid_argument' })
-    expect(work.listLinks().sessions).toEqual([original])
+    ).toMatchObject({ ok: true, session: { taskId: other.id, worktreeId: SHOP } })
+    expect(work.listLinks().sessions.map((session) => session.worktreeId)).toEqual([
+      original.worktreeId
+    ])
   })
 
   it('rolls back the original association, attention marks, events and revision if insertion fails', () => {

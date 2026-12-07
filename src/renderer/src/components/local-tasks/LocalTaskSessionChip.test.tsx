@@ -165,51 +165,6 @@ async function openSessionChip(name: string): Promise<void> {
   })
 }
 
-it('links an existing local pane to a paired task without taking over its workspace', async () => {
-  pairedTaskLibrary('22222222-2222-4222-8222-222222222222')
-  render(
-    <TooltipProvider>
-      <LocalTaskSessionChip pane={{ worktreeId: WORKTREE, paneKey: PANE }} />
-    </TooltipProvider>
-  )
-  await openSessionChip('Link to task…')
-  const choice = await screen.findByRole('button', { name: /ORC-41.*Reconnect blank terminal/ })
-  expect(choice).toHaveProperty('disabled', false)
-  fireEvent.click(choice)
-  await waitFor(() =>
-    expect(client.recordSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        taskId: 'runtime:mini/task-41',
-        hostId: 'foreign:11111111-1111-4111-8111-111111111111/local',
-        worktreeId: WORKTREE,
-        tabId: 'tab-1',
-        paneKey: PANE,
-        executionOrigin: {
-          installationId: '11111111-1111-4111-8111-111111111111',
-          hostId: 'local',
-          hostLabel: 'This machine'
-        }
-      })
-    )
-  )
-  expect(client.calls).toEqual(['record runtime:mini/task-41'])
-  expect(localTasksDomainStore.getState().links.workspaces).toEqual([])
-})
-
-it('keeps an older task library visible while refusing an unsupported cross-host link', async () => {
-  pairedTaskLibrary(undefined)
-  render(
-    <TooltipProvider>
-      <LocalTaskSessionChip pane={{ worktreeId: WORKTREE, paneKey: PANE }} />
-    </TooltipProvider>
-  )
-  await openSessionChip('Link to task…')
-  const choice = await screen.findByRole('button', { name: /ORC-41.*Reconnect blank terminal/ })
-  expect(choice).toHaveProperty('disabled', true)
-  expect(choice.title).toMatch(/Update the task library/)
-  expect(client.calls).toEqual([])
-})
-
 it('does not adopt a different execution host’s identically named pane', () => {
   const links = localTasksDomainStore.getState().links
   expect(

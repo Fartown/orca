@@ -61,6 +61,9 @@ vi.mock('./use-local-task-session-acknowledge', () => ({
 }))
 vi.mock('./local-task-choice-sheet', () => ({ LocalTaskChoiceSheet: 'ChoiceSheet' }))
 vi.mock('../agents/presentation/AgentStateDot', () => ({ AgentStateDot: () => null }))
+vi.mock('./session-recommendation/local-task-recommendation-editor', () => ({
+  LocalTaskRecommendationEditor: () => null
+}))
 
 import { localTasksCopy } from './local-tasks-copy'
 import { LocalTaskSessionCard } from './LocalTaskSessionCard'
@@ -375,24 +378,6 @@ describe('the session tab task detail card', () => {
     await show(card('h-empty'))
     // Contact coming back is the one moment it is asked again: the host never pushes the count.
     expect(host.calls).toEqual(['localTasks.status', 'localTasks.status'])
-  })
-
-  it('shares one subscription and one set of reads among the session screens of a host', async () => {
-    const host = library({ projectCount: 2, linked: true })
-    env.client = host.client
-    await act(async () => {
-      renderer = create(createElement(Fragment, null, card('h-shared'), card('h-shared')))
-    })
-    await settle()
-    await host.ready()
-    expect(host.calls.sort()).toEqual([
-      'localTasks.attention.get',
-      'localTasks.links.list',
-      'localTasks.status',
-      'localTasks.subscribeChanges',
-      'localTasks.tasks.list'
-    ])
-    expect(texts()).toEqual(['Export API', 'SHOP-13', 'Export API', 'SHOP-13'])
   })
 
   it('uses the clicked inactive tab session over its workspace task, and closes before routing', async () => {

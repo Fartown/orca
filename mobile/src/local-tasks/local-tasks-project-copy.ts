@@ -124,6 +124,19 @@ export function localTasksProjectCopy(translate: Translate) {
     noOrcaProjects: translate(
       'localTasks.newProject.noRepos',
       'No repositories in Orca on this host yet. Make an empty project, or add a repository to Orca first.'
+    ),
+    createAllProjects: translate(
+      'localTasks.newProject.createForAll',
+      'Projects for all repositories'
+    ),
+    allProjectsTitle: translate('localTasks.newProject.allTitle', 'All repositories'),
+    allProjectsHint: translate(
+      'localTasks.newProject.allHint',
+      'One project for each repository that has none yet. Names and prefixes are filled in; change them or untick the ones you don’t want.'
+    ),
+    allProjectsDone: translate(
+      'localTasks.newProject.allDone',
+      'Every repository on this host already has a task project.'
     )
   }
 }

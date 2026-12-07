@@ -16,6 +16,12 @@ import { createLocalTaskOperationIds, sendLocalTaskWrite } from './local-task-op
 import type { LocalTaskCreateKickoffRun } from './use-local-task-create-where'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
 import { useLocalTaskSubtaskBatch } from './use-local-task-subtask-batch'
+import { localTaskRecommendationCopy } from './session-recommendation/local-task-recommendation-copy'
+import { localTaskRecommendationDraftFrom } from './session-recommendation/local-task-recommendation-draft'
+import {
+  confirmWithNewTask,
+  sendRecommendationConfirm
+} from './session-recommendation/mobile-recommendation-actions'
 
 /** One form write at a time: busy while it runs, and the task list re-read once it settles. */
 function useLocalTaskFormWriteRun(library: LocalTasksLibrary) {
@@ -45,7 +51,8 @@ export function useLocalTaskFormSubmit(api: LocalTasksApi, library: LocalTasksLi
     create: createLocalTaskOperationIds(),
     subtasks: createLocalTaskOperationIds(),
     update: createLocalTaskOperationIds(),
-    move: createLocalTaskOperationIds()
+    move: createLocalTaskOperationIds(),
+    recommend: createLocalTaskOperationIds()
   }))
   // Why called through `write.`: React Doctor reads a destructured callback from a hook holding state as a state setter.
   const write = useLocalTaskFormWriteRun(library)
@@ -110,6 +117,32 @@ export function useLocalTaskFormSubmit(api: LocalTasksApi, library: LocalTasksLi
     return saved
   }
 
+  // A recommendation's task is created, and the session linked, by confirming it on its host.
+  const saveRecommended = async (
+    mode: Extract<LocalTaskFormMode, { kind: 'recommendation' }>,
+    draft: LocalTaskDraft
+  ): Promise<string | null> => {
+    const newTask = localTaskRecommendationDraftFrom(draft, mode.newTask)
+    const payload = confirmWithNewTask(mode.recommendation, newTask, copy.defaultStatusNames)
+    if (!payload) {
+      write.setError(copy.failures.not_found)
+      return null
+    }
+    const messages = { copy, recommend: localTaskRecommendationCopy(t) }
+    const read = await sendRecommendationConfirm(
+      api,
+      ids.recommend,
+      payload,
+      messages,
+      library.tasks
+    )
+    if ('taskId' in read) {
+      return read.taskId
+    }
+    write.setError(read.message)
+    return null
+  }
+
   const saveNew = async (
     draft: LocalTaskDraft,
     kickoff: LocalTaskCreateKickoffRun | null
@@ -168,7 +201,11 @@ export function useLocalTaskFormSubmit(api: LocalTasksApi, library: LocalTasksLi
       kickoff: LocalTaskCreateKickoffRun | null = null
     ) =>
       write.run(() =>
-        mode.kind === 'edit' ? saveEdit(mode.task, draft) : saveNew(draft, kickoff)
+        mode.kind === 'edit'
+          ? saveEdit(mode.task, draft)
+          : mode.kind === 'recommendation'
+            ? saveRecommended(mode, draft)
+            : saveNew(draft, kickoff)
       ),
     ...subtaskBatch,
     conflict: conflict !== null,

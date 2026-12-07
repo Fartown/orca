@@ -54,8 +54,8 @@ function useHostLabelsByProject(projectIds: readonly string[]): ReadonlyMap<stri
 }
 
 /**
- * Suggests one task project per Orca project (local and SSH alike) and creates only the rows the
- * user ticks (REQ-001). Prefixes are editable; conflicts come back per row.
+ * Suggests one task project per Orca project (local and SSH alike), every row ticked, and creates
+ * the ticked ones one by one (REQ-001). Prefixes are editable; conflicts come back per row.
  */
 export function LocalTaskProjectCreator({
   onStart,
@@ -81,11 +81,11 @@ export function LocalTaskProjectCreator({
   const [busy, setBusy] = useState(false)
   const [createdCount, setCreatedCount] = useState(0)
   const rowOf = (projectId: string, prefix: string): RowState =>
-    rows[projectId] ?? { selected: false, prefix, error: null }
+    rows[projectId] ?? { selected: true, prefix, error: null }
   const patchRow = (projectId: string, prefix: string, patch: Partial<RowState>): void =>
     setRows((current) => ({
       ...current,
-      [projectId]: { ...(current[projectId] ?? { selected: false, prefix, error: null }), ...patch }
+      [projectId]: { ...(current[projectId] ?? { selected: true, prefix, error: null }), ...patch }
     }))
   const chosen = recommendations.filter(({ project, prefix }) => rowOf(project.id, prefix).selected)
 
@@ -215,8 +215,9 @@ export function LocalTaskProjectCreator({
           disabled={!writable || busy || chosen.length === 0}
           onClick={() => void create()}
         >
-          {translate('localTasks.projects.create', 'Create selected ({{count}})', {
-            count: chosen.length
+          {translate('localTasks.projects.createCount', 'Create {{count}} projects', {
+            count: chosen.length,
+            defaultValue_one: 'Create {{count}} project'
           })}
         </Button>
       </div>

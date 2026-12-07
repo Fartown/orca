@@ -3623,6 +3623,12 @@
       "sidebarCount": "{{count}} tasks need you",
       "sidebarCount_one": "{{count}} task needs you",
       "sidebarCount_other": "{{count}} tasks need you"
+    },
+    "projects": {
+      "createCount_one": "Create {{count}} project",
+      "createCount_other": "Create {{count}} projects",
+      "missingHint_one": "{{count}} repository has no task project, so its sessions get no suggested task.",
+      "missingHint_other": "{{count}} repositories have no task project, so their sessions get no suggested task."
     }
   },
   "menu": {

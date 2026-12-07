@@ -7,8 +7,9 @@ import {
   LOCAL_TASK_SESSION_COLUMNS,
   upgradeCrossHostSessionSchema
 } from './local-task-session-schema'
+import { LOCAL_TASK_RECOMMENDATION_SCHEMA } from './session-recommendation/local-task-recommendation-schema'
 
-export const LOCAL_TASKS_SCHEMA_VERSION = 8
+export const LOCAL_TASKS_SCHEMA_VERSION = 9
 
 // Why default_repo_id is an Orca project id: since v4 it names one of the project's linked repos.
 const PROJECT_COLUMNS = `  id TEXT PRIMARY KEY,
@@ -200,7 +201,7 @@ CREATE TABLE IF NOT EXISTS local_task_conversation_facts (
   reported_at INTEGER,
   UNIQUE (conversation_id, source_id)
 );
-`
+${LOCAL_TASK_RECOMMENDATION_SCHEMA}`
 
 function hasColumn(database: SyncDatabase, table: string, column: string): boolean {
   return database

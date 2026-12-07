@@ -167,6 +167,18 @@ export function unfoldedLocalTaskLines(
   })
 }
 
+type GroupOptions = { groupBy: LocalTaskGroupBy; sortBy: LocalTaskSortBy }
+
+/** The list's last group: started work gone quiet (`local-task-quiet-band.ts`). */
+export type LocalTaskQuietGroup = {
+  kind: 'quiet'
+  key: 'quiet'
+  entries: LocalTaskListEntry[]
+  count: number
+}
+
+const QUIET_HEAD = { kind: 'quiet', key: 'quiet' } as const
+
 /**
  * A shown subtask nests only when its immediate parent belongs to the same group. A cross-group
  * subtask starts its own entry with its real parentId intact; descendants never skip it to attach
@@ -177,13 +189,31 @@ export function groupLocalTasksForList(
   index: LocalTaskIndex,
   scopeProjectId: string | null,
   visibility: LocalTaskVisibility,
-  options: { groupBy: LocalTaskGroupBy; sortBy: LocalTaskSortBy }
-): LocalTaskListGroup[] {
+  options: GroupOptions
+): LocalTaskListGroup[]
+/** `quietIds` leave their groups for a last quiet group, as the band's ids leave them for the band. */
+export function groupLocalTasksForList(
+  scopeTasks: readonly LocalTask[],
+  index: LocalTaskIndex,
+  scopeProjectId: string | null,
+  visibility: LocalTaskVisibility,
+  options: GroupOptions & { quietIds: ReadonlySet<string> }
+): (LocalTaskListGroup | LocalTaskQuietGroup)[]
+export function groupLocalTasksForList(
+  scopeTasks: readonly LocalTask[],
+  index: LocalTaskIndex,
+  scopeProjectId: string | null,
+  visibility: LocalTaskVisibility,
+  options: GroupOptions & { quietIds?: ReadonlySet<string> }
+): (LocalTaskListGroup | LocalTaskQuietGroup)[] {
   const heads = listHeads(index, scopeProjectId, options.groupBy)
   const kind = heads[0]?.kind
   if (!kind) {
     return []
   }
+  const quietIds = options.quietIds ?? new Set<string>()
+  const keyOf = (task: LocalTask): string | null =>
+    quietIds.has(task.id) ? QUIET_HEAD.key : localTaskGroupKey(task, index, kind)
   const visible = scopeTasks.filter((task) => isLocalTaskVisible(task, index, visibility))
   const visibleById = new Map(visible.map((task) => [task.id, task]))
   // Why: a searched ref stays a row of its own instead of hiding under its parent.
@@ -192,14 +222,14 @@ export function groupLocalTasksForList(
     return (
       visibleById.has(task.id) &&
       parent !== undefined &&
-      localTaskGroupKey(task, index, kind) === localTaskGroupKey(parent, index, kind) &&
+      keyOf(task) === keyOf(parent) &&
       !isExactLocalTaskRef(task, index.projectsById.get(task.projectId), visibility.query)
     )
   }
   const entriesByKey = new Map<string, LocalTaskListEntry[]>()
   const countByKey = new Map<string, number>()
   for (const task of visible) {
-    const key = localTaskGroupKey(task, index, kind)
+    const key = keyOf(task)
     if (key === null) {
       continue
     }
@@ -221,8 +251,9 @@ export function groupLocalTasksForList(
     [entry.task, ...entry.children].some((task) =>
       isExactLocalTaskRef(task, index.projectsById.get(task.projectId), visibility.query)
     )
+  const allHeads = quietIds.size > 0 ? [...heads, QUIET_HEAD] : heads
   return (
-    heads
+    allHeads
       .map((head) => ({
         ...head,
         entries: (entriesByKey.get(head.key) ?? []).sort((a, b) => compare(a.task, b.task)),
@@ -269,7 +300,7 @@ export function localTaskListGroupTasks(groups: readonly LocalTaskListGroup[]): 
 
 /** Display order of every row for J/K: tree order, skipping what folded tasks hide. */
 export function flattenLocalTaskGroups(
-  groups: readonly LocalTaskListGroup[],
+  groups: readonly Pick<LocalTaskListGroup, 'entries'>[],
   folded: ReadonlySet<string> = new Set()
 ): string[] {
   return groups.flatMap((group) =>

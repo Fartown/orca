@@ -10,6 +10,7 @@ import { useAppStore } from '@/store'
 import { localTaskAttentionKindLabel } from '@/local-tasks/local-task-attention-copy'
 import type { LocalTaskIndex } from '@/local-tasks/local-task-grouping'
 import { useLocalTaskHostInContact } from '@/local-tasks/local-task-host-contact'
+import { useLocalTaskLeadInContact } from '@/local-tasks/local-task-session-execution-contact'
 import {
   useLocalTaskEffectiveWorkspace,
   useLocalTaskSessionLinks
@@ -197,6 +198,8 @@ export function LocalTaskSessionCell({
   const progress = useLocalTasksDomain((state) =>
     lead ? selectLocalTaskSessionProgress(state, lead) : null
   )
+  // Why its own: a manual or recommended link may run on another host than the task's workspace.
+  const leadInContact = useLocalTaskLeadInContact(lead) ?? inContact
   const item = useLocalTasksDomain((state) =>
     lead
       ? (state.progress?.items.find(
@@ -207,7 +210,9 @@ export function LocalTaskSessionCell({
   if (!lead) {
     return null
   }
-  const state: LocalTaskSessionState = inContact ? (progress?.state ?? 'unknown') : 'unverifiable'
+  const state: LocalTaskSessionState = leadInContact
+    ? (progress?.state ?? 'unknown')
+    : 'unverifiable'
   const label = item ? localTaskAttentionKindLabel(item.kind) : localTaskSessionStateLabel(state)
   const agent = isTuiAgent(lead.agent) ? lead.agent : null
   return (

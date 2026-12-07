@@ -16,7 +16,10 @@ import {
   LOCAL_TASK_TITLE_MAX
 } from '../../../src/shared/local-tasks/local-task-model'
 import { buildLocalTaskIndex } from '../../../src/shared/local-tasks/local-task-grouping'
-import { localTaskParentCandidates } from '../../../src/shared/local-tasks/local-task-hierarchy'
+import {
+  localTaskParentCandidates,
+  localTaskRecommendParentCandidates
+} from '../../../src/shared/local-tasks/local-task-hierarchy'
 import { MobileSwitch } from '../components/controls/MobileSwitch'
 import { spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
@@ -52,6 +55,7 @@ import { LocalTaskDraftPickers, type LocalTaskDraftPicker } from './local-task-p
 import { localTaskStylesSheet } from './local-tasks-styles'
 import { useLocalTaskCreateWhere } from './use-local-task-create-where'
 import { useLocalTaskFormSubmit } from './use-local-task-form-submit'
+import { localTaskRecommendationFormText } from './session-recommendation/local-task-recommendation-copy'
 import type { LocalTasksLibrary } from './use-local-tasks-library'
 
 type Props = {
@@ -100,14 +104,18 @@ export function LocalTaskFormView(props: Props) {
 
   const project = library.projects.find((entry) => entry.id === draft.projectId) ?? null
   const editing = mode.kind === 'edit' ? mode.task : null
-  const parentCandidates = localTaskParentCandidates(
-    editing,
-    draft.projectId,
-    library.tasks,
-    buildLocalTaskIndex([], library.tasks)
-  )
+  const recommend = localTaskRecommendationFormText(mode, t)
+  // Why narrower for a recommendation: the host refuses one deeper than three levels.
+  const parentCandidates = (
+    recommend ? localTaskRecommendParentCandidates : localTaskParentCandidates
+  )(editing, draft.projectId, library.tasks, buildLocalTaskIndex([], library.tasks))
   const title =
-    mode.kind === 'edit' ? copy.editTask : mode.kind === 'subtask' ? copy.newSubtask : copy.newTask
+    recommend?.title ??
+    (mode.kind === 'edit'
+      ? copy.editTask
+      : mode.kind === 'subtask'
+        ? copy.newSubtask
+        : copy.newTask)
   const canSubmit =
     !props.readOnly &&
     draft.title.trim().length > 0 &&
@@ -115,11 +123,12 @@ export function LocalTaskFormView(props: Props) {
     !submit.subtaskRetryPending &&
     (!creating || where.planReady)
   const primaryLabel =
-    mode.kind === 'edit'
+    recommend?.primaryLabel ??
+    (mode.kind === 'edit'
       ? copy.save
       : creating && where.startsSession
         ? create.createAndStart
-        : copy.create
+        : copy.create)
   // Why not read-only: a library that takes no writes has nowhere to start work either.
   const steps = creating && !props.readOnly
   const planLine = steps ? localTaskCreatePlanLine(where.plan, create) : null
@@ -169,7 +178,7 @@ export function LocalTaskFormView(props: Props) {
               >
                 <Layers size={13} color={colors.textSecondary} />
                 <Text style={localTaskStyles.chipText} numberOfLines={1}>
-                  {project?.name ?? ''}
+                  {project?.name ?? recommend?.newProjectName ?? ''}
                 </Text>
                 <Text style={localTaskStyles.chipMeta}>{project?.prefix ?? ''}</Text>
                 <ChevronDown size={13} color={colors.textMuted} />
@@ -186,7 +195,7 @@ export function LocalTaskFormView(props: Props) {
           style={[localTaskStyles.titleInput, styles.title]}
           minHeight={TITLE_LINE_HEIGHT}
           value={draft.title}
-          autoFocus={mode.kind !== 'edit'}
+          autoFocus={mode.kind !== 'edit' && !recommend}
           maxLength={LOCAL_TASK_TITLE_MAX * 20}
           placeholder={copy.titlePlaceholder}
           placeholderTextColor={colors.textMuted}
@@ -300,7 +309,7 @@ export function LocalTaskFormView(props: Props) {
           </View>
         ) : null}
         <View style={styles.footerRow}>
-          {mode.kind === 'edit' ? (
+          {mode.kind === 'edit' || recommend ? (
             <View style={localTaskStyles.topBarSpacer} />
           ) : !creating || where.where === 'later' ? (
             <View style={styles.continueRow}>

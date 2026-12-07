@@ -4,6 +4,10 @@ import {
   LOCAL_TASK_DISPATCHER_PANE_PREFERENCE_KEY,
   LOCAL_TASK_DISPATCHER_SESSION_PREFERENCE_KEY
 } from '../../../shared/local-tasks/local-task-dispatcher-workspace'
+import {
+  LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY,
+  LOCAL_TASK_RECOMMEND_AGENT_PREFERENCE_KEY
+} from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-preferences'
 export {
   LOCAL_TASK_DISPATCHER_PANE_PREFERENCE_KEY,
   LOCAL_TASK_DISPATCHER_SESSION_PREFERENCE_KEY
@@ -22,6 +26,14 @@ export const LOCAL_TASK_DISPATCHER_HOST_PREFERENCE_KEY = 'dispatcher.host'
 /** `'0'` while Orca must not wake the dispatcher; absent (the default) wakes it (REQ-031). */
 export const LOCAL_TASK_DISPATCHER_WAKE_PREFERENCE_KEY = 'dispatcher.wake'
 
+export { LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY, LOCAL_TASK_RECOMMEND_AGENT_PREFERENCE_KEY }
+
+/** Read from every library that offers recommendations, not only the page's own. */
+export const LOCAL_TASK_RECOMMENDATION_PREFERENCE_KEYS = [
+  LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY,
+  LOCAL_TASK_RECOMMEND_AGENT_PREFERENCE_KEY
+]
+
 export const LOCAL_TASK_PREFERENCE_KEYS = [
   LOCAL_TASK_DISPATCHER_PANE_PREFERENCE_KEY,
   LOCAL_TASK_DISPATCHER_SESSION_PREFERENCE_KEY,
@@ -36,5 +48,6 @@ export const LOCAL_TASK_PREFERENCE_KEYS = [
   'openTasksOnLaunch',
   'taskBrief',
   'sessionSend',
-  'dispatchLastProject'
+  'dispatchLastProject',
+  ...LOCAL_TASK_RECOMMENDATION_PREFERENCE_KEYS
 ]

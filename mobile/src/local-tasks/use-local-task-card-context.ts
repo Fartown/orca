@@ -25,7 +25,10 @@ export function useLocalTaskCardContext(args: {
     localTaskListedHostId(site.endpoint, ownerHostId) ?? ownerHostId
   const directory = useLocalTaskHostDirectory(
     site.pairedClient,
-    library.work.links.workspaces.map((link) => listed(link.hostId))
+    // Sessions too: a manual or recommended link may run on a host no workspace link names.
+    [...library.work.links.workspaces, ...library.work.links.sessions].map((link) =>
+      listed(link.hostId)
+    )
   )
   const tasksById = new Map(library.tasks.map((task) => [task.id, task]))
   const reviewLinks = args.reviewTasks.flatMap((task) => {

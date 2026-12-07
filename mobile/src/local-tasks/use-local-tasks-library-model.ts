@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { buildLocalTaskIndex } from '../../../src/shared/local-tasks/local-task-grouping'
+import { buildLocalTaskQuietIds } from '../../../src/shared/local-tasks/local-task-quiet-band'
 import { localTaskDescendantIds } from '../../../src/shared/local-tasks/local-task-tree'
 import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
 import { localTaskCardFacts } from './local-task-card-facts'
@@ -35,6 +36,8 @@ export function useLocalTasksLibraryModel(args: {
   segment: 'attention' | LocalTaskSegment
   view: 'list' | 'board'
   filter: LocalTaskFilter
+  /** The page's clock; without it the list has no quiet group. */
+  now?: number
 }) {
   const { site, library, projectId, segment, view, filter } = args
   const lookup = useMemo(() => localTaskStatusLookup(library.projects), [library.projects])
@@ -47,7 +50,12 @@ export function useLocalTasksLibraryModel(args: {
     projects: library.projects,
     projectId
   })
-  const groups = buildLocalTaskGroups({
+  // Why once per load: every card reads them, and rebuilding them per card made the board O(N²).
+  const index = useMemo(
+    () => buildLocalTaskIndex(library.projects, library.tasks),
+    [library.projects, library.tasks]
+  )
+  const groupInput = {
     tasks: library.tasks,
     projects: library.projects,
     projectId,
@@ -57,25 +65,38 @@ export function useLocalTasksLibraryModel(args: {
     needingYou: inContact ? localTaskIdsNeedingYou(attentionRows) : undefined,
     nestSubtasks: view === 'list',
     keepEmpty: view === 'board'
-  })
+  }
+  const statusGroups = buildLocalTaskGroups(groupInput)
+  const listed = view === 'list' && segment !== 'attention'
+  const visibleIds = new Set(
+    statusGroups.flatMap((group) =>
+      group.rows.flatMap((row) => [row.task.id, ...row.subtasks.map((line) => line.task.id)])
+    )
+  )
+  const needsYou = listed
+    ? localTaskNeedsYou({
+        snapshot: library.work.progress,
+        tasks: library.tasks,
+        projects: library.projects,
+        projectId,
+        visibleIds
+      })
+    : null
   // The All list leads with "Needs you" for the tasks it shows (the desktop's band).
-  const listBand =
-    segment === 'all' && view === 'list'
-      ? localTaskNeedsYou({
-          snapshot: library.work.progress,
-          tasks: library.tasks,
-          projects: library.projects,
-          projectId,
-          visibleIds: new Set(
-            groups.flatMap((group) =>
-              group.rows.flatMap((row) => [
-                row.task.id,
-                ...row.subtasks.map((line) => line.task.id)
-              ])
-            )
-          )
+  const listBand = segment === 'all' ? needsYou : null
+  // Started work quiet for a week ends the list; a family "Needs you" holds stays put.
+  const quietIds =
+    needsYou && args.now !== undefined
+      ? buildLocalTaskQuietIds({
+          index,
+          visibleIds,
+          sessions: library.work.links.sessions,
+          bandIds: needsYou.ids,
+          now: args.now
         })
-      : null
+      : new Set<string>()
+  const groups =
+    quietIds.size > 0 ? buildLocalTaskGroups({ ...groupInput, quietIds }) : statusGroups
   const cards = useLocalTaskCardContext({
     site,
     library,
@@ -83,11 +104,6 @@ export function useLocalTasksLibraryModel(args: {
       .filter((row) => row.review)
       .map((row) => row.task)
   })
-  // Why once per load: every card reads them, and rebuilding them per card made the board O(N²).
-  const index = useMemo(
-    () => buildLocalTaskIndex(library.projects, library.tasks),
-    [library.projects, library.tasks]
-  )
   const sessionLookup = useMemo(
     () => buildLocalTaskSessionLookup(library.work.links, library.work.progress),
     [library.work.links, library.work.progress]

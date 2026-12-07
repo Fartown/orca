@@ -31,6 +31,7 @@ import type { LocalTasksService } from '../../../local-tasks/local-tasks-service
 import { defineMethod, defineStreamingMethod } from '../core'
 import { LOCAL_TASK_DISPATCHER_METHODS } from './local-task-dispatcher-methods'
 import { LOCAL_TASK_LINK_METHODS } from './local-task-link-methods'
+import { LOCAL_TASK_RECOMMENDATION_METHODS } from './local-task-recommendation-methods'
 
 function service(): LocalTasksService {
   return localTasksReadiness.requireService()
@@ -202,5 +203,6 @@ export const LOCAL_TASK_METHODS = [
     handler: (params) => service().setPreference(params.key, params.value)
   }),
   ...LOCAL_TASK_LINK_METHODS,
+  ...LOCAL_TASK_RECOMMENDATION_METHODS,
   ...LOCAL_TASK_DISPATCHER_METHODS
 ]

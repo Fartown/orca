@@ -44,6 +44,7 @@ import {
   useLocalTaskWorkspace
 } from './LocalTaskProgress'
 import { localTaskSessionAgentName, localTaskSessionSurfaceLabel } from './LocalTaskSessionList'
+import { useLocalTaskSessionPlace } from './use-local-task-session-place'
 
 function Dot(): React.JSX.Element {
   return <span aria-hidden>·</span>
@@ -119,11 +120,19 @@ export function LocalTaskSessionPanelHeader({
     [links, task, tasks]
   )
   const located = useLocalTaskWorkspace(workspaceLink)
+  const place = useLocalTaskSessionPlace(session)
+  // Why the session's own first: a manual or recommended link may run outside the task's workspace.
+  const inTaskWorkspace =
+    !session.worktreeId ||
+    (workspaceLink?.worktreeId === session.worktreeId && workspaceLink.hostId === session.hostId)
   const workspaceName =
-    (located !== null && typeof located !== 'string' ? located.displayName : null) ??
-    workspaceLink?.nameSnapshot ??
-    workspaceLink?.branchSnapshot ??
-    null
+    place.name ??
+    (inTaskWorkspace
+      ? ((located !== null && typeof located !== 'string' ? located.displayName : null) ??
+        workspaceLink?.nameSnapshot ??
+        workspaceLink?.branchSnapshot ??
+        null)
+      : null)
   const wide = mode === 'wide'
   const state = progress?.state ?? 'unknown'
   const stateText = [

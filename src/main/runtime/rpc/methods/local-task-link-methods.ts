@@ -18,6 +18,7 @@ import { isDesktopClientCaller, sourceOf } from '../../../local-tasks/local-task
 import { prepareLocalTaskTerminalPreview } from '../../../local-tasks/local-task-terminal-preview'
 import { getPublishedHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import { defineMethod } from '../core'
+import { LOCAL_TASK_RECOMMENDATION_DESKTOP_ONLY_METHODS } from './local-task-recommendation-methods'
 
 const DESKTOP_ONLY: LocalTaskFailure = { ok: false, code: 'desktop_only' }
 
@@ -28,7 +29,8 @@ const DESKTOP_ONLY: LocalTaskFailure = { ok: false, code: 'desktop_only' }
 export const LOCAL_TASK_DESKTOP_ONLY_METHODS: readonly string[] = [
   'localTasks.links.prepareSession',
   'localTasks.links.resolveWorkspace',
-  'localTasks.rules.applyPrMerged'
+  'localTasks.rules.applyPrMerged',
+  ...LOCAL_TASK_RECOMMENDATION_DESKTOP_ONLY_METHODS
 ]
 
 function execution(): LocalTaskExecutionService {

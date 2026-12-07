@@ -1,16 +1,8 @@
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useMemo, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check, ChevronLeft, FilePlus, Square, SquareCheck } from 'lucide-react-native'
+import { Check, ChevronLeft, FilePlus } from 'lucide-react-native'
 import {
   LOCAL_TASK_PROJECT_NAME_MAX,
   normalizeLocalTaskPrefix
@@ -19,6 +11,7 @@ import {
   suggestLocalTaskPrefix as suggestPrefix,
   takenLocalTaskPrefixes
 } from '../../../src/shared/local-tasks/local-task-prefix-suggestion'
+import { recommendLocalTaskProjects } from '../../../src/shared/local-tasks/local-task-project-recommendations'
 import { spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
@@ -32,6 +25,10 @@ import {
 } from './local-task-operation-ids'
 import { localTaskStylesSheet } from './local-tasks-styles'
 import {
+  LocalTaskProjectRepoRows,
+  type LocalTaskProjectRowState
+} from './local-task-project-repo-rows'
+import {
   suggestLocalTaskPrefix,
   type OrcaProjectChoice,
   type OrcaProjectChoices
@@ -43,11 +40,13 @@ type Props = {
   api: LocalTasksApi
   orcaProjects: OrcaProjectChoices
   readOnly: boolean
+  /** Every repository with no task project yet, all ticked, and no empty-project form (REQ-001). */
+  allRepos?: boolean
   onBack: () => void
   onCreated: (projectId: string) => void
 }
 
-type RowState = { selected: boolean; prefix: string; error: string | null }
+type RowState = LocalTaskProjectRowState
 
 /** Each repository with a prefix of its own, none taken by the library or by a row above it. */
 export function suggestLocalTaskProjectRows(
@@ -76,9 +75,16 @@ export function LocalTasksProjectCreateView(props: Props) {
   const insets = useSafeAreaInsets()
   const choices = props.orcaProjects.state === 'ready' ? props.orcaProjects.projects : []
   // A row the user edited keeps its own prefix; the rest follow the projects as they are created.
+  const allRepos = props.allRepos === true
   const suggestions = useMemo(
-    () => suggestLocalTaskProjectRows(choices, props.library.projects),
-    [choices, props.library.projects]
+    () =>
+      allRepos
+        ? recommendLocalTaskProjects(choices, props.library.projects).map((entry) => ({
+            choice: entry.project,
+            prefix: entry.prefix
+          }))
+        : suggestLocalTaskProjectRows(choices, props.library.projects),
+    [allRepos, choices, props.library.projects]
   )
   const [rows, setRows] = useState<Record<string, RowState>>({})
   const rowIds = useRef(new Map<string, LocalTaskOperationIds>())
@@ -90,7 +96,7 @@ export function LocalTasksProjectCreateView(props: Props) {
   const [prefixEdited, setPrefixEdited] = useState(false)
   const [emptyError, setEmptyError] = useState<string | null>(null)
   const rowOf = (id: string, suggested: string): RowState =>
-    rows[id] ?? { selected: false, prefix: suggested, error: null }
+    rows[id] ?? { selected: allRepos, prefix: suggested, error: null }
   const patchRow = (id: string, suggested: string, patch: Partial<RowState>) =>
     setRows((current) => ({ ...current, [id]: { ...rowOf(id, suggested), ...patch } }))
   const chosen = suggestions.filter(({ choice, prefix }) => rowOf(choice.id, prefix).selected)
@@ -184,14 +190,18 @@ export function LocalTasksProjectCreateView(props: Props) {
           <ChevronLeft size={22} color={colors.textPrimary} />
           <Text style={localTaskStyles.backLabel}>{copy.back}</Text>
         </Pressable>
-        <Text style={localTaskStyles.topBarTitle}>{copy.newProjectTitle}</Text>
+        <Text style={localTaskStyles.topBarTitle}>
+          {allRepos ? copy.allProjectsTitle : copy.newProjectTitle}
+        </Text>
         <View style={styles.balance} />
       </View>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={localTaskStyles.hint}>{copy.newProjectHint}</Text>
+        <Text style={localTaskStyles.hint}>
+          {allRepos ? copy.allProjectsHint : copy.newProjectHint}
+        </Text>
         {props.orcaProjects.state === 'loading' ? (
           <ActivityIndicator color={colors.textSecondary} />
         ) : null}
@@ -199,73 +209,19 @@ export function LocalTasksProjectCreateView(props: Props) {
           <Text style={[localTaskStyles.hint, styles.gap]}>{copy.orcaProjectsUnavailable}</Text>
         ) : null}
         {props.orcaProjects.state === 'ready' && suggestions.length === 0 ? (
-          <Text style={[localTaskStyles.hint, styles.gap]}>{copy.noOrcaProjects}</Text>
+          <Text style={[localTaskStyles.hint, styles.gap]}>
+            {allRepos ? copy.allProjectsDone : copy.noOrcaProjects}
+          </Text>
         ) : null}
         {suggestions.length > 0 ? (
           <>
-            <View style={[localTaskStyles.card, styles.gap]}>
-              {suggestions.map(({ choice, prefix: suggested }, index) => {
-                const row = rowOf(choice.id, suggested)
-                const linked = linkedNames(choice.id)
-                const Box = row.selected ? SquareCheck : Square
-                return (
-                  <View
-                    key={choice.id}
-                    style={[styles.repoRow, index === 0 && localTaskStyles.cardRowFirst]}
-                  >
-                    <View style={styles.repoLine}>
-                      <Pressable
-                        testID={`local-tasks-new-project-${choice.id}`}
-                        style={styles.repoPick}
-                        disabled={props.readOnly || busy}
-                        onPress={() =>
-                          patchRow(choice.id, suggested, { selected: !row.selected, error: null })
-                        }
-                        accessibilityRole="checkbox"
-                        accessibilityState={{
-                          checked: row.selected,
-                          disabled: props.readOnly || busy
-                        }}
-                        accessibilityLabel={choice.displayName}
-                      >
-                        <Box
-                          size={18}
-                          color={row.selected ? colors.textPrimary : colors.textSecondary}
-                        />
-                        <View style={styles.choiceText}>
-                          <Text style={localTaskStyles.body} numberOfLines={1}>
-                            {choice.displayName}
-                          </Text>
-                          <Text style={localTaskStyles.meta} numberOfLines={1}>
-                            {linked.length > 0
-                              ? copy.orcaProjectLinked(linked.join(', '))
-                              : choice.setupNames.join(' · ')}
-                          </Text>
-                        </View>
-                      </Pressable>
-                      <TextInput
-                        style={[localTaskStyles.input, styles.prefixInput]}
-                        value={row.prefix}
-                        editable={!props.readOnly && !busy}
-                        autoCapitalize="characters"
-                        autoCorrect={false}
-                        maxLength={10}
-                        accessibilityLabel={copy.prefixFor(choice.displayName)}
-                        onChangeText={(value) =>
-                          patchRow(choice.id, suggested, {
-                            prefix: value.toUpperCase(),
-                            error: null
-                          })
-                        }
-                      />
-                    </View>
-                    {row.error ? (
-                      <Text style={[localTaskStyles.errorText, styles.rowError]}>{row.error}</Text>
-                    ) : null}
-                  </View>
-                )
-              })}
-            </View>
+            <LocalTaskProjectRepoRows
+              suggestions={suggestions}
+              rowOf={rowOf}
+              onPatch={patchRow}
+              linkedNames={linkedNames}
+              disabled={props.readOnly || busy}
+            />
             <View style={styles.actions}>
               {createdId ? (
                 <Pressable
@@ -301,88 +257,84 @@ export function LocalTasksProjectCreateView(props: Props) {
             </View>
           </>
         ) : null}
-        <Text style={localTaskStyles.sectionLabel}>{copy.emptyProjectTitle}</Text>
-        <View style={styles.emptyHead}>
-          <FilePlus size={16} color={colors.textSecondary} />
-          <Text style={localTaskStyles.meta}>{copy.emptyProjectHint}</Text>
-        </View>
-        <Text style={localTaskStyles.sectionLabel}>{copy.name}</Text>
-        <TextInput
-          testID="local-tasks-new-empty-project"
-          style={localTaskStyles.input}
-          value={name}
-          maxLength={LOCAL_TASK_PROJECT_NAME_MAX}
-          editable={!props.readOnly && !busy}
-          onChangeText={(next) => {
-            setName(next)
-            setEmptyError(null)
-            if (!prefixEdited) {
-              setPrefixText(next.trim() ? suggestLocalTaskPrefix(next, props.library.projects) : '')
-            }
-          }}
-        />
-        <Text style={localTaskStyles.sectionLabel}>{copy.prefix}</Text>
-        <TextInput
-          style={localTaskStyles.input}
-          value={prefixText}
-          editable={!props.readOnly && !busy}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={10}
-          onChangeText={(value) => {
-            setPrefixEdited(true)
-            setEmptyError(null)
-            setPrefixText(value.toUpperCase())
-          }}
-        />
-        {emptyHint ? (
-          <Text
-            style={[
-              emptyHint === copy.nameRequired ? localTaskStyles.hint : localTaskStyles.errorText,
-              styles.below
-            ]}
-          >
-            {emptyHint}
-          </Text>
-        ) : null}
-        {emptyError ? (
-          <Text style={[localTaskStyles.errorText, styles.below]}>{emptyError}</Text>
-        ) : null}
-        <Pressable
-          style={[
-            localTaskStyles.secondaryButton,
-            styles.gap,
-            !canCreateEmpty && localTaskStyles.disabled
-          ]}
-          disabled={!canCreateEmpty}
-          onPress={() => void createEmpty()}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canCreateEmpty }}
-        >
-          <Text style={localTaskStyles.secondaryButtonText}>{copy.createEmptyProject}</Text>
-        </Pressable>
+        {allRepos ? null : (
+          <>
+            <Text style={localTaskStyles.sectionLabel}>{copy.emptyProjectTitle}</Text>
+            <View style={styles.emptyHead}>
+              <FilePlus size={16} color={colors.textSecondary} />
+              <Text style={localTaskStyles.meta}>{copy.emptyProjectHint}</Text>
+            </View>
+            <Text style={localTaskStyles.sectionLabel}>{copy.name}</Text>
+            <TextInput
+              testID="local-tasks-new-empty-project"
+              style={localTaskStyles.input}
+              value={name}
+              maxLength={LOCAL_TASK_PROJECT_NAME_MAX}
+              editable={!props.readOnly && !busy}
+              onChangeText={(next) => {
+                setName(next)
+                setEmptyError(null)
+                if (!prefixEdited) {
+                  setPrefixText(
+                    next.trim() ? suggestLocalTaskPrefix(next, props.library.projects) : ''
+                  )
+                }
+              }}
+            />
+            <Text style={localTaskStyles.sectionLabel}>{copy.prefix}</Text>
+            <TextInput
+              style={localTaskStyles.input}
+              value={prefixText}
+              editable={!props.readOnly && !busy}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={10}
+              onChangeText={(value) => {
+                setPrefixEdited(true)
+                setEmptyError(null)
+                setPrefixText(value.toUpperCase())
+              }}
+            />
+            {emptyHint ? (
+              <Text
+                style={[
+                  emptyHint === copy.nameRequired
+                    ? localTaskStyles.hint
+                    : localTaskStyles.errorText,
+                  styles.below
+                ]}
+              >
+                {emptyHint}
+              </Text>
+            ) : null}
+            {emptyError ? (
+              <Text style={[localTaskStyles.errorText, styles.below]}>{emptyError}</Text>
+            ) : null}
+            <Pressable
+              style={[
+                localTaskStyles.secondaryButton,
+                styles.gap,
+                !canCreateEmpty && localTaskStyles.disabled
+              ]}
+              disabled={!canCreateEmpty}
+              onPress={() => void createEmpty()}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canCreateEmpty }}
+            >
+              <Text style={localTaskStyles.secondaryButtonText}>{copy.createEmptyProject}</Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
     </View>
   )
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
+const stylesSheet = themedStyleSheet(() => ({
   balance: { width: 60 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs },
   gap: { marginTop: spacing.md },
   below: { marginTop: spacing.xs },
-  repoRow: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle,
-    gap: 4
-  },
-  repoLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  repoPick: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  prefixInput: { width: 96 },
-  rowError: { paddingLeft: 26 },
-  choiceText: { flex: 1, gap: 2 },
   // Why wrap: two long labels overflow a 320–390pt row and push the first button off-screen.
   actions: {
     flexDirection: 'row',

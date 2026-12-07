@@ -32,6 +32,8 @@ type Props = {
   onBack: () => void
   onOpenProject: (projectId: string) => void
   onCreateProject: () => void
+  /** One project for every repository that has none yet (REQ-001). */
+  onCreateAllProjects?: () => void
   onDeletedProject: () => void
 }
 
@@ -98,6 +100,16 @@ export function LocalTasksSettingsView(props: Props) {
               >
                 <Plus size={16} color={colors.textPrimary} />
                 <Text style={localTaskStyles.secondaryButtonText}>{copy.createProject}</Text>
+              </Pressable>
+            )}
+            {props.readOnly || !props.onCreateAllProjects ? null : (
+              <Pressable
+                style={[localTaskStyles.secondaryButton, styles.createAll]}
+                onPress={props.onCreateAllProjects}
+                accessibilityRole="button"
+              >
+                <Layers size={16} color={colors.textPrimary} />
+                <Text style={localTaskStyles.secondaryButtonText}>{copy.createAllProjects}</Text>
               </Pressable>
             )}
           </>
@@ -310,5 +322,6 @@ const styles = StyleSheet.create({
   balance: { width: 60 },
   content: { paddingHorizontal: spacing.lg },
   create: { marginTop: spacing.lg },
+  createAll: { marginTop: spacing.sm },
   below: { marginTop: spacing.sm }
 })

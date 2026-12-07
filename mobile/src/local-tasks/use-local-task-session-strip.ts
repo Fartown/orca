@@ -5,7 +5,9 @@ import type {
   LocalTaskSessionLink,
   LocalTaskWorkspaceLink
 } from '../../../src/shared/local-tasks/local-task-link-types'
-import type { LocalTask } from '../../../src/shared/local-tasks/local-task-types'
+import { isTerminalLocalTaskCategory } from '../../../src/shared/local-tasks/local-task-model'
+import type { LocalTask, LocalTaskProject } from '../../../src/shared/local-tasks/local-task-types'
+import type { LocalTaskRecommendation } from '../../../src/shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import { localTaskEffectiveWorkspace } from '../../../src/shared/local-tasks/local-task-tree'
 import { makePaneKey } from '../../../src/shared/workspace-layout/stable-pane-id'
 import { worktreeIdsEqual } from '../../../src/shared/worktree/id'
@@ -66,20 +68,52 @@ export function localTaskWorkspaceForRoute(
   return matches.length === 1 ? matches[0] : null
 }
 
-type StripData = {
+export type LocalTaskStripData = {
   links: LocalTaskLinks
   tasks: LocalTask[]
   /** Null when it could not be read; the strip still names the task. */
   progress: LocalTaskProgressSnapshot | null
+  /** Unread, only the workspace's own tasks are offered for linking a session. */
+  projects?: readonly LocalTaskProject[] | null
+  /** Null on a host without session recommendations. */
+  recommendations?: readonly LocalTaskRecommendation[] | null
+}
+
+/**
+ * The tasks a session may be linked to: those working in `workspace` (REQ-011), then the library's
+ * other unfinished tasks, those of `projectId` first.
+ */
+export function localTaskSessionChoices(
+  data: LocalTaskStripData,
+  workspace: LocalTaskWorkspaceLink | null,
+  projectId: string | undefined
+): LocalTask[] {
+  const tasksById = new Map(data.tasks.map((entry) => [entry.id, entry]))
+  const workspacesByTaskId = new Map(data.links.workspaces.map((link) => [link.taskId, link]))
+  const inWorkspace = (entry: LocalTask) =>
+    workspace !== null &&
+    localTaskEffectiveWorkspace(entry, tasksById, workspacesByTaskId) === workspace
+  const category = new Map(
+    (data.projects ?? []).flatMap((project) => project.statuses).map((s) => [s.id, s.category])
+  )
+  const unfinished = (entry: LocalTask) => {
+    const known = category.get(entry.statusId)
+    return known !== undefined && !isTerminalLocalTaskCategory(known)
+  }
+  const rank = (entry: LocalTask) =>
+    inWorkspace(entry) ? 0 : entry.projectId === projectId ? 1 : 2
+  return data.tasks
+    .filter((entry) => inWorkspace(entry) || unfinished(entry))
+    .sort((a, b) => rank(a) - rank(b) || a.number - b.number)
 }
 
 /**
  * The task a session screen names — its open session's, else its workspace's — with that
- * workspace's link and, for linking a session, the workspace's task and every task below it that
- * works in this same workspace (REQ-011). Null when neither is linked.
+ * workspace's link and the tasks the session may be linked to (`localTaskSessionChoices`), those
+ * of the workspace task's project first. Null when neither is linked.
  */
 export function localTaskStripLine(
-  data: StripData,
+  data: LocalTaskStripData,
   worktreeId: string,
   openSession: LocalTaskSessionLink | null
 ) {
@@ -89,15 +123,10 @@ export function localTaskStripLine(
   if (!task) {
     return null
   }
-  const tasksById = new Map(data.tasks.map((entry) => [entry.id, entry]))
-  const workspacesByTaskId = new Map(data.links.workspaces.map((link) => [link.taskId, link]))
-  const sessionChoices = workspace
-    ? data.tasks
-        .filter(
-          (entry) => localTaskEffectiveWorkspace(entry, tasksById, workspacesByTaskId) === workspace
-        )
-        .sort((a, b) => a.number - b.number)
-    : []
+  const projectId = workspace
+    ? data.tasks.find((entry) => entry.id === workspace.taskId)?.projectId
+    : undefined
+  const sessionChoices = workspace ? localTaskSessionChoices(data, workspace, projectId) : []
   return { task, workspace, sessionChoices }
 }
 
@@ -162,9 +191,15 @@ export function useLocalTaskSessionStrip(
     connected
   )
   const shown = library.data
-  const data: StripData | null =
+  const data: LocalTaskStripData | null =
     shown?.links && shown.tasks
-      ? { links: shown.links, tasks: shown.tasks, progress: shown.progress }
+      ? {
+          links: shown.links,
+          tasks: shown.tasks,
+          progress: shown.progress,
+          projects: shown.projects,
+          recommendations: shown.recommendations
+        }
       : null
   const live = connected && advertised && library.fresh && data !== null
   const openSession = data
@@ -172,6 +207,8 @@ export function useLocalTaskSessionStrip(
     : null
   return {
     client,
+    /** The library as last read, or null before the first read. */
+    data,
     /** In contact and following the library, so what the line says is current. */
     live,
     openSession,

@@ -21,10 +21,14 @@ import {
   buildLocalTaskNeedsYouBand,
   EMPTY_LOCAL_TASK_BAND
 } from '@/local-tasks/local-task-needs-you-band'
-import { isLocalTaskGroupCollapsed } from '@/local-tasks/local-task-group-collapse'
+import {
+  isLocalTaskGroupCollapsed,
+  isLocalTaskQuietGroupCollapsed
+} from '@/local-tasks/local-task-group-collapse'
 import { orderLocalTaskBoardColumns } from '@/local-tasks/local-task-board-order'
 import { useLocalTaskEndpointLabels } from '@/local-tasks/local-task-endpoint-labels'
 import type { LocalTask, LocalTaskProject } from '../../../../shared/local-tasks/local-task-types'
+import { useLocalTaskQuietGroup } from './use-local-task-quiet-group'
 
 export function useLocalTaskIndex(): {
   projects: LocalTaskProject[]
@@ -89,15 +93,13 @@ export function useLocalTaskListModel() {
     }),
     [view, filters, query, needsYouProgress]
   )
-  const groups = useMemo(
+  const grouping = useMemo(() => ({ groupBy, sortBy }), [groupBy, sortBy])
+  const allGroups = useMemo(
     () =>
       layout === 'list'
-        ? groupLocalTasksForList(scopeTasks, index, scopeProjectId, visibility, {
-            groupBy,
-            sortBy
-          })
+        ? groupLocalTasksForList(scopeTasks, index, scopeProjectId, visibility, grouping)
         : [],
-    [layout, scopeTasks, index, scopeProjectId, visibility, groupBy, sortBy]
+    [layout, scopeTasks, index, scopeProjectId, visibility, grouping]
   )
   const columns = useMemo(
     () =>
@@ -115,10 +117,10 @@ export function useLocalTaskListModel() {
     () =>
       new Set(
         layout === 'list'
-          ? flattenLocalTaskGroups(groups)
+          ? flattenLocalTaskGroups(allGroups)
           : columns.flatMap((column) => column.tasks.map((task) => task.id))
       ),
-    [layout, groups, columns]
+    [layout, allGroups, columns]
   )
   // Why only the All view: a status view already says what it holds; the band would repeat it.
   const band = useMemo(
@@ -128,14 +130,26 @@ export function useLocalTaskListModel() {
         : EMPTY_LOCAL_TASK_BAND,
     [view, progress, index, shownTaskIds]
   )
+  const { groups, quiet } = useLocalTaskQuietGroup({
+    groups: allGroups,
+    enabled: layout === 'list',
+    scopeTasks,
+    index,
+    scopeProjectId,
+    visibility,
+    options: grouping,
+    shownTaskIds,
+    bandIds: band.ids
+  })
+  const listGroups = useMemo(() => (quiet ? [...groups, quiet] : groups), [groups, quiet])
   const bandTaskIds = useMemo(
     () => [...band.waiting, ...band.review].map((row) => row.task.id),
     [band]
   )
   // Every list row with nothing folded or collapsed; what a hidden cursor falls back along.
   const listTaskIds = useMemo(
-    () => [...bandTaskIds, ...flattenLocalTaskGroups(groups).filter((id) => !band.ids.has(id))],
-    [band, bandTaskIds, groups]
+    () => [...bandTaskIds, ...flattenLocalTaskGroups(listGroups).filter((id) => !band.ids.has(id))],
+    [band, bandTaskIds, listGroups]
   )
   const orderedTaskIds = useMemo(
     () =>
@@ -143,12 +157,15 @@ export function useLocalTaskListModel() {
         ? [
             ...bandTaskIds,
             ...flattenLocalTaskGroups(
-              groups.filter((group) => !isLocalTaskGroupCollapsed(group, collapsedGroupKeys)),
+              [
+                ...groups.filter((group) => !isLocalTaskGroupCollapsed(group, collapsedGroupKeys)),
+                ...(quiet && !isLocalTaskQuietGroupCollapsed(collapsedGroupKeys) ? [quiet] : [])
+              ],
               foldedTaskIds
             ).filter((id) => !band.ids.has(id))
           ]
         : columns.flatMap((column) => column.tasks.map((task) => task.id)),
-    [layout, groups, columns, collapsedGroupKeys, foldedTaskIds, band, bandTaskIds]
+    [layout, groups, quiet, columns, collapsedGroupKeys, foldedTaskIds, band, bandTaskIds]
   )
   return {
     projects,
@@ -160,6 +177,7 @@ export function useLocalTaskListModel() {
     counts,
     taskCountByProject,
     groups,
+    quiet,
     columns,
     shownTaskIds,
     needsYouTaskIds,

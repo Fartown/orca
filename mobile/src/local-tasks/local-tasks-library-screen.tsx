@@ -48,7 +48,7 @@ type Route =
   | { kind: 'detail'; taskId: string }
   | { kind: 'form'; mode: LocalTaskFormMode }
   | { kind: 'settings'; projectId: string | null }
-  | { kind: 'newProject' }
+  | { kind: 'newProject'; allRepos?: boolean }
 
 type Props = {
   site: LocalTaskSite
@@ -122,7 +122,7 @@ export function LocalTasksLibraryScreen(props: Props) {
   useEffect(() => {
     setNow(Date.now())
   }, [library.tasks, library.eventsVersion])
-  const model = useLocalTasksLibraryModel({ site, library, projectId, segment, view, filter })
+  const model = useLocalTasksLibraryModel({ site, library, projectId, segment, view, filter, now })
   const { lookup, counts, inContact, attentionRows, groups, listBand, cards, tasksById } = model
   const openTask = (taskId: string) => push({ kind: 'detail', taskId })
   const openSession = (taskSessionId: string) =>
@@ -202,6 +202,7 @@ export function LocalTasksLibraryScreen(props: Props) {
         onBack={pop}
         onOpenProject={(id) => push({ kind: 'settings', projectId: id })}
         onCreateProject={() => push({ kind: 'newProject' })}
+        onCreateAllProjects={() => push({ kind: 'newProject', allRepos: true })}
         onDeletedProject={() => {
           setChosenProjectId(null)
           setStack([])
@@ -216,9 +217,11 @@ export function LocalTasksLibraryScreen(props: Props) {
         api={props.api}
         orcaProjects={orcaProjects}
         readOnly={props.readOnly}
+        allRepos={top.allRepos}
         onBack={pop}
         onCreated={(id) => {
-          setChosenProjectId(id)
+          // Several projects at once open on all of them, a single one on itself.
+          setChosenProjectId(top.allRepos ? null : id)
           setStack([])
         }}
       />

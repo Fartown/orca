@@ -56,7 +56,9 @@ export class LocalTasksReadinessRegistry {
       sourceHidden: service ? readable(() => service.sourceHidden()) : undefined,
       cardTaskHidden: service ? readable(() => service.cardTaskHidden()) : undefined,
       taskBrief: service ? readable(() => service.taskBrief()) : undefined,
-      sessionSend: service ? readable(() => service.sessionSend()) : undefined
+      sessionSend: service ? readable(() => service.sessionSend()) : undefined,
+      recommendations: service ? true : undefined,
+      autoRecommend: service ? readable(() => service.autoRecommend()) : undefined
     }
   }
 

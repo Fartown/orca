@@ -131,6 +131,10 @@ export type LocalTasksStatus = {
   taskBrief?: boolean
   /** Whether a new task prompt is sent immediately; defaults to submit. */
   sessionSend?: 'submit' | 'draft'
+  /** Absent on hosts before session recommendations; clients then hide them. */
+  recommendations?: true
+  /** This library's automatic recommendation switch. */
+  autoRecommend?: boolean
 }
 
 export type LocalTaskFailureCode =
@@ -153,6 +157,8 @@ export type LocalTaskFailureCode =
   | 'host_not_owned'
   | 'desktop_only'
   | 'attention_item_mismatch'
+  | 'recommendation_busy'
+  | 'recommendation_unavailable'
 
 export type LocalTaskFailure = {
   ok: false
@@ -170,6 +176,7 @@ export type LocalTaskChangeScope =
   | 'preferences'
   | 'links'
   | 'attention'
+  | 'recommendations'
 
 export type LocalTaskChangeMessage =
   | { type: 'ready'; subscriptionId: string; revision: number; state: LocalTasksHostState }
