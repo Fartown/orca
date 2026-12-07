@@ -137,6 +137,8 @@ export class LocalTaskRecommendationService {
               {
                 generation: row.generation + 1,
                 failure: null,
+                // Why: a person asked, so a "nothing to track" answer is shown, not kept quiet.
+                origin: 'manual',
                 ...(row.state === 'linked' ? {} : kept)
               },
               now
