@@ -150,8 +150,11 @@ export function createLocalTasksDomainStore() {
           })),
         applyLinks: (links) => update(endpoint, () => ({ links, linksLoaded: true })),
         applyProgress: (progress) => update(endpoint, () => ({ progress })),
-        applyRecommendations: (rows) =>
-          update(endpoint, (partition) => splitLocalTaskRecommendationRows(partition, rows)),
+        applyRecommendations: (rows, summaries) =>
+          update(endpoint, (partition) => ({
+            ...splitLocalTaskRecommendationRows(partition, rows),
+            ...(summaries ? { sessionSummaries: summaries } : {})
+          })),
         upsertRecommendation: (row) =>
           update(endpoint, (partition) => placeLocalTaskRecommendationRow(partition, row))
       }

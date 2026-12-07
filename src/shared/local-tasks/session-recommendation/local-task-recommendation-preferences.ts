@@ -8,6 +8,13 @@ export const LOCAL_TASK_RECOMMEND_AGENT_PREFERENCE_KEY = 'recommendAgent'
 /** Written by the host when it first watches sessions; sessions older than it are preexisting. */
 export const LOCAL_TASK_RECOMMEND_SINCE_PREFERENCE_KEY = 'recommendSince'
 
+/** `'0'` stops the host writing a summary when a session ends; absent (the default) writes one. */
+export const LOCAL_TASK_CLOSE_SUMMARY_PREFERENCE_KEY = 'closeSummary'
+
+export function isLocalTaskCloseSummaryOn(stored: string | null | undefined): boolean {
+  return stored !== '0'
+}
+
 // Why exported alone: the accuracy evaluation may flip the default before release.
 export const LOCAL_TASK_AUTO_RECOMMEND_DEFAULT = true
 

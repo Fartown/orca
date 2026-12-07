@@ -48,6 +48,7 @@ type Deps = {
   now: () => number
   installationId: () => string | null
   analyze: (request: LocalTaskRecommendationRequest) => void
+  sessionEnded: () => void
 }
 
 /**
@@ -152,6 +153,8 @@ export class LocalTaskRecommendationMonitor {
     console.info(LOG, 'watching sessions')
     this.counting = this.counting.then(() => this.draftOpenSessions())
     this.ends.reconcile()
+    // Why: sessions that ended while Orca was not running still get their summary.
+    this.deps.sessionEnded()
   }
 
   private unwatch(): void {

@@ -33755,7 +33755,9 @@
       "libraryOffline": "{{library}} is not connected, so this can’t be changed now.",
       "recommendAgent": "Agent for suggestions",
       "recommendAgentDefault": "Default",
-      "recommendAgentHelp": "By default, the session’s own agent, or the one picked for chat names. Runs on the Orca that keeps {{library}}’s tasks."
+      "recommendAgentHelp": "By default, the session’s own agent, or the one picked for chat names. Runs on the Orca that keeps {{library}}’s tasks.",
+      "closeSummary": "Summarize a session when it ends",
+      "closeSummaryHelp": "When a session of 2 or more exchanges ends, the agent above writes one or two sentences on what it came to, shown with its draft and on its task. Off while automatic suggestions are off."
     },
     "failure": {
       "lastStatusInCategory": "Each category needs at least one status.",

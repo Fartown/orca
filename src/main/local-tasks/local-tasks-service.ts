@@ -27,7 +27,9 @@ import {
 } from '../../shared/local-tasks/local-task-result-schemas'
 import {
   isLocalTaskAutoRecommendOn,
-  LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY
+  isLocalTaskCloseSummaryOn,
+  LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY,
+  LOCAL_TASK_CLOSE_SUMMARY_PREFERENCE_KEY
 } from '../../shared/local-tasks/session-recommendation/local-task-recommendation-preferences'
 import type { LocalTasksDatabase } from './local-tasks-database'
 import {
@@ -159,6 +161,12 @@ export class LocalTasksService extends LocalTaskDispatcherService {
   autoRecommend(): boolean {
     const key = LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY
     return isLocalTaskAutoRecommendOn(this.getPreferences([key]).values[key])
+  }
+
+  /** Summaries are part of recommendation: off with it. */
+  closeSummary(): boolean {
+    const key = LOCAL_TASK_CLOSE_SUMMARY_PREFERENCE_KEY
+    return this.autoRecommend() && isLocalTaskCloseSummaryOn(this.getPreferences([key]).values[key])
   }
 
   taskHostId(): string | null {

@@ -13,6 +13,7 @@ import {
   localTaskProgressSnapshotSchema
 } from '../../../shared/local-tasks/local-task-link-read-schemas'
 import {
+  localTaskClientId,
   localTaskEndpointTarget,
   localTaskOwnerId,
   type LocalTaskEndpointKey
@@ -138,9 +139,16 @@ export function localTasksEndpointReads(endpoint: LocalTaskEndpointKey) {
         {},
         LocalTaskRecommendationsListResult
       )
-      return [...reply.recommendations, ...(reply.closed ?? [])].map((row) =>
-        toClientLocalTaskRecommendation(endpoint, row)
-      )
+      return {
+        rows: [...reply.recommendations, ...(reply.closed ?? [])].map((row) =>
+          toClientLocalTaskRecommendation(endpoint, row)
+        ),
+        summaries: (reply.summaries ?? []).map((summary) => ({
+          ...summary,
+          linkId: localTaskClientId(endpoint, summary.linkId),
+          taskId: localTaskClientId(endpoint, summary.taskId)
+        }))
+      }
     }
   }
 }

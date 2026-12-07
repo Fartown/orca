@@ -21,6 +21,7 @@ import {
   type LocalTaskRecommendationResolveSuggestion,
   type LocalTaskRecommendationSeed,
   type LocalTaskRecommendationSourceExpectation,
+  type LocalTaskSessionLinkSummary,
   type LocalTaskSessionRef
 } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import type { LocalTasksDatabase } from '../local-tasks-database'
@@ -31,6 +32,7 @@ import {
 } from './local-task-recommendation-confirm'
 import { listClosedLocalTaskRecommendationDrafts } from './local-task-recommendation-closed-rows'
 import { toLocalTaskRecommendation } from './local-task-recommendation-rows'
+import { listLocalTaskSessionLinkSummaries } from './local-task-recommendation-summary-rows'
 import { readLocalTask } from '../local-task-store'
 import {
   dismissLocalTaskRecommendation,
@@ -95,10 +97,15 @@ export class LocalTaskRecommendationService {
     }
   }
 
-  list(): { recommendations: LocalTaskRecommendation[]; closed: LocalTaskRecommendation[] } {
+  list(): {
+    recommendations: LocalTaskRecommendation[]
+    closed: LocalTaskRecommendation[]
+    summaries: LocalTaskSessionLinkSummary[]
+  } {
     return {
       recommendations: listOpenLocalTaskRecommendations(this.db).map(toLocalTaskRecommendation),
-      closed: listClosedLocalTaskRecommendationDrafts(this.db).map(toLocalTaskRecommendation)
+      closed: listClosedLocalTaskRecommendationDrafts(this.db).map(toLocalTaskRecommendation),
+      summaries: listLocalTaskSessionLinkSummaries(this.db)
     }
   }
 

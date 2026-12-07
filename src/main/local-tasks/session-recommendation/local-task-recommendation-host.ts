@@ -8,6 +8,7 @@ import { runLocalTaskRecommendationAnalysis } from './local-task-recommendation-
 import { LocalTaskRecommendationMonitor } from './local-task-recommendation-monitor'
 import type { LocalTaskRecommendationPorts } from './local-task-recommendation-ports'
 import { LocalTaskRecommendationQueue } from './local-task-recommendation-queue'
+import { LocalTaskRecommendationSummaries } from './local-task-recommendation-summary'
 import { settleLocalTaskRecommendation } from './local-task-recommendation-settle'
 
 /**
@@ -47,13 +48,21 @@ export function startLocalTaskRecommendations(input: {
         null
       )
   )
+  const summaries = new LocalTaskRecommendationSummaries({
+    db,
+    ports,
+    now,
+    preference,
+    enabled: () => service.closeSummary()
+  })
   const monitor = new LocalTaskRecommendationMonitor({
     db,
     service,
     ports,
     now,
     installationId: input.installationId,
-    analyze: (request) => queue.enqueue(request, false)
+    analyze: (request) => queue.enqueue(request, false),
+    sessionEnded: () => summaries.sweep()
   })
   const detach = service.recommendations.attachRunner({
     request: (request) => queue.enqueue(request, true),
@@ -72,5 +81,6 @@ export function startLocalTaskRecommendations(input: {
     detach()
     stopMonitor()
     queue.dispose()
+    summaries.dispose()
   }
 }

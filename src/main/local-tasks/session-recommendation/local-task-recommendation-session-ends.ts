@@ -16,6 +16,8 @@ type Deps = {
   now: () => number
   watching: () => boolean
   queue: (work: () => void) => void
+  /** A row closed: its session is over. */
+  sessionEnded: () => void
 }
 
 /**
@@ -86,6 +88,10 @@ export class LocalTaskRecommendationSessionEnds {
     claim: { paneKey?: string | null; sessionId?: string },
     reason: LocalTaskRecommendationEndedReason
   ): boolean {
-    return closeLocalTaskRecommendationSession(this.deps.db, claim, reason, this.deps.now())
+    const closed = closeLocalTaskRecommendationSession(this.deps.db, claim, reason, this.deps.now())
+    if (closed) {
+      this.deps.sessionEnded()
+    }
+    return closed
   }
 }

@@ -194,7 +194,9 @@ export function LocalTaskPendingDraftRow({
           </Popover>
         </div>
       </div>
-      {row.progress ? (
+      {row.summary ? (
+        <p className="line-clamp-3 text-xs leading-relaxed text-foreground">{row.summary.text}</p>
+      ) : row.progress ? (
         <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
           {row.progress.text}
         </p>

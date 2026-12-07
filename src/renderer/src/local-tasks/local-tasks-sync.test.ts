@@ -71,7 +71,7 @@ function answers<T>(calls: string[], name: string) {
 const SLICE_TWO_READS = {
   listLinks: async () => ({ workspaces: [], sessions: [] }),
   getProgress: async () => ({ observedAt: 0, sessions: [], items: [] }),
-  listRecommendations: async () => []
+  listRecommendations: async () => ({ rows: [], summaries: [] })
 }
 
 function scriptedHost() {
@@ -172,7 +172,7 @@ describe('createLocalTasksSync', () => {
         asked.push('attention')
         return { observedAt: 0, sessions: [], items: [] }
       },
-      listRecommendations: async () => []
+      listRecommendations: async () => ({ rows: [], summaries: [] })
     }
     const sync = createLocalTasksSync(client, ownLibrary())
     await sync.refresh(null)

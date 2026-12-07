@@ -95,3 +95,14 @@ export function selectLocalTaskRecommendationEndpoints(state: State): LocalTaskE
     .filter((partition) => partition.recommendationsSupported)
     .map((partition) => partition.endpoint)
 }
+
+/** What an ended session came to, by its session link; null while it runs or has no summary. */
+export function selectLocalTaskSessionSummary(state: State, linkId: string): string | null {
+  for (const partition of state.partitions) {
+    const found = partition.sessionSummaries.find((summary) => summary.linkId === linkId)
+    if (found) {
+      return found.text
+    }
+  }
+  return null
+}

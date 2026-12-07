@@ -10,12 +10,14 @@ import { resolveCommitMessageAgentChoice } from '../../../../../shared/source-co
 import { readSourceControlAiModelChoiceForHost } from '../../../../../shared/source-control/ai/settings/source-control-ai-model-selection'
 import type { SourceControlAiModelChoice } from '../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
 import {
+  isLocalTaskCloseSummaryOn,
   parseLocalTaskRecommendAgent,
   type LocalTaskRecommendAgent
 } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-preferences'
 import type { LocalTaskEndpointKey } from '@/local-tasks/local-task-endpoints'
 import {
   LOCAL_TASK_AUTO_RECOMMEND_PREFERENCE_KEY,
+  LOCAL_TASK_CLOSE_SUMMARY_PREFERENCE_KEY,
   LOCAL_TASK_RECOMMEND_AGENT_PREFERENCE_KEY
 } from '@/local-tasks/local-task-preference-keys'
 import {
@@ -144,7 +146,15 @@ function LibraryRows({
     const partition = selectLocalTasksPartition(state, endpoint)
     return partition ? isLocalTaskLibraryAutoRecommendOn(partition) : false
   })
+  const summaryOn = useLocalTasksDomain((state) =>
+    isLocalTaskCloseSummaryOn(
+      selectLocalTasksPartition(state, endpoint)?.preferences[
+        LOCAL_TASK_CLOSE_SUMMARY_PREFERENCE_KEY
+      ]
+    )
+  )
   const writable = useLocalTasksDomain((state) => isLocalTasksWritable(state, endpoint))
+  const summaryId = `local-task-close-summary-${endpoint}`
   const controlId = `local-task-auto-recommend-${endpoint}`
   const title = t('localTasks.settings.autoRecommend', 'Suggest tasks automatically')
   const offline = writable
@@ -189,6 +199,24 @@ function LibraryRows({
           { library: label }
         )}
         control={<RecommendAgentPicker endpoint={endpoint} disabled={!writable} />}
+      />
+      <LocalTaskSettingsRow
+        controlId={summaryId}
+        title={t('localTasks.settings.closeSummary', 'Summarize a session when it ends')}
+        description={t(
+          'localTasks.settings.closeSummaryHelp',
+          'When a session of 2 or more exchanges ends, the agent above writes one or two sentences on what it came to, shown with its draft and on its task. Off while automatic suggestions are off.'
+        )}
+        control={
+          <Switch
+            id={summaryId}
+            checked={on && summaryOn}
+            disabled={!writable || !on}
+            onCheckedChange={(checked) =>
+              void saveFor(endpoint, LOCAL_TASK_CLOSE_SUMMARY_PREFERENCE_KEY, checked ? '1' : '0')
+            }
+          />
+        }
       />
     </>
   )

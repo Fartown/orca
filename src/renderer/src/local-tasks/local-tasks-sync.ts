@@ -142,7 +142,7 @@ export function createLocalTasksSync(
               guarded(
                 'recommendations',
                 () => client.listRecommendations(),
-                state.applyRecommendations
+                (reply) => state.applyRecommendations(reply.rows, reply.summaries)
               )
             ]
           : []

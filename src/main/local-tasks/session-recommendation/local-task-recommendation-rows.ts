@@ -8,6 +8,7 @@ import {
   RecommendationEditedField,
   RecommendationFailure,
   RecommendationSuggestion,
+  LocalTaskSessionSummary,
   type LocalTaskRecommendation,
   type LocalTaskRecommendationOrigin,
   type LocalTaskRecommendationState
@@ -61,6 +62,8 @@ export type LocalTaskRecommendationRow = {
   /** The agent's last words of its newest turn. */
   progressText: string | null
   progressAt: number | null
+  /** What the session came to, written once it ended; `turns` is how many it covered. */
+  summary: LocalTaskSessionSummary | null
   /** Why a closed row closed: its session ended; null when a newer session took its pane. */
   endedReason: LocalTaskRecommendationEndedReason | null
   editedFields: RecommendationEditedField[]
@@ -167,6 +170,7 @@ export function toLocalTaskRecommendationRow(row: SqliteRow): LocalTaskRecommend
     transcriptPath: rowNullableString(row, 'transcript_path'),
     progressText: rowNullableString(row, 'progress_text'),
     progressAt: rowNullableNumber(row, 'progress_at'),
+    summary: parsedColumn(row, 'summary_json', LocalTaskSessionSummary),
     endedReason: endedReasonOf(rowNullableString(row, 'ended_reason')),
     editedFields: parsedColumn(row, 'edited_json', z.array(RecommendationEditedField)) ?? [],
     failure: parsedColumn(row, 'failure_json', RecommendationFailure),
@@ -265,6 +269,7 @@ export function toLocalTaskRecommendation(
       row.progressText && row.progressAt !== null
         ? { text: row.progressText, at: row.progressAt }
         : null,
+    summary: row.summary ? { text: row.summary.text, at: row.summary.at } : null,
     closedAt: row.closedAt,
     createdAt: row.createdAt,
     editedFields: row.editedFields,

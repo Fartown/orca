@@ -9,6 +9,7 @@ import {
 import { listClosedLocalTaskRecommendationDrafts } from './local-task-recommendation-closed-rows'
 import { closeLocalTaskRecommendationSession } from './local-task-recommendation-session-end'
 import { settleLocalTaskRecommendation } from './local-task-recommendation-settle'
+import { LocalTaskRecommendationSummaries } from './local-task-recommendation-summary'
 import {
   editLocalTaskRecommendation,
   findOpenLocalTaskRecommendation
@@ -193,6 +194,59 @@ describe('a session that ended', () => {
 
     expect(open(db)).toMatchObject({ providerSessionId: 'provider-2', turns: 1 })
     expect(listClosedLocalTaskRecommendationDrafts(db)).toMatchObject([{ id: first }])
+    db.close()
+  })
+
+  it('gets one summary per ending, without moving the revision', async () => {
+    const db = LocalTasksDatabase.openTransient()
+    turn(db, 1_000)
+    turn(db, 2_000)
+    closeLocalTaskRecommendationSession(db, { paneKey: 'tab:leaf' }, 'exited', 3_000)
+    const closed = listClosedLocalTaskRecommendationDrafts(db)[0]
+    const prompts: string[] = []
+    const summaries = new LocalTaskRecommendationSummaries({
+      db,
+      now: () => 4_000,
+      preference: () => null,
+      enabled: () => true,
+      ports: {
+        workspace: async () => ({
+          path: '/work/shop',
+          folder: false,
+          local: true,
+          orcaProject: null,
+          pullRequest: null
+        }),
+        generate: async (input) => {
+          prompts.push(input.prompt)
+          return {
+            ok: true,
+            rawOutput: ' "Export added;\n tests still open." ',
+            agent: 'claude',
+            model: null
+          }
+        },
+        cancelGeneration: () => {}
+      }
+    })
+
+    summaries.sweep()
+    summaries.sweep()
+    await summaries.idle()
+
+    expect(prompts).toHaveLength(1)
+    expect(prompts[0]).toContain('add export → done')
+    expect(listClosedLocalTaskRecommendationDrafts(db)[0]).toMatchObject({
+      revision: closed?.revision,
+      summary: { text: 'Export added; tests still open.', at: 4_000, turns: 2 }
+    })
+
+    // The session returns for one more turn and ends again: the old summary no longer covers it.
+    turn(db, 5_000)
+    closeLocalTaskRecommendationSession(db, { paneKey: 'tab:leaf' }, 'exited', 6_000)
+    summaries.sweep()
+    await summaries.idle()
+    expect(prompts).toHaveLength(2)
     db.close()
   })
 })

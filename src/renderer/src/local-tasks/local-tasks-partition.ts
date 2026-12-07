@@ -9,7 +9,10 @@ import type {
   LocalTaskLinks,
   LocalTaskProgressSnapshot
 } from '../../../shared/local-tasks/local-task-link-types'
-import type { LocalTaskRecommendation } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
+import type {
+  LocalTaskRecommendation,
+  LocalTaskSessionLinkSummary
+} from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import type { LocalTaskEndpointKey } from './local-task-endpoints'
 
 /**
@@ -55,6 +58,8 @@ export type LocalTasksPartition = {
   recommendations: LocalTaskRecommendation[]
   /** Drafts of sessions that ended before anyone answered them (Fartown/orca#203). */
   closedDrafts: LocalTaskRecommendation[]
+  /** What ended sessions filed under a task came to, by session link, in client ids. */
+  sessionSummaries: LocalTaskSessionLinkSummary[]
   /** The last status said the host offers recommendations; an older host hides them and the switch. */
   recommendationsSupported: boolean
   /** The host's automatic recommendation switch from its last status; null until reported. */
@@ -76,7 +81,10 @@ export type PartitionWriter = {
   applyPreferences: (values: Record<string, string | null>) => void
   applyLinks: (links: LocalTaskLinks) => void
   applyProgress: (progress: LocalTaskProgressSnapshot) => void
-  applyRecommendations: (recommendations: LocalTaskRecommendation[]) => void
+  applyRecommendations: (
+    recommendations: LocalTaskRecommendation[],
+    summaries?: LocalTaskSessionLinkSummary[]
+  ) => void
   /** A write's own row, ahead of the change notice; an older revision never replaces a newer one. */
   upsertRecommendation: (recommendation: LocalTaskRecommendation) => void
 }
@@ -110,6 +118,7 @@ export function emptyLocalTasksPartition(endpoint: LocalTaskEndpointKey): LocalT
     progress: null,
     recommendations: [],
     closedDrafts: [],
+    sessionSummaries: [],
     recommendationsSupported: false,
     autoRecommend: null,
     subscriptionEpoch: 0

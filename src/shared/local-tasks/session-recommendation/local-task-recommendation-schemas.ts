@@ -123,6 +123,8 @@ export const LocalTaskRecommendation = lazyZodSchema(() =>
     cwd: z.string().nullable().optional(),
     transcriptPath: z.string().nullable().optional(),
     progress: z.object({ text: z.string(), at: z.number() }).nullable().optional(),
+    /** One or two sentences on what the session came to, written after it ended. */
+    summary: z.object({ text: z.string(), at: z.number() }).nullable().optional(),
     /** Set once the session ended; such a row is listed under `closed`, never among open rows. */
     closedAt: z.number().nullable().optional(),
     createdAt: z.number().optional(),
@@ -136,13 +138,26 @@ export const LocalTaskRecommendation = lazyZodSchema(() =>
 )
 
 /** `localTasks.recommendations.list`: the library's open rows, without `counting` ones. */
+/** As stored on the row: `turns` is how many turns the summary covered. */
+export const LocalTaskSessionSummary = lazyZodSchema(() =>
+  z.object({ text: z.string().min(1), at: z.number(), turns: z.number().int() })
+)
+export type LocalTaskSessionSummary = z.infer<typeof LocalTaskSessionSummary>
+
+export const LocalTaskSessionLinkSummary = lazyZodSchema(() =>
+  z.object({ linkId: z.string(), taskId: z.string(), text: z.string(), at: z.number() })
+)
+export type LocalTaskSessionLinkSummary = z.infer<typeof LocalTaskSessionLinkSummary>
+
 export const LocalTaskRecommendationsList = lazyZodSchema(() => z.object({}))
 
 export const LocalTaskRecommendationsListResult = lazyZodSchema(() =>
   z.object({
     recommendations: z.array(LocalTaskRecommendation),
     /** Drafts of ended sessions still waiting for an answer; older hosts send none. */
-    closed: z.array(LocalTaskRecommendation).optional()
+    closed: z.array(LocalTaskRecommendation).optional(),
+    /** What ended sessions already filed under a task came to, by session link. */
+    summaries: z.array(LocalTaskSessionLinkSummary).optional()
   })
 )
 

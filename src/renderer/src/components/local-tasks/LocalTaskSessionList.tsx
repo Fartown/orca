@@ -15,6 +15,8 @@ import type { LocalTaskIndex } from '@/local-tasks/local-task-grouping'
 import { useLocalTaskSessionLinks } from '@/local-tasks/local-task-link-selectors'
 import { useLocalTaskSessionProgress } from '@/local-tasks/local-task-session-progress'
 import { useLocalTaskSessionInContact } from '@/local-tasks/local-task-session-execution-contact'
+import { useLocalTasksDomain } from '@/local-tasks/local-tasks-domain-store'
+import { selectLocalTaskSessionSummary } from '@/local-tasks/session-recommendation/local-task-recommendation-selectors'
 import { localTaskSessionPanelStore } from '@/local-tasks/local-task-session-panel-store'
 import { localTaskPageStore } from '@/local-tasks/local-task-page-store'
 import { formatLocalTaskSessionAge } from '@/local-tasks/local-task-session-age'
@@ -72,6 +74,7 @@ function SessionRow({
   compact: boolean
 }): React.JSX.Element {
   const progress = useLocalTaskSessionProgress(session)
+  const summary = useLocalTasksDomain((domain) => selectLocalTaskSessionSummary(domain, session.id))
   const inContact = useLocalTaskSessionInContact(session)
   const hostLabel = useLocalTaskHostLabel(session.hostId, session.executionOrigin?.hostLabel)
   const now = useNow(60_000)
@@ -86,7 +89,7 @@ function SessionRow({
     .join(' · ')
   const last = missing
     ? translate('localTasks.links.sessionMissingHint', 'Session not found — open the workspace')
-    : (progress?.lastMessage ?? '')
+    : (summary ?? progress?.lastMessage ?? '')
   // Why: the preview reads the session on its own host; out of contact there is nothing to show.
   const offline = inContact
     ? null
