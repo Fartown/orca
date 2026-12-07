@@ -15,6 +15,7 @@ import { LOCAL_TASK_HANDLER_GROUP } from '../local-tasks/local-task-handler-grou
 import { GOAL_HANDLER_GROUP } from '../goals/goal-handler-group'
 import { ARTIFACT_SHARE_HANDLER_GROUP } from '../self-hosted-artifacts/artifact-share-handler-group'
 import { PROJECT_SESSIONS_HANDLER_GROUP } from '../cross-host-project-sessions/project-sessions-handler-group'
+import { SESSION_STATUS_BOT_WAKE_HANDLER_GROUP } from '../session-status-bot-wake/bot-wake-handler-group'
 
 export type HandlerGroup = {
   name: string
@@ -265,6 +266,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     keys: ['ports'],
     load: async () => (await import('../workspace-ports/ports.js')).PORTS_HANDLERS
   },
+  SESSION_STATUS_BOT_WAKE_HANDLER_GROUP,
   GOAL_HANDLER_GROUP,
   LOCAL_TASK_HANDLER_GROUP
 ]

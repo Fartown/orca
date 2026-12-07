@@ -34325,5 +34325,36 @@
       "label": "{{distro}} on {{machine}}",
       "needsUpdate": "Update Orca on {{distro}} to open its projects here"
     }
+  },
+  "sessionStatusBotWake": {
+    "settings": {
+      "triggerNeedsInput": "Waiting for your input",
+      "triggerFinished": "Finished its turn",
+      "triggerErrored": "Stopped with an error",
+      "enable": "Tell a bot about stopped sessions",
+      "enableHelp": "When a session you opened waits for input, finishes or fails, and you have not looked at it by the end of its delay, the bot gets one short note in its Home chat. Sessions started by bots or by other agents are left out.",
+      "enableNeedsBot": "Choose a bot below before turning this on.",
+      "bot": "Bot",
+      "noBots": "There are no bots on this computer yet. Create one first.",
+      "botHelp": "The note goes to this bot’s Home chat; the bot decides what to do with it.",
+      "botPlaceholder": "Choose a bot",
+      "failed": "These settings could not be read or saved. Try again.",
+      "triggersTitle": "What to tell the bot about",
+      "timingTitle": "Timing",
+      "attentionDelay": "Wait before telling about input or an error",
+      "attentionDelayHelp": "Nothing is sent if you open the session or it moves on within this time.",
+      "minutes": "min",
+      "finishedDelay": "Wait before telling about a finished turn",
+      "quietHours": "Quiet hours",
+      "quietHoursHelp": "Nothing is sent during these hours, by this computer’s clock. Sessions that stop meanwhile are told together when they end.",
+      "quietHoursRange": "From and until",
+      "quietHoursStart": "Quiet hours start",
+      "quietHoursEnd": "Quiet hours end",
+      "title": "Session alerts for a bot",
+      "description": "Tell one of your bots when a session you opened stops and you have not looked at it.",
+      "keywordBot": "bot",
+      "keywordWake": "wake",
+      "keywordQuietHours": "quiet hours"
+    }
   }
 }

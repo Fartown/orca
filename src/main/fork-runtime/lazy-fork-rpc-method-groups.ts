@@ -17,6 +17,12 @@ export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     { streamingNames: ['workspaceMentions.openView'] }
   ),
   prefixRpcMethodGroup(
+    ['sessionStatusBotWake.'],
+    async () =>
+      (await import('../session-status-bot-wake/bot-wake-settings-methods'))
+        .SESSION_STATUS_BOT_WAKE_METHODS
+  ),
+  prefixRpcMethodGroup(
     ['goals.'],
     async () => (await import('../runtime/rpc/methods/goals')).GOAL_METHODS
   ),

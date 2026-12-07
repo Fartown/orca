@@ -33035,5 +33035,36 @@
     "unknown": "未知",
     "upgrade": "当前仅支持只读清单。请升级此主机上的 Orca 以管理包。",
     "workspaceOn": "{{host}} 的工作区"
+  },
+  "sessionStatusBotWake": {
+    "settings": {
+      "triggerNeedsInput": "等待你输入",
+      "triggerFinished": "本轮做完了",
+      "triggerErrored": "出错停下",
+      "enable": "会话停下时告诉 Bot",
+      "enableHelp": "你亲手开的会话等输入、做完或出错后，如果到延迟结束你还没看过，Bot 的主聊天会收到一条简短通知。由 Bot 或其他智能体启动的会话不算在内。",
+      "enableNeedsBot": "先在下面选一个 Bot，再打开这个开关。",
+      "bot": "Bot",
+      "noBots": "这台电脑上还没有 Bot，请先创建一个。",
+      "botHelp": "通知发到这个 Bot 的主聊天，怎么处理由它决定。",
+      "botPlaceholder": "选择 Bot",
+      "failed": "读取或保存这些设置失败，请重试。",
+      "triggersTitle": "哪些情况告诉 Bot",
+      "timingTitle": "时间",
+      "attentionDelay": "等输入或出错后，等多久再通知",
+      "attentionDelayHelp": "这段时间内你打开过会话，或会话继续往下走了，就不发。",
+      "minutes": "分钟",
+      "finishedDelay": "做完后，等多久再通知",
+      "quietHours": "静默时段",
+      "quietHoursHelp": "这段时间内不发通知，按这台电脑的时钟算。期间停下的会话，到时段结束时合并成一条。",
+      "quietHoursRange": "开始和结束",
+      "quietHoursStart": "静默时段开始",
+      "quietHoursEnd": "静默时段结束",
+      "title": "会话状态通知 Bot",
+      "description": "你亲手开的会话停下来而你还没看时，告诉你的一个 Bot。",
+      "keywordBot": "机器人",
+      "keywordWake": "唤醒",
+      "keywordQuietHours": "静默时段"
+    }
   }
 }

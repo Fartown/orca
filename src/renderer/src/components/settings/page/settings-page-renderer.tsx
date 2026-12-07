@@ -70,6 +70,7 @@ import {
 } from '../host-scope/SettingsHostScopePicker'
 
 import { renderLocalTasksSettingsSection } from '@/components/local-tasks/settings/render-local-tasks-settings-section'
+import { renderSessionStatusBotWakeSettingsSection } from '@/session-status-bot-wake/render-bot-wake-settings-section'
 
 export function renderSettingsLoading(
   interactions: SettingsInteractionController,
@@ -207,6 +208,7 @@ export function renderSettingsPage(
                     {renderMobileEmulatorSettingsSection(context, t)}
                     {renderFloatingWorkspaceSettingsSection(context, t)}
                     {renderLocalTasksSettingsSection(context)}
+                    {renderSessionStatusBotWakeSettingsSection(context)}
                     {renderAppearanceSettingsSection(context, t)}
                     {renderChatSettingsSection(context)}
                     {renderInputSettingsSection(context, t)}
