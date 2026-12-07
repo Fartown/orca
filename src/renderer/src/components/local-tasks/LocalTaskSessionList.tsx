@@ -151,7 +151,9 @@ function SessionRow({
         </span>
         <span
           className={cn(
-            'min-w-0 flex-1 truncate text-xs',
+            'min-w-0 flex-1 text-xs',
+            // Why: a summary is the whole point of the row once its session ended.
+            compact && summary && !missing ? 'line-clamp-3' : 'truncate',
             compact && 'basis-full',
             missing ? 'text-muted-foreground' : 'text-foreground'
           )}
