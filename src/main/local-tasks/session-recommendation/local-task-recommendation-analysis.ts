@@ -75,7 +75,8 @@ async function analyze(
       settlement,
       { ...facts, durationMs },
       deps.now(),
-      library
+      library,
+      gathered.ok ? gathered.fallback : null
     )
   }
   if (!gathered.ok) {

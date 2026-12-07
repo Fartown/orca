@@ -64,6 +64,9 @@ function captionFor(row: PendingRow, edited: readonly string[]): string {
   if (row.draft.kind === 'choose') {
     return translate('localTasks.recommend.chooseCaption', 'Several tasks fit, pick one')
   }
+  if (row.draftSource === 'rule' && edited.length === 0) {
+    return translate('localTasks.recommend.ruleCaption', 'New task · named after this session')
+  }
   return edited.length > 0
     ? translate(
         'localTasks.recommend.editedCaption',
@@ -159,6 +162,14 @@ function PendingCard({
           libraryLabel={libraryLabel}
           reason={writeReason}
         />
+      ) : null}
+      {localTaskRecommendationShownFailure(row) ? (
+        <RecommendationNotice icon="error">
+          {t(
+            'localTasks.recommend.keptDraft',
+            'Nothing new came out this time, so the draft is unchanged.'
+          )}
+        </RecommendationNotice>
       ) : null}
       {draft.kind === 'existing' && target ? (
         <RecommendationExistingTask task={target} index={index} reason={draft.reason} />

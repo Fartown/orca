@@ -52,7 +52,18 @@ type Deps = {
   sources: LocalTaskRecommendationSourceMatcher
   installationId: () => string | null
   watching: () => boolean
-  count: (session: LocalTaskRecommendationCountedSession, preexisting: boolean) => void
+  count: (
+    session: LocalTaskRecommendationCountedSession,
+    turn: LocalTaskRecommendationSeenTurn
+  ) => Promise<void>
+}
+
+/** A finished turn as its surface saw it; the monitor reads the rest before counting it. */
+export type LocalTaskRecommendationSeenTurn = {
+  preexisting: boolean
+  firstPrompt: string | null
+  prompt: string | null
+  reply: string | null
 }
 
 /**
@@ -130,8 +141,9 @@ export class LocalTaskRecommendationTerminalTurns {
       agent: event.payload.agentType ?? null
     }
     const { firstPrompt, resumed } = session
+    const said = { prompt: event.payload.prompt, reply: reply ?? null }
     // Why serial: the first turn may read the transcript, and the next must see its row.
-    this.counting = this.counting.then(() => this.count(counted, firstPrompt, resumed))
+    this.counting = this.counting.then(() => this.count(counted, firstPrompt, resumed, said))
   }
 
   /** After a restart nothing is in memory; a row's last write bounds the turns it counted. */
@@ -149,7 +161,8 @@ export class LocalTaskRecommendationTerminalTurns {
   private async count(
     session: LocalTaskRecommendationCountedSession,
     firstPrompt: string | null,
-    resumed: boolean
+    resumed: boolean,
+    said: { prompt: string; reply: string | null }
   ): Promise<void> {
     try {
       const { db, ports } = this.deps
@@ -171,7 +184,7 @@ export class LocalTaskRecommendationTerminalTurns {
         const opening = read?.userMessages[0]
         preexisting = opening !== undefined && promptKey(opening) !== promptKey(firstPrompt)
       }
-      this.deps.count(session, preexisting)
+      await this.deps.count(session, { preexisting, firstPrompt, ...said })
     } catch (error) {
       console.error('[local-tasks:recommend]', 'counting a terminal turn failed', error)
     }

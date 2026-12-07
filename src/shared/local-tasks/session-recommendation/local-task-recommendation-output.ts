@@ -93,7 +93,7 @@ function mostRecent(projects: readonly LocalTaskProject[], tasks: readonly Local
 type ProjectChoice = Pick<NewTaskDraft, 'projectId' | 'newProject'>
 
 /** Step 5: the anchor task's project, the repo's project, a new one for the repo, or none. */
-function chooseProject(
+export function chooseLocalTaskRecommendationProject(
   scope: LocalTaskRecommendationOutputScope,
   anchorProjectId: string | null
 ): ProjectChoice | null {
@@ -186,7 +186,10 @@ export function parseLocalTaskRecommendationOutput(
     }
   }
   const parentTask = resolve(output.parentRef)
-  const project = chooseProject(scope, (targets[0] ?? parentTask)?.projectId ?? null)
+  const project = chooseLocalTaskRecommendationProject(
+    scope,
+    (targets[0] ?? parentTask)?.projectId ?? null
+  )
   if (!project) {
     return { kind: 'failed', code: 'no_project' }
   }

@@ -186,7 +186,7 @@ export class LocalTaskRecommendationService {
         if (row.state !== 'analyzing' && row.state !== 'linked') {
           return { ok: true, recommendation: toLocalTaskRecommendation(row) }
         }
-        const to = row.state === 'linked' ? 'linked' : 'entry'
+        const to = row.state === 'linked' ? 'linked' : row.draft ? 'pending' : 'entry'
         const moved = transitionLocalTaskRecommendation(
           this.db,
           row.id,

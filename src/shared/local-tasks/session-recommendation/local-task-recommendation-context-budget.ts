@@ -14,6 +14,8 @@ export type LocalTaskRecommendationMaterials = {
   userMessages: readonly string[]
   /** The agent's last reply of each turn. */
   conclusions: readonly string[]
+  /** The host's own one-line note of each finished turn. */
+  turnNotes: readonly string[]
   work: {
     branch: string | null
     files: readonly string[]
@@ -34,6 +36,7 @@ export const LOCAL_TASK_RECOMMENDATION_CONTEXT_MAX = 16_000
 
 const MESSAGES = { head: 4, tail: 6, chars: 600 }
 const CONCLUSIONS = { count: 3, chars: 1_200 }
+const TURN_NOTES = { count: 12, chars: 320 }
 const LINKS = 5
 const FILES = 30
 const COMMITS = 5
@@ -56,6 +59,19 @@ function keepMessages(messages: readonly string[]): string[] {
       ? [...messages.slice(0, MESSAGES.head), ...messages.slice(-MESSAGES.tail)]
       : [...messages]
   return kept.map((message) => cut(message, MESSAGES.chars)).filter(Boolean)
+}
+
+/** Evenly spread notes of the whole conversation, first and last included. */
+function keepTurnNotes(notes: readonly string[]): string[] {
+  const { count } = TURN_NOTES
+  const picked =
+    notes.length > count
+      ? Array.from(
+          { length: count },
+          (_, index) => notes[Math.round((index * (notes.length - 1)) / (count - 1))] ?? ''
+        )
+      : [...notes]
+  return picked.map((note) => cut(note, TURN_NOTES.chars)).filter(Boolean)
 }
 
 /** Links are only named to the model; nothing here or later fetches them. */
@@ -122,6 +138,7 @@ function trimOnce(context: LocalTaskRecommendationPromptContext): boolean {
     context.work?.commits ?? [],
     context.work?.files ?? [],
     context.links,
+    context.earlierTurns,
     context.conclusions,
     context.userMessages
   ]
@@ -143,6 +160,7 @@ export function boundLocalTaskRecommendationContext(
       .slice(-CONCLUSIONS.count)
       .map((text) => cut(text, CONCLUSIONS.chars))
       .filter(Boolean),
+    earlierTurns: keepTurnNotes(materials.turnNotes),
     links: linksIn(materials.userMessages),
     work: work
       ? {

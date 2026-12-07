@@ -1,10 +1,11 @@
 ---
 title: 本地任务管理
 slug: 本地任务管理
-status: testing
+status: implementing
 created: 2026-10-26
 updated: 2026-12-06
 external_ids:
+  - 'Fartown/orca#203'
   - 'Fartown/orca#188'
   - 'Fartown/orca#192'
   - 'Fartown/orca#181'
@@ -28,38 +29,41 @@ external_ids:
 
 ## 1. 关键文档链接
 
-| 类型     | 文档                                                                                                   | 状态      | 说明                                                                                                                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 需求     | [requirements/本地任务管理.md](requirements/本地任务管理.md)                                           | ready     | REQ-001～REQ-033；REQ-001～REQ-018 于 2026-10-26 用户确认；REQ-020～REQ-025 于 2026-11-01 确认；REQ-026～REQ-030 于 2026-11-02 按方案评审新增；REQ-031 于 2026-11-05 新增（总管） |
-| 交互     | [interaction/prototype-task-first](interaction/prototype-task-first/README.md)                         | completed | 以任务为主的交互原型，桌面和手机，迭代 5 轮（D-011～D-014）；浏览器打开 `index.html`                                                                                              |
-| 交互     | -                                                                                                      | approved  | 切片 1、2 的设计稿在本机 `.docs/本地任务管理调研/2026-10-24/prototype-v4/`，不进仓库                                                                                              |
-| 产品方案 | [interaction/任务为主的工作流产品方案.md](interaction/任务为主的工作流产品方案.md)                     | approved  | 2026-10-30 以任务为主的工作流与通用对话；2026-11-02 评审后修订（D-012）                                                                                                           |
-| 产品方案 | [interaction/会话自动推荐任务产品方案.md](interaction/会话自动推荐任务产品方案.md)                     | reviewing | REQ-034、D-031；聊完 2 轮推荐任务，确认后创建并关联；补充 3 项于 2026-12-06 确认；同日新增一键生成项目与层级规则                                                                  |
-| 交互     | [interaction/prototype-session-recommendation](interaction/prototype-session-recommendation/README.md) | completed | REQ-034 原型，桌面 20 屏、手机 7 屏，真实组件渲染；2026-12-06 用户确认                                                                                                            |
-| 调研     | [research/会话自动推荐任务代码调研.md](research/会话自动推荐任务代码调研.md)                           | completed | REQ-034 的轮次、读对话、生成、来源、存储、准入、分组、设置现状；SSH 由 orcad 执行                                                                                                 |
-| 方案     | [solutions/会话自动推荐任务技术方案.md](solutions/会话自动推荐任务技术方案.md)                         | approved  | REQ-034；执行主机自动分析、复用文本生成、推荐表与单事务确认；上游接缝 6 处；2026-12-06 用户回复「行吧，做吧」开工                                                                 |
-| 评审     | [interaction/任务为主的工作流方案评审.md](interaction/任务为主的工作流方案评审.md)                     | completed | 2026-11-02 评审稿：用户故事、动线、交互、复用与兼容；用户全部采纳，一处改掉（D-012）                                                                                              |
-| 调研     | -                                                                                                      | completed | 产品与代码调研在本机 `.docs/本地任务管理调研/`，不进仓库；结论已并入方案                                                                                                          |
-| 方案     | [solutions/任务为主的工作流技术方案.md](solutions/任务为主的工作流技术方案.md)                         | draft     | 2026-11-03 切片 3a～3d：复用优先，上游接缝新开 5 处；§2.3 有 5 个待定问题                                                                                                         |
-| 方案     | [solutions/本地任务管理技术方案.md](solutions/本地任务管理技术方案.md)                                 | approved  | 数据层、RPC、推送、桌面与手机接入、需要你、35 处接缝、开工前验证                                                                                                                  |
-| 测试用例 | [tests/cases/本地任务管理功能测试.md](tests/cases/本地任务管理功能测试.md)                             | ready     | 切片 1：TC-001～TC-039；切片 2：TC-101～TC-113                                                                                                                                    |
-| 测试记录 | [tests/runs/2026-10-26-开工前验证.md](tests/runs/2026-10-26-开工前验证.md)                             | completed | 开工前 4 项：1、2 成立，3 仅代码确认，4 部分成立                                                                                                                                  |
-| 测试记录 | [tests/runs/2026-10-26-切片1真机验证.md](tests/runs/2026-10-26-切片1真机验证.md)                       | completed | 切片 1：13 条通过、3 条部分覆盖，4 个修复复测通过                                                                                                                                 |
-| 测试记录 | [tests/runs/2026-11-05-总管本机真机验证.md](tests/runs/2026-11-05-总管本机真机验证.md)                 | completed | 总管本机场景：打开、提案、确认执行、收件箱、回写、唤醒、开关、重开都通过；SSH 场景未做                                                                                            |
-| 测试用例 | [tests/cases/任务为主的工作流测试.md](tests/cases/任务为主的工作流测试.md)                             | ready     | TC-301～TC-309，任务界面、派活、会话、验收、主机归属与兼容；TC-312～TC-323 原型还原补充；TC-324～TC-330 复审修复回归（2026-11-11）                                                |
-| 测试用例 | [tests/cases/任务交互修复回归.md](tests/cases/任务交互修复回归.md)                                     | ready     | D-023 / #114；TC-335～TC-342，标题取消、范围预览、回执、看板键盘、链接、步骤、需要你与 PC/手机三行正文                                                                            |
-| 测试用例 | [tests/cases/会话布局与导航回归.md](tests/cases/会话布局与导航回归.md)                                 | ready     | D-024 / #117；TC-343～TC-346，手动导航、关联新建、幂等重试与共享连接状态                                                                                                          |
-| 方案     | [solutions/跨主机会话关联.md](solutions/跨主机会话关联.md)                                             | ready     | REQ-032、D-026；任务库与执行主机分离，身份、兼容和联系边界                                                                                                                        |
-| 测试用例 | [tests/cases/跨主机会话关联回归.md](tests/cases/跨主机会话关联回归.md)                                 | ready     | TC-351～TC-354，双向关联、持久身份、SSH、手机与失败保护                                                                                                                           |
-| 测试记录 | [tests/runs/2026-11-16-跨主机会话关联验收.md](tests/runs/2026-11-16-跨主机会话关联验收.md)             | completed | 当前构建双向配对、真 SSH、三处原 pane 预览与断联恢复通过；手机原生界面未测                                                                                                        |
-| 测试用例 | [tests/cases/手机会话浮卡任务上下文.md](tests/cases/手机会话浮卡任务上下文.md)                         | ready     | D-025 / #124；TC-347～TC-350，所点标签、名称入口、关联抽屉、失联与回执隔离                                                                                                        |
-| 方案     | [solutions/总管执行主机与启动等待.md](solutions/总管执行主机与启动等待.md)                             | ready     | REQ-033、D-027；所选来源拥有总管与台账，兼容本机浮动会话                                                                                                                          |
-| 测试用例 | [tests/cases/总管执行主机与启动等待.md](tests/cases/总管执行主机与启动等待.md)                         | ready     | TC-355～TC-359，本机、配对、SSH、等待提示与失联计数                                                                                                                               |
-| 验收     | [tests/runs/2026-11-17-总管主机选择验收.md](tests/runs/2026-11-17-总管主机选择验收.md)                 | completed | TC-355～TC-359；本机、配对、真实 SSH、原进程及断联请求计数                                                                                                                        |
-| 测试用例 | [tests/cases/项目模式会话导航.md](tests/cases/项目模式会话导航.md)                                     | ready     | TC-360～TC-361，项目/任务模式、当前选择、本机与SSH原会话                                                                                                                          |
-| 验收     | [tests/runs/2026-11-17-项目模式会话导航验收.md](tests/runs/2026-11-17-项目模式会话导航验收.md)         | completed | #139导航与原会话通过；全局断联订阅严格失败，独立控制归因#142                                                                                                                      |
-| 测试用例 | [tests/cases/手机详情与跨组子任务回归.md](tests/cases/手机详情与跨组子任务回归.md)                     | ready     | D-029 / #136；TC-362～TC-367，跨组入口、详情层级、摘要、PC交叉行为及两端整界面走查；执行结果另记                                                                                  |
-| 测试记录 | [tests/runs/2026-11-17-任务界面整页走查.md](tests/runs/2026-11-17-任务界面整页走查.md)                 | completed | 828源码/99396构建；2400登记测试，PC23态、手机本机24态与真实SSH24态，三行/320表单/连续性及未覆盖项                                                                                 |
+| 类型     | 文档                                                                                   | 状态      | 说明                                                                                                                                                                              |
+| -------- | -------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 需求     | [requirements/本地任务管理.md](requirements/本地任务管理.md)                           | ready     | REQ-001～REQ-033；REQ-001～REQ-018 于 2026-10-26 用户确认；REQ-020～REQ-025 于 2026-11-01 确认；REQ-026～REQ-030 于 2026-11-02 按方案评审新增；REQ-031 于 2026-11-05 新增（总管） |
+| 交互     | [interaction/prototype-task-first](interaction/prototype-task-first/README.md)         | completed | 以任务为主的交互原型，桌面和手机，迭代 5 轮（D-011～D-014）；浏览器打开 `index.html`                                                                                              |
+| 交互     | -                                                                                      | approved  | 切片 1、2 的设计稿在本机 `.docs/本地任务管理调研/2026-10-24/prototype-v4/`，不进仓库                                                                                              |
+| 产品方案 | [interaction/任务为主的工作流产品方案.md](interaction/任务为主的工作流产品方案.md)     | approved  | 2026-10-30 以任务为主的工作流与通用对话；2026-11-02 评审后修订（D-012）                                                                                                           |
+| 产品方案 | [interaction/会话自动推荐任务产品方案.md](interaction/会话自动推荐任务产品方案.md)     | reviewing | REQ-034、D-031；聊完 2 轮推荐任务，确认后创建并关联；补充 3 项于 2026-12-06 确认；同日新增一键生成项目与层级规则                                                                  |
+| 产品方案 | [interaction/会话记录与任务沉淀产品方案.md](interaction/会话记录与任务沉淀产品方案.md) | approved  | REQ-035；规则先出任务草稿，模型优化标题、详情和归属，用户确认后才建；模型失败用规则草稿兜底；未确认的草稿留在「待确认」清单；2026-12-07 用户确认方向与三项细节                    |
+
+| 方案 | [solutions/会话任务草稿与确认技术方案.md](solutions/会话任务草稿与确认技术方案.md) | reviewing | REQ-035；在现有推荐代码上改：第 1 轮写规则草稿、失败保留草稿、关闭写库与对账、待确认清单、继续、关闭小结；结构版本 9 → 10；待用户确认后开工 |
+| 交互 | [interaction/prototype-session-recommendation](interaction/prototype-session-recommendation/README.md) | completed | REQ-034 原型，桌面 20 屏、手机 7 屏，真实组件渲染；2026-12-06 用户确认 |
+| 调研 | [research/会话自动推荐任务代码调研.md](research/会话自动推荐任务代码调研.md) | completed | REQ-034 的轮次、读对话、生成、来源、存储、准入、分组、设置现状；SSH 由 orcad 执行 |
+| 方案 | [solutions/会话自动推荐任务技术方案.md](solutions/会话自动推荐任务技术方案.md) | approved | REQ-034；执行主机自动分析、复用文本生成、推荐表与单事务确认；上游接缝 6 处；2026-12-06 用户回复「行吧，做吧」开工 |
+| 评审 | [interaction/任务为主的工作流方案评审.md](interaction/任务为主的工作流方案评审.md) | completed | 2026-11-02 评审稿：用户故事、动线、交互、复用与兼容；用户全部采纳，一处改掉（D-012） |
+| 调研 | - | completed | 产品与代码调研在本机 `.docs/本地任务管理调研/`，不进仓库；结论已并入方案 |
+| 方案 | [solutions/任务为主的工作流技术方案.md](solutions/任务为主的工作流技术方案.md) | draft | 2026-11-03 切片 3a～3d：复用优先，上游接缝新开 5 处；§2.3 有 5 个待定问题 |
+| 方案 | [solutions/本地任务管理技术方案.md](solutions/本地任务管理技术方案.md) | approved | 数据层、RPC、推送、桌面与手机接入、需要你、35 处接缝、开工前验证 |
+| 测试用例 | [tests/cases/本地任务管理功能测试.md](tests/cases/本地任务管理功能测试.md) | ready | 切片 1：TC-001～TC-039；切片 2：TC-101～TC-113 |
+| 测试记录 | [tests/runs/2026-10-26-开工前验证.md](tests/runs/2026-10-26-开工前验证.md) | completed | 开工前 4 项：1、2 成立，3 仅代码确认，4 部分成立 |
+| 测试记录 | [tests/runs/2026-10-26-切片1真机验证.md](tests/runs/2026-10-26-切片1真机验证.md) | completed | 切片 1：13 条通过、3 条部分覆盖，4 个修复复测通过 |
+| 测试记录 | [tests/runs/2026-11-05-总管本机真机验证.md](tests/runs/2026-11-05-总管本机真机验证.md) | completed | 总管本机场景：打开、提案、确认执行、收件箱、回写、唤醒、开关、重开都通过；SSH 场景未做 |
+| 测试用例 | [tests/cases/任务为主的工作流测试.md](tests/cases/任务为主的工作流测试.md) | ready | TC-301～TC-309，任务界面、派活、会话、验收、主机归属与兼容；TC-312～TC-323 原型还原补充；TC-324～TC-330 复审修复回归（2026-11-11） |
+| 测试用例 | [tests/cases/任务交互修复回归.md](tests/cases/任务交互修复回归.md) | ready | D-023 / #114；TC-335～TC-342，标题取消、范围预览、回执、看板键盘、链接、步骤、需要你与 PC/手机三行正文 |
+| 测试用例 | [tests/cases/会话布局与导航回归.md](tests/cases/会话布局与导航回归.md) | ready | D-024 / #117；TC-343～TC-346，手动导航、关联新建、幂等重试与共享连接状态 |
+| 方案 | [solutions/跨主机会话关联.md](solutions/跨主机会话关联.md) | ready | REQ-032、D-026；任务库与执行主机分离，身份、兼容和联系边界 |
+| 测试用例 | [tests/cases/跨主机会话关联回归.md](tests/cases/跨主机会话关联回归.md) | ready | TC-351～TC-354，双向关联、持久身份、SSH、手机与失败保护 |
+| 测试记录 | [tests/runs/2026-11-16-跨主机会话关联验收.md](tests/runs/2026-11-16-跨主机会话关联验收.md) | completed | 当前构建双向配对、真 SSH、三处原 pane 预览与断联恢复通过；手机原生界面未测 |
+| 测试用例 | [tests/cases/手机会话浮卡任务上下文.md](tests/cases/手机会话浮卡任务上下文.md) | ready | D-025 / #124；TC-347～TC-350，所点标签、名称入口、关联抽屉、失联与回执隔离 |
+| 方案 | [solutions/总管执行主机与启动等待.md](solutions/总管执行主机与启动等待.md) | ready | REQ-033、D-027；所选来源拥有总管与台账，兼容本机浮动会话 |
+| 测试用例 | [tests/cases/总管执行主机与启动等待.md](tests/cases/总管执行主机与启动等待.md) | ready | TC-355～TC-359，本机、配对、SSH、等待提示与失联计数 |
+| 验收 | [tests/runs/2026-11-17-总管主机选择验收.md](tests/runs/2026-11-17-总管主机选择验收.md) | completed | TC-355～TC-359；本机、配对、真实 SSH、原进程及断联请求计数 |
+| 测试用例 | [tests/cases/项目模式会话导航.md](tests/cases/项目模式会话导航.md) | ready | TC-360～TC-361，项目/任务模式、当前选择、本机与SSH原会话 |
+| 验收 | [tests/runs/2026-11-17-项目模式会话导航验收.md](tests/runs/2026-11-17-项目模式会话导航验收.md) | completed | #139导航与原会话通过；全局断联订阅严格失败，独立控制归因#142 |
+| 测试用例 | [tests/cases/手机详情与跨组子任务回归.md](tests/cases/手机详情与跨组子任务回归.md) | ready | D-029 / #136；TC-362～TC-367，跨组入口、详情层级、摘要、PC交叉行为及两端整界面走查；执行结果另记 |
+| 测试记录 | [tests/runs/2026-11-17-任务界面整页走查.md](tests/runs/2026-11-17-任务界面整页走查.md) | completed | 828源码/99396构建；2400登记测试，PC23态、手机本机24态与真实SSH24态，三行/320表单/连续性及未覆盖项 |
 
 ## 2. 决策点记录
 
@@ -539,6 +543,15 @@ external_ids:
 - 验证完再一起做两个切片
 
 ## 3. 开发记录
+
+### 2026-12-07 会话任务草稿与确认：方案与第一步实现（implementing）
+
+- 本轮目标：REQ-035（Fartown/orca#203）。推荐合入当天在真实长会话里判错，头部只显示「没整理出来」。按用户确认的方向重做：规则先出草稿，模型优化标题、详情和归属，用户确认后才建；模型失败用规则草稿兜底。本轮写产品方案、技术方案并实现第一步。
+- 完成内容：会话第一轮结束即写入 `pending` 行并带规则草稿（标题取会话名，项目按仓库选，仓库没有项目时草稿里带上要新建的项目）；第 2 轮的自动分析不再改变行的状态，成功则与用户改过的字段合并后替换草稿，失败、超时或模型答「没什么可记」时草稿原样保留、不写失败；手动重新生成失败时保留草稿并在卡片里给一句提示；启动监视时给已开着的会话补规则草稿，不自动跑模型；终端会话最近一页被截断时补读会话开头；每轮结束记一条轮次摘录供分析使用；任务库没有项目时也照常监视。任务库结构 9 → 10，推荐表加 10 列（本步使用 3 列，其余给后两步的关闭判定与小结）。
+- 代码或文档变更：`src/main/local-tasks/session-recommendation/`（counting、settle、monitor、terminal-turns、context、analysis、rows、schema、store、service、host-binding，新增 v10-migration、transcript-opening）；`src/shared/local-tasks/session-recommendation/`（新增 rule-draft，改 schemas、failures、output、prompt、context-budget）；渲染层头部标签与卡片、会话名替换；英文与简体中文文案；`config/fork-features.jsonc` 依赖列表加 2 项；新增产品方案、技术方案，需求新增 REQ-035。
+- 验证证据：`pnpm check:changed`（基准 fork/integration）44 项全过；`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies` 通过；新增状态机测试 3 条、结构升级测试 1 条。真实应用验证见下一条记录。
+- 未解决问题：与技术方案的两处偏差已回写方案：终端会话名主进程读不到，规则草稿标题由渲染层按标签页名替换；旧版本留下的没有草稿的行不在升级事务里转换，而是在启动监视或下一轮时转换。关闭判定、「待确认」清单、继续、关闭小结未做。
+- 下一步：真实应用验证第一步（本机与 SSH）；之后做第二步。
 
 ### 2026-12-07 会话自动推荐任务代码评审修复（testing）
 

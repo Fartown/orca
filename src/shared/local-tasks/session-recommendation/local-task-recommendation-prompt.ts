@@ -15,6 +15,8 @@ export type LocalTaskRecommendationPromptContext = {
   sessionTitle: string | null
   userMessages: string[]
   conclusions: string[]
+  /** One line per earlier turn, for a conversation too long to read whole. */
+  earlierTurns: string[]
   links: string[]
   work: {
     branch: string | null
@@ -93,6 +95,9 @@ export function localTaskRecommendationPromptSections(
   return [
     section('User messages', numbered(context.userMessages)),
     section('Agent conclusions', numbered(context.conclusions)),
+    section('Earlier turns, oldest first (what the user asked → how the agent ended)', [
+      ...numbered(context.earlierTurns)
+    ]),
     section('Conversation title', context.sessionTitle ? [context.sessionTitle] : []),
     section('Links in the conversation', context.links),
     section('Workspace', workLines(context.work)),

@@ -18,15 +18,12 @@ export type LocalTaskRecommendationFailureCode =
   (typeof LOCAL_TASK_RECOMMENDATION_FAILURE_CODES)[number]
 
 /**
- * The failure a session's chip and card show. An automatic analysis that found only questions is
- * not a failure to the user; one they asked for says so, or the click would seem to do nothing.
+ * The failure a session's chip and card show: only one of an analysis the person asked for, or the
+ * click would seem to do nothing. An automatic analysis that fails leaves the draft as it was.
  */
 export function localTaskRecommendationShownFailure(row: {
   origin: string
   failure: { code: string; message: string } | null
 }): { code: string; message: string } | null {
-  if (row.failure?.code === 'nothing_to_track' && row.origin === 'auto') {
-    return null
-  }
-  return row.failure
+  return row.origin === 'manual' ? row.failure : null
 }

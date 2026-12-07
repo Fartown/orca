@@ -1,5 +1,20 @@
 // v9: one row per agent session the library's host may recommend a task for. No foreign keys on
 // task_id or link_id: a decision outlives the task it named, and a dropped link is reconciled.
+// v10: the row also carries what the session itself shows (title, turn notes), so it has a draft
+// before any analysis; the rest of the v10 columns are for closed sessions (Fartown/orca#203).
+export const LOCAL_TASK_RECOMMENDATION_V10_COLUMNS = [
+  'title TEXT',
+  'draft_source TEXT',
+  'turn_notes_json TEXT',
+  'orca_project_id TEXT',
+  'branch TEXT',
+  'cwd TEXT',
+  'progress_text TEXT',
+  'progress_at INTEGER',
+  'summary_json TEXT',
+  'ended_reason TEXT'
+] as const
+
 export const LOCAL_TASK_RECOMMENDATION_SCHEMA = `
 CREATE TABLE IF NOT EXISTS local_task_session_recommendations (
   id TEXT PRIMARY KEY,
@@ -26,7 +41,8 @@ CREATE TABLE IF NOT EXISTS local_task_session_recommendations (
   closed_at INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  revision INTEGER NOT NULL
+  revision INTEGER NOT NULL,
+  ${LOCAL_TASK_RECOMMENDATION_V10_COLUMNS.join(',\n  ')}
 );
 CREATE UNIQUE INDEX IF NOT EXISTS local_task_session_recommendations_pane
   ON local_task_session_recommendations(host_id, pane_key)

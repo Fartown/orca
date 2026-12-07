@@ -188,7 +188,8 @@ export function tidyLocalTaskRecommendations(db: LocalTasksDatabase, now: number
       db.touch('recommendations')
     }
     for (const row of readRows(db, "state = 'analyzing' AND closed_at IS NULL")) {
-      transitionLocalTaskRecommendation(db, row.id, ['analyzing'], 'entry', {}, now)
+      const to = row.draft ? 'pending' : 'entry'
+      transitionLocalTaskRecommendation(db, row.id, ['analyzing'], to, {}, now)
     }
   })
 }

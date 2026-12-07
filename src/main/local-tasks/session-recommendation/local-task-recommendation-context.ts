@@ -1,6 +1,13 @@
 import { buildLocalTaskIndex } from '../../../shared/local-tasks/local-task-grouping'
 import type { LocalTask, LocalTaskProject } from '../../../shared/local-tasks/local-task-types'
-import type { RecommendationDraft } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
+import {
+  buildLocalTaskRuleDraft,
+  localTaskRuleDraftTitle
+} from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-rule-draft'
+import type {
+  NewTaskDraft,
+  RecommendationDraft
+} from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import { boundLocalTaskRecommendationContext } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-context-budget'
 import type {
   LocalTaskRecommendationFailureCode,
@@ -29,6 +36,8 @@ export type LocalTaskRecommendationGathered =
       agent: string | null
       tasks: LocalTask[]
       projects: LocalTaskProject[]
+      /** The session's own draft, kept when the analysis gives none. */
+      fallback: NewTaskDraft | null
     }
   | { ok: false; code: LocalTaskRecommendationFailureCode }
 
@@ -137,9 +146,10 @@ export async function gatherLocalTaskRecommendationContext(
   // Why the source task too: a regenerated fork should still see where it came from.
   const current = index.tasksById.get(row.taskId ?? row.source?.taskId ?? '')
   const bounded = boundLocalTaskRecommendationContext({
-    sessionTitle: chat?.title ?? null,
+    sessionTitle: chat?.title ?? row.title,
     userMessages: conversation?.userMessages ?? [],
     conclusions: conversation?.replies ?? [],
+    turnNotes: row.turnNotes,
     work: work
       ? { ...work, pullRequest: workspace.pullRequest }
       : workspace.pullRequest
@@ -162,6 +172,14 @@ export async function gatherLocalTaskRecommendationContext(
     size: bounded.size,
     agent: chat?.provider ?? row.agent,
     tasks,
-    projects
+    projects,
+    fallback: buildLocalTaskRuleDraft(
+      localTaskRuleDraftTitle(
+        chat?.title ?? row.title,
+        conversation?.userMessages[0],
+        chat?.provider ?? row.agent
+      ),
+      { tasks, projects, orcaProject }
+    )
   }
 }

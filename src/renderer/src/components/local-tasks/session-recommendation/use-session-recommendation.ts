@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { toast } from 'sonner'
 import type { LocalTaskFailure } from '../../../../../shared/local-tasks/local-task-types'
 import type {
@@ -29,6 +30,8 @@ import {
   selectLocalTaskRecommendationForPane,
   selectLocalTaskRecommendationPartition
 } from '@/local-tasks/session-recommendation/local-task-recommendation-selectors'
+import { nameLocalTaskRuleDraft } from '@/local-tasks/session-recommendation/local-task-recommendation-session-title'
+import { selectLocalTaskSessionTabLabel } from '@/local-tasks/local-task-session-tab-label'
 import { useLocalTaskHostLabel } from '../LocalTaskHostLabel'
 
 /** A pane as the chip knows it, with the host its workspace runs on in this client's spelling. */
@@ -71,7 +74,16 @@ export function recommendationSessionRef(pane: RecommendationPane): LocalTaskSes
 /** The pane's recommendation row and whether its library takes writes; null without support. */
 export function useSessionRecommendation(pane: RecommendationPane): SessionRecommendation | null {
   const endpoint = localTaskEndpointForHost(pane.hostId)
-  const row = useLocalTasksDomain((state) => selectLocalTaskRecommendationForPane(state, pane))
+  const stored = useLocalTasksDomain((state) => selectLocalTaskRecommendationForPane(state, pane))
+  const sessionName = useAppStore((state) =>
+    selectLocalTaskSessionTabLabel(state, {
+      worktreeId: pane.worktreeId,
+      paneKey: pane.paneKey,
+      tabId: null,
+      sessionId: pane.sessionId ?? null
+    })
+  )
+  const row = useMemo(() => nameLocalTaskRuleDraft(stored, sessionName), [stored, sessionName])
   const supported = useLocalTasksDomain(
     (state) => selectLocalTaskRecommendationPartition(state, pane.hostId) !== null
   )

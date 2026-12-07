@@ -1,4 +1,6 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
+import { appendLocalTaskTurnNote } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-rule-draft'
+import type { NewTaskDraft } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import type { LocalTasksDatabase } from '../local-tasks-database'
 import { findSessionConflict } from '../local-task-link-rows'
 import {
@@ -77,51 +79,117 @@ export function currentLocalTaskRecommendationRow(
   return adopted.ok ? adopted.row : null
 }
 
+/** What one finished turn shows of its session, read before the write that counts it. */
+export type LocalTaskRecommendationTurn = {
+  /** True for a session that began before the host watched it: it gets no automatic analysis. */
+  preexisting: boolean
+  /** The session's name now; null leaves the stored one. */
+  title: string | null
+  /** The draft a row without one takes; null when the library has nowhere to put a task. */
+  rule: NewTaskDraft | null
+  prompt?: string | null
+  reply?: string | null
+}
+
+/** True while the row's draft is still the session's own, so a rename follows through. */
+function followsTitle(row: LocalTaskRecommendationRow): boolean {
+  return (
+    row.draftSource === 'rule' && row.draft?.kind === 'new' && !row.editedFields.includes('title')
+  )
+}
+
+/** A row no one drafted for (a v9 `counting`, `preexisting` or failed row) takes the rule draft. */
+function lacksDraft(row: LocalTaskRecommendationRow): boolean {
+  return (
+    row.draft === null &&
+    row.state !== 'linked' &&
+    row.state !== 'analyzing' &&
+    row.meta?.declined !== true
+  )
+}
+
+/** Whether the session's next turn needs a rule draft read for it. */
+export function needsLocalTaskRuleDraft(
+  db: LocalTasksDatabase,
+  session: LocalTaskRecommendationCountedSession
+): boolean {
+  const row = findOpenLocalTaskRecommendation(db, claimOf(session))
+  return !row || lacksDraft(row) || row.providerSessionId !== session.providerSessionId
+}
+
 /**
- * Counts one finished turn. A new session starts `counting` (or `preexisting`, which never
- * counts); its second turn moves it to `analyzing` and spends the one automatic analysis.
- * Returns the analysis to run, if this turn started one.
+ * Counts one finished turn. A new session gets a `pending` row holding the rule draft at once;
+ * its second turn spends the one automatic analysis, which only rewrites that draft. Returns the
+ * analysis to run, if this turn started one.
  */
 export function countLocalTaskRecommendationTurn(
   db: LocalTasksDatabase,
   session: LocalTaskRecommendationCountedSession,
-  preexisting: boolean,
+  turn: LocalTaskRecommendationTurn,
   now: number
 ): LocalTaskRecommendationRequest | null {
   return db.transaction(() => {
     const row = currentLocalTaskRecommendationRow(db, session, now)
+    const noted = appendLocalTaskTurnNote(row?.turnNotes ?? [], turn.prompt, turn.reply)
     if (!row) {
+      if (!turn.rule) {
+        return null
+      }
       insertLocalTaskRecommendation(
         db,
         {
           session: { hostId: LOCAL_EXECUTION_HOST_ID, ...session },
-          state: preexisting ? 'preexisting' : 'counting',
+          state: 'pending',
           origin: 'auto',
           providerSessionId: session.providerSessionId,
           agent: session.agent,
-          turns: preexisting ? 0 : 1
+          turns: 1,
+          autoUsed: turn.preexisting,
+          draft: turn.rule,
+          draftSource: 'rule',
+          title: turn.title,
+          turnNotes: noted
         },
         now
       )
       return null
     }
-    if (row.state !== 'counting' || row.autoUsed) {
+    if (row.state === 'linked') {
       return null
     }
+    const title = turn.title ?? row.title
+    const adopts = lacksDraft(row) && turn.rule !== null
+    const draft = adopts
+      ? turn.rule
+      : followsTitle(row) && row.draft?.kind === 'new' && title && title !== row.draft.task.title
+        ? { ...row.draft, task: { ...row.draft.task, title } }
+        : undefined
     const turns = row.turns + 1
-    if (turns < AUTO_ANALYSIS_TURN) {
-      transitionLocalTaskRecommendation(db, row.id, ['counting'], 'counting', { turns }, now)
-      return null
-    }
+    const state = adopts ? 'pending' : row.state
+    const analyzes =
+      state === 'pending' &&
+      !row.autoUsed &&
+      !turn.preexisting &&
+      (adopts || row.draftSource === 'rule') &&
+      turns >= AUTO_ANALYSIS_TURN
     const moved = transitionLocalTaskRecommendation(
       db,
       row.id,
-      ['counting'],
-      'analyzing',
-      { turns, autoUsed: true, generation: row.generation + 1, failure: null },
+      [row.state],
+      state,
+      {
+        turns,
+        title,
+        turnNotes: noted,
+        ...(draft ? { draft } : {}),
+        ...(adopts ? { draftSource: 'rule', failure: null } : {}),
+        // Why: a row adopted from before the feature had its one automatic analysis or never gets it.
+        ...(adopts && row.state !== 'counting' ? { autoUsed: true } : {}),
+        ...(analyzes ? { autoUsed: true, generation: row.generation + 1 } : {})
+      },
       now
     )
-    return moved.ok
+    return analyzes && moved.ok
       ? {
           id: moved.row.id,
           generation: moved.row.generation,
@@ -133,37 +201,55 @@ export function countLocalTaskRecommendationTurn(
 }
 
 /**
- * First time the host watches sessions: every terminal agent already open is `preexisting`, so
- * turning the feature on files no session that began before it.
+ * Sessions already open when the host starts watching: each without a draft takes the rule draft
+ * and no automatic analysis, so nothing that began before the feature is filed unasked.
  */
-export function markLocalTaskRecommendationsPreexisting(
+export function draftLocalTaskRecommendationsForOpenSessions(
   db: LocalTasksDatabase,
-  sessions: readonly LocalTaskRecommendationCountedSession[],
+  sessions: readonly (LocalTaskRecommendationCountedSession & {
+    title: string | null
+    rule: NewTaskDraft | null
+  })[],
   selfInstallationId: string | null,
   now: number
 ): number {
   return db.transaction(() => {
-    let marked = 0
-    for (const session of sessions) {
-      if (
-        findOpenLocalTaskRecommendation(db, claimOf(session)) ||
-        isLocalTaskSessionLinked(db, session, selfInstallationId)
-      ) {
+    let drafted = 0
+    for (const { title, rule, ...session } of sessions) {
+      if (!rule || isLocalTaskSessionLinked(db, session, selfInstallationId)) {
         continue
       }
-      insertLocalTaskRecommendation(
-        db,
-        {
-          session: { hostId: LOCAL_EXECUTION_HOST_ID, ...session },
-          state: 'preexisting',
-          origin: 'auto',
-          providerSessionId: session.providerSessionId,
-          agent: session.agent
-        },
-        now
-      )
-      marked += 1
+      const row = findOpenLocalTaskRecommendation(db, claimOf(session))
+      if (!row) {
+        insertLocalTaskRecommendation(
+          db,
+          {
+            session: { hostId: LOCAL_EXECUTION_HOST_ID, ...session },
+            state: 'pending',
+            origin: 'auto',
+            providerSessionId: session.providerSessionId,
+            agent: session.agent,
+            autoUsed: true,
+            draft: rule,
+            draftSource: 'rule',
+            title
+          },
+          now
+        )
+      } else if (lacksDraft(row)) {
+        transitionLocalTaskRecommendation(
+          db,
+          row.id,
+          [row.state],
+          'pending',
+          { draft: rule, draftSource: 'rule', title, failure: null, autoUsed: true },
+          now
+        )
+      } else {
+        continue
+      }
+      drafted += 1
     }
-    return marked
+    return drafted
   })
 }

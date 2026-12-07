@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
+  LOCAL_TASK_RECOMMENDATION_DRAFT_SOURCES,
   LOCAL_TASK_RECOMMENDATION_ORIGINS,
   LOCAL_TASK_RECOMMENDATION_STATES,
   RecommendationDraft,
@@ -26,6 +27,8 @@ const RecommendationSource = lazyZodSchema(() =>
   })
 )
 export type LocalTaskRecommendationSource = z.infer<typeof RecommendationSource>
+export type LocalTaskRecommendationDraftSource =
+  (typeof LOCAL_TASK_RECOMMENDATION_DRAFT_SOURCES)[number]
 
 /** Every column; the client sees `toLocalTaskRecommendation` of it. */
 export type LocalTaskRecommendationRow = {
@@ -43,6 +46,12 @@ export type LocalTaskRecommendationRow = {
   autoUsed: boolean
   generation: number
   draft: RecommendationDraft | null
+  /** `rule`: the session's own title and project; `model`: an analysis wrote it. */
+  draftSource: LocalTaskRecommendationDraftSource | null
+  /** The session's name as the host last saw it. */
+  title: string | null
+  /** One line per finished turn, oldest first, for an analysis that cannot read the whole talk. */
+  turnNotes: string[]
   editedFields: RecommendationEditedField[]
   failure: RecommendationFailure | null
   source: LocalTaskRecommendationSource | null
@@ -67,6 +76,9 @@ export type LocalTaskRecommendationPatch = Partial<
     | 'autoUsed'
     | 'generation'
     | 'draft'
+    | 'draftSource'
+    | 'title'
+    | 'turnNotes'
     | 'editedFields'
     | 'failure'
     | 'source'
@@ -93,6 +105,10 @@ function parsedColumn<T>(row: SqliteRow, column: string, schema: z.ZodType<T>): 
 
 function isState(value: string): value is LocalTaskRecommendationState {
   return LOCAL_TASK_RECOMMENDATION_STATES.some((state) => state === value)
+}
+
+function draftSourceOf(value: string | null): LocalTaskRecommendationDraftSource | null {
+  return LOCAL_TASK_RECOMMENDATION_DRAFT_SOURCES.find((source) => source === value) ?? null
 }
 
 function isOrigin(value: string): value is LocalTaskRecommendationOrigin {
@@ -122,6 +138,9 @@ export function toLocalTaskRecommendationRow(row: SqliteRow): LocalTaskRecommend
     autoUsed: rowNumber(row, 'auto_used') !== 0,
     generation: rowNumber(row, 'generation'),
     draft: parsedColumn(row, 'draft_json', RecommendationDraft),
+    draftSource: draftSourceOf(rowNullableString(row, 'draft_source')),
+    title: rowNullableString(row, 'title'),
+    turnNotes: parsedColumn(row, 'turn_notes_json', z.array(z.string())) ?? [],
     editedFields: parsedColumn(row, 'edited_json', z.array(RecommendationEditedField)) ?? [],
     failure: parsedColumn(row, 'failure_json', RecommendationFailure),
     source: parsedColumn(row, 'source_json', RecommendationSource),
@@ -145,6 +164,9 @@ const PATCH_COLUMNS = {
   autoUsed: 'auto_used',
   generation: 'generation',
   draft: 'draft_json',
+  draftSource: 'draft_source',
+  title: 'title',
+  turnNotes: 'turn_notes_json',
   editedFields: 'edited_json',
   failure: 'failure_json',
   source: 'source_json',
@@ -199,6 +221,7 @@ export function toLocalTaskRecommendation(
     state: row.state,
     origin: row.origin,
     draft: row.draft,
+    draftSource: row.draftSource,
     editedFields: row.editedFields,
     failure: row.failure,
     taskId: row.taskId,

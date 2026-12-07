@@ -87,7 +87,10 @@ function usePendingLabel(row: LocalTaskRecommendation): { label: string; title: 
     }
   }
   return {
-    label: t('localTasks.recommend.chip.new', 'Suggested:'),
+    label:
+      row.draftSource === 'rule'
+        ? t('localTasks.recommend.chip.rule', 'File as task:')
+        : t('localTasks.recommend.chip.new', 'Suggested:'),
     title: draft?.task.title ?? ''
   }
 }

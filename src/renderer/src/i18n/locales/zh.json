@@ -32814,6 +32814,7 @@
         "failed": "没整理出来",
         "new": "建议：",
         "taken": "已被关联",
+        "rule": "记成任务：",
         "choose": "{{count}} 个任务都像，选一个"
       },
       "chooseCaption": "有几个任务都像，选一个",
@@ -32854,6 +32855,8 @@
       "more": "更多",
       "moreSummary": "更多：{{summary}}",
       "newCaption": "建议新建任务 · 根据这个会话的对话",
+      "ruleCaption": "新建任务 · 以会话名命名",
+      "keptDraft": "这次没有生成出新内容，草稿保持不变。",
       "newProject": "新项目：{{name}}",
       "newProjectReason": "这个仓库还没有任务项目，确认时会一起创建项目「{{name}}」，前缀 {{prefix}}。",
       "newSuggestion": "有新建议",

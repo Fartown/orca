@@ -6,7 +6,13 @@ import { deriveGeneratedTabTitle } from '../../../shared/agent-status/presentati
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import type { LocalTaskSessionLink } from '../../../shared/local-tasks/local-task-link-types'
 
-function tabLabel(state: AppState, link: LocalTaskSessionLink): string | null {
+/** What names a session in this window; a session link carries all of it. */
+export type LocalTaskSessionTabRef = Pick<
+  LocalTaskSessionLink,
+  'worktreeId' | 'paneKey' | 'tabId' | 'sessionId'
+>
+
+function tabLabel(state: AppState, link: LocalTaskSessionTabRef): string | null {
   if (!link.worktreeId) {
     return null
   }
@@ -26,7 +32,7 @@ function tabLabel(state: AppState, link: LocalTaskSessionLink): string | null {
  * lets upstream name tabs that way. Read from the status this window already holds; a pane on a
  * host out of contact has none, and nothing is asked for it.
  */
-function agentStatusLabel(state: AppState, link: LocalTaskSessionLink): string | null {
+function agentStatusLabel(state: AppState, link: LocalTaskSessionTabRef): string | null {
   const entry = link.paneKey ? state.agentStatusByPaneKey.get(link.paneKey) : undefined
   if (!entry) {
     return null
@@ -47,7 +53,7 @@ function agentStatusLabel(state: AppState, link: LocalTaskSessionLink): string |
  */
 export function selectLocalTaskSessionTabLabel(
   state: AppState,
-  link: LocalTaskSessionLink
+  link: LocalTaskSessionTabRef
 ): string | null {
   return tabLabel(state, link) ?? agentStatusLabel(state, link)
 }

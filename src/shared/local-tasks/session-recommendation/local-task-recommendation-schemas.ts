@@ -90,6 +90,7 @@ export const LOCAL_TASK_RECOMMENDATION_STATES = [
   'preexisting'
 ] as const
 export const LOCAL_TASK_RECOMMENDATION_ORIGINS = ['auto', 'manual', 'source'] as const
+export const LOCAL_TASK_RECOMMENDATION_DRAFT_SOURCES = ['rule', 'model'] as const
 
 export const RecommendationFailure = lazyZodSchema(() =>
   z.object({ code: z.string(), message: z.string() })
@@ -112,6 +113,8 @@ export const LocalTaskRecommendation = lazyZodSchema(() =>
     state: z.enum(LOCAL_TASK_RECOMMENDATION_STATES),
     origin: z.enum(LOCAL_TASK_RECOMMENDATION_ORIGINS),
     draft: RecommendationDraft.nullable(),
+    /** `rule`: built from the session itself, before or without an analysis. */
+    draftSource: z.enum(LOCAL_TASK_RECOMMENDATION_DRAFT_SOURCES).nullable().optional(),
     editedFields: z.array(RecommendationEditedField),
     failure: RecommendationFailure.nullable(),
     taskId: z.string().nullable(),

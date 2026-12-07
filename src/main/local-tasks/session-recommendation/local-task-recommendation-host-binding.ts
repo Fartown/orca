@@ -27,6 +27,11 @@ import type {
   LocalTaskRecommendationPorts
 } from './local-task-recommendation-ports'
 import { readLocalTaskRequirementTitles } from './local-task-recommendation-requirements'
+import {
+  joinLocalTaskTranscriptOpening,
+  localTaskTranscriptTurns,
+  readLocalTaskTranscriptOpening
+} from './local-task-recommendation-transcript-opening'
 
 /** Follows the structured chat host across installs, re-subscribing to whichever is current. */
 function followChatHost(subscribe: (host: StructuredAgentSessionHost) => () => void): () => void {
@@ -136,19 +141,14 @@ export function bindLocalTaskRecommendationPorts(
         { kind: 'terminal', orcaSessionId: id },
         { limit: AGENT_READ_MAX_LIMIT }
       )
-      const turns: { user: string; reply?: string }[] = []
-      for (const entry of read.entries) {
-        if (entry.kind === 'message' && entry.role === 'user') {
-          turns.push({ user: entry.text })
-        } else if (entry.kind === 'message' && entry.role === 'assistant') {
-          // Why the last one: a turn's final assistant message is its conclusion.
-          const current = turns.at(-1)
-          if (current) {
-            current.reply = entry.text
-          }
-        }
-      }
-      return conversation(turns)
+      const newest = localTaskTranscriptTurns(
+        read.entries.flatMap((entry) => (entry.kind === 'message' ? [entry] : []))
+      )
+      // Why: a long session's newest page starts mid-way; its goal is in the first turns.
+      const opening = read.limited
+        ? await readLocalTaskTranscriptOpening(runtime, id, AGENT_READ_MAX_LIMIT).catch(() => [])
+        : []
+      return conversation(joinLocalTaskTranscriptOpening(opening, newest))
     },
     readChatConversation: async (sessionId) => {
       const host = getStructuredAgentSessionHost()

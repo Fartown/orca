@@ -8,8 +8,9 @@ import {
   upgradeCrossHostSessionSchema
 } from './local-task-session-schema'
 import { LOCAL_TASK_RECOMMENDATION_SCHEMA } from './session-recommendation/local-task-recommendation-schema'
+import { upgradeRecommendationsToSessionDrafts } from './session-recommendation/local-task-recommendation-v10-migration'
 
-export const LOCAL_TASKS_SCHEMA_VERSION = 9
+export const LOCAL_TASKS_SCHEMA_VERSION = 10
 
 // Why default_repo_id is an Orca project id: since v4 it names one of the project's linked repos.
 const PROJECT_COLUMNS = `  id TEXT PRIMARY KEY,
@@ -317,6 +318,9 @@ export function applyLocalTasksSchema(database: SyncDatabase, storedVersion: num
     !hasColumn(database, 'local_task_sessions', 'execution_origin')
   ) {
     upgradeCrossHostSessionSchema(database)
+  }
+  if (storedVersion === 9) {
+    upgradeRecommendationsToSessionDrafts(database)
   }
   database.exec(SCHEMA)
   // Why after SCHEMA: every table it reads and cleans exists by then, whichever version this was.

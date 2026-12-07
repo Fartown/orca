@@ -9,9 +9,18 @@ import {
 import type { LocalTasksDatabase } from '../local-tasks-database'
 import type { LocalTasksService } from '../local-tasks-service'
 import {
+  buildLocalTaskRuleDraft,
+  localTaskRuleDraftTitle
+} from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-rule-draft'
+import type { NewTaskDraft } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
+import { readLocalTaskProjects } from '../local-task-project-store'
+import { readLocalTasks } from '../local-task-store'
+import {
   countLocalTaskRecommendationTurn,
+  draftLocalTaskRecommendationsForOpenSessions,
+  isLocalTaskDispatcherPane,
   isLocalTaskSessionLinked,
-  markLocalTaskRecommendationsPreexisting,
+  needsLocalTaskRuleDraft,
   type LocalTaskRecommendationCountedSession
 } from './local-task-recommendation-counting'
 import type {
@@ -23,17 +32,15 @@ import type { LocalTaskRecommendationRequest } from './local-task-recommendation
 import { LocalTaskRecommendationSourceMatcher } from './local-task-recommendation-source-matching'
 import {
   LocalTaskRecommendationTerminalTurns,
-  rememberRecent
+  rememberRecent,
+  type LocalTaskRecommendationSeenTurn
 } from './local-task-recommendation-terminal-turns'
 
 const LOG = '[local-tasks:recommend]'
 
 type Deps = {
   db: LocalTasksDatabase
-  service: Pick<
-    LocalTasksService,
-    'autoRecommend' | 'projectCount' | 'getPreferences' | 'setPreference'
-  >
+  service: Pick<LocalTasksService, 'autoRecommend' | 'getPreferences' | 'setPreference'>
   ports: LocalTaskRecommendationPorts
   now: () => number
   installationId: () => string | null
@@ -41,9 +48,9 @@ type Deps = {
 }
 
 /**
- * Counts this host's agent sessions' finished turns and starts the one automatic analysis at the
- * second (section 5.6.2). It listens only while the library turns recommendation on and has a
- * project, and follows both through the library's own commits.
+ * Gives each of this host's agent sessions a draft from its first finished turn and starts the
+ * one automatic analysis at the second (Fartown/orca#203). It listens only while the library
+ * turns recommendation on, and follows that through the library's own commits.
  */
 export class LocalTaskRecommendationMonitor {
   readonly sources: LocalTaskRecommendationSourceMatcher
@@ -51,6 +58,8 @@ export class LocalTaskRecommendationMonitor {
   private stopWatching: (() => void) | null = null
   private stopCommits: (() => void) | null = null
   private readonly chatTurns = new Map<string, Set<string>>()
+  // Why serial: a turn reads its workspace before it writes, and the next must see its row.
+  private counting: Promise<void> = Promise.resolve()
 
   constructor(private readonly deps: Deps) {
     this.sources = new LocalTaskRecommendationSourceMatcher(deps)
@@ -58,13 +67,13 @@ export class LocalTaskRecommendationMonitor {
       ...deps,
       sources: this.sources,
       watching: () => this.watching,
-      count: (session, preexisting) => this.count(session, preexisting)
+      count: (session, turn) => this.count(session, turn)
     })
   }
 
   start(): () => void {
     this.stopCommits = this.deps.db.onCommit((commit) => {
-      if (commit.scopes.includes('preferences') || commit.scopes.includes('projects')) {
+      if (commit.scopes.includes('preferences')) {
         this.refresh()
       }
     })
@@ -87,7 +96,7 @@ export class LocalTaskRecommendationMonitor {
 
   private refresh(): void {
     try {
-      const on = this.deps.service.autoRecommend() && this.deps.service.projectCount() > 0
+      const on = this.deps.service.autoRecommend()
       if (on && !this.watching) {
         this.watch()
       } else if (!on && this.watching) {
@@ -117,7 +126,7 @@ export class LocalTaskRecommendationMonitor {
     ]
     this.stopWatching = () => stops.forEach((stop) => stop())
     console.info(LOG, 'watching sessions')
-    this.markPreexistingOnce()
+    this.counting = this.counting.then(() => this.draftOpenSessions())
   }
 
   private unwatch(): void {
@@ -131,26 +140,53 @@ export class LocalTaskRecommendationMonitor {
     return parseLocalTaskRecommendSince(this.deps.service.getPreferences([key]).values[key])
   }
 
-  private markPreexistingOnce(): void {
-    const { db, ports, service } = this.deps
-    if (db.readOnly || this.since() !== null) {
-      return
+  /** The session's own draft, read on this host; null when it has no workspace or project. */
+  private async ruleDraft(worktreeId: string, title: string): Promise<NewTaskDraft | null> {
+    const workspace = await this.deps.ports.workspace(worktreeId).catch(() => null)
+    if (!workspace?.local) {
+      return null
     }
-    const now = this.deps.now()
-    const sessions = ports
-      .hookSessionsNow()
-      .map((session): LocalTaskRecommendationCountedSession => ({
-        ...session,
-        surface: 'terminal'
-      }))
-    const marked = markLocalTaskRecommendationsPreexisting(
-      db,
-      sessions,
-      this.deps.installationId(),
-      now
-    )
-    service.setPreference(LOCAL_TASK_RECOMMEND_SINCE_PREFERENCE_KEY, String(now))
-    console.info(LOG, 'first watch: open sessions marked preexisting', { marked })
+    const { db } = this.deps
+    return buildLocalTaskRuleDraft(title, {
+      tasks: readLocalTasks(db),
+      projects: readLocalTaskProjects(db),
+      orcaProject: workspace.orcaProject
+    })
+  }
+
+  private async draftOpenSessions(): Promise<void> {
+    const { db, ports, service } = this.deps
+    try {
+      if (db.readOnly || !this.watching) {
+        return
+      }
+      const sessions = await Promise.all(
+        ports.hookSessionsNow().map(async (session) => {
+          const counted: LocalTaskRecommendationCountedSession = { ...session, surface: 'terminal' }
+          const title = localTaskRuleDraftTitle(null, null, session.agent)
+          const rule =
+            ports.isOrchestrationWorker(session.paneKey) ||
+            isLocalTaskDispatcherPane(db, session.paneKey) ||
+            !needsLocalTaskRuleDraft(db, counted)
+              ? null
+              : await this.ruleDraft(session.worktreeId, title)
+          return { ...counted, title, rule }
+        })
+      )
+      const now = this.deps.now()
+      const drafted = draftLocalTaskRecommendationsForOpenSessions(
+        db,
+        sessions,
+        this.deps.installationId(),
+        now
+      )
+      if (this.since() === null) {
+        service.setPreference(LOCAL_TASK_RECOMMEND_SINCE_PREFERENCE_KEY, String(now))
+      }
+      console.info(LOG, 'open sessions drafted', { drafted })
+    } catch (error) {
+      console.error(LOG, 'drafting open sessions failed', error)
+    }
   }
 
   private onChatTurn(turn: LocalTaskRecommendationChatTurn & { local: boolean }): void {
@@ -178,21 +214,55 @@ export class LocalTaskRecommendationMonitor {
       return
     }
     const since = this.since()
-    this.count(session, since !== null && chat.createdAt < since)
+    void this.count(
+      session,
+      {
+        preexisting: since !== null && chat.createdAt < since,
+        firstPrompt: chat.lastPrompt,
+        prompt: chat.lastPrompt,
+        reply: null
+      },
+      chat.title
+    )
   }
 
-  private count(session: LocalTaskRecommendationCountedSession, preexisting: boolean): void {
-    if (this.deps.db.readOnly) {
-      return
-    }
-    const request = countLocalTaskRecommendationTurn(
-      this.deps.db,
-      session,
-      preexisting,
-      this.deps.now()
-    )
-    if (request) {
-      this.deps.analyze(request)
-    }
+  private count(
+    session: LocalTaskRecommendationCountedSession,
+    turn: LocalTaskRecommendationSeenTurn,
+    sessionTitle: string | null = null
+  ): Promise<void> {
+    this.counting = this.counting.then(async () => {
+      try {
+        const { db } = this.deps
+        if (db.readOnly) {
+          return
+        }
+        const rule = needsLocalTaskRuleDraft(db, session)
+          ? await this.ruleDraft(
+              session.worktreeId,
+              localTaskRuleDraftTitle(sessionTitle, turn.firstPrompt, session.agent)
+            )
+          : null
+        const request = countLocalTaskRecommendationTurn(
+          db,
+          session,
+          {
+            preexisting: turn.preexisting,
+            // Why the rule's own title on a first row: a terminal has no name the host can read.
+            title: sessionTitle ?? rule?.task.title ?? null,
+            rule,
+            prompt: turn.prompt,
+            reply: turn.reply
+          },
+          this.deps.now()
+        )
+        if (request) {
+          this.deps.analyze(request)
+        }
+      } catch (error) {
+        console.error(LOG, 'counting a turn failed', error)
+      }
+    })
+    return this.counting
   }
 }

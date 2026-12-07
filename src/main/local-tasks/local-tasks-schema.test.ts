@@ -8,6 +8,7 @@ import { workspaceIdentityKey } from './local-task-link-rows'
 import { getLocalTasksDatabasePath, LocalTasksDatabase } from './local-tasks-database'
 import { LOCAL_TASKS_SCHEMA_VERSION } from './local-tasks-schema'
 import { LocalTasksService } from './local-tasks-service'
+import { LOCAL_TASK_RECOMMENDATION_V10_COLUMNS } from './session-recommendation/local-task-recommendation-schema'
 
 // The library exactly as the slice-1 build created it (commit 6971551474), frozen here.
 const SLICE_1_SCHEMA = `
@@ -331,7 +332,7 @@ describe('local tasks schema upgrade', () => {
     expect(reader.execution.listLinks().sessions).toContainEqual(
       expect.objectContaining({ executionOrigin: origin, worktreeId: 'folder:folder-on-build' })
     )
-    expect(reopened.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 })
+    expect(reopened.prepare('PRAGMA user_version').get()).toEqual({ user_version: 10 })
     reader.execution.dispose()
     reopened.close()
   })
@@ -380,7 +381,7 @@ describe('local tasks schema upgrade', () => {
 
     const upgraded = LocalTasksDatabase.open('profile', directory)
     const reader = new LocalTasksService(upgraded, () => 2_000)
-    expect(upgraded.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 })
+    expect(upgraded.prepare('PRAGMA user_version').get()).toEqual({ user_version: 10 })
     expect({
       projects: reader.listProjects(),
       tasks: reader.listTasks(),
@@ -401,6 +402,39 @@ describe('local tasks schema upgrade', () => {
     ])
     expect(reader.recommendations.list()).toEqual({ recommendations: [] })
     reader.execution.dispose()
+    upgraded.close()
+  })
+
+  it('gives a v9 library the session draft columns and keeps its recommendation rows', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'orca-local-tasks-v9-'))
+    directories.push(directory)
+    LocalTasksDatabase.open('profile', directory).close()
+    const raw = new SyncDatabase(getLocalTasksDatabasePath('profile', directory))
+    for (const column of LOCAL_TASK_RECOMMENDATION_V10_COLUMNS) {
+      raw.exec(`ALTER TABLE local_task_session_recommendations DROP COLUMN ${column.split(' ')[0]}`)
+    }
+    raw.exec(`INSERT INTO local_task_session_recommendations
+      (id, host_id, worktree_id, surface, pane_key, state, origin, turns, auto_used, generation,
+       draft_json, edited_json, created_at, updated_at, revision)
+      VALUES ('drafted', 'local', 'w', 'terminal', 'tab:a', 'pending', 'auto', 2, 1, 1,
+              '{"kind":"new"}', '[]', 1, 1, 0),
+             ('counting', 'local', 'w', 'terminal', 'tab:b', 'counting', 'auto', 1, 0, 0,
+              NULL, '[]', 1, 1, 0)`)
+    raw.pragma('user_version = 9')
+    raw.close()
+
+    const upgraded = LocalTasksDatabase.open('profile', directory)
+    expect(upgraded.prepare('PRAGMA user_version').get()).toEqual({ user_version: 10 })
+    expect(
+      upgraded
+        .prepare(
+          'SELECT id, state, draft_source, title FROM local_task_session_recommendations ORDER BY id'
+        )
+        .all()
+    ).toEqual([
+      { id: 'counting', state: 'counting', draft_source: null, title: null },
+      { id: 'drafted', state: 'pending', draft_source: 'model', title: null }
+    ])
     upgraded.close()
   })
 

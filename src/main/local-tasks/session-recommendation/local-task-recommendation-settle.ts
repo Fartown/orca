@@ -109,7 +109,8 @@ export function settleLocalTaskRecommendation(
   settlement: LocalTaskRecommendationSettlement,
   meta: Record<string, unknown>,
   now: number,
-  library: { tasks: readonly LocalTask[]; projects: readonly LocalTaskProject[] } | null
+  library: { tasks: readonly LocalTask[]; projects: readonly LocalTaskProject[] } | null,
+  fallback: NewTaskDraft | null = null
 ): void {
   db.transaction(() => {
     const row = readLocalTaskRecommendation(db, request.id)
@@ -148,12 +149,25 @@ export function settleLocalTaskRecommendation(
       outcome?.kind === 'draft'
         ? mergeKeptLocalTaskRecommendation(outcome.draft, row.draft, row.editedFields)
         : null
+    // Why: a failed or empty analysis never takes the draft away; the row keeps what it had,
+    // or takes the session's own (`fallback`), and only a person who asked is told it failed.
+    const kept = row.draft ?? fallback
+    const told = row.origin === 'manual' ? failure : null
     transitionLocalTaskRecommendation(
       db,
       row.id,
-      ['analyzing'],
-      draft ? 'pending' : 'entry',
-      draft ? { draft, failure: null, meta: fullMeta } : { failure, meta: fullMeta },
+      ['analyzing', 'pending'],
+      draft || kept ? 'pending' : 'entry',
+      draft
+        ? { draft, draftSource: 'model', failure: null, meta: fullMeta }
+        : kept
+          ? {
+              draft: kept,
+              draftSource: row.draft ? (row.draftSource ?? 'model') : 'rule',
+              failure: told,
+              meta: fullMeta
+            }
+          : { failure, meta: fullMeta },
       now
     )
   })

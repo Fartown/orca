@@ -34098,7 +34098,8 @@
         "failed": "No task worked out",
         "new": "Suggested:",
         "taken": "Already linked",
-        "choose": "{{count}} tasks fit, pick one"
+        "choose": "{{count}} tasks fit, pick one",
+        "rule": "File as task:"
       },
       "chooseCaption": "Several tasks fit, pick one",
       "confirm": "Confirm",
@@ -34155,7 +34156,9 @@
       "searchPlaceholder": "Find a task to link",
       "stop": "Stop",
       "suggestionCaption": "New suggestion · from the latest conversation",
-      "updated": "The suggestion was updated."
+      "updated": "The suggestion was updated.",
+      "ruleCaption": "New task · named after this session",
+      "keptDraft": "Nothing new came out this time, so the draft is unchanged."
     }
   },
   "markdownReviewAnchorRecovery": {
