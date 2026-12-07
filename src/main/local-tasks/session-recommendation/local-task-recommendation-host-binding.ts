@@ -89,7 +89,7 @@ export function bindLocalTaskRecommendationPorts(
       forkedFromSessionId: record.forkedFrom?.sessionId ?? null,
       title: record.conversationName ?? null,
       lastPrompt: record.lastTurn?.prompt ?? null,
-      lastReply: record.lastTurn?.reply ?? null,
+      lastReply: record.lastTurn?.state === 'settled' ? (record.lastTurn.reply ?? null) : null,
       background: store.isSessionInBackground(sessionId)
     }
   }

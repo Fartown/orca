@@ -30,6 +30,7 @@ import type {
 import type { LocalTaskRecommendationRow } from './local-task-recommendation-rows'
 import type { LocalTaskRecommendationRequest } from './local-task-recommendation-service'
 import { adoptResumedLocalTaskRecommendation } from './local-task-recommendation-session-end'
+import { noteLocalTaskChatReply } from './local-task-recommendation-chat-progress'
 import { LocalTaskRecommendationSessionEnds } from './local-task-recommendation-session-ends'
 import { LocalTaskRecommendationSourceMatcher } from './local-task-recommendation-source-matching'
 import {
@@ -137,6 +138,12 @@ export class LocalTaskRecommendationMonitor {
         guard((ids) => {
           this.sources.onChatRecords(ids)
           this.ends.onChatRecords(ids)
+          // Why queued: the turn that opens the row may still be counting.
+          this.counting = this.counting.then(() => {
+            for (const id of ids) {
+              noteLocalTaskChatReply(this.deps.db, id, ports.chat(id)?.lastReply, this.deps.now())
+            }
+          })
         })
       ),
       ports.subscribePaneEnded(guard((paneKey) => this.ends.onPaneEnded(paneKey)))

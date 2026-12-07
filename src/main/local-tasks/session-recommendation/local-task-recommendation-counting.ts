@@ -8,6 +8,7 @@ import {
   type LocalTaskRecommendationRow
 } from './local-task-recommendation-rows'
 import type { LocalTaskRecommendationRequest } from './local-task-recommendation-service'
+import { LOCAL_TASK_PROGRESS_MAX } from './local-task-recommendation-chat-progress'
 import { reopenLocalTaskRecommendationSession } from './local-task-recommendation-session-end'
 import {
   findOpenLocalTaskRecommendation,
@@ -105,13 +106,11 @@ export type LocalTaskRecommendationTurn = {
   place?: { branch?: string | null; cwd?: string | null; transcriptPath?: string | null }
 }
 
-const PROGRESS_MAX = 500
-
 /** What a finished turn leaves on its row besides the count: the last words and where it runs. */
 function turnFacts(turn: LocalTaskRecommendationTurn, now: number) {
   const reply = turn.reply?.trim()
   return {
-    ...(reply ? { progressText: reply.slice(0, PROGRESS_MAX), progressAt: now } : {}),
+    ...(reply ? { progressText: reply.slice(0, LOCAL_TASK_PROGRESS_MAX), progressAt: now } : {}),
     ...(turn.place?.branch ? { branch: turn.place.branch } : {}),
     ...(turn.place?.cwd ? { cwd: turn.place.cwd } : {}),
     ...(turn.place?.transcriptPath ? { transcriptPath: turn.place.transcriptPath } : {})
