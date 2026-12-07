@@ -544,6 +544,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-07 会话任务草稿与确认：第一步真实应用验证与修正（implementing）
+
+- 本轮目标：REQ-035 第一步在真实应用里逐场景验证（本机终端、聊天视图、SSH 主机、旧库升级、长会话），修掉验证和截图里发现的问题。
+- 完成内容：三轮验证，隔离实例加假智能体。第一轮 12 个场景里 11 个通过，仓库没有项目时卡片里改不了新项目的名称和前缀；截图里另外看出标签页还是占位名时草稿标题成了「Claude 1a2b3c4d」。修正后第二轮发现 SSH 主机上的终端只报出「Terminal」时标题仍是占位名，新项目输入框文字继承了提示块的灰色。第三轮全部通过。另据第二步的代码核实，启动补草稿会把只为恢复而保留的状态行（智能体已退出）也算作开着的会话，已跳过。
+- 代码或文档变更：卡片新增 `RecommendationNewProjectFields.tsx` 与 `newProject` 编辑动作；`local-task-session-tab-label.ts` 新增 `selectLocalTaskSessionGivenName`（复用上游 `getAgentRowConversationName`）；`local-task-recommendation-host-binding.ts` 枚举开着的会话时跳过 `providerSessionOnly`；v9 到 v10 升级登记进 `config/main-blocking-sqlite-baseline.txt`、`config/main-blocking-helper-baseline.txt`，并把这两个文件加进 `local-tasks-worktree-scope` 的允许路径；文案改为「新建任务 · 标题取自会话」「这个仓库还没有任务项目，确认时一起创建：」；产品方案与技术方案回写，技术方案补上 §9 四个待核实项的结论。
+- 验证证据：`.docs/local-tasks-session-draft-ui-validation/2026-12-07/`（`README.md` 含三轮说明与重跑方法；`evidence/` 第一轮，`evidence/recheck/` 第二轮，`evidence/recheck2/` 第三轮）。覆盖：第一轮出草稿；第 2 轮模型成功、失败、超时、答「没什么可记」；改过的标题在模型草稿里保留；仓库没有项目时改名称和前缀、前缀不合法置灰、前缀冲突在卡片内报错、不确认不建项目；归到已有任务；手动重新生成失败的提示；v9 库升级后补草稿且不调用模型；300 轮转录读到开头；拒绝；开关；聊天视图；SSH 主机上的草稿、确认、断开与恢复。`pnpm check:changed`（基准 fork/integration）48 项、`check:architecture-policies`、`check:fork-features`、`check:fork-docs` 通过。上一条记录里「44 项全过」不准确：当时主进程阻塞调用两项检查在升级文件上是失败的，本轮登记基线后才通过。
+- 未解决问题：「应用启动瞬间已有开着的会话」没有单独验证，补草稿是在应用开着时切换开关触发的同一段代码；「已退出的会话不补草稿」构造不出只为恢复而保留的状态行，结果符合预期但分不出修复前后；超时场景没测取消，聊天视图没测超时；功能上线前就开着、又没有会话名的会话，草稿标题退回智能体名，第二步读会话开头时一并改。
+- 下一步：第一步提 PR；第二步做关闭判定、启动对账、「待确认」清单与继续，按技术方案变更记录里的核实结论实现。
+
 ### 2026-12-07 会话任务草稿与确认：方案与第一步实现（implementing）
 
 - 本轮目标：REQ-035（Fartown/orca#203）。推荐合入当天在真实长会话里判错，头部只显示「没整理出来」。按用户确认的方向重做：规则先出草稿，模型优化标题、详情和归属，用户确认后才建；模型失败用规则草稿兜底。本轮写产品方案、技术方案并实现第一步。
