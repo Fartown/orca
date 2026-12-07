@@ -269,7 +269,9 @@ export function toLocalTaskRecommendation(
       row.progressText && row.progressAt !== null
         ? { text: row.progressText, at: row.progressAt }
         : null,
-    summary: row.summary ? { text: row.summary.text, at: row.summary.at } : null,
+    // Why closed only: once the session runs again its last reply is newer than the summary.
+    summary:
+      row.summary && row.closedAt !== null ? { text: row.summary.text, at: row.summary.at } : null,
     closedAt: row.closedAt,
     createdAt: row.createdAt,
     editedFields: row.editedFields,

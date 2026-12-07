@@ -137,7 +137,8 @@ export function LocalTaskPendingDraftRow(props: {
     }
   }
   const summary = row.summary?.text ?? row.progress?.text
-  const meta = [place, row.branch, row.agent ? formatAgentTypeLabel(row.agent) : null]
+  // Why the branch last: it is the part that may be cut off.
+  const meta = [place, row.agent ? formatAgentTypeLabel(row.agent) : null, row.branch]
   return (
     <View
       style={[styles.row, props.first && styles.rowFirst]}
