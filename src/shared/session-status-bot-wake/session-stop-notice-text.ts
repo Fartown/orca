@@ -1,11 +1,17 @@
+import { isOrcaSessionId } from '../agent-session/identity/orca-session-address'
 import type { SessionStopKind } from './bot-wake-settings'
 
 /** One stopped session as the notice names it; read when its delay ended. */
 export type SessionStopNotice = {
+  /** Unique across hosts: this computer's pane key, or a paired host's id with its pane key. */
   paneKey: string
   kind: SessionStopKind
   stateStartedAt: number
   host: string
+  /** The paired Orca Server the session runs on, as `--environment` takes it; null on this computer. */
+  environmentId: string | null
+  /** The session's project, when its workspace has one. */
+  project: string | null
   workspace: string
   sessionName: string
   /** Null when the host has not named this conversation, so no read command can address it. */
@@ -16,6 +22,7 @@ export type SessionStopNotice = {
 
 export const SESSION_STOP_NOTICE_LISTED_MAX = 5
 export const SESSION_STOP_NOTICE_QUOTE_MAX = 300
+export const SESSION_STOP_NOTICE_NAME_MAX = 80
 
 const KIND_LABELS: Record<SessionStopKind, string> = {
   'needs-input': '等输入',
@@ -23,22 +30,59 @@ const KIND_LABELS: Record<SessionStopKind, string> = {
   errored: '出错'
 }
 
-/** One line of at most `SESSION_STOP_NOTICE_QUOTE_MAX` characters, so a quote cannot break out of its field. */
+const SHELL_SAFE_ENVIRONMENT_ID = /^[A-Za-z0-9_.:-]{1,200}$/
+
+function isControlCharacter(character: string): boolean {
+  const code = character.codePointAt(0) ?? 0
+  return code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029
+}
+
+/** One line of at most `max` characters without control characters, so a value cannot break out of its field. */
+function singleLine(text: string, max: number): string {
+  const flat = [...text]
+    .map((character) => (isControlCharacter(character) ? ' ' : character))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const characters = [...flat]
+  return characters.length > max ? `${characters.slice(0, max).join('')}…` : flat
+}
+
 export function quoteSessionText(text: string): string {
-  const flat = [...text.replace(/\s+/g, ' ').trim()]
-  return flat.length > SESSION_STOP_NOTICE_QUOTE_MAX
-    ? `${flat.slice(0, SESSION_STOP_NOTICE_QUOTE_MAX).join('')}…`
-    : flat.join('')
+  return singleLine(text, SESSION_STOP_NOTICE_QUOTE_MAX)
+}
+
+/** A host, project, workspace or session name as the notice prints it. */
+export function sessionNoticeName(text: string): string {
+  return singleLine(text, SESSION_STOP_NOTICE_NAME_MAX)
+}
+
+/** The command that reads the session, or null when its id or host cannot be put on a command line. */
+export function sessionReadCommand(
+  notice: Pick<SessionStopNotice, 'orcaSessionId' | 'environmentId'>
+): string | null {
+  const { orcaSessionId, environmentId } = notice
+  if (!orcaSessionId || !isOrcaSessionId(orcaSessionId)) {
+    return null
+  }
+  if (environmentId === null) {
+    return `orca agent read orca_session_id:${orcaSessionId}`
+  }
+  return SHELL_SAFE_ENVIRONMENT_ID.test(environmentId)
+    ? `orca agent read orca_session_id:${orcaSessionId} --environment ${environmentId}`
+    : null
 }
 
 function sessionBlock(notice: SessionStopNotice, index: number): string {
+  const workspace = notice.project
+    ? `${sessionNoticeName(notice.project)} › ${sessionNoticeName(notice.workspace)}`
+    : sessionNoticeName(notice.workspace)
+  const read = sessionReadCommand(notice)
   const lines = [
-    `${index + 1}. 主机：${notice.host}｜工作区：${notice.workspace}｜会话：${notice.sessionName}｜状态：${KIND_LABELS[notice.kind]}`,
+    `${index + 1}. 主机：${sessionNoticeName(notice.host)}｜工作区：${workspace}｜会话：${sessionNoticeName(notice.sessionName)}｜状态：${KIND_LABELS[notice.kind]}`,
     `   最后一问：${quoteSessionText(notice.lastPrompt) || '（无）'}`,
     `   最后一答：${quoteSessionText(notice.lastReply) || '（无）'}`,
-    notice.orcaSessionId
-      ? `   读取：orca agent read orca_session_id:${notice.orcaSessionId}`
-      : '   读取：这个会话还没有可读取的会话 id'
+    read ? `   读取：${read}` : '   读取：这个会话还没有可读取的会话 id'
   ]
   return lines.join('\n')
 }
@@ -53,7 +97,10 @@ export function sessionStopNoticeText(notices: readonly SessionStopNotice[]): st
     '',
     listed.map(sessionBlock).join('\n\n'),
     ...(more > 0
-      ? ['', `另有 ${more} 个会话也停了下来，未逐个列出；可用 orca agent list 查看。`]
+      ? [
+          '',
+          `另有 ${more} 个会话也停了下来，未逐个列出；可用 orca agent list 查看（别的主机加 --environment）。`
+        ]
       : [])
   ].join('\n')
 }

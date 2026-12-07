@@ -1,37 +1,36 @@
-// One per runtime: keeps that runtime's settings, and while they name a bot, watches its own
-// sessions and mails that bot's Home Chat. Off or without a bot, nothing is subscribed or timed.
-import { hostname } from 'node:os'
+// One per runtime: keeps that runtime's settings, and while they name a bot, watches the sessions
+// of every host in contact (this computer and its paired Orca Servers) and mails that bot's Home
+// Chat. Off or without a bot, nothing is subscribed, read or timed.
 import type { AgentMessageSource } from '../../shared/agent-session/journal/agent-session-message-source'
-import {
-  formatOrcaSessionAddress,
-  isOrcaSessionId
-} from '../../shared/agent-session/identity/orca-session-address'
-import { structuredAgentSessionIdFromTabId } from '../../shared/agent-session/view/structured-agent-session-tab-id'
-import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
-import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import {
   quietHoursRemainingMs,
   type SessionStatusBotWakeSetInput,
   type SessionStatusBotWakeSettings,
   type SessionStatusBotWakeView
 } from '../../shared/session-status-bot-wake/bot-wake-settings'
-import type { SessionStop } from '../../shared/session-status-bot-wake/session-stop-notice-rules'
+import { parseRemoteSessionKey } from '../../shared/session-status-bot-wake/remote-session-rows'
 import {
-  SESSION_STOP_NOTICE_LISTED_MAX,
+  isSessionStopStillNews,
+  type SessionStop
+} from '../../shared/session-status-bot-wake/session-stop-notice-rules'
+import {
   sessionStopNoticeText,
   type SessionStopNotice
 } from '../../shared/session-status-bot-wake/session-stop-notice-text'
-import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import { runtimeBotChats } from '../bots/bot-chat-session'
-import { activityMarkRegistryForStore } from '../runtime/client/activity-marks/activity-mark-registry'
-import { unrefTimer } from '../runtime/construction/orca-runtime-terminal-worker-restart-resume'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { InvalidArgumentError } from '../runtime/rpc/rpc-argument-errors'
-import { isHostListAgentPane } from '../runtime/terminal/records/pty-audience'
-import { BotWakeDelivery } from './bot-wake-delivery'
+import { BOT_WAKE_RATE_WINDOW_MS, BotWakeDelivery } from './bot-wake-delivery'
 import { BotWakeSettingsStore } from './bot-wake-settings-store'
-import { isSessionStopExcluded, type SessionStopPlace } from './session-stop-exclusions'
-import { startSessionStopWatch } from './session-stop-watch'
+import { startLocalSessionStopSource } from './local-session-stop-source'
+import { onRemoteSessionHostsProvided, remoteSessionHosts } from './remote-session-hosts'
+import {
+  remoteSessionServers,
+  startRemoteSessionStopSource,
+  type RemoteSessionStopSource
+} from './remote-session-stop-source'
+import { createSessionStopWatch, type SessionStopReading } from './session-stop-watch'
+import { unrefTimer } from './unref-timer'
 
 export type BotWakeController = {
   view: () => Promise<SessionStatusBotWakeView>
@@ -47,137 +46,160 @@ function localQuietRemainingMs(settings: SessionStatusBotWakeSettings, now: numb
   )
 }
 
-function noticeSender(notices: readonly SessionStopNotice[]): AgentMessageSource {
-  return {
-    kind: 'agent',
-    senders: notices.slice(0, SESSION_STOP_NOTICE_LISTED_MAX).flatMap((notice) =>
-      notice.orcaSessionId && isOrcaSessionId(notice.orcaSessionId)
-        ? [
-            {
-              party: {
-                address: formatOrcaSessionAddress(notice.orcaSessionId),
-                terminalHandle: null,
-                orcaSessionId: notice.orcaSessionId
-              },
-              name: notice.sessionName
-            }
-          ]
-        : []
-    ),
-    orchestration: null
-  }
+// Orca itself writes the notice: naming the stopped sessions as senders would read as mail from them.
+const NOTICE_SENDER: AgentMessageSource = {
+  kind: 'agent',
+  senders: [
+    {
+      party: { address: 'orca:session-status-bot-wake', terminalHandle: null, orcaSessionId: null },
+      name: '会话状态',
+      relation: 'none'
+    }
+  ],
+  orchestration: null
 }
 
-function describeStop(
-  runtime: OrcaRuntimeService,
-  stop: SessionStop,
-  place: SessionStopPlace,
-  row: AgentStatusIpcPayload
-): SessionStopNotice {
-  const tabId = row.tabId ?? parsePaneKey(stop.paneKey)?.tabId
-  const chatSessionId = tabId ? structuredAgentSessionIdFromTabId(tabId) : null
-  const sessionName = runtime.orchestrationSenderNames.agentRowNamer()({
-    paneKey: stop.paneKey,
-    tabId,
-    worktreeId: place.worktreeId,
-    ptyId: undefined,
-    agentType: row.agentType ?? null,
-    providerSessionId: row.providerSession?.id,
-    connectionId: row.connectionId
-  })
-  const sshTarget = row.connectionId
-    ? runtime
-        .requireStore()
-        .getSshTargets?.()
-        .find((target) => target.id === row.connectionId)
-    : undefined
-  return {
-    ...stop,
-    host: place.sshHostId ? (sshTarget?.label ?? place.sshHostId) : hostname(),
-    workspace:
-      runtime.getWorkspaceLabel(place.worktreeId, place.sshHostId ?? LOCAL_EXECUTION_HOST_ID)
-        ?.workspace ?? place.worktreeId,
-    sessionName: sessionName ?? row.agentType ?? 'agent',
-    orcaSessionId: row.orcaSessionId ?? chatSessionId,
-    lastPrompt: row.prompt,
-    lastReply: row.lastAssistantMessage ?? ''
-  }
-}
+type SentTimes = Map<string, number[]>
 
 function startWatching(
   runtime: OrcaRuntimeService,
-  settings: SessionStatusBotWakeSettings,
-  botId: string
+  settings: () => SessionStatusBotWakeSettings,
+  botId: string,
+  sent: { times: SentTimes; changed: () => void }
 ): () => void {
   const chats = runtimeBotChats(runtime)
+  let remote: RemoteSessionStopSource | null = null
+  const read = (stop: SessionStop): Promise<SessionStopReading<SessionStopNotice> | null> =>
+    parseRemoteSessionKey(stop.paneKey)
+      ? (remote?.read(stop) ?? Promise.resolve(null))
+      : local.read(stop)
+
   const delivery = new BotWakeDelivery<SessionStopNotice>({
     now: Date.now,
     setTimer: unrefTimer,
-    quietRemainingMs: (now) => localQuietRemainingMs(settings, now),
-    send: (to, notices) => {
-      // A bot that is gone or refuses the turn loses this message; nothing retries.
-      chats
-        .sendToChat(to, 'owner', sessionStopNoticeText(notices), noticeSender(notices))
-        .catch((error: unknown) =>
+    quietRemainingMs: (now) => localQuietRemainingMs(settings(), now),
+    keyOf: (notice) => notice.paneKey,
+    stillCurrent: async (notices) => {
+      const current: SessionStopNotice[] = []
+      for (const notice of notices) {
+        const reading = await read(notice).catch(() => null)
+        if (reading && isSessionStopStillNews(notice, reading.facts)) {
+          current.push(reading.notice)
+        }
+      }
+      return current
+    },
+    // A bot that is gone or refuses the turn loses this message; nothing retries.
+    send: (to, notices) =>
+      chats.sendToChat(to, 'owner', sessionStopNoticeText(notices), NOTICE_SENDER).then(
+        () => true,
+        (error: unknown) => {
           console.warn('[session-status-bot-wake] the bot was not told', error)
-        )
+          return false
+        }
+      ),
+    sentBefore: (to) => sent.times.get(to) ?? [],
+    sentChanged: (to, sentAt) => {
+      sent.times.set(to, [...sentAt])
+      sent.changed()
     }
   })
-  const marks = activityMarkRegistryForStore(runtime.requireStore())
-  const stopWatch = startSessionStopWatch({
-    subscribe: (listener) => runtime.agentTransitions.subscribeHostLists(listener),
-    readRow: (paneKey) => runtime.agentTransitions.latestRow(paneKey),
-    phaseOf: (paneKey) => runtime.agentTransitions.phaseOf(paneKey),
-    isExcluded: (paneKey, place) =>
-      isSessionStopExcluded(
-        {
-          isHostListPane: (pane, at) => isHostListAgentPane(pane, at.worktreeId),
-          readBotWorkspacePlace: (worktreeId, hostId) =>
-            runtime.readBotWorkspacePlace(worktreeId, hostId),
-          readOrchestration: (pane) => runtime.getAgentStatusOrchestrationContextForPaneKey(pane),
-          isWorkspaceMuted: (worktreeId) => runtime.isWorkspaceNotificationMuted(worktreeId)
-        },
-        paneKey,
-        place
-      ),
-    acknowledgedAt: (paneKey) => marks?.marks().acknowledgedAgentsByPaneKey[paneKey],
+  const watch = createSessionStopWatch<SessionStopNotice>({
     setTimer: unrefTimer,
     settings,
-    matured: (stop, place, row) => {
-      try {
-        delivery.add(botId, describeStop(runtime, stop, place, row))
-      } catch (error) {
-        console.warn('[session-status-bot-wake] a stopped session could not be described', error)
-      }
-    }
+    read,
+    matured: (notice) => delivery.add(botId, notice)
   })
+  const local = startLocalSessionStopSource(runtime, watch)
+  const startRemote = (): void => {
+    const hosts = remoteSessionHosts()
+    if (hosts && !remote) {
+      remote = startRemoteSessionStopSource({
+        hosts: remoteSessionServers(hosts),
+        observe: watch.observe,
+        pendingKeys: watch.pendingKeys
+      })
+    }
+  }
+  // The desktop hands its paired servers in after the runtime is built.
+  const stopAwaitingHosts = onRemoteSessionHostsProvided(startRemote)
+  startRemote()
   return () => {
-    stopWatch()
+    stopAwaitingHosts()
+    remote?.stop()
+    local.stop()
+    watch.stop()
     delivery.dispose()
   }
 }
 
+function botNamed(bots: readonly { id: string; name: string }[], wanted: string): string {
+  const lowered = wanted.toLowerCase()
+  const named = bots.filter((bot) => bot.name.toLowerCase() === lowered || bot.id === wanted)
+  if (named.length === 1) {
+    return named[0]!.id
+  }
+  const known = bots.map((bot) => bot.name).join(', ') || 'none'
+  throw new InvalidArgumentError(
+    named.length
+      ? `More than one bot is named "${wanted}" on this Orca; pass its id instead.`
+      : `No bot named "${wanted}" on this Orca. Its bots: ${known}.`
+  )
+}
+
 function createController(runtime: OrcaRuntimeService, directory: string): BotWakeController {
   const store = new BotWakeSettingsStore(directory)
-  let stop: (() => void) | null = null
+  let running: { botId: string; stop: () => void } | null = null
   let settings: SessionStatusBotWakeSettings | null = null
+  const sentTimes: SentTimes = new Map()
 
   const bots = () => runtime.bots.list().map(({ id, name }) => ({ id, name }))
 
-  const apply = (next: SessionStatusBotWakeSettings): void => {
-    stop?.()
-    stop = null
-    settings = next
-    const { botId } = next
-    // A bot deleted later is found out at send time; the bot list may not be loaded this early.
-    if (next.enabled && botId && next.triggers.length > 0) {
-      stop = startWatching(runtime, next, botId)
+  const saveSent = (): void => {
+    const now = Date.now()
+    for (const [botId, times] of sentTimes) {
+      const recent = times.filter((at) => now - at < BOT_WAKE_RATE_WINDOW_MS)
+      if (recent.length > 0) {
+        sentTimes.set(botId, recent)
+      } else {
+        sentTimes.delete(botId)
+      }
     }
+    store
+      .writeSent(sentTimes)
+      .catch((error: unknown) =>
+        console.warn('[session-status-bot-wake] the hourly cap could not be saved', error)
+      )
   }
 
-  const loaded = store
-    .read()
-    .then(apply)
+  const apply = (next: SessionStatusBotWakeSettings): void => {
+    settings = next
+    // A bot deleted later is found out at send time; the bot list may not be loaded this early.
+    const wanted = next.enabled && next.botId && next.triggers.length > 0 ? next.botId : null
+    // Timing, triggers and quiet hours are read as they are needed: only another bot, or off, ends
+    // what is being timed and held.
+    if (running?.botId === wanted) {
+      return
+    }
+    running?.stop()
+    running = wanted
+      ? {
+          botId: wanted,
+          stop: startWatching(runtime, () => settings ?? next, wanted, {
+            times: sentTimes,
+            changed: saveSent
+          })
+        }
+      : null
+  }
+
+  const loaded = Promise.all([store.read(), store.readSent()])
+    .then(([saved, sent]) => {
+      for (const [botId, times] of sent) {
+        sentTimes.set(botId, times)
+      }
+      apply(saved)
+    })
     .catch((error: unknown) =>
       console.warn('[session-status-bot-wake] the watch could not start', error)
     )
@@ -185,32 +207,35 @@ function createController(runtime: OrcaRuntimeService, directory: string): BotWa
     await loaded
     return settings ?? (await store.read())
   }
-  const view = async (): Promise<SessionStatusBotWakeView> => ({
-    settings: await current(),
-    bots: bots(),
-    watching: stop !== null
-  })
+  const view = async (): Promise<SessionStatusBotWakeView> => {
+    const saved = await current()
+    const known = bots()
+    return {
+      settings: saved,
+      bots: known,
+      // A deleted bot can be told nothing, so nothing counts as watched for it.
+      watching: running !== null && known.some((bot) => bot.id === running?.botId)
+    }
+  }
 
   return {
     view,
     update: async ({ botName, ...change }) => {
       const before = await current()
+      const known = bots()
       let botId = change.botId === undefined ? before.botId : change.botId
       if (botName !== undefined) {
-        const wanted = botName.toLowerCase()
-        const named = bots().filter(
-          (bot) => bot.name.toLowerCase() === wanted || bot.id === botName
-        )
-        if (named.length !== 1) {
-          throw new InvalidArgumentError(named.length ? 'bot_name_ambiguous' : 'bot_not_found')
-        }
-        botId = named[0]!.id
-      } else if (change.botId && !bots().some((bot) => bot.id === change.botId)) {
-        throw new InvalidArgumentError('bot_not_found')
+        botId = botNamed(known, botName)
+      } else if (change.botId && !known.some((bot) => bot.id === change.botId)) {
+        throw new InvalidArgumentError(`No bot with id "${change.botId}" on this Orca.`)
       }
       const next = { ...before, ...change, botId }
       if (next.enabled && !next.botId) {
-        throw new InvalidArgumentError('Pick a bot before turning this on.')
+        throw new InvalidArgumentError(
+          change.botId === null
+            ? 'Turn this off before clearing its bot.'
+            : 'Pick a bot before turning this on.'
+        )
       }
       await store.write(next)
       apply(next)

@@ -124,6 +124,21 @@ function stillStopped(kind: SessionStopKind, phase: AgentPhase): boolean {
   return kind === 'needs-input' ? phase === 'needs-you' : phase === 'done'
 }
 
+/** Whether a stay is still the owner's unread news; `current` is null when the pane's row is gone
+ *  or its host is out of contact, which is never taken as "still stopped". */
+export function isSessionStopStillNews(
+  stop: SessionStop,
+  current: SessionStopMaturityFacts | null
+): boolean {
+  return (
+    current !== null &&
+    !current.excluded &&
+    (current.acknowledgedAt === undefined || current.acknowledgedAt < stop.stateStartedAt) &&
+    current.stateStartedAt === stop.stateStartedAt &&
+    stillStopped(stop.kind, current.phase)
+  )
+}
+
 /** The stay to tell the bot about, or null when it ended, was read, or is no longer the owner's news. */
 export function matureSessionStop(
   state: SessionStopWatchState,
@@ -135,14 +150,8 @@ export function matureSessionStop(
     return { state, notice: null }
   }
   const cleared = withPending(state, stop.paneKey, null)
-  const unread =
-    current?.acknowledgedAt === undefined || current.acknowledgedAt < stop.stateStartedAt
   if (
-    !current ||
-    current.excluded ||
-    !unread ||
-    current.stateStartedAt !== waiting.stateStartedAt ||
-    !stillStopped(waiting.kind, current.phase) ||
+    !isSessionStopStillNews(waiting, current) ||
     state.notified.get(stop.paneKey) === waiting.stateStartedAt
   ) {
     return { state: cleared, notice: null }

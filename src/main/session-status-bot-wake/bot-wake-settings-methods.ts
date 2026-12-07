@@ -1,5 +1,6 @@
 import { SessionStatusBotWakeSetParams } from '../../shared/rpc-contract/session-status-bot-wake-params'
 import { defineMethod, type RpcContext } from '../runtime/rpc/core'
+import { ownerOnly } from '../runtime/rpc/methods/bots-caller-gates'
 import { botWakeControllerFor } from './bot-wake-controller'
 
 function controllerOf(ctx: RpcContext) {
@@ -24,6 +25,10 @@ export const SESSION_STATUS_BOT_WAKE_METHODS = [
     permission: 'settings-write',
     share: 'not-shared',
     params: SessionStatusBotWakeSetParams,
-    handler: (params, ctx) => controllerOf(ctx).update(params)
+    handler: (params, ctx) => {
+      // An agent that could turn this on, or point it at itself, could wake itself in a loop.
+      ownerOnly(ctx, 'Only your owner changes which bot hears about stopped sessions, in Orca.')
+      return controllerOf(ctx).update(params)
+    }
   })
 ]

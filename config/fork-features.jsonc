@@ -6736,7 +6736,7 @@
     {
       "id": "session-status-bot-wake",
       "title": "会话状态变化唤醒 Bot",
-      "goal": "用户亲手开的会话等输入、做完或出错并在延迟内保持未读时，给指定 Bot 的主聊天投一条结构化短通知",
+      "goal": "用户亲手开的会话（本机、已连接的 SSH 主机、可达的配对服务器）等输入、做完或出错并在延迟内保持未读时，给本客户端指定 Bot 的主聊天投一条结构化短通知",
       "journal": "docs/issue/会话状态变化唤醒Bot/journal.md",
       "policyId": "session-status-bot-wake",
       "ownedPaths": [
@@ -6752,7 +6752,11 @@
         "src/shared/session-status-bot-wake/session-stop-notice-text.ts",
         "src/shared/session-status-bot-wake/bot-wake-settings.ts",
         "src/shared/rpc-contract/session-status-bot-wake-params.ts",
+        "src/shared/session-status-bot-wake/remote-session-rows.ts",
         "src/main/session-status-bot-wake/session-stop-watch.ts",
+        "src/main/session-status-bot-wake/local-session-stop-source.ts",
+        "src/main/session-status-bot-wake/remote-session-stop-source.ts",
+        "src/main/session-status-bot-wake/remote-session-hosts.ts",
         "src/main/session-status-bot-wake/session-stop-exclusions.ts",
         "src/main/session-status-bot-wake/bot-wake-delivery.ts",
         "src/main/session-status-bot-wake/bot-wake-controller.ts",
@@ -6768,9 +6772,13 @@
         "src/main/agent-hooks/observations/agent-transition-detector.ts",
         "src/main/bots/bot-chat-session.ts",
         "src/main/runtime/client/activity-marks/activity-mark-registry.ts",
-        "src/main/runtime/construction/orca-runtime-terminal-worker-restart-resume.ts",
+        "src/main/runtime/client/events/keyed-trailing-edge-coalescer.ts",
+        "src/main/runtime/mobile-desktop-relay/mobile-desktop-relay-hosts.ts",
+        "src/main/runtime/mobile-desktop-relay/mobile-relay-host-descriptions.ts",
+        "src/main/runtime/mobile-desktop-relay/server-worktree-fetch.ts",
         "src/main/runtime/orca-runtime.ts",
         "src/main/runtime/rpc/core.ts",
+        "src/main/runtime/rpc/methods/bots-caller-gates.ts",
         "src/main/runtime/rpc/rpc-argument-errors.ts",
         "src/main/runtime/terminal/records/pty-audience.ts",
         "src/shared/agent-session/identity/orca-session-address.ts",
@@ -6813,6 +6821,11 @@
           "file": "src/main/fork-runtime/fork-runtime-startup.ts",
           "mustContain": "installSessionStatusBotWake(runtime)",
           "why": "Each runtime loads its own saved choice and, when on, watches its own sessions."
+        },
+        {
+          "file": "src/main/startup/runtime-startup/main-process-runtime-launch.ts",
+          "mustContain": "provideRemoteSessionHosts(relayHosts)",
+          "why": "Hand the desktop's paired-server access (which loads Electron) to the Electron-free watch, so sessions on SSH hosts and paired servers are observed."
         },
         {
           "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
@@ -6877,7 +6890,9 @@
       ],
       "tests": [
         "src/shared/session-status-bot-wake/session-stop-notice-rules.test.ts",
-        "src/main/session-status-bot-wake/bot-wake-delivery.test.ts"
+        "src/shared/session-status-bot-wake/session-stop-notice-text.test.ts",
+        "src/main/session-status-bot-wake/bot-wake-delivery.test.ts",
+        "src/main/session-status-bot-wake/remote-session-stop-source.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/session-status-bot-wake src/main/session-status-bot-wake"

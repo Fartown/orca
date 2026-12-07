@@ -24,9 +24,15 @@ function formatView({ settings, bots, watching }: SessionStatusBotWakeView): str
       ? `${escapeTerminalControlCharacters(settings.botId, true)} (no longer exists)`
       : 'none'
   const { quietHours } = settings
+  const state = watching
+    ? ' (watching sessions)'
+    : settings.enabled && settings.botId && !bot
+      ? ' (not watching: its bot no longer exists; choose another in Settings)'
+      : ''
   return [
-    `Enabled: ${settings.enabled ? 'yes' : 'no'}${watching ? ' (watching sessions)' : ''}`,
+    `Enabled: ${settings.enabled ? 'yes' : 'no'}${state}`,
     `Bot: ${botLine}`,
+    `Bots on this Orca: ${bots.map((entry) => escapeTerminalControlCharacters(entry.name, true)).join(', ') || 'none'}`,
     `Triggers: ${settings.triggers.join(', ') || 'none'}`,
     `Delay: ${settings.attentionDelaySeconds}s for needs-input and errored, ${settings.finishedDelaySeconds}s for turn-finished`,
     `Quiet hours: ${quietHours.enabled ? `${quietHours.start}-${quietHours.end}` : 'off'}`
@@ -46,7 +52,7 @@ function triggersFlag(ctx: HandlerContext): SessionStopKind[] | undefined {
   if (triggers.length === 0 || triggers.length !== new Set(named).size) {
     throw new RuntimeClientError(
       'invalid_argument',
-      `--triggers takes a comma-separated list of: ${SESSION_STOP_KINDS.join(', ')}`
+      `--triggers takes a comma-separated list of: ${SESSION_STOP_KINDS.join(', ')}; got "${raw}"`
     )
   }
   return triggers
@@ -60,7 +66,7 @@ function delayFlag(ctx: HandlerContext, name: string): number | undefined {
   ) {
     throw new RuntimeClientError(
       'invalid_argument',
-      `--${name} must be between ${BOT_WAKE_MIN_DELAY_SECONDS} and ${BOT_WAKE_MAX_DELAY_SECONDS}`
+      `--${name} takes whole seconds between ${BOT_WAKE_MIN_DELAY_SECONDS} and ${BOT_WAKE_MAX_DELAY_SECONDS}; got ${seconds}`
     )
   }
   return seconds
@@ -76,7 +82,10 @@ function quietHoursFlag(ctx: HandlerContext): SessionStatusBotWakeSetInput['quie
   }
   const match = /^((?:[01]\d|2[0-3]):[0-5]\d)-((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(raw)
   if (!match?.[1] || !match[2]) {
-    throw new RuntimeClientError('invalid_argument', '--quiet-hours takes HH:MM-HH:MM or off')
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `--quiet-hours takes a 24-hour range such as 22:00-08:00, or off; got "${raw}"`
+    )
   }
   return { enabled: true, start: match[1], end: match[2] }
 }

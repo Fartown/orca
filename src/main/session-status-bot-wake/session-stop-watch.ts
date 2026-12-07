@@ -1,9 +1,6 @@
-// Follows the host's agent transitions and reports each stay that outlasts its delay unread.
-// The execution host pushes status rows here (SSH rows through the relay), so nothing is polled
-// or read from a host: a host out of contact simply produces no change.
-import type { AgentPaneChange } from '../agent-hooks/observations/agent-transition-detector'
-import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
-import type { AgentPhase } from '../../shared/agent-status/lifecycle/agent-transitions'
+// Times each stay a source reports and, when its delay ends, asks that source what the session is
+// now. A source that cannot answer (row gone, host out of contact) ends the stay without a notice:
+// an old state is never sent.
 import {
   sessionStopDelayMs,
   type SessionStatusBotWakeSettings
@@ -12,99 +9,95 @@ import {
   applySessionPaneChange,
   EMPTY_SESSION_STOP_WATCH,
   matureSessionStop,
-  type SessionStop
+  type ObservedPaneChange,
+  type SessionStop,
+  type SessionStopMaturityFacts,
+  type SessionStopRowFacts
 } from '../../shared/session-status-bot-wake/session-stop-notice-rules'
-import type { SessionStopPlace } from './session-stop-exclusions'
 
-export type SessionStopWatchDeps = {
-  subscribe: (listener: (change: AgentPaneChange) => void) => () => void
-  readRow: (paneKey: string) => AgentStatusIpcPayload | null
-  phaseOf: (paneKey: string) => AgentPhase
-  isExcluded: (paneKey: string, place: SessionStopPlace) => boolean
-  acknowledgedAt: (paneKey: string) => number | undefined
+/** A session as its host reports it now, with the notice that would name it. */
+export type SessionStopReading<Notice> = { facts: SessionStopMaturityFacts; notice: Notice }
+
+export type SessionStopWatchDeps<Notice> = {
   setTimer: (run: () => void, delayMs: number) => { cancel: () => void }
-  settings: Pick<
+  /** Read per change, so saved timing and triggers apply without restarting the watch. */
+  settings: () => Pick<
     SessionStatusBotWakeSettings,
     'triggers' | 'attentionDelaySeconds' | 'finishedDelaySeconds'
   >
-  matured: (stop: SessionStop, place: SessionStopPlace, row: AgentStatusIpcPayload) => void
+  /** Null when the session's row is gone or its host cannot be read now. */
+  read: (stop: SessionStop) => Promise<SessionStopReading<Notice> | null>
+  matured: (notice: Notice) => void
 }
 
-/** Returns the stop function: it unsubscribes and cancels every timer. */
-export function startSessionStopWatch(deps: SessionStopWatchDeps): () => void {
+export type SessionStopWatch = {
+  observe: (change: ObservedPaneChange, row: SessionStopRowFacts | null) => void
+  /** The stays waiting out their delay under keys this predicate accepts. */
+  pendingKeys: (accept: (paneKey: string) => boolean) => string[]
+  stop: () => void
+}
+
+export function createSessionStopWatch<Notice>(
+  deps: SessionStopWatchDeps<Notice>
+): SessionStopWatch {
   let state = EMPTY_SESSION_STOP_WATCH
+  let stopped = false
   const timers = new Map<string, { cancel: () => void }>()
-  const places = new Map<string, SessionStopPlace>()
 
   const disarm = (paneKey: string): void => {
     timers.get(paneKey)?.cancel()
     timers.delete(paneKey)
   }
 
-  const mature = (stop: SessionStop): void => {
+  const mature = async (stop: SessionStop): Promise<void> => {
     timers.delete(stop.paneKey)
-    const place = places.get(stop.paneKey)
-    places.delete(stop.paneKey)
-    const row = deps.readRow(stop.paneKey)
-    const result = matureSessionStop(
-      state,
-      stop,
-      row && place
-        ? {
-            stateStartedAt: row.stateStartedAt,
-            phase: deps.phaseOf(stop.paneKey),
-            acknowledgedAt: deps.acknowledgedAt(stop.paneKey),
-            excluded: deps.isExcluded(stop.paneKey, place)
-          }
-        : null
-    )
+    const reading = deps.settings().triggers.includes(stop.kind) ? await deps.read(stop) : null
+    if (stopped) {
+      return
+    }
+    const result = matureSessionStop(state, stop, reading?.facts ?? null)
     state = result.state
-    if (result.notice && row && place) {
-      deps.matured(result.notice, place, row)
+    if (result.notice && reading) {
+      deps.matured(reading.notice)
     }
   }
 
-  const unsubscribe = deps.subscribe((change) => {
-    const { paneKey } = change
-    // Most observations concern no waiting stay: read the row only when one could start or restart.
-    const relevant =
-      (change.kind === 'moved' && change.transition !== null) ||
-      (change.kind === 'observed' && state.pending.has(paneKey))
-    if (change.kind === 'moved') {
-      places.set(paneKey, change.workspace)
+  return {
+    observe: (change, row) => {
+      if (stopped) {
+        return
+      }
+      const settings = deps.settings()
+      const result = applySessionPaneChange(state, change, row, settings.triggers)
+      state = result.state
+      if (result.disarm) {
+        disarm(change.paneKey)
+      }
+      const { arm } = result
+      if (arm) {
+        timers.set(
+          change.paneKey,
+          deps.setTimer(
+            () => {
+              // A failed read ends this stay unsent; the timer must never throw into the event loop.
+              mature(arm).catch((error: unknown) => {
+                state = matureSessionStop(state, arm, null).state
+                console.warn('[session-status-bot-wake] a stopped session could not be read', error)
+              })
+            },
+            sessionStopDelayMs(settings, arm.kind)
+          )
+        )
+      }
+    },
+    pendingKeys: (accept) => [...state.pending.keys()].filter(accept),
+    stop: () => {
+      stopped = true
+      for (const timer of timers.values()) {
+        timer.cancel()
+      }
+      timers.clear()
+      state = EMPTY_SESSION_STOP_WATCH
     }
-    const place = places.get(paneKey)
-    const row = relevant && place ? deps.readRow(paneKey) : null
-    const result = applySessionPaneChange(
-      state,
-      change,
-      row && place
-        ? { stateStartedAt: row.stateStartedAt, excluded: deps.isExcluded(paneKey, place) }
-        : null,
-      deps.settings.triggers
-    )
-    state = result.state
-    if (result.disarm) {
-      disarm(paneKey)
-    }
-    const { arm } = result
-    if (arm) {
-      timers.set(
-        paneKey,
-        deps.setTimer(() => mature(arm), sessionStopDelayMs(deps.settings, arm.kind))
-      )
-    } else if (!state.pending.has(paneKey)) {
-      places.delete(paneKey)
-    }
-  })
-
-  return () => {
-    unsubscribe()
-    for (const timer of timers.values()) {
-      timer.cancel()
-    }
-    timers.clear()
-    places.clear()
-    state = EMPTY_SESSION_STOP_WATCH
   }
 }

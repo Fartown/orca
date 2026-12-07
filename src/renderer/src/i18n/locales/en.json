@@ -34343,7 +34343,6 @@
       "timingTitle": "Timing",
       "attentionDelay": "Wait before telling about input or an error",
       "attentionDelayHelp": "Nothing is sent if you open the session or it moves on within this time.",
-      "minutes": "min",
       "finishedDelay": "Wait before telling about a finished turn",
       "quietHours": "Quiet hours",
       "quietHoursHelp": "Nothing is sent during these hours, by this computer’s clock. Sessions that stop meanwhile are told together when they end.",
@@ -34354,7 +34353,9 @@
       "description": "Tell one of your bots when a session you opened stops and you have not looked at it.",
       "keywordBot": "bot",
       "keywordWake": "wake",
-      "keywordQuietHours": "quiet hours"
+      "keywordQuietHours": "quiet hours",
+      "noBot": "No bot",
+      "seconds": "seconds"
     }
   }
 }

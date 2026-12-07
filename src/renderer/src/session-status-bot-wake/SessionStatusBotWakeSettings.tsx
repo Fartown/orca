@@ -52,17 +52,9 @@ function triggerLabel(kind: SessionStopKind, t: Translate): string {
   }
 }
 
-const MIN_DELAY_MINUTES = Math.ceil((BOT_WAKE_MIN_DELAY_SECONDS / 60) * 10) / 10
-const MAX_DELAY_MINUTES = BOT_WAKE_MAX_DELAY_SECONDS / 60
+const NO_BOT = 'none'
 
-function toSeconds(minutes: number): number {
-  return Math.max(BOT_WAKE_MIN_DELAY_SECONDS, Math.round(minutes * 60))
-}
-
-function toMinutes(seconds: number): number {
-  return Math.round((seconds / 60) * 10) / 10
-}
-
+/** Saved when the field is left or Enter is pressed, so typing a time does not save each keystroke. */
 function QuietHoursTime({
   value,
   label,
@@ -74,16 +66,31 @@ function QuietHoursTime({
   disabled: boolean
   onCommit: (value: string) => void
 }): React.JSX.Element {
+  const [draft, setDraft] = useState(value)
+  const [prevValue, setPrevValue] = useState(value)
+  if (value !== prevValue) {
+    setPrevValue(value)
+    setDraft(value)
+  }
+  const commit = (): void => {
+    if (!/^\d{2}:\d{2}$/.test(draft)) {
+      setDraft(value)
+    } else if (draft !== value) {
+      onCommit(draft)
+    }
+  }
   return (
     <Input
       type="time"
       className="h-7 w-28"
       aria-label={label}
-      value={value}
+      value={draft}
       disabled={disabled}
-      onChange={(event) => {
-        if (/^\d{2}:\d{2}$/.test(event.target.value)) {
-          onCommit(event.target.value)
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          commit()
         }
       }}
     />
@@ -163,7 +170,10 @@ export function SessionStatusBotWakeSettings(): React.JSX.Element {
             <Select
               value={botKnown ? (settings?.botId ?? '') : ''}
               disabled={loading || bots.length === 0}
-              onValueChange={(botId) => save({ botId })}
+              onValueChange={(botId) =>
+                // Without a bot there is no one to tell, so clearing it also turns this off.
+                save(botId === NO_BOT ? { botId: null, enabled: false } : { botId })
+              }
             >
               <SelectTrigger
                 size="sm"
@@ -175,6 +185,9 @@ export function SessionStatusBotWakeSettings(): React.JSX.Element {
                 />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value={NO_BOT}>
+                  {t('sessionStatusBotWake.settings.noBot', 'No bot')}
+                </SelectItem>
                 {bots.map((bot) => (
                   <SelectItem key={bot.id} value={bot.id}>
                     {bot.name}
@@ -227,26 +240,28 @@ export function SessionStatusBotWakeSettings(): React.JSX.Element {
             'sessionStatusBotWake.settings.attentionDelayHelp',
             'Nothing is sent if you open the session or it moves on within this time.'
           )}
-          value={settings ? toMinutes(settings.attentionDelaySeconds) : undefined}
-          min={MIN_DELAY_MINUTES}
-          max={MAX_DELAY_MINUTES}
+          value={settings?.attentionDelaySeconds}
+          min={BOT_WAKE_MIN_DELAY_SECONDS}
+          max={BOT_WAKE_MAX_DELAY_SECONDS}
           step={1}
-          suffix={t('sessionStatusBotWake.settings.minutes', 'min')}
+          integer
+          suffix={t('sessionStatusBotWake.settings.seconds', 'seconds')}
           disabled={loading}
-          onChange={(minutes) => save({ attentionDelaySeconds: toSeconds(minutes) })}
+          onChange={(attentionDelaySeconds) => save({ attentionDelaySeconds })}
         />
         <NumberField
           label={t(
             'sessionStatusBotWake.settings.finishedDelay',
             'Wait before telling about a finished turn'
           )}
-          value={settings ? toMinutes(settings.finishedDelaySeconds) : undefined}
-          min={MIN_DELAY_MINUTES}
-          max={MAX_DELAY_MINUTES}
+          value={settings?.finishedDelaySeconds}
+          min={BOT_WAKE_MIN_DELAY_SECONDS}
+          max={BOT_WAKE_MAX_DELAY_SECONDS}
           step={1}
-          suffix={t('sessionStatusBotWake.settings.minutes', 'min')}
+          integer
+          suffix={t('sessionStatusBotWake.settings.seconds', 'seconds')}
           disabled={loading}
-          onChange={(minutes) => save({ finishedDelaySeconds: toSeconds(minutes) })}
+          onChange={(finishedDelaySeconds) => save({ finishedDelaySeconds })}
         />
         <SettingsSwitchRow
           label={t('sessionStatusBotWake.settings.quietHours', 'Quiet hours')}

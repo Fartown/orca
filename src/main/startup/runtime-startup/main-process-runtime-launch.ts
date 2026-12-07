@@ -28,6 +28,7 @@ import { mainProcessState as state } from '../main-process-state'
 import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import { scheduleAgentLaunchRecordWarmup } from '../agent-accounts/agent-launch-record-warmup'
 import { beginChatJournalStartup, chatJournalHostServing } from './chat-journal-startup'
+import { provideRemoteSessionHosts } from '../../session-status-bot-wake/remote-session-hosts'
 
 type RuntimeService = NonNullable<typeof state.core.runtime>
 
@@ -93,9 +94,11 @@ function installRuntimeRpc(
   })
   state.core.runtimeRpc = runtimeRpc
   runtime.setAgentSenderPeerKey(() => runtimeRpc.getE2EEPublicKey())
-  runtimeRpc.setMobileDesktopRelayHosts(
-    createRuntimeEnvironmentMobileRelayHosts(() => state.nativeSettings ?? state.store)
+  const relayHosts = createRuntimeEnvironmentMobileRelayHosts(
+    () => state.nativeSettings ?? state.store
   )
+  runtimeRpc.setMobileDesktopRelayHosts(relayHosts)
+  provideRemoteSessionHosts(relayHosts)
   registerLazyMobileHandlers(runtimeRpc, {
     getRelayStatus: getDesktopRelayStatus,
     consumePendingUnpairedDeviceAuthFailure: (webContentsId) => {
