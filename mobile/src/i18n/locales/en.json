@@ -9889,6 +9889,25 @@
       "conflictUnnamed": "This session is already linked to another task.",
       "editorTitle": "Suggested task",
       "newProjectChip": "{{name}} (new)"
+    },
+    "drafts": {
+      "title": "To confirm",
+      "open": "Sessions open",
+      "closed": "Sessions closed",
+      "archive": "Closed two weeks ago or more ({{count}})",
+      "empty": "No drafts waiting. A session gets one after its first message; confirm it to make a task.",
+      "loading": "Reading drafts…",
+      "loadFailed": "Could not read the drafts.",
+      "running": "Session open",
+      "closedAt": "Session closed {{time}}",
+      "unverifiable": "Cannot tell: {{host}} is out of contact",
+      "openSession": "Open session",
+      "continue": "Continue",
+      "review": "Review and confirm",
+      "continueUnsupported": "This session cannot be resumed; start a new one in its workspace.",
+      "continueOnServer": "Sessions on a server cannot be resumed from the phone; continue on the computer.",
+      "continueNoWorkspace": "Its workspace is no longer here.",
+      "continueFailed": "Could not resume the session."
     }
   },
   "nativeChat": {

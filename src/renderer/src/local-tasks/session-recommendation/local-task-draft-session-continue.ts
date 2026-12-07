@@ -5,17 +5,15 @@ import { launchAiVaultSessionAndReveal } from '@/lib/agent-session/resume/histor
 import { useAppStore } from '@/store'
 import { isAiVaultAgent } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import { normalizeExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import {
+  codexHomeOf,
+  isLocalTaskDraftSessionResumable
+} from '../../../../shared/local-tasks/session-recommendation/local-task-pending-drafts'
 import type { LocalTaskRecommendation } from '../../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
-
-/** The Codex home a session file sits in: the folder above its `sessions` directory. */
-function codexHomeOf(transcriptPath: string | null | undefined): string | null {
-  const at = transcriptPath ? transcriptPath.search(/[\\/](?:archived_)?sessions[\\/]/) : -1
-  return transcriptPath && at > 0 ? transcriptPath.slice(0, at) : null
-}
 
 /** Why an ended session's draft cannot be taken up from this window; null when it can. */
 export function localTaskDraftContinueBlock(row: LocalTaskRecommendation): string | null {
-  if (row.session.surface !== 'terminal' || !row.providerSessionId || !isAiVaultAgent(row.agent)) {
+  if (!isLocalTaskDraftSessionResumable(row)) {
     return translate(
       'localTasks.drafts.continueUnsupported',
       'This session cannot be resumed; start a new one in its workspace.'

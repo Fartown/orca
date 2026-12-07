@@ -11,6 +11,10 @@ import type {
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { createLocalTasksApi, type LocalTasksApi } from './local-tasks-api'
 import { startLocalTasksChangeFeed } from './local-tasks-change-feed'
+import {
+  useLocalTaskPendingDraftsRead,
+  type LocalTaskPendingDraftsRead
+} from './session-recommendation/use-local-task-pending-drafts-read'
 import { useLocalTaskWork, type LocalTaskWork } from './use-local-task-work'
 
 export type LocalTasksLibrary = {
@@ -32,6 +36,8 @@ export type LocalTasksLibrary = {
   acceptTasks: (tasks: readonly LocalTask[]) => void
   /** Links and the host's live "Needs you" judgement. */
   work: LocalTaskWork
+  /** Session drafts still to answer; absent where the page does not read them. */
+  pendingDrafts?: LocalTaskPendingDraftsRead
 }
 
 type LibraryData = {
@@ -91,6 +97,12 @@ export function useLocalTasksLibrary(
   }, [activeApi])
   const current = data.hostKey === hostKey ? data : EMPTY
   const api = activeApi ?? current.owner
+  const drafts = useLocalTaskPendingDraftsRead(
+    activeApi,
+    hostKey,
+    current.status?.recommendations === true
+  )
+  const reloadDrafts = drafts.reload
   // Why per resource: a slower earlier read must not overwrite a later one.
   const sequence = useRef({ status: 0, projects: 0, tasks: 0 })
 
@@ -148,6 +160,7 @@ export function useLocalTasksLibrary(
         )
       }
       reloadWork(scopes)
+      reloadDrafts(scopes)
       if (wants('events') || wants('tasks')) {
         setData((previous) => {
           const own = ownedBy(previous, api, hostKey)
@@ -155,7 +168,7 @@ export function useLocalTasksLibrary(
         })
       }
     },
-    [activeApi, hostKey, reloadWork]
+    [activeApi, hostKey, reloadWork, reloadDrafts]
   )
   const acceptTasks = useCallback(
     (accepted: readonly LocalTask[]) => {
@@ -217,6 +230,9 @@ export function useLocalTasksLibrary(
         return
       }
       work.retry()
+      if (drafts.error) {
+        reloadDrafts()
+      }
       if (current.errors.status) {
         reload()
         return
@@ -238,7 +254,13 @@ export function useLocalTasksLibrary(
       }
     },
     acceptTasks,
-    work: { links: work.links, progress: work.progress, error: work.error }
+    work: { links: work.links, progress: work.progress, error: work.error },
+    pendingDrafts: {
+      recommendations: drafts.recommendations,
+      closed: drafts.closed,
+      loaded: drafts.loaded,
+      error: drafts.error
+    }
   }
 }
 

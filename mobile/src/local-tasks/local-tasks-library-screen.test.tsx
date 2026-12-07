@@ -16,8 +16,9 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 })
 }))
 vi.mock('lucide-react-native', () => ({ Plus: 'Plus' }))
-vi.mock('../components/controls/MobileSegmentedControl', () => ({
-  MobileSegmentedControl: () => null
+vi.mock('./local-tasks-segment-row', () => ({ LocalTasksSegmentRow: () => null }))
+vi.mock('./session-recommendation/local-task-pending-drafts-view', () => ({
+  LocalTaskPendingDraftsView: () => null
 }))
 vi.mock('../components/sheets/PickerListDrawer', () => ({ PickerListDrawer: () => null }))
 vi.mock('../navigation/use-back-claim', () => ({ useBackClaim: () => {} }))

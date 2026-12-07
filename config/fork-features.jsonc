@@ -4450,6 +4450,15 @@
         "src/main/agent-hooks/identity/agent-identity-worker-protocol.ts",
         // Continuing an ended session's draft resumes the agent through the session history launch.
         "src/renderer/src/lib/agent-session/resume/history/ai-vault-resume-command.ts",
+        // The phone continues one through its own session history resume, read-only from here.
+        "mobile/src/agent-history/ai-vault-resume-launch.ts",
+        "mobile/src/agent-history/ai-vault-resume-preparation.ts",
+        "mobile/src/agent-history/mobile-agent-history-operations.ts",
+        "mobile/src/agent-history/mobile-agent-history-resume-metadata.ts",
+        "mobile/src/storage/session-view-preferences.ts",
+        "mobile/src/transport/rpc/rpc-refusal-message.ts",
+        "src/shared/ai-vault/resume/ai-vault-resume-target.ts",
+        "src/shared/remote-runtime/session-graph/session-tab-pane-key.ts",
         "src/renderer/src/lib/agent-session/resume/history/launch-ai-vault-session-and-reveal.ts",
         "src/shared/ai-vault/contracts/ai-vault-types.ts",
         "src/main/runtime/agent-session/launch/structured-agent-launch-support.ts",

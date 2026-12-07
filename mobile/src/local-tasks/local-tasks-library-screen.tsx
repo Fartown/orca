@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Plus } from 'lucide-react-native'
-import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
 import { PickerListDrawer } from '../components/sheets/PickerListDrawer'
 import { useBackClaim } from '../navigation/use-back-claim'
 
@@ -16,7 +15,7 @@ import { LocalTaskDetailView } from './local-task-detail-view'
 import { LocalTaskDispatchInput } from './local-task-dispatch-input'
 import type { LocalTaskFormMode } from './local-task-form-state'
 import { LocalTaskFormView } from './local-task-form-view'
-import { localTasksInScope, type LocalTaskSegment } from './local-task-list-projection'
+import { localTasksInScope } from './local-task-list-projection'
 import {
   EMPTY_LOCAL_TASK_FILTER,
   isLocalTaskFilterActive,
@@ -27,8 +26,10 @@ import { LocalTasksFilterBar } from './local-tasks-filter-bar'
 import { LocalTasksBoardView } from './local-tasks-board-view'
 import { LocalTasksLibraryHeader, type LocalTasksViewMode } from './local-tasks-library-header'
 import { LocalTasksListView } from './local-tasks-list-view'
+import { LocalTasksSegmentRow, type LocalTasksPageSegment } from './local-tasks-segment-row'
 import { LocalTasksAttentionView } from './local-tasks-attention-view'
 import { LocalTaskNeedsYouList } from './local-task-needs-you-list'
+import { LocalTaskPendingDraftsView } from './session-recommendation/local-task-pending-drafts-view'
 import {
   localTaskAttentionTaskCount,
   type LocalTaskAttentionRow
@@ -66,8 +67,6 @@ type Props = {
   initialTaskId?: string
 }
 
-type Segment = 'attention' | LocalTaskSegment
-
 export function LocalTasksLibraryScreen(props: Props) {
   const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
@@ -82,8 +81,14 @@ export function LocalTasksLibraryScreen(props: Props) {
     { projectId: null, segment: 'all', view: 'list' },
     props.initialView === 'attention' ? { projectId: null, segment: 'attention' } : null
   )
-  const { segment, view } = remembered
-  const setSegment = (next: Segment) => remember({ segment: next })
+  const { view } = remembered
+  const draftsSupported = library.status?.recommendations === true
+  // A host without session drafts has no such segment; one remembered from another host opens All.
+  const segment: LocalTasksPageSegment =
+    remembered.segment === 'drafts' && !draftsSupported ? 'all' : remembered.segment
+  // The task views' own controls (search, filter, list or board) belong to the task segments.
+  const taskSegment = segment !== 'attention' && segment !== 'drafts'
+  const setSegment = (next: LocalTasksPageSegment) => remember({ segment: next })
   const setView = (next: LocalTasksViewMode) => remember({ view: next })
   const setChosenProjectId = (next: string | null) => remember({ projectId: next })
   const [stack, setStack] = useState<Route[]>(() =>
@@ -181,11 +186,14 @@ export function LocalTasksLibraryScreen(props: Props) {
         site={site}
         onNavigate={props.onNavigate}
         onClose={pop}
-        // A new task opens on its detail; an edit or a subtask returns to the detail it came from.
+        // A new task opens on its detail, a confirmed draft's too; an edit or a subtask returns to
+        // the detail it came from.
         onDone={(taskId) =>
           setStack((previous) => [
             ...previous.slice(0, -1),
-            ...(top.mode.kind === 'create' ? [{ kind: 'detail' as const, taskId }] : [])
+            ...(top.mode.kind === 'create' || top.mode.kind === 'recommendation'
+              ? [{ kind: 'detail' as const, taskId }]
+              : [])
           ])
         }
       />
@@ -229,7 +237,7 @@ export function LocalTasksLibraryScreen(props: Props) {
   }
 
   const canWrite = props.canRead && !props.readOnly
-  const searchShown = segment !== 'attention' && (searchOpen || isLocalTaskFilterActive(filter))
+  const searchShown = taskSegment && (searchOpen || isLocalTaskFilterActive(filter))
   const needsYouList = (rows: LocalTaskAttentionRow[]) => (
     <LocalTaskNeedsYouList
       library={library}
@@ -254,10 +262,10 @@ export function LocalTasksLibraryScreen(props: Props) {
         hostLabel={showHosts ? site.label : null}
         onPickHost={() => setHostPickerOpen(true)}
         view={view}
-        showViewToggle={library.projects.length > 0 && segment !== 'attention'}
+        showViewToggle={library.projects.length > 0 && taskSegment}
         onNewTask={props.readOnly || library.projects.length === 0 ? undefined : () => createIn()}
         onSearch={
-          library.projects.length > 0 && segment !== 'attention'
+          library.projects.length > 0 && taskSegment
             ? () => setSearchOpen((open) => !open)
             : undefined
         }
@@ -294,27 +302,16 @@ export function LocalTasksLibraryScreen(props: Props) {
               onNavigate={props.onNavigate}
             />
           ) : null}
-          <View style={localTaskStyles.segmentRow}>
-            <MobileSegmentedControl
-              fill
-              segments={[
-                {
-                  value: 'attention',
-                  // Why no number out of contact: those items no longer count as needing you.
-                  label: inContact
-                    ? `${copy.work.segmentAttention} ${localTaskAttentionTaskCount(attentionRows)}`
-                    : copy.work.segmentAttention
-                },
-                { value: 'started', label: `${copy.segmentStarted} ${counts.started}` },
-                { value: 'all', label: `${copy.segmentAll} ${counts.all}` }
-              ]}
-              selected={segment}
-              onSelect={(next) => {
-                setNotice(null)
-                setSegment(next)
-              }}
-            />
-          </View>
+          <LocalTasksSegmentRow
+            attentionCount={inContact ? localTaskAttentionTaskCount(attentionRows) : null}
+            drafts={draftsSupported ? library.pendingDrafts : undefined}
+            counts={counts}
+            selected={segment}
+            onSelect={(next) => {
+              setNotice(null)
+              setSegment(next)
+            }}
+          />
           {notice ? (
             <Text
               style={[localTaskStyles.errorText, localTaskStyles.attentionStale]}
@@ -346,6 +343,16 @@ export function LocalTasksLibraryScreen(props: Props) {
               onOpenTask={openTask}
               onPreview={previewSession}
               onOpenSession={(id) => setNotice(openSession(id))}
+            />
+          ) : segment === 'drafts' ? (
+            <LocalTaskPendingDraftsView
+              library={library}
+              site={site}
+              now={now}
+              canWrite={canWrite}
+              bottomInset={insets.bottom}
+              onNavigate={props.onNavigate}
+              onEdit={(mode) => push({ kind: 'form', mode })}
             />
           ) : view === 'list' ? (
             <LocalTasksListView

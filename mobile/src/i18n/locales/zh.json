@@ -9641,6 +9641,25 @@
       "conflictUnnamed": "这个会话已经关联到别的任务。",
       "editorTitle": "建议的任务",
       "newProjectChip": "{{name}}（新建）"
+    },
+    "drafts": {
+      "title": "待确认",
+      "open": "会话进行中",
+      "closed": "会话已关闭",
+      "archive": "关闭超过两周（{{count}}）",
+      "empty": "没有待确认的草稿。会话发出第一条消息后会有一份草稿，确认后才建任务。",
+      "loading": "正在读取草稿…",
+      "loadFailed": "草稿读取失败。",
+      "running": "会话进行中",
+      "closedAt": "会话已关闭 · {{time}}",
+      "unverifiable": "无法确认：{{host}} 未连接",
+      "openSession": "打开会话",
+      "continue": "继续",
+      "review": "查看并确认",
+      "continueUnsupported": "这个会话无法恢复，可以在它的工作区里新开一个。",
+      "continueOnServer": "服务器上的会话无法在手机上恢复，请在电脑上继续。",
+      "continueNoWorkspace": "它的工作区已经不在这里了。",
+      "continueFailed": "会话恢复失败。"
     }
   }
 }

@@ -15,13 +15,13 @@ const REMEMBERED_LIBRARIES = 24
 export type LocalTaskViewChoice = {
   /** Null is All projects. */
   projectId: string | null
-  segment: 'attention' | 'started' | 'all'
+  segment: 'attention' | 'drafts' | 'started' | 'all'
   view: 'list' | 'board'
 }
 
 const choiceSchema = z.object({
   projectId: z.string().nullable(),
-  segment: z.enum(['attention', 'started', 'all']),
+  segment: z.enum(['attention', 'drafts', 'started', 'all']),
   view: z.enum(['list', 'board'])
 })
 

@@ -33,13 +33,15 @@ export function useLocalTasksLibraryModel(args: {
   site: LocalTaskSite
   library: LocalTasksLibrary
   projectId: string | null
-  segment: 'attention' | LocalTaskSegment
+  /** `attention` and `drafts` list something else; the task groups under them are All's. */
+  segment: 'attention' | 'drafts' | LocalTaskSegment
   view: 'list' | 'board'
   filter: LocalTaskFilter
   /** The page's clock; without it the list has no quiet group. */
   now?: number
 }) {
-  const { site, library, projectId, segment, view, filter } = args
+  const { site, library, projectId, view, filter } = args
+  const segment = args.segment === 'drafts' ? 'attention' : args.segment
   const lookup = useMemo(() => localTaskStatusLookup(library.projects), [library.projects])
   const counts = localTaskSegmentCounts(library.tasks, library.projects, projectId)
   const inContact = site.connState === 'connected'
