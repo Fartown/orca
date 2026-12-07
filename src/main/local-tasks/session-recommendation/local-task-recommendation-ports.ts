@@ -25,6 +25,7 @@ export type LocalTaskRecommendationChat = {
   title: string | null
   /** The newest turn's prompt preview. */
   lastPrompt: string | null
+  lastReply?: string | null
   /** A bot or worker chat with no tab. */
   background: boolean
 }

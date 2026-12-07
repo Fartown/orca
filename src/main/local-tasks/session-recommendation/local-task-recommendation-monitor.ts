@@ -238,7 +238,7 @@ export class LocalTaskRecommendationMonitor {
         preexisting: since !== null && chat.createdAt < since,
         firstPrompt: chat.lastPrompt,
         prompt: chat.lastPrompt,
-        reply: null
+        reply: chat.lastReply ?? null
       },
       chat.title
     )

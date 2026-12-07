@@ -65,6 +65,9 @@ export function canRecommendWithRuntime(
 }
 
 /** This process's hook status, chats, git and agents as the recommendation host reads them. */
+const shortBranch = (ref: string | null | undefined): string | null =>
+  ref?.replace(/^refs\/heads\//, '') || null
+
 export function bindLocalTaskRecommendationPorts(
   runtime: OrcaRuntimeService,
   /** When this process has its terminals and their status back; a host that cannot tell omits it. */
@@ -86,6 +89,7 @@ export function bindLocalTaskRecommendationPorts(
       forkedFromSessionId: record.forkedFrom?.sessionId ?? null,
       title: record.conversationName ?? null,
       lastPrompt: record.lastTurn?.prompt ?? null,
+      lastReply: record.lastTurn?.reply ?? null,
       background: store.isSessionInBackground(sessionId)
     }
   }
@@ -139,7 +143,7 @@ export function bindLocalTaskRecommendationPorts(
       return store.getRecord(sessionId) === null || store.isSessionExplicitlyClosed(sessionId)
     },
     branch: async (worktreeId) =>
-      (await runtime.getRuntimeGitStatus(`id:${worktreeId}`)).branch ?? null,
+      shortBranch((await runtime.getRuntimeGitStatus(`id:${worktreeId}`)).branch),
     subscribeChatTurns: (listener) =>
       followChatHost((host) =>
         host.subscribeTurnCompletions({
@@ -218,7 +222,7 @@ export function bindLocalTaskRecommendationPorts(
         runtime.getRuntimeGitHistory(selector, { limit: 5 })
       ])
       return {
-        branch: status.branch ?? null,
+        branch: shortBranch(status.branch),
         files: status.entries.map((entry) => entry.path),
         commits: history.items.map((item) => item.subject)
       }

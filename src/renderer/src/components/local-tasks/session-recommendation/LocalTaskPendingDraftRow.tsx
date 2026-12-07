@@ -110,15 +110,15 @@ export function LocalTaskPendingDraftRow({
             ) : null}
             {row.agent ? <span className="capitalize">{row.agent}</span> : null}
             <span>{state}</span>
+            {continueBlock ? <span>{continueBlock}</span> : null}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {closed ? (
+          {continueBlock ? null : closed ? (
             <Button
               size="xs"
               variant="ghost"
-              disabled={busy || unverifiable || continueBlock !== null}
-              title={continueBlock ?? undefined}
+              disabled={busy || unverifiable}
               onClick={() => {
                 setBusy(true)
                 void continueLocalTaskDraftSession(row).finally(() => setBusy(false))
