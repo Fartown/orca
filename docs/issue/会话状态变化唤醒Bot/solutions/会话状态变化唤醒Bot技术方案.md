@@ -141,7 +141,7 @@ flowchart TD
 
 - 设置文件：客户端数据目录下的 `session-status-bot-wake.json`，先写临时文件再改名。延迟按秒存，界面也按秒显示和输入。
 - 控制器（`bot-wake-controller.ts`）：开启且选了 Bot 且有触发状态时才启动两个来源。只有换 Bot 或关闭才停掉重来；延迟、触发状态、静默时段在用到时读当前值。
-- RPC：`sessionStatusBotWake.get` 可读；`sessionStatusBotWake.set` 先过 `ownerOnly`。本机 CLI 的调用方身份一律是 agent（`rpc-caller-identity.ts` 第 20 至 22 行），所以 CLI 的 `enable` / `disable` 现在都会被拒绝，修改只能在设置页做。队友（共享 agent 的调用方）两个方法都不可调用。
+- RPC：`sessionStatusBotWake.get` 可读；`sessionStatusBotWake.set` 先过 `ownerOnly`。本机 CLI 的调用方身份一律是 agent（`rpc-caller-identity.ts` 第 20 至 22 行），所以 CLI 发起的修改对谁都会被拒绝。因此 CLI 只保留只读的 `status`，`enable` / `disable` 两个命令已删除，修改只在设置页做。队友（共享 agent 的调用方）两个方法都不可调用。
 - 所选 Bot 被删除后 `get` 的 `watching` 为 false，`status` 说明 Bot 已不存在。
 - 设置页：Bot 下拉里有「不选 Bot」，选它同时关闭功能；静默时段的时间输入在失焦或回车时保存。
 

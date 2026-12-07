@@ -111,17 +111,18 @@ external_ids: ['Fartown/orca#207']
 - [方案第 1、3、5 节](solutions/会话状态变化唤醒Bot技术方案.md)
 - [REQ-1、REQ-7](requirements/会话状态变化唤醒Bot.md)
 
-### D-6 修改设置只允许所有者，CLI 的修改命令因此全部被拒绝
+### D-6 修改设置只允许所有者，CLI 只保留 status
 
 - 日期：2026-12-08
 - 背景：评审指出任何 agent 的 CLI 都能改这份设置，agent 可以把通知指向自己造成回路。评审要求参照 `bots.create` 用 `ownerOnly`。
-- 最终决定：`sessionStatusBotWake.set` 先过 `ownerOnly`；`get` 不限制。
-- 原因：Orca 把本机 CLI 的调用方一律算作 agent（分不出是用户在终端里敲的还是 agent 敲的），所以这样做的结果是 CLI 的 `enable` / `disable` 对谁都不可用，修改只能在设置页做。为了让「未选 Bot」这个状态仍然可达，设置页的 Bot 下拉加了「不选 Bot」。
-- 影响范围：REQ-8；测试用例的准备步骤改为用设置页或预置设置文件。CLI 的 `enable` / `disable` 命令保留但会被拒绝，是否删掉、或只放开 `disable` 留待确认。
+- 最终决定：`sessionStatusBotWake.set` 先过 `ownerOnly`；`get` 不限制。CLI 的 `enable` / `disable` 两个命令删除，只保留 `status`；修改只在设置页做。
+- 原因：Orca 把本机 CLI 的调用方一律算作 agent（分不出是用户在终端里敲的还是 agent 敲的），所以加上限制后 CLI 的 `enable` / `disable` 对谁都会被拒绝。对谁都被拒绝的命令不留，所以删掉。为了让「未选 Bot」这个状态仍然可达，设置页的 Bot 下拉加了「不选 Bot」。
+- 影响范围：REQ-8；测试用例的准备步骤改为用设置页或预置设置文件。
 
 #### 备选项
 
-- 修改一律所有者专属（采纳，按评审意见）
+- 修改一律所有者专属，删掉 CLI 的修改命令（采纳）
+- 修改一律所有者专属，保留会被拒绝的 CLI 命令
 - 只放开 CLI 的 `disable`（关闭不会造成回路，但 agent 能关掉所有者的功能）
 - 不限制（第一版，已弃用）
 
@@ -177,9 +178,17 @@ external_ids: ['Fartown/orca#207']
   - 远程会话没有已读标记、分不出出错与做完、排除规则只认 worker；服务器自己也开启时两边各通知一次。这些写在需求文档「已知边界」。
   - 不发布会话行变化通知的旧服务器不观察。
   - 与主机短暂失联期间到点的停留被丢弃，恢复后不补发。
-  - CLI 的 `enable` / `disable` 现在对所有调用方都被拒绝（D-6），命令保留。是否删掉这两个命令、或只放开 `disable`，需要确认。
   - 「会话状态」发送方在 Bot 主聊天里实际怎么显示，没有在真实应用里看过。
   - 新建 Bot 的第一条通知被首次运行规则处理、信任弹窗阶段的会话没有会话 id，没有改，记为已知边界。
   - 已在计时的停留沿用起表时的延迟；改延迟只对之后的停留生效。
   - 远程主机上会话行频繁变化时，客户端最多每 2 秒读一次那台主机的完整列表（持续变化时最多等 5 秒），列表很大时的开销没有实测。
 - 下一步：由验证方按重写后的用例文档重跑本机、SSH、配对三种场景并写测试记录；确认 D-6 的 CLI 取舍。
+
+### 2026-12-08 第三轮：删掉 CLI 的 enable / disable
+
+- 本轮目标：D-6 的取舍已定，删掉对谁都会被拒绝的两个 CLI 命令，只保留 `status`；同步命令说明和文档。
+- 完成内容：CLI 处理器、命令说明、handler group 里只剩 `session-status-bot-wake status`；需求、方案、测试用例里涉及 `enable` / `disable` 的步骤改成设置页或预置设置文件；需求文档「已知边界」补上两条（客户端 Bot 在远程主机上启动的会话不排除；远程变化通知走主进程的 `watchRuntimeEnvironmentChanges`）。
+- 代码或文档变更：`src/cli/session-status-bot-wake/bot-wake-cli-handlers.ts`、`bot-wake-command-specs.ts`、`bot-wake-handler-group.ts`；`config/fork-features.jsonc`（去掉不再引用的 CLI 依赖）；本目录文档。
+- 验证证据：`pnpm check:changed`、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies -- --base Fartown/main` 的结果见 PR 描述。没有真实应用证据。
+- 未解决问题：第二轮列出的各项不变。RPC `sessionStatusBotWake.set` 仍接受 `botName` 参数，现在没有调用方用它。
+- 下一步：真实应用验证。
