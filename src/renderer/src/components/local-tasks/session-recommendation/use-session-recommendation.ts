@@ -31,7 +31,7 @@ import {
   selectLocalTaskRecommendationPartition
 } from '@/local-tasks/session-recommendation/local-task-recommendation-selectors'
 import { nameLocalTaskRuleDraft } from '@/local-tasks/session-recommendation/local-task-recommendation-session-title'
-import { selectLocalTaskSessionTabLabel } from '@/local-tasks/local-task-session-tab-label'
+import { selectLocalTaskSessionGivenName } from '@/local-tasks/local-task-session-tab-label'
 import { useLocalTaskHostLabel } from '../LocalTaskHostLabel'
 
 /** A pane as the chip knows it, with the host its workspace runs on in this client's spelling. */
@@ -76,7 +76,7 @@ export function useSessionRecommendation(pane: RecommendationPane): SessionRecom
   const endpoint = localTaskEndpointForHost(pane.hostId)
   const stored = useLocalTasksDomain((state) => selectLocalTaskRecommendationForPane(state, pane))
   const sessionName = useAppStore((state) =>
-    selectLocalTaskSessionTabLabel(state, {
+    selectLocalTaskSessionGivenName(state, {
       worktreeId: pane.worktreeId,
       paneKey: pane.paneKey,
       tabId: null,

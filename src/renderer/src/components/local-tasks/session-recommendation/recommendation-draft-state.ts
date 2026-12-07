@@ -24,6 +24,7 @@ export type RecommendationCardAction =
   | { type: 'title'; value: string }
   | { type: 'description'; value: string }
   | { type: 'project'; projectId: string }
+  | { type: 'newProject'; name?: string; prefix?: string }
   | { type: 'parent'; parentId: string | null }
   | { type: 'status'; statusId: string }
   | { type: 'priority'; priority: LocalTaskPriority }
@@ -102,6 +103,19 @@ export function recommendationCardReducer(
         parentId: null,
         task: { ...d.task, statusId: undefined }
       }))
+    case 'newProject':
+      return editNew(state, 'project', (d) =>
+        d.newProject
+          ? {
+              ...d,
+              newProject: {
+                ...d.newProject,
+                name: action.name ?? d.newProject.name,
+                prefix: action.prefix ?? d.newProject.prefix
+              }
+            }
+          : d
+      )
     case 'parent':
       return editNew(state, 'parent', (d) => ({ ...d, parentId: action.parentId }))
     case 'status':

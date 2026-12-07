@@ -34140,7 +34140,6 @@
       "moreSummary": "More: {{summary}}",
       "newCaption": "Suggested new task · from this conversation",
       "newProject": "New project: {{name}}",
-      "newProjectReason": "This repository has no task project yet; confirming also creates the project “{{name}}” with prefix {{prefix}}.",
       "newSuggestion": "New suggestion",
       "newTaskOption": "New task: {{title}}",
       "newTaskUnder": "Under “{{title}}”",
@@ -34157,8 +34156,11 @@
       "stop": "Stop",
       "suggestionCaption": "New suggestion · from the latest conversation",
       "updated": "The suggestion was updated.",
-      "ruleCaption": "New task · named after this session",
-      "keptDraft": "Nothing new came out this time, so the draft is unchanged."
+      "ruleCaption": "New task · titled from this session",
+      "keptDraft": "Nothing new came out this time, so the draft is unchanged.",
+      "newProjectNotice": "This repository has no task project yet; confirming also creates this one.",
+      "newProjectName": "Project name",
+      "newProjectPrefix": "Prefix"
     }
   },
   "markdownReviewAnchorRecovery": {

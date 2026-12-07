@@ -21,6 +21,7 @@
 25 src/main/local-tasks/local-tasks-database.ts
 23 src/main/local-tasks/local-tasks-owned-host-migration.ts
 16 src/main/local-tasks/local-tasks-schema.ts
+4 src/main/local-tasks/session-recommendation/local-task-recommendation-v10-migration.ts # one-shot: v9 to v10 library upgrade when the database opens, inside the schema transaction
 7 src/main/managed-data-accounts/credential-capture.ts
 19 src/main/native-chat/agent-session-attachments/agent-session-attachment-claims.ts
 4 src/main/native-chat/agent-session-journal/database/journal-checkpoint-owner.ts

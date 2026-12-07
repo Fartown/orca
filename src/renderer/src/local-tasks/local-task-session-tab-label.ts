@@ -1,7 +1,10 @@
 import { resolvePinnedTabLabel } from '@/store/slices/tabs/closing/pinned-tab-close-guard'
 import type { AppState } from '@/store/types'
 import { firstSessionNamePrompt } from '@/session-names/session-name-prompt-projection'
-import { resolveAgentConversationLiveTitle } from '../../../shared/agent-status/presentation/agent-row-conversation-name'
+import {
+  getAgentRowConversationName,
+  resolveAgentConversationLiveTitle
+} from '../../../shared/agent-status/presentation/agent-row-conversation-name'
 import { deriveGeneratedTabTitle } from '../../../shared/agent-status/presentation/agent-tab-title'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import type { LocalTaskSessionLink } from '../../../shared/local-tasks/local-task-link-types'
@@ -56,4 +59,31 @@ export function selectLocalTaskSessionTabLabel(
   link: LocalTaskSessionTabRef
 ): string | null {
   return tabLabel(state, link) ?? agentStatusLabel(state, link)
+}
+
+/**
+ * A name someone or the agent gave the session, for a task draft's title; null while a terminal
+ * tab still shows its placeholder ("Claude 1a2b3c4d"), so the draft keeps the first prompt.
+ */
+export function selectLocalTaskSessionGivenName(
+  state: AppState,
+  link: LocalTaskSessionTabRef
+): string | null {
+  const tabId = link.paneKey ? (parsePaneKey(link.paneKey)?.tabId ?? null) : null
+  const worktreeId = link.worktreeId
+  if (!worktreeId || !tabId) {
+    return selectLocalTaskSessionTabLabel(state, link)
+  }
+  const entityId =
+    (state.unifiedTabsByWorktree?.[worktreeId] ?? []).find((tab) => tab.id === tabId)?.entityId ??
+    tabId
+  const terminal = (state.tabsByWorktree?.[worktreeId] ?? []).find((tab) => tab.id === entityId)
+  if (!terminal) {
+    return selectLocalTaskSessionTabLabel(state, link)
+  }
+  const agent = link.paneKey ? state.agentStatusByPaneKey.get(link.paneKey)?.agentType : undefined
+  return (
+    getAgentRowConversationName(terminal, agent, state.settings?.tabAutoGenerateTitle === true) ??
+    agentStatusLabel(state, link)
+  )
 }

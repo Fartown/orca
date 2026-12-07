@@ -12,7 +12,10 @@ import type {
   RecommendationDraft
 } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
 import { buildLocalTaskIndex, localTaskCategory } from '@/local-tasks/local-task-grouping'
-import { isTerminalLocalTaskCategory } from '../../../../../shared/local-tasks/local-task-model'
+import {
+  isTerminalLocalTaskCategory,
+  normalizeLocalTaskPrefix
+} from '../../../../../shared/local-tasks/local-task-model'
 import {
   selectLocalTasksPartition,
   useLocalTasksDomain
@@ -34,6 +37,7 @@ import {
   type RecommendationConflict
 } from './RecommendationNotice'
 import { RecommendationConflictCard } from './RecommendationConflictCard'
+import { RecommendationNewProjectFields } from './RecommendationNewProjectFields'
 import { RecommendationTaskDraftForm } from './RecommendationTaskDraftForm'
 import { RecommendationTaskSearch } from './RecommendationTaskSearch'
 import { recommendationNewTaskDraft } from './recommendation-draft-state'
@@ -65,7 +69,7 @@ function captionFor(row: PendingRow, edited: readonly string[]): string {
     return translate('localTasks.recommend.chooseCaption', 'Several tasks fit, pick one')
   }
   if (row.draftSource === 'rule' && edited.length === 0) {
-    return translate('localTasks.recommend.ruleCaption', 'New task · named after this session')
+    return translate('localTasks.recommend.ruleCaption', 'New task · titled from this session')
   }
   return edited.length > 0
     ? translate(
@@ -199,10 +203,13 @@ function PendingCard({
             fallback.newProject ? (
               <RecommendationReason>
                 {t(
-                  'localTasks.recommend.newProjectReason',
-                  'This repository has no task project yet; confirming also creates the project “{{name}}” with prefix {{prefix}}.',
-                  { name: fallback.newProject.name, prefix: fallback.newProject.prefix }
+                  'localTasks.recommend.newProjectNotice',
+                  'This repository has no task project yet; confirming also creates this one.'
                 )}
+                <RecommendationNewProjectFields
+                  newProject={fallback.newProject}
+                  dispatch={dispatch}
+                />
                 {onGenerateProjects ? (
                   <Button
                     size="xs"
@@ -281,7 +288,10 @@ function PendingCard({
             busy !== null ||
             writeReason !== null ||
             (draft.kind === 'choose' && state.choice === null) ||
-            fallback.task.title.trim() === ''
+            fallback.task.title.trim() === '' ||
+            (fallback.newProject !== undefined &&
+              (fallback.newProject.name.trim() === '' ||
+                normalizeLocalTaskPrefix(fallback.newProject.prefix) === null))
           }
           onClick={() => void confirm()}
         >

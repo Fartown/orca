@@ -2398,6 +2398,9 @@
             "mobile/app/h/[hostId]/local-tasks.web.tsx",
             "mobile/src/local-tasks/**",
             "config/scripts/local-tasks/**",
+            // Ratchet rows for the library's one-shot schema upgrades.
+            "config/main-blocking-sqlite-baseline.txt",
+            "config/main-blocking-helper-baseline.txt",
             "docs/issue/本地任务管理/**",
             "src/main/index.ts",
             "src/main/startup/runtime-startup/chat-journal-startup.ts",

@@ -704,7 +704,7 @@
 5 src/main/linear/teams/linear-team-queries.ts
 8 src/main/local-tasks/local-tasks-database.ts
 4 src/main/local-tasks/local-tasks-owned-host-migration.ts
-11 src/main/local-tasks/local-tasks-schema.ts
+12 src/main/local-tasks/local-tasks-schema.ts # one-shot: the v9 to v10 recommendation upgrade joins the other schema upgrades run once when the database opens
 1 src/main/local-tasks/orcad-local-tasks.ts
 6 src/main/macos-permissions/macos-tcc-prompt-notice.ts
 7 src/main/managed-data-accounts/credential-capture.ts
