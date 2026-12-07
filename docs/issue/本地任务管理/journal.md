@@ -544,6 +544,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-08 会话任务草稿与确认：手机任务页的「待确认」清单（testing）
+
+- 本轮目标：REQ-035 第二步里拆出来的手机端部分。手机任务页能看到所连主机上还没确认的会话草稿，能确认、继续、拒绝。
+- 完成内容：任务页多一个分段「待确认」，放在「需要你」之后，只在主机支持推荐时出现；分「会话进行中」「会话已关闭」和折叠的「关闭超过两周」。每行显示标题、项目、智能体、分支、状态、小结或最后回复，可以打开会话、继续、查看并确认、不要。确认界面复用会话页的推荐卡片，含编辑和「换一个」。数据跟随主机的变更推送刷新。分组与「能否恢复」的判断抽到共享目录，桌面端改为调用它。会话重新进行后不再下发旧小结。
+- 代码或文档变更：共享目录新增 `local-task-pending-drafts.ts` 及测试；手机端新增 `local-tasks-segment-row.tsx` 与 `session-recommendation/` 下的 `use-local-task-pending-drafts-read.ts`、`local-task-pending-drafts-view.tsx`、`local-task-pending-draft-row.tsx`、`local-task-pending-draft-review-drawer.tsx`、`local-task-pending-draft-continue.ts`、`local-task-pending-drafts-copy.ts`；`local-tasks-library-screen.tsx`、`use-local-tasks-library.ts`、`use-local-tasks-library-model.ts`、`local-task-view-memory.ts` 相应修改；手机文案中英各 17 条；`config/fork-features.jsonc` 的 `dependsOn` 登记了历史会话恢复用到的 8 个上游模块。
+- 验证证据：`.docs/local-tasks-pending-drafts-mobile-ui-validation/2026-12-08/`（`README.md` 含重跑方法）。用无头浏览器加载真实的手机网页包并配对到隔离的桌面实例，390×844 与 360×740 两种视口。通过：入口与字段；关标签页后行自动移到已关闭、小结写入后自动显示；确认已关闭的草稿；编辑后确认并跳到新任务；归到已有任务；拒绝；打开会话；继续（假智能体收到恢复参数，库里仍只有一行）；聊天会话不显示「继续」并写明原因；库里没有项目时显示现有空态；主机失联时显示「无法确认」并禁用写操作；长标题、长分支、长小结的版式；原有三段与会话页卡片回归。手机端各项检查、网页包构建、`pnpm check:changed`（基准 fork/integration）51 项、`check:architecture-policies`、`check:fork-features`、`check:fork-docs` 通过。
+- 未解决问题：没有上云真机，验证的是同一份网页包。没测：SSH 工作区的会话草稿在手机上是否可见（手机任务页读的是所连主机自己的库）；「关闭超过两周」分段的实际显示；主机失联是在手机侧断开传输模拟的。打开会话后终端内容区在这种验证方式下不渲染，只核对了页头与标签。任务库在远程 Orca 服务器上的草稿手机上不能继续。库里没有项目时手机任务页看不到「待确认」，草稿只能在会话页的卡片里确认。
+- 下一步：提 PR。四个 PR 合入后把需求状态改为 done。
+
 ### 2026-12-08 会话任务草稿与确认：第三步关闭小结与开关（testing）
 
 - 本轮目标：REQ-035 第三步。会话关闭后留下一两句小结，日后不用翻会话就知道做到了哪里；可以在设置里关掉。
