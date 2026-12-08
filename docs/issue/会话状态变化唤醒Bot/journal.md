@@ -1,0 +1,206 @@
+---
+title: '会话状态变化唤醒 Bot'
+slug: '会话状态变化唤醒Bot'
+status: testing
+created: 2026-12-08
+updated: 2026-12-08
+external_ids: ['Fartown/orca#207']
+---
+
+# 会话状态变化唤醒 Bot 开发 Journal
+
+## 1. 关键文档链接
+
+| 类型     | 文档                                                                                 | 状态             | 说明                                |
+| -------- | ------------------------------------------------------------------------------------ | ---------------- | ----------------------------------- |
+| 需求     | [requirements/会话状态变化唤醒Bot.md](requirements/会话状态变化唤醒Bot.md)           | ready            | REQ-1～REQ-9，含机器归属与已知边界  |
+| 交互     | -                                                                                    | not-required     | 设置页小节沿用现有设置行组件        |
+| 调研     | -                                                                                    | not-required     | 会话状态来源的代码实证见方案第 1 节 |
+| 方案     | [solutions/会话状态变化唤醒Bot技术方案.md](solutions/会话状态变化唤醒Bot技术方案.md) | approved         | 来源、状态机、远程观察、投递、接缝  |
+| 测试用例 | [tests/cases/真实应用验证用例.md](tests/cases/真实应用验证用例.md)                   | ready            | 单测 4 项已通过；真实应用用例待重跑 |
+| 测试记录 | -                                                                                    | pending-decision | 第二轮改动后的真实应用验证还没做    |
+
+## 2. 决策点记录
+
+### D-1 直接订阅状态转变探测器，不复用 TerminalAgentTurnNews
+
+- 日期：2026-12-08
+- 背景：`TerminalAgentTurnNews` 是手机推送和连接器共用的「回合新闻」层，自带 1.5 秒静默窗口，并主动跳过聊天视图会话（带 `structuredHost` 的行），因为那类会话另有结构化通道负责提醒人。
+- 最终决定：本功能直接订阅 `AgentTransitionDetector.subscribeHostLists`，自己按面板跟踪停留。
+- 原因：探测器对终端会话和聊天视图会话的状态行一视同仁地发事件，一个订阅就能覆盖两类会话；本功能需要的是分钟级延迟后重新核对状态与已读标记，用不上 1.5 秒窗口和它的可选分支。
+- 影响范围：REQ-1、REQ-2；聊天视图会话不需要另接回合完成订阅。
+
+#### 备选项
+
+- 直接订阅探测器（采纳）
+- 复用 `TerminalAgentTurnNews`，再为聊天视图会话另接结构化通道的回合完成订阅
+
+#### 关联文档与需求点
+
+- [方案第 1、2 节](solutions/会话状态变化唤醒Bot技术方案.md)
+
+### D-2 Bot 主目录及其下的工作区一律排除
+
+- 日期：2026-12-08
+- 背景：`isBotSpawnedAgent` 把「Bot 主目录里、不向上级汇报的聊天」算作 Bot 自己的聊天，不算 Bot 派出的 agent；而本功能要排除的恰好包含 Bot 自己的聊天。
+- 最终决定：只要工作区是某个 Bot 的主目录或在其下（`readBotWorkspacePlace` 不为空）就排除，不再区分是否向上级汇报；向 coordinator 汇报的 worker 另按 `reportsToCoordinator` 排除。
+- 原因：Bot 的聊天（包括被通知的那个 Bot 自己）都开在它的主目录里，一条规则同时排除 Bot 自己的聊天和它派出的 agent，也避免 Bot 收到关于自己的通知而循环。
+- 影响范围：REQ-3。
+
+#### 备选项
+
+- 主目录及其下一律排除（采纳）
+- 用 `isBotSpawnedAgent` 再单独识别 Bot 自己的聊天
+
+#### 关联文档与需求点
+
+- [REQ-3](requirements/会话状态变化唤醒Bot.md)
+
+### D-3 延迟按秒保存
+
+- 日期：2026-12-08
+- 背景：默认延迟是 3 分钟和 10 分钟，真实应用验证如果只能按分钟设置，一轮用例要等很久。
+- 最终决定：设置里按秒保存（最小 5 秒），界面也按秒显示和输入。
+- 原因：验证时可以用 20 秒的延迟。第一版界面按分钟显示并保留一位小数，实测 20 秒显示成 0.3 分、保存后变成 18 秒，所以界面改成与存储同一单位。
+- 影响范围：REQ-8。
+
+#### 备选项
+
+- 按秒保存、界面按秒（采纳）
+- 按秒保存、界面按分钟（第一版，已弃用）
+- 按分钟保存，另加一个只给测试用的环境变量
+
+#### 关联文档与需求点
+
+- [方案第 7 节](solutions/会话状态变化唤醒Bot技术方案.md)
+
+### D-4 runtime 构造函数里的 fork 启动调用收成一个入口
+
+- 日期：2026-12-08
+- 背景：`src/main/runtime/orca-runtime.ts` 的有效行数正好是 lint 上限 300 行，再加一行 import 和一行调用就超限。
+- 最终决定：新增 fork 共用文件 `src/main/fork-runtime/fork-runtime-startup.ts`，导出 `startForkRuntimeFeatures`，里面依次调用「跨主机项目会话」已有的 `registerProjectClientSessionRelay` 和本功能的安装函数；`orca-runtime.ts` 里原来那两行换成对它的一行 import 和一行调用，行数不变。
+- 原因：不为绕开行数上限去改 lint 配置或压缩上游代码；以后别的 fork 功能要在 runtime 启动时挂载，也加在这个入口里，不再占上游文件的行数。
+- 影响范围：「跨主机项目会话感知与协作」在 `orca-runtime.ts` 上的接缝登记随之改为两条（`orca-runtime.ts` 里的入口调用、入口文件里的 `registerProjectClientSessionRelay`），行为不变；它的文档没有改动，这条决定只记在这里。
+
+#### 备选项
+
+- fork 启动入口（采纳）
+- 把安装调用放到别的上游文件（要新增一个上游接缝）
+- 放宽该文件的行数上限
+
+#### 关联文档与需求点
+
+- [方案第 8 节](solutions/会话状态变化唤醒Bot技术方案.md)
+
+### D-5 远程主机的会话在客户端主进程里观察，投递只给本客户端的 Bot
+
+- 日期：2026-12-08
+- 背景：第一版假设 SSH 主机上的 relay 会把状态行推到客户端。真实应用验证里 SSH 会话 3 次都没通知。读代码确认：探测器只接本机 hook 服务；现在的 SSH 主机是一台托管的 Orca 服务器，会话状态留在那台服务器上。证据见方案第 1 节。
+- 最终决定：客户端主进程对每台在联系中的配对主机（含 SSH 主机的托管服务器）打开上游已有的变化通知流，收到会话行变化通知后读那台主机的 `worktree.ps`，与上次列表比对得出停留。通知只投给本客户端自己的 Bot。原来的「第一版不做跨 runtime 投递」改为「观察跨主机，投递不跨」。
+- 原因：判断、计时、投递都在主进程，没有窗口也要工作；主进程这条通道就是共享连接层的一部分，可达性和重连都归它，本功能只跟随它的判定。渲染端的 `createRuntimeClientEventsSync` 只存在于渲染进程，主进程里对应的是 `watchRuntimeEnvironmentChanges`。
+- 影响范围：REQ-1、REQ-7；新增接缝 `main-process-runtime-launch.ts`；需求文档新增「已知边界」（远程没有已读标记、分不出出错、排除规则只认 worker、两边都开会各通知一次）。
+
+#### 备选项
+
+- 主进程经配对主机访问对象观察（采纳）
+- 渲染端用 `createRuntimeClientEventsSync` 观察，再把结果报给主进程（要多一层渲染端到主进程的协议，没有窗口时不工作）
+- 让服务器把通知转投给客户端的 Bot（要改服务器端协议，旧服务器不支持）
+
+#### 关联文档与需求点
+
+- [方案第 1、3、5 节](solutions/会话状态变化唤醒Bot技术方案.md)
+- [REQ-1、REQ-7](requirements/会话状态变化唤醒Bot.md)
+
+### D-6 修改设置只允许所有者，CLI 只保留 status
+
+- 日期：2026-12-08
+- 背景：评审指出任何 agent 的 CLI 都能改这份设置，agent 可以把通知指向自己造成回路。评审要求参照 `bots.create` 用 `ownerOnly`。
+- 最终决定：`sessionStatusBotWake.set` 先过 `ownerOnly`；`get` 不限制。CLI 只有 `status` 会发请求；`enable` / `disable` 两个名字保留但不发请求，只提示去设置里改并以非零状态退出（先是整个删掉，真实应用复验时只报「未知命令」不够明确，于是改成这样）。修改只在设置页做。
+- 原因：Orca 把本机 CLI 的调用方一律算作 agent（分不出是用户在终端里敲的还是 agent 敲的），所以加上限制后 CLI 的 `enable` / `disable` 对谁都会被拒绝。对谁都被拒绝的命令不留，所以删掉。为了让「未选 Bot」这个状态仍然可达，设置页的 Bot 下拉加了「不选 Bot」。
+- 影响范围：REQ-8；测试用例的准备步骤改为用设置页或预置设置文件。
+
+#### 备选项
+
+- 修改一律所有者专属，删掉 CLI 的修改命令（采纳）
+- 修改一律所有者专属，保留会被拒绝的 CLI 命令
+- 只放开 CLI 的 `disable`（关闭不会造成回路，但 agent 能关掉所有者的功能）
+- 不限制（第一版，已弃用）
+
+#### 关联文档与需求点
+
+- [方案第 7 节](solutions/会话状态变化唤醒Bot技术方案.md)
+- [REQ-8](requirements/会话状态变化唤醒Bot.md)
+
+## 3. 开发记录
+
+### 2026-12-08 第一版实现
+
+- 本轮目标：实现会话停留唤醒 Bot 的第一版：状态机、投递、设置、RPC、CLI、设置页小节，登记 fork 功能，本地门禁全绿后提 PR。不做真实应用验证。
+- 完成内容：纯状态机与通知正文（shared）；观察、排除、投递、设置存储、每 runtime 一个控制器、RPC 方法、安装入口（main）；CLI 三个命令；设置页小节与中英文文案；两类单测；需求、方案、测试用例文档；功能清单与架构策略登记。
+- 代码或文档变更：`src/shared/session-status-bot-wake/**`、`src/main/session-status-bot-wake/**`、`src/renderer/src/session-status-bot-wake/**`、`src/cli/session-status-bot-wake/**`、`src/shared/rpc-contract/session-status-bot-wake-params.ts`；接缝见方案第 7 节；`config/fork-features.jsonc`、`config/architecture-policies.jsonc`、`.gitignore`、`docs/issue/README.md`；本目录文档。
+- 验证证据：两个单测文件 9 条用例通过（`pnpm exec vitest run --config config/vitest.config.ts src/main/session-status-bot-wake/bot-wake-delivery.test.ts src/shared/session-status-bot-wake/session-stop-notice-rules.test.ts`）；`pnpm tc` 通过；本地化、RPC 参数目录、fork 功能、fork 文档、架构策略门禁的结果见 PR 描述。没有真实应用证据。
+- 未解决问题：
+  - 真实应用验证（本机、SSH、配对的 Orca Server）一项都没做，用例在 [tests/cases/真实应用验证用例.md](tests/cases/真实应用验证用例.md)。聊天视图会话靠「探测器对带 `structuredHost` 的状态行同样发转变事件」这一代码阅读结论覆盖，没有在真实应用里看到过通知。
+  - 跨 runtime 投递不在第一版：会话在配对的服务器上、Bot 在客户端上时不通知。
+  - 只靠终端标题判断状态、没有 hook 状态行的 agent 不覆盖。
+  - 主 agent 做完但后台子任务还在跑的面板，要等整个面板停下才开始计延迟。
+  - 重启后不为重启前的停留补发；改任何设置都会丢弃正在等延迟和等投递的会话。
+  - Goal 守卫等由 Orca 自动开出的会话，如果不在 Bot 主目录下也不是 worker，目前会被当成用户的会话。
+  - 配对服务器场景下，在客户端窗口里看过会话是否会写回服务器的已读标记，没有核实（用例 P-4）。
+  - SSH 主机名取 SSH 目标的显示名，取不到时显示主机 id。
+  - 设置页小节在网页客户端不显示；其他语言回退英文。
+  - 通知的发送方把列出的会话填进 `senders`，Bot 主聊天里如何显示、Bot 是否会因此把回复当成给这些会话的邮件，没有在真实应用里看过。
+- 下一步：由验证方按用例文档做本机、SSH、配对三种场景的真实应用验证并写测试记录；通过后把对应 REQ 改为已实现。
+
+### 2026-12-08 第二轮：SSH 与配对服务器的观察重做，评审与实测问题修复
+
+- 本轮目标：修掉独立评审和第一轮真实应用验证发现的问题。最要紧的一条是 SSH 主机上的会话完全不通知。只做实现、单测和门禁，不做真实应用验证。
+- 完成内容：
+  - 读代码确认第一版的前提不成立（证据见方案第 1 节），改为在客户端主进程里观察每台在联系中的配对主机（含 SSH 主机的托管服务器），通知只投给本客户端的 Bot（D-5）。
+  - 计时器改成与来源无关：到点向来源重读当前状态，读不到（状态行没了、主机失联、读失败）就丢弃，不拿旧状态发。恢复联系后的第一次列表只作基线。
+  - 投递：被静默时段或限速推迟的通知发出前重新核对；按会话去重；投递失败不计入限速；限速记录写到设置文件旁边，重启后继续算。
+  - 通知正文：工作区写成「项目 › 工作区」；名字类字段截断并去掉换行和控制字符；会话 id 和主机 id 校验后才拼读取命令；远程会话的读取命令带 `--environment`。
+  - 发送方改为固定的「会话状态」，不再把被通知的会话列为发送方。
+  - 定时器回调都包了异常处理，只记日志。
+  - 改延迟、触发状态、静默时段不再清空正在计时和待发的会话，只有换 Bot 或关闭才清。
+  - 修改设置只允许所有者（D-6）；所选 Bot 被删后 `status` 不再显示在观察。
+  - 设置页：延迟按秒显示和输入；Bot 下拉加「不选 Bot」；静默时段的时间在失焦或回车时保存。
+  - CLI 报错信息写明收到的值和允许的范围；`status` 列出本机的 Bot。
+  - `unrefTimer` 改为功能目录里自带，不再从上游的终端 worker 重启恢复模块导入。
+  - 需求、方案、测试用例文档按新行为重写，写明每样东西归哪台机器和已知边界。
+- 代码或文档变更：新增 `src/shared/session-status-bot-wake/remote-session-rows.ts`、`src/main/session-status-bot-wake/local-session-stop-source.ts`、`remote-session-stop-source.ts`、`remote-session-hosts.ts`、`unref-timer.ts` 和两个单测文件；改动本功能目录下其余文件；新增上游接缝 `src/main/startup/runtime-startup/main-process-runtime-launch.ts`（一行 import、把已有的对象存成变量后多交一次）；`config/fork-features.jsonc`、`config/architecture-policies.jsonc`、`en.json`、`zh.json`、`docs/issue/README.md`；本目录文档。
+- 验证证据：
+  - 单测 4 个文件 15 条通过：`pnpm exec vitest run --config config/vitest.config.ts src/main/session-status-bot-wake src/shared/session-status-bot-wake`。
+  - `pnpm check:changed`（基准为与 `fork/integration` 的合并基准）、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies -- --base Fartown/main`、`pnpm check:runtime-electron-ratchet` 的结果见 PR 描述。
+  - 没有真实应用证据。远程观察只有用假主机驱动的单测，没有在真实 SSH 主机或配对服务器上跑过。
+- 未解决问题：
+  - 第二轮的全部改动都没有做真实应用验证，尤其是 SSH 主机和配对服务器上的会话能否通知到客户端的 Bot。
+  - 远程会话没有已读标记、分不出出错与做完、排除规则只认 worker；服务器自己也开启时两边各通知一次。这些写在需求文档「已知边界」。
+  - 不发布会话行变化通知的旧服务器不观察。
+  - 与主机短暂失联期间到点的停留被丢弃，恢复后不补发。
+  - 「会话状态」发送方在 Bot 主聊天里实际怎么显示，没有在真实应用里看过。
+  - 新建 Bot 的第一条通知被首次运行规则处理、信任弹窗阶段的会话没有会话 id，没有改，记为已知边界。
+  - 已在计时的停留沿用起表时的延迟；改延迟只对之后的停留生效。
+  - 远程主机上会话行频繁变化时，客户端最多每 2 秒读一次那台主机的完整列表（持续变化时最多等 5 秒），列表很大时的开销没有实测。
+- 下一步：由验证方按重写后的用例文档重跑本机、SSH、配对三种场景并写测试记录；确认 D-6 的 CLI 取舍。
+
+### 2026-12-08 第三轮：删掉 CLI 的 enable / disable
+
+- 本轮目标：D-6 的取舍已定，删掉对谁都会被拒绝的两个 CLI 命令，只保留 `status`；同步命令说明和文档。
+- 完成内容：CLI 处理器、命令说明、handler group 里只剩 `session-status-bot-wake status`；需求、方案、测试用例里涉及 `enable` / `disable` 的步骤改成设置页或预置设置文件；需求文档「已知边界」补上两条（客户端 Bot 在远程主机上启动的会话不排除；远程变化通知走主进程的 `watchRuntimeEnvironmentChanges`）。
+- 代码或文档变更：`src/cli/session-status-bot-wake/bot-wake-cli-handlers.ts`、`bot-wake-command-specs.ts`、`bot-wake-handler-group.ts`；`config/fork-features.jsonc`（去掉不再引用的 CLI 依赖）；本目录文档。
+- 验证证据：`pnpm check:changed`、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies -- --base Fartown/main` 的结果见 PR 描述。没有真实应用证据。
+- 未解决问题：第二轮列出的各项不变。RPC `sessionStatusBotWake.set` 仍接受 `botName` 参数，现在没有调用方用它。
+- 下一步：真实应用验证。
+
+### 2026-12-08 第四轮：远程主机上的 Bot 会话排除，CLI 提示
+
+- 本轮目标：真实应用复验 30 项里 29 项通过，修剩下两处。一是配对服务器上的 Bot 每回复一次，客户端的 Bot 就收到一条通知，约 5 分钟耗光每小时 6 条的额度；二是敲 `enable` / `disable` 只报未知命令。
+- 完成内容：
+  - 远程会话行里有可靠判据：`worktree.ps` 的工作区行带 `bot` 和 `botHome`，由那台主机按自己的 Bot 主目录加谱系规则算出（依据见方案第 5 节）。客户端读到任一字段就排除该工作区里的会话，不读 `bots.list`，不按名字判断。
+  - `enable` / `disable` 两个名字加回 CLI，但不发任何请求，只提示「启用和修改在设置里做，CLI 只读」并以非零状态退出；旧参数照样接受，敲了也能看到提示。
+  - `sessionStatusBotWake.set` 去掉没有调用方的 `botName` 参数。
+- 代码或文档变更：`src/shared/session-status-bot-wake/remote-session-rows.ts`、`src/main/session-status-bot-wake/remote-session-stop-source.ts` 及其单测、`bot-wake-controller.ts`、`src/shared/rpc-contract/session-status-bot-wake-params.ts`、`src/shared/session-status-bot-wake/bot-wake-settings.ts`、`src/cli/session-status-bot-wake/` 下三个文件；需求文档的已知边界和 REQ-3、REQ-8，方案第 5、7 节，测试用例 L-17、P-3、新增 P-6。
+- 验证证据：单测 4 个文件 16 条通过，新增一条「那台主机上 Bot 的聊天和它之下工作区里的会话不通知，用户自己的会话照常通知」。门禁结果见 PR 描述。没有真实应用证据；CLI 的提示没有实际敲过。
+- 未解决问题：没有 `bot` / `botHome` 字段的旧版服务器标不出 Bot 的工作区，它上面 Bot 的会话仍会通知。服务器上 Bot 群聊的主目录不在 `bot` 字段的覆盖范围内，没有核实它在列表里怎么出现。
+- 下一步：真实应用复验 P-3、P-6、L-17。

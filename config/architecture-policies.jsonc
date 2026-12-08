@@ -1369,6 +1369,8 @@
             "src/main/runtime/rpc/methods/orchestration/messaging/peer-mail-reply.ts",
             "src/main/runtime/rpc/methods/orchestration/messaging/peer-mail-send.ts",
             "src/main/runtime/orca-runtime.ts",
+            "src/main/fork-runtime/fork-runtime-startup.ts",
+            "src/main/startup/runtime-startup/main-process-runtime-launch.ts",
             "src/main/runtime/rpc/methods/host-management/status.ts",
             "src/main/runtime/rpc/methods/orchestration/federation/peer-mail-methods.ts",
             "src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts",
@@ -1395,7 +1397,14 @@
             "src/cli/runtime/connection/transport.ts",
             "src/cli/runtime/connection/local-runtime-send.ts",
             "src/cli/runtime/client.ts",
-            "docs/issue/跨主机项目会话感知与协作/**"
+            "docs/issue/跨主机项目会话感知与协作/**",
+
+            "src/shared/session-status-bot-wake/**",
+            "src/shared/rpc-contract/session-status-bot-wake-params.ts",
+            "src/main/session-status-bot-wake/**",
+            "src/renderer/src/session-status-bot-wake/**",
+            "src/cli/session-status-bot-wake/**",
+            "docs/issue/会话状态变化唤醒Bot/**"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -2987,6 +2996,7 @@
             "src/main/runtime/rpc/methods/orchestration/messaging/reply-method.ts",
             "src/renderer/src/components/cross-host-project-sessions/**",
             "src/main/runtime/orca-runtime.ts",
+            "src/main/fork-runtime/fork-runtime-startup.ts",
             "src/main/runtime/rpc/methods/host-management/status.ts",
             "src/main/runtime/rpc/methods/orchestration/federation/peer-mail-methods.ts",
             "src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts",
@@ -3038,6 +3048,52 @@
             ".gitignore"
           ],
           "message": "Change is outside the cross-host project sessions feature and its registered seams."
+        }
+      ]
+    },
+    {
+      "id": "session-status-bot-wake",
+      "description": "Telling a bot about the owner's stopped sessions stays inside its own modules and registered seams.",
+      "rules": [
+        {
+          "id": "session-status-bot-wake-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/shared/session-status-bot-wake/**",
+            "src/shared/rpc-contract/session-status-bot-wake-params.ts",
+            "src/main/session-status-bot-wake/**",
+            "src/renderer/src/session-status-bot-wake/**",
+            "src/cli/session-status-bot-wake/**",
+            "docs/issue/会话状态变化唤醒Bot/**"
+          ],
+          "allowedPaths": [
+            "src/shared/session-status-bot-wake/**",
+            "src/shared/rpc-contract/session-status-bot-wake-params.ts",
+            "src/main/session-status-bot-wake/**",
+            "src/renderer/src/session-status-bot-wake/**",
+            "src/cli/session-status-bot-wake/**",
+            "src/main/runtime/orca-runtime.ts",
+            "src/main/fork-runtime/fork-runtime-startup.ts",
+            "src/main/startup/runtime-startup/main-process-runtime-launch.ts",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+            "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+            "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+            "src/main/runtime/rpc/callers/teammate-method-classes.json",
+            "src/cli/specs/index.ts",
+            "src/cli/dispatch/handler-group-manifest.ts",
+            "src/renderer/src/components/settings/navigation/settings-navigation-types.ts",
+            "src/renderer/src/components/settings/navigation/settings-navigation-workflow-sections.ts",
+            "src/renderer/src/components/settings/page/settings-page-renderer.tsx",
+            "src/renderer/src/i18n/locales/en.json",
+            "src/renderer/src/i18n/locales/zh.json",
+            "docs/issue/会话状态变化唤醒Bot/**",
+            "docs/issue/README.md",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            ".gitignore"
+          ],
+          "message": "Change is outside the session status bot wake feature and its registered seams."
         }
       ]
     }

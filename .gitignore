@@ -295,3 +295,6 @@ ci-shards/
 
 !docs/issue/跨主机项目会话感知与协作/
 !docs/issue/跨主机项目会话感知与协作/**
+
+!docs/issue/会话状态变化唤醒Bot/
+!docs/issue/会话状态变化唤醒Bot/**

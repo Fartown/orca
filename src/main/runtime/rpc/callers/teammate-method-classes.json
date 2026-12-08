@@ -1183,6 +1183,8 @@
     "runtime.clientEvents.claimLegacyJournalRetirement",
     "runtimeEnvironment.wakeRecipeVm",
     "session.tabs.reopenClosed",
+    "sessionStatusBotWake.get",
+    "sessionStatusBotWake.set",
     "settings.get",
     "settings.getAgentLaunch",
     "settings.getTerminalQuickCommands",
