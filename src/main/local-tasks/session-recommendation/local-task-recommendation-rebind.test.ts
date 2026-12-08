@@ -9,13 +9,18 @@ import { rebindLocalTaskRecommendation } from './local-task-recommendation-rebin
 import { closeLocalTaskRecommendationSession } from './local-task-recommendation-session-end'
 import { readLocalTaskRecommendationRows } from './local-task-recommendation-store'
 
-function turn(db: LocalTasksDatabase, session: LocalTaskRecommendationCountedSession, now: number) {
+function turn(
+  db: LocalTasksDatabase,
+  session: LocalTaskRecommendationCountedSession,
+  now: number,
+  title = 'Export orders'
+) {
   countLocalTaskRecommendationTurn(
     db,
     session,
     {
       preexisting: true,
-      title: 'Export orders',
+      title,
       rule: {
         kind: 'new',
         task: { title: 'Export orders', description: '' },
@@ -53,7 +58,7 @@ describe('a draft moved to a new session', () => {
     }
 
     expect(rebindLocalTaskRecommendation(db, draft!.id, next, 3_000)).toBe(true)
-    turn(db, next, 4_000)
+    turn(db, next, 4_000, 'Carry on the work of an earlier session')
 
     const rows = readLocalTaskRecommendationRows(db, '1 = 1')
     expect(rows).toHaveLength(1)
@@ -65,7 +70,9 @@ describe('a draft moved to a new session', () => {
       providerSessionId: 'provider-2',
       agent: 'codex',
       closedAt: null,
-      turns: 2
+      turns: 2,
+      // The new session is named after its opening words; the draft keeps naming the work.
+      draft: { task: { title: 'Export orders' } }
     })
     // An open draft is not an ended session's: nothing moves it.
     expect(

@@ -57,17 +57,23 @@ export function rebindLocalTaskRecommendation(
   return db.transaction(() => {
     const paneKey = target.paneKey ?? null
     const sessionId = target.sessionId ?? null
+    const row = readLocalTaskRecommendation(db, id)
     if (
+      !row ||
       !isLocalTaskRecommendationRebindable(db, id) ||
       findOpenLocalTaskRecommendation(db, { hostId: LOCAL_EXECUTION_HOST_ID, paneKey, sessionId })
     ) {
       return false
     }
+    // Why held: the new session is named after its opening words, not after the work.
+    const edited = row.editedFields.includes('title')
+      ? row.editedFields
+      : [...row.editedFields, 'title']
     // Why cwd and transcript cleared: they named the ended session; the new one reports its own.
     db.prepare(
       `UPDATE ${TABLE} SET closed_at = NULL, ended_reason = NULL, surface = ?, pane_key = ?,
          session_id = ?, worktree_id = ?, provider_session_id = ?, agent = ?, cwd = NULL,
-         transcript_path = NULL, updated_at = ?, revision = revision + 1
+         transcript_path = NULL, edited_json = ?, updated_at = ?, revision = revision + 1
        WHERE id = ?`
     ).run(
       target.surface,
@@ -76,6 +82,7 @@ export function rebindLocalTaskRecommendation(
       target.worktreeId,
       target.providerSessionId,
       target.agent,
+      JSON.stringify(edited),
       now,
       id
     )
