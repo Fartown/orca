@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { AlertCircle, Check, ChevronDown, Sparkles, Unplug, X } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { LocalTaskToolbarTrigger } from '../LocalTaskToolbarTrigger'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { LocalTaskRecommendation } from '../../../../../shared/local-tasks/session-recommendation/local-task-recommendation-schemas'
@@ -122,13 +123,13 @@ export function LocalTaskRecommendationChip({
   recommendation,
   row,
   compact = false,
-  align = 'end',
+  iconOnly = false,
   className
 }: {
   recommendation: SessionRecommendation
   row: LocalTaskRecommendation
   compact?: boolean
-  align?: 'start' | 'end'
+  iconOnly?: boolean
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -159,7 +160,7 @@ export function LocalTaskRecommendationChip({
         setOpen(true)
       }
     })
-  if (row.state === 'analyzing') {
+  if (!iconOnly && row.state === 'analyzing') {
     return (
       <span className={cn(PILL, 'text-muted-foreground', className)}>
         <LoadingSpinner className="size-3" />
@@ -176,8 +177,11 @@ export function LocalTaskRecommendationChip({
       </span>
     )
   }
-  if (row.state !== 'pending' && !localTaskRecommendationShownFailure(row) && !conflict) {
-    return (
+  const entryAction =
+    row.state !== 'analyzing' &&
+    row.state !== 'pending' &&
+    !localTaskRecommendationShownFailure(row) &&
+    !conflict ? (
       <button
         type="button"
         disabled={busy || blocked}
@@ -195,71 +199,81 @@ export function LocalTaskRecommendationChip({
         <Sparkles className="size-3 shrink-0" />
         <span className="truncate">{t('localTasks.recommend.chip.entry', 'Make a task')}</span>
       </button>
-    )
+    ) : null
+  if (!iconOnly && entryAction) {
+    return entryAction
   }
   const choose = row.draft?.kind === 'choose'
   return (
-    <span className={cn(PILL, open && 'bg-accent', className)}>
+    <span className={iconOnly ? 'inline-flex' : cn(PILL, open && 'bg-accent', className)}>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            onPointerDown={(event) => event.stopPropagation()}
-            onPointerEnter={() => void loadCard()}
-            onFocus={() => void loadCard()}
-            onClick={(event) => event.stopPropagation()}
-            className={cn(
-              'inline-flex min-w-0 items-center gap-1 rounded-full',
-              row.state === 'pending' && !conflict
-                ? compact
-                  ? 'max-w-56'
-                  : 'max-w-64'
-                : 'max-w-52'
-            )}
-          >
-            {row.state === 'pending' && !conflict ? (
-              <PendingFace row={row} offline={recommendation.offline} />
-            ) : (
-              <>
-                <AlertCircle className="size-3 shrink-0 text-status-warning" />
-                <span className="truncate">
-                  {conflict
-                    ? t('localTasks.recommend.chip.taken', 'Already linked')
-                    : t('localTasks.recommend.chip.failed', 'No task worked out')}
-                </span>
-                <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-              </>
-            )}
-          </button>
-        </PopoverTrigger>
+        {iconOnly ? (
+          <LocalTaskToolbarTrigger
+            label={t('localTasks.mention.tasks', 'Tasks')}
+            preload={() => void loadCard()}
+          />
+        ) : (
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              onPointerDown={(event) => event.stopPropagation()}
+              onPointerEnter={() => void loadCard()}
+              onFocus={() => void loadCard()}
+              onClick={(event) => event.stopPropagation()}
+              className={cn(
+                'inline-flex min-w-0 items-center gap-1 rounded-full',
+                row.state === 'pending' && !conflict
+                  ? compact
+                    ? 'max-w-56'
+                    : 'max-w-64'
+                  : 'max-w-52'
+              )}
+            >
+              {row.state === 'pending' && !conflict ? (
+                <PendingFace row={row} offline={recommendation.offline} />
+              ) : (
+                <>
+                  <AlertCircle className="size-3 shrink-0 text-status-warning" />
+                  <span className="truncate">
+                    {conflict
+                      ? t('localTasks.recommend.chip.taken', 'Already linked')
+                      : t('localTasks.recommend.chip.failed', 'No task worked out')}
+                  </span>
+                  <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+                </>
+              )}
+            </button>
+          </PopoverTrigger>
+        )}
         <PopoverContent
-          align={align}
+          align="end"
           collisionPadding={8}
-          className="w-96"
+          className="w-96 max-w-(--radix-popover-content-available-width)"
           onOpenAutoFocus={(event) => event.preventDefault()}
           onClick={(event) => event.stopPropagation()}
         >
           <div className="p-3">
-            {open ? (
-              <Suspense fallback={null}>
-                <LocalTaskRecommendationCard
-                  recommendation={recommendation}
-                  row={row}
-                  conflict={conflict}
-                  onConflict={setConflict}
-                  onDone={() => setOpen(false)}
-                  onManual={() => openManualTaskForSession(recommendation.session)}
-                  onGenerateProjects={() => {
-                    setOpen(false)
-                    setCreatingProjects(true)
-                  }}
-                />
-              </Suspense>
-            ) : null}
+            {entryAction ??
+              (open ? (
+                <Suspense fallback={null}>
+                  <LocalTaskRecommendationCard
+                    recommendation={recommendation}
+                    row={row}
+                    conflict={conflict}
+                    onConflict={setConflict}
+                    onDone={() => setOpen(false)}
+                    onManual={() => openManualTaskForSession(recommendation.session)}
+                    onGenerateProjects={() => {
+                      setOpen(false)
+                      setCreatingProjects(true)
+                    }}
+                  />
+                </Suspense>
+              ) : null)}
           </div>
         </PopoverContent>
       </Popover>
-      {row.state === 'pending' && !conflict ? (
+      {!iconOnly && row.state === 'pending' && !conflict ? (
         <>
           <span className="h-3 w-px shrink-0 bg-border" aria-hidden />
           <InlineIcon

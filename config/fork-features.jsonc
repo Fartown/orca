@@ -4487,7 +4487,6 @@
         "src/renderer/src/store/slices/ssh/runtime-environment-ssh-selectors.ts",
         "src/renderer/src/lib/workspace/ownership/resolve-owner.ts",
         "src/main/runtime/hosts/platform-probe/host-descriptor.ts",
-        "src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx",
         "src/renderer/src/components/editor/markdown/navigation/markdown-table-of-contents.ts",
         "src/renderer/src/store/slices/tabs/closing/pinned-tab-close-guard.ts",
         "src/main/orca-profiles/profile-storage-paths.ts",
@@ -5422,9 +5421,14 @@
           "why": "A terminal session header shows its local task chip"
         },
         {
-          "file": "src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx",
-          "mustContain": "import { nativeChatPaneHeader } from '@/components/local-tasks/local-task-chat-pane-header'",
-          "why": "A structured chat session shows its local task chip beside its pane header"
+          "file": "src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx",
+          "mustContain": "<LocalTaskChatAction worktreeId={worktreeId} sessionId={nativeChat.sessionId} />",
+          "why": "Structured chats expose their task through a single icon beside the pane actions"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/worker-lifetime/NativeChatWorkerAutoCloseBanner.tsx",
+          "mustContain": "[.pane-title-bar+&]",
+          "why": "A temporary worker keeps its status action clear of the floating chat toolbar"
         },
         {
           "file": "src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts",

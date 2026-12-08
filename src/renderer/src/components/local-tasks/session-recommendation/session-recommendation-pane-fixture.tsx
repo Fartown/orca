@@ -121,7 +121,9 @@ export function FixtureTerminalPane({
 export function FixtureChatPane({ chip }: { chip: ReactNode }): React.JSX.Element {
   return (
     <div className="relative h-[300px] overflow-hidden rounded-md border border-border bg-background">
-      {chip}
+      <div className="pane-title-bar" data-chromeless="" data-active-pane="">
+        <div className="pane-title-actions ml-auto flex items-center">{chip}</div>
+      </div>
       <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 pt-12 text-sm">
         <div className="self-end rounded-lg bg-muted px-3 py-2 text-foreground">
           运营要按下单时间导出订单，先看看现在的导出接口怎么写的
