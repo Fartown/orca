@@ -1,3 +1,4 @@
+import { useDurableChatHistory } from '@/native-chat-view-recovery/durable-chat-history'
 import { useAgentStatus } from '@/runtime/agent-status/use-agent-status'
 import { useNativeChatDeliveryProjection } from './session/terminal/delivery/use-native-chat-delivery-projection'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -194,12 +195,18 @@ export function NativeChatResolvedView({
   const { card: shownPromptCard, collapsedCard } = promptCardPresentation
   const mountedPromptCard = shownPromptCard ?? collapsedCard
   const composerReady = shownPromptCard === null && targetPtyId !== null && canSend
+  const { tail, timedRows } = useDurableChatHistory(
+    sessionAfterCommandBoundaries,
+    delivery.durablePending,
+    delivery.notices,
+    imageRuntimeContext
+  )
   const pendingMessages = useMemo(
     () => [
       ...pendingSendsAsMessages(pending, sessionAfterCommandBoundaries.messages, sendWorkingEpoch),
-      ...delivery.durableMessages
+      ...tail
     ],
-    [pending, sessionAfterCommandBoundaries.messages, sendWorkingEpoch, delivery.durableMessages]
+    [pending, sessionAfterCommandBoundaries.messages, sendWorkingEpoch, tail]
   )
   const messagesWithPending = useMemo(
     () =>
@@ -303,6 +310,7 @@ export function NativeChatResolvedView({
               {...turnTiming}
               awaitingInput={awaitingInput}
               deliveryNotices={deliveryNotices}
+              timedRows={timedRows}
               runtimeContext={imageRuntimeContext}
             />
           )}

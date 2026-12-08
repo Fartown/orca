@@ -12,7 +12,6 @@ import {
   type DurableChatSend,
   type DurableChatSubmitRecord
 } from '../../../shared/native-chat-view-recovery/durable-chat-submit'
-import { pendingSendsAsMessages } from '../../../shared/native-chat/transcript/pending-sends/native-chat-pending-sends'
 import { durableChatUserEvidence } from '../../../shared/native-chat-view-recovery/durable-chat-reconciliation'
 
 function hostInContact(record: DurableChatSubmitRecord) {
@@ -67,7 +66,11 @@ export function useDurableChatDelivery(args: {
       }
       const state = useAppStore.getState()
       for (const record of entries) {
-        if (record.state === 'prepared' || record.state === 'confirmed') {
+        if (
+          record.state === 'prepared' ||
+          record.state === 'confirmed' ||
+          record.state === 'rejected'
+        ) {
           continue
         }
         const contact = hostInContact(record)
@@ -202,7 +205,10 @@ export function useDurableChatDelivery(args: {
       result.set(
         `pending:${record.id}`,
         record.state === 'prepared' || record.state === 'rejected'
-          ? { text: translate('components.native-chat.messageNotSent', 'Message not sent') }
+          ? {
+              text: translate('components.native-chat.messageNotSent', 'Message not sent'),
+              detail: record.dispatchError
+            }
           : record.state === 'unconfirmed' ||
               record.sessionId !== args.session.sessionId ||
               now >= record.sentAt + 20_000
@@ -210,7 +216,8 @@ export function useDurableChatDelivery(args: {
                 text: translate(
                   'components.native-chat.deliveryUnconfirmed',
                   'Delivery unconfirmed — check chat before retrying'
-                )
+                ),
+                detail: record.dispatchError
               }
             : { sending: true }
       )
@@ -219,13 +226,19 @@ export function useDurableChatDelivery(args: {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate reads current UI language.
   }, [records, args.session.sessionId, now, languageRevision])
   const pending = useMemo(
-    () => records.filter((record) => record.state !== 'confirmed').map(durableChatPending),
-    [records]
+    () =>
+      records
+        .filter(
+          (record) =>
+            record.state !== 'confirmed' &&
+            record.paneKey === args.paneKey &&
+            record.sessionId === args.session.sessionId
+        )
+        .map(durableChatPending),
+    [records, args.paneKey, args.session.sessionId]
   )
-  const messages = useMemo(() => pendingSendsAsMessages(pending, []), [pending])
   return {
     pending: enabled ? pending : [],
-    messages: enabled ? messages : [],
     notices,
     send: enabled ? send : undefined
   }

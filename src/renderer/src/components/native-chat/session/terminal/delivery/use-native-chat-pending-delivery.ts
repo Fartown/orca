@@ -245,7 +245,7 @@ export function useNativeChatPendingDelivery(args: {
   )
   return {
     pending,
-    durableMessages: durable.messages,
+    durablePending: durable.pending,
     record,
     cancel,
     reject,

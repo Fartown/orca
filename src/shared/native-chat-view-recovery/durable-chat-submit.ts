@@ -54,6 +54,7 @@ export const DurableChatPrepare = z.object({
 
 export type DurableChatPrepareArgs = z.infer<typeof DurableChatPrepare>
 export const DurableChatRecord = DurableChatPrepare.extend({
+  dispatchError: z.lazy(() => z.string().max(512)).optional(),
   transcriptBoundary: DurableChatTranscriptBoundary.optional(),
   confirmedMessageId: z.string().optional(),
   confirmedMessageOrder: z.number().int().nonnegative().optional(),
