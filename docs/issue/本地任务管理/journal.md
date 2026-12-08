@@ -550,7 +550,8 @@ external_ids:
 - 完成内容：任务页多一个分段「待确认」，放在「需要你」之后，只在主机支持推荐时出现；分「会话进行中」「会话已关闭」和折叠的「关闭超过两周」。每行显示标题、项目、智能体、分支、状态、小结或最后回复，可以打开会话、继续、查看并确认、不要。确认界面复用会话页的推荐卡片，含编辑和「换一个」。数据跟随主机的变更推送刷新。分组与「能否恢复」的判断抽到共享目录，桌面端改为调用它。会话重新进行后不再下发旧小结。
 - 代码或文档变更：共享目录新增 `local-task-pending-drafts.ts` 及测试；手机端新增 `local-tasks-segment-row.tsx` 与 `session-recommendation/` 下的 `use-local-task-pending-drafts-read.ts`、`local-task-pending-drafts-view.tsx`、`local-task-pending-draft-row.tsx`、`local-task-pending-draft-review-drawer.tsx`、`local-task-pending-draft-continue.ts`、`local-task-pending-drafts-copy.ts`；`local-tasks-library-screen.tsx`、`use-local-tasks-library.ts`、`use-local-tasks-library-model.ts`、`local-task-view-memory.ts` 相应修改；手机文案中英各 17 条；`config/fork-features.jsonc` 的 `dependsOn` 登记了历史会话恢复用到的 8 个上游模块。
 - 验证证据：`.docs/local-tasks-pending-drafts-mobile-ui-validation/2026-12-08/`（`README.md` 含重跑方法）。用无头浏览器加载真实的手机网页包并配对到隔离的桌面实例，390×844 与 360×740 两种视口。通过：入口与字段；关标签页后行自动移到已关闭、小结写入后自动显示；确认已关闭的草稿；编辑后确认并跳到新任务；归到已有任务；拒绝；打开会话；继续（假智能体收到恢复参数，库里仍只有一行）；聊天会话不显示「继续」并写明原因；库里没有项目时显示现有空态；主机失联时显示「无法确认」并禁用写操作；长标题、长分支、长小结的版式；原有三段与会话页卡片回归。手机端各项检查、网页包构建、`pnpm check:changed`（基准 fork/integration）51 项、`check:architecture-policies`、`check:fork-features`、`check:fork-docs` 通过。
-- 未解决问题：没有上云真机，验证的是同一份网页包。没测：SSH 工作区的会话草稿在手机上是否可见（手机任务页读的是所连主机自己的库）；「关闭超过两周」分段的实际显示；主机失联是在手机侧断开传输模拟的。打开会话后终端内容区在这种验证方式下不渲染，只核对了页头与标签。任务库在远程 Orca 服务器上的草稿手机上不能继续。库里没有项目时手机任务页看不到「待确认」，草稿只能在会话页的卡片里确认。
+- 未解决问题：没有上云真机，验证的是同一份网页包。没测：SSH 工作区的会话草稿在手机上是否可见（手机任务页读的是所连主机自己的库）；主机失联是在手机侧断开传输模拟的。打开会话后终端内容区在这种验证方式下不渲染，只核对了页头与标签。任务库在远程 Orca 服务器上的草稿手机上不能继续。恢复不了时新开会话并转移草稿、手动重写小结仍未做。
+- 补测（`evidence/recheck/`、`evidence/recheck2/`）：库里没有项目时，手机任务页在「还没有项目」下方列出待确认草稿，直接确认与编辑后确认都会连项目一起建；第一版说明块塌到页头上，改样式后复测通过。把页面时间往后拨 15 天（不改库），桌面和手机都看到草稿进了折叠的「关闭超过两周」，展开后内容完整。SSH 上同一工作区连开两个会话，远端库两条草稿都在；此前「第二个会话没出草稿」确认是验证脚本把页面切到任务页后终端面板没挂载所致，不是产品问题。另给重启对账补了一条测试：只剩恢复信息的会话立即关闭，查不到的等终端恢复完成后才关闭，还在运行的不动。
 - 下一步：提 PR。四个 PR 合入后把需求状态改为 done。
 
 ### 2026-12-08 会话任务草稿与确认：第三步关闭小结与开关（testing）
@@ -559,7 +560,7 @@ external_ids:
 - 完成内容：本机的会话聊满 2 轮后关闭时，主进程用行里已存的标题、轮次摘录和最后回复生成小结，不读工作区和转录；开始监视会话时补上最近一天内关闭、还没有小结的行。小结显示在「待确认」的草稿行上，已关联任务的会话显示在任务详情的会话行上。每个库多一个开关「会话关闭后写小结」，默认开，自动推荐关闭时不生效。写入不改版本号；失败不落库、不提示。
 - 代码或文档变更：新增 `local-task-recommendation-summary.ts`、`-summary-rows.ts`，共享目录新增 `local-task-recommendation-summary-prompt.ts`；行与下发视图加 `summary`，列表接口返回多一个可选字段 `summaries`；偏好键 `closeSummary`；`LocalTaskSessionList.tsx`、`LocalTaskPendingDraftRow.tsx`、`LocalTaskRecommendationSettings.tsx` 相应修改。技术方案第 4.8 节按实现改写，变更记录写明四处偏差。新增 1 条测试（每次关闭写一次小结，写入不改版本号）。
 - 验证证据：`.docs/local-tasks-session-summary-ui-validation/2026-12-08/`（`README.md` 含重跑方法）。11 个场景通过：聊 2 轮后关闭写出小结且版本号不变；只聊 1 轮不写；已关联任务的会话在任务详情显示；生成失败不落库、界面无提示；开关默认开、关掉后不生成、自动推荐关闭时置灰；继续后再关闭重写；确认卡片开着时小结落库不报冲突；聊天视图；重启后补写；SSH 主机上由远端 Orca 生成并写进远端库，断开后小结文字仍在；1440 与 900 两种宽度、超长小结截到 200 字以内。验证发现小结解析的正则里有中文引号，远端服务的包不允许非 ASCII 字符，打包失败；已改成转义。复测（`evidence/recheck/`）用修正后的提交在工作目录里构建远端服务模板通过，并用它重跑了 SSH 场景，含带中文引号的输出去掉首尾引号；截图里还发现任务预览面板的小结被截成一行，改成最多三行后复测通过。`pnpm check:changed`（基准 fork/integration）49 项、`check:architecture-policies`、`check:fork-features`、`check:fork-docs` 通过。
-- 未解决问题：没有做手动重写小结。手机端的「待确认」清单未做。复测里在同一次运行中连开第二个 SSH 会话时没有出现待确认行，单独运行正常，原因没有查。
+- 未解决问题：没有做手动重写小结。手机端的「待确认」清单未做。复测里在同一次运行中连开第二个 SSH 会话时没有出现待确认行，后经手机端一轮的补测确认是验证脚本的问题。
 - 下一步：第三步提 PR；做手机端清单。
 
 ### 2026-12-08 会话任务草稿与确认：第二步会话关闭、对账与「待确认」清单（implementing）
