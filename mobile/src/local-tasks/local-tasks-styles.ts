@@ -186,7 +186,13 @@ export const localTaskStylesSheet = themedStyleSheet((colors) => ({
     padding: spacing.xl,
     gap: spacing.md
   },
-  centeredCompact: { flex: 0, paddingVertical: spacing.lg },
+  // Why not `flex: 0`: on the web that is a zero basis, and the block collapses under the header.
+  centeredCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    paddingVertical: spacing.lg
+  },
   centeredTitle: {
     color: colors.textPrimary,
     fontSize: typography.bodySize,
