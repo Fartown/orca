@@ -1,13 +1,11 @@
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Plus } from 'lucide-react-native'
 import { PickerListDrawer } from '../components/sheets/PickerListDrawer'
 import { useBackClaim } from '../navigation/use-back-claim'
 
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { LocalTasksApi } from './local-tasks-api'
 import type { LocalTaskEndpoint, LocalTaskSite } from './local-task-endpoint'
 import { localTasksCopy } from './local-tasks-copy'
@@ -29,6 +27,7 @@ import { LocalTasksListView } from './local-tasks-list-view'
 import { LocalTasksSegmentRow, type LocalTasksPageSegment } from './local-tasks-segment-row'
 import { LocalTasksAttentionView } from './local-tasks-attention-view'
 import { LocalTaskNeedsYouList } from './local-task-needs-you-list'
+import { LocalTasksNoProjectView } from './local-tasks-no-project-view'
 import { LocalTaskPendingDraftsView } from './session-recommendation/local-task-pending-drafts-view'
 import {
   localTaskAttentionTaskCount,
@@ -70,7 +69,6 @@ type Props = {
 export function LocalTasksLibraryScreen(props: Props) {
   const t = useMobileTranslation()
   const localTaskStyles = useThemedStyles(localTaskStylesSheet)
-  const colors = useMobileColors()
   const copy = localTasksCopy(t)
   const insets = useSafeAreaInsets()
   const { library, site } = props
@@ -275,20 +273,18 @@ export function LocalTasksLibraryScreen(props: Props) {
         onView={setView}
       />
       {library.projects.length === 0 ? (
-        <View style={localTaskStyles.centered}>
-          <Text style={localTaskStyles.centeredTitle}>{copy.noProjects}</Text>
-          <Text style={localTaskStyles.centeredText}>{copy.noProjectsHint}</Text>
-          {props.readOnly ? null : (
-            <Pressable
-              style={localTaskStyles.secondaryButton}
-              onPress={() => push({ kind: 'newProject' })}
-              accessibilityRole="button"
-            >
-              <Plus size={16} color={colors.textPrimary} />
-              <Text style={localTaskStyles.secondaryButtonText}>{copy.createProject}</Text>
-            </Pressable>
-          )}
-        </View>
+        <LocalTasksNoProjectView
+          library={library}
+          site={site}
+          now={now}
+          canWrite={canWrite}
+          readOnly={props.readOnly}
+          draftsSupported={draftsSupported}
+          bottomInset={insets.bottom}
+          onNavigate={props.onNavigate}
+          onNewProject={() => push({ kind: 'newProject' })}
+          onEdit={(mode) => push({ kind: 'form', mode })}
+        />
       ) : (
         <>
           {!props.readOnly && (project ?? library.projects[0]) ? (

@@ -186,6 +186,7 @@ export const localTaskStylesSheet = themedStyleSheet((colors) => ({
     padding: spacing.xl,
     gap: spacing.md
   },
+  centeredCompact: { flex: 0, paddingVertical: spacing.lg },
   centeredTitle: {
     color: colors.textPrimary,
     fontSize: typography.bodySize,
