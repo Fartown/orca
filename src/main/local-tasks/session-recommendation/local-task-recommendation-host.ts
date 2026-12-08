@@ -67,6 +67,11 @@ export function startLocalTaskRecommendations(input: {
   const detach = service.recommendations.attachRunner({
     request: (request) => queue.enqueue(request, true),
     cancel: (id) => queue.cancel(id),
+    expectContinuation: (continuation) => {
+      if (monitor.watching) {
+        monitor.sources.expectContinuation(continuation)
+      }
+    },
     expectSource: (source) => {
       // Why: with recommendation off nothing watches sessions, so the match could never happen.
       if (monitor.watching) {

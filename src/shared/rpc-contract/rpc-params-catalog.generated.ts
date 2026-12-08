@@ -115,6 +115,7 @@ import {
   LocalTaskRecommendationDismiss,
   LocalTaskRecommendationEdit,
   LocalTaskRecommendationGenerate,
+  LocalTaskRecommendationRebind,
   LocalTaskRecommendationResolveSuggestion,
   LocalTaskRecommendationSeed,
   LocalTaskRecommendationsList
@@ -2189,6 +2190,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'localTasks.recommendations.edit': LocalTaskRecommendationEdit,
   'localTasks.recommendations.generate': LocalTaskRecommendationGenerate,
   'localTasks.recommendations.list': LocalTaskRecommendationsList,
+  'localTasks.recommendations.rebind': LocalTaskRecommendationRebind,
   'localTasks.recommendations.resolveSuggestion': LocalTaskRecommendationResolveSuggestion,
   'localTasks.recommendations.seed': LocalTaskRecommendationSeed,
   'localTasks.rules.applyPrMerged': LocalTasksRulesApplyPrMergedParams,

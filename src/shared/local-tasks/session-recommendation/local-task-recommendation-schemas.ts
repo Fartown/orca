@@ -255,6 +255,17 @@ export const LocalTaskRecommendationSourceExpectation = lazyZodSchema(() =>
   })
 )
 
+/** Moves an ended session's draft onto the new session opened to carry on its work. */
+export const LocalTaskRecommendationRebind = lazyZodSchema(() =>
+  z.object({
+    clientOperationId: ClientOperationId,
+    id,
+    expectedRevision: z.number().int(),
+    /** Where the new session is about to open; the host moves the draft when it appears there. */
+    expect: LocalTaskRecommendationSourceExpectation
+  })
+)
+
 export const LocalTaskRecommendationSeed = lazyZodSchema(() =>
   z.object({
     clientOperationId: ClientOperationId,
@@ -288,6 +299,7 @@ export type LocalTaskRecommendationConfirmResult = z.infer<
   typeof LocalTaskRecommendationConfirmResult
 >
 export type LocalTaskRecommendationDismiss = z.infer<typeof LocalTaskRecommendationDismiss>
+export type LocalTaskRecommendationRebind = z.infer<typeof LocalTaskRecommendationRebind>
 export type LocalTaskRecommendationResolveSuggestion = z.infer<
   typeof LocalTaskRecommendationResolveSuggestion
 >

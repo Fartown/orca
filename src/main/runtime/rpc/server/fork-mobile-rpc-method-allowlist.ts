@@ -32,6 +32,7 @@ export const FORK_MOBILE_RPC_METHOD_ALLOWLIST = new Set([
   'localTasks.recommendations.cancel',
   'localTasks.recommendations.confirm',
   'localTasks.recommendations.dismiss',
+  'localTasks.recommendations.rebind',
   'localTasks.recommendations.edit',
   'localTasks.recommendations.generate',
   'localTasks.recommendations.list',

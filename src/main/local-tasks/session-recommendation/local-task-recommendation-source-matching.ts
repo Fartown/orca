@@ -2,10 +2,21 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/executio
 import type { LocalTaskRecommendationHookEvent } from '../../../shared/local-tasks/session-recommendation/local-task-recommendation-turns'
 import type { LocalTasksDatabase } from '../local-tasks-database'
 import { findSessionConflict } from '../local-task-link-rows'
-import type { LocalTaskRecommendationPorts } from './local-task-recommendation-ports'
+import type {
+  LocalTaskRecommendationChat,
+  LocalTaskRecommendationPorts
+} from './local-task-recommendation-ports'
+import {
+  rebindLocalTaskRecommendation,
+  type LocalTaskRecommendationExpectedContinuation,
+  type LocalTaskRecommendationRebindTarget
+} from './local-task-recommendation-rebind'
 import type { LocalTaskRecommendationExpectedSource } from './local-task-recommendation-service'
 import { seedLocalTaskRecommendation } from './local-task-recommendation-sources'
-import { transitionLocalTaskRecommendation } from './local-task-recommendation-store'
+import {
+  findOpenLocalTaskRecommendation,
+  transitionLocalTaskRecommendation
+} from './local-task-recommendation-store'
 
 const EXPECT_MS = 10 * 60 * 1000
 const LOG = '[local-tasks:recommend]'
@@ -25,6 +36,7 @@ type Deps = {
 export class LocalTaskRecommendationSourceMatcher {
   private expected: (LocalTaskRecommendationExpectedSource & { at: number })[] = []
   private readonly chatsSeen = new Set<string>()
+  private continuations: (LocalTaskRecommendationExpectedContinuation & { at: number })[] = []
 
   constructor(private readonly deps: Deps) {}
 
@@ -36,7 +48,49 @@ export class LocalTaskRecommendationSourceMatcher {
     this.expected.push({ ...source, at: this.deps.now() })
   }
 
+  /** The next new session in that workspace takes the ended session's draft. */
+  expectContinuation(continuation: LocalTaskRecommendationExpectedContinuation): void {
+    if (continuation.hostId === LOCAL_EXECUTION_HOST_ID) {
+      this.continuations.push({ ...continuation, at: this.deps.now() })
+    }
+  }
+
+  /** True when a new session was expected to carry on an ended one and now holds its draft. */
+  matchContinuation(target: LocalTaskRecommendationRebindTarget): boolean {
+    const now = this.deps.now()
+    this.continuations = this.continuations.filter((entry) => now - entry.at < EXPECT_MS)
+    const index = this.continuations.findIndex(
+      (entry) =>
+        entry.worktreeId === target.worktreeId && (!entry.agent || entry.agent === target.agent)
+    )
+    const claim = {
+      hostId: LOCAL_EXECUTION_HOST_ID,
+      paneKey: target.paneKey ?? null,
+      sessionId: target.sessionId ?? null
+    }
+    // Why left waiting: a session that already has its draft is not the one being opened.
+    if (index === -1 || findOpenLocalTaskRecommendation(this.deps.db, claim)) {
+      return false
+    }
+    const [continuation] = this.continuations.splice(index, 1)
+    return rebindLocalTaskRecommendation(this.deps.db, continuation.recommendationId, target, now)
+  }
+
+  /** A chat opened in the last minutes may be the one a continuation waits for. */
+  matchChatContinuation(chat: LocalTaskRecommendationChat): void {
+    if (this.deps.now() - chat.createdAt < EXPECT_MS) {
+      this.matchContinuation({
+        worktreeId: chat.worktreeId,
+        surface: 'chat',
+        sessionId: chat.sessionId,
+        providerSessionId: null,
+        agent: chat.provider
+      })
+    }
+  }
+
   clear(): void {
+    this.continuations = []
     this.expected = []
     this.chatsSeen.clear()
   }
@@ -44,6 +98,18 @@ export class LocalTaskRecommendationSourceMatcher {
   /** True when `event` opened an expected session and it now has its source row. */
   matchTerminal(event: LocalTaskRecommendationHookEvent, providerSessionId: string): boolean {
     const now = this.deps.now()
+    if (
+      event.worktreeId &&
+      this.matchContinuation({
+        worktreeId: event.worktreeId,
+        surface: 'terminal',
+        paneKey: event.paneKey,
+        providerSessionId,
+        agent: event.payload.agentType ?? null
+      })
+    ) {
+      return true
+    }
     this.expected = this.expected.filter((source) => now - source.at < EXPECT_MS)
     const index = this.expected.findIndex(
       (source) =>

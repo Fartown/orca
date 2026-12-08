@@ -34177,7 +34177,11 @@
       "closed": "Sessions closed",
       "archive": "Closed two weeks ago or more ({{count}})",
       "continueUnsupported": "This session cannot be resumed; start a new one in its workspace.",
-      "continueNoWorkspace": "Its workspace is no longer here."
+      "continueNoWorkspace": "Its workspace is no longer here.",
+      "newSession": "New session",
+      "newSessionPrompt": "Carry on the work of an earlier session that has ended: {{title}}",
+      "newSessionReached": "Where it got to: {{text}}",
+      "newSessionRefused": "This draft changed meanwhile; look at it again."
     }
   },
   "markdownReviewAnchorRecovery": {

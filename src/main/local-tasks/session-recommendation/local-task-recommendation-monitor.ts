@@ -241,6 +241,7 @@ export class LocalTaskRecommendationMonitor {
     ) {
       return
     }
+    this.sources.matchChatContinuation(chat)
     const since = this.since()
     void this.count(
       session,

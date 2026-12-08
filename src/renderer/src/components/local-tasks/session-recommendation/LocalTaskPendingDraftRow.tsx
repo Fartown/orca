@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { ArrowUpRight, GitBranch, Play } from 'lucide-react'
+import { ArrowUpRight, GitBranch, Play, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
@@ -16,6 +16,10 @@ import {
   continueLocalTaskDraftSession,
   localTaskDraftContinueBlock
 } from '@/local-tasks/session-recommendation/local-task-draft-session-continue'
+import {
+  carryOnLocalTaskDraftInNewSession,
+  localTaskDraftNewSessionOffered
+} from '@/local-tasks/session-recommendation/local-task-draft-new-session'
 import type { LocalTaskPendingDraft } from '@/local-tasks/session-recommendation/local-task-pending-drafts'
 import { nameLocalTaskRuleDraft } from '@/local-tasks/session-recommendation/local-task-recommendation-session-title'
 import { useAppStore } from '@/store'
@@ -95,6 +99,8 @@ export function LocalTaskPendingDraftRow({
         })
       : t('localTasks.drafts.running', 'Session open')
   const continueBlock = closed ? localTaskDraftContinueBlock(row) : null
+  // Why not without a workspace: there is nowhere to open the new session.
+  const canStartAnew = closed && localTaskDraftNewSessionOffered(row)
   return (
     <li className="flex flex-col gap-1.5 rounded-lg border border-border/60 p-3">
       <div className="flex min-w-0 items-start gap-2">
@@ -114,6 +120,22 @@ export function LocalTaskPendingDraftRow({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {continueBlock && canStartAnew ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={busy || unverifiable}
+              onClick={() => {
+                setBusy(true)
+                void carryOnLocalTaskDraftInNewSession(row, task.task.title).finally(() =>
+                  setBusy(false)
+                )
+              }}
+            >
+              <Plus />
+              {t('localTasks.drafts.newSession', 'New session')}
+            </Button>
+          ) : null}
           {continueBlock ? null : closed ? (
             <Button
               size="xs"

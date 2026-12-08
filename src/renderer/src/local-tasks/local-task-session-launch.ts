@@ -59,13 +59,15 @@ export type LocalTaskSessionLaunchArgs = {
 }
 
 function recordTerminal(
-  target: LocalTaskSessionTarget,
+  target: LocalTaskSessionTarget | null,
   terminal: LaunchAgentInNewTabResult
 ): StructuredLaunchTerminal {
   if (!terminal) {
     return { opened: false }
   }
-  if (terminal.surface.kind === 'local-terminal') {
+  if (!target) {
+    // A session opened for no task yet has nothing to record.
+  } else if (terminal.surface.kind === 'local-terminal') {
     void recordLocalTaskSession(target, terminalSessionIds(terminal.surface.tabId))
   } else {
     // Why: a host-published tab is named only once its host answers.
@@ -86,12 +88,12 @@ function recordTerminal(
 }
 
 function recordChat(
-  target: LocalTaskSessionTarget,
+  target: LocalTaskSessionTarget | null,
   settlement: Promise<StructuredAgentLaunchSettlement>,
   provisionalTabId: string | null
 ): void {
   void settlement.then((settled) => {
-    if (settled.kind !== 'structured' && settled.kind !== 'visibility-unknown') {
+    if (!target || (settled.kind !== 'structured' && settled.kind !== 'visibility-unknown')) {
       return
     }
     const tab = findChatTabForSession(useAppStore.getState(), target.worktreeId, settled.sessionId)
@@ -103,9 +105,7 @@ function recordChat(
 }
 
 /**
- * Opens an agent for a task in its workspace (REQ-010) the way Orca opens any new agent tab:
- * the route is planned first so a host that declines its chat opens this same launch as a
- * terminal here, and every surface is recorded under the task once it is named.
+ * Opens an agent for a task in its workspace (REQ-010) and records it under the task.
  */
 export function launchLocalTaskSession(args: LocalTaskSessionLaunchArgs): boolean {
   const state = useAppStore.getState()
@@ -136,9 +136,33 @@ export function launchLocalTaskSession(args: LocalTaskSessionLaunchArgs): boolea
     agent: args.agent,
     linkedVia: 'start'
   }
-  const prompt = args.prompt ?? localTaskPromptFor(args.task)
-  const { agent, promptDelivery } = args
-  const reveal = args.reveal !== false
+  return openLocalTaskAgentSession({
+    worktreeId,
+    hostId,
+    agent: args.agent,
+    prompt: args.prompt ?? localTaskPromptFor(args.task),
+    promptDelivery: args.promptDelivery,
+    reveal: args.reveal,
+    target
+  })
+}
+
+/**
+ * Opens an agent in a workspace the way Orca opens any new agent tab: the route is planned first so
+ * a host that declines its chat opens this same launch as a terminal here. With a `target`, every
+ * surface is recorded under its task once it is named.
+ */
+export function openLocalTaskAgentSession(input: {
+  worktreeId: string
+  hostId: LocalTaskSessionTarget['hostId']
+  agent: TuiAgent
+  prompt: string
+  promptDelivery: LocalTaskPromptDelivery
+  reveal?: boolean
+  target: LocalTaskSessionTarget | null
+}): boolean {
+  const { worktreeId, hostId, agent, prompt, promptDelivery, target } = input
+  const reveal = input.reveal !== false
   if (reveal && activateAndRevealWorkspace(worktreeId, { executionHostId: hostId }) === false) {
     return false
   }

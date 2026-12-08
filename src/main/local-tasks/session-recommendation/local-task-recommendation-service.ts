@@ -18,6 +18,7 @@ import {
   type LocalTaskRecommendationDismiss,
   type LocalTaskRecommendationEdit,
   type LocalTaskRecommendationGenerate,
+  type LocalTaskRecommendationRebind,
   type LocalTaskRecommendationResolveSuggestion,
   type LocalTaskRecommendationSeed,
   type LocalTaskRecommendationSourceExpectation,
@@ -31,6 +32,10 @@ import {
   resolveLocalTaskRecommendationSuggestion
 } from './local-task-recommendation-confirm'
 import { listClosedLocalTaskRecommendationDrafts } from './local-task-recommendation-closed-rows'
+import {
+  isLocalTaskRecommendationRebindable,
+  type LocalTaskRecommendationExpectedContinuation
+} from './local-task-recommendation-rebind'
 import { toLocalTaskRecommendation } from './local-task-recommendation-rows'
 import { listLocalTaskSessionLinkSummaries } from './local-task-recommendation-summary-rows'
 import { readLocalTask } from '../local-task-store'
@@ -64,6 +69,7 @@ export type LocalTaskRecommendationRunner = {
   request(request: LocalTaskRecommendationRequest): void
   cancel(id: string): void
   expectSource(source: LocalTaskRecommendationExpectedSource): void
+  expectContinuation(continuation: LocalTaskRecommendationExpectedContinuation): void
 }
 
 type RowResult = LocalTaskResult<{ recommendation: LocalTaskRecommendation }>
@@ -236,6 +242,26 @@ export class LocalTaskRecommendationService {
     return this.write(input.clientOperationId, 'dismiss', input, ROW_RESULT, (now) =>
       dismissLocalTaskRecommendation(this.db, input, now)
     )
+  }
+
+  /** Registers where a new session will carry on an ended one; the runner moves the draft there. */
+  rebind(input: LocalTaskRecommendationRebind): SeedWrite {
+    const runner = this.runner
+    if (!runner) {
+      return UNAVAILABLE
+    }
+    const hostId = toLocalTaskOwnedHostId(input.expect.hostId)
+    const check = (): SeedWrite =>
+      !hostId
+        ? { ok: false, code: 'host_not_owned' }
+        : isLocalTaskRecommendationRebindable(this.db, input.id, input.expectedRevision)
+          ? { ok: true }
+          : { ok: false, code: 'stale' }
+    const result = this.write(input.clientOperationId, 'rebind', input, EMPTY_RESULT, check)
+    if (result.ok && hostId) {
+      runner.expectContinuation({ ...input.expect, hostId, recommendationId: input.id })
+    }
+    return result
   }
 
   resolveSuggestion(input: LocalTaskRecommendationResolveSuggestion, source: LocalTaskEventSource) {

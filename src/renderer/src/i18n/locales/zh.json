@@ -32816,7 +32816,11 @@
       "closed": "会话已关闭",
       "archive": "关闭超过两周（{{count}}）",
       "continueUnsupported": "这个会话无法恢复，可以在它的工作区里新开一个。",
-      "continueNoWorkspace": "它的工作区已经不在这里了。"
+      "continueNoWorkspace": "它的工作区已经不在这里了。",
+      "newSession": "新开会话",
+      "newSessionPrompt": "接着做一个已经结束的会话的工作：{{title}}",
+      "newSessionReached": "它做到了：{{text}}",
+      "newSessionRefused": "这份草稿刚刚有变化，请重新看一下。"
     },
     "recommend": {
       "analyzingLong": "正在根据最新对话重新整理…",

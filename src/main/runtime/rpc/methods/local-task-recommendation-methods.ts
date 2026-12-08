@@ -3,6 +3,7 @@ import {
   LocalTaskRecommendationCancel,
   LocalTaskRecommendationConfirm,
   LocalTaskRecommendationDismiss,
+  LocalTaskRecommendationRebind,
   LocalTaskRecommendationEdit,
   LocalTaskRecommendationGenerate,
   LocalTaskRecommendationResolveSuggestion,
@@ -73,6 +74,13 @@ export const LOCAL_TASK_RECOMMENDATION_METHODS = [
     name: 'localTasks.recommendations.dismiss',
     params: LocalTaskRecommendationDismiss,
     handler: (params) => recommendations().dismiss(params)
+  }),
+  defineMethod({
+    permission: 'workspace',
+    share: 'not-shared',
+    name: 'localTasks.recommendations.rebind',
+    params: LocalTaskRecommendationRebind,
+    handler: (params) => recommendations().rebind(params)
   }),
   defineMethod({
     permission: 'workspace',
