@@ -109,8 +109,8 @@ export class DurableChatSubmitter {
         id
       )
       await this.applyReceipt(id, response)
-    } catch {
-      await this.setState(id, 'unconfirmed')
+    } catch (error) {
+      await this.setState(id, 'unconfirmed', undefined, String(error))
     } finally {
       this.active.delete(id)
       completion.resolve()
@@ -120,7 +120,7 @@ export class DurableChatSubmitter {
   async query(id: string): Promise<void> {
     await this.active.get(id)
     const record = (await this.outbox.list()).find((entry) => entry.id === id)
-    if (!record || record.state === 'prepared' || record.state === 'confirmed') {
+    if (!record || !['dispatching', 'input_accepted', 'unconfirmed'].includes(record.state)) {
       return
     }
     try {
@@ -220,7 +220,22 @@ export class DurableChatSubmitter {
   }
 
   private async applyReceipt(id: string, response: RuntimeRpcResponse<unknown>): Promise<void> {
-    const value = response.ok ? response.result : null
+    if (!response.ok) {
+      const { code, data, message } = response.error
+      const refused =
+        data &&
+        typeof data === 'object' &&
+        'effectsApplied' in data &&
+        data.effectsApplied === false
+      await this.setState(
+        id,
+        refused ? 'rejected' : 'unconfirmed',
+        undefined,
+        code === message ? code : `${code}: ${message}`
+      )
+      return
+    }
+    const value = response.result
     const send = value && typeof value === 'object' && 'send' in value ? value.send : null
     const accepted = send && typeof send === 'object' && 'accepted' in send ? send.accepted : null
     const proof =
@@ -235,27 +250,49 @@ export class DurableChatSubmitter {
     await this.setState(
       id,
       accepted === true ? 'input_accepted' : accepted === false ? 'rejected' : 'unconfirmed',
-      proof?.success ? proof.data : undefined
+      proof?.success ? proof.data : undefined,
+      accepted === false && send && typeof send === 'object' && 'refusedReason' in send
+        ? String(send.refusedReason)
+        : undefined
     )
   }
 
   private async setState(
     id: string,
     state: DurableChatSubmitRecord['state'],
-    transcriptBoundary?: DurableChatSubmitRecord['transcriptBoundary']
+    transcriptBoundary?: DurableChatSubmitRecord['transcriptBoundary'],
+    dispatchError?: string
   ): Promise<void> {
-    await this.outbox.update((records) =>
-      records.map((entry) =>
-        entry.id === id && entry.state !== 'confirmed'
+    let changed = false
+    await this.outbox.update((records) => {
+      const entry = records.find((record) => record.id === id)
+      if (
+        !entry ||
+        entry.state === 'confirmed' ||
+        entry.state === 'rejected' ||
+        (state === 'unconfirmed' && entry.state === 'input_accepted')
+      ) {
+        return records
+      }
+      const failure = entry.dispatchError ?? dispatchError?.slice(0, 512)
+      if (entry.state === state && entry.dispatchError === failure && !transcriptBoundary) {
+        return records
+      }
+      changed = true
+      return records.map((record) =>
+        record === entry
           ? {
               ...entry,
               state,
+              dispatchError: failure,
               ...(transcriptBoundary ? { transcriptBoundary } : {}),
               updatedAt: Date.now()
             }
-          : entry
+          : record
       )
-    )
-    this.deps.changed()
+    })
+    if (changed) {
+      this.deps.changed()
+    }
   }
 }

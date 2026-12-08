@@ -230,6 +230,9 @@ describe('durable terminal Chat submissions', () => {
       { request: input.id }
     )
     expect(await f.submitter.list(input.paneKey)).toMatchObject([{ state: 'input_accepted' }])
+    f.deps.call.mockResolvedValueOnce({ ...accepted, result: { state: 'absent' } })
+    await f.submitter.query(input.id)
+    expect(await f.submitter.list(input.paneKey)).toMatchObject([{ state: 'input_accepted' }])
     await f.submitter.confirm(input.paneKey, 'different-session', [
       { id: 'user-1', transcriptOrder: 100, text: input.text, imageCount: input.imagePaths.length }
     ])
@@ -252,6 +255,32 @@ describe('durable terminal Chat submissions', () => {
     f.deps.call.mockResolvedValueOnce({ ...accepted, result: { state: 'pending' } })
     await reopened.query(input.id)
     expect(await reopened.list(input.paneKey)).toMatchObject([{ state: 'unconfirmed' }])
+  })
+
+  it('persists a pre-write refusal and its cause across a missing receipt after restart', async () => {
+    const f = await fixture()
+    const input = prompt()
+    await f.submitter.prepare(input)
+    f.deps.call.mockResolvedValueOnce({
+      ...accepted,
+      ok: false,
+      error: {
+        code: 'agent_prompt_blocked',
+        message: 'approval pending',
+        data: { effectsApplied: false }
+      }
+    })
+    await f.submitter.dispatch(input.id)
+    const reopened = new DurableChatSubmitter(new DurableChatOutbox(f.path), f.deps)
+    f.deps.call.mockResolvedValue({ ...accepted, result: { state: 'absent' } })
+    await reopened.query(input.id)
+    expect(await reopened.list(input.paneKey)).toMatchObject([
+      {
+        state: 'rejected',
+        dispatchError: 'agent_prompt_blocked: approval pending',
+        text: input.text
+      }
+    ])
   })
 
   it('retains definite refusals without replacing them on another send of identical text', async () => {
