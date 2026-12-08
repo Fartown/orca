@@ -15,6 +15,8 @@ import {
   useLocalTaskSessionPanel
 } from '@/local-tasks/local-task-session-panel-store'
 import { useAppStore } from '@/store'
+import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { LocalTaskToolbarTrigger } from './LocalTaskToolbarTrigger'
 import { LocalTaskStatusIcon } from './LocalTaskIcons'
 import { useLocalTaskPaneWorkspaceLink } from '@/local-tasks/local-task-pane-workspace-link'
 import { resolveLocalTaskSessionPaneKey } from '@/local-tasks/local-task-session-panel-portal'
@@ -69,6 +71,7 @@ type LocalTaskSessionChipProps = {
   pane: LocalTaskSessionPane
   /** A chromeless pane header floats over terminal text, so the chip takes less of it. */
   compact?: boolean
+  iconOnly?: boolean
   className?: string
 }
 
@@ -80,14 +83,23 @@ export function LocalTaskSessionChip({
   pane: Omit<LocalTaskSessionPane, 'worktreeId'> & { worktreeId: string | null }
 }): React.JSX.Element | null {
   const { worktreeId } = pane
-  // Why: a chat has no pane header, so its chip floats over the transcript's top-left corner.
-  const className = props.className ?? (pane.sessionId ? CHAT_CHIP_CLASS : undefined)
-  return worktreeId ? (
-    <SessionChip {...props} className={className} pane={{ ...pane, worktreeId }} />
-  ) : null
+  return worktreeId ? <SessionChip {...props} pane={{ ...pane, worktreeId }} /> : null
 }
 
-const CHAT_CHIP_CLASS = 'absolute top-2 left-4 z-20 backdrop-blur-sm'
+export function LocalTaskChatAction({
+  worktreeId,
+  sessionId
+}: {
+  worktreeId: string
+  sessionId: string
+}) {
+  return (
+    <LocalTaskSessionChip
+      pane={{ worktreeId, paneKey: chatPaneKey(sessionId), sessionId }}
+      iconOnly
+    />
+  )
+}
 
 function SessionChip(props: LocalTaskSessionChipProps): React.JSX.Element | null {
   const hostId = useAppStore((state) => getExecutionHostIdForWorktree(state, props.pane.worktreeId))
@@ -104,6 +116,7 @@ function SessionChip(props: LocalTaskSessionChipProps): React.JSX.Element | null
 function LinkedSessionChip({
   pane,
   compact = false,
+  iconOnly = false,
   className
 }: LocalTaskSessionChipProps): React.JSX.Element | null {
   const t = useTranslate()
@@ -164,7 +177,7 @@ function LinkedSessionChip({
         recommendation={recommendation}
         row={recommendation.row}
         compact={compact}
-        align={pane.sessionId ? 'start' : 'end'}
+        iconOnly={iconOnly}
         className={className}
       />
     )
@@ -176,81 +189,87 @@ function LinkedSessionChip({
   const label = task
     ? `${task.title} · ${task.ref}`
     : t('localTasks.links.menuLink', 'Link to task…')
+  const backToPanel =
+    task && session ? (
+      // Why: REQ-028 — a session shown full size goes back to its task with the panel wide.
+      <button
+        type="button"
+        title={t(
+          'localTasks.sessionChip.backToPanelHint',
+          'Back to the overview, with this session in the wide panel on the left'
+        )}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation()
+          openLocalTaskPage({ taskId: task.id })
+          localTaskSessionPanelStore.getState().open(session, 'wide')
+        }}
+        className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-input bg-popover/95 px-1.5 text-2xs text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground"
+      >
+        <PanelLeftClose className="size-3" />
+        {t('localTasks.sessionChip.backToPanel', 'Back to side')}
+      </button>
+    ) : null
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1', className)}>
-      {task && session ? (
-        // Why: REQ-028 — a session shown full size goes back to its task with the panel wide.
-        <button
-          type="button"
-          title={t(
-            'localTasks.sessionChip.backToPanelHint',
-            'Back to the overview, with this session in the wide panel on the left'
-          )}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation()
-            openLocalTaskPage({ taskId: task.id })
-            localTaskSessionPanelStore.getState().open(session, 'wide')
-          }}
-          className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-input bg-popover/95 px-1.5 text-2xs text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <PanelLeftClose className="size-3" />
-          {t('localTasks.sessionChip.backToPanel', 'Back to side')}
-        </button>
-      ) : null}
+      {iconOnly ? null : backToPanel}
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            title={label}
-            aria-label={label}
-            onPointerDown={(event) => event.stopPropagation()}
-            onPointerEnter={() => void loadChipCard()}
-            onFocus={() => void loadChipCard()}
-            onClick={(event) => event.stopPropagation()}
-            className={cn(
-              'inline-flex h-5 min-w-0 shrink items-center gap-1 rounded-full border border-input bg-popover/95 px-1.5 text-2xs text-foreground shadow-xs transition-colors hover:bg-accent data-[state=open]:bg-accent',
-              compact ? 'max-w-52' : 'max-w-72',
-              !task && 'border-dashed text-muted-foreground'
-            )}
-          >
-            {task ? (
-              <>
-                {status ? (
-                  <LocalTaskStatusIcon
-                    category={status.category}
-                    color={status.color}
-                    className="size-3"
-                  />
-                ) : null}
-                <span className="min-w-0 truncate">{task.title}</span>
-                <span className="shrink-0 text-muted-foreground">· {task.ref}</span>
-                {suggested ? (
-                  <Sparkles
-                    aria-label={t('localTasks.recommend.newSuggestion', 'New suggestion')}
-                    className="size-3 shrink-0 text-muted-foreground"
-                  />
-                ) : null}
-              </>
-            ) : (
-              <>
-                <Link2 className="size-3 shrink-0" />
-                <span className="truncate">{label}</span>
-              </>
-            )}
-            <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-          </button>
-        </PopoverTrigger>
+        {iconOnly ? (
+          <LocalTaskToolbarTrigger label={label} preload={() => void loadChipCard()} />
+        ) : (
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              title={label}
+              aria-label={label}
+              onPointerDown={(event) => event.stopPropagation()}
+              onPointerEnter={() => void loadChipCard()}
+              onFocus={() => void loadChipCard()}
+              onClick={(event) => event.stopPropagation()}
+              className={cn(
+                'inline-flex h-5 min-w-0 shrink items-center gap-1 rounded-full border border-input bg-popover/95 px-1.5 text-2xs text-foreground shadow-xs transition-colors hover:bg-accent data-[state=open]:bg-accent',
+                compact ? 'max-w-52' : 'max-w-72',
+                !task && 'border-dashed text-muted-foreground'
+              )}
+            >
+              {task ? (
+                <>
+                  {status ? (
+                    <LocalTaskStatusIcon
+                      category={status.category}
+                      color={status.color}
+                      className="size-3"
+                    />
+                  ) : null}
+                  <span className="min-w-0 truncate">{task.title}</span>
+                  <span className="shrink-0 text-muted-foreground">· {task.ref}</span>
+                  {suggested ? (
+                    <Sparkles
+                      aria-label={t('localTasks.recommend.newSuggestion', 'New suggestion')}
+                      className="size-3 shrink-0 text-muted-foreground"
+                    />
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <Link2 className="size-3 shrink-0" />
+                  <span className="truncate">{label}</span>
+                </>
+              )}
+              <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+            </button>
+          </PopoverTrigger>
+        )}
         <PopoverContent
-          // Why: the chat chip sits at the transcript's left edge; opening leftward covers the sidebar.
-          align={pane.sessionId ? 'start' : 'end'}
+          align="end"
           collisionPadding={8}
-          className="w-88"
+          className="w-88 max-w-(--radix-popover-content-available-width)"
           // Why: focusing the first control on open drew a focus ring before any key press.
           onOpenAutoFocus={(event) => event.preventDefault()}
           onClick={(event) => event.stopPropagation()}
         >
           <div className="p-3">
+            {iconOnly && backToPanel ? <div className="mb-2">{backToPanel}</div> : null}
             {open ? (
               <Suspense fallback={null}>
                 <LocalTaskSessionChipCard

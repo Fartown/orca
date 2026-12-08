@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { LocalTaskChatAction } from '@/components/local-tasks/LocalTaskSessionChip'
 import { MessageSquarePlus, SquareSplitVertical } from 'lucide-react'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Button } from '@/components/ui/button'
@@ -98,6 +99,7 @@ export function NativeChatPaneHeader({
         <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
       ) : null}
       <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
+        <LocalTaskChatAction worktreeId={worktreeId} sessionId={nativeChat.sessionId} />
         {handOff && focused ? (
           <Tooltip>
             <TooltipTrigger asChild>

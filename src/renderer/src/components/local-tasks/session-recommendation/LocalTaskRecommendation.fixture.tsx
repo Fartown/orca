@@ -5,7 +5,7 @@ import { localTasksDomainStore } from '@/local-tasks/local-tasks-domain-store'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { LocalTaskList } from '../LocalTaskList'
 import { LocalTaskProjectCreatorDialog } from '../LocalTaskProjectCreatorDialog'
-import { LocalTaskSessionChip } from '../LocalTaskSessionChip'
+import { LocalTaskChatAction, LocalTaskSessionChip } from '../LocalTaskSessionChip'
 import { LocalTaskSidebarTreeRow } from '../LocalTaskSidebarTreeRow'
 import { LocalTaskUnlinkedSessionActions } from '../LocalTaskUnlinkedSessionActions'
 import { LocalTaskUnprojectedReposHint } from '../LocalTaskUnprojectedReposHint'
@@ -255,11 +255,7 @@ export const d14Chat = defineFixture({
   render: () => (
     <ZhReady>
       <FixtureChatPane
-        chip={
-          <LocalTaskSessionChip
-            pane={{ worktreeId: WORKTREE, paneKey: '', sessionId: CHAT_SESSION }}
-          />
-        }
+        chip={<LocalTaskChatAction worktreeId={WORKTREE} sessionId={CHAT_SESSION} />}
       />
     </ZhReady>
   ),
