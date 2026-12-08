@@ -4487,7 +4487,7 @@
         "src/renderer/src/store/slices/ssh/runtime-environment-ssh-selectors.ts",
         "src/renderer/src/lib/workspace/ownership/resolve-owner.ts",
         "src/main/runtime/hosts/platform-probe/host-descriptor.ts",
-        "src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx",
+        "src/renderer/src/components/native-chat/pane/dock/NativeChatDock.tsx",
         "src/renderer/src/components/editor/markdown/navigation/markdown-table-of-contents.ts",
         "src/renderer/src/store/slices/tabs/closing/pinned-tab-close-guard.ts",
         "src/main/orca-profiles/profile-storage-paths.ts",
@@ -5423,8 +5423,8 @@
         },
         {
           "file": "src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx",
-          "mustContain": "import { nativeChatPaneHeader } from '@/components/local-tasks/local-task-chat-pane-header'",
-          "why": "A structured chat session shows its local task chip beside its pane header"
+          "mustContain": "import { LocalTaskChatTranscript } from '@/components/local-tasks/LocalTaskChatTranscript'",
+          "why": "A structured chat anchors its local task chip to the transcript below worker notices"
         },
         {
           "file": "src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts",
