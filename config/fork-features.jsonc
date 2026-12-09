@@ -6757,6 +6757,8 @@
         "src/shared/session-status-bot-wake/bot-wake-settings.ts",
         "src/shared/rpc-contract/session-status-bot-wake-params.ts",
         "src/shared/session-status-bot-wake/remote-session-rows.ts",
+        "src/shared/session-status-bot-wake/session-link.ts",
+        "src/renderer/src/session-status-bot-wake/session-link-markdown.tsx",
         "src/main/session-status-bot-wake/session-stop-watch.ts",
         "src/main/session-status-bot-wake/local-session-stop-source.ts",
         "src/main/session-status-bot-wake/remote-session-stop-source.ts",
@@ -6805,6 +6807,11 @@
         "src/cli/output/command-result-output.ts",
         "src/cli/runtime/connection/types.ts",
         "src/renderer/src/app-shell/platform/web-client-location.ts",
+        "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+        "src/renderer/src/lib/agent-session/open/open-agent-message-sender.ts",
+        "src/renderer/src/runtime/native-chat/session-ownership/structured-agent-session-owner.ts",
+        "src/renderer/src/store/index.ts",
+        "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
         "src/renderer/src/components/settings/form-controls/SettingsFormControls.tsx",
         "src/renderer/src/components/settings/navigation/settings-navigation-types.ts",
         "src/renderer/src/components/settings/page/settings-render-context.ts",
@@ -6875,6 +6882,11 @@
           "file": "src/renderer/src/components/settings/page/settings-page-renderer.tsx",
           "mustContain": "{renderSessionStatusBotWakeSettingsSection(context)}",
           "why": "Settings renders the switch, bot, triggers, delays and quiet hours."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/markdown/NativeChatMarkdown.tsx",
+          "mustContain": "createSessionLinkExtension(",
+          "why": "Chat and item Markdown turn a session link into words that open the session."
         },
         {
           "file": "src/renderer/src/i18n/locales/en.json",

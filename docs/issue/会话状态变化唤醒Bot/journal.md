@@ -4,7 +4,7 @@ slug: '会话状态变化唤醒Bot'
 status: testing
 created: 2026-12-08
 updated: 2026-12-09
-external_ids: ['Fartown/orca#207', 'Fartown/orca#217']
+external_ids: ['Fartown/orca#207', 'Fartown/orca#217', 'Fartown/orca#219']
 ---
 
 # 会话状态变化唤醒 Bot 开发 Journal
@@ -13,7 +13,7 @@ external_ids: ['Fartown/orca#207', 'Fartown/orca#217']
 
 | 类型     | 文档                                                                                 | 状态             | 说明                                |
 | -------- | ------------------------------------------------------------------------------------ | ---------------- | ----------------------------------- |
-| 需求     | [requirements/会话状态变化唤醒Bot.md](requirements/会话状态变化唤醒Bot.md)           | ready            | REQ-1～REQ-9，含机器归属与已知边界  |
+| 需求     | [requirements/会话状态变化唤醒Bot.md](requirements/会话状态变化唤醒Bot.md)           | ready            | REQ-1～REQ-11，含机器归属与已知边界 |
 | 交互     | -                                                                                    | not-required     | 设置页小节沿用现有设置行组件        |
 | 调研     | -                                                                                    | not-required     | 会话状态来源的代码实证见方案第 1 节 |
 | 方案     | [solutions/会话状态变化唤醒Bot技术方案.md](solutions/会话状态变化唤醒Bot技术方案.md) | approved         | 来源、状态机、远程观察、投递、接缝  |
@@ -229,3 +229,15 @@ external_ids: ['Fartown/orca#207', 'Fartown/orca#217']
 - 验证证据：单测 5 个文件 18 条通过；`pnpm check:changed` 31 项通过。真实应用（隔离实例，证据在 `.docs/session-status-bot-wake-ui-validation/2026-12-09/evidence/`）：本机、静默时段内答复不发、静默时段内照常送达、SSH 主机、配对服务器三次（负载 10 左右，读取命令带 `--environment`）、答复后紧接着新提问、停下通知后 2 到 3 秒答复三次，全部通过；通知里的提问原文与会话记录一致。端到端两次：Bot 开单、用户在会话里答、Bot 收到已答复后评论并关单，没有给会话发消息，从答复到关单 46 秒和 42 秒。
 - 未解决问题：配对服务器上用提问工具问的问题，通知里仍是（无）。「发送还没结束时答复」和「Bot 拒收」两条路径只有单测，真实应用里没有构造出来。发送失败不重试，由 Bot 每天的清点兜底。重启后和 SSH 失联期间的答复不补发，同上一轮。
 - 下一步：合入后观察一周真实使用。
+
+### 2026-12-09 第七轮：通知带会话链接，点了直接打开会话（REQ-11）
+
+- 本轮目标：用户反馈 Bot 开的「会话在等你」工单点不进会话，看不到它做了什么，没法决定（#219）。让工单和聊天里的会话名可以直接点开那个会话。
+- 完成内容：
+  - 新增链接格式：Markdown 链接的目标写 `orca_session_id:会话id`，配对服务器上的会话后面带 `@服务器`（id 或名字）。解析和生成放在 `session-link.ts`，id 和服务器名都只接受安全字符。
+  - 停下通知里每个能寻址的会话多一行「链接：」，Bot 原样写进工单或聊天即可。
+  - 电脑端聊天和工单页的 Markdown 把这种链接画成可点的会话名；点了调用现有的按地址打开（`openOrchestrationDispatch`），由运行会话的主机回答它在哪，聊天视图的会话切标签，终端会话聚焦终端，失败提示沿用现有的。目标里的服务器在本机没配对时单独提示。
+- 代码或文档变更：新增 `src/shared/session-status-bot-wake/session-link.ts` 及单测、`src/renderer/src/session-status-bot-wake/session-link-markdown.tsx`；改 `session-stop-notice-text.ts` 及单测；接缝 `src/renderer/src/components/native-chat/markdown/NativeChatMarkdown.tsx`（登记进 `config/fork-features.jsonc` 和 `config/architecture-policies.jsonc`）；中英文案各一条；需求文档加 REQ-11，测试用例加第 6 节。
+- 验证证据：单测 4 个文件 12 条通过（`pnpm test src/shared/session-status-bot-wake --maxWorkers=2`）；`pnpm tc:web` 通过。真实应用验证见 PR 描述。
+- 未解决问题：手机端不识别这种链接，显示为普通文字。工单弹窗（聊天输入框上方的提问卡片）只显示摘要和选项，链接要点进工单页才看得到。
+- 下一步：真实应用验证 K-1 到 K-8。

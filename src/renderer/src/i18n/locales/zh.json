@@ -33037,6 +33037,9 @@
     "workspaceOn": "{{host}} 的工作区"
   },
   "sessionStatusBotWake": {
+    "sessionLink": {
+      "serverNotPaired": "这个会话在「{{server}}」上，这台电脑没有配对它。"
+    },
     "settings": {
       "triggerNeedsInput": "等待你输入",
       "triggerFinished": "本轮做完了",

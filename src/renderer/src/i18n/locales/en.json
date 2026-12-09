@@ -34327,6 +34327,9 @@
     }
   },
   "sessionStatusBotWake": {
+    "sessionLink": {
+      "serverNotPaired": "This session runs on \"{{server}}\", which is not paired with this computer."
+    },
     "settings": {
       "triggerNeedsInput": "Waiting for your input",
       "triggerFinished": "Finished its turn",
