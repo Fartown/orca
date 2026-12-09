@@ -22,7 +22,7 @@ export const EMPTY_SESSION_STOP_WATCH: SessionStopWatchState = {
 export type ObservedPaneChange =
   | { kind: 'seeded'; paneKey: string }
   | { kind: 'observed'; paneKey: string; phase: AgentPhase }
-  | { kind: 'moved'; paneKey: string; transition: AgentTransition | null }
+  | { kind: 'moved'; paneKey: string; transition: AgentTransition | null; to?: AgentPhase }
 
 /** The pane's status row when the change arrived; null without one. */
 export type SessionStopRowFacts = { stateStartedAt: number; excluded: boolean }

@@ -10,10 +10,18 @@ import {
 } from '../../shared/session-status-bot-wake/bot-wake-settings'
 import { parseRemoteSessionKey } from '../../shared/session-status-bot-wake/remote-session-rows'
 import {
+  answerOfPaneChange,
+  rememberToldQuestions,
+  type ToldQuestions
+} from '../../shared/session-status-bot-wake/session-answer-rules'
+import {
   isSessionStopStillNews,
-  type SessionStop
+  type ObservedPaneChange,
+  type SessionStop,
+  type SessionStopRowFacts
 } from '../../shared/session-status-bot-wake/session-stop-notice-rules'
 import {
+  sessionAnsweredNoticeText,
   sessionStopNoticeText,
   type SessionStopNotice
 } from '../../shared/session-status-bot-wake/session-stop-notice-text'
@@ -68,6 +76,15 @@ function startWatching(
   sent: { times: SentTimes; changed: () => void }
 ): () => void {
   const chats = runtimeBotChats(runtime)
+  const tell = (to: string, text: string): Promise<boolean> =>
+    chats.sendToChat(to, 'owner', text, NOTICE_SENDER).then(
+      () => true,
+      (error: unknown) => {
+        console.warn('[session-status-bot-wake] the bot was not told', error)
+        return false
+      }
+    )
+  let told: ToldQuestions = new Map()
   let remote: RemoteSessionStopSource | null = null
   const read = (stop: SessionStop): Promise<SessionStopReading<SessionStopNotice> | null> =>
     parseRemoteSessionKey(stop.paneKey)
@@ -90,19 +107,27 @@ function startWatching(
       return current
     },
     // A bot that is gone or refuses the turn loses this message; nothing retries.
-    send: (to, notices) =>
-      chats.sendToChat(to, 'owner', sessionStopNoticeText(notices), NOTICE_SENDER).then(
-        () => true,
-        (error: unknown) => {
-          console.warn('[session-status-bot-wake] the bot was not told', error)
-          return false
-        }
-      ),
+    send: async (to, notices) => {
+      const delivered = await tell(to, sessionStopNoticeText(notices))
+      if (delivered) {
+        told = rememberToldQuestions(told, notices)
+      }
+      return delivered
+    },
     sentBefore: (to) => sent.times.get(to) ?? [],
     sentChanged: (to, sentAt) => {
       sent.times.set(to, [...sentAt])
       sent.changed()
     }
+  })
+  // An answer only lets the bot close what it asked for; it alerts no one, so quiet hours hold none.
+  const answers = new BotWakeDelivery<SessionStopNotice>({
+    now: Date.now,
+    setTimer: unrefTimer,
+    quietRemainingMs: () => 0,
+    keyOf: (notice) => notice.paneKey,
+    stillCurrent: (notices) => Promise.resolve([...notices]),
+    send: (to, notices) => tell(to, sessionAnsweredNoticeText(notices))
   })
   const watch = createSessionStopWatch<SessionStopNotice>({
     setTimer: unrefTimer,
@@ -110,13 +135,21 @@ function startWatching(
     read,
     matured: (notice) => delivery.add(botId, notice)
   })
-  const local = startLocalSessionStopSource(runtime, watch)
+  const observe = (change: ObservedPaneChange, row: SessionStopRowFacts | null): void => {
+    watch.observe(change, row)
+    const result = answerOfPaneChange(told, change)
+    told = result.told
+    if (result.answered) {
+      answers.add(botId, result.answered)
+    }
+  }
+  const local = startLocalSessionStopSource(runtime, { observe, pendingKeys: watch.pendingKeys })
   const startRemote = (): void => {
     const hosts = remoteSessionHosts()
     if (hosts && !remote) {
       remote = startRemoteSessionStopSource({
         hosts: remoteSessionServers(hosts),
-        observe: watch.observe,
+        observe,
         pendingKeys: watch.pendingKeys
       })
     }
@@ -130,6 +163,8 @@ function startWatching(
     local.stop()
     watch.stop()
     delivery.dispose()
+    answers.dispose()
+    told = new Map()
   }
 }
 

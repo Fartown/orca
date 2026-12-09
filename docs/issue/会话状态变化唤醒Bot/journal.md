@@ -3,8 +3,8 @@ title: '会话状态变化唤醒 Bot'
 slug: '会话状态变化唤醒Bot'
 status: testing
 created: 2026-12-08
-updated: 2026-12-08
-external_ids: ['Fartown/orca#207']
+updated: 2026-12-09
+external_ids: ['Fartown/orca#207', 'Fartown/orca#217']
 ---
 
 # 会话状态变化唤醒 Bot 开发 Journal
@@ -204,3 +204,16 @@ external_ids: ['Fartown/orca#207']
 - 验证证据：单测 4 个文件 16 条通过，新增一条「那台主机上 Bot 的聊天和它之下工作区里的会话不通知，用户自己的会话照常通知」。门禁结果见 PR 描述。没有真实应用证据；CLI 的提示没有实际敲过。
 - 未解决问题：没有 `bot` / `botHome` 字段的旧版服务器标不出 Bot 的工作区，它上面 Bot 的会话仍会通知。服务器上 Bot 群聊的主目录不在 `bot` 字段的覆盖范围内，没有核实它在列表里怎么出现。
 - 下一步：真实应用复验 P-3、P-6、L-17。
+
+### 2026-12-09 第五轮：提问在会话里答了，也告诉 Bot（REQ-10）
+
+- 本轮目标：用户在会话里直接答了 Bot 已经转成工单的提问，工单却一直挂着（#217）。让 Bot 在答复后几秒内知道，自己关单。
+- 完成内容：
+  - 新增纯规则 `session-answer-rules.ts`：只记真正送达 Bot 的「等输入」停留；该会话下一次移动若回到干活就算已答复，其他移动（新提问、做完、关闭）只清掉记录。
+  - 控制器在停下通知送达后记下这些停留；本机和配对服务器两个来源的每次变化都过一遍规则；已答复的走第二个投递队列：不受静默时段扣留，30 秒合并，每小时最多 6 条，与停下通知分开计数。
+  - 配对服务器的变化补上会话现在的阶段（`to`），本机变化本来就带。
+  - 新增「已答复」通知正文 `sessionAnsweredNoticeText`。
+- 代码或文档变更：新增 `src/shared/session-status-bot-wake/session-answer-rules.ts` 及单测；改 `session-stop-notice-rules.ts`（变化类型加可选的 `to`）、`session-stop-notice-text.ts`、`src/main/session-status-bot-wake/bot-wake-controller.ts`、`remote-session-stop-source.ts`；需求文档加 REQ-10。
+- 验证证据：单测 5 个文件 17 条通过（`node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts src/shared/session-status-bot-wake/ src/main/session-status-bot-wake/`）；`pnpm tc:node` 通过。真实应用验证见 PR 描述。
+- 未解决问题：客户端重启后不记得之前通知过的停留，重启前问、重启后答的不发；SSH 主机失联期间答复的不补发。两者由 Bot 每天的清点兜底。
+- 下一步：真实应用验证 REQ-10 的本机场景。
