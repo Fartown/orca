@@ -6,6 +6,7 @@ import {
 } from '../agent-status/contracts/agent-status-types'
 import type { AgentPhase } from '../agent-status/lifecycle/agent-transitions'
 import type { SessionStopKind } from './bot-wake-settings'
+import { sessionStopQuestion } from './session-stop-question'
 
 export type RemoteSessionRow = {
   paneKey: string
@@ -20,6 +21,8 @@ export type RemoteSessionRow = {
   orcaSessionId: string | null
   lastPrompt: string
   lastReply: string
+  /** A waiting row's question as the listing previews it; empty for other rows. */
+  question: string
 }
 
 const REMOTE_KEY_PREFIX = 'runtime:'
@@ -107,7 +110,14 @@ export function readRemoteSessionRows(worktrees: readonly unknown[]): RemoteSess
           'agent',
         orcaSessionId: text(agent.orcaSessionId),
         lastPrompt: text(agent.prompt) ?? '',
-        lastReply: text(agent.lastAssistantMessage) ?? ''
+        lastReply: text(agent.lastAssistantMessage) ?? '',
+        question:
+          remoteSessionStopKind(agent.state) === 'needs-input'
+            ? sessionStopQuestion({
+                toolName: text(agent.toolName),
+                toolInput: text(agent.toolInput)
+              })
+            : ''
       })
     }
   }

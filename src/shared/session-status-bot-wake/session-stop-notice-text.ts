@@ -18,6 +18,8 @@ export type SessionStopNotice = {
   orcaSessionId: string | null
   lastPrompt: string
   lastReply: string
+  /** A waiting session's open question; empty for other stops or when its status names none. */
+  question: string
 }
 
 export const SESSION_STOP_NOTICE_LISTED_MAX = 5
@@ -80,6 +82,7 @@ function sessionBlock(notice: SessionStopNotice, index: number): string {
   const read = sessionReadCommand(notice)
   const lines = [
     `${index + 1}. 主机：${sessionNoticeName(notice.host)}｜工作区：${workspace}｜会话：${sessionNoticeName(notice.sessionName)}｜状态：${KIND_LABELS[notice.kind]}`,
+    ...(notice.question ? [`   在问：${quoteSessionText(notice.question)}`] : []),
     `   最后一问：${quoteSessionText(notice.lastPrompt) || '（无）'}`,
     `   最后一答：${quoteSessionText(notice.lastReply) || '（无）'}`,
     read ? `   读取：${read}` : '   读取：这个会话还没有可读取的会话 id'
@@ -94,7 +97,7 @@ function answeredBlock(notice: SessionStopNotice, index: number): string {
   const read = sessionReadCommand(notice)
   return [
     `${index + 1}. 主机：${sessionNoticeName(notice.host)}｜工作区：${workspace}｜会话：${sessionNoticeName(notice.sessionName)}｜状态：已答复，继续干活`,
-    `   当时的问题：${quoteSessionText(notice.lastReply) || '（无）'}`,
+    `   当时的问题：${quoteSessionText(notice.question) || quoteSessionText(notice.lastReply) || '（无）'}`,
     read ? `   读取：${read}` : '   读取：这个会话还没有可读取的会话 id'
   ].join('\n')
 }

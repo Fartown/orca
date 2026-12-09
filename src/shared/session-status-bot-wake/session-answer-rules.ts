@@ -8,13 +8,14 @@ export type ToldQuestions = ReadonlyMap<string, SessionStopNotice>
 
 export const TOLD_QUESTIONS_MAX = 500
 
-/** Only a delivered message counts as told: a notice dropped in quiet hours never reached the bot. */
+/** Recorded as the message is sent, so an answer typed while the send settles is not missed; a
+ *  notice dropped in quiet hours is never sent and never told. */
 export function rememberToldQuestions(
   told: ToldQuestions,
-  delivered: readonly SessionStopNotice[]
+  sending: readonly SessionStopNotice[]
 ): ToldQuestions {
   const next = new Map(told)
-  for (const notice of delivered) {
+  for (const notice of sending) {
     if (notice.kind === 'needs-input') {
       next.delete(notice.paneKey)
       next.set(notice.paneKey, notice)
@@ -26,6 +27,20 @@ export function rememberToldQuestions(
       break
     }
     next.delete(oldest)
+  }
+  return next
+}
+
+/** A send that failed told nothing; a stay told since, or already answered, is left as it is. */
+export function forgetUntoldQuestions(
+  told: ToldQuestions,
+  undelivered: readonly SessionStopNotice[]
+): ToldQuestions {
+  const next = new Map(told)
+  for (const notice of undelivered) {
+    if (next.get(notice.paneKey) === notice) {
+      next.delete(notice.paneKey)
+    }
   }
   return next
 }

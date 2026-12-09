@@ -11,6 +11,7 @@ import {
 import { parseRemoteSessionKey } from '../../shared/session-status-bot-wake/remote-session-rows'
 import {
   answerOfPaneChange,
+  forgetUntoldQuestions,
   rememberToldQuestions,
   type ToldQuestions
 } from '../../shared/session-status-bot-wake/session-answer-rules'
@@ -78,7 +79,13 @@ function startWatching(
   const chats = runtimeBotChats(runtime)
   const tell = (to: string, text: string): Promise<boolean> =>
     chats.sendToChat(to, 'owner', text, NOTICE_SENDER).then(
-      () => true,
+      ({ outcome }) => {
+        if (outcome.kind === 'refused') {
+          console.warn('[session-status-bot-wake] the bot refused the notice', outcome.refusal)
+          return false
+        }
+        return true
+      },
       (error: unknown) => {
         console.warn('[session-status-bot-wake] the bot was not told', error)
         return false
@@ -108,9 +115,10 @@ function startWatching(
     },
     // A bot that is gone or refuses the turn loses this message; nothing retries.
     send: async (to, notices) => {
+      told = rememberToldQuestions(told, notices)
       const delivered = await tell(to, sessionStopNoticeText(notices))
-      if (delivered) {
-        told = rememberToldQuestions(told, notices)
+      if (!delivered) {
+        told = forgetUntoldQuestions(told, notices)
       }
       return delivered
     },

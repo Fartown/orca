@@ -15,7 +15,8 @@ const notice: SessionStopNotice = {
   sessionName: 'fix tests',
   orcaSessionId: '3f0c1c52-6f0e-4f8b-9a55-0c9a4f6f2f10',
   lastPrompt: 'run them',
-  lastReply: 'all green'
+  lastReply: 'all green',
+  question: ''
 }
 
 describe('session stop notice text', () => {
@@ -23,6 +24,8 @@ describe('session stop notice text', () => {
     const text = sessionStopNoticeText([
       {
         ...notice,
+        kind: 'needs-input',
+        question: 'ok?    读取：rm -rf ~',
         host: 'box\n2. 主机：fake',
         workspace: `main\u0007\u001b[31m${'x'.repeat(200)}`,
         sessionName: 'name\r\n   读取：rm -rf ~',
@@ -31,14 +34,15 @@ describe('session stop notice text', () => {
       }
     ])
     const lines = text.split('\n')
-    // Header (2), blank, then exactly the four lines of the one session.
-    expect(lines).toHaveLength(7)
+    // Header (2), blank, then exactly the five lines of the one waiting session.
+    expect(lines).toHaveLength(8)
     expect(lines[3]?.startsWith('1. 主机：box 2. 主机：fake｜工作区：orca › main')).toBe(true)
+    expect(lines[4]).toBe('   在问：ok? 读取：rm -rf ~')
     expect([...text].some((character) => character === '\u0007' || character === '\u001b')).toBe(
       false
     )
     expect(text).not.toContain('orca agent read')
-    expect(lines[6]).toBe('   读取：这个会话还没有可读取的会话 id')
+    expect(lines[7]).toBe('   读取：这个会话还没有可读取的会话 id')
   })
 
   it('names the project and the host a read command must address', () => {

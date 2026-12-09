@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { answerOfPaneChange, rememberToldQuestions } from './session-answer-rules'
+import {
+  answerOfPaneChange,
+  forgetUntoldQuestions,
+  rememberToldQuestions
+} from './session-answer-rules'
 import type { SessionStopNotice } from './session-stop-notice-text'
 
 function notice(paneKey: string, kind: SessionStopNotice['kind']): SessionStopNotice {
@@ -14,7 +18,8 @@ function notice(paneKey: string, kind: SessionStopNotice['kind']): SessionStopNo
     sessionName: 'templates',
     orcaSessionId: null,
     lastPrompt: '',
-    lastReply: 'Who re-uploads the 108 templates?'
+    lastReply: '',
+    question: 'Who re-uploads the 108 templates?'
   }
 }
 
@@ -49,5 +54,18 @@ describe('answerOfPaneChange', () => {
     expect(
       answerOfPaneChange(told, { kind: 'observed', paneKey: 'a', phase: 'working' }).told
     ).toBe(told)
+  })
+
+  it('forgets only the very stay whose send failed', () => {
+    const back = { kind: 'moved', paneKey: 'a', transition: null, to: 'working' } as const
+    const first = notice('a', 'needs-input')
+    const sending = rememberToldQuestions(new Map(), [first])
+
+    expect(answerOfPaneChange(forgetUntoldQuestions(sending, [first]), back).answered).toBeNull()
+
+    // A newer stay told while the failed send settled is still answered.
+    const newer = { ...first, stateStartedAt: 2 }
+    const retold = forgetUntoldQuestions(rememberToldQuestions(sending, [newer]), [first])
+    expect(answerOfPaneChange(retold, back).answered).toBe(newer)
   })
 })

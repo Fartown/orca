@@ -315,7 +315,8 @@ export function startRemoteSessionStopSource(
           sessionName: row.sessionName,
           orcaSessionId: row.orcaSessionId,
           lastPrompt: row.lastPrompt,
-          lastReply: row.lastReply
+          lastReply: row.lastReply,
+          question: stop.kind === 'needs-input' ? row.question : ''
         }
       }
     },
