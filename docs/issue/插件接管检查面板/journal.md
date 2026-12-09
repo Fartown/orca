@@ -1,9 +1,9 @@
 ---
 title: '插件接管检查面板'
 slug: '插件接管检查面板'
-status: implementing
+status: testing
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-10
 external_ids: ['Fartown/orca#225']
 ---
 
@@ -24,7 +24,8 @@ external_ids: ['Fartown/orca#225']
 - 不改插件清单格式：清单是严格校验的，加字段要动上游 schema 和七个生成物，旧版 Orca 还会拒收带新字段的插件。改用约定命令 `review.panelForWorkspace`，插件用现有的命令声明即可。
 - 上游的「插件命令顶替内置动作」只覆盖快捷键、命令面板和菜单，不覆盖点击侧栏图标，插件也没有打开自身面板的接口，所以不能直接用它。
 - 认领不依赖内置面板的「不支持」判定：该判定是面板组件内部状态，外部读不到；而且由插件自己判断仓库归属，本地和 SSH 走同一条路。
-- 问询只在聚焦工作区变化和回到「检查」页签时发出，不设定时器，不重试。
+- 问询只在聚焦工作区变化、远程变化和回到「检查」页签时发出，不设定时器，不重试。
+- 2026-12-10：远程地址随问询传给插件，不让插件读聚焦工作区。真机验证发现切换工作区后主进程的聚焦记录滞后，插件按上一个工作区作答，面板串台。
 
 ## 3. 开发记录
 
@@ -36,3 +37,12 @@ external_ids: ['Fartown/orca#225']
 - 验证证据：`pnpm tc:web` 通过；应答解析用例通过；私有插件 28 项测试通过。
 - 未解决问题：本地与 SSH 真机验证尚未完成。
 - 下一步：完成真机验证与全部门禁，提 PR 合入 fork/integration。
+
+### 2026-12-10 testing
+
+- 本轮目标：真机验证并修复发现的问题。
+- 完成内容：第一轮真机发现两个缺陷并修复：切换工作区后面板串台（改为问询携带远程地址）；超过 2 秒的回答仍被采纳（渲染进程自己计时）。
+- 代码或文档变更：`review-panel-claim.ts`、`review-panel-claims.ts`、`use-review-panel-tab.ts`；需求、方案同步；`dependsOn` 增加 `plugin-workspace-remote.ts`。
+- 验证证据：第一轮结果见 `/Users/bytedance/dev/orca/.docs/plugin-review-panel-ui-validation/2026-12-10/README.md`。
+- 未解决问题：修复后的回归尚未完成；直连 SSH 路由没有单独真机验证。
+- 下一步：回归通过后补测试记录，提 PR。

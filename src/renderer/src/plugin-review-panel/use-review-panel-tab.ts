@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { REVIEW_PANEL_CLAIM_COMMAND_ID } from '../../../shared/plugin-review-panel/review-panel-claim'
+import { pluginWorkspaceRemoteForWorktree } from '../../../shared/plugin-workspace-remote/plugin-workspace-remote'
 import { useAppStore } from '@/store'
 import {
   isLivePlugin,
@@ -41,12 +42,22 @@ export function useReviewPanelTab(tab: string): string {
   const claimed = useReviewPanelClaims((s) => (worktreeId ? s.claims[worktreeId] : null) ?? null)
   const showingChecks = tab === CHECKS_TAB
 
-  // Asked on every focus change and every return to Checks, so a changed remote is noticed.
+  // Why two strings: a selector must return a stable value, and the projection builds an object.
+  const remoteName = useAppStore((s) =>
+    worktreeId ? pluginWorkspaceRemoteForWorktree(s.repos, worktreeId)?.name : undefined
+  )
+  const remoteUrl = useAppStore((s) =>
+    worktreeId ? pluginWorkspaceRemoteForWorktree(s.repos, worktreeId)?.url : undefined
+  )
+
+  // Asked on every focus change, remote change and return to Checks; never on a timer.
   useEffect(() => {
     if (worktreeId && claimers.length > 0) {
-      void refreshReviewPanelClaim(worktreeId, claimers)
+      const question =
+        remoteName && remoteUrl ? { remote: { name: remoteName, url: remoteUrl } } : null
+      void refreshReviewPanelClaim(worktreeId, question, claimers)
     }
-  }, [worktreeId, claimers, showingChecks])
+  }, [worktreeId, remoteName, remoteUrl, claimers, showingChecks])
 
   const claimStillLive =
     claimed !== null && claimers.some((claimer) => claimer.panelTabKeys.includes(claimed))
