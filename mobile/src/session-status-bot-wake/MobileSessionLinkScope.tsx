@@ -1,5 +1,5 @@
 // An agent's `[words](orca_session_id:<id>[@<server>])` in a chat or an item opens that session on the phone.
-import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, type ReactNode } from 'react'
 import {
   isSessionLinkTarget,
   parseSessionLink
@@ -8,11 +8,10 @@ import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-hos
 import type { MobileSessionController } from '../session/use-mobile-session-controller'
 import { useOpenMobileSession } from '../session/use-open-mobile-session'
 import { openMobileSessionLink } from './open-mobile-session-link'
-
-type OpenSessionLink = (target: string) => boolean
-
-/** Opens a link target that names a session and says so; undefined outside a session screen. */
-export const MobileSessionLinkOpenContext = createContext<OpenSessionLink | undefined>(undefined)
+import {
+  MobileSessionLinkOpenContext,
+  type OpenSessionLink
+} from './mobile-session-link-open-context'
 
 type LinkController = Pick<MobileSessionController, 'client' | 'hostId' | 'showToast'>
 
@@ -51,21 +50,4 @@ export function MobileSessionLinkScope({
 }): React.JSX.Element {
   const openLink = useMobileSessionLinkOpen(controller)
   return <MobileSessionLinkOpenContext value={openLink}>{children}</MobileSessionLinkOpenContext>
-}
-
-type OpenFile = (pathText: string) => void
-
-/** A chat's file opener that first lets a session link open its session: link targets with no web scheme arrive as file paths. */
-export function useSessionLinkAwareOpenFile(openFile: OpenFile | undefined): OpenFile | undefined {
-  const openLink = useContext(MobileSessionLinkOpenContext)
-  const aware = useCallback<OpenFile>(
-    (pathText) => {
-      if (!openLink?.(pathText)) {
-        openFile?.(pathText)
-      }
-    },
-    [openLink, openFile]
-  )
-  // A surface that opens no files keeps its paths plain.
-  return openLink && openFile ? aware : openFile
 }

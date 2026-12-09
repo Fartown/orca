@@ -6762,6 +6762,7 @@
         "src/renderer/src/session-status-bot-wake/session-link-markdown.tsx",
         "mobile/src/session-status-bot-wake/MobileSessionLinkScope.tsx",
         "mobile/src/session-status-bot-wake/open-mobile-session-link.ts",
+        "mobile/src/session-status-bot-wake/mobile-session-link-open-context.ts",
         "src/main/session-status-bot-wake/session-stop-watch.ts",
         "src/main/session-status-bot-wake/local-session-stop-source.ts",
         "src/main/session-status-bot-wake/remote-session-stop-source.ts",
