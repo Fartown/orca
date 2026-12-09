@@ -54,10 +54,14 @@ async function locateSession(
   const deadline = Date.now() + 15_000
   const current = (): boolean => client.getState() === 'connected' && Date.now() < deadline
   // A terminal agent's pane comes from its host; the party lookup below only knows chats.
-  const shown = await sessionLinkAgentShow
+  const reply = await sessionLinkAgentShow
     .request(client, { id: address }, { timeoutMs: 5_000, failWhenDisconnected: true })
-    .then((reply) => (reply.ok ? sessionLinkAgentShow.interpret(reply) : null))
     .catch(() => null)
+  // Out of contact with the session's host: the chat lookup would call a terminal session gone.
+  if (reply && !reply.ok && reply.error.code === 'remote_runtime_unavailable') {
+    return { failure: { reason: 'unreachable', beforeEffects: true } }
+  }
+  const shown = reply?.ok ? sessionLinkAgentShow.interpret(reply) : null
   const pane = shown?.kind === 'terminal' ? shown.places.find((place) => place.paneKey) : undefined
   if (pane?.worktreeId) {
     return { worktreeId: pane.worktreeId, paneKey: pane.paneKey }
