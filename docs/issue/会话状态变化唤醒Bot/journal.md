@@ -241,3 +241,18 @@ external_ids: ['Fartown/orca#207', 'Fartown/orca#217', 'Fartown/orca#219']
 - 验证证据：单测 4 个文件 12 条通过（`pnpm test src/shared/session-status-bot-wake --maxWorkers=2`）；`pnpm tc:web` 通过。真实应用验证见 PR 描述。
 - 未解决问题：手机端不识别这种链接，显示为普通文字。工单弹窗（聊天输入框上方的提问卡片）只显示摘要和选项，链接要点进工单页才看得到。
 - 下一步：真实应用验证 K-1 到 K-8。
+
+### 2026-12-09 第八轮：真实应用验证查出的两处缺陷修复与复测（REQ-11）
+
+- 本轮目标：修掉第一轮真实应用验证查出的缺陷并复测。
+- 完成内容：
+  - Bot 回复和工单说明会先把 `orca_session_id:` 链接改写成文件链接（下划线不算合法协议名，被当成路径），会话链接因此认不出来。改为读取链接原本的写法（`authoredNativeChatLinkUrl`）再识别。
+  - 终端里的智能体会话点了提示「此聊天已不在这台主机上」：主机按地址找会话时只查聊天记录。改为先向会话所在主机问 `agent.show`，是终端会话就用 `terminal.resolvePane` 取终端再聚焦，其余仍走原来的按地址打开。
+  - SSH 主机上的会话和配对服务器一样由远端来源观察，链接带 `@主机环境 id`；需求和用例的表述按实际改正。
+- 代码或文档变更：`src/renderer/src/session-status-bot-wake/session-link-markdown.tsx`；`config/fork-features.jsonc` 的 `dependsOn` 加 5 个上游模块；需求文档和用例 K-5、K-8 的表述。
+- 验证证据：`pnpm check:changed --base=fork/integration` 46 项通过，三个 fork 门禁通过。隔离实例复测（`.docs/session-status-bot-wake-ui-validation/2026-12-09/session-link/README.md` 的「复测」一节）：工单页点终端会话、Bot 回复里点聊天会话、SSH 主机的聊天和终端会话、配对服务器会话、会话不存在、服务器没配对、网址与文件链接不变，均通过。
+- 未解决问题：
+  - Bot 刚回复、文字还在淡入的那条消息里，会话链接和工单链接都点不动，重进聊天后可点。这是上游缺陷，上游 12-06 已修（#58220），下次同步上游后带入；工单页不受影响。
+  - 后台隐藏窗口里点本机终端会话的链接，工作区和标签切对了但终端没拿到键盘焦点（SSH 终端正常）；没在可见窗口里复核。
+  - 手机端不识别这种链接，显示为普通文字。
+- 下一步：合入后随下一个 integration 构建生效。
