@@ -25,6 +25,7 @@ import { useAppStore } from '@/store'
 import { authoredNativeChatLinkUrl } from '../../../shared/native-chat/file-access/native-chat-file-link-tree'
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
+  isSessionLinkTarget,
   parseSessionLink,
   type SessionLink
 } from '../../../shared/session-status-bot-wake/session-link'
@@ -45,6 +46,9 @@ function markSessionLinks(node: MarkdownNode): void {
     const written = child.type === 'link' ? (authoredNativeChatLinkUrl(child) ?? child.url) : null
     if (written && parseSessionLink(written)) {
       child.data = { hName: 'var', hProperties: { [SESSION_PROPERTY]: written } }
+    } else if (isSessionLinkTarget(written)) {
+      // A mistyped session link stays plain words instead of opening a file of that name.
+      child.data = { hName: 'span', hProperties: {} }
     } else {
       markSessionLinks(child)
     }

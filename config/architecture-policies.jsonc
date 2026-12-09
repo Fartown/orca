@@ -1046,6 +1046,8 @@
             "src/renderer/src/components/cmd-j/local-task-quick-actions.ts",
             "src/renderer/src/components/settings/page/settings-page-renderer.tsx",
             "src/renderer/src/components/native-chat/markdown/NativeChatMarkdown.tsx",
+            "mobile/src/session/native-chat/transcript/message-content/MobileNativeChatMarkdown.tsx",
+            "mobile/src/session/MobileSessionBotItemsHost.tsx",
             "src/renderer/src/components/task-page/Frame.tsx",
             "src/renderer/src/components/task-page/SourceBar.tsx",
             "src/renderer/src/components/settings/navigation/settings-navigation-types.ts",
@@ -1407,6 +1409,7 @@
             "src/main/session-status-bot-wake/**",
             "src/renderer/src/session-status-bot-wake/**",
             "src/cli/session-status-bot-wake/**",
+            "mobile/src/session-status-bot-wake/**",
             "docs/issue/会话状态变化唤醒Bot/**"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
@@ -3070,6 +3073,7 @@
             "src/main/session-status-bot-wake/**",
             "src/renderer/src/session-status-bot-wake/**",
             "src/cli/session-status-bot-wake/**",
+            "mobile/src/session-status-bot-wake/**",
             "docs/issue/会话状态变化唤醒Bot/**"
           ],
           "allowedPaths": [
@@ -3078,6 +3082,7 @@
             "src/main/session-status-bot-wake/**",
             "src/renderer/src/session-status-bot-wake/**",
             "src/cli/session-status-bot-wake/**",
+            "mobile/src/session-status-bot-wake/**",
             "src/main/runtime/orca-runtime.ts",
             "src/main/fork-runtime/fork-runtime-startup.ts",
             "src/main/startup/runtime-startup/main-process-runtime-launch.ts",
@@ -3091,6 +3096,9 @@
             "src/renderer/src/components/settings/navigation/settings-navigation-workflow-sections.ts",
             "src/renderer/src/components/settings/page/settings-page-renderer.tsx",
             "src/renderer/src/components/native-chat/markdown/NativeChatMarkdown.tsx",
+            "mobile/src/session/native-chat/transcript/message-content/MobileNativeChatMarkdown.tsx",
+            "mobile/src/session/MobileSessionSurface.tsx",
+            "mobile/src/session/MobileSessionBotItemsHost.tsx",
             "src/renderer/src/i18n/locales/en.json",
             "src/renderer/src/i18n/locales/zh.json",
             "docs/issue/会话状态变化唤醒Bot/**",
