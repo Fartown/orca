@@ -1158,6 +1158,10 @@
             "src/main/gitea-host-verification/**",
             "docs/issue/Gitea主机识别校验/**",
             "src/main/gitea/client.ts",
+            "src/shared/plugin-review-panel/**",
+            "src/renderer/src/plugin-review-panel/**",
+            "docs/issue/插件接管检查面板/**",
+            "src/renderer/src/components/right-sidebar/RightSidebar.tsx",
             "src/shared/plugin-workspace-remote/**",
             "src/main/plugin-workspace-remote/**",
             "src/renderer/src/plugin-workspace-remote/**",
@@ -2688,6 +2692,33 @@
             ".gitignore"
           ],
           "message": "Change is outside Gitea host verification."
+        }
+      ]
+    },
+    {
+      "id": "plugin-review-panel",
+      "description": "认领工作区评审的插件面板显示在「检查」页签里；没有插件认领时行为不变",
+      "rules": [
+        {
+          "id": "plugin-review-panel-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/shared/plugin-review-panel/**",
+            "src/renderer/src/plugin-review-panel/**",
+            "docs/issue/插件接管检查面板/**"
+          ],
+          "allowedPaths": [
+            "src/shared/plugin-review-panel/**",
+            "src/renderer/src/plugin-review-panel/**",
+            "docs/issue/插件接管检查面板/**",
+            "src/renderer/src/components/right-sidebar/RightSidebar.tsx",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "docs/issue/README.md",
+            ".gitignore"
+          ],
+          "message": "Change is outside the plugin review panel feature."
         }
       ]
     },

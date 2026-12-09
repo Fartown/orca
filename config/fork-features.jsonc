@@ -6953,6 +6953,42 @@
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/session-status-bot-wake src/main/session-status-bot-wake"
       ]
+    },
+    {
+      "id": "plugin-review-panel",
+      "title": "插件接管检查面板",
+      "goal": "内置不认识的代码托管平台，由认领该工作区的插件面板显示在「检查」页签里；没有插件认领时行为不变",
+      "journal": "docs/issue/插件接管检查面板/journal.md",
+      "dependsOn": [
+        "src/shared/plugins/installation/plugin-id-format.ts",
+        "src/shared/plugins/frames/plugin-tab-key.ts",
+        "src/shared/plugin-workspace-remote/plugin-workspace-remote.ts",
+        "src/shared/worktree/id.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/plugins/catalog/plugin-contribution-catalog.ts"
+      ],
+      "policyId": "plugin-review-panel",
+      "ownedPaths": [
+        "src/shared/plugin-review-panel/**",
+        "src/renderer/src/plugin-review-panel/**",
+        "docs/issue/插件接管检查面板/**"
+      ],
+      "requiredFiles": [
+        "src/shared/plugin-review-panel/review-panel-claim.ts",
+        "src/renderer/src/plugin-review-panel/review-panel-claims.ts",
+        "src/renderer/src/plugin-review-panel/use-review-panel-tab.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/renderer/src/components/right-sidebar/RightSidebar.tsx",
+          "mustContain": "shownPluginPanelTab(showsPanels, useReviewPanelTab(effectiveTab))",
+          "why": "Show the claiming plugin's panel in place of Checks"
+        }
+      ],
+      "tests": ["src/shared/plugin-review-panel/review-panel-claim.test.ts"],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/plugin-review-panel"
+      ]
     }
   ]
 }
