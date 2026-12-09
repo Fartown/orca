@@ -139,7 +139,8 @@ export function startRemoteSessionStopSource(
           {
             kind: 'moved',
             paneKey: keyOf(change.paneKey),
-            transition: change.row ? remoteSessionStopKind(change.row.state) : null
+            transition: change.row ? remoteSessionStopKind(change.row.state) : null,
+            ...(change.row ? { to: remoteSessionPhase(change.row.state) } : {})
           },
           change.row
             ? { stateStartedAt: change.row.stateStartedAt, excluded: change.row.excluded }
@@ -314,7 +315,8 @@ export function startRemoteSessionStopSource(
           sessionName: row.sessionName,
           orcaSessionId: row.orcaSessionId,
           lastPrompt: row.lastPrompt,
-          lastReply: row.lastReply
+          lastReply: row.lastReply,
+          question: stop.kind === 'needs-input' ? row.question : ''
         }
       }
     },

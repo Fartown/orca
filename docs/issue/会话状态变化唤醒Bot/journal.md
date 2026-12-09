@@ -3,8 +3,8 @@ title: '会话状态变化唤醒 Bot'
 slug: '会话状态变化唤醒Bot'
 status: testing
 created: 2026-12-08
-updated: 2026-12-08
-external_ids: ['Fartown/orca#207']
+updated: 2026-12-09
+external_ids: ['Fartown/orca#207', 'Fartown/orca#217']
 ---
 
 # 会话状态变化唤醒 Bot 开发 Journal
@@ -204,3 +204,28 @@ external_ids: ['Fartown/orca#207']
 - 验证证据：单测 4 个文件 16 条通过，新增一条「那台主机上 Bot 的聊天和它之下工作区里的会话不通知，用户自己的会话照常通知」。门禁结果见 PR 描述。没有真实应用证据；CLI 的提示没有实际敲过。
 - 未解决问题：没有 `bot` / `botHome` 字段的旧版服务器标不出 Bot 的工作区，它上面 Bot 的会话仍会通知。服务器上 Bot 群聊的主目录不在 `bot` 字段的覆盖范围内，没有核实它在列表里怎么出现。
 - 下一步：真实应用复验 P-3、P-6、L-17。
+
+### 2026-12-09 第五轮：提问在会话里答了，也告诉 Bot（REQ-10）
+
+- 本轮目标：用户在会话里直接答了 Bot 已经转成工单的提问，工单却一直挂着（#217）。让 Bot 在答复后几秒内知道，自己关单。
+- 完成内容：
+  - 新增纯规则 `session-answer-rules.ts`：只记真正送达 Bot 的「等输入」停留；该会话下一次移动若回到干活就算已答复，其他移动（新提问、做完、关闭）只清掉记录。
+  - 控制器在停下通知送达后记下这些停留；本机和配对服务器两个来源的每次变化都过一遍规则；已答复的走第二个投递队列：不受静默时段扣留，30 秒合并，每小时最多 6 条，与停下通知分开计数。
+  - 配对服务器的变化补上会话现在的阶段（`to`），本机变化本来就带。
+  - 新增「已答复」通知正文 `sessionAnsweredNoticeText`。
+- 代码或文档变更：新增 `src/shared/session-status-bot-wake/session-answer-rules.ts` 及单测；改 `session-stop-notice-rules.ts`（变化类型加可选的 `to`）、`session-stop-notice-text.ts`、`src/main/session-status-bot-wake/bot-wake-controller.ts`、`remote-session-stop-source.ts`；需求文档加 REQ-10。
+- 验证证据：单测 5 个文件 17 条通过（`node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts src/shared/session-status-bot-wake/ src/main/session-status-bot-wake/`）；`pnpm tc:node` 通过。真实应用验证见 PR 描述。
+- 未解决问题：客户端重启后不记得之前通知过的停留，重启前问、重启后答的不发；SSH 主机失联期间答复的不补发。两者由 Bot 每天的清点兜底。
+- 下一步：真实应用验证 REQ-10 的本机场景。
+
+### 2026-12-09 第六轮：REQ-10 真实应用验证与三处修正
+
+- 本轮目标：真实应用验证 REQ-10，修验证里发现的问题。
+- 完成内容：
+  - 通知带上会话正在问的问题：停下通知多一行「在问：」，已答复通知的「当时的问题」优先用它。本机和 SSH 会话取状态里的提问原文（复用 `parseAskFromStatus`）；配对服务器的会话列表只有工具名和输入预览，只有权限类提问能带上。
+  - 停留在开始发送时就记为告诉过 Bot，发送失败再撤销，所以发送还没结束时的答复不会漏；Bot 拒收的通知不算送达。
+  - 查明配对服务器场景第一轮 6 次只过 2 次的原因：机器 1 分钟负载 50 到 107，Bot 聊天的消息库读取进程 10 秒内没起来（日志 `journal SQL reader did not open within 10000 ms`），那段时间对该聊天的所有操作都失败，不是本功能的缺陷。
+- 代码或文档变更：新增 `src/shared/session-status-bot-wake/session-stop-question.ts`；改 `session-answer-rules.ts` 及单测、`session-stop-notice-text.ts` 及单测、`remote-session-rows.ts`、`src/main/session-status-bot-wake/bot-wake-controller.ts`、`local-session-stop-source.ts`、`remote-session-stop-source.ts`；`config/fork-features.jsonc` 的依赖加 `src/shared/native-chat/input/native-chat-ask.ts`。
+- 验证证据：单测 5 个文件 18 条通过；`pnpm check:changed` 31 项通过。真实应用（隔离实例，证据在 `.docs/session-status-bot-wake-ui-validation/2026-12-09/evidence/`）：本机、静默时段内答复不发、静默时段内照常送达、SSH 主机、配对服务器三次（负载 10 左右，读取命令带 `--environment`）、答复后紧接着新提问、停下通知后 2 到 3 秒答复三次，全部通过；通知里的提问原文与会话记录一致。端到端两次：Bot 开单、用户在会话里答、Bot 收到已答复后评论并关单，没有给会话发消息，从答复到关单 46 秒和 42 秒。
+- 未解决问题：配对服务器上用提问工具问的问题，通知里仍是（无）。「发送还没结束时答复」和「Bot 拒收」两条路径只有单测，真实应用里没有构造出来。发送失败不重试，由 Bot 每天的清点兜底。重启后和 SSH 失联期间的答复不补发，同上一轮。
+- 下一步：合入后观察一周真实使用。

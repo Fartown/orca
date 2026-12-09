@@ -6794,6 +6794,7 @@
         "src/shared/bots/bot-spawned-agent-mute.ts",
         "src/shared/cli/cli-argument-boundary.ts",
         "src/shared/execution-host/execution-host.ts",
+        "src/shared/native-chat/input/native-chat-ask.ts",
         "src/shared/orchestration/workers/dispatched-worker-attention.ts",
         "src/shared/schema/lazy-zod-schema.ts",
         "src/shared/terminal/output/terminal-control-character-escape.ts",

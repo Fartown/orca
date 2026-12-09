@@ -11,6 +11,7 @@ import type {
   SessionStopRowFacts
 } from '../../shared/session-status-bot-wake/session-stop-notice-rules'
 import type { SessionStopNotice } from '../../shared/session-status-bot-wake/session-stop-notice-text'
+import { sessionStopQuestion } from '../../shared/session-status-bot-wake/session-stop-question'
 import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import { activityMarkRegistryForStore } from '../runtime/client/activity-marks/activity-mark-registry'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -62,7 +63,8 @@ function describeLocalStop(
     sessionName: sessionName ?? row.agentType ?? 'agent',
     orcaSessionId: row.orcaSessionId ?? chatSessionId,
     lastPrompt: row.prompt,
-    lastReply: row.lastAssistantMessage ?? ''
+    lastReply: row.lastAssistantMessage ?? '',
+    question: stop.kind === 'needs-input' ? sessionStopQuestion(row) : ''
   }
 }
 
