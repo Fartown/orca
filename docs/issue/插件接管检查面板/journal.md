@@ -1,7 +1,7 @@
 ---
 title: '插件接管检查面板'
 slug: '插件接管检查面板'
-status: testing
+status: done
 created: 2026-12-09
 updated: 2026-12-10
 external_ids: ['Fartown/orca#225']
@@ -11,11 +11,12 @@ external_ids: ['Fartown/orca#225']
 
 ## 1. 关键文档链接
 
-| 类型     | 文档                                     | 状态  | 说明                               |
-| -------- | ---------------------------------------- | ----- | ---------------------------------- |
-| 需求     | [需求](requirements/插件接管检查面板.md) | ready | REQ-2301～REQ-2303                 |
-| 方案     | [方案](solutions/认领与显示.md)          | ready | 约定命令、认领缓存、右侧栏一处接缝 |
-| 测试用例 | [用例](tests/cases/认领与显示.md)        | ready | 自动化与本地、SSH 真机             |
+| 类型     | 文档                                     | 状态      | 说明                               |
+| -------- | ---------------------------------------- | --------- | ---------------------------------- |
+| 需求     | [需求](requirements/插件接管检查面板.md) | ready     | REQ-2301～REQ-2303                 |
+| 方案     | [方案](solutions/认领与显示.md)          | ready     | 约定命令、认领缓存、右侧栏一处接缝 |
+| 测试用例 | [用例](tests/cases/认领与显示.md)        | ready     | 自动化与本地、SSH 真机             |
+| 测试记录 | [记录](tests/runs/2026-12-10.md)         | completed | 自动化、门禁与本地/SSH 真机        |
 
 ## 2. 决策点记录
 
@@ -46,3 +47,12 @@ external_ids: ['Fartown/orca#225']
 - 验证证据：第一轮结果见 `/Users/bytedance/dev/orca/.docs/plugin-review-panel-ui-validation/2026-12-10/README.md`。
 - 未解决问题：修复后的回归尚未完成；直连 SSH 路由没有单独真机验证。
 - 下一步：回归通过后补测试记录，提 PR。
+
+### 2026-12-10 done
+
+- 本轮目标：修复后回归，补测试记录。
+- 完成内容：本地与 SSH 真机用例全部通过，第一轮的两个缺陷回归通过，没有新缺陷。
+- 代码或文档变更：新增 tests/runs/2026-12-10.md。
+- 验证证据：见 tests/runs/2026-12-10.md；证据目录 `/Users/bytedance/dev/orca/.docs/plugin-review-panel-ui-validation/2026-12-10/`。
+- 未解决问题：窗口记录的远程地址登记后不刷新，改了远程的仓库认领结果不会跟着变；直连 SSH 路由没有单独真机验证。
+- 下一步：提 PR 合入 fork/integration；私有插件发 0.3.0。
