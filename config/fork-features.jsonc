@@ -6930,6 +6930,7 @@
         "src/shared/plugins/installation/plugin-id-format.ts",
         "src/shared/plugins/frames/plugin-tab-key.ts",
         "src/shared/plugin-workspace-remote/plugin-workspace-remote.ts",
+        "src/shared/worktree/id.ts",
         "src/renderer/src/store/index.ts",
         "src/renderer/src/store/plugins/catalog/plugin-contribution-catalog.ts"
       ],

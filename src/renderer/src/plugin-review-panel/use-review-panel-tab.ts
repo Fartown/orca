@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { REVIEW_PANEL_CLAIM_COMMAND_ID } from '../../../shared/plugin-review-panel/review-panel-claim'
-import { pluginWorkspaceRemoteForWorktree } from '../../../shared/plugin-workspace-remote/plugin-workspace-remote'
+import { projectPluginWorkspaceRemote } from '../../../shared/plugin-workspace-remote/plugin-workspace-remote'
+import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import { useAppStore } from '@/store'
 import {
   isLivePlugin,
@@ -42,13 +43,15 @@ export function useReviewPanelTab(tab: string): string {
   const claimed = useReviewPanelClaims((s) => (worktreeId ? s.claims[worktreeId] : null) ?? null)
   const showingChecks = tab === CHECKS_TAB
 
-  // Why two strings: a selector must return a stable value, and the projection builds an object.
-  const remoteName = useAppStore((s) =>
-    worktreeId ? pluginWorkspaceRemoteForWorktree(s.repos, worktreeId)?.name : undefined
+  // Why the recorded identity: selectors run on every store update, so the credential-stripping
+  // projection waits for the memo and reruns only when the record itself changes.
+  const repoId = worktreeId ? getRepoIdFromWorktreeId(worktreeId) : null
+  const identity = useAppStore((s) =>
+    repoId ? s.repos.find((repo) => repo.id === repoId)?.gitRemoteIdentity : undefined
   )
-  const remoteUrl = useAppStore((s) =>
-    worktreeId ? pluginWorkspaceRemoteForWorktree(s.repos, worktreeId)?.url : undefined
-  )
+  const remote = useMemo(() => projectPluginWorkspaceRemote(identity), [identity])
+  const remoteName = remote?.name
+  const remoteUrl = remote?.url
 
   // Asked on every focus change, remote change and return to Checks; never on a timer.
   useEffect(() => {
