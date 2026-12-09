@@ -6811,6 +6811,8 @@
         "src/renderer/src/lib/agent-session/open/open-agent-message-sender.ts",
         "src/renderer/src/runtime/native-chat/session-ownership/structured-agent-session-owner.ts",
         "src/shared/native-chat/file-access/native-chat-file-link-tree.ts",
+        "src/renderer/src/components/sidebar/workspace-card/activity/use-worktree-agent-activation.ts",
+        "src/shared/workspace-layout/stable-pane-id.ts",
         "src/renderer/src/lib/agent-session/open/open-located-agent-message-sender.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/shared/agent-conversations/agent-conversation-contracts.ts",
