@@ -4,7 +4,14 @@ slug: '会话状态变化唤醒Bot'
 status: testing
 created: 2026-12-08
 updated: 2026-12-09
-external_ids: ['Fartown/orca#207', 'Fartown/orca#217', 'Fartown/orca#219']
+external_ids:
+  [
+    'Fartown/orca#207',
+    'Fartown/orca#217',
+    'Fartown/orca#219',
+    'Fartown/orca#221',
+    'Fartown/orca#222'
+  ]
 ---
 
 # 会话状态变化唤醒 Bot 开发 Journal
@@ -268,3 +275,16 @@ external_ids: ['Fartown/orca#207', 'Fartown/orca#217', 'Fartown/orca#219']
 - 验证证据：见 PR 描述。
 - 未解决问题：手机端点会话链接会被当成文件打开，另行处理（#221）。
 - 下一步：手机端识别会话链接。
+
+### 2026-12-09 第十轮：手机端点会话链接打开会话（REQ-11，#222）
+
+- 本轮目标：手机上的聊天、工单页和提问卡片里，会话链接点了打开那个会话；顺带让格式写错的会话链接在电脑和手机上都不再被当成文件。
+- 完成内容：
+  - 手机的 Markdown 把没有网页协议的链接目标交给文件打开器。聊天 Markdown 的文件打开器前面加一层：目标是会话链接就打开会话，否则照旧打开文件。会话页给自己的聊天提供打开器；工单页画在会话页的组件树之外，由承载它的组件再提供一次。
+  - 打开过程复用现有通路：先问运行会话的主机这个会话在哪（`agent.show`），终端里的会话直接跳到它的工作区和面板；聊天视图的会话走手机已有的「打开发信方会话」流程。打不开时用手机已有的提示文案，没有新增文案。
+  - 远端：不带 `@` 的链接发给当前工作区所在的主机；带 `@` 的链接只有当前工作区在配对电脑上时才经电脑转给那台主机，规则与工单里打开另一台服务器上的 worker 相同。
+  - 写成 `orca_session_id:` 但格式不对的链接：电脑端画成普通文字，手机端点了不做任何事。
+- 代码或文档变更：新增 `mobile/src/session-status-bot-wake/MobileSessionLinkScope.tsx`、`open-mobile-session-link.ts`；接缝 `mobile/src/session/native-chat/transcript/message-content/MobileNativeChatMarkdown.tsx`、`mobile/src/session/MobileSessionSurface.tsx`、`mobile/src/session/MobileSessionBotItemsHost.tsx`；改 `src/shared/session-status-bot-wake/session-link.ts`、`src/renderer/src/session-status-bot-wake/session-link-markdown.tsx`；`config/fork-features.jsonc`、`config/architecture-policies.jsonc` 登记手机端路径、接缝和依赖；需求文档 REQ-11、用例 K-8 和 K-12 到 K-15。
+- 验证证据：见 PR 描述。
+- 未解决问题：无。
+- 下一步：合入后随下一个 integration 构建生效；手机页面来自电脑端的页面包，电脑升级后手机即生效。

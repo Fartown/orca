@@ -6749,6 +6749,7 @@
         "src/main/session-status-bot-wake/**",
         "src/renderer/src/session-status-bot-wake/**",
         "src/cli/session-status-bot-wake/**",
+        "mobile/src/session-status-bot-wake/**",
         "docs/issue/会话状态变化唤醒Bot/**"
       ],
       "requiredFiles": [
@@ -6759,6 +6760,8 @@
         "src/shared/session-status-bot-wake/remote-session-rows.ts",
         "src/shared/session-status-bot-wake/session-link.ts",
         "src/renderer/src/session-status-bot-wake/session-link-markdown.tsx",
+        "mobile/src/session-status-bot-wake/MobileSessionLinkScope.tsx",
+        "mobile/src/session-status-bot-wake/open-mobile-session-link.ts",
         "src/main/session-status-bot-wake/session-stop-watch.ts",
         "src/main/session-status-bot-wake/local-session-stop-source.ts",
         "src/main/session-status-bot-wake/remote-session-stop-source.ts",
@@ -6827,7 +6830,21 @@
         "src/renderer/src/components/settings/section-layout/SettingsSection.tsx",
         "src/renderer/src/i18n/i18n.ts",
         "src/renderer/src/i18n/localized-catalog.ts",
-        "src/renderer/src/i18n/use-translate.ts"
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/shared/agent-session/identity/orca-session-address-prefix.ts",
+        "src/shared/agent-session/view/open-structured-agent-session.ts",
+        "src/shared/agent-session/view/structured-agent-session-projection.ts",
+        "mobile/src/navigation/workspace-execution-host.ts",
+        "mobile/src/session/mobile-session-route.ts",
+        "mobile/src/session/native-chat/agent-session/mobile-structured-session-open-message.ts",
+        "mobile/src/session/native-chat/agent-session/open-mobile-structured-session.ts",
+        "mobile/src/session/tabs/mobile-agent-message-terminal.ts",
+        "mobile/src/session/use-mobile-session-controller.ts",
+        "mobile/src/session/use-open-mobile-session.ts",
+        "mobile/src/transport/rpc/rpc-client-contract.ts",
+        "mobile/src/transport/rpc/rpc-operation-result-reader.ts",
+        "mobile/src/transport/rpc/rpc-operation.ts",
+        "mobile/src/worktree/execution-hosts/execution-host-scoped-rpc-client.ts"
       ],
       "seams": [
         {
@@ -6894,6 +6911,21 @@
           "file": "src/renderer/src/components/native-chat/markdown/NativeChatMarkdown.tsx",
           "mustContain": "createSessionLinkExtension(",
           "why": "Chat and item Markdown turn a session link into words that open the session."
+        },
+        {
+          "file": "mobile/src/session/native-chat/transcript/message-content/MobileNativeChatMarkdown.tsx",
+          "mustContain": "useSessionLinkAwareOpenFile(",
+          "why": "Phone chat and item Markdown open a session link's session instead of a file."
+        },
+        {
+          "file": "mobile/src/session/MobileSessionSurface.tsx",
+          "mustContain": "<MobileSessionLinkScope controller={controller}>",
+          "why": "A phone session screen provides the opener to its chats."
+        },
+        {
+          "file": "mobile/src/session/MobileSessionBotItemsHost.tsx",
+          "mustContain": "<MobileSessionLinkOpenContext value={openSessionLink}>",
+          "why": "The bot's item pages are drawn outside the session screen's tree and get the opener again."
         },
         {
           "file": "src/renderer/src/i18n/locales/en.json",

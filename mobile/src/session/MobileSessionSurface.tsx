@@ -21,6 +21,7 @@ import {
 import { useSessionRouteRequest } from './use-session-route-request'
 import { MobileSessionFileAttachmentsScope } from '../file-attachment-upload/MobileSessionFileAttachmentsScope'
 import { MobileSessionContinuationScope } from '../session-continuation/MobileSessionContinuationSheet'
+import { MobileSessionLinkScope } from '../session-status-bot-wake/MobileSessionLinkScope'
 
 export function MobileSessionSurface({ controller }: { controller: MobileSessionController }) {
   const styles = useThemedStyles(stylesSheet)
@@ -111,7 +112,9 @@ export function MobileSessionSurface({ controller }: { controller: MobileSession
                     {/* Split pane headings read their agent marks from the bar's summaries. */}
                     <MobileSessionTabSummariesContext.Provider value={summaries}>
                       <MobileSessionFileAttachmentsScope files={controller.fileAttachments}>
-                        <MobileSessionContentRow controller={controller} />
+                        <MobileSessionLinkScope controller={controller}>
+                          <MobileSessionContentRow controller={controller} />
+                        </MobileSessionLinkScope>
                       </MobileSessionFileAttachmentsScope>
                     </MobileSessionTabSummariesContext.Provider>
                   </SidebarPageDragContext.Provider>

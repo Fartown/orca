@@ -3,6 +3,7 @@ import {
   isOrcaSessionId,
   parseOrcaSessionAddress
 } from '../agent-session/identity/orca-session-address'
+import { ORCA_SESSION_ADDRESS_PREFIX } from '../agent-session/identity/orca-session-address-prefix'
 
 /** A session a Markdown link names: `orca_session_id:<id>`, with `@<server>` when it runs on a paired Orca Server. */
 export type SessionLink = {
@@ -23,6 +24,11 @@ export function parseSessionLink(target: string | null | undefined): SessionLink
     return { address, environment: null }
   }
   return ENVIRONMENT.test(environment) ? { address, environment } : null
+}
+
+/** A link target written as a session link, parseable or not: a mistyped one opens nothing rather than a file. */
+export function isSessionLinkTarget(target: string | null | undefined): boolean {
+  return target?.startsWith(ORCA_SESSION_ADDRESS_PREFIX) === true
 }
 
 /** The link a bot can paste into an item so its owner opens the session with one click; null when nothing can address it. */

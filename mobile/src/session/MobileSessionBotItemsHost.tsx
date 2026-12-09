@@ -38,6 +38,10 @@ import { useOpenMobileAutomations } from '../automations/use-open-mobile-automat
 import { PhoneConnectTripContext } from '../bots/connectors/use-phone-connect-trip'
 import { MobileConnectSignInSheet } from '../bots/connectors/MobileConnectSignInSheet'
 import { useMobileConnectSignIn } from './use-mobile-connect-sign-in'
+import {
+  MobileSessionLinkOpenContext,
+  useMobileSessionLinkOpen
+} from '../session-status-bot-wake/MobileSessionLinkScope'
 
 /** The bot's Items page as its session publishes it (see bot-items-page-host), and a Connect's sign-in
  *  sheet, which shows over the session once the page has gone. */
@@ -67,6 +71,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
   const executionHost = useWorkspaceExecutionHost()
   const openMobileSession = useOpenMobileSession()
   const openMobileAutomations = useOpenMobileAutomations()
+  const openSessionLink = useMobileSessionLinkOpen(controller)
   // An item's comment box dictates with this screen's one dictation, as its chat composers do.
   const dictationLive = useMobileDictationLive(dictation, controller.cancelDictation, hostId ?? '')
   const { dictationEnabled, dictationMode, handleDictationToggle } = controller
@@ -334,7 +339,9 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
         <MobileDictationLiveContext.Provider value={dictationLive}>
           <MobileNativeChatDictationPreviewContext.Provider value={chatDictationPreview}>
             <BotItemCommentMicContext.Provider value={mic}>
-              {panel}
+              <MobileSessionLinkOpenContext value={openSessionLink}>
+                {panel}
+              </MobileSessionLinkOpenContext>
             </BotItemCommentMicContext.Provider>
           </MobileNativeChatDictationPreviewContext.Provider>
         </MobileDictationLiveContext.Provider>
@@ -359,7 +366,8 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
     viewRuns,
     dictationLive,
     chatDictationPreview,
-    mic
+    mic,
+    openSessionLink
   ])
   usePublishBotItemsPage(pageKey, page)
   return (
