@@ -1,7 +1,8 @@
 // An agent's `[words](orca_session_id:<id>[@<server>])` in a chat or an item: the words open that
 // session on the host that runs it, so a bot's item about a waiting session leads to the session.
-import type { ComponentPropsWithoutRef, ElementType, KeyboardEvent, ReactNode } from 'react'
-import type { Components, ExtraProps } from 'react-markdown'
+import { isValidElement } from 'react'
+import type { ComponentPropsWithoutRef, KeyboardEvent, ReactNode } from 'react'
+import type { ExtraProps } from 'react-markdown'
 import { toast } from 'sonner'
 import type { CommentMarkdownExtension } from '@/components/comment-markdown/CommentMarkdown'
 import { translate } from '@/i18n/i18n'
@@ -11,6 +12,8 @@ import {
   showLookupFailure,
   type LookupFailure
 } from '@/lib/agent-session/open/open-located-agent-message-sender'
+import { activateWorktreeAgentPane } from '@/components/sidebar/workspace-card/activity/use-worktree-agent-activation'
+import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { AgentShowResult } from '../../../shared/agent-conversations/agent-conversation-contracts'
 import type { RuntimeTerminalResolvePane } from '../../../shared/terminal/runtime/runtime-terminal-contracts'
@@ -26,7 +29,7 @@ import {
   type SessionLink
 } from '../../../shared/session-status-bot-wake/session-link'
 
-// Hast property sanitize must let through to the span renderer.
+// Hast property sanitize must let through to the link renderer.
 const SESSION_PROPERTY = 'dataOrcaSessionLink'
 
 type MarkdownNode = {
@@ -41,7 +44,7 @@ function markSessionLinks(node: MarkdownNode): void {
     // Where file paths linkify, the address was already rewritten as a file link; read what was written.
     const written = child.type === 'link' ? (authoredNativeChatLinkUrl(child) ?? child.url) : null
     if (written && parseSessionLink(written)) {
-      child.data = { hName: 'span', hProperties: { [SESSION_PROPERTY]: written } }
+      child.data = { hName: 'var', hProperties: { [SESSION_PROPERTY]: written } }
     } else {
       markSessionLinks(child)
     }
@@ -93,6 +96,13 @@ async function openSessionOnHost(
   if (!place) {
     return openOrchestrationDispatch(address, label, host)
   }
+  // A tab this window holds opens as its sidebar row does, so the keyboard lands in the terminal.
+  const tabId = host.kind === 'local' ? parsePaneKey(place.paneKey)?.tabId : undefined
+  const held = useAppStore.getState().tabsByWorktree[place.worktreeId] ?? []
+  if (tabId && held.some((tab) => tab.id === tabId)) {
+    activateWorktreeAgentPane(place.worktreeId, tabId, place.paneKey)
+    return
+  }
   const lookupFailure = (failure: LookupFailure): void => showLookupFailure(failure, label)
   try {
     const { terminal } = await callRuntimeRpc<{ terminal: RuntimeTerminalResolvePane }>(
@@ -109,27 +119,31 @@ async function openSessionOnHost(
 }
 
 function wordsOf(children: ReactNode): string {
-  return typeof children === 'string'
-    ? children
-    : Array.isArray(children)
-      ? children.map(wordsOf).join('')
-      : ''
+  if (typeof children === 'string') {
+    return children
+  }
+  if (Array.isArray(children)) {
+    return children.map(wordsOf).join('')
+  }
+  // A reply still fading in wraps each word in its own element.
+  return isValidElement<{ children?: ReactNode }>(children) ? wordsOf(children.props.children) : ''
 }
 
-type SpanProps = ComponentPropsWithoutRef<'span'> & ExtraProps
+type MarkProps = ComponentPropsWithoutRef<'var'> & ExtraProps
 
-/** Session links; `span` draws every other span (items, mentions, visuals). */
-export function createSessionLinkExtension(
-  span?: Components['span']
-): Pick<CommentMarkdownExtension, 'remarkPlugins' | 'sanitizeAttributes' | 'components'> {
-  const Span: ElementType = span ?? 'span'
-  function SessionLinkSpan({
+/** Session links. They ride a `var` element: word fade replaces every `span` renderer of a reply. */
+export function createSessionLinkExtension(): Pick<
+  CommentMarkdownExtension,
+  'remarkPlugins' | 'sanitizeAttributes' | 'components'
+> {
+  function SessionLinkMark({
     'data-orca-session-link': target,
+    node: _node,
     ...props
-  }: SpanProps & { 'data-orca-session-link'?: string }): React.JSX.Element {
+  }: MarkProps & { 'data-orca-session-link'?: string }): React.JSX.Element {
     const link = parseSessionLink(target)
     if (!link) {
-      return <Span {...props} />
+      return <var {...props} />
     }
     const open = (): void => openSessionLink(link, wordsOf(props.children))
     return (
@@ -150,7 +164,7 @@ export function createSessionLinkExtension(
   }
   return {
     remarkPlugins: [() => markSessionLinks],
-    sanitizeAttributes: { span: [SESSION_PROPERTY] },
-    components: { span: SessionLinkSpan }
+    sanitizeAttributes: { var: [SESSION_PROPERTY] },
+    components: { var: SessionLinkMark }
   }
 }

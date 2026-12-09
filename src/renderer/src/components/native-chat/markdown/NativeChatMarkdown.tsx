@@ -113,11 +113,11 @@ function withFileDestinations(
         slackPeople
       )
     : null
+  const sessions = createSessionLinkExtension()
   // Mentions draw their spans over a visual's, as the merge below already lets them.
-  const sessions = createSessionLinkExtension(
+  const items = createNativeChatItemLinkExtension(
     mentions?.components.span ?? visualExtension?.components.span
   )
-  const items = createNativeChatItemLinkExtension(sessions.components.span)
   return {
     remarkPlugins: [
       ...(visualExtension?.remarkPlugins ?? []),
@@ -132,14 +132,19 @@ function withFileDestinations(
     sanitizeAttributes: {
       ...visualExtension?.sanitizeAttributes,
       ...mentions?.sanitizeAttributes,
+      ...sessions.sanitizeAttributes,
       span: [
         ...(visualExtension?.sanitizeAttributes.span ?? []),
         ...(mentions?.sanitizeAttributes.span ?? []),
-        ...(sessions.sanitizeAttributes.span ?? []),
         ...(items.sanitizeAttributes.span ?? [])
       ]
     },
-    components: { ...visualExtension?.components, ...mentions?.components, ...items.components }
+    components: {
+      ...visualExtension?.components,
+      ...mentions?.components,
+      ...sessions.components,
+      ...items.components
+    }
   }
 }
 
