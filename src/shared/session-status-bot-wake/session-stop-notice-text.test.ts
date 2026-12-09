@@ -51,7 +51,11 @@ describe('session stop notice text', () => {
     expect(local).toContain(
       '读取：orca agent read orca_session_id:3f0c1c52-6f0e-4f8b-9a55-0c9a4f6f2f10\n'.trimEnd()
     )
+    expect(local).toContain(
+      '链接：[fix tests](orca_session_id:3f0c1c52-6f0e-4f8b-9a55-0c9a4f6f2f10)（'
+    )
     const remote = sessionStopNoticeText([{ ...notice, environmentId: 'env-1' }])
+    expect(remote).toContain('(orca_session_id:3f0c1c52-6f0e-4f8b-9a55-0c9a4f6f2f10@env-1)')
     expect(remote).toContain(
       'orca agent read orca_session_id:3f0c1c52-6f0e-4f8b-9a55-0c9a4f6f2f10 --environment env-1'
     )

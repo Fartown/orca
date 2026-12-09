@@ -39,6 +39,7 @@ import {
 import { remarkNativeChatFileDestinations } from './native-chat-markdown-file-destinations'
 import { remarkNativeChatListItemNumbers } from './native-chat-markdown-list-item-numbers'
 import { createNativeChatItemLinkExtension } from './native-chat-markdown-item-links'
+import { createSessionLinkExtension } from '@/session-status-bot-wake/session-link-markdown'
 import { NativeChatLinkPeek } from '../links/previews/NativeChatLinkPeek'
 import {
   createNativeChatMentionExtension,
@@ -113,14 +114,16 @@ function withFileDestinations(
       )
     : null
   // Mentions draw their spans over a visual's, as the merge below already lets them.
-  const items = createNativeChatItemLinkExtension(
+  const sessions = createSessionLinkExtension(
     mentions?.components.span ?? visualExtension?.components.span
   )
+  const items = createNativeChatItemLinkExtension(sessions.components.span)
   return {
     remarkPlugins: [
       ...(visualExtension?.remarkPlugins ?? []),
       remarkNativeChatFileDestinations,
       ...(mentions?.remarkPlugins ?? []),
+      ...sessions.remarkPlugins,
       ...items.remarkPlugins
     ],
     extraFlowSyntaxMarkers: visualExtension?.remarkPlugins.length
@@ -132,6 +135,7 @@ function withFileDestinations(
       span: [
         ...(visualExtension?.sanitizeAttributes.span ?? []),
         ...(mentions?.sanitizeAttributes.span ?? []),
+        ...(sessions.sanitizeAttributes.span ?? []),
         ...(items.sanitizeAttributes.span ?? [])
       ]
     },

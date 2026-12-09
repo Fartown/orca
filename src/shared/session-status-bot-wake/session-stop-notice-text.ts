@@ -1,5 +1,6 @@
 import { isOrcaSessionId } from '../agent-session/identity/orca-session-address'
 import type { SessionStopKind } from './bot-wake-settings'
+import { sessionLinkMarkdown } from './session-link'
 
 /** One stopped session as the notice names it; read when its delay ended. */
 export type SessionStopNotice = {
@@ -80,12 +81,17 @@ function sessionBlock(notice: SessionStopNotice, index: number): string {
     ? `${sessionNoticeName(notice.project)} › ${sessionNoticeName(notice.workspace)}`
     : sessionNoticeName(notice.workspace)
   const read = sessionReadCommand(notice)
+  const link = sessionLinkMarkdown({
+    ...notice,
+    sessionName: sessionNoticeName(notice.sessionName)
+  })
   const lines = [
     `${index + 1}. 主机：${sessionNoticeName(notice.host)}｜工作区：${workspace}｜会话：${sessionNoticeName(notice.sessionName)}｜状态：${KIND_LABELS[notice.kind]}`,
     ...(notice.question ? [`   在问：${quoteSessionText(notice.question)}`] : []),
     `   最后一问：${quoteSessionText(notice.lastPrompt) || '（无）'}`,
     `   最后一答：${quoteSessionText(notice.lastReply) || '（无）'}`,
-    read ? `   读取：${read}` : '   读取：这个会话还没有可读取的会话 id'
+    read ? `   读取：${read}` : '   读取：这个会话还没有可读取的会话 id',
+    ...(link ? [`   链接：${link}（写进工单，用户点了直接打开这个会话）`] : [])
   ]
   return lines.join('\n')
 }
