@@ -7,10 +7,19 @@ import type { CommentMarkdownExtension } from '@/components/comment-markdown/Com
 import { translate } from '@/i18n/i18n'
 import { openOrchestrationDispatch } from '@/lib/agent-session/open/open-agent-message-sender'
 import {
+  focusTerminal,
+  showLookupFailure,
+  type LookupFailure
+} from '@/lib/agent-session/open/open-located-agent-message-sender'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import type { AgentShowResult } from '../../../shared/agent-conversations/agent-conversation-contracts'
+import type { RuntimeTerminalResolvePane } from '../../../shared/terminal/runtime/runtime-terminal-contracts'
+import {
   resolveStructuredAgentSessionOwner,
   structuredAgentSessionTargetForHost
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useAppStore } from '@/store'
+import { authoredNativeChatLinkUrl } from '../../../shared/native-chat/file-access/native-chat-file-link-tree'
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   parseSessionLink,
@@ -23,14 +32,16 @@ const SESSION_PROPERTY = 'dataOrcaSessionLink'
 type MarkdownNode = {
   type: string
   url?: string
-  data?: { hName?: string; hProperties?: Record<string, string> }
+  data?: Record<string, unknown>
   children?: MarkdownNode[]
 }
 
 function markSessionLinks(node: MarkdownNode): void {
   for (const child of node.children ?? []) {
-    if (child.type === 'link' && child.url && parseSessionLink(child.url)) {
-      child.data = { hName: 'span', hProperties: { [SESSION_PROPERTY]: child.url } }
+    // Where file paths linkify, the address was already rewritten as a file link; read what was written.
+    const written = child.type === 'link' ? (authoredNativeChatLinkUrl(child) ?? child.url) : null
+    if (written && parseSessionLink(written)) {
+      child.data = { hName: 'span', hProperties: { [SESSION_PROPERTY]: written } }
     } else {
       markSessionLinks(child)
     }
@@ -65,7 +76,36 @@ function openSessionLink(link: SessionLink, label: string): void {
     )
     return
   }
-  void openOrchestrationDispatch(link.address, label, host)
+  void openSessionOnHost(link.address, label, host)
+}
+
+/** A terminal agent's pane is focused through its host; the party lookup only knows chats. */
+async function openSessionOnHost(
+  address: string,
+  label: string,
+  host: RuntimeClientTarget
+): Promise<void> {
+  // An older host has no answer here; the chat open below then says what it found.
+  const shown = await callRuntimeRpc<AgentShowResult>(host, 'agent.show', { id: address }).catch(
+    () => null
+  )
+  const place = shown?.kind === 'terminal' ? shown.places[0] : undefined
+  if (!place) {
+    return openOrchestrationDispatch(address, label, host)
+  }
+  const lookupFailure = (failure: LookupFailure): void => showLookupFailure(failure, label)
+  try {
+    const { terminal } = await callRuntimeRpc<{ terminal: RuntimeTerminalResolvePane }>(
+      host,
+      'terminal.resolvePane',
+      { paneKey: place.paneKey, worktreeId: place.worktreeId }
+    )
+    await focusTerminal(terminal.handle, host.kind === 'environment' ? host.environmentId : null, {
+      lookupFailure
+    })
+  } catch {
+    lookupFailure('unreachable')
+  }
 }
 
 function wordsOf(children: ReactNode): string {
