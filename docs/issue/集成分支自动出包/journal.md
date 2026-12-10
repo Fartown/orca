@@ -680,3 +680,12 @@ external_ids: ['Fartown/orca#85', 'Fartown/orca#131', 'Fartown/orca#169']
 - 验证证据：三方共同基线为 `33dfd0418a`。官方同步遇到 158 个冲突，已逐项处理。本机及 SSH 的 `@` 文件候选均能读取所属主机上的原文件，`#` 会话候选、收发和回复也均通过。切断 SSH 后再重连，原进程响应键盘输入；主机确认退出后，同一标签能创建新终端。截图和身份记录见 `.docs/upstream-sync-ui-validation/2026-12-04/README.md`。手机网页生产构建通过，21 条路由，100 个脚本，按现有加载预算计量共 13,272,558 字节，上限 13,328,384。实际 Linux x64 Node 和 standalone Bun 服务端归档均包含目标执行、验收和分享页资源，两种归档的六个文件均与模板摘要匹配。构建、行级归因与回归日志在 `.docs/upstream-sync/2026-12-04/`。
 - 未解决问题：对整个 fork 运行新版本的类型断言及设计系统规则，分别报告 247 条和 71 条历史诊断。逐行对照两侧提交，318 条均在此次合并之前就已存在。仓库 CI 对整个 fork 应用的四项质量扫描均为零，移动 React Compiler 全仓检查也已归零。
 - 下一步：在完整合并树核验各项 fork 功能并独立复核，确认后推送至集成分支。
+
+## 2026-12-10：上游同步到 2d288d8461（testing）
+
+- 本轮目标：把 `fork/integration` 从 `aa3941ffbc` 合入上游到 `2d288d8461`（1641 个提交，合并提交 `22490c2302`），保住登记表里的每个 fork 功能。
+- 完成内容：77 个冲突文件（UU 76、UD 1）逐个以上游为底重放 fork 改动；语言包按键三方合并。上游删除了 `ci-closed-pr-caches.yml`（#61845），fork 挂在上面的「关闭 PR 时取消出包」接缝和自有测试 `ci-closed-pr-cancellation.test.mjs` 随之退役。合并后 10 个上游文件超过行数上限，fork 逻辑挪回各功能自有路径。会话唤醒 Bot 读配对服务器改用上游新导出的 `fetchServerWorktreeRows`。合并后修复：手机网页包分块表按实测重写（116 个脚本）；分享页适配上游的图片预览快捷键和 wasm 代码高亮（`a91404ff57`）；两处 fork 测试适配上游行为变化（`d531a95c0b`、`c8445e85f5`）。
+- 代码或文档变更：接缝换文件 1 处（Markdown 链接阅读器 → `markdown-preview-link-open.ts`）；新增接缝 5 处（会话命名的 Codex 续读恢复与快照、通知投递服务、标签名观察；跨主机项目会话的 `runtime-rpc.ts`）；`mustContain` 改文本 4 处；`dependsOn` 新增 9 条；退役接缝 1 处。
+- 验证证据：`pnpm tc`、手机端类型检查、`check:fork-features`、`check:architecture-policies`、`check:fork-docs`、全量棘轮、手机网页包构建与校验通过；60 条功能检查全部通过（首轮 56 条，4 条修复后重跑通过）；全量 lint 53 步中 52 步通过，剩余一步报 83 处类型断言，都在本次合并未改动的 10 个 fork 测试文件里。日志在本机 `tmp/tasks/2026-12-10-upstream-sync/`，真实应用抽查见 `.docs/upstream-sync-ui-validation/2026-12-10/README.md`。
+- 未解决问题：fork 工作流在 PR 关闭后不再主动取消出包，靠并发组和超时收尾。6 个 300 行、2 个 400 行的上游文件没有余量，上游再长一行会再超。
+- 下一步：推送后盯集成构建的桌面与 Android 作业。
