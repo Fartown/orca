@@ -25,6 +25,8 @@ function click(rawHref: string): Promise<void> {
     // Why: a link outside the worktree opens only once the catalog proves the source is local.
     repos: [{ id: 'repo', path: '/repo' }],
     worktreesByRepo: { repo: [{ id: 'wt-1', repoId: 'repo', path: '/repo', hostId: 'local' }] },
+    // Why: this fork reveals a line only in a tab already in source; a link never forces the mode.
+    markdownViewMode: { 'file-guide': 'source' },
     openFile,
     setPendingMarkdownAnchor,
     setMarkdownViewMode
@@ -82,7 +84,7 @@ describe('activateMarkdownLink', () => {
       undefined,
       'file-guide'
     )
-    expect(setMarkdownViewMode).toHaveBeenCalledWith('file-guide', 'source')
+    expect(setMarkdownViewMode).not.toHaveBeenCalled()
   })
 
   it.each([

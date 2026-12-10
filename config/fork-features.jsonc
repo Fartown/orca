@@ -6264,6 +6264,11 @@
           "why": "links inside a rich Markdown document follow the same rule (REQ-1541, REQ-1542)"
         },
         {
+          "file": "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
+          "mustContain": "markdownViewMode: { 'file-guide': 'source' }",
+          "why": "the upstream line-fragment test opens the tab in source and expects no forced mode switch (REQ-1541, REQ-1542)"
+        },
+        {
           "file": "src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-open.ts",
           "mustContain": "revealsLinkedMarkdownLine(openedState, targetFileId)",
           "why": "links inside the Markdown preview follow the same rule (REQ-1541, REQ-1542)"
