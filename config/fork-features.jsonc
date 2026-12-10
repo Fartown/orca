@@ -3862,7 +3862,12 @@
           "why": "continuation forwards its original working directory through the shared create request"
         },
         {
-          "file": "mobile/src/session/MobileSessionSurface.tsx",
+          "file": "mobile/src/session/MobileSessionRouteScreen.tsx",
+          "mustContain": "fork-runtime/MobileSessionForkSurface",
+          "why": "The route screen mounts the fork-wrapped surface; the upstream surface file stays a pure mirror."
+        },
+        {
+          "file": "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
           "mustContain": "<MobileSessionContinuationScope controller={controller}>",
           "why": "the continuation state and picker mount in the scope that wraps the session sheets"
         }
@@ -4074,7 +4079,12 @@
           "why": "the terminal attach button reads as attach, not photo (REQ-001)"
         },
         {
-          "file": "mobile/src/session/MobileSessionSurface.tsx",
+          "file": "mobile/src/session/MobileSessionRouteScreen.tsx",
+          "mustContain": "fork-runtime/MobileSessionForkSurface",
+          "why": "The route screen mounts the fork-wrapped surface; the upstream surface file stays a pure mirror."
+        },
+        {
+          "file": "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
           "mustContain": "<MobileSessionFileAttachmentsScope files={controller.fileAttachments}>",
           "why": "the Photo / File sheet mounts with the session's other sheets, outside upstream render tests (REQ-001)"
         },
@@ -6967,7 +6977,12 @@
           "why": "Phone chat and item Markdown open a session link's session instead of a file."
         },
         {
-          "file": "mobile/src/session/MobileSessionSurface.tsx",
+          "file": "mobile/src/session/MobileSessionRouteScreen.tsx",
+          "mustContain": "fork-runtime/MobileSessionForkSurface",
+          "why": "The route screen mounts the fork-wrapped surface; the upstream surface file stays a pure mirror."
+        },
+        {
+          "file": "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
           "mustContain": "<MobileSessionLinkScope controller={controller}>",
           "why": "A phone session screen provides the opener to its chats."
         },
