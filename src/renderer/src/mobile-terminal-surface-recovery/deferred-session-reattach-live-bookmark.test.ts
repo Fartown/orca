@@ -10,10 +10,10 @@ const ENV_ID = 'env-1'
 const REMOTE_PTY_ID = `remote:${ENV_ID}@@term_1`
 const WORKTREE_ID = 'repo-1::/workspaces/wt-1'
 
-const mocks = vi.hoisted(() => ({
-  state: {} as Record<string, unknown>,
-  startDeferredSessionReattach: vi.fn()
-}))
+const mocks = vi.hoisted(() => {
+  const state: Record<string, unknown> = {}
+  return { state, startDeferredSessionReattach: vi.fn() }
+})
 
 vi.mock('@/store/index', () => ({
   useAppStore: { getState: () => mocks.state }

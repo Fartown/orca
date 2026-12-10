@@ -29,7 +29,7 @@ import { ProjectClientFirstMailSchema } from './project-client-mail-store'
 import { readProjectReplyAnchor } from './project-reply-thread'
 
 export type ProjectClientMailDecision =
-  | { kind: 'store'; to: string; runId: string | undefined }
+  | { kind: 'store'; to: string; mailboxTo?: string; runId: string | undefined }
   | { kind: 'rejected'; reason: ProjectMailRejectionReason }
 
 type ProjectClientMailAdmission = {
@@ -151,13 +151,14 @@ export function commitProjectClientMail(
     let storedMessage: MessageRow | undefined
     if (delivery) {
       const { mail, from, recipient } = delivery
+      const mailboxTo = recipient.mailboxTo ?? recipient.to
       const inserted = db.insertPeerMailMessage({
         conversationId,
         remoteParty: mail.binding.dbox.address,
         message: {
           id: messageId,
           from,
-          to: recipient.to,
+          to: mailboxTo,
           runId: recipient.runId,
           subject: mail.subject,
           body: mail.body,
@@ -169,7 +170,7 @@ export function commitProjectClientMail(
           answerSenderSnapshot: peerMailSenderSnapshot(from, mail.sender)
         }
       })
-      if (inserted.duplicate || inserted.message.to_handle !== recipient.to) {
+      if (inserted.duplicate || inserted.message.to_handle !== mailboxTo) {
         throw requestMismatch('The project mail did not land in its canonical recipient mailbox.')
       }
       storedMessage = inserted.message

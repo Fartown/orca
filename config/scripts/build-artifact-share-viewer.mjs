@@ -67,6 +67,16 @@ const VIEWER_STAND_INS = [
   }
 ]
 
+/** App rules the page depends on; upstream moving a sheet out of the bundle fails the build instead of unstyling the page. */
+const REQUIRED_STYLE_RULES = [
+  /\.rich-markdown-review-note-layer\{position:absolute/,
+  /\.rich-markdown-review-note-card\{position:absolute/,
+  /\.orca-diff-comment-card\{/,
+  /\.markdown-preview\{/,
+  /\.markdown-toc-panel\{/,
+  /\.katex\{/
+]
+
 /** Plain sheets stay esbuild imports so their url() fonts resolve from their own directories. */
 function splitMainCssImports(mainCss) {
   const plainImports = []
@@ -267,6 +277,11 @@ export async function buildArtifactShareViewer(outDir = OUT_DIR, { portable = fa
   const style = outputs.find((name) => /^viewer\.[^.]+\.css$/.test(name))
   if (!script || !style) {
     throw new Error(`Share viewer build produced no script or stylesheet: ${outputs.join(', ')}`)
+  }
+  const css = readFileSync(join(outDir, style), 'utf8')
+  const missing = REQUIRED_STYLE_RULES.filter((rule) => !rule.test(css))
+  if (missing.length > 0) {
+    throw new Error(`Share viewer stylesheet lacks app rules: ${missing.join(', ')}`)
   }
   writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify({ script, style }, null, 2)}\n`)
   return { script, style }

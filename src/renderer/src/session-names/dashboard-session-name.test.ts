@@ -15,15 +15,18 @@ const state = vi.hoisted(() => ({
 vi.mock('@/store', () => ({
   useAppStore: (selector: (value: typeof state) => unknown) => selector(state)
 }))
-const row = (id: string, extra: Partial<DashboardAgentRow> = {}) =>
-  ({
+const row = (id: string, extra: Partial<DashboardAgentRow> = {}): DashboardAgentRow => {
+  const partial = {
     paneKey: `tab-${id}:11111111-1111-4111-8111-111111111111`,
     agentType: 'codex',
     rowSource: 'live',
     tab: { id: `tab-${id}`, worktreeId: 'folder', title: '继续' },
     entry: { providerSession: { id, key: `codex:${id}` }, prompt: '继续' },
     ...extra
-  }) as DashboardAgentRow
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: partial row carries every member useAgentRowConversationName reads.
+  return partial as DashboardAgentRow
+}
 
 beforeEach(() => sessionNameStore.reset())
 afterEach(() => {

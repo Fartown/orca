@@ -1,17 +1,17 @@
 ---
 title: '跨主机项目会话感知与协作 实施交接文档'
 document_type: handoff
-status: ready
+status: completed
 created: 2026-12-05
-updated: 2026-12-05
-issue: 'Fartown/orca#186'
+updated: 2026-12-10
+issue: 'Fartown/orca#186, Fartown/orca#197, Fartown/orca#228'
 ---
 
 # 跨主机项目会话感知与协作 — 实施交接文档
 
-> **关联 Issue**：`Fartown/orca#186`
+> **关联 Issue**：`Fartown/orca#186`、`Fartown/orca#197`、`Fartown/orca#228`
 >
-> **当前定位**：本分支仅交付**终稿需求、决策基线、技术方案与实施交接文档**，不包含任何阶段 1 试作代码。接手方可直接基于本目录文档从干净的 `fork/integration` 切分支开始阶段 1 实施，随后在独立 PR 推进阶段 2。
+> **当前定位（2026-12-10 收尾）**：阶段 1（`Fartown/orca#198`，合入提交 `bff17d53f9b`）与阶段 2（`Fartown/orca#199`，合入提交 `8bd1c270df9`）均已落地 `fork/integration`。本文档保留原始锁定决策、避坑清单及落地后补充说明，供后续维护、上游同步与跨平台补验查阅；阶段 2 最终落地协议见 [单向 NAT 项目会话协作协议](solutions/单向NAT项目会话协作协议.md)。
 
 ---
 
@@ -128,9 +128,16 @@ issue: 'Fartown/orca#186'
 
 ---
 
-## 5. 阶段 2 实施蓝图（独立后续 PR，覆盖 REQ-004）
+## 5. 阶段 2 落地补充说明（已随 PR #199 合入，覆盖 REQ-004）
 
-阶段 1 合入并验收后，在独立 PR 实施阶段 2，严格遵循主方案 §5 与 §6：
+阶段 2 按 [《单向 NAT 项目会话协作协议》](solutions/单向NAT项目会话协作协议.md) 落地，除主方案 §5 与 §6 之外，以下实装收敛边界需在后续维护与上游同步时持续保持：
+
+- **项目归并复用**：阶段 2 复用阶段 1 的共享归并与侧栏默认规则（含无 Git remote 同名目录、Folder Workspace 父组区域、项目组继承与受保护独立检出）。Mini 按 Dbox 自有目录 + Mini 自有目录顺序计算同组交集并先过滤再上传，Dbox 查询与首信以本机真实成员为锚点，Mini 入箱与续信均重算成员关系。
+- **授权代际与撤权水位**：Mini 桌面端通过 `isPersonCaller` 写 `<userDataPath>/cross-host-session-grants.json`（`0600`，含单调 `revision` 与 `pendingRevokeRevision`），本机 CLI `orca project sessions-collab list` 只读查询；Dbox 在 `<userDataPath>/cross-host-session-revocations.json`（`0600`）持久化最高授权版本、撤权水位与待结案进度，迟到旧代摘要与旧线程不能绕过水位恢复。
+- **单向共享连接与旧版隔离**：项目请求统一走 `sharedReadyOnly` 复用既有已认证共享连接，失联零拨号；项目会话 ID 使用 `projectconv_` 且在两端表行以 `role='home'` + `environment_id=NULL` 隔离旧版扫描，避免旧进程按普通 Bot / 回复误确认。
+- **普通 PTY 与旧版 Dbox 兼容**：新版双端协商后支持原生 Chat 与普通 PTY（`term_*`）双向收发并拒绝受控 Worker；连接旧版 Dbox 时桌面设置页提示升级并禁用新开启，但允许关闭已保存的历史授权。
+
+以下为原始阶段 2 实施蓝图存档：
 
 1. **Mini 本机桌面端授权与独立 sidecar**：
    - `projectSessions.collabAllow` / `collabDisallow` 强制校验 `ctx.caller?.kind === 'desktop' && ctx.pairedDeviceId === undefined && isPersonCaller(ctx)`；

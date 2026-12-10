@@ -54,6 +54,9 @@ function scriptedClient(reply: RpcResponse) {
 }
 
 function scope(client: RpcClient) {
+  const creatingTerminalRef: { current: string | null } = { current: null }
+  const activeHandleRef: { current: string | null } = { current: 'source-terminal' }
+  const pendingSelectionRef: { current: PendingSessionSelection | null } = { current: null }
   return {
     worktreeId: 'workspace-1',
     client,
@@ -68,15 +71,15 @@ function scope(client: RpcClient) {
     activeSessionTabId: 'source-tab',
     setActiveSessionTabId: vi.fn(),
     setCreating: vi.fn(),
-    creatingTerminalRef: { current: null as string | null },
+    creatingTerminalRef,
     creatingBrowser: false,
     creatingMarkdown: false,
     setCreateError: vi.fn(),
     deviceTokenRef: { current: null },
     initializedHandlesRef: { current: new Set<string>() },
-    activeHandleRef: { current: 'source-terminal' as string | null },
+    activeHandleRef,
     activeSessionTabTypeRef: { current: 'terminal' },
-    pendingSelectionRef: { current: null as PendingSessionSelection | null },
+    pendingSelectionRef,
     scheduleDelayedAction: vi.fn(),
     showToast: vi.fn(),
     unsubscribeTerminal: vi.fn(),

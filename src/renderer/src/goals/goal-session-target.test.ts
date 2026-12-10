@@ -11,7 +11,7 @@ function entry(overrides: Partial<AgentStatusEntry>): AgentStatusEntry {
     paneKey: 'tab-1:leaf-1',
     stateHistory: [],
     ...overrides
-  } as AgentStatusEntry
+  }
 }
 
 describe('listGoalSessionCandidates', () => {

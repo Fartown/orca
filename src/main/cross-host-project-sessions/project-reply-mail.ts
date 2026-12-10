@@ -27,6 +27,7 @@ import {
   type ProjectReplyThread
 } from './project-reply-thread'
 import { enqueueProjectReply } from './project-reply-mail-store'
+import { wakeProjectClientSessionReplyFlush } from './project-client-session-relay'
 
 type ProjectReplyReceipt = ProjectMailQueuedReceipt & { message: { subject: string }; to: string }
 
@@ -84,17 +85,22 @@ export async function replyToProjectMail(
   const to = thread.side === 'mini' ? thread.binding.dbox.address : thread.binding.mini.address
   const assertCurrent = () => {
     args.signal?.throwIfAborted()
-    if (
-      runtime.getOrchestrationDb() !== db ||
-      runtime.requireStore() !== profile ||
-      !sameProjectMailCaller(caller, readCaller())
-    ) {
+    if (runtime.getOrchestrationDb() !== db || runtime.requireStore() !== profile) {
       throw new OrchestrationError(
         'request_mismatch',
         'The project mail sender workspace changed.',
         { effectsApplied: false }
       )
     }
+    const current = readCaller()
+    if (!sameProjectMailCaller(caller, current)) {
+      throw new OrchestrationError(
+        'request_mismatch',
+        'The project mail sender workspace changed.',
+        { effectsApplied: false }
+      )
+    }
+    return current
   }
   const submit = async () => {
     if (dbox?.rejection) {
@@ -141,6 +147,10 @@ export async function replyToProjectMail(
           runtime,
           db,
           to: caller.to,
+          resolveTarget: () => {
+            const current = assertCurrent()
+            return { to: current.mailboxTo, runId: current.runId }
+          },
           subject,
           messageId: id,
           rootMessageId: thread.binding.rootMessageId,
@@ -150,5 +160,8 @@ export async function replyToProjectMail(
       )
     : submit())
   notifyPeerMailQueued(db.db)
+  if (thread.side === 'mini') {
+    wakeProjectClientSessionReplyFlush(runtime, thread.pairing.environmentId)
+  }
   return receipt
 }

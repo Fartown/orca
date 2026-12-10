@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { startAiVaultTabTitleSync } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync'
-import { fixture, PANE, titleSyncStore } from './session-name-binding-test-fixture'
+import { fixture, LEAF, PANE, titleSyncStore } from './session-name-binding-test-fixture'
 import { getActivitySessionName } from './activity-session-name'
 import { acceptedAgentStatuses } from '../store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import {
@@ -14,6 +14,53 @@ vi.mock('@/runtime/sync-runtime-graph/graph-sync-scheduler', () => ({
 }))
 const stops: (() => void)[] = []
 afterEach(() => stops.splice(0).forEach((stop) => stop()))
+
+it('keeps a prompt title stable while another tab is unresolved and retires it on session change', () => {
+  const store = fixture()
+  const initial = store.getState()
+  const paneKey = `agy:${LEAF}`
+  const entry = {
+    ...initial.agentStatusByPaneKey.get(PANE)!,
+    tabId: 'agy',
+    paneKey,
+    agentType: 'antigravity' as const,
+    providerSession: { key: 'conversation_id' as const, id: 'A' },
+    prompt: 'Investigate slow tabs'
+  }
+  stops.push(
+    startAiVaultTabTitleSync({
+      ...titleSyncStore(store),
+      resolveSessionTitles: async () => ({ titles: [] }),
+      scheduleReconcile: () => () => undefined
+    })
+  )
+  store.setState({
+    settings: createGlobalSettingsFixture({ tabAutoGenerateTitle: true }),
+    tabsByWorktree: {
+      workspace: [
+        ...initial.tabsByWorktree.workspace,
+        { ...initial.tabsByWorktree.workspace[0], id: 'agy' }
+      ]
+    },
+    terminalLayoutsByTabId: {
+      ...initial.terminalLayoutsByTabId,
+      agy: initial.terminalLayoutsByTabId.tab
+    },
+    agentStatusByPaneKey: acceptedAgentStatuses([[paneKey, entry]])
+  })
+  const tab = () => store.getState().tabsByWorktree.workspace[1]
+  expect(tab().generatedTitle).toBe('Investigate slow tabs')
+  const named = tab()
+  store.setState((state) => ({ terminalLayoutsByTabId: { ...state.terminalLayoutsByTabId } }))
+  expect(tab()).toBe(named)
+  store.setState({
+    agentStatusByPaneKey: acceptedAgentStatuses([
+      [paneKey, { ...entry, prompt: '', providerSession: { ...entry.providerSession, id: 'B' } }]
+    ])
+  })
+  expect(tab().generatedTitle).toBeNull()
+  expect(tab().generatedTitleOwner).toBeUndefined()
+})
 
 it.each(['local', 'ssh:dev-box'] as const)(
   'enabling generation projects the existing own prompt to Top, unified tab and Activity on %s',

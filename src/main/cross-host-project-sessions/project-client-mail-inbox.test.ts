@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { agentSessionConversationView } from '../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import {
   agentSessionLeaseFixture,
@@ -19,7 +19,12 @@ import {
   mintStructuredWorkerPaneKey,
   structuredWorkerProcessIncarnation
 } from '../runtime/orchestration/terminal-authority/structured-sessions/structured-worker-identity'
+import type { OrchestrationEnvironmentTransport } from '../runtime/orchestration/federation/environment-transport'
 import { importProjectClientMail } from './project-client-mail-inbox'
+import {
+  startProjectClientSessionRelay,
+  wakeProjectClientSessionReplyFlush
+} from './project-client-session-relay'
 import {
   confirmProjectClientMailAcknowledgments,
   pendingProjectClientMailAcknowledgments
@@ -27,7 +32,7 @@ import {
 import type { ProjectClientFirstMail } from './project-client-mail-store'
 import { takeProjectPeerReplyBatch } from './project-peer-reply-queue'
 import { enqueueProjectReply } from './project-reply-mail-store'
-import { readProjectReplyThread } from './project-reply-thread'
+import { originalProjectMailIdentityMatches, readProjectReplyThread } from './project-reply-thread'
 import { ProjectSessionGrantStore } from './project-session-grant-store'
 
 const workspaceId = 'mini-notes::/fixtures/notes'
@@ -131,6 +136,7 @@ function mini(
     addedAt: 0,
     badgeColor: '#000000'
   }
+  const notified: string[] = []
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the profile, workspace catalog, native session host and arrival hook participate in the import.
   const runtime = {
     requireStore: () => profile,
@@ -175,12 +181,17 @@ function mini(
     listVisibleProjectGroups: () => [],
     listVisibleProjectHostSetups: () => [],
     listProjects: () => [],
-    notifyMessageArrived: () => {
+    getWorktreePs: async () => ({ worktrees: [] }),
+    onClientEvent: () => () => undefined,
+    notifyMessageArrived: (toHandle: string) => {
       expect(db.db.isTransaction).toBe(false)
+      notified.push(toHandle)
     }
   } as unknown as OrcaRuntimeService
   return {
     repo,
+    runtime,
+    notified,
     import: (incoming = item, activePairing = pairing) =>
       importProjectClientMail({
         runtime,
@@ -396,6 +407,72 @@ it('never falls back to a managed worker mailbox even in the shared project', as
   expect(db.getMessageById(item.messageId)).toBeUndefined()
 })
 
+it('routes project mail into a Run coordinator mailbox and authorizes its reply while still rejecting its worker', async () => {
+  const receiver = mini(undefined, undefined, {
+    orcaSessionId: 'terminal-agent-first',
+    issued: true,
+    liveness: { status: 'live', ptyIds: ['pty_fixture'] }
+  })
+  const run = db.createRun({
+    objective: 'Coordinate a worker',
+    coordinatorHandle: terminalAddress,
+    coordinatorPaneKey: terminalPane
+  })
+  const otherRun = db.createRun({
+    objective: 'Unrelated coordinator',
+    coordinatorHandle: 'term_other_coord',
+    coordinatorPaneKey: null
+  })
+  const task = db.createTask({ runId: run.id, spec: 'Worker assignment' })
+  db.updateTaskStatus(task.id, 'ready')
+  db.createDispatchContext({
+    taskId: task.id,
+    assigneeHandle: mintStructuredWorkerHandle(),
+    assigneePaneKey: mintStructuredWorkerPaneKey(sessionId),
+    processIncarnation: structuredWorkerProcessIncarnation(sessionId),
+    creator: { kind: 'system' },
+    maxDepth: 5
+  })
+
+  const delivered = await receiver.import(terminalMail())
+  expect(delivered.acknowledgment.outcome).toEqual({ kind: 'stored' })
+  expect(delivered.storedMessage).toMatchObject({
+    to_handle: `run:${run.id}`,
+    run_id: run.id
+  })
+  expect(receiver.notified).toEqual([`run:${run.id}`])
+  const thread = readProjectReplyThread(db, itemKey.conversationId)
+  assert(delivered.storedMessage && thread?.side === 'mini')
+  expect(thread.binding.mini.address).toBe(terminalAddress)
+  expect(originalProjectMailIdentityMatches(db, thread, delivered.storedMessage)).toBe(true)
+  expect(
+    originalProjectMailIdentityMatches(db, thread, {
+      ...delivered.storedMessage,
+      to_handle: `run:${otherRun.id}`,
+      run_id: otherRun.id
+    })
+  ).toBe(false)
+
+  const workerMail = {
+    ...item,
+    conversationId: 'projectconv_a1b2c3d4e5f6',
+    messageId: 'msg_a1b2c3d4e5f6',
+    payload: JSON.stringify({
+      ...mail,
+      binding: { ...mail.binding, rootMessageId: 'msg_a1b2c3d4e5f6' }
+    })
+  }
+  await expect(receiver.import(workerMail)).resolves.toMatchObject({
+    acknowledgment: {
+      conversationId: 'projectconv_a1b2c3d4e5f6',
+      messageId: 'msg_a1b2c3d4e5f6',
+      sequence: 1,
+      outcome: { kind: 'rejected', reason: 'managed_worker' }
+    }
+  })
+  expect(db.getMessageById('msg_a1b2c3d4e5f6')).toBeUndefined()
+})
+
 it('requires Mini to have dispatched the exact reply anchor and keeps the original continuation sequence', async () => {
   const receiver = mini()
   const first = await receiver.import()
@@ -448,4 +525,152 @@ it('requires Mini to have dispatched the exact reply anchor and keeps the origin
   expect(
     pendingProjectClientMailAcknowledgments(db, pairing).map(({ sequence }) => sequence)
   ).toEqual([1, 2, 4])
+})
+
+it('flushes a queued Mini reply immediately while peerMailPull is in flight without dialing when disconnected', async () => {
+  const receiver = mini()
+  const first = await receiver.import()
+  const thread = readProjectReplyThread(db, item.conversationId)
+  assert(first.storedMessage && thread?.side === 'mini')
+  confirmProjectClientMailAcknowledgments(db, pairing, [first.acknowledgment])
+
+  const pullStarted = Promise.withResolvers<void>()
+  const pullGate = Promise.withResolvers<void>()
+  const returnDone = Promise.withResolvers<void>()
+  let pullSignal: AbortSignal | undefined
+  let returnCalls = 0
+  let acquireReadyCalls = 0
+  let connected = true
+  let removeEnvironment: ((id: string) => void) | undefined
+
+  const createReadyConnection = () => ({
+    isCurrent: () => connected,
+    call: async (
+      method: string,
+      _params: unknown,
+      _timeoutMs: unknown,
+      _headers: unknown,
+      options?: {
+        signal?: AbortSignal
+        prepareRequest?: (args: { envelope: Record<string, unknown>; measure: () => number }) => {
+          params: {
+            projectMail?: {
+              items?: { conversationId: string; messageId: string; sequence: number }[]
+            }
+          }
+        }
+        prepareGuard?: () => Promise<() => boolean>
+      }
+    ) => {
+      if (method === 'status.get') {
+        return {
+          ok: true,
+          result: {
+            orchestrationProjectSessionPull: true,
+            orchestrationProjectSessionMail: true,
+            orchestrationProjectSessionPty: true,
+            orchestrationProjectMailScope: true
+          }
+        }
+      }
+      if (method === 'projectSessions.getProjectCatalog') {
+        return {
+          ok: true,
+          result: {
+            ...remoteCatalog,
+            listenerToken: 'listener-tok-1',
+            projectSetHash: 'A'.repeat(43)
+          }
+        }
+      }
+      if (method === 'orchestration.peerMailPull') {
+        pullSignal = options?.signal
+        pullStarted.resolve()
+        await pullGate.promise
+        return { ok: true, result: { items: [], projectSessions: { kind: 'accepted' } } }
+      }
+      if (method === 'orchestration.peerMailReturn') {
+        returnCalls += 1
+        const prepared = options?.prepareRequest?.({ envelope: {}, measure: () => 128 })
+        const guard = await options?.prepareGuard?.()
+        expect(guard?.()).toBe(true)
+        const returned = prepared?.params.projectMail?.items ?? []
+        returnDone.resolve()
+        return {
+          ok: true,
+          result: {
+            projectMailAcknowledgments: returned.map(({ conversationId, messageId, sequence }) => ({
+              conversationId,
+              messageId,
+              sequence,
+              outcome: { kind: 'stored' }
+            }))
+          }
+        }
+      }
+      throw new Error(`Unexpected RPC method: ${method}`)
+    }
+  })
+  const acquire = vi.fn(async () => {
+    throw new Error('reply flush must never dial an offline host')
+  })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test transport stub implements the ready-only contract read by the relay.
+  const transport = {
+    resolve: async () => ({
+      environmentId: pairing.environmentId,
+      peerFingerprint: pairing.serverFingerprint,
+      homePeerFingerprint: pairing.pairingFingerprint,
+      pairingRevision: pairing.pairingRevision,
+      sharedHost: false
+    }),
+    acquire,
+    // Allocate a fresh wrapper per call, matching real acquireReadyOrchestrationEnvironment.
+    acquireReady: async () => {
+      acquireReadyCalls += 1
+      return connected ? createReadyConnection() : undefined
+    },
+    list: async () => [{ environmentId: pairing.environmentId }],
+    onEnvironmentRemoved: (listener: (id: string) => void) => {
+      removeEnvironment = listener
+      return () => undefined
+    }
+  } as unknown as OrchestrationEnvironmentTransport
+
+  try {
+    startProjectClientSessionRelay(receiver.runtime, transport)
+    await pullStarted.promise
+
+    const replyId = 'msg_000000000009'
+    enqueueProjectReply(db, thread, first.storedMessage, replyId, {
+      senderLabel: 'Project on Mini',
+      sender: { name: 'Project', computer: 'Mini' },
+      subject: 'Review',
+      body: 'Immediate reply'
+    })
+    wakeProjectClientSessionReplyFlush(receiver.runtime, pairing.environmentId)
+    await returnDone.promise
+
+    expect(returnCalls).toBe(1)
+    expect(pullSignal?.aborted).toBe(false)
+    await expect
+      .poll(() => db.listPendingFederationRelay(item.conversationId, 'to_home').length)
+      .toBe(0)
+    expect(acquire).not.toHaveBeenCalled()
+
+    connected = false
+    const callsBeforeOfflineFlush = acquireReadyCalls
+    enqueueProjectReply(db, thread, first.storedMessage, 'msg_00000000000a', {
+      senderLabel: 'Project on Mini',
+      sender: { name: 'Project', computer: 'Mini' },
+      subject: 'Review',
+      body: 'Offline reply'
+    })
+    wakeProjectClientSessionReplyFlush(receiver.runtime, pairing.environmentId)
+    await expect.poll(() => acquireReadyCalls).toBe(callsBeforeOfflineFlush + 1)
+    expect(returnCalls).toBe(1)
+    expect(acquire).not.toHaveBeenCalled()
+  } finally {
+    pullGate.resolve()
+    removeEnvironment?.(pairing.environmentId)
+  }
 })

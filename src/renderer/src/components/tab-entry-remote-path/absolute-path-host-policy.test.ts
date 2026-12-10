@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { SshConnectionState } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { useAppStore } from '@/store'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
+import { publicRuntimeEnvironment } from '@/runtime/rpc/testing/paired-runtime-environment-test-fixture'
+import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import {
   createTabEntryAbsolutePathHostPolicySelector,
   isSameTabEntryAbsolutePathHost,
@@ -65,6 +69,10 @@ function makeProjectGroup(overrides: Partial<ProjectGroup> = {}): ProjectGroup {
   }
 }
 
+function settingsWithActiveRuntime(activeRuntimeEnvironmentId: string | null): GlobalSettings {
+  return { ...getDefaultSettings('/Users/me'), activeRuntimeEnvironmentId }
+}
+
 function connectedSsh(targetId: string): Map<string, SshConnectionState> {
   return new Map([
     [
@@ -75,7 +83,7 @@ function connectedSsh(targetId: string): Map<string, SshConnectionState> {
         error: null,
         reconnectAttempt: 0,
         connectionGeneration: 1
-      } as SshConnectionState
+      } satisfies SshConnectionState
     ]
   ])
 }
@@ -85,18 +93,18 @@ function setLocalWorktree(): void {
     repos: [makeRepo({ id: 'repo-local' })],
     worktreesByRepo: {
       'repo-local': [
-        {
+        makeWorktree({
           id: localWorktreeId,
           repoId: 'repo-local',
           path: '/Users/me/repo',
           hostId: 'local'
-        } as never
+        })
       ]
     },
     runtimeEnvironmentCatalogHydrated: true,
     runtimeEnvironments: [],
     removedRuntimeEnvironmentIds: new Set(),
-    settings: { activeRuntimeEnvironmentId: null } as never
+    settings: settingsWithActiveRuntime(null)
   })
 }
 
@@ -104,13 +112,13 @@ function setSshWorktree(sshConnectionStates: Map<string, SshConnectionState>): v
   useAppStore.setState({
     repos: [makeRepo({ id: 'repo-ssh', path: '/home/neil/repo', connectionId: 'ssh-1' })],
     worktreesByRepo: {
-      'repo-ssh': [{ id: sshWorktreeId, repoId: 'repo-ssh', path: '/home/neil/repo' } as never]
+      'repo-ssh': [makeWorktree({ id: sshWorktreeId, repoId: 'repo-ssh', path: '/home/neil/repo' })]
     },
     runtimeEnvironmentCatalogHydrated: true,
     runtimeEnvironments: [],
     removedRuntimeEnvironmentIds: new Set(),
     sshConnectionStates,
-    settings: { activeRuntimeEnvironmentId: null } as never
+    settings: settingsWithActiveRuntime(null)
   })
 }
 
@@ -161,19 +169,19 @@ describe('resolveTabEntryAbsolutePathHostPolicy', () => {
       repos: [makeRepo({ id: 'repo-local' })],
       worktreesByRepo: {
         'repo-local': [
-          {
+          makeWorktree({
             id: localWorktreeId,
             repoId: 'repo-local',
             path: '/Users/me/repo',
             hostId: 'runtime:hub-a',
             runtimeOwnerEnvironmentId: 'hub-a'
-          } as never
+          })
         ]
       },
       runtimeEnvironmentCatalogHydrated: true,
-      runtimeEnvironments: [{ id: 'hub-a' } as never],
+      runtimeEnvironments: [publicRuntimeEnvironment({ id: 'hub-a' })],
       removedRuntimeEnvironmentIds: new Set(),
-      settings: { activeRuntimeEnvironmentId: 'hub-a' } as never
+      settings: settingsWithActiveRuntime('hub-a')
     })
 
     expect(resolveTabEntryAbsolutePathHostPolicy(useAppStore.getState(), localWorktreeId)).toEqual({
@@ -189,27 +197,27 @@ describe('resolveTabEntryAbsolutePathHostPolicy', () => {
       repos: [makeRepo({ id: 'repo-local' }), makeRepo({ id: 'repo-runtime' })],
       worktreesByRepo: {
         'repo-local': [
-          {
+          makeWorktree({
             id: localWorktreeId,
             repoId: 'repo-local',
             path: '/Users/me/repo',
             hostId: 'local'
-          } as never
+          })
         ],
         'repo-runtime': [
-          {
+          makeWorktree({
             id: localWorktreeId,
             repoId: 'repo-runtime',
             path: '/Users/me/repo',
             hostId: 'runtime:hub-a',
             runtimeOwnerEnvironmentId: 'hub-a'
-          } as never
+          })
         ]
       },
       runtimeEnvironmentCatalogHydrated: true,
-      runtimeEnvironments: [{ id: 'hub-a' } as never],
+      runtimeEnvironments: [publicRuntimeEnvironment({ id: 'hub-a' })],
       removedRuntimeEnvironmentIds: new Set(),
-      settings: { activeRuntimeEnvironmentId: null } as never
+      settings: settingsWithActiveRuntime(null)
     })
 
     expect(
@@ -223,7 +231,7 @@ describe('resolveTabEntryAbsolutePathHostPolicy', () => {
       folderWorkspaces: [folderWorkspace],
       projectGroups: [makeProjectGroup()],
       repos: [],
-      settings: { activeRuntimeEnvironmentId: null } as never
+      settings: settingsWithActiveRuntime(null)
     })
 
     expect(
@@ -245,7 +253,7 @@ describe('resolveTabEntryAbsolutePathHostPolicy', () => {
       projectGroups: [makeProjectGroup()],
       repos: [],
       sshConnectionStates: connectedSsh('ssh-1'),
-      settings: { activeRuntimeEnvironmentId: null } as never
+      settings: settingsWithActiveRuntime(null)
     })
 
     expect(
@@ -372,7 +380,8 @@ describe('createTabEntryAbsolutePathHostPolicySelector', () => {
     const first = selector(selectedState)
     expect(first).toMatchObject({ kind: 'ssh', connectionId: 'ssh-1' })
     for (let index = 0; index < 1_000; index += 1) {
-      expect(selector({ ...selectedState, pendingToastCount: index } as never)).toBe(first)
+      const unrelatedWrite = { ...selectedState, pendingToastCount: index }
+      expect(selector(unrelatedWrite)).toBe(first)
     }
     expect(getKnownWorktreeById).toHaveBeenCalledTimes(1)
   })

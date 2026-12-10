@@ -52,7 +52,7 @@ export type ProjectPeerReplyReturnItem = Omit<ProjectMailAcknowledgment, 'outcom
 }
 
 type ReturnDecision =
-  | { kind: 'store'; to: string; runId: string | undefined }
+  | { kind: 'store'; to: string; mailboxTo?: string; runId: string | undefined }
   | { kind: 'rejected'; reason: ProjectMailRejectionReason }
 
 type ReturnAdmission = {
@@ -231,6 +231,7 @@ export function commitProjectPeerReplyReturn(
 
     let storedMessage: MessageRow | undefined
     if (decision.kind === 'store' && decision.to === mail.binding.dbox.address) {
+      const mailboxTo = decision.mailboxTo ?? decision.to
       const from = toSafeDisplayLine(mail.senderLabel) || mail.binding.mini.address
       const inserted = db.insertPeerMailMessage({
         conversationId,
@@ -238,7 +239,7 @@ export function commitProjectPeerReplyReturn(
         message: {
           id: messageId,
           from,
-          to: decision.to,
+          to: mailboxTo,
           runId: decision.runId,
           subject: mail.subject,
           body: mail.body,
@@ -248,7 +249,7 @@ export function commitProjectPeerReplyReturn(
           answerSenderSnapshot: peerMailSenderSnapshot(from, mail.sender)
         }
       })
-      if (inserted.duplicate || inserted.message.to_handle !== decision.to) {
+      if (inserted.duplicate || inserted.message.to_handle !== mailboxTo) {
         throw requestMismatch('The project reply did not land in its canonical recipient mailbox.')
       }
       storedMessage = inserted.message

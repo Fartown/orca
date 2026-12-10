@@ -3,14 +3,15 @@ title: '会话状态变化唤醒 Bot'
 slug: '会话状态变化唤醒Bot'
 status: testing
 created: 2026-12-08
-updated: 2026-12-09
+updated: 2026-12-10
 external_ids:
   [
     'Fartown/orca#207',
     'Fartown/orca#217',
     'Fartown/orca#219',
     'Fartown/orca#221',
-    'Fartown/orca#222'
+    'Fartown/orca#222',
+    'Fartown/orca#234'
   ]
 ---
 
@@ -289,3 +290,12 @@ external_ids:
 - 验证中发现并已改：电脑到 SSH 主机的连接短暂不可用时（机器负载高，命令行同样失败），手机点终端会话的链接会提示「聊天已不在此主机上」。现在主机联系不上时直接提示暂不可用。
 - 未解决问题：无。
 - 下一步：合入后随下一个 integration 构建生效；手机页面来自电脑端的页面包，电脑升级后手机即生效。
+
+### 2026-12-10 第十一轮：手机会话页的 fork 包装挪出上游文件（#234）
+
+- 本轮目标：2026-12-10 同步上游时 `mobile/src/session/MobileSessionSurface.tsx` 冲突，原因是 fork 在这个上游文件里用三层 JSX 包住上游组件（续接、附件、会话链接），上游改被包的行就冲突。把接缝改薄，行为不变。
+- 完成内容：三层包装移到 fork 文件 `mobile/src/fork-runtime/MobileSessionForkSurface.tsx`，从外面包住上游的会话页；上游的 `MobileSessionSurface.tsx` 还原成与上游一致，上游文件只在 `MobileSessionRouteScreen.tsx` 改一行 import。续接和附件的选择面板是弹层（Modal），挂载位置移到会话页外层不影响显示。
+- 代码或文档变更：新增 `mobile/src/fork-runtime/MobileSessionForkSurface.tsx`；`mobile/src/session/MobileSessionRouteScreen.tsx` 改 import；`mobile/src/session/MobileSessionSurface.tsx` 还原；`config/fork-features.jsonc`、`config/architecture-policies.jsonc` 里会话链接、续接、附件三个功能的接缝改登记到这两个文件。
+- 验证证据：`check:fork-features`、`check:architecture-policies`、手机端类型检查（6389 个文件）通过；手机网页包构建与体积校验通过。真实页面验证见 `.docs/upstream-sync-ui-validation/2026-12-10/seam/README.md`。
+- 未解决问题：无。
+- 下一步：合入后随下一个 integration 构建生效。

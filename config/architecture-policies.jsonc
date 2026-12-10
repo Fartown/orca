@@ -409,6 +409,10 @@
             "docs/issue/集成分支自动出包/**"
           ],
           "allowedPaths": [
+            "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
+            "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
+            "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",
+            "src/main/ipc/register-core-handlers/register-core-handlers.wsl-distro-unregistered.test.ts",
             "config/tsconfig.node.json",
             "src/main/bots/team-share/teammate-rules.ts",
             "config/tsconfig.tc.web.json",
@@ -468,6 +472,10 @@
           "baseRef": "$base",
           "requireBaseAncestor": false,
           "allowedPaths": [
+            "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
+            "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
+            "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",
+            "src/main/ipc/register-core-handlers/register-core-handlers.wsl-distro-unregistered.test.ts",
             "src/main/multihost-skills/**",
             "src/shared/multihost-skills/**",
             "src/renderer/src/multihost-skills/**",
@@ -1027,6 +1035,8 @@
             "src/renderer/src/components/settings/navigation/settings-navigation-types.ts",
             "mobile/src/tasks/screen/mobile-tasks-screen-chrome.tsx",
             "mobile/src/session/MobileSessionSurface.tsx",
+            "mobile/src/session/MobileSessionRouteScreen.tsx",
+            "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
             "src/main/runtime/rpc/server/runtime-rpc-device-dispatch.ts",
             "src/main/integration-builds/orcad-fork-services.ts",
             "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuView.tsx",
@@ -1807,6 +1817,8 @@
             "docs/issue/README.md",
             ".gitignore",
             "mobile/src/terminal/session/creation/mobile-session-terminal-create-request.ts",
+            "mobile/src/session/MobileSessionRouteScreen.tsx",
+            "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
             "mobile/src/session/MobileSessionSurface.tsx"
           ],
           "message": "Change is outside the mobile session-continuation feature and its reviewed seams."
@@ -1876,6 +1888,8 @@
             "mobile/src/i18n/locales/tr.json",
             "mobile/src/i18n/locales/zh-Hant.json",
             "mobile/src/i18n/locales/zh.json",
+            "mobile/src/session/MobileSessionRouteScreen.tsx",
+            "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
             "mobile/src/session/MobileSessionSurface.tsx",
             "mobile/src/session/native-chat/composer/attachments/MobileNativeChatComposerAttachButton.tsx",
             "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
@@ -2707,6 +2721,8 @@
             "src/renderer/src/components/settings/page/settings-page-renderer.tsx",
             "src/renderer/src/components/native-chat/markdown/NativeChatMarkdown.tsx",
             "mobile/src/session/native-chat/transcript/message-content/MobileNativeChatMarkdown.tsx",
+            "mobile/src/session/MobileSessionRouteScreen.tsx",
+            "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
             "mobile/src/session/MobileSessionSurface.tsx",
             "mobile/src/session/MobileSessionBotItemsHost.tsx",
             "src/renderer/src/i18n/locales/en.json",
