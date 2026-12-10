@@ -110,77 +110,81 @@ export function BotItemsTaskSource(): React.JSX.Element {
   return (
     <BotGroupFacePicturesContext.Provider value={facePictures}>
       {merged.readers}
-      {walk.uid && openBot ? (
-        <BotItemPane
-          bot={openBot}
-          uid={walk.uid}
-          listed={merged.shown.find((item) => item.uid === walk.uid)}
-          walk={walk}
-          offline={merged.offline}
-          onBack={back}
-          named
-        />
-      ) : (
-        <div
-          ref={scroll}
-          data-bot-items-scroller=""
-          data-bot-items-task-source=""
-          tabIndex={-1}
-          className="@container scrollbar-sleek mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3.5 overflow-y-auto px-4 py-3 outline-none"
-        >
-          {bots.length > 0 ? (
-            <div className="flex items-center justify-end">
-              <BotItemsFilterButton
-                items={merged.shown}
-                filter={filter}
-                onFilter={setFilter}
-                group={{
-                  bots: bots.map((bot) => ({ bot, count: merged.openCounts.get(bot.id) ?? 0 })),
-                  cleared: CLEARED,
-                  named: named || null
-                }}
-              />
-            </div>
-          ) : null}
-          <fieldset disabled={merged.offline} className="contents">
-            {merged.ready && merged.failedRetry ? (
-              <BotItemsReadFailed stale onRetry={merged.failedRetry} />
+      {/* One column for list and item, on the page header's left edge. */}
+      <div className="flex min-h-0 w-full max-w-4xl flex-1 flex-col">
+        {walk.uid && openBot ? (
+          <BotItemPane
+            bot={openBot}
+            uid={walk.uid}
+            listed={merged.shown.find((item) => item.uid === walk.uid)}
+            walk={walk}
+            offline={merged.offline}
+            onBack={back}
+            named
+          />
+        ) : (
+          <div
+            ref={scroll}
+            data-bot-items-scroller=""
+            data-bot-items-task-source=""
+            tabIndex={-1}
+            className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-3 outline-none"
+          >
+            {bots.length > 0 ? (
+              <div className="flex items-center justify-end">
+                <BotItemsFilterButton
+                  items={merged.shown}
+                  filter={filter}
+                  onFilter={setFilter}
+                  group={{
+                    bots: bots.map((bot) => ({ bot, count: merged.openCounts.get(bot.id) ?? 0 })),
+                    cleared: CLEARED,
+                    named: named || null
+                  }}
+                />
+              </div>
             ) : null}
-            <BotItemsList
-              allClear={allClear ? renderBotGroupItemsAllClear(bots) : null}
-              bot={{
-                foldKey: FOLD_KEY,
-                botOf: merged.botOf,
-                seenOf: merged.seenOf,
-                needBot: merged.needBot,
-                // Every row names its chat: the page is about no one chat.
-                placeOf: (item: BotItem) => botItemChatName(item.chat, t),
-                placed: () => true
-              }}
-              groups={merged.list.groups}
-              seenEventId=""
-              closedTotal={merged.list.closedTotal}
-              onMoreClosed={merged.list.loadMoreClosed}
-              staleDays={null}
-              now={clock}
-              focusUid={returnTo}
-              onOpen={(item) => {
-                setReturnTo(null)
-                walk.open(item.uid)
-              }}
-              asks={{
-                needs: merged.needs,
-                stoppedForSignIn: merged.stoppedForSignIn,
-                itemOf: merged.itemOf
-              }}
-              offline={merged.offline}
-              focusFallback={scroll}
-              scroller={scroll}
-            />
-            {note()}
-          </fieldset>
-        </div>
-      )}
+            <fieldset disabled={merged.offline} className="contents">
+              {merged.ready && merged.failedRetry ? (
+                <BotItemsReadFailed stale onRetry={merged.failedRetry} />
+              ) : null}
+              <BotItemsList
+                allClear={allClear ? renderBotGroupItemsAllClear(bots) : null}
+                bot={{
+                  foldKey: FOLD_KEY,
+                  botOf: merged.botOf,
+                  seenOf: merged.seenOf,
+                  needBot: merged.needBot,
+                  // Every row names its bot and chat: the page is about no one of either.
+                  placeOf: (item: BotItem) =>
+                    `${merged.botOf(item).name} · ${botItemChatName(item.chat, t)}`,
+                  placed: () => true
+                }}
+                groups={merged.list.groups}
+                seenEventId=""
+                closedTotal={merged.list.closedTotal}
+                onMoreClosed={merged.list.loadMoreClosed}
+                staleDays={null}
+                now={clock}
+                focusUid={returnTo}
+                onOpen={(item) => {
+                  setReturnTo(null)
+                  walk.open(item.uid)
+                }}
+                asks={{
+                  needs: merged.needs,
+                  stoppedForSignIn: merged.stoppedForSignIn,
+                  itemOf: merged.itemOf
+                }}
+                offline={merged.offline}
+                focusFallback={scroll}
+                scroller={scroll}
+              />
+              {note()}
+            </fieldset>
+          </div>
+        )}
+      </div>
     </BotGroupFacePicturesContext.Provider>
   )
 }

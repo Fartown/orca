@@ -50,3 +50,12 @@ external_ids:
 - 验证证据：`pnpm tc:web` 通过；真实应用验证见后续记录。
 - 未解决问题：手机端没有这个入口；用户不能在任务页手工新建工单。
 - 下一步：真实应用验证（本机与 SSH），开 PR。
+
+### 2026-12-10 真实应用验证与排版修正
+
+- 本轮目标：在真实应用里验证工单来源，并按截图修排版。
+- 完成内容：首轮 7 个场景通过（默认选中与分组列表、详情与回应、筛选与空状态、来源切换与重启后记住、与 Bot 面板同步更新、配对主机断开、回归）。按截图改了两处：列表与详情放进同一个容器，同宽、靠左、与页头对齐；每行第二行由聊天名改为「Bot 名 · 聊天名」。复测 5 项通过，含 1100×700 窄窗口和 80 字标题。
+- 代码或文档变更：`src/renderer/src/components/bot-items-task-source/BotItemsTaskSource.tsx`。
+- 验证证据：`.docs/bot-items-task-source-ui-validation/2026-12-10/`（`README.md` 含重跑方法，复测在 `evidence/recheck/`）。配对主机断开后列表保留上次内容并提示无法刷新，重连尝试次数与其他页面持平。`pnpm tc:web`、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies` 通过。
+- 未解决问题：SSH 工作区主机场景没有单独测，断开行为由配对主机场景覆盖。详情页返回按钮写的是「主页」、详情里有两处英文，都是上游工单详情组件的文案，没有改。1440 宽时内容列右侧留有空白。
+- 下一步：合入后在正式应用里复验。
