@@ -24,10 +24,6 @@ import {
 } from '../../../../../shared/work-items/task-providers'
 import { localPreflightContextKey } from '../../../runtime/hosts/preflight/local-preflight-context-key'
 
-import { LocalTaskNeedsYouCount } from '@/components/local-tasks/LocalTaskNeedsYouCount'
-import { LocalTaskProviderShortcut } from '@/components/local-tasks/LocalTaskProviderShortcut'
-import { isLocalTaskSourceActive } from '@/local-tasks/local-task-source-activation'
-
 function HideTaskSidebarMenu({ onHide }: { onHide: () => void }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -130,7 +126,7 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
   ])
 
   const handlePrefetch = React.useCallback(() => {
-    if (resolvedDefaultTaskSource !== 'github' || isLocalTaskSourceActive()) {
+    if (resolvedDefaultTaskSource !== 'github') {
       return
     }
     const activeRepo = activeRepoId ? (repoMap.get(activeRepoId) ?? null) : null
@@ -178,7 +174,6 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
               {t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')}
             </span>
           </button>
-          <LocalTaskNeedsYouCount />
           <span className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 can-hover:pointer-events-none can-hover:opacity-0 can-hover:group-hover:pointer-events-auto can-hover:group-hover:opacity-100 can-hover:group-focus-within:pointer-events-auto can-hover:group-focus-within:opacity-100">
             {visibleTaskProviders.includes('github') ? (
               <TaskProviderShortcut
@@ -212,7 +207,6 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
                 <JiraIcon className="size-3.5" />
               </TaskProviderShortcut>
             ) : null}
-            <LocalTaskProviderShortcut />
           </span>
         </div>
       </ContextMenuTrigger>

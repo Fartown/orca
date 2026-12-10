@@ -17,13 +17,8 @@ import {
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 
-import { localTaskReviewRefreshWorktreeIds } from '@/local-tasks/local-task-review-refresh'
-
 function visibleReviewWorkspacesForState(state: AppState) {
-  const ids = new Set([
-    ...(state.visibleReviewCardWorktreeIds ?? []),
-    ...localTaskReviewRefreshWorktreeIds(state)
-  ])
+  const ids = new Set(state.visibleReviewCardWorktreeIds ?? [])
   // The item page is in the right sidebar, which these views hide.
   if (canShowRightSidebarForView(state.activeView)) {
     for (const id of state.visibleItemPageReviewWorktreeIds ?? []) {

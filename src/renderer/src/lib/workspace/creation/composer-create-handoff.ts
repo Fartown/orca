@@ -18,8 +18,8 @@ export const COMPOSER_CREATE_HANDOFF_DELAY_MS = 1_500
 export const COMPOSER_CREATE_PREPARE_DEADLINE_MS = 5 * 60_000
 
 export type ComposerCreateHandoff = {
-  /** Starts creation, continuing the staged sidebar row when one exists; returns the owning creation id. */
-  start: (request: WorktreeCreationRequest) => string | null
+  /** Starts creation, continuing the staged sidebar row when one exists. */
+  start: (request: WorktreeCreationRequest) => void
   /** True once a staged sidebar row owns the submit. */
   isHandedOff: () => boolean
   /** Reports a handed-off failure; returns false when the composer still owns it. */
@@ -99,15 +99,16 @@ export function scheduleComposerCreateHandoff({
   return {
     start: (request) => {
       if (finished) {
-        return null
+        return
       }
       finish()
       if (stagedCreationId === null) {
-        return runBackgroundWorktreeCreation(request)
+        runBackgroundWorktreeCreation(request)
+        return
       }
       const store = useAppStore.getState()
       if (!store.pendingWorktreeCreations[stagedCreationId]) {
-        return null
+        return
       }
       // Why: the staged row could not carry links resolved during preflight, so dedupe now.
       const others = Object.fromEntries(
@@ -120,9 +121,9 @@ export function scheduleComposerCreateHandoff({
         store.setActivePendingWorktreeCreation(existingCreationId)
         store.setActiveView('terminal')
         store.setSidebarOpen(true)
-        return existingCreationId
+        return
       }
-      return continueBackgroundWorktreeCreation(stagedCreationId, request) ? stagedCreationId : null
+      continueBackgroundWorktreeCreation(stagedCreationId, request)
     },
     isHandedOff: () => stagedCreationId !== null,
     fail,

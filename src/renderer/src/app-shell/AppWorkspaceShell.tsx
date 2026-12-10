@@ -25,8 +25,6 @@ import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
-import { LocalTaskSessionPanelSlot } from '../components/local-tasks/LocalTaskSessionPanelSlot'
-
 // Skips the shell render each workspace switch causes; its props only change on toggle.
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
@@ -340,7 +338,6 @@ export function AppWorkspaceShell(props: {
                   </Suspense>
                   <SharedBotPendingPage />
                 </div>
-                <LocalTaskSessionPanelSlot />
               </div>
             </div>
           </div>

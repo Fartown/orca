@@ -81,7 +81,6 @@ import type {
   StatsApi,
   TelemetryApi
 } from './api/diagnostics/telemetry-api'
-import type { LocalTaskDeepLinkUiApi } from '../shared/local-tasks/local-task-deep-link'
 import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
 import type { HistorySwipeUiApi } from './api/window-ui/ui-history-swipe-api'
 import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
@@ -187,12 +186,7 @@ export type PreloadApi = {
   fs: FilesystemApi['fs']
   git: Merged<GitInspectionApi & GitOperationApi>
   ui: Merged<
-    UiCommandEventApi &
-      LocalTaskDeepLinkUiApi &
-      UiWindowApi &
-      BotLinkEventApi &
-      StartupDraftUiApi &
-      HistorySwipeUiApi
+    UiCommandEventApi & UiWindowApi & BotLinkEventApi & StartupDraftUiApi & HistorySwipeUiApi
   >
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']

@@ -28,7 +28,6 @@ import {
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 import { getLanArtifactsSettingsSearchEntries } from '@/components/self-hosted-artifacts/settings/lan-artifacts-settings-search'
-import { getLocalTasksSettingsSections } from '@/components/local-tasks/settings/local-tasks-settings-search'
 import { getSessionStatusBotWakeSettingsSections } from '@/session-status-bot-wake/bot-wake-settings-section'
 
 export function buildWorkflowSettingsSections(
@@ -212,7 +211,6 @@ export function buildWorkflowSettingsSections(
           }
         ]
       : []),
-    ...getLocalTasksSettingsSections(),
     ...getSessionStatusBotWakeSettingsSections(isWebClient)
   ]
 }

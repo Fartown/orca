@@ -50,7 +50,6 @@ import { PLUGIN_INSTALL_COMMAND_SPECS } from './plugin-install'
 import { WORKSPACE_CLEANUP_COMMAND_SPECS } from './workspace-cleanup'
 import { MCP_COMMAND_SPECS } from './mcp'
 
-import { LOCAL_TASK_COMMAND_SPECS } from '../local-tasks/local-task-command-specs'
 import { GOAL_COMMAND_SPECS } from '../goals/goal-command-specs'
 import { PROJECT_SESSIONS_COMMAND_SPECS } from '../cross-host-project-sessions/project-sessions-command-spec'
 import { SESSION_STATUS_BOT_WAKE_COMMAND_SPECS } from '../session-status-bot-wake/bot-wake-command-specs'
@@ -107,7 +106,6 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...GOAL_COMMAND_SPECS,
   ...PLUGIN_INSTALL_COMMAND_SPECS,
   ...PAIR_COMMAND_SPECS,
-  ...LOCAL_TASK_COMMAND_SPECS,
   ...PROJECT_SESSIONS_COMMAND_SPECS,
   ...SESSION_STATUS_BOT_WAKE_COMMAND_SPECS
 ]

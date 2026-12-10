@@ -12,9 +12,6 @@ import type { WorkspaceStatus } from '../../../../../shared/worktree/types'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
 import type { WorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 
-import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { LocalTaskComposerStart } from '@/local-tasks/local-task-start-work'
-
 export type ComposerModalData = {
   recovery?: {
     note: string
@@ -41,10 +38,6 @@ export type ComposerModalData = {
   telemetrySource?: WorkspaceCreateTelemetrySource
   contextualTourSource?: string
   setupGuideTourRequestId?: string
-  /** Fork local-tasks: a task-selected ready host repo absent from the desktop catalog. */
-  initialTaskRepo?: Repo
-  /** Fork local-tasks: Start work preselects this task as the composer's source. */
-  initialLocalTask?: LocalTaskComposerStart
 }
 
 export function hasComposerModalUnsavedDraft(

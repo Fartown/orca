@@ -1,5 +1,7 @@
 /* The app's own main.css, compiled for the classes this page renders (build-artifact-share-viewer.mjs). */
 @import 'orca-share-viewer-app-styles.css';
+/* Why: the comment rail and cards reuse the rich editor's rules, which the app loads only with its editor component. */
+@import '../../../assets/rich-markdown-editor.css';
 
 .markdown-preview > .orca-share-body {
   position: relative;

@@ -30,8 +30,7 @@ const PAGE_ROUTE_MODULES = new Map(
 )
 
 const SESSION = '/h/[hostId]/session/[worktreeId]'
-const LOCAL_TASKS = '/h/[hostId]/local-tasks'
-const CHAT_ROUTES = [LOCAL_TASKS, SESSION]
+const CHAT_ROUTES = [SESSION]
 const SEAM = 'src/file-attachment-upload/file-attachment-picker.web.ts'
 const NATIVE = 'src/file-attachment-upload/file-attachment-picker.ts'
 const GRANT_MODULE = 'src/file-attachment-upload/bridge-file-verbs.ts'

@@ -36,8 +36,6 @@ function workspaceSubjectLine(row: Worktree): string {
   return [row.repo, branch && branch !== name ? branch : null].filter(Boolean).join(' · ')
 }
 
-import { useLocalTaskHostLinkAction } from '../local-tasks/use-local-task-host-link-action'
-
 export function HostScreenOverlays({ controller }: { controller: HostScreenController }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -86,14 +84,7 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
     desktopCapabilities: hostCapabilities,
     executionHost: actionTarget?.hostId
   })
-  const taskLink = useLocalTaskHostLinkAction({
-    client,
-    connState,
-    hostCapabilities,
-    target: actionTarget,
-    server: actionServer.server
-  })
-  const upstreamRowMenuActions = useWorkspaceRowMenuActions({
+  const rowMenuActions = useWorkspaceRowMenuActions({
     controller,
     row: actionTarget,
     server: actionServer,
@@ -102,13 +93,6 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
     onHandToBot: handToBot.open,
     onChooseHandOff: setHandOffChoices
   })
-  // Fork local-tasks: the task link action sits before Delete, so the destructive item stays last.
-  const deleteIndex = upstreamRowMenuActions.findIndex((action) => action.id === 'delete')
-  const rowMenuActions = [
-    ...upstreamRowMenuActions.slice(0, deleteIndex === -1 ? undefined : deleteIndex),
-    ...taskLink.actionsFor(actionTarget, () => state.setActionTarget(null)),
-    ...(deleteIndex === -1 ? [] : upstreamRowMenuActions.slice(deleteIndex))
-  ]
   const repoLook = actionTarget ? repoLookById.get(actionTarget.repoId) : undefined
 
   return (
@@ -199,8 +183,6 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
             </ActionSheetContent>
           )}
         </BottomDrawer>
-
-        {taskLink.sheet}
 
         <OrcaHookTrustDrawer
           visible={actions.archiveTrustRequest != null}

@@ -23,6 +23,7 @@ export function renderWorktreeCardIndicators(
 ): React.ReactElement | null {
   const {
     worktree,
+    hasDetails,
     showPR,
     showIssue,
     newCardStyle,
@@ -30,7 +31,6 @@ export function renderWorktreeCardIndicators(
     reviewInStatusLane,
     compactLine
   } = card
-  const hasDetails = card.hasDetails || card.localTaskLinked
   // A bot's worker line has no room for ports or branch/PR marks; its hover card lists them.
   const hasPorts = card.hasPorts && !compactLine
   if (!hasDetails && !hasPorts) {
@@ -74,7 +74,7 @@ export function renderWorktreeCardIndicators(
       {hasPorts && <WorktreeCardPortsTrigger ports={card.workspacePorts} />}
       {hasDetails && (
         <WorktreeCardMetaBadges
-          linkedItemCount={detailItemCount + (card.localTaskLinked ? 1 : 0)}
+          linkedItemCount={detailItemCount}
           referenceItems={referenceItems ?? EMPTY_ATTACHMENTS}
           referenceDetails={card.referenceDetails}
           issue={card.metaIssue}

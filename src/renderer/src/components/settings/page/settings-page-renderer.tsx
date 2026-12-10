@@ -21,7 +21,6 @@ import {
   shouldShowSettingsHostScopePicker
 } from '../host-scope/SettingsHostScopePicker'
 
-import { renderLocalTasksSettingsSection } from '@/components/local-tasks/settings/render-local-tasks-settings-section'
 import { renderSessionStatusBotWakeSettingsSection } from '@/session-status-bot-wake/render-bot-wake-settings-section'
 
 export function renderSettingsLoading(
@@ -159,7 +158,6 @@ export function renderSettingsPage(
                     value={model.isWebClient ? null : getSettingsHostServerName(model, t)}
                   >
                     {/* Why: fork sections sit outside upstream's lazy groups, which only know upstream ids. */}
-                    {renderLocalTasksSettingsSection(context)}
                     {renderSessionStatusBotWakeSettingsSection(context)}
                     <LazyActiveSettingsSections context={context} t={t} />
                   </PickedSettingsHostProvider>

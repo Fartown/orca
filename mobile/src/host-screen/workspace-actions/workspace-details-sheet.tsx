@@ -33,8 +33,6 @@ import type { WorkspaceAttachmentLabelFormats } from '../../../../src/shared/wor
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 
-import { useLocalTaskDetailRows } from '../../local-tasks/local-task-workspace-detail-rows'
-
 const ICON_SIZE = 16
 
 const PROVIDER_LABELS: Record<WorkspaceDetailLink['provider'], string> = {
@@ -81,12 +79,9 @@ export function WorkspaceDetailsSheet(props: { row: Worktree; onOpenLink: (url: 
   const origin = buildWorkspaceOrigin(row)
   const OriginIcon = origin?.kind === 'automation' ? CalendarClock : SquareTerminal
   const notes = workspaceNotes(row)
-  const links = buildWorkspaceDetailLinks(row, attachmentLabelFormats(t))
-  const rows: ReactNode[] = links.map((item) => (
-    <LinkRow key={item.key} item={item} onOpen={onOpenLink} />
-  ))
-  const localTaskRows = useLocalTaskDetailRows(row)
-  rows.splice(links.filter((item) => item.type !== 'issue').length, 0, ...localTaskRows)
+  const rows: ReactNode[] = buildWorkspaceDetailLinks(row, attachmentLabelFormats(t)).map(
+    (item) => <LinkRow key={item.key} item={item} onOpen={onOpenLink} />
+  )
   if (origin) {
     rows.push(
       <ListRow

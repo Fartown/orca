@@ -19,12 +19,6 @@ import type {
   SmartWorkspaceNameSelection
 } from '../name-field/smart-workspace-name-field-model'
 
-import {
-  LocalTaskSourceRowIcon,
-  LocalTaskSourceRowLabel,
-  LocalTaskSourceSelectionIcon
-} from '@/components/local-tasks/LocalTaskSourceRowContent'
-
 export function RowIcon({ row }: { row: RowEntry }): React.JSX.Element {
   if (row.kind === 'use-name') {
     return <CaseSensitive className="size-3.5 shrink-0 text-muted-foreground" />
@@ -52,9 +46,6 @@ export function RowIcon({ row }: { row: RowEntry }): React.JSX.Element {
   if (row.kind === 'jira' || row.kind === 'jira-account') {
     return <JiraIcon className="size-3.5 shrink-0 text-muted-foreground" />
   }
-  if (row.kind === 'local-task') {
-    return <LocalTaskSourceRowIcon row={row} />
-  }
   return <LinearIcon className="size-3.5 shrink-0 text-muted-foreground" />
 }
 
@@ -77,9 +68,6 @@ export function SelectionIcon({
   }
   if (kind === 'jira') {
     return <JiraIcon className="size-3.5 shrink-0 text-muted-foreground" />
-  }
-  if (kind === 'local-task') {
-    return <LocalTaskSourceSelectionIcon />
   }
   return <LinearIcon className="size-3.5 shrink-0 text-muted-foreground" />
 }
@@ -172,9 +160,6 @@ export function RowLabel({
         {row.site.email ? ` — ${row.site.email}` : ''}
       </span>
     )
-  }
-  if (row.kind === 'local-task') {
-    return <LocalTaskSourceRowLabel row={row} />
   }
   return (
     <span className="min-w-0 truncate">

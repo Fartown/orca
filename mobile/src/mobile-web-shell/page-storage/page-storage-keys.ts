@@ -63,9 +63,7 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   /** Dictation and sent chat messages, for the terminal toolbar's History. */
   'orca:terminal-input-history',
   /** Where the terminal toolbar's D-pad floats, and whether it's locked there. */
-  'orca:terminal-direction-pad',
-  /** Fork local-tasks: the project, segment and layout each task library's page was left on. */
-  'orca:localTasksView'
+  'orca:terminal-direction-pad'
 ] as const
 
 /**
@@ -81,9 +79,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:usagePercentageDisplay',
   'orca:terminal-input-history',
   'orca:terminal-direction-pad',
-  CLOSED_BOT_GROUP_THREADS_PREFIX,
-  /** Fork local-tasks. */
-  'orca:localTasksView'
+  CLOSED_BOT_GROUP_THREADS_PREFIX
 ] as const
 
 /** Whether a page that declared `storageKeys` (null: declared nothing) reads this key in `init`. */

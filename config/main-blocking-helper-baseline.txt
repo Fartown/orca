@@ -529,7 +529,7 @@
 5 src/main/integration-builds/integration-update-feed.ts
 2 src/main/integration-builds/linux-appimage-update-availability.ts
 1 src/main/integration-builds/linux-serve-update-support.ts
-3 src/main/integration-builds/orcad-fork-services.ts
+2 src/main/integration-builds/orcad-fork-services.ts
 1 src/main/integration-builds/serve-update-handoff-path.ts
 2 src/main/ipc/accounts/codex-accounts.ts
 1 src/main/ipc/accounts/codex-config-sync.ts
@@ -691,10 +691,6 @@
 3 src/main/linear/projects/linear-project-queries.ts
 1 src/main/linear/projects/linear-project-team-queries.ts
 5 src/main/linear/teams/linear-team-queries.ts
-8 src/main/local-tasks/local-tasks-database.ts
-4 src/main/local-tasks/local-tasks-owned-host-migration.ts
-11 src/main/local-tasks/local-tasks-schema.ts
-1 src/main/local-tasks/orcad-local-tasks.ts
 6 src/main/macos-permissions/macos-tcc-prompt-notice.ts
 7 src/main/managed-data-accounts/credential-capture.ts
 1 src/main/managed-data-accounts/profile-removal.ts

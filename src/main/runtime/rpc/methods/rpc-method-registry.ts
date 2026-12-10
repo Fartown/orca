@@ -4,7 +4,6 @@ import { PROJECT_SESSION_GRANT_METHODS } from '../../../cross-host-project-sessi
 import { SESSION_STATUS_BOT_WAKE_METHODS } from '../../../session-status-bot-wake/bot-wake-settings-methods'
 import { ARTIFACT_SHARE_METHODS } from './artifact-share'
 import { GOAL_METHODS } from './goals'
-import { LOCAL_TASK_METHODS } from './local-tasks'
 import { FILE_ATTACHMENT_UPLOAD_METHODS } from './file-attachment-upload'
 import { HOST_PATH_GRANT_METHODS } from '../../../remote-host-path-grant/host-path-grant-rpc-methods'
 import { EAGER_CORE_RPC_METHODS, EAGER_SERVICE_RPC_METHODS } from './eager-rpc-method-registry'
@@ -106,7 +105,6 @@ import { NATIVE_CHAT_METHODS } from './native-chat/native-chat'
 const CORE_RPC_METHODS = [
   ...ARTIFACT_SHARE_METHODS,
   ...GOAL_METHODS,
-  ...LOCAL_TASK_METHODS,
   ...FILE_ATTACHMENT_UPLOAD_METHODS,
   ...WORKSPACE_MENTION_METHODS,
   ...PROJECT_SESSION_CATALOG_METHODS,

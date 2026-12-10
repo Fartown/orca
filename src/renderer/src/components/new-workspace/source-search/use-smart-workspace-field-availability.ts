@@ -10,9 +10,6 @@ import { canUseGitLabSmartSource } from './smart-workspace-provider-availability
 import type { useWorkItemSourceState } from './use-work-item-source-state'
 import { useTranslate } from '../../../i18n/use-translate'
 
-import { useLocalTaskSourceTabOffered } from '@/local-tasks/local-task-source-tab'
-import { withLocalTaskSourceMode } from '@/local-tasks/use-local-task-source-search'
-
 type FieldState = ReturnType<typeof useWorkItemSourceState>
 
 /**
@@ -99,8 +96,7 @@ export function useSmartWorkspaceFieldAvailability({
     [gitlabSourceAvailable, linearStatus.connected]
   )
   const linearAvailable = availableTaskProviders.includes('linear')
-  const localTaskTabOffered = useLocalTaskSourceTabOffered()
-  const upstreamModes = getSmartWorkspaceNameModes(t).filter((item) => {
+  const availableModes = getSmartWorkspaceNameModes(t).filter((item) => {
     if (textOnly) {
       return item.id === 'text'
     }
@@ -121,7 +117,6 @@ export function useSmartWorkspaceFieldAvailability({
     }
     return item.id !== 'text' || props.typedTextEnabled === true
   })
-  const availableModes = withLocalTaskSourceMode(upstreamModes, localTaskTabOffered && !textOnly)
   // Why: an unknown status is not a disconnect; keep a chosen Linear tab until it settles.
   const mode =
     availableModes.some((item) => item.id === storedMode) ||

@@ -52,8 +52,6 @@ import { setWorkspaceListRegionPresent } from '@/components/app-rail/workspace-l
 import { SidebarModalHost } from './SidebarModalHost'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 
-import { LocalTaskSidebarTree } from '@/components/local-tasks/LocalTaskSidebarTree'
-import { useLocalTaskSidebarBodyMode } from '@/local-tasks/local-task-sidebar-mode'
 const SidebarBotsSection = lazyWithRetry(() =>
   import('@/components/bots/SidebarBotsSection').then((module) => ({
     default: module.SidebarBotsSection
@@ -109,7 +107,6 @@ function Sidebar({
   const startupWorktreeRefreshCompleted = useAppStore((s) => s.startupWorktreeRefreshCompleted)
   const settings = useAppStore((s) => s.settings)
   const sidebarBody = useAppStore((s) => s.sidebarBody ?? 'workspaces')
-  const taskMode = useLocalTaskSidebarBodyMode(sidebarBody)
   const showAgentDashboard = settings?.experimentalAgentDashboardPopout === true
   // Frozen per profile at first load: new profiles get no Workspace board entry point at all.
   const workspaceBoardAvailable = isWorkspaceBoardAvailable(settings)
@@ -206,7 +203,7 @@ function Sidebar({
   const drawerCoversSeam =
     workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
 
-  useWorkspaceRevealBodyRedirect(sidebarOpen && (sidebarBody === 'agents' || taskMode))
+  useWorkspaceRevealBodyRedirect(sidebarOpen && sidebarBody === 'agents')
   const projectsFirst = useAppStore((s) => s.sidebarProjectsFirst)
   const setProjectsFirst = useAppStore((s) => s.setSidebarProjectsFirst)
   const sidebarSectionDragSensors = useSensors(
@@ -273,8 +270,7 @@ function Sidebar({
           />
         </ActivityThreadCollapseContext.Provider>
       </React.Suspense>
-      {taskMode ? <LocalTaskSidebarTree /> : null}
-      {sidebarBody !== 'agents' && !taskMode && (
+      {sidebarBody !== 'agents' && (
         <>
           {projectsCollapsed ? null : (
             <>

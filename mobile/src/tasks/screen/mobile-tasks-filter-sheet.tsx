@@ -1,4 +1,3 @@
-import { withLocalTaskSource } from '../../local-tasks/local-task-source-option'
 import type { ConnectionPresentationModel } from '../screen-state/use-mobile-tasks-connection-presentation'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import {
@@ -65,11 +64,11 @@ function FilterSheetContent({
         <MobileSegmentedControl
           segments={providerOptions}
           selected={provider}
-          onSelect={withLocalTaskSource(model, (next) => {
+          onSelect={(next) => {
             if (next !== provider) {
               selectMobileTasksProvider(model, next)
             }
-          })}
+          }}
           fill
           onSheet
           testIDPrefix="mobile-tasks-provider-"

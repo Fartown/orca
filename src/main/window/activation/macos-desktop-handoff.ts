@@ -74,15 +74,12 @@ export function createDesktopHandoff(options: {
 export function desktopHandoffArguments(pending: {
   deepLinks: { drainArguments: () => string[] }
   pluginInstallLinks: { consume: () => string | null }
-  localTaskDeepLinks: { consume: () => string | null }
   osOpenedDocuments: { consume: () => string[] }
 }): string[] {
   const pluginLink = pending.pluginInstallLinks.consume()
-  const taskLink = pending.localTaskDeepLinks.consume()
   return [
     ...pending.deepLinks.drainArguments(),
     ...(pluginLink ? [pluginLink] : []),
-    ...(taskLink ? [taskLink] : []),
     ...pending.osOpenedDocuments.consume()
   ]
 }

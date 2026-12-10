@@ -101,11 +101,7 @@ export function WorktreeJumpPaletteSurface({
           ) {
             event.preventDefault()
             event.stopPropagation()
-            if (selectedTask.type === 'local-task') {
-              controller.handleSelectLocalTask(selectedTask, true)
-            } else {
-              controller.handleSelectTask(selectedTask.result, true)
-            }
+            controller.handleSelectTask(selectedTask.result, true)
             return
           }
           if (

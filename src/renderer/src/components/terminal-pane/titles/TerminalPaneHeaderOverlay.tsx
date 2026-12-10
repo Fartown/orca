@@ -28,7 +28,6 @@ import {
 import type { SessionRestoredBannerPaneReasons } from '../session-restore/session-restored-banner-pane-state'
 
 import { GoalSessionAction } from '@/components/goals/GoalSessionAction'
-import { LocalTaskSessionChip } from '@/components/local-tasks/LocalTaskSessionChip'
 import { TerminalPaneChatViewButton } from '@/components/terminal-chat-view-button/TerminalPaneChatViewButton'
 import { TerminalPaneShowTerminalButton } from '@/components/terminal-chat-view-button/TerminalPaneShowTerminalButton'
 
@@ -261,12 +260,6 @@ export default function TerminalPaneHeaderOverlay({
             {/* Actions belong to the active tab; visible inactive groups show titles only. */}
             {showAlwaysOnHeaders ? (
               <div className="pane-title-actions flex shrink-0 items-center">
-                {isActivePane ? (
-                  <LocalTaskSessionChip
-                    pane={{ worktreeId, paneKey: makePaneKey(tabId, pane.leafId) }}
-                    compact={isChromeless}
-                  />
-                ) : null}
                 {isActivePane ? (
                   <GoalSessionAction worktreeId={worktreeId} tabId={tabId} leafId={pane.leafId} />
                 ) : null}

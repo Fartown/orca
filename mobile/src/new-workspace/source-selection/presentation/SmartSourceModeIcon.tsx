@@ -1,4 +1,4 @@
-import { CaseSensitive, GitBranch, ListTodo, Sparkles } from 'lucide-react-native'
+import { CaseSensitive, GitBranch, Sparkles } from 'lucide-react-native'
 import type { SmartModeIcon } from '../mobile-smart-source-modes'
 import { TaskProviderLogo } from '../../../components/icons/TaskProviderLogo'
 
@@ -12,9 +12,6 @@ export function SmartSourceModeIcon({ icon, color }: { icon: SmartModeIcon; colo
   }
   if (icon.name === 'git-branch') {
     return <GitBranch size={14} color={color} />
-  }
-  if (icon.name === 'list-todo') {
-    return <ListTodo size={14} color={color} />
   }
   return <CaseSensitive size={14} color={color} />
 }

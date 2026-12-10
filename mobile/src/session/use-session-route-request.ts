@@ -11,9 +11,7 @@ import type { BridgeClearableRouteParam } from '../mobile-web-shell/bridge/page-
 export function useSessionRouteRequest(
   param: BridgeClearableRouteParam,
   intentParam?: string,
-  paneParam?: BridgeClearableRouteParam,
-  // Fork local-tasks: a session embedded with an explicit scope neither reads nor spends the page's route.
-  followsRoute = true
+  paneParam?: BridgeClearableRouteParam
 ) {
   const client = usePageBridgeClient()
   const navigation = useNavigation<{ setParams: (params: Record<string, undefined>) => void }>()
@@ -23,7 +21,7 @@ export function useSessionRouteRequest(
   const shellParams = client.getShellSession()?.route?.params
   const shellIntent = (intentParam && shellParams?.[intentParam]) || null
   // A shell route naming an intent is the latest request: its item, or none, beats the boot URL's.
-  const seed = followsRoute ? shellParams?.[param] || (shellIntent ? null : urlValue) : null
+  const seed = shellParams?.[param] || (shellIntent ? null : urlValue)
   const [request, setRequest] = useState<{ value: string } | null>(() =>
     seed ? { value: seed } : null
   )
@@ -54,9 +52,6 @@ export function useSessionRouteRequest(
   }, [])
 
   useEffect(() => {
-    if (!followsRoute) {
-      return
-    }
     // The URL's intent at mount is covered by the seed; only a later one is a new request.
     const fresh = urlIntent !== mountUrlIntent.current && startsIntent(urlIntent, urlValue)
     if (urlValue === null) {
@@ -67,12 +62,9 @@ export function useSessionRouteRequest(
       record(urlValue, true)
     }
     navigation.setParams({ [param]: undefined })
-  }, [followsRoute, navigation, param, record, startsIntent, urlIntent, urlValue])
+  }, [navigation, param, record, startsIntent, urlIntent, urlValue])
 
   useEffect(() => {
-    if (!followsRoute) {
-      return
-    }
     const initial = client.getShellSession()?.route?.params?.[param]
     if (initial) {
       client.clearRouteParam(param, initial)
@@ -97,6 +89,6 @@ export function useSessionRouteRequest(
       }
       record(value)
     })
-  }, [client, followsRoute, intentParam, paneParam, param, record, startsIntent])
+  }, [client, intentParam, paneParam, param, record, startsIntent])
   return request
 }

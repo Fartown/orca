@@ -38,15 +38,6 @@ import { SheetHeader } from '../../../components/nav-bar/SheetHeader'
 import { runAfterInteractions } from '../../../platform/after-interactions'
 import { useThemedStyles } from '../../../theme/themed-styles'
 
-import { localTaskCreateSourceCopy } from '../../../local-tasks/local-task-create-source-copy'
-import {
-  isLocalTaskCreateSourceRow,
-  type LocalTaskCreateSourceRow
-} from '../../../local-tasks/local-task-create-source-rows'
-import { LocalTaskCreateSourceRowView } from '../../../local-tasks/local-task-create-source-views'
-import type { LocalTaskCreateSource } from '../../../local-tasks/use-local-task-create-source'
-import { useLocalTaskCreateSourceTab } from '../../../local-tasks/use-local-task-create-source-tab'
-
 // Delay focus like MobileSearchField: native autoFocus may not raise keyboard during drawer animation.
 const SOURCE_INPUT_FOCUS_DELAY_MS = 120
 
@@ -61,7 +52,6 @@ type Props = {
   jiraSiteId?: JiraSiteSelection | null
   jiraSites?: readonly JiraSite[]
   sshReady: boolean
-  localTaskSource?: LocalTaskCreateSource | null
   onRepoChange: (repoId: string) => void
   onClose: () => void
 }
@@ -79,7 +69,6 @@ export function SmartWorkspaceSourceDrawer({
   jiraSiteId,
   jiraSites = NO_JIRA_SITES,
   sshReady,
-  localTaskSource,
   onRepoChange,
   onClose
 }: Props) {
@@ -126,7 +115,6 @@ export function SmartWorkspaceSourceDrawer({
   // Only Linear/Jira search works without repo; other provider/branch searches need connected repo-backed target.
   const searchEnabled =
     visible && (effectiveMode === 'linear' || effectiveMode === 'jira' || jiraUrlIntent || sshReady)
-  const localTasks = useLocalTaskCreateSourceTab(localTaskSource, effectiveMode, composer.name)
 
   const {
     rows,
@@ -138,7 +126,7 @@ export function SmartWorkspaceSourceDrawer({
     dismissCrossRepoPrompt
   } = useSmartWorkspaceSource({
     client,
-    enabled: searchEnabled && effectiveMode !== 'local',
+    enabled: searchEnabled,
     mode: effectiveMode,
     query: composer.name,
     repoId,
@@ -203,16 +191,8 @@ export function SmartWorkspaceSourceDrawer({
     }
   }
 
-  const listRows: readonly (SourceRow | LocalTaskCreateSourceRow)[] = localTasks.active
-    ? localTasks.rows
-    : rows
-  const listLoading = loading || localTasks.loading
   const showEmpty =
-    !listLoading &&
-    !error &&
-    !needsGitHubRemote &&
-    effectiveMode !== 'text' &&
-    listRows.length === 0
+    !loading && !error && !needsGitHubRemote && effectiveMode !== 'text' && rows.length === 0
 
   const modeTabs = SMART_MODE_OPTIONS.filter((option: SmartModeOption) =>
     availableModes.includes(option.id)
@@ -281,7 +261,6 @@ export function SmartWorkspaceSourceDrawer({
 
           {!sshReady &&
           effectiveMode !== 'text' &&
-          effectiveMode !== 'local' &&
           effectiveMode !== 'linear' &&
           effectiveMode !== 'jira' &&
           !jiraUrlIntent ? (
@@ -303,7 +282,7 @@ export function SmartWorkspaceSourceDrawer({
           ) : null}
 
           <FlatList
-            data={listRows}
+            data={rows}
             keyExtractor={(row) => row.value}
             style={[styles.list, rows.length === 0 && styles.listEmpty]}
             contentContainerStyle={styles.listContent}
@@ -312,7 +291,7 @@ export function SmartWorkspaceSourceDrawer({
             nestedScrollEnabled
             ItemSeparatorComponent={SourceRowSeparator}
             ListFooterComponent={
-              listLoading ? (
+              loading ? (
                 <View style={styles.loading}>
                   <ActivityIndicator size="small" color={colors.textSecondary} />
                 </View>
@@ -330,20 +309,9 @@ export function SmartWorkspaceSourceDrawer({
                 </Text>
               ) : undefined
             }
-            renderItem={({ item }) =>
-              isLocalTaskCreateSourceRow(item) ? (
-                <LocalTaskCreateSourceRowView
-                  row={item}
-                  onPress={() => {
-                    if (localTasks.select(item)) {
-                      onClose()
-                    }
-                  }}
-                />
-              ) : (
-                <SmartWorkspaceSourceRow row={item} onPress={() => handleSelectRow(item)} />
-              )
-            }
+            renderItem={({ item }) => (
+              <SmartWorkspaceSourceRow row={item} onPress={() => handleSelectRow(item)} />
+            )}
           />
         </View>
 
@@ -398,14 +366,10 @@ export function SmartWorkspaceSourceDrawer({
             inputRef={inputRef}
             value={composer.name}
             onChangeText={composer.setName}
-            placeholder={
-              localTasks.active
-                ? localTaskCreateSourceCopy(t).placeholder
-                : t(
-                    'components.smartWorkspaceSourceDrawer.searchPlaceholder',
-                    'Type a name or search a source'
-                  )
-            }
+            placeholder={t(
+              'components.smartWorkspaceSourceDrawer.searchPlaceholder',
+              'Type a name or search a source'
+            )}
             autoCapitalize="none"
             autoCorrect={false}
             // Still request native auto-focus; the delayed ref focus is the reliable path.

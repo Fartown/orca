@@ -11,8 +11,6 @@ const LIST_GAP: number = spacing.sm
 
 export const stylesSheet = themedStyleSheet((colors) => ({
   root: { gap: BLOCK_GAP },
-  tightRoot: { gap: 0 },
-  tightQuote: { gap: 0, paddingVertical: 0 },
   paragraph: {
     fontSize: 13,
     lineHeight: 21,

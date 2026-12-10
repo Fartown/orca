@@ -27,11 +27,6 @@ export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     async () => (await import('../runtime/rpc/methods/goals')).GOAL_METHODS
   ),
   prefixRpcMethodGroup(
-    ['localTasks.'],
-    async () => (await import('../runtime/rpc/methods/local-tasks')).LOCAL_TASK_METHODS,
-    { streamingNames: ['localTasks.subscribeChanges'] }
-  ),
-  prefixRpcMethodGroup(
     ['artifactShare.'],
     async () => (await import('../runtime/rpc/methods/artifact-share')).ARTIFACT_SHARE_METHODS
   ),

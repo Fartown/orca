@@ -7,7 +7,6 @@ import type { TaskSourceContext } from '../../../shared/work-items/task-source-c
 import type { WorkspaceSource as WorkspaceCreateTelemetrySource } from '../../../shared/workspace/creation/workspace-source'
 import type { WorkspaceStatus } from '../../../shared/worktree/types'
 import type { WorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
-import type { Repo } from '../../../shared/repository/repo-types'
 import { buildComposerCardProps } from './composer-state/card-projection/composer-card-props'
 import {
   canResolveFolderSmartGitHubSubmit,
@@ -32,7 +31,6 @@ import type {
 
 export type UseComposerStateOptions = {
   initialRepoId?: string
-  initialTaskRepo?: Repo
   initialEphemeralVmRecipeId?: string
   initialProjectGroupId?: string
   initialName?: string

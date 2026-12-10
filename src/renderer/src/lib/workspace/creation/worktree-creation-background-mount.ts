@@ -71,5 +71,5 @@ export function openBackgroundDeclinedTerminal(
     { activateCreatedTabs: false, createNewTerminalForStartup: true }
   )
   mountCreatedWorktreeStartupTabsInBackground(args.worktreeId)
-  return { opened: tabId !== null, ...(tabId ? { tabId } : {}) }
+  return { opened: tabId !== null }
 }

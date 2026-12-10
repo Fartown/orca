@@ -1,10 +1,7 @@
 import { getPaletteHostBadge } from '@/components/cmd-j/palette-host-badge'
 import type { SidebarHostOption } from '@/components/sidebar/worktree-list/controls/sidebar-host-options'
 import { getWorkspacePortsByWorktreeId } from '@/lib/workspace-ports/workspace-port-groups'
-import {
-  buildWorktreePaletteDocuments,
-  type WorktreePaletteDocumentSources
-} from '@/lib/workspace/search/worktrees/worktree-palette-document'
+import { buildWorktreePaletteDocuments } from '@/lib/workspace/search/worktrees/worktree-palette-document'
 import {
   getPaletteWorktreeIdentity,
   getPaletteWorktreeExecutionHostId,
@@ -27,8 +24,7 @@ export function buildWorktreeJumpPaletteDocumentIndex({
   prCache,
   issueCache,
   workspacePortScan,
-  checksReviewByWorktree,
-  localTaskEvidence
+  checksReviewByWorktree
 }: {
   worktrees: readonly Worktree[]
   repoMap: ReadonlyMap<string, Repo>
@@ -39,7 +35,7 @@ export function buildWorktreeJumpPaletteDocumentIndex({
   issueCache: AppState['issueCache'] | null
   workspacePortScan: WorkspacePortScanResult | null
   checksReviewByWorktree: ReadonlyMap<Worktree, HostedReviewInfo | null>
-} & Pick<WorktreePaletteDocumentSources, 'localTaskEvidence'>): Map<string, PaletteDocument> {
+}): Map<string, PaletteDocument> {
   const hostLabelByWorktreeId = new Map<string, string>()
   for (const worktree of worktrees) {
     const repo = resolvePaletteRepoForWorktree(worktree, repoMap, repoByHostIdentity)
@@ -61,8 +57,7 @@ export function buildWorktreeJumpPaletteDocumentIndex({
       issueCache,
       workspacePortsByWorktreeId: getWorkspacePortsByWorktreeId(workspacePortScan),
       checksReviewByWorktree,
-      hostLabelByWorktreeId,
-      localTaskEvidence
+      hostLabelByWorktreeId
     }
   )
 }

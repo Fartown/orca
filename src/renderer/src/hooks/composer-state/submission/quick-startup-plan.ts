@@ -120,8 +120,6 @@ export async function prepareQuickComposerStartup(
     note: string
     legacyLaunchInputs?: WorktreeCreationRequest['legacyLaunchInputs']
     ephemeralVm?: boolean
-    /** Replaces the linked-work-item prompt resolution. */
-    prompts?: { prompt: string; draftPrompt: string | null }
   }
 ): Promise<QuickComposerStartup & { prompt: string; draftPrompt: string | null }> {
   const preferences = input.agent
@@ -131,9 +129,10 @@ export async function prepareQuickComposerStartup(
         executionHostId: input.executionHostId ?? undefined
       })
     : undefined
-  const { prompt, draftPrompt } =
-    input.prompts ??
-    resolveQuickCreateLinkedWorkItemPrompt(input.agent ? input.linkedWorkItem : null, input.note)
+  const { prompt, draftPrompt } = resolveQuickCreateLinkedWorkItemPrompt(
+    input.agent ? input.linkedWorkItem : null,
+    input.note
+  )
   const settings = input.settings
     ? {
         ...input.settings,

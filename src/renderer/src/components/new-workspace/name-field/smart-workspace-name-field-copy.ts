@@ -106,12 +106,10 @@ export function getSmartWorkspaceNameFieldCopy(
                     'auto.components.new.workspace.SmartWorkspaceNameField.searchJira',
                     'Search Jira issues or paste an issue URL'
                   )
-                : mode === 'local'
-                  ? t('localTasks.sourceTab.placeholder', 'Search local tasks by title or ref')
-                  : t(
-                      'auto.components.new.workspace.SmartWorkspaceNameField.workspaceName',
-                      'Workspace name'
-                    )
+                : t(
+                    'auto.components.new.workspace.SmartWorkspaceNameField.workspaceName',
+                    'Workspace name'
+                  )
 
   return {
     crossRepoSwitchTitle,

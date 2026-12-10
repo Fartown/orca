@@ -1,8 +1,3 @@
-import {
-  LocalTaskHoverRow,
-  LocalTaskHoverSection
-} from '../../../local-tasks/LocalTaskHoverDetails'
-import type { useLocalTaskOfWorkspace } from '@/local-tasks/local-task-workspace-task'
 import React from 'react'
 import { Pencil, StickyNote } from 'lucide-react'
 import { HoverCardContent } from '@/components/ui/hover-card'
@@ -45,7 +40,6 @@ export type WorktreeCardHoverContentProps = Omit<
   WorktreeCardDetailsHoverProps,
   'children' | 'openDelay' | 'closeDelay' | 'onWorkspaceTitleEditingChange' | 'hoverControl'
 > & {
-  localTask: ReturnType<typeof useLocalTaskOfWorkspace>
   detailsHoverControl: WorktreeCardDetailsHoverControl
   showIdentityHeader: boolean
   showAttachmentCollection: boolean
@@ -54,7 +48,6 @@ export type WorktreeCardHoverContentProps = Omit<
 }
 
 export function WorktreeCardHoverContent({
-  localTask,
   workspace,
   referenceDetails,
   onManageLinks,
@@ -165,7 +158,6 @@ export function WorktreeCardHoverContent({
                 onOpenLink={onOpenLink}
                 onManageLinks={onManageLinks ? dismissAndRun(onManageLinks) : undefined}
               />
-              {localTask && <LocalTaskHoverSection linked={localTask} onOpen={closeHover} />}
             </>
           ) : null}
           <WorktreeCardLinkedItemsSection
@@ -175,7 +167,6 @@ export function WorktreeCardHoverContent({
             issue={issue}
             linearIssue={linearIssue}
             jiraIssue={jiraIssue}
-            localTaskRow={localTask && <LocalTaskHoverRow linked={localTask} onOpen={closeHover} />}
             showItems={showAttachmentCollection}
             filter={linkedItemsFilter}
             onManage={onManageLinks ? dismissAndRun(onManageLinks) : undefined}

@@ -21,9 +21,9 @@ import {
   windowStartupAfterCreate
 } from '@/lib/workspace/creation/worktree-creation-host-agent-launch'
 import {
-  launchStructuredWorktreeSessionWithOutcome as launchStructuredWorktreeSession,
-  type StructuredSessionResultWithOutcome as WorktreeCreationStructuredSessionResult
-} from '@/local-tasks/local-task-creation-outcome'
+  launchStructuredWorktreeSession,
+  type WorktreeCreationStructuredSessionResult
+} from '@/lib/workspace/creation/worktree-creation-structured-session'
 import { completeWorktreeCreation } from '@/lib/workspace/creation/worktree-creation-completion'
 import { showWorktreeCreationReadyToast } from '@/lib/workspace/creation/worktree-creation-ready-toast'
 import { mountCreatedWorktreeStartupTabsInBackground } from '@/lib/workspace/creation/worktree-creation-background-mount'
@@ -270,9 +270,9 @@ export async function executeWorktreeCreation(
   }
 
   let structuredLaunchAccepted = structuredLaunch
-  let structuredSession: WorktreeCreationStructuredSessionResult | null = null
   const { agentLaunchRoute } = preparedRequest
   if (agentLaunchRoute === 'structured-native-chat' && preparedRequest.agent) {
+    let structuredSession: WorktreeCreationStructuredSessionResult | null = null
     try {
       structuredSession = await launchStructuredWorktreeSession({
         creationId,
@@ -306,7 +306,6 @@ export async function executeWorktreeCreation(
     request: preparedRequest,
     worktreeId: worktree.id,
     structuredLaunchAccepted,
-    structuredSessionOutcome: structuredSession?.sessionOutcome,
     activation,
     primaryTabId,
     startupTerminalTabId: result.startupTerminal?.tabId,

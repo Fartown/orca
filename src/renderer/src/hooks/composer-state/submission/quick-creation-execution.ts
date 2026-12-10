@@ -19,7 +19,6 @@ import {
 import { buildQuickCreationRequest, type QuickSubmitOptions } from './quick-creation-request'
 import type { PendingSmartGitHubSubmitResolution } from '../linked-work-items/source-selection-decisions'
 import { resolveAgentSessionLaunchRoute } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
-import { reportTaskCreation, taskLaunchPrompts } from '@/local-tasks/local-task-workspace-creation'
 
 export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
   const {
@@ -106,14 +105,9 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         trimmedNote
       } = prepared
 
-      const localTaskPrompts = options?.launchPrompt
-        ? taskLaunchPrompts(agent, trimmedNote, options.launchPrompt, options.launchPromptDelivery)
-        : undefined
-
       const promptLinkedWorkItem = agent === null ? null : submitLinkedWorkItem
 
       const { prompt: quickPrompt, draftPrompt: quickDraftPrompt } =
-        localTaskPrompts ??
         resolveQuickCreateLinkedWorkItemPrompt(promptLinkedWorkItem, trimmedNote)
 
       const startupPolicySettlement = await settleComposerSubmit(
@@ -173,7 +167,6 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         agent,
         linkedWorkItem: submitLinkedWorkItem,
         note: trimmedNote,
-        prompts: localTaskPrompts,
         repoId,
         executionHostId: selectedRepoExecutionHostId,
         settings,
@@ -274,8 +267,11 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       clearComposerMemberBaseBranches(activeProjectId)
 
       request.onWorktreeCreated = onWorktreeCreated
-      const creationId = handoff ? handoff.start(request) : runBackgroundWorktreeCreation(request)
-      reportTaskCreation(creationId, options?.onCreationStarted)
+      if (handoff) {
+        handoff.start(request)
+      } else {
+        runBackgroundWorktreeCreation(request)
+      }
 
       // The composer already closed at handoff; closing again could dismiss a newer modal.
       if (handoff?.isHandedOff()) {

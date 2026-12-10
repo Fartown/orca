@@ -11,8 +11,7 @@ const READY_STREAM_RELEASE_METHODS: ReadonlyMap<string, string> = new Map([
   ['browser.screencast', 'browser.screencast.unsubscribe'],
   ['runtime.clientEvents.subscribe', 'runtime.clientEvents.unsubscribe'],
   ['notifications.subscribe', 'notifications.unsubscribe'],
-  ['accounts.subscribe', 'accounts.unsubscribe'],
-  ['localTasks.subscribeChanges', 'localTasks.unsubscribeChanges']
+  ['accounts.subscribe', 'accounts.unsubscribe']
 ])
 
 export function isReadyIdStream(method: string | undefined): boolean {

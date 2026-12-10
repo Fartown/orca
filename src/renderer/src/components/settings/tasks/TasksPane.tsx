@@ -32,8 +32,6 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 
-import { LocalTasksSourceCard } from '@/components/local-tasks/settings/LocalTasksSourceCard'
-
 type TasksPaneProps = {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void
@@ -240,7 +238,6 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
             </TaskSourceProviderCard>
           )
         })}
-        <LocalTasksSourceCard />
       </SearchableSetting>
 
       <p data-settings-row="" className="py-3 text-xs text-muted-foreground">

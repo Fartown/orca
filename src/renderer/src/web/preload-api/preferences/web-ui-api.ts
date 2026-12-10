@@ -32,7 +32,6 @@ import {
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
 import { requireActiveEnvironmentOrNull } from '../../runtime/client/web-runtime-session'
 import { UI_STORAGE_KEY, noopUnsubscribe, writeJson } from '../web-storage'
-import { webOsDeepLinkApi } from '../web-os-deep-link-api'
 import { writeWebChatReadMarkEdits, type WebChatReadMarks } from './web-chat-read-mark-storage'
 import { withClientReadMarkKeys } from '@/runtime/activity-marks/activity-mark-client-pane-key'
 
@@ -205,7 +204,6 @@ export function createWebUiApi(): WebUiApi {
     onQuitAndStopAllSessions: () => noopUnsubscribe,
     consumePendingQuitAndStopAllSessions: () => Promise.resolve(false),
     ...WEB_PENDING_LINK_API,
-    ...webOsDeepLinkApi,
     // Why: the web client has no OS shell handing it files, so there is never a queued open.
     onOpenMarkdownFiles: () => noopUnsubscribe,
     consumePendingMarkdownFileOpens: () => Promise.resolve([]),

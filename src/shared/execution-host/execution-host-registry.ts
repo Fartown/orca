@@ -107,7 +107,7 @@ function addRuntimeHost(
   })
 }
 
-type ExecutionHostRegistryArgs = {
+export function buildExecutionHostRegistry(args: {
   repos: readonly Pick<Repo, 'connectionId' | 'executionHostId'>[]
   settings: Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined
   hostSource?: ExecutionHostSource
@@ -122,26 +122,7 @@ type ExecutionHostRegistryArgs = {
   localHostLabelIsDefault?: boolean
   /** VM runtime records by the server they host; their lifecycle outranks transport health. */
   ephemeralVmHosts?: readonly EphemeralVmHostLifecycle[]
-}
-
-export function buildExecutionHostRegistry(
-  args: ExecutionHostRegistryArgs
-): ExecutionHostRegistryEntry[] {
-  const focusedHost = getSettingsFocusedExecutionHostId(args.settings)
-  const hosts = buildExecutionHostRegistryCore(args, focusedHost)
-  return hosts
-}
-
-export function buildExecutionHostRegistryForAllHosts(
-  args: Omit<ExecutionHostRegistryArgs, 'settings'>
-): ExecutionHostRegistryEntry[] {
-  return buildExecutionHostRegistryCore(args, null)
-}
-
-function buildExecutionHostRegistryCore(
-  args: Omit<ExecutionHostRegistryArgs, 'settings'>,
-  focusedHost: ExecutionHostId | null
-): ExecutionHostRegistryEntry[] {
+}): ExecutionHostRegistryEntry[] {
   const hosts = new Map<ExecutionHostId, ExecutionHostRegistryEntry>()
   hosts.set(LOCAL_EXECUTION_HOST_ID, {
     id: LOCAL_EXECUTION_HOST_ID,
@@ -179,6 +160,7 @@ function buildExecutionHostRegistryCore(
     )
   }
 
+  const focusedHost = getSettingsFocusedExecutionHostId(args.settings)
   const parsedFocusedHost = parseExecutionHostId(focusedHost)
   if (parsedFocusedHost?.kind === 'runtime' && args.hostSource !== 'configured-only') {
     addRuntimeHost(

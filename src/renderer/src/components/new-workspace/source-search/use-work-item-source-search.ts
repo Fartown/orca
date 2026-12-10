@@ -15,8 +15,6 @@ import { useSmartWorkspaceGitlabSearch } from './use-smart-workspace-gitlab-sear
 import { useWorkItemSourcePresentation } from './use-work-item-source-presentation'
 import { useSmartWorkspaceSecondarySearches } from './use-smart-workspace-secondary-searches'
 
-import { useLocalTaskSourceSearch } from '@/local-tasks/use-local-task-source-search'
-
 export function useWorkItemSourceSearch({
   jiraSourceContext = null,
   disabled = false,
@@ -118,12 +116,10 @@ export function useWorkItemSourceSearch({
     sourceQueryWithinLimit,
     shouldQueryGitlab
   })
-  const localTaskSource = useLocalTaskSourceSearch(foundation)
   const presentation = useWorkItemSourcePresentation(foundation, {
     linearUrlIntent,
     linearUrlIntentOwnsInput,
-    linearQuery,
-    localTaskRows: localTaskSource.rows
+    linearQuery
   })
   const resolveRow = useCallback(
     (row: (typeof presentation.rows)[number]) =>
@@ -150,7 +146,6 @@ export function useWorkItemSourceSearch({
     ...foundation,
     ...presentation,
     resolveRow,
-    localTaskSource,
     linearStatusId: foundation.linearStatusId
   }
 }

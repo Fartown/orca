@@ -12,7 +12,6 @@ import { useActivityThreadHoverCardIntent } from '@/components/activity/thread-p
 import type * as WorktreeCardHoverContentModule from './WorktreeCardHoverContent'
 import { getUnstoredLiveReviewRow } from '../review/workspace-hover-attachments'
 
-import { useLocalTaskOfWorkspace } from '@/local-tasks/local-task-workspace-task'
 const loadWorktreeCardHoverContent = (): Promise<typeof WorktreeCardHoverContentModule> =>
   import('./WorktreeCardHoverContent')
 
@@ -94,7 +93,6 @@ export function WorktreeCardDetailsHover({
   })
   const showIdentityHeader = Boolean(branchName || workspaceTitle)
   const attachments = getWorkspaceAttachments(workspace ?? {})
-  const localTask = useLocalTaskOfWorkspace(workspace)
   const linkedItemsFilter =
     linkedItems === 'reviews' || linkedItems === 'tasks' ? linkedItems : undefined
   const showAttachmentCollection = Boolean(
@@ -103,7 +101,7 @@ export function WorktreeCardDetailsHover({
       ? attachments.some((item) =>
           linkedItemsFilter === 'reviews' ? item.type !== 'issue' : item.type === 'issue'
         )
-      : attachments.length + (localTask ? 1 : 0) > 1 ||
+      : attachments.length > 1 ||
         (attachments.length === 1 &&
           ((!issue && !linearIssue && !jiraIssue && !review) ||
             // A stored review that is not the live one stays listed beside it.
@@ -116,7 +114,6 @@ export function WorktreeCardDetailsHover({
   if (
     !showIdentityHeader &&
     attachments.length === 0 &&
-    !localTask &&
     !onManageLinks &&
     !hasWorktreeCardDetails({
       issue,
@@ -157,7 +154,6 @@ export function WorktreeCardDetailsHover({
       {hasOpenedHover ? (
         <React.Suspense fallback={null}>
           <LazyWorktreeCardHoverContent
-            localTask={localTask}
             workspace={workspace}
             referenceDetails={referenceDetails}
             onManageLinks={onManageLinks}

@@ -34,8 +34,6 @@ import {
   resolvePaletteRepoForWorktree
 } from '../palette-repo-resolution'
 
-import type { LocalTaskWorkspaceEvidence } from '@/local-tasks/local-task-palette-evidence'
-
 export const WORKTREE_PALETTE_NAME_FIELD_ID = 'name'
 export const WORKTREE_PALETTE_BRANCH_FIELD_ID = 'branch'
 export const WORKTREE_PALETTE_REPO_FIELD_ID = 'repo'
@@ -62,7 +60,6 @@ export type WorktreePaletteDocumentSources = {
   checksReviewByWorktree?: ReadonlyMap<Worktree, HostedReviewInfo | null>
   hostLabelByWorktreeId?: ReadonlyMap<string, string>
   evidencePolicy?: WorktreePaletteEvidencePolicy
-  localTaskEvidence?: LocalTaskWorkspaceEvidence
 }
 
 function resolveReviewSource(
@@ -149,7 +146,6 @@ function buildEvidence(
     comment,
     buildWorktreeAutomationEvidence(worktree),
     buildWorktreeLinkedTaskEvidence(worktree),
-    sources.localTaskEvidence?.(worktree) ?? null,
     buildWorktreeReviewEvidence(resolveReviewSource(worktree, repo, sources)),
     buildWorktreeIssueEvidence({
       number: worktree.linkedIssue,

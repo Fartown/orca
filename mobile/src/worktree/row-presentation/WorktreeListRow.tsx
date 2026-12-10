@@ -47,8 +47,6 @@ import { PrStateIcon } from '../../source-control/review/status/PrStateIcon'
 import { WorktreeUnsavedName } from './WorktreeUnsavedName'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'
 
-import { LocalTaskWorkspaceGlyph } from '../../local-tasks/LocalTaskWorkspaceGlyph'
-
 type Props = {
   item: Worktree
   view: WorktreeRowView
@@ -315,7 +313,6 @@ function WorktreeListRowComponent({
                   ...(view.botWorkspace ? { gitLabMR: false } : {})
                 }}
               />
-              <LocalTaskWorkspaceGlyph item={item} />
               {item.liveTerminalCount > 0 ? (
                 <Text style={styles.terminalCount}>{item.liveTerminalCount}</Text>
               ) : null}
