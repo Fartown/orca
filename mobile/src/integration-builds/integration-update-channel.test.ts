@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const constants = vi.hoisted(() => ({ expoConfig: { version: '0.0.1', extra: {} as object } }))
+const constants = vi.hoisted(() => {
+  const extra: object = {}
+  return { expoConfig: { version: '0.0.1', extra } }
+})
 const releaseCheck = vi.hoisted(() => vi.fn())
 const storeCheck = vi.hoisted(() => vi.fn())
 
