@@ -968,6 +968,7 @@
         "src/shared/repository/repo-types.ts",
         "src/shared/worktree/types.ts",
         "src/renderer/src/store/types.ts",
+        "src/renderer/src/store/repos/wsl-moved-projects.ts",
         "src/renderer/src/store/workspaces/catalog/workspace-record-fields.ts",
         "src/renderer/src/store/terminals/hydration/workspace-terminal-placeholders.ts"
       ],
@@ -1586,6 +1587,26 @@
         "config/scripts/integration-builds/ai-release-summary.mjs"
       ],
       "seams": [
+        {
+          "file": "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
+          "mustContain": "markdownViewMode",
+          "why": "Exercise line reveals with the fork reader's per-tab view selection."
+        },
+        {
+          "file": "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
+          "mustContain": "await startDefaultFeedPreflight(updater)",
+          "why": "Enter the default preflight after asynchronous fork feed selection before cancelling."
+        },
+        {
+          "file": "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",
+          "mustContain": "importOriginal",
+          "why": "Preserve lazy preload exports used by fork workspace panels."
+        },
+        {
+          "file": "src/main/ipc/register-core-handlers/register-core-handlers.wsl-distro-unregistered.test.ts",
+          "mustContain": "native-chat-view-recovery/durable-chat-ipc",
+          "why": "Isolate the fork's durable chat registrar from the WSL IPC fixture."
+        },
         {
           "file": "src/main/bots/team-share/teammate-rules.ts",
           "mustContain": "integration-builds/fork-teammate-method-classes",
