@@ -72,11 +72,17 @@ export function integrationUpdateUnavailableMessage(): string | null {
 }
 
 /** Fork builds resolve their feed from fork releases; other builds keep Orca's default feed. */
-export async function pinIntegrationReleaseFeedOr<T extends string>(
+export function pinIntegrationReleaseFeedOr<T extends string>(
   updater: Parameters<typeof pinIntegrationReleaseFeed>[0],
   pinDefault: () => Promise<T>
 ): Promise<T | 'ready'> {
-  return (await pinIntegrationReleaseFeed(updater)) ? 'ready' : pinDefault()
+  // Other builds start the default preflight in the caller's tick, as without this seam.
+  if (!isIntegrationBuild()) {
+    return pinDefault()
+  }
+  return pinIntegrationReleaseFeed(updater).then<T | 'ready'>((pinned) =>
+    pinned ? 'ready' : pinDefault()
+  )
 }
 
 export async function pinIntegrationReleaseFeed(
