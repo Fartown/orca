@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement, type ComponentProps, type ReactElement } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -96,7 +97,9 @@ afterEach(() => {
 
 async function render(element: ReactElement): Promise<ReactTestRenderer> {
   await act(async () => {
-    renderer = create(element)
+    renderer = create(
+      <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
+    )
   })
   return renderer!
 }
