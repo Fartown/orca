@@ -41,38 +41,6 @@ const DECLARED_PAGE_ROUTES = [
     grants: ['navigate', 'storage', 'externalLink', 'haptics'],
     optionalGrants: [DEVICE_STORE_GRANT]
   },
-  // Fork local-tasks embeds the full session chat controller in a drawer. Its closure reaches the
-  // same native media, audio, clipboard and pane capabilities as the session route.
-  {
-    pathname: '/h/[hostId]/local-tasks',
-    grants: [
-      'navigate',
-      'storage',
-      'externalLink',
-      'haptics',
-      'screencastBinary',
-      'native.clipboard.write',
-      'native.clipboard.read',
-      'native.media.pick',
-      'native.media.read',
-      'native.media.release',
-      'native.audio.start',
-      'native.audio.read',
-      'native.audio.stop'
-    ],
-    optionalGrants: [
-      'externalNavigation',
-      'native.media.name',
-      'native.pdf.view',
-      'native.image.act',
-      'native.speech.act',
-      'native.a11y.announce',
-      'native.link.open',
-      'terminalKeyRail',
-      'native.file.pick',
-      DEVICE_STORE_GRANT
-    ]
-  },
   // MCP servers needs navigate/storage for Back and the shared layout wall, externalLink for a server's sign-in page.
   // A sign-in link too long for an older shell is copied instead; without the clipboard the page says it couldn't.
   {

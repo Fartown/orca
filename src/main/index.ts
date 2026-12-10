@@ -68,7 +68,6 @@ import { installWorkerThreadDiagnostics } from './worker-threads/worker-thread-d
 import { installNativeSha256Digest } from './startup/native-sha256'
 
 import { stopGoalFeatureForMainProcess } from './startup/main-process-goals'
-import { stopLocalTasksForMainProcess } from './startup/main-process-local-tasks'
 
 // Before anything spawns, so no daemon, PTY or agent inherits it outside e2e.
 dropE2eSpawnLogOutsideE2e()
@@ -111,9 +110,6 @@ function requestDesktopActivation(argv: readonly string[] = []): void {
   state.deepLinks.capture(argv, publishDeepLink)
   state.pluginInstallLinks.capture(argv, (link) => {
     state.mainWindow?.webContents.send('ui:openPluginInstallLink', link)
-  })
-  state.localTaskDeepLinks.capture(argv, (link) => {
-    state.mainWindow?.webContents.send('ui:openLocalTaskLink', link)
   })
   state.osOpenedDocuments.capture(argv, publishOsOpenedDocuments)
   // Duplicate serve launches must not activate a desktop on a headless server (#11935).
@@ -220,12 +216,10 @@ if (preflightReady) {
   })
   state.deepLinks.capture(process.argv)
   state.pluginInstallLinks.capture(process.argv)
-  state.localTaskDeepLinks.capture(process.argv)
   // The first renderer pulls on mount; nothing listens this early.
   state.osOpenedDocuments.capture(process.argv)
   registerMainProcessIpcHandlers()
   app.once('will-quit', stopGoalFeatureForMainProcess)
-  app.once('will-quit', stopLocalTasksForMainProcess)
   installMainProcessQuitHandlers()
   void app.whenReady().then(async () => {
     try {

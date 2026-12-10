@@ -43,7 +43,6 @@ type Props = {
 }
 
 import { useMobileSessionContinuationActions } from '../session-continuation/MobileSessionContinuationSheet'
-import { LocalTaskSessionCardMount } from '../local-tasks/local-task-session-card-slot'
 
 /** The header's one menu, from ⋯ or the title: this tab's actions, the workspace's, then Close. */
 export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Props) {
@@ -285,14 +284,6 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       anchorRef={anchorRef}
       align={align}
       footer={browserProfileFooter}
-      footerContent={
-        menu.visible && (
-          <LocalTaskSessionCardMount
-            controller={controller}
-            onOpenTask={() => setHeaderMoreActionsTarget(null)}
-          />
-        )
-      }
       // A builder, so a closed menu scans no tabs on the header's renders.
       groups={() => [
         [...tabRows(), ...workerActions],

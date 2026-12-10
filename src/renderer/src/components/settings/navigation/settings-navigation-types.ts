@@ -25,7 +25,6 @@ const SETTINGS_NAV_TARGETS = [
   'browser',
   'git',
   'tasks',
-  'local-tasks',
   'session-status-bot-wake',
   'appearance',
   'chat',

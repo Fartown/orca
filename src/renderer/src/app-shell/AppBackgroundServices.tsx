@@ -16,8 +16,6 @@ import { usePairedMobileDevices } from '../components/mobile/paired-mobile-devic
 import { useBotSlackIcons } from '../components/bots/use-bot-slack-icons'
 
 import { GoalDomainSyncGate } from '../goals/GoalDomainSyncGate'
-import { LocalTasksSyncGate } from '../local-tasks/LocalTasksSyncGate'
-import { LocalTaskLinkMaintenance } from '../local-tasks/LocalTaskLinkMaintenance'
 
 const DashboardPopoutBridge = lazy(
   () => import('../components/dashboard/popout-bridge/DashboardPopoutBridge')
@@ -44,9 +42,6 @@ export function AppBackgroundServices(): React.JSX.Element {
       <WorkspacePortScanner enabled={workspaceSessionReady} />
       <ActiveWorkspaceSyncGate />
       <GoalDomainSyncGate />
-      <LocalTasksSyncGate />
-      {/* Why: start-work linking, workspace link upkeep and the PR-merged rule read this window's state. */}
-      <LocalTaskLinkMaintenance />
       {/* Keep permission notices available across app surfaces. */}
       <MacosTccPromptNoticeHost />
       <RemoteHostBrowserControlNoticeHost />

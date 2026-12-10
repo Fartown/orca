@@ -5,8 +5,6 @@
 4 src/main/bots/sharing/bot-share-client.ts
 1 src/main/browser/extensions/api/tabs-page-methods.ts
 3 src/main/google/google-sheets.ts
-1 src/main/local-tasks/local-task-execution-service.ts
-5 src/main/local-tasks/local-tasks-service.ts
 1 src/main/managed-data-accounts/service.ts
 1 src/main/native-chat-view-recovery/durable-chat-ipc.ts
 1 src/main/native-chat-view-recovery/durable-chat-transcript-verification.ts
@@ -36,15 +34,6 @@
 2 src/shared/goals/goal-host-facts.ts
 10 src/shared/goals/goal-rpc-results.ts
 8 src/shared/goals/goal-store-records.ts
-25 src/shared/local-tasks/local-task-dispatcher-rpc-params.ts
-5 src/shared/local-tasks/local-task-dispatcher-schemas.ts
-3 src/shared/local-tasks/local-task-dispatcher-workspace.ts
-6 src/shared/local-tasks/local-task-link-read-schemas.ts
-14 src/shared/local-tasks/local-task-read-schemas.ts
-11 src/shared/local-tasks/local-task-result-schemas.ts
-1 src/shared/local-tasks/local-task-session-origin.ts
-18 src/shared/local-tasks/local-tasks-link-rpc-params.ts
-35 src/shared/local-tasks/local-tasks-rpc-params.ts
 17 src/shared/native-chat-view-recovery/durable-chat-submit.ts
 2 src/shared/plugin-workspace-remote/plugin-workspace-remote.ts
 1 src/shared/plugins/artifacts/plugin-theme-artifact.ts

@@ -30807,14 +30807,6 @@
     "sending": "正在傳送…",
     "sendReport": "傳送報告"
   },
-  "localTasks": {
-    "dispatcher": {
-      "executionHost": "執行主機",
-      "hostUnavailable": "主機未連接",
-      "hostSaveFailed": "無法儲存執行主機。",
-      "hostUpgrade": "請更新此主機上的 Orca 後再執行總管。"
-    }
-  },
   "tabBar": {
     "createRow": {
       "label": "新分頁動作。使用左右方向鍵選擇；最後一項可自訂此列。",

@@ -5,7 +5,6 @@ import { isHostShuttingDown } from '../quit/host-shutdown-state'
 import { mainProcessState as state } from '../main-process-state'
 import { provideManagedAgentDetection } from '../../runtime/rpc/methods/host-management/managed-copy-detection'
 import { startGoalFeatureForMainProcess } from '../main-process-goals'
-import { startLocalTasksForMainProcess } from '../main-process-local-tasks'
 import {
   admitOrcadProviderRelaySpawn,
   bindOrcadStopTerminalAdmission
@@ -26,7 +25,6 @@ export function beginChatJournalStartup(
   serveMode: boolean
 ): void {
   // Fork hosts start here: terminal startup is bound, and nothing has bound RPC yet.
-  startLocalTasksForMainProcess()
   startGoalFeatureForMainProcess()
   // Detection counts Orca's copies from launch, before the release reclaim in chatJournalHostServing.
   provideManagedAgentDetection()

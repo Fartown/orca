@@ -22,7 +22,6 @@ import { getNativeChatSplitQuickActions } from './native-chat-split-quick-action
 import { getEditorReloadQuickAction } from './editor-reload-quick-action'
 
 import { getGoalQuickActions } from './goal-quick-actions'
-import { getLocalTaskQuickActions } from './local-task-quick-actions'
 
 export type CmdJQuickActionRunResult =
   | { status: 'ok' }
@@ -249,7 +248,5 @@ export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] 
       ctx.openAddQuickCommand()
       return { status: 'ok' }
     }
-  },
-  // Why last: on an equal match the catalog order decides, and upstream actions keep the lead.
-  ...getLocalTaskQuickActions()
+  }
 ])

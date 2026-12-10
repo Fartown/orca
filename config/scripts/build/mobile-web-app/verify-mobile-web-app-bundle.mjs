@@ -1,4 +1,4 @@
-import { FORK_MOBILE_WEB_BUNDLE_ALLOWANCE_BYTES } from '../../local-tasks/mobile-web-fork-allowance.mjs'
+import { FORK_MOBILE_WEB_BUNDLE_ALLOWANCE_BYTES } from './mobile-web-fork-allowance.mjs'
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -147,7 +147,6 @@ export const MOBILE_WEB_APP_BUNDLE_SCRIPT_SWEEP = [
   ['./h/[hostId]/history/[worktreeId].tsx', 36],
   ['./h/[hostId]/index.tsx', 45],
   ['./h/[hostId]/items/[worktreeId].tsx', 45],
-  ['./h/[hostId]/local-tasks.tsx', 58],
   ['./h/[hostId]/mcp.tsx', 63],
   ['./h/[hostId]/new-workspace.tsx', 68],
   ['./h/[hostId]/pr/[worktreeId].tsx', 69],
