@@ -41,6 +41,10 @@ vi.mock('../../ai-vault/discovery/ai-vault-session-sources-registry', () => ({
   folderWorkspacePathsFromList: vi.fn()
 }))
 vi.mock('../lazy-native-chat-handlers', () => ({ registerLazyNativeChatHandlers: vi.fn() }))
+// Why: this fork registers native chat through its durable chat registrar.
+vi.mock('../../native-chat-view-recovery/durable-chat-ipc', () => ({
+  registerTerminalChatHandlers: vi.fn()
+}))
 vi.mock('../notifications/notifications', () => ({ registerNotificationHandlers: vi.fn() }))
 vi.mock('../browser/browser', () => ({
   setAgentBrowserBridgeRef: vi.fn(),

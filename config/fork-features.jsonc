@@ -1356,6 +1356,11 @@
           "why": "Connect durable terminal Chat submission and transcript receipts."
         },
         {
+          "file": "src/main/ipc/register-core-handlers/register-core-handlers.wsl-distro-unregistered.test.ts",
+          "mustContain": "registerTerminalChatHandlers: vi.fn()",
+          "why": "The upstream test stubs every registrar; the durable Chat registrar replaces the one it stubbed."
+        },
+        {
           "file": "src/main/fork-runtime/fork-runtime-capabilities.ts",
           "mustContain": "DURABLE_CHAT_COMPOSER_CAPABILITY",
           "why": "Connect durable terminal Chat submission and transcript receipts."
