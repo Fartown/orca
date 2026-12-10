@@ -33,6 +33,7 @@ import {
   sameProjectMailPairing,
   type ProjectMailPairing
 } from './project-client-mail-store'
+import { projectMailMessageOwnedByRecipient } from './project-mail-delivery-notice'
 
 export type ProjectReplyThread = {
   conversationId: string
@@ -143,12 +144,13 @@ export function readProjectReplyThread(
   const binding = ProjectMailBindingSchema.safeParse(parsedPayload(message?.payload ?? null)).data
   const conversation = db.getPeerMailConversation(conversationId)
   if (
+    !message ||
     !binding ||
     binding.rootMessageId !== messageId ||
     conversationId !== projectMailConversationId(messageId) ||
     route?.conversation_id !== conversationId ||
     route.remote_party !== binding.dbox.address ||
-    message?.to_handle !== binding.mini.address ||
+    !projectMailMessageOwnedByRecipient(db, binding.mini.address, message) ||
     conversation?.local_party !== binding.mini.address
   ) {
     return undefined
@@ -292,9 +294,10 @@ export function originalProjectMailIdentityMatches(
 ): boolean {
   const route = db.getPeerMailMessage(original.id)
   const binding = ProjectMailBindingSchema.safeParse(parsedPayload(original.payload)).data
+  const ownAddress = thread.binding[thread.side].address
   const remote = thread.side === 'mini' ? thread.binding.dbox : thread.binding.mini
   return (
-    original.to_handle === thread.binding[thread.side].address &&
+    projectMailMessageOwnedByRecipient(db, ownAddress, original) &&
     route?.conversation_id === thread.conversationId &&
     route.remote_party === remote.address &&
     !!binding &&

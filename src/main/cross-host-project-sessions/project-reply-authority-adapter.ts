@@ -7,8 +7,7 @@ export async function replyToAuthorizedProjectMail(
   args: Omit<Parameters<typeof replyToProjectMail>[0], 'withCurrent'>
 ) {
   const { runtime } = args
-  let miniEnvironment: string | undefined
-  const result = await replyToProjectMail({
+  return await replyToProjectMail({
     ...args,
     withCurrent: (thread, commit) => {
       const use = (recipient: ProjectMailRecipient) =>
@@ -20,13 +19,7 @@ export async function replyToAuthorizedProjectMail(
       if (thread.side === 'dbox') {
         return withDboxProjectReplyAuthority(runtime, thread, use)
       }
-      miniEnvironment = thread.pairing.environmentId
       return withMiniProjectReplyAuthority(runtime, thread, use)
     }
   })
-  if (miniEnvironment) {
-    const { wakeProjectClientSessionRelay } = await import('./project-client-session-relay')
-    wakeProjectClientSessionRelay(runtime, miniEnvironment)
-  }
-  return result
 }

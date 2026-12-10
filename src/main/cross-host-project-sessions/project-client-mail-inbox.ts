@@ -97,7 +97,12 @@ export async function importProjectClientMail(args: {
       ) {
         return { kind: 'rejected', reason: 'project_out_of_scope' }
       }
-      return { kind: 'store', to: recipient.to, runId: recipient.runId }
+      return {
+        kind: 'store',
+        to: recipient.to,
+        mailboxTo: recipient.mailboxTo,
+        runId: recipient.runId
+      }
     })
   })
   if (result.storedMessage) {

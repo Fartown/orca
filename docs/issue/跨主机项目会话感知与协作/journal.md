@@ -4,7 +4,7 @@ slug: '跨主机项目会话感知与协作'
 status: testing
 created: 2026-11-28
 updated: 2026-12-10
-external_ids: ['Fartown/orca#186', 'Fartown/orca#197', 'Fartown/orca#228']
+external_ids: ['Fartown/orca#186', 'Fartown/orca#197', 'Fartown/orca#228', 'Fartown/orca#232']
 ---
 
 # 跨主机项目会话感知与协作 开发 Journal
@@ -164,6 +164,17 @@ external_ids: ['Fartown/orca#186', 'Fartown/orca#197', 'Fartown/orca#228']
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-10 修复 Run 协调者会话项目邮件收发与 Mini 回信即时唤醒（Issue #232）
+
+- 本轮目标：修复上轮真机边界验收中发现的两项跨主机项目邮件问题——1) Mini/Dbox 上启动了活跃 Run 的协调者终端或原生 Chat 会话因地址映射到 `run:<runId>` 被误拒（`recipient_gone`）且异步拒信未落入 `run:<runId>`；2) Mini 回复项目邮件时未通过已就绪共享连接即时刷出，极端需等待 `REFRESH_MS(20s)` + `PROJECT_MAIL_WAIT_MS(15s)`。
+- 完成内容：1) 在 `project-mail-current-workspace.ts` 放行活跃 Run 协调者映射 `run:<runId>`（保留 `managed_worker` 前置拦截，不放行 `dispatch:*`），同步打通 Mini 首信入箱、Dbox 回信入箱、共用收件归属判断（`readProjectReplyThread` 与 `originalProjectMailIdentityMatches`）及同步/异步拒信通知按活跃 Run（含 `coordinator_orca_session_id_generation = consumer_generation` 代际校验）投递与唤醒；2) 新增 `project-client-reply-flush.ts`，复用 `runKeyedSerializedOperation` 与共用 `resolveProjectClientSessionContext`/`createProjectClientConnectionGuard`，在 `project-client-publisher-catalog.ts` 补齐连接代际与 60s TTL 校验（`accepted` 后安全续期），在 `project-reply-mail.ts` 触发无中断 `wakeProjectClientSessionReplyFlush` 并移除 `project-reply-authority-adapter.ts` 对 `wakeProjectClientSessionRelay` 的冗余中断；3) 经历两轮独立 `work-review`（首轮检出并经反证确认 8 条阻塞/重要项全部清零，二轮复审通过并顺手补齐 1 条代际一般项）；4) 补充 `TC-012` 规格与单测，完成隔离 Linux Electron + 单向 NAT SSH 真实验收。
+- 代码或文档变更：`src/main/cross-host-project-sessions/{project-client-reply-flush.ts,project-client-publisher-catalog.ts,project-client-publish-snapshot.ts,project-client-session-relay.ts,project-client-mail-relay.ts,project-mail-current-workspace.ts,project-client-mail-inbox.ts,project-client-mail-inbox-store.ts,project-client-mail-return-rpc.ts,project-peer-reply-return.ts,project-mail-delivery-notice.ts,project-client-mail-send.ts,project-reply-mail.ts,project-reply-authority-adapter.ts,project-reply-thread.ts,project-client-mail-inbox.test.ts,project-reply-mail-store.test.ts}`、`config/fork-features.jsonc`（`dependsOn` 补登 `keyed-serialized-operations.ts`）、`docs/issue/跨主机项目会话感知与协作/{journal.md,baseline.md,tests/cases/反向协作授权与目录.md}` 及自动生成的 `docs/issue/README.md`。
+- 验证证据：
+  - 14 个特征单测文件 85 条用例 100% 通过；`oxlint`（0 warnings / 0 errors）、`pnpm run tc:node`、`check-fork-features`、`check-fork-docs`、`check-max-lines-ratchet`、`validate_task.py` 全通；两轮独立 `work-review` 报告见 `.docs/work-review/fix-cross-host-coordinator-mail-and-reply-wake/2026-12-10-1452/review.md`（二轮结论：评审通过）；
+  - 真实 Linux 隔离 Electron + 单向 NAT SSH 实机验收通过（`4.1m`，`.docs/cross-host-project-sessions-ui-validation/2026-12-10/evidence/coordinator-and-reply-wake/coordinator-and-reply-wake-summary.json`）：Mini 协调者（`run_f8ebb525025e`）与 Dbox 协调者（`run_f23f8579f57d`）在同一 `projectconv_f1e5d9b33fb4` 线程完成四轮双向收发并全部落入各自 `run:<runId>` 邮箱；Mini 两轮回信端到端送达延迟实测 **`646ms`** 与 **`616ms`**（断联零拨号）；受控 Worker 仍被排除且直接发信被拒绝（`effectsApplied: false`）；桌面撤权后 Dbox 协调者续信被拒绝且结构化拒信通知（`msg_25d221967032`，`reasonCode: unauthorized`）落入 `run:run_f23f8579f57d`。
+- 未解决问题：macOS、Windows、WSL 正式安装包实机验收与真实模型休眠后进程重启仍待外部物理机环境补验。
+- 下一步：提交 PR（`Fixes #232`）并确认 GitHub CI 门禁绿灯后合入 `fork/integration`。
 
 ### 2026-12-10 收尾跨主机会话文档并完成上游同步后复验与边界验收
 

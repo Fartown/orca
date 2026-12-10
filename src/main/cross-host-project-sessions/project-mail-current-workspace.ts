@@ -27,6 +27,22 @@ function unavailable(message: string): OrchestrationError {
   return new OrchestrationError('runtime_unavailable', message, { effectsApplied: false })
 }
 
+function projectMailMailboxTarget(
+  recipient: ReturnType<typeof resolveBareOrchestrationRecipient>,
+  canonicalAddress: string
+): { mailboxTo: string; runId: string | undefined } | undefined {
+  if (!recipient.ok) {
+    return undefined
+  }
+  if (recipient.to === canonicalAddress) {
+    return { mailboxTo: canonicalAddress, runId: recipient.runId }
+  }
+  if (recipient.runId !== undefined && recipient.to === `run:${recipient.runId}`) {
+    return { mailboxTo: recipient.to, runId: recipient.runId }
+  }
+  return undefined
+}
+
 export function readProjectMailTerminal(
   runtime: OrcaRuntimeService,
   db: OrchestrationDb,
@@ -119,11 +135,13 @@ export function readProjectMailRecipient(
       }
     }
     const recipient = resolveBareOrchestrationRecipient({ runtime, db, handle: to })
-    return recipient.ok && recipient.to === to
+    const mailbox = projectMailMailboxTarget(recipient, to)
+    return mailbox
       ? ({
           kind: 'recipient',
           to,
-          runId: recipient.runId,
+          mailboxTo: mailbox.mailboxTo,
+          runId: mailbox.runId,
           location: terminal.location,
           sessionId: null,
           terminal
@@ -163,13 +181,15 @@ export function readProjectMailRecipient(
     return { kind: 'rejected', reason: 'managed_worker' } as const
   }
   const recipient = resolveBareOrchestrationRecipient({ runtime, db, handle: to })
-  if (!recipient.ok || recipient.to !== to || party.address !== to) {
+  const mailbox = party.address === to ? projectMailMailboxTarget(recipient, to) : undefined
+  if (!mailbox) {
     return { kind: 'rejected', reason: 'recipient_gone' } as const
   }
   return {
     kind: 'recipient',
-    to: recipient.to,
-    runId: recipient.runId,
+    to,
+    mailboxTo: mailbox.mailboxTo,
+    runId: mailbox.runId,
     location: reach.session.location,
     sessionId: reach.session.sessionId,
     terminal: null
