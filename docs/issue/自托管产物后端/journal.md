@@ -3,12 +3,28 @@ title: 自托管产物后端
 slug: 自托管产物后端
 status: testing
 created: 2026-09-05
-updated: 2026-12-01
+updated: 2026-12-10
 external_ids:
-  ['Fartown/orca#84', 'Fartown/orca#87', 'Fartown/orca#93', 'Fartown/orca#167', 'Fartown/orca#172']
+  [
+    'Fartown/orca#84',
+    'Fartown/orca#87',
+    'Fartown/orca#93',
+    'Fartown/orca#167',
+    'Fartown/orca#172',
+    'Fartown/orca#246'
+  ]
 ---
 
 # 自托管产物后端 Journal
+
+## 2026-12-10 修复分享页评论卡片掉到正文末尾（Fartown/orca#246）
+
+- 本轮目标：testing；用户反馈分享页评论「又对不到位置上了」，宽屏下卡片全部排在正文最末尾。
+- 完成内容：根因是上游 #61295 把 `rich-markdown-editor.css` 等样式表从 `main.css` 挪到组件里按需引入，分享页按 `main.css` 的引用清单打包应用样式、又不渲染富文本编辑器组件，`.rich-markdown-review-note-layer` 与 `.rich-markdown-review-note-card` 的绝对定位规则不再进入分享页样式表，2026-12-10 同步上游后卡片落回文档流。评论定位逻辑本身没有问题（下划线位置始终正确）。修复：`viewer.css` 显式引入 `rich-markdown-editor.css`；构建脚本新增产物样式表必备规则检查（评论栏定位、评论卡、预览、目录、KaTeX），缺任何一条构建失败。
+- 代码或文档变更：`src/renderer/src/components/self-hosted-artifacts/share-viewer/viewer.css`、`config/scripts/build-artifact-share-viewer.mjs`、本记录与 `docs/issue/README.md`。
+- 验证证据：`build-artifact-share-viewer.test.mjs` 2 项通过；新检查对线上坏样式表报缺 2 条、对修复后产物全过；无头 Chromium 打开本机真实分享页并把前端资源换成修复版构建，两篇带真实评论的文档（4 条、19 条）在 1440、2560、1060 三档宽度下评论栏与卡片均为绝对定位、卡片顶与被评论文字顶对齐、卡片互不重叠也不压正文，正文与卡片间距 32px，390 宽度内嵌卡片与修复前一致，修复前后正文、目录、表格的样式计算值一致，控制台无报错。证据见 `.docs/share-comment-anchor-ui-validation/2026-12-10/`。
+- 未解决问题：两篇文档都没有代码块，代码块旁的卡片未验证；19 条评论那篇里约 6 张「原文已变更」卡片停靠的章节与评论内容不符，修复前后表现相同，属旧行号落点逻辑，另行跟进；同步上游后没有自动检查分享页评论的真实页面。
+- 下一步：创建 PR 关联 Fartown/orca#246，合入后随集成包发布。
 
 ## 2026-12-01 修复分享页评论卡片塌缩与正文重叠，并接入多级评论定位（Fartown/orca#172）
 
