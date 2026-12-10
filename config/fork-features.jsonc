@@ -4430,6 +4430,71 @@
       ]
     },
     {
+      "id": "bot-items-task-source",
+      "title": "任务页显示 Bot 工单：任务只保留工单一套",
+      "goal": "侧栏任务页加「工单」来源，列出全部 Bot 的工单，复用 Bot 面板的列表、筛选和详情",
+      "journal": "docs/issue/任务页显示Bot工单/journal.md",
+      "dependsOn": [
+        "src/renderer/src/components/ui/button.tsx",
+        "src/renderer/src/components/ui/tooltip.tsx",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/bot-catalog.ts",
+        "src/renderer/src/lib/class-names.ts",
+        "src/renderer/src/lib/window-activity/use-now.ts",
+        "src/shared/bots/bot-item-groups.ts",
+        "src/shared/bots/bot-items.ts",
+        "src/shared/bots/bot-item-walk.ts",
+        "src/renderer/src/components/bots/items/BotItemsAllClear.tsx",
+        "src/renderer/src/components/bots/items/BotItemsFilter.tsx",
+        "src/renderer/src/components/bots/items/BotItemsList.tsx",
+        "src/renderer/src/components/bots/items/BotItemsLoading.tsx",
+        "src/renderer/src/components/bots/items/BotItemPane.tsx",
+        "src/renderer/src/components/bots/items/BotItemsReadFailed.tsx",
+        "src/renderer/src/components/bots/items/bot-group-face-pictures.ts",
+        "src/renderer/src/components/bots/items/use-bot-item-back-focus.ts",
+        "src/renderer/src/components/bots/items/use-bot-item-walk.ts",
+        "src/renderer/src/components/bots/use-bot-group-items.tsx"
+      ],
+      "policyId": "bot-items-task-source",
+      "ownedPaths": [
+        "src/renderer/src/components/bot-items-task-source/**",
+        "docs/issue/任务页显示Bot工单/**"
+      ],
+      "requiredFiles": [
+        "src/renderer/src/components/bot-items-task-source/BotItemsTaskSource.tsx",
+        "src/renderer/src/components/bot-items-task-source/BotItemsSourceButton.tsx"
+      ],
+      "seams": [
+        {
+          "file": "src/renderer/src/components/task-page/SourceBar.tsx",
+          "mustContain": "<BotItemsSourceButton />",
+          "why": "The task page offers bot items as its first source (REQ-1)"
+        },
+        {
+          "file": "src/renderer/src/components/task-page/SourceBar.tsx",
+          "mustContain": "leaveBotItemsTaskSource()",
+          "why": "Picking an upstream source leaves bot items (REQ-2)"
+        },
+        {
+          "file": "src/renderer/src/components/task-page/Frame.tsx",
+          "mustContain": "{botItemsActive ? <BotItemsTaskSource /> : <TaskPageContent model={model} />}",
+          "why": "The page body shows every bot's items while that source is chosen (REQ-1)"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"botItemsTaskSource\": {",
+          "why": "English copy of the source (REQ-1)"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"botItemsTaskSource\": {",
+          "why": "Chinese copy of the source (REQ-1)"
+        }
+      ],
+      "tests": [],
+      "checks": []
+    },
+    {
       "id": "terminal-chat-view-button",
       "title": "终端头部切到聊天视图：新增按钮，与「在新聊天中接管」区分",
       "goal": "终端窗格头部新增「切到聊天视图」，agent 运行中也能就地切换；原按钮中文改名「在新聊天中接管」，两个功能不再同名",

@@ -34306,5 +34306,10 @@
       "alwaysAllow": "Always allow {{host}}",
       "cancel": "Cancel"
     }
+  },
+  "botItemsTaskSource": {
+    "label": "Bot items",
+    "noBots": "No bots yet. Items a bot tracks show here.",
+    "empty": "No items yet"
   }
 }

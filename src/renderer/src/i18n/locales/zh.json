@@ -32135,5 +32135,10 @@
     "plugins": {
       "unavailableOnPage": "在此页面不可用"
     }
+  },
+  "botItemsTaskSource": {
+    "label": "工单",
+    "noBots": "还没有 Bot。Bot 记录的工单会显示在这里。",
+    "empty": "还没有工单"
   }
 }

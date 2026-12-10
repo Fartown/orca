@@ -1291,7 +1291,11 @@
             "src/renderer/src/session-status-bot-wake/**",
             "src/cli/session-status-bot-wake/**",
             "mobile/src/session-status-bot-wake/**",
-            "docs/issue/会话状态变化唤醒Bot/**"
+            "docs/issue/会话状态变化唤醒Bot/**",
+            "src/renderer/src/components/bot-items-task-source/**",
+            "docs/issue/任务页显示Bot工单/**",
+            "src/renderer/src/components/task-page/SourceBar.tsx",
+            "src/renderer/src/components/task-page/Frame.tsx"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -2197,6 +2201,34 @@
             ".gitignore"
           ],
           "message": "Change is outside terminal ID copy routing."
+        }
+      ]
+    },
+    {
+      "id": "bot-items-task-source",
+      "description": "任务页加「工单」来源，列出全部 Bot 的工单",
+      "rules": [
+        {
+          "id": "bot-items-task-source-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/renderer/src/components/bot-items-task-source/**",
+            "docs/issue/任务页显示Bot工单/**"
+          ],
+          "allowedPaths": [
+            "src/renderer/src/components/bot-items-task-source/**",
+            "docs/issue/任务页显示Bot工单/**",
+            "src/renderer/src/components/task-page/SourceBar.tsx",
+            "src/renderer/src/components/task-page/Frame.tsx",
+            "src/renderer/src/i18n/locales/en.json",
+            "src/renderer/src/i18n/locales/zh.json",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "docs/issue/README.md",
+            ".gitignore"
+          ],
+          "message": "Change is outside the bot items task source."
         }
       ]
     },
