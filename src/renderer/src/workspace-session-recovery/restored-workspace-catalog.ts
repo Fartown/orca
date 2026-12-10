@@ -6,12 +6,15 @@ import {
 } from '../../../shared/execution-host/execution-host'
 import { restorableWorkspaceIds } from '../../../shared/workspace-session-recovery/restorable-workspaces'
 import type { AppState } from '../store/types'
+import { movedProjectForKey, wslMovedProjectOnHost } from '../store/repos/wsl-moved-projects'
 import { selectWorktreesByRepo } from '../store/workspaces/catalog/workspace-record-fields'
 import { buildRuntimeSessionPlaceholders } from '../store/terminals/hydration/workspace-terminal-placeholders'
 
 type RecoveryState = Pick<
   AppState,
   | 'repos'
+  | 'wslMovedProjects'
+  | 'runtimeEnvironments'
   | 'worktreesByRepo'
   | 'sortEpoch'
   | 'restoredRuntimeHostIdByWorkspaceSessionKey'
@@ -59,6 +62,11 @@ export function reconcileRestoredWorkspaceCatalog(
         return true
       }
       if (contentIds.has(row.id)) {
+        // A synthetic repo would hide a replaced distro from the live catalog's binding cleanup.
+        const moved = movedProjectForKey(state.wslMovedProjects, row.id)
+        if (wslMovedProjectOnHost(moved, state.runtimeEnvironments, hostId)) {
+          return true
+        }
         retainedOwners[row.id] = hostId
         retainedRepoIds.add(repoId)
         return true

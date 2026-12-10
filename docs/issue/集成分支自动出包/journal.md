@@ -4,10 +4,26 @@ slug: 集成分支自动出包
 status: testing
 created: 2026-09-12
 updated: 2026-12-10
-external_ids: ['Fartown/orca#85', 'Fartown/orca#131', 'Fartown/orca#169', 'Fartown/orca#235']
+external_ids:
+  [
+    'Fartown/orca#85',
+    'Fartown/orca#131',
+    'Fartown/orca#169',
+    'Fartown/orca#235',
+    'Fartown/orca#240'
+  ]
 ---
 
 # 集成分支自动出包 开发 Journal
+
+## 2026-12-10 修复同步上游后的 PR 测试夹具（Fartown/orca#240）
+
+- 本轮目标：恢复 REQ-412 合入检查，处理在集成基线和 #238 同时复现的四组测试环境偏差。
+- 完成内容：Markdown 分别验证已有源码页定位与默认阅读页保持模式；更新检查进入异步预检后再取消；浮动入口保留延迟加载模块的其他导出；WSL 注销用例隔离持久聊天注册器。
+- 代码或文档变更：四个既有测试文件、接缝登记和精确路径清单。未调整运行时行为、CI 任务或跳过条件。
+- 验证证据：四个文件共 13 项通过，见 `.docs/integration-ci-fixtures-ui-validation/2026-12-10/`。
+- 未解决问题：另一个失败用例涉及真实 WSL 目录恢复逻辑，在 #239 独立修复。
+- 下一步：用两项修复共同验证完整 PR 检查，再更新 #238 的基线。
 
 ## 2026-11-30 集成分支的完整类型检查纳入保留的测试夹具（Fartown/orca#169）
 
