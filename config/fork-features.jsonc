@@ -5551,6 +5551,11 @@
           "why": "Task-first navigation and session preview reuse the existing workspace/session surfaces (REQ-026, REQ-028)"
         },
         {
+          "file": "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",
+          "mustContain": "LocalTaskSessionPanelSlot: () => null",
+          "why": "The upstream shell test stubs every mounted surface; the session panel slot is one more"
+        },
+        {
           "file": "src/renderer/src/components/sidebar/workspace-card/activity/use-worktree-agent-activation.ts",
           "mustContain": "openLocalTaskSessionFromAgentRow",
           "why": "Only task mode opens a linked sidebar session beside its task; project mode preserves native session activation (D-028, REQ-026, REQ-028)."

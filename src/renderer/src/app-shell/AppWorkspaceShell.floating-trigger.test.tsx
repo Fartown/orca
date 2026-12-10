@@ -49,6 +49,10 @@ vi.mock('./chrome/AppShellLeftColumn', () => ({ AppShellLeftColumn: () => null }
 vi.mock('./chrome/use-rail-page-focus-recovery', () => ({ useRailPageFocusRecovery: () => {} }))
 vi.mock('./chrome/RightSidebarToggle', () => ({ RightSidebarToggle: () => null }))
 vi.mock('./chrome/TitlebarMainStrip', () => ({ TitlebarMainStrip: () => null }))
+// Why: this fork mounts its task session panel in the shell; unstubbed it loads the native chat graph.
+vi.mock('../components/local-tasks/LocalTaskSessionPanelSlot', () => ({
+  LocalTaskSessionPanelSlot: () => null
+}))
 
 import { AppWorkspaceShell } from './AppWorkspaceShell'
 
