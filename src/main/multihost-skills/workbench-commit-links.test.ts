@@ -47,7 +47,7 @@ it.skipIf(process.platform === 'win32')(
       const codex = alias('.codex')
       const claude = alias('.claude')
       const cursor = alias('.cursor')
-      const droid = alias('.factory')
+      const ownRoot = alias('.continue')
       await create(codex)
       await create(claude)
       await create(cursor)
@@ -109,18 +109,18 @@ it.skipIf(process.platform === 'win32')(
         'link path changed'
       )
       expect(await git('rev-parse', 'HEAD')).toBe(base)
-      await create(droid)
-      await git('add', '.factory/skills/one')
-      await unlink(droid)
-      const indexOnly = (await list()).placements.find((p) => p.agent === 'droid')
+      await create(ownRoot)
+      await git('add', '.continue/skills/one')
+      await unlink(ownRoot)
+      const indexOnly = (await list()).placements.find((p) => p.agent === 'continue')
       expect(indexOnly).toMatchObject({
         state: 'absent',
         trackedLink: true,
-        repoRelativePath: 'project/.factory/skills/one'
+        repoRelativePath: 'project/.continue/skills/one'
       })
       await commit([
         select('codex', codexPath, 'remove'),
-        select('droid', 'project/.factory/skills/one', 'remove')
+        select('continue', 'project/.continue/skills/one', 'remove')
       ])
       expect(await git('diff', '--name-only', base, 'HEAD')).toBe(
         'project/.agents/skills/one/SKILL.md\nproject/.codex/skills/one'
