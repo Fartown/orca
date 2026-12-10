@@ -5,8 +5,9 @@ status: done
 external_ids:
   - 'Fartown/orca#79'
   - 'Fartown/orca#171'
+  - 'Fartown/orca#249'
 created: 2026-11-06
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Markdown评论失效锚点恢复
@@ -35,6 +36,15 @@ updated: 2026-12-01
 - 机器归属：本地文件与评论归本地主机，SSH 场景归原执行主机；客户端仅对已加载文本计算位置，继续使用原主机 RPC。无新增配置、服务、端口、环境变量或定时器；验证中的 SSH localhost 端口属于测试主机，认证转发仅属于隔离测试。
 
 ## 3. 开发记录
+
+### 2026-12-10 无上下文评论不再被挪到远处的相似文字（testing，Fartown/orca#249）
+
+- 本轮目标：用户反馈分享页评论位置不对；排除样式问题（Fartown/orca#246）后，回放一篇 19 条评论的真实文档，查清剩余卡片停错位置的原因。
+- 完成内容：回放发现 2 条没有保存上下文的旧评论，原文被小改后模糊定位跳到 170 多行外另一节的相似文字旁（引用「生成页，右侧 History」的评论落到标题「5. 生成页右侧 History」）。原因是模糊定位给行距的权重最多 0.03，远处相似度略高的候选总是胜出。修复：评论没有上下文、候选不在同一节且离原行超过 80 行时，相似度低于 0.93 的候选不采用，退回原行附近停靠并继续标「原文已变更」。桌面端审阅笔记与分享页共用该引擎，两处同时生效；不改存储与协议，本机与 SSH 主机上的评论走同一段客户端计算。
+- 代码或文档变更：`src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-fuzzy.ts`、`markdown-review-anchor-matcher.test.ts`、本记录与 `docs/issue/README.md`。
+- 验证证据：定位引擎与分享页锚点单元测试 3 文件 26 项通过；反向验证：去掉新规则后新增用例失败。同一篇真实文档回放：2 条回到原章节（3.3、4.7），其余 17 条落点不变。回放脚本见 `.docs/share-comment-anchor-ui-validation/2026-12-10/scripts/stale-anchor-replay.mts`。
+- 未解决问题：该文档里 8 条 11-09 的旧评论引用的文字已整段删除，只存了旧行号，文档重排后旧行号指向无关章节，现有数据无法还原其位置；修复后的真实页面截图未做；80 行与 0.93 两个阈值只在这一篇文档上校过。
+- 下一步：创建 PR 关联 Fartown/orca#249。
 
 ### 2026-12-01 多级评论定位与失效评论就近停靠（testing，Fartown/orca#171）
 
