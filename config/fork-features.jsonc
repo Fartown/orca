@@ -3058,6 +3058,11 @@
           "file": "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
           "mustContain": "savedName: isAgentSessionConversationName(name) ? name : null",
           "why": "distinguish an observed host name from a local container label when projecting activity titles and invalidating the name cache"
+        },
+        {
+          "file": "src/renderer/src/runtime/native-chat/naming/structured-chat-name-observation.ts",
+          "mustContain": "previous.savedNameSource !== value.savedNameSource",
+          "why": "a host name that turns into a user rename refreshes the cached tab names"
         }
       ],
       "tests": [
@@ -3827,7 +3832,7 @@
         },
         {
           "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
-          "mustContain": "['./h/_layout.tsx', 114]",
+          "mustContain": "['./h/_layout.tsx', 116]",
           "why": "the route-prefix sweep records continuation's measured chunk-sharing change"
         },
         {

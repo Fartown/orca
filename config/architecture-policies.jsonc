@@ -1353,6 +1353,7 @@
             "src/renderer/src/components/terminal-pane/pty-connection/agent-identity/windows-conpty-routing-policy.test.ts",
             "src/renderer/src/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection.test.ts",
             "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
+            "src/renderer/src/runtime/native-chat/naming/structured-chat-name-observation.ts",
             "src/main/ipc/runtime-environments/connections/runtime-environment-request-connections.ts",
             "src/main/ipc/runtime-environments/requests/orchestration-environment-transport.ts",
             "src/main/runtime/orchestration/federation/environment-transport.ts",
@@ -2256,7 +2257,8 @@
             "src/renderer/src/lib/agent-session/identity/pane-agent-conversation-index.ts",
             "src/renderer/src/lib/agent-session/identity/pane-conversation-owner-diff.ts",
             "src/renderer/src/components/right-sidebar/ai-vault/session-list/ai-vault-virtual-rows.ts",
-            "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts"
+            "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
+            "src/renderer/src/runtime/native-chat/naming/structured-chat-name-observation.ts"
           ],
           "message": "Change is outside the public naming implementation and its consumer adapters."
         }
