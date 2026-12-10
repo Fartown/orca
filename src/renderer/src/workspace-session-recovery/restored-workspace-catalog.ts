@@ -8,6 +8,7 @@ import { restorableWorkspaceIds } from '../../../shared/workspace-session-recove
 import type { AppState } from '../store/types'
 import { selectWorktreesByRepo } from '../store/workspaces/catalog/workspace-record-fields'
 import { buildRuntimeSessionPlaceholders } from '../store/terminals/hydration/workspace-terminal-placeholders'
+import { movedProjectForKey, wslMovedProjectOnHost } from '../store/repos/wsl-moved-projects'
 
 type RecoveryState = Pick<
   AppState,
@@ -21,6 +22,8 @@ type RecoveryState = Pick<
   | 'browserTabsByWorktree'
   | 'browserPagesByWorkspace'
   | 'sleepingAgentSessionsByPaneKey'
+  | 'wslMovedProjects'
+  | 'runtimeEnvironments'
 >
 
 export function reconcileRestoredWorkspaceCatalog(
@@ -56,6 +59,11 @@ export function reconcileRestoredWorkspaceCatalog(
     const retained = rows.filter((row) => {
       const owner = owners[row.id] ?? owners[`worktree:${row.id}`]
       if (row.hostId !== hostId || owner !== hostId) {
+        return true
+      }
+      // A project the WSL move journal places on this host is settled by the replaced-distro check.
+      const moved = movedProjectForKey(state.wslMovedProjects, row.id)
+      if (wslMovedProjectOnHost(moved, state.runtimeEnvironments, hostId)) {
         return true
       }
       if (contentIds.has(row.id)) {
