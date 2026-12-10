@@ -996,6 +996,7 @@
         "src/shared/repository/repo-types.ts",
         "src/shared/worktree/types.ts",
         "src/renderer/src/store/types.ts",
+        "src/renderer/src/store/repos/wsl-moved-projects.ts",
         "src/renderer/src/store/workspaces/catalog/workspace-record-fields.ts",
         "src/renderer/src/store/terminals/hydration/workspace-terminal-placeholders.ts"
       ],
@@ -1613,6 +1614,26 @@
         "config/scripts/integration-builds/ai-release-summary.mjs"
       ],
       "seams": [
+        {
+          "file": "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
+          "mustContain": "markdownViewMode",
+          "why": "Exercise line reveals with the fork reader's per-tab view selection."
+        },
+        {
+          "file": "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
+          "mustContain": "await startDefaultFeedPreflight(updater)",
+          "why": "Enter the default preflight after asynchronous fork feed selection before cancelling."
+        },
+        {
+          "file": "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",
+          "mustContain": "importOriginal",
+          "why": "Preserve lazy preload exports used by fork workspace panels."
+        },
+        {
+          "file": "src/main/ipc/register-core-handlers/register-core-handlers.wsl-distro-unregistered.test.ts",
+          "mustContain": "native-chat-view-recovery/durable-chat-ipc",
+          "why": "Isolate the fork's durable chat registrar from the WSL IPC fixture."
+        },
         {
           "file": "src/main/bots/team-share/teammate-rules.ts",
           "mustContain": "integration-builds/fork-teammate-method-classes",
@@ -3868,7 +3889,12 @@
           "why": "continuation forwards its original working directory through the shared create request"
         },
         {
-          "file": "mobile/src/session/MobileSessionSurface.tsx",
+          "file": "mobile/src/session/MobileSessionRouteScreen.tsx",
+          "mustContain": "fork-runtime/MobileSessionForkSurface",
+          "why": "The route screen mounts the fork-wrapped surface; the upstream surface file stays a pure mirror."
+        },
+        {
+          "file": "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
           "mustContain": "<MobileSessionContinuationScope controller={controller}>",
           "why": "the continuation state and picker mount in the scope that wraps the session sheets"
         }
@@ -4080,7 +4106,12 @@
           "why": "the terminal attach button reads as attach, not photo (REQ-001)"
         },
         {
-          "file": "mobile/src/session/MobileSessionSurface.tsx",
+          "file": "mobile/src/session/MobileSessionRouteScreen.tsx",
+          "mustContain": "fork-runtime/MobileSessionForkSurface",
+          "why": "The route screen mounts the fork-wrapped surface; the upstream surface file stays a pure mirror."
+        },
+        {
+          "file": "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
           "mustContain": "<MobileSessionFileAttachmentsScope files={controller.fileAttachments}>",
           "why": "the Photo / File sheet mounts with the session's other sheets, outside upstream render tests (REQ-001)"
         },
@@ -4984,6 +5015,7 @@
         "src/shared/agent-hook-listener/transport/wsl-hook-relay-contract.ts",
         "src/shared/cli/cli-argument-boundary.ts",
         "src/shared/concurrency/abort-signal-reason.ts",
+        "src/shared/concurrency/keyed-serialized-operations.ts",
         "src/shared/execution-host/execution-host.ts",
         "src/shared/execution-host/host-authority.ts",
         "src/shared/execution-host/managed-orcad-execution-host.ts",
@@ -5503,7 +5535,12 @@
           "why": "Phone chat and item Markdown open a session link's session instead of a file."
         },
         {
-          "file": "mobile/src/session/MobileSessionSurface.tsx",
+          "file": "mobile/src/session/MobileSessionRouteScreen.tsx",
+          "mustContain": "fork-runtime/MobileSessionForkSurface",
+          "why": "The route screen mounts the fork-wrapped surface; the upstream surface file stays a pure mirror."
+        },
+        {
+          "file": "mobile/src/fork-runtime/MobileSessionForkSurface.tsx",
           "mustContain": "<MobileSessionLinkScope controller={controller}>",
           "why": "A phone session screen provides the opener to its chats."
         },

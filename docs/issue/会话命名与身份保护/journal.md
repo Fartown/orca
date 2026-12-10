@@ -3,8 +3,8 @@ title: 会话命名与身份保护
 slug: 会话命名与身份保护
 status: implementing
 created: 2026-09-08
-updated: 2026-12-06
-external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190']
+updated: 2026-12-10
+external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190', 'Fartown/orca#233']
 ---
 
 # 会话命名与身份保护 Journal
@@ -639,3 +639,12 @@ external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190']
 - 验证证据：本地 `pnpm test src/shared/workspace-layout/old-client/old-client-session-tabs-projection.test.ts` 13 项通过（改前同一用例失败，期望 `Claude Code`、实际 `Terminal 2`）。
 - 未解决问题：同步脚本只跑功能登记的检查，不跑全量单测，这类上游新测试与 fork 规则的冲突要等 PR CI 才暴露。
 - 下一步：PR CI 全量单测通过后合入。
+
+## 2026-12-10 缺少会话名时的标题递归（testing）
+
+- 本轮目标：修复 #233。另一个标签暂时失去绑定时，生成任务摘要仍应在一次同步更新内收敛。
+- 完成内容：提示词标题写入复用同步订阅的写入保护。没有新旧会话名且摘要属于当前智能体和会话时，跳过清空操作。切换会话、窗格或主机仍走原有清理路径。
+- 代码或文档变更：调整 `session-name-tab-title-projection.ts`，在 `session-name-generated-setting.test.ts` 覆盖未决绑定、独立刷新和会话切换，补充 REQ-025 / REQ-026 验收场景。
+- 验证证据：两个父提交在相同输入下均收敛，合并提交 `f63ca8b4d27` 达到 250 次写入上限。新增用例修前栈溢出，修后与绑定切换用例共 17 项通过。隐藏 Electron 使用本机、SSH 传入的合成状态和模拟配对状态，各刷新 50 次，标题生成最大深度 1，重复改写 0 次。详见 `.docs/session-title-loop-ui-validation/2026-12-10/`。
+- 未解决问题：现场首次失去绑定的具体标签和宿主延迟接管的原因尚未确定。
+- 下一步：随集成包复核真实配对主机接管名称前后的长任务记录。

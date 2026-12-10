@@ -58,10 +58,14 @@ export async function acceptProjectMailReturns(
         },
         withCurrent: async (thread, commit) => {
           try {
-            return await withDboxProjectReplyAuthority(ctx.runtime, thread, ({ to, runId }) => {
-              assertCurrent()
-              return commit({ kind: 'store', to, runId })
-            })
+            return await withDboxProjectReplyAuthority(
+              ctx.runtime,
+              thread,
+              ({ to, mailboxTo, runId }) => {
+                assertCurrent()
+                return commit({ kind: 'store', to, mailboxTo, runId })
+              }
+            )
           } catch (error) {
             const reason = projectMailRejectionReason(error)
             if (!reason) {

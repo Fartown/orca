@@ -76,7 +76,11 @@ export async function sendProjectClientFirstMail(args: {
     {
       runtime,
       db,
-      to: address,
+      to: caller.to,
+      resolveTarget: () => {
+        const current = assertCurrent()
+        return { to: current.mailboxTo, runId: current.runId }
+      },
       subject: args.content.subject,
       messageId: id,
       rootMessageId: id,

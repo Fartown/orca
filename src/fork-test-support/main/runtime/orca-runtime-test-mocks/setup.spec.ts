@@ -143,6 +143,8 @@ const {
   markCursorWorkspaceTrustedMock,
   deleteWorktreeHistoryDirMock
 } = vi.hoisted(() => {
+  // Named return type: the inferred vitest mock type cannot be emitted in declarations.
+  const testMock = (mock: TestMock = vi.fn()): TestMock => mock
   return {
     MOCK_GIT_WORKTREES: [
       {
@@ -153,21 +155,21 @@ const {
         isMainWorktree: false
       }
     ],
-    addSparseWorktreeMock: vi.fn() as TestMock,
-    addWorktreeMock: vi.fn() as TestMock,
-    removeWorktreeMock: vi.fn() as TestMock,
-    forceDeleteLocalBranchMock: vi.fn() as TestMock,
-    computeWorktreePathMock: vi.fn() as TestMock,
-    ensurePathWithinWorkspaceMock: vi.fn() as TestMock,
-    invalidateAuthorizedRootsCacheMock: vi.fn() as TestMock,
-    prepareLocalWorktreeRootForRepoMock: vi.fn() as TestMock,
-    applyAgentStatusHooksEnabledMock: vi.fn() as TestMock,
+    addSparseWorktreeMock: testMock(),
+    addWorktreeMock: testMock(),
+    removeWorktreeMock: testMock(),
+    forceDeleteLocalBranchMock: testMock(),
+    computeWorktreePathMock: testMock(),
+    ensurePathWithinWorkspaceMock: testMock(),
+    invalidateAuthorizedRootsCacheMock: testMock(),
+    prepareLocalWorktreeRootForRepoMock: testMock(),
+    applyAgentStatusHooksEnabledMock: testMock(),
     detectAgentCommandsOnHostMock: vi.fn(async () => new Set(['qodercli'])),
-    detectInstalledAgentsWithShellPathHydrationMock: vi.fn() as TestMock,
-    markCodexProjectTrustedMock: vi.fn() as TestMock,
-    markCopilotFolderTrustedMock: vi.fn() as TestMock,
-    markCursorWorkspaceTrustedMock: vi.fn() as TestMock,
-    deleteWorktreeHistoryDirMock: vi.fn() as TestMock
+    detectInstalledAgentsWithShellPathHydrationMock: testMock(),
+    markCodexProjectTrustedMock: testMock(),
+    markCopilotFolderTrustedMock: testMock(),
+    markCursorWorkspaceTrustedMock: testMock(),
+    deleteWorktreeHistoryDirMock: testMock()
   }
 })
 
@@ -333,7 +335,7 @@ vi.mock('../../../../main/workspace-hooks/effective-hook-config', () => ({
 }))
 
 vi.mock('../../../../main/ipc/worktrees/paths/worktree-logic', async (importOriginal) => {
-  const actual = (await importOriginal()) as Record<string, unknown>
+  const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
     computeWorktreePath: computeWorktreePathMock,

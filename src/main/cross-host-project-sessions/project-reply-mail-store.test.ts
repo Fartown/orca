@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { parseOrcaSessionAddress } from '../../shared/agent-session/identity/orca-session-address'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
@@ -29,7 +30,11 @@ import {
   withProjectMailRejectionNotice
 } from './project-mail-delivery-notice'
 import { commitProjectPeerReplyReturn } from './project-peer-reply-return'
-import { readProjectReplyAnchor, readProjectReplyThread } from './project-reply-thread'
+import {
+  originalProjectMailIdentityMatches,
+  readProjectReplyAnchor,
+  readProjectReplyThread
+} from './project-reply-thread'
 import { enqueueProjectReply } from './project-reply-mail-store'
 
 const conversationId = 'projectconv_aabbccddeeff'
@@ -575,4 +580,70 @@ it('keeps one deliberate Dbox refusal per request across restart and leaves offl
       }
     ]
   ])
+})
+
+it('routes a returned Mini reply and async rejection notices into active Run coordinator mailboxes', () => {
+  const { outgoing } = deliverRootAndQueueMiniReply()
+  const dboxRun = dbox.createRun({
+    objective: 'Coordinate on Dbox',
+    coordinatorHandle: mail.binding.dbox.address,
+    coordinatorPaneKey: null
+  })
+  const returned = commitProjectPeerReplyReturn(dbox, outgoing, dboxPairing, () => ({
+    kind: 'store',
+    to: mail.binding.dbox.address,
+    mailboxTo: `run:${dboxRun.id}`,
+    runId: dboxRun.id
+  }))
+  expect(returned.acknowledgment.outcome).toEqual({ kind: 'stored' })
+  expect(returned.storedMessage).toMatchObject({
+    id: replyId,
+    to_handle: `run:${dboxRun.id}`,
+    run_id: dboxRun.id
+  })
+  const dboxThread = readProjectReplyThread(dbox, conversationId)
+  assert(dboxThread?.side === 'dbox' && returned.storedMessage)
+  expect(originalProjectMailIdentityMatches(dbox, dboxThread, returned.storedMessage)).toBe(true)
+
+  const dboxAsyncRejection = acknowledgeProjectClientMail(dbox, dboxPairing, [
+    {
+      conversationId,
+      messageId: mail.binding.rootMessageId,
+      sequence: 1,
+      outcome: { kind: 'rejected', reason: 'recipient_gone' }
+    }
+  ])
+  expect(dboxAsyncRejection.notices).toMatchObject([
+    {
+      to_handle: `run:${dboxRun.id}`,
+      run_id: dboxRun.id,
+      reply_to: mail.binding.rootMessageId
+    }
+  ])
+
+  const miniRun = mini.createRun({
+    objective: 'Coordinate on Mini',
+    coordinatorHandle: null,
+    coordinatorPaneKey: null,
+    coordinatorOrcaSessionId: parseOrcaSessionAddress(mail.binding.mini.address) ?? null
+  })
+  const miniThread = readProjectReplyThread(mini, conversationId)
+  assert(miniThread?.side === 'mini')
+  const miniNotices: string[] = []
+  expect(
+    acknowledgeProjectPeerReply(
+      mini,
+      miniThread,
+      miniPairing,
+      outgoing,
+      {
+        conversationId,
+        messageId: replyId,
+        sequence: 1,
+        outcome: { kind: 'rejected', reason: 'project_out_of_scope' }
+      },
+      (notice) => miniNotices.push(`${notice.to_handle}:${notice.run_id}`)
+    )
+  ).toBe(true)
+  expect(miniNotices).toEqual([`run:${miniRun.id}:${miniRun.id}`])
 })

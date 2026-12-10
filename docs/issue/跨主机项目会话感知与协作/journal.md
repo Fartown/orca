@@ -1,26 +1,27 @@
 ---
 title: '跨主机项目会话感知与协作'
 slug: '跨主机项目会话感知与协作'
-status: implementing
+status: testing
 created: 2026-11-28
-updated: 2026-12-06
-external_ids: ['Fartown/orca#186', 'Fartown/orca#197']
+updated: 2026-12-10
+external_ids: ['Fartown/orca#186', 'Fartown/orca#197', 'Fartown/orca#228', 'Fartown/orca#232']
 ---
 
 # 跨主机项目会话感知与协作 开发 Journal
 
 ## 1. 关键文档链接
 
-| 类型     | 文档                                                                                           | 状态         | 说明                                                                                                                      |
-| -------- | ---------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| 需求     | [requirements/跨主机项目会话感知与协作.md](requirements/跨主机项目会话感知与协作.md)           | ready        | 原始事实、REQ-001~004（含本地与SSH/远端场景）及未决问题                                                                   |
-| 交互     | -                                                                                              | not-required | 纯 CLI 与主进程 RPC/编排能力，无新增 UI 交互变更                                                                          |
-| 调研     | [research/current-implementation.md](research/current-implementation.md)                       | ready        | 多主机项目归并、CLI 发现缺陷与 Peer Mail 现状代码调研                                                                     |
-| 方案     | [solutions/跨主机项目会话感知与协作技术方案.md](solutions/跨主机项目会话感知与协作技术方案.md) | ready        | 终稿定板：阶段 1 纯 CLI 聚合（0 主进程改动）+ 阶段 2 桌面端授权开关与复用 client-asks（已逐项清零二轮三路评审全部 P0/P1） |
-| 方案     | [solutions/项目协作hub与两跳中继子方案.md](solutions/项目协作hub与两跳中继子方案.md)           | superseded   | 已由 D-005 取代的历史重型 Hub/两跳子方案存档                                                                              |
-| 方案     | [单向 NAT 项目会话协作协议](solutions/单向NAT项目会话协作协议.md)                              | reviewing    | 阶段二目录、配对授权、线程与撤权协议                                                                                      |
-| 测试用例 | [项目会话发现与路由](tests/cases/项目会话发现与路由.md)                                        | ready        | 覆盖阶段 1 的本地、SSH、配对发现与原生收发                                                                                |
-| 测试用例 | [反向协作授权与目录](tests/cases/反向协作授权与目录.md)                                        | ready        | 阶段二真实授权、目录和共享连接验收                                                                                        |
+| 类型     | 文档                                                                                           | 状态         | 说明                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
+| 需求     | [requirements/跨主机项目会话感知与协作.md](requirements/跨主机项目会话感知与协作.md)           | ready        | 原始事实、REQ-001~004（含本地与SSH/远端场景）及落地状态                                             |
+| 交互     | -                                                                                              | not-required | 纯 CLI 与主进程 RPC/编排能力，阶段 2 仅在既有服务器设置页增加开关                                   |
+| 调研     | [research/current-implementation.md](research/current-implementation.md)                       | ready        | 多主机项目归并、CLI 发现缺陷与 Peer Mail 现状代码调研                                               |
+| 方案     | [solutions/跨主机项目会话感知与协作技术方案.md](solutions/跨主机项目会话感知与协作技术方案.md) | ready        | 终稿定板：阶段 1 纯 CLI 聚合（`#198` 合入）+ 阶段 2 桌面端授权开关与复用 client-asks（`#199` 合入） |
+| 方案     | [solutions/项目协作hub与两跳中继子方案.md](solutions/项目协作hub与两跳中继子方案.md)           | superseded   | 已由 D-005 取代的历史重型 Hub/两跳子方案存档                                                        |
+| 方案     | [单向 NAT 项目会话协作协议](solutions/单向NAT项目会话协作协议.md)                              | ready        | 阶段二目录、配对授权、线程与撤权落地协议（已随 `#199` 合入）                                        |
+| 交接     | [实施交接文档](handoff.md)                                                                     | completed    | 阶段 1/2 锁定决策、避坑清单与落地后补充说明                                                         |
+| 测试用例 | [项目会话发现与路由](tests/cases/项目会话发现与路由.md)                                        | ready        | 覆盖阶段 1 的本地、SSH、配对发现与原生收发                                                          |
+| 测试用例 | [反向协作授权与目录](tests/cases/反向协作授权与目录.md)                                        | ready        | 阶段二真实授权、目录、共享连接、受控 Worker 与断联离线验收                                          |
 
 ## 2. 决策点记录
 
@@ -163,6 +164,29 @@ external_ids: ['Fartown/orca#186', 'Fartown/orca#197']
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-10 修复 Run 协调者会话项目邮件收发与 Mini 回信即时唤醒（Issue #232）
+
+- 本轮目标：修复上轮真机边界验收中发现的两项跨主机项目邮件问题——1) Mini/Dbox 上启动了活跃 Run 的协调者终端或原生 Chat 会话因地址映射到 `run:<runId>` 被误拒（`recipient_gone`）且异步拒信未落入 `run:<runId>`；2) Mini 回复项目邮件时未通过已就绪共享连接即时刷出，极端需等待 `REFRESH_MS(20s)` + `PROJECT_MAIL_WAIT_MS(15s)`。
+- 完成内容：1) 在 `project-mail-current-workspace.ts` 放行活跃 Run 协调者映射 `run:<runId>`（保留 `managed_worker` 前置拦截，不放行 `dispatch:*`），同步打通 Mini 首信入箱、Dbox 回信入箱、共用收件归属判断（`readProjectReplyThread` 与 `originalProjectMailIdentityMatches`）及同步/异步拒信通知按活跃 Run（含 `coordinator_orca_session_id_generation = consumer_generation` 代际校验）投递与唤醒；2) 新增 `project-client-reply-flush.ts`，复用 `runKeyedSerializedOperation` 与共用 `resolveProjectClientSessionContext`/`createProjectClientConnectionGuard`，在 `project-client-publisher-catalog.ts` 补齐连接代际与 60s TTL 校验（`accepted` 后安全续期），在 `project-reply-mail.ts` 触发无中断 `wakeProjectClientSessionReplyFlush` 并移除 `project-reply-authority-adapter.ts` 对 `wakeProjectClientSessionRelay` 的冗余中断；3) 经历两轮独立 `work-review`（首轮检出并经反证确认 8 条阻塞/重要项全部清零，二轮复审通过并顺手补齐 1 条代际一般项）；4) 补充 `TC-012` 规格与单测，完成隔离 Linux Electron + 单向 NAT SSH 真实验收。
+- 代码或文档变更：`src/main/cross-host-project-sessions/{project-client-reply-flush.ts,project-client-publisher-catalog.ts,project-client-publish-snapshot.ts,project-client-session-relay.ts,project-client-mail-relay.ts,project-mail-current-workspace.ts,project-client-mail-inbox.ts,project-client-mail-inbox-store.ts,project-client-mail-return-rpc.ts,project-peer-reply-return.ts,project-mail-delivery-notice.ts,project-client-mail-send.ts,project-reply-mail.ts,project-reply-authority-adapter.ts,project-reply-thread.ts,project-client-mail-inbox.test.ts,project-reply-mail-store.test.ts}`、`config/fork-features.jsonc`（`dependsOn` 补登 `keyed-serialized-operations.ts`）、`docs/issue/跨主机项目会话感知与协作/{journal.md,baseline.md,tests/cases/反向协作授权与目录.md}` 及自动生成的 `docs/issue/README.md`。
+- 验证证据：
+  - 14 个特征单测文件 85 条用例 100% 通过；`oxlint`（0 warnings / 0 errors）、`pnpm run tc:node`、`check-fork-features`、`check-fork-docs`、`check-max-lines-ratchet`、`validate_task.py` 全通；两轮独立 `work-review` 报告见 `.docs/work-review/fix-cross-host-coordinator-mail-and-reply-wake/2026-12-10-1452/review.md`（二轮结论：评审通过）；
+  - 真实 Linux 隔离 Electron + 单向 NAT SSH 实机验收通过（`4.1m`，`.docs/cross-host-project-sessions-ui-validation/2026-12-10/evidence/coordinator-and-reply-wake/coordinator-and-reply-wake-summary.json`）：Mini 协调者（`run_f8ebb525025e`）与 Dbox 协调者（`run_f23f8579f57d`）在同一 `projectconv_f1e5d9b33fb4` 线程完成四轮双向收发并全部落入各自 `run:<runId>` 邮箱；Mini 两轮回信端到端送达延迟实测 **`646ms`** 与 **`616ms`**（断联零拨号）；受控 Worker 仍被排除且直接发信被拒绝（`effectsApplied: false`）；桌面撤权后 Dbox 协调者续信被拒绝且结构化拒信通知（`msg_25d221967032`，`reasonCode: unauthorized`）落入 `run:run_f23f8579f57d`。
+- 未解决问题：macOS、Windows、WSL 正式安装包实机验收与真实模型休眠后进程重启仍待外部物理机环境补验。
+- 下一步：提交 PR（`Fixes #232`）并确认 GitHub CI 门禁绿灯后合入 `fork/integration`。
+
+### 2026-12-10 收尾跨主机会话文档并完成上游同步后复验与边界验收
+
+- 本轮目标：响应 PR `#187` 评审意见核对并收尾跨主机会话文档，在 2026-12-10 上游同步后的最新 `fork/integration`（`14550791b66`）上复验阶段一/阶段二，并补齐受控 Worker 拒绝与断联离线降级的真实 Linux 单向 SSH 边界验收。
+- 完成内容：1) 逐文件比对 PR `#187` 与旧草稿工作区，将阶段二归并复用、撤权水位与旧版隔离补充说明同步收敛到主方案、[单向 NAT 项目会话协作协议](solutions/单向NAT项目会话协作协议.md)、[需求文档](requirements/跨主机项目会话感知与协作.md)与[交接文档](handoff.md)，并更新文档与需求状态；2) 登记追踪 Issue `Fartown/orca#228`，补充 `TC-011` 用例规格并刷新需求索引；3) 在最新 `14550791b66` 重建 CLI、`orcad`、`orcad-template`（`linux-x64-glibc`）与 Electron，完整复跑单测、阶段一 13 项归并 + SSH、阶段二普通 PTY 单向网络验收，以及新增的受控 Worker 拒绝 + 断联离线降级 + 重连续信边界验收；4) 清理已合入的旧工作区与分支，并准备关闭已被完整覆盖的重复方案 PR `#187`。
+- 代码或文档变更：`docs/issue/跨主机项目会话感知与协作/{journal.md,handoff.md,requirements/跨主机项目会话感知与协作.md,solutions/跨主机项目会话感知与协作技术方案.md,solutions/单向NAT项目会话协作协议.md,tests/cases/反向协作授权与目录.md}` 及自动生成的 `docs/issue/README.md`。
+- 验证证据：
+  - 14 个登记单测文件 82 条用例全通（`31.15s`）；`check:fork-features`、`check:fork-docs` 与 `validate_task.py` 均通过；
+  - 阶段一 13 项归并 + SSH + Peer Mail + 只读配置 + 断联部分结果全通；阶段二普通 PTY 单向网络命名空间收发/撤权/重授权/终端关闭全通（`3.3m`，`projectconv_0d816ef6bbd3`）；
+  - 新增边界验收全通（`3.8m`）：`orca project sessions-collab list` 实测、真实受控 Worker（`ctx_f3ed36729ce4`）排除与拒绝（`remote_runtime_unavailable` / `effectsApplied: false`）、不撤权断联后 Dbox 保留本机活跃会话并标注 `offline` + `lastSeenAt` 且立即拒绝首信与旧线程续信、重连后沿 `projectconv_8f5f2e6731e2` 续信成功；完整原始证据与复跑脚本见 `.docs/cross-host-project-sessions-ui-validation/2026-12-10/README.md`。
+- 未解决问题：1) macOS（本云端环境直连 `mini` 超时）、Windows、WSL 正式安装包实机验收与真实模型休眠后进程重启仍待外部设备环境补验；无 FIN 静默丢包满 60 秒租约到期当前由 `project-session-listeners.test.ts` 单测覆盖；2) 本轮实测顺带发现两项后续可优化细节（已记入验证 README）：Mini 上已启动活跃 Run 的协调者终端地址路由到 `run:<id>` 后与 `readProjectMailRecipient` 的 `recipient.to === to` 约束冲突，以及 `project-reply-mail.ts` 仅唤醒 `PeerMailRelay` 未即时唤醒 `ProjectClientSessionRelay` 的 20s 刷新休眠。
+- 下一步：提交收尾 PR（`Fixes #228`），在 PR `#187` 注明对应合入提交（`#198` / `#199` / 本次收尾 PR）后关闭重复 PR；后续按需单独立项处理协调者终端收信与回信即时唤醒优化。
 
 ### 2026-12-06 修复跨主机归并和单向邮件评审问题
 

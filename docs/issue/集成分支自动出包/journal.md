@@ -3,11 +3,27 @@ title: 集成分支自动出包
 slug: 集成分支自动出包
 status: testing
 created: 2026-09-12
-updated: 2026-11-30
-external_ids: ['Fartown/orca#85', 'Fartown/orca#131', 'Fartown/orca#169']
+updated: 2026-12-10
+external_ids:
+  [
+    'Fartown/orca#85',
+    'Fartown/orca#131',
+    'Fartown/orca#169',
+    'Fartown/orca#235',
+    'Fartown/orca#240'
+  ]
 ---
 
 # 集成分支自动出包 开发 Journal
+
+## 2026-12-10 修复同步上游后的 PR 测试夹具（Fartown/orca#240）
+
+- 本轮目标：恢复 REQ-412 合入检查，处理在集成基线和 #238 同时复现的四组测试环境偏差。
+- 完成内容：Markdown 分别验证已有源码页定位与默认阅读页保持模式；更新检查进入异步预检后再取消；浮动入口保留延迟加载模块的其他导出；WSL 注销用例隔离持久聊天注册器。
+- 代码或文档变更：四个既有测试文件、接缝登记和精确路径清单。未调整运行时行为、CI 任务或跳过条件。
+- 验证证据：四个文件共 13 项通过，见 `.docs/integration-ci-fixtures-ui-validation/2026-12-10/`。
+- 未解决问题：另一个失败用例涉及真实 WSL 目录恢复逻辑，在 #239 独立修复。
+- 下一步：用两项修复共同验证完整 PR 检查，再更新 #238 的基线。
 
 ## 2026-11-30 集成分支的完整类型检查纳入保留的测试夹具（Fartown/orca#169）
 
@@ -689,3 +705,12 @@ external_ids: ['Fartown/orca#85', 'Fartown/orca#131', 'Fartown/orca#169']
 - 验证证据：`pnpm tc`、手机端类型检查、`check:fork-features`、`check:architecture-policies`、`check:fork-docs`、全量棘轮、手机网页包构建与校验通过；60 条功能检查全部通过（首轮 56 条，4 条修复后重跑通过）；全量 lint 53 步中 52 步通过，剩余一步报 83 处类型断言，都在本次合并未改动的 10 个 fork 测试文件里。日志在本机 `tmp/tasks/2026-12-10-upstream-sync/`，真实应用抽查见 `.docs/upstream-sync-ui-validation/2026-12-10/README.md`。
 - 未解决问题：fork 工作流在 PR 关闭后不再主动取消出包，靠并发组和超时收尾。6 个 300 行、2 个 400 行的上游文件没有余量，上游再长一行会再超。
 - 下一步：推送后盯集成构建的桌面与 Android 作业。
+
+## 2026-12-10：清掉同步后剩下的 83 处类型断言报错（Fartown/orca#235）
+
+- 本轮目标：让 2026-12-10 同步后全量 lint 唯一没过的一步通过。
+- 完成内容：10 个 fork 测试与测试支持文件的 83 处 `typescript/consistent-type-assertions` 报错清零。多数断言是多余的（`vi.fn()` 的返回类型本来就对），直接删掉；其余改成类型标注、`satisfies` 或复用仓库已有的构造函数补全对象。只有两处测试替身保留断言并按规则写了单行豁免理由。测试的断言内容没变。
+- 代码或文档变更：`src/fork-test-support/main/runtime/orca-runtime-test-mocks/` 两个文件，以及绝对路径打开、会话命名、手机续接、目标、手机终端接回、更新通道的 8 个测试文件；按功能分提交。
+- 验证证据：`node_modules/.bin/oxlint -c config/oxlint-code-quality-casting.json` 对这 10 个文件零报错；`pnpm tc`、手机端类型检查通过；涉及的桌面端测试 29 项、手机端测试 5 项通过。
+- 未解决问题：同一规则在 fork 其他测试支持文件里还有历史报错，不在本次改动文件范围内。
+- 下一步：合入。

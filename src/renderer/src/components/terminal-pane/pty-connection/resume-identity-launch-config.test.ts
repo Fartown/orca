@@ -14,7 +14,7 @@ const PANE_KEY = `tab-lc:${LEAF_ID}`
 const PROVIDER_SESSION = { key: 'session_id' as const, id: 'resumed-session-1' }
 
 /** The AI Vault row for the very session the pane resumed. */
-const VAULT_SESSION = {
+const VAULT_SESSION: AiVaultSession = {
   id: 'codex:resumed-session-1',
   executionHostId: 'local',
   agent: 'codex',
@@ -35,7 +35,7 @@ const VAULT_SESSION = {
   subagentTranscriptCount: 0,
   resumeCommand: "codex resume 'resumed-session-1'",
   subagent: null
-} as unknown as AiVaultSession
+}
 
 /** Give the resumed pane a real tab and layout so pane resolution can succeed. */
 function seedPaneSurface(): void {
@@ -62,21 +62,23 @@ function seedPaneSurface(): void {
         ptyIdsByLeafId: { [LEAF_ID]: 'pty-lc' }
       }
     }
-  } as never)
+  })
 }
 
 function makeSession(paneStartup: Record<string, unknown> | null): ConnectPanePtySession {
-  return {
+  const session = {
     cacheKey: PANE_KEY,
     deps: { tabId: 'tab-lc', worktreeId: 'wt-lc' },
     pane: { id: 1, leafId: '44444444-4444-4444-8444-444444444444' },
     paneStartup
-  } as unknown as ConnectPanePtySession
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test bag covers every member the startup registration and cold-restore binding read.
+  return session as unknown as ConnectPanePtySession
 }
 
 afterEach(() => {
   useAppStore.getState().clearAgentLaunchConfig(PANE_KEY)
-  useAppStore.setState({ tabsByWorktree: {}, terminalLayoutsByTabId: {} } as never)
+  useAppStore.setState({ tabsByWorktree: {}, terminalLayoutsByTabId: {} })
 })
 
 describe('resume identity in the launch-config registry', () => {
@@ -112,16 +114,17 @@ describe('resume identity in the launch-config registry', () => {
   it('records the resume provider session on cold restore', () => {
     const session = makeSession(null)
     bindDeferredColdRestoreAndSnapshot(session)
-    const startup = {
+    const startup: ColdRestoreAgentResumeStartup = {
       command: 'codex resume resumed-session-1',
       agent: 'codex',
       resumeProviderSession: PROVIDER_SESSION,
+      resumeOrigin: 'saved',
       launchConfig: { agentArgs: '', agentEnv: {} },
       launchToken: 'token-1',
       useLiveEntry: false,
       hasSleepingRecord: false,
       sleepingRecordEntry: null
-    } as unknown as ColdRestoreAgentResumeStartup
+    }
 
     expect(session.applyColdRestoreAgentResumeStartup(startup)).toBe(true)
     expect(

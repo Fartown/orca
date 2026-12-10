@@ -80,15 +80,27 @@ export function createSessionNameTabTitleProjection(args: {
     title?: AiVaultSessionTitle,
     evidence?: SessionNameEvidence
   ): void => {
-    const previous = storedAiVaultTitles(dependencies.getState(), [request])(request)
+    const tab = dependencies
+      .getState()
+      .tabsByWorktree[request.worktreeId]?.find((candidate) => candidate.id === request.tabId)
     const projected = projectSessionNameSlot({
       agent: request.agent,
       sessionId: request.providerSession.id,
-      previous,
+      previous: tab?.aiVaultTitle,
       title,
       evidence,
       manualTitle: canonicalFor(request)
     })
+    // A missing name is not a session change. An explicit pane or host reset still clears the title.
+    const owner = tab?.generatedTitleOwner
+    if (
+      !projected &&
+      !tab?.aiVaultTitle &&
+      owner?.agent === request.agent &&
+      owner.sessionId === request.providerSession.id
+    ) {
+      return
+    }
     whileWriting(() => dependencies.getState().setAiVaultTabTitle(request.tabId, projected))
   }
 
@@ -105,7 +117,7 @@ export function createSessionNameTabTitleProjection(args: {
         writeTitle(request)
       }
     }
-    projectSessionPromptTitles(dependencies.getState(), requests)
+    whileWriting(() => projectSessionPromptTitles(dependencies.getState(), requests))
   }
 
   /** An old response cannot rename a pane whose admitted binding changed meanwhile. */
