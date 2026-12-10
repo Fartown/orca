@@ -1,7 +1,7 @@
 ---
 title: '任务页显示 Bot 工单'
 slug: '任务页显示Bot工单'
-status: testing
+status: done
 created: 2026-12-10
 updated: 2026-12-10
 external_ids:
@@ -59,3 +59,12 @@ external_ids:
 - 验证证据：`.docs/bot-items-task-source-ui-validation/2026-12-10/`（`README.md` 含重跑方法，复测在 `evidence/recheck/`）。配对主机断开后列表保留上次内容并提示无法刷新，重连尝试次数与其他页面持平。`pnpm tc:web`、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies` 通过。
 - 未解决问题：SSH 工作区主机场景没有单独测，断开行为由配对主机场景覆盖。详情页返回按钮写的是「主页」、详情里有两处英文，都是上游工单详情组件的文案，没有改。1440 宽时内容列右侧留有空白。
 - 下一步：合入后在正式应用里复验。
+
+### 2026-12-10 合入
+
+- 本轮目标：合入集成分支并收尾。
+- 完成内容：下线本地任务管理（Fartown/orca#230）与本功能（Fartown/orca#245）先后合入 `fork/integration`，两个 PR 的检查全部通过。
+- 代码或文档变更：本记录与状态改为 done。
+- 验证证据：`.docs/bot-items-task-source-ui-validation/2026-12-10/`；合入前 PR 检查 36 项通过。
+- 未解决问题：手机端没有工单总览入口；详情页返回按钮与两处英文是上游文案。
+- 下一步：无。
