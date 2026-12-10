@@ -1,4 +1,4 @@
-import { MobileSessionSurface } from './MobileSessionSurface'
+import { MobileSessionSurface } from '../fork-runtime/MobileSessionForkSurface'
 import { useMobileSessionController } from './use-mobile-session-controller'
 import { View } from 'react-native'
 import { MobileStateView } from '../components/feedback/MobileStateView'

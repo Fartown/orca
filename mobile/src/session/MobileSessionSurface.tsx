@@ -24,9 +24,6 @@ import {
   useMobileSessionTabSummaryChannel
 } from './tabs/use-mobile-session-tab-summaries'
 import { useSessionRouteRequest } from './use-session-route-request'
-import { MobileSessionFileAttachmentsScope } from '../file-attachment-upload/MobileSessionFileAttachmentsScope'
-import { MobileSessionContinuationScope } from '../session-continuation/MobileSessionContinuationSheet'
-import { MobileSessionLinkScope } from '../session-status-bot-wake/MobileSessionLinkScope'
 
 export function MobileSessionSurface({ controller }: { controller: MobileSessionController }) {
   const styles = useThemedStyles(stylesSheet)
@@ -87,54 +84,48 @@ export function MobileSessionSurface({ controller }: { controller: MobileSession
   )
   return (
     <View ref={setMobileSessionRootRef} style={styles.container}>
-      <MobileSessionContinuationScope controller={controller}>
-        <MobileSessionSidebarStage
-          sidebar={sidebar}
-          cardLabel={controller.activeSessionTab?.title || controller.worktreeName}
-          panel={
-            <MobileSessionSidebar
-              controller={controller}
-              sidebar={sidebar}
-              summaries={summaries}
-              place={controller.terminalSummary}
-              connectionIssue={connectionIssue}
-            />
-          }
-        >
-          <View style={styles.kavInner}>
-            <MobileSessionHeader
-              controller={controller}
-              summaries={summaries}
-              sidebar={sidebar}
-              connectionIssue={connectionIssue}
-            />
-            <MobileWorkerAutoCloseStrip controller={controller} />
-            {/* A chat's item chips and `item:<n>` links open the item's page in the bot panel. */}
-            <BotItemOpenContext.Provider value={openItem}>
-              <BotItemNumberOpenContext.Provider value={openItemNumber}>
-                <BotChatOpenContext.Provider value={openChat}>
-                  <BotPanelOpenContext.Provider value={panelOpener}>
-                    <SidebarPageDragContext.Provider value={sidebar.pageDrag}>
-                      {/* Split pane headings read their agent marks from the bar's summaries. */}
-                      <MobileSessionTabSummariesContext.Provider value={summaries}>
-                        <MobileSessionFileAttachmentsScope files={controller.fileAttachments}>
-                          <MobileSessionLinkScope controller={controller}>
-                            <MobileSessionContentRow
-                              controller={controller}
-                              connectionIssue={connectionIssue}
-                            />
-                          </MobileSessionLinkScope>
-                        </MobileSessionFileAttachmentsScope>
-                      </MobileSessionTabSummariesContext.Provider>
-                    </SidebarPageDragContext.Provider>
-                  </BotPanelOpenContext.Provider>
-                </BotChatOpenContext.Provider>
-              </BotItemNumberOpenContext.Provider>
-            </BotItemOpenContext.Provider>
-          </View>
-        </MobileSessionSidebarStage>
-        <MobileSessionSheets controller={controller} />
-      </MobileSessionContinuationScope>
+      <MobileSessionSidebarStage
+        sidebar={sidebar}
+        cardLabel={controller.activeSessionTab?.title || controller.worktreeName}
+        panel={
+          <MobileSessionSidebar
+            controller={controller}
+            sidebar={sidebar}
+            summaries={summaries}
+            place={controller.terminalSummary}
+            connectionIssue={connectionIssue}
+          />
+        }
+      >
+        <View style={styles.kavInner}>
+          <MobileSessionHeader
+            controller={controller}
+            summaries={summaries}
+            sidebar={sidebar}
+            connectionIssue={connectionIssue}
+          />
+          <MobileWorkerAutoCloseStrip controller={controller} />
+          {/* A chat's item chips and `item:<n>` links open the item's page in the bot panel. */}
+          <BotItemOpenContext.Provider value={openItem}>
+            <BotItemNumberOpenContext.Provider value={openItemNumber}>
+              <BotChatOpenContext.Provider value={openChat}>
+                <BotPanelOpenContext.Provider value={panelOpener}>
+                  <SidebarPageDragContext.Provider value={sidebar.pageDrag}>
+                    {/* Split pane headings read their agent marks from the bar's summaries. */}
+                    <MobileSessionTabSummariesContext.Provider value={summaries}>
+                      <MobileSessionContentRow
+                        controller={controller}
+                        connectionIssue={connectionIssue}
+                      />
+                    </MobileSessionTabSummariesContext.Provider>
+                  </SidebarPageDragContext.Provider>
+                </BotPanelOpenContext.Provider>
+              </BotChatOpenContext.Provider>
+            </BotItemNumberOpenContext.Provider>
+          </BotItemOpenContext.Provider>
+        </View>
+      </MobileSessionSidebarStage>
+      <MobileSessionSheets controller={controller} />
     </View>
   )
 }
