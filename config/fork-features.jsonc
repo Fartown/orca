@@ -3871,16 +3871,6 @@
           "file": "mobile/src/session/MobileSessionSurface.tsx",
           "mustContain": "<MobileSessionContinuationScope controller={controller}>",
           "why": "the continuation state and picker mount in the scope that wraps the session sheets"
-        },
-        {
-          "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
-          "mustContain": "MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES + FORK_MOBILE_WEB_BUNDLE_ALLOWANCE_BYTES",
-          "why": "the phone page's size fence counts the fork's additions against their own allowance"
-        },
-        {
-          "file": "config/scripts/build/mobile-web-app/mobile-web-fork-allowance.mjs",
-          "mustContain": "FORK_MOBILE_WEB_BUNDLE_ALLOWANCE_BYTES",
-          "why": "the measured allowance for fork additions to the phone page"
         }
       ],
       "tests": [

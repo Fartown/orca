@@ -1281,8 +1281,7 @@
             "src/renderer/src/session-status-bot-wake/**",
             "src/cli/session-status-bot-wake/**",
             "mobile/src/session-status-bot-wake/**",
-            "docs/issue/会话状态变化唤醒Bot/**",
-            "config/scripts/build/mobile-web-app/mobile-web-fork-allowance.mjs"
+            "docs/issue/会话状态变化唤醒Bot/**"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
