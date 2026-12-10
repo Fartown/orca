@@ -240,6 +240,31 @@ describe('resolveMarkdownReviewAnchor', () => {
     }
   })
 
+  it('keeps a legacy comment by its original lines instead of jumping to a distant lookalike', () => {
+    const blocks: MarkdownAnchorBlock[] = [
+      {
+        startLine: 180,
+        endLine: 180,
+        text: '3.3 每个入口打开到哪里',
+        headingText: '3.3 每个入口打开到哪里'
+      },
+      { startLine: 185, endLine: 190, text: '首页工具卡 进生成页 左侧选中该工具' },
+      {
+        startLine: 360,
+        endLine: 360,
+        text: '5. 生成页右侧 History（新增）',
+        headingText: '5. 生成页右侧 History（新增）'
+      }
+    ]
+    expect(
+      resolveMarkdownReviewAnchor(blocks, {
+        startLine: 181,
+        endLine: 191,
+        quote: '生成页，右侧 History'
+      })
+    ).toEqual({ kind: 'nearby', blockIndex: 1, reason: 'nearest-block' })
+  })
+
   it('returns empty only when the document has no visible content', () => {
     expect(resolveMarkdownReviewAnchor([], { endLine: 5, quote: 'anything' })).toEqual({
       kind: 'empty'

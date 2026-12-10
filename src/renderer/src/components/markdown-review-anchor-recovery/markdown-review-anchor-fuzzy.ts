@@ -25,6 +25,8 @@ const MAX_FUZZY_CANDIDATE_BLOCKS = 12
 const MAX_COARSE_WINDOW_STARTS = 256
 const MIN_FUZZY_QUOTE_LENGTH = 4
 const LONG_FUZZY_QUOTE_THRESHOLD = 8
+const FAR_FUZZY_LINE_DISTANCE = 80
+const FAR_FUZZY_MIN_SCORE = 0.93
 
 function findBestWindowInBlock(
   blockLower: string,
@@ -184,6 +186,15 @@ export function resolveTextFuzzyMatch(
       quoteBigramTotal
     )
     if (!match || match.score < threshold) {
+      continue
+    }
+    // Why: with no stored context, a lookalike far from the original lines is more likely another passage than the edited one.
+    if (
+      !hasContext &&
+      !candidate.sameHeading &&
+      candidate.distance > FAR_FUZZY_LINE_DISTANCE &&
+      match.score < FAR_FUZZY_MIN_SCORE
+    ) {
       continue
     }
     const contextBonus = hasContext
