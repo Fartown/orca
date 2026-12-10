@@ -199,41 +199,43 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
               asks
             )
           : null
-      if (asks && ctx.pairedDeviceId && asks.previousPairing) {
-        settleReplacedClientPairing(ctx.runtime, {
-          previousPairing: asks.previousPairing,
-          currentFingerprint: peerFingerprint,
-          installationId: asks.installationId,
-          name: asks.name
-        })
-      }
       const seenAs = asks ? { clientAsks: { seenAs: peerFingerprint } } : {}
-      const projectSessions =
-        params.projectSessions === undefined
-          ? undefined
-          : await acceptProjectClientPull(ctx, params.projectSessions, params.projectMail)
-      const projectItems = async (waitMs: number) => {
-        if (!params.projectMail || projectSessions?.kind !== 'accepted') {
-          return {}
-        }
-        const { projectMailPullItems } =
-          await import('../../../../../cross-host-project-sessions/project-client-mail-pull')
-        return projectMailPullItems(ctx, params, projectSessions, waitMs)
-      }
-      if (asks?.leave || (projectSessions && !asks)) {
-        const waitMs = asks?.leave ? 0 : Math.min(Math.max(params.waitMs ?? 0, 0), MAX_PULL_WAIT_MS)
-        return {
-          items: [],
-          ...seenAs,
-          ...(projectSessions && { projectSessions }),
-          ...(await projectItems(waitMs))
-        }
-      }
-      const clientEnvironment =
-        asks && ctx.pairedDeviceId
-          ? clientEnvironmentId(ctx.pairedDeviceId, asks.installationId)
-          : null
       try {
+        if (asks && ctx.pairedDeviceId && asks.previousPairing) {
+          settleReplacedClientPairing(ctx.runtime, {
+            previousPairing: asks.previousPairing,
+            currentFingerprint: peerFingerprint,
+            installationId: asks.installationId,
+            name: asks.name
+          })
+        }
+        const projectSessions =
+          params.projectSessions === undefined
+            ? undefined
+            : await acceptProjectClientPull(ctx, params.projectSessions, params.projectMail)
+        const projectItems = async (waitMs: number) => {
+          if (!params.projectMail || projectSessions?.kind !== 'accepted') {
+            return {}
+          }
+          const { projectMailPullItems } =
+            await import('../../../../../cross-host-project-sessions/project-client-mail-pull')
+          return projectMailPullItems(ctx, params, projectSessions, waitMs)
+        }
+        if (asks?.leave || (projectSessions && !asks)) {
+          const waitMs = asks?.leave
+            ? 0
+            : Math.min(Math.max(params.waitMs ?? 0, 0), MAX_PULL_WAIT_MS)
+          return {
+            items: [],
+            ...seenAs,
+            ...(projectSessions && { projectSessions }),
+            ...(await projectItems(waitMs))
+          }
+        }
+        const clientEnvironment =
+          asks && ctx.pairedDeviceId
+            ? clientEnvironmentId(ctx.pairedDeviceId, asks.installationId)
+            : null
         const db = ctx.runtime.getOrchestrationDb()
         const holdBack = new Set(params.holdBack)
         let items = pendingReplies(db, peerFingerprint, holdBack, clientEnvironment)

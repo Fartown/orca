@@ -199,7 +199,6 @@ export function createWebUiApi(): WebUiApi {
       zoomLevel = level
     },
     isMaximized: () => Promise.resolve(false),
-    isWindowActive: () => Promise.resolve(document.hasFocus()),
     onOpenSettings: () => noopUnsubscribe,
     // Why: the web client has no native tray/menu bar, so it never queues an open-settings or quit request.
     consumePendingOpenSettings: () => Promise.resolve(false),
@@ -229,6 +228,8 @@ export function createWebUiApi(): WebUiApi {
     onJumpToWorktreeIndex: () => noopUnsubscribe,
     onJumpToTabIndex: () => noopUnsubscribe,
     onWorktreeHistoryNavigate: () => noopUnsubscribe,
+    onHistorySwipe: () => noopUnsubscribe,
+    setHistorySwipeAvailability: () => {},
     onRequestTabCreate: () => noopUnsubscribe,
     replyTabCreate: () => {},
     browserTabRequestsReady: () => {},
@@ -249,7 +250,6 @@ export function createWebUiApi(): WebUiApi {
     onZoomBrowserPage: () => noopUnsubscribe,
     onHardReloadBrowserPage: () => noopUnsubscribe,
     onCloseActiveTab: () => noopUnsubscribe,
-    onCloseFloatingItem: () => noopUnsubscribe,
     onSelectFloatingIndex: () => noopUnsubscribe,
     onSwitchRecentTab: () => noopUnsubscribe,
     onCtrlTabKeyDown: () => noopUnsubscribe,

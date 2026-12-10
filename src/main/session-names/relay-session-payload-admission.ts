@@ -6,12 +6,27 @@ import {
   shouldRejectRelayCodexTitleTask,
   shouldRejectRelaySessionEvent
 } from '../../shared/session-names/relay-session-admission'
-import { normalizeRemoteEnvelopeFields } from '../agent-hooks/server/server-remote-envelope-normalization'
+import {
+  normalizeRemoteEnvelopeFields,
+  resolveStatedPayload,
+  type RemoteAgentStatusEnvelope,
+  type RemoteEnvelopeFields
+} from '../agent-hooks/server/server-remote-envelope-normalization'
 
-type RelayStatusEnvelope = Parameters<typeof normalizeRemoteEnvelopeFields>[0] & {
-  hasExplicitPrompt?: boolean
-  agentPresence?: unknown
-  payload: unknown
+/** The turn a relay envelope states against this host's shown row, then admitted for its session. */
+export function admitRelayPayload(
+  state: HookListenerState,
+  paneKey: string,
+  envelope: RemoteAgentStatusEnvelope,
+  connectionId: string | null
+): ReturnType<typeof normalizeAgentStatusPayload> {
+  const fields = normalizeRemoteEnvelopeFields(envelope)
+  const shownRow = state.lastStatusByPaneKey.get(paneKey)
+  const statedPayload = resolveStatedPayload(envelope, fields, shownRow, connectionId)
+  return (
+    statedPayload &&
+    admitRelaySessionPayload(state, paneKey, { ...envelope, payload: statedPayload }, fields)
+  )
 }
 
 /**
@@ -19,16 +34,16 @@ type RelayStatusEnvelope = Parameters<typeof normalizeRemoteEnvelopeFields>[0] &
  * or is a Codex title task. Every step only drops or rewrites the prompt, so running it ahead of
  * the remaining remote-ingest fences admits exactly what running it between them did.
  */
-export function admitRelaySessionPayload(
+function admitRelaySessionPayload(
   state: HookListenerState,
   paneKey: string,
-  envelope: RelayStatusEnvelope
+  envelope: RemoteAgentStatusEnvelope,
+  { source, providerSession, hookEventName }: RemoteEnvelopeFields
 ): ReturnType<typeof normalizeAgentStatusPayload> {
   const payload = normalizeAgentStatusPayload(envelope.payload)
   if (!payload) {
     return null
   }
-  const { source, providerSession, hookEventName } = normalizeRemoteEnvelopeFields(envelope)
   const admission = {
     state,
     paneKey,

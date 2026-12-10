@@ -1,6 +1,5 @@
 import { stat } from 'node:fs/promises'
 import { forgetProjectSessionConnection } from '../../../cross-host-project-sessions/project-session-listener-registry'
-import { recoverProjectMailForPairedDevices } from '../../../cross-host-project-sessions/project-client-session-startup'
 import { basename, join } from 'node:path'
 import { AGENT_LAUNCH_RUNTIME_CAPABILITY } from '../../../../shared/agent-launch/contracts/agent-launch-runtime-capability'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
@@ -175,10 +174,9 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     }
 
     this.watchMetadataOwnership()
-    recoverProjectMailForPairedDevices(this.runtime, this.deviceRegistry)
   }
 
-  // Default to loopback until explicit network pairing or a connected network-reach grant; local-only browser grants must never trigger reconnect exposure (STA-2370).
+  // Default to loopback until explicit network pairing or a connected network-reach grant; local-only browser grants (STA-2370) and Relay-only phones (#36632) must never trigger reconnect exposure.
   protected resolveInitialWebSocketBindHost(): string {
     if (this.pinnedBindHost) {
       return this.pinnedBindHost
@@ -189,7 +187,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     const hasConnectedNetworkDevice =
       this.deviceRegistry
         ?.listDevices()
-        .some((device) => device.lastSeenAt > 0 && device.pairingReach !== 'this-computer') ?? false
+        .some((device) => device.lastSeenAt > 0 && device.pairingReach === 'network') ?? false
     return hasConnectedNetworkDevice ? WS_BIND_HOST_ALL_INTERFACES : WS_BIND_HOST_LOOPBACK
   }
 
@@ -323,7 +321,10 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
         forgetPeerViewPicks(this.runtime, socket.device)
         connectionLog.record('disconnected', socket)
         if (!hasOtherConnections) {
-          this.runtime.onClientDisconnected(socket.device.clientId)
+          this.runtime.onClientDisconnected(socket.device.deviceId)
+          if (socket.device.clientId !== socket.device.deviceId) {
+            this.runtime.onClientDisconnected(socket.device.clientId)
+          }
         }
       },
       // Relay handles authorization upstream; only direct failures prompt local re-pairing.

@@ -190,7 +190,7 @@ export function useMobileNativeChatComposerMenu(input: {
   }, [onSlashMenuDemand, slashOpen])
 
   const pick = (row: ComposerMenuRow): void => {
-    if (autocomplete.mode === 'none') {
+    if (autocomplete.mode === 'none' || (row.kind === 'skill' && row.unavailableReason)) {
       return
     }
     if (row.kind === 'workspace-session') {
@@ -287,6 +287,23 @@ export function useMobileNativeChatComposerMenu(input: {
     input.focusField()
   }
 
+  const acceptSuggestion = (suggestion: string): void => {
+    const clean = input.stripFieldEdit?.('', suggestion) ?? suggestion
+    if (clean !== '') {
+      onFieldChange(clean)
+      placeCaret(clean.length)
+    }
+    input.focusField()
+  }
+
+  // An unavailable skill is never picked, yet its menu still owns Enter; so does a pending file search.
+  const submit = (): boolean =>
+    confirmComposerSuggestion(
+      rows.filter((item) => !(item.kind === 'skill' && item.unavailableReason)),
+      waitingForFiles || rows.length > 0,
+      pick
+    )
+
   return {
     onFieldChange,
     /** This chat's own commands, which the + sheet reads for /compact and /goal. */
@@ -294,10 +311,13 @@ export function useMobileNativeChatComposerMenu(input: {
     skillToken,
     skillCount: skillTokens.size,
     rows,
-    confirmSuggestion: () => confirmComposerSuggestion(rows, waitingForFiles, pick),
+    submit,
+    /** Fork callers' name for `submit`. */
+    confirmSuggestion: submit,
     pick,
     openSlashMenu,
     openFileMenu,
+    acceptSuggestion,
     openBotChats: (row: Extract<ComposerMenuRow, { kind: 'bot' }>) => {
       botMenu.openChats(row, mention)
       input.focusField()

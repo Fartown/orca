@@ -1657,11 +1657,6 @@
           "why": "Fork PR gates run the fork registry, docs and fork-diff quality checks in one block."
         },
         {
-          "file": ".github/workflows/ci-closed-pr-caches.yml",
-          "mustContain": "['fork-integration-build', 'fork-integration-build.yml', '-packages']",
-          "why": "Closing a fork PR also cancels its package build concurrency group."
-        },
-        {
           "file": "mobile/app.config.js",
           "mustContain": "integration-builds",
           "why": "integration-only native version and build marker"
@@ -1746,7 +1741,6 @@
         "mobile/src/integration-builds/settings-update-channel.test.tsx",
         "config/scripts/integration-builds/mobile-dependency-contract.test.mjs",
         "config/scripts/integration-builds/architecture-live-path-references.test.mjs",
-        "config/scripts/integration-builds/ci-closed-pr-cancellation.test.mjs",
         "config/scripts/integration-builds/code-quality-scan-selection.test.mjs"
       ],
       "checks": [
@@ -2318,6 +2312,8 @@
       "goal": "同一会话在各入口使用一致名称，后台调用不顶替主身份",
       "journal": "docs/issue/会话命名与身份保护/journal.md",
       "dependsOn": [
+        "src/shared/text/surrogate-safe-text-slice.ts",
+        "src/main/ai-vault/scanners/claude/claude-response-usage.ts",
         "src/main/agent-hooks/server/server-hook-row-filing.ts",
         "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
         "src/shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts.ts",
@@ -2570,8 +2566,13 @@
         },
         {
           "file": "src/main/ipc/notifications/notification-options.ts",
-          "mustContain": "formatNotificationSessionContext",
+          "mustContain": "export function hasAgentNotificationSnapshot",
           "why": "desktop and mobile use the same captured session name while retaining event body and status"
+        },
+        {
+          "file": "src/main/notifications/notification-delivery-service.ts",
+          "mustContain": "buildSessionNotificationOptions",
+          "why": "Desktop notifications carry the session name through the fork-owned options builder"
         },
         {
           "file": "src/renderer/src/components/right-sidebar/ai-vault/session-actions/ai-vault-session-delete-action.ts",
@@ -2687,6 +2688,16 @@
           "file": "src/main/ai-vault/scanners/codex/session-scanner-codex-parser.ts",
           "mustContain": "providerName",
           "why": "Codex index and metadata evidence remain distinct from prompts"
+        },
+        {
+          "file": "src/main/ai-vault/scanners/codex/session-scanner-codex-resume-restore.ts",
+          "mustContain": "readCodexSessionIndexName",
+          "why": "A resumed Codex scan reads the index name as evidence, not as a title"
+        },
+        {
+          "file": "src/main/ai-vault/scanners/codex/session-scanner-codex-resume-snapshot.ts",
+          "mustContain": "parseProviderNameEvidence",
+          "why": "A persisted Codex resume point keeps the provider name evidence and generated title"
         },
         {
           "file": "src/main/ai-vault/scanners/codex/session-scanner-codex-message-records.ts",
@@ -2820,7 +2831,7 @@
         },
         {
           "file": "src/main/agent-hooks/server/server-ingest-remote.ts",
-          "mustContain": "admitRelaySessionPayload",
+          "mustContain": "admitRelayPayload",
           "why": "older relays must not bypass the client's identity window"
         },
         {
@@ -4441,6 +4452,9 @@
       "goal": "管理各主机的任务、会话与进展，支持直接派活、人工验收和需确认的总管提案",
       "journal": "docs/issue/本地任务管理/journal.md",
       "dependsOn": [
+        "src/renderer/src/components/github/review-status-icon.tsx",
+        "src/renderer/src/components/github/review-state-presentation.ts",
+        "mobile/src/host-descriptors/host-descriptor-store.ts",
         "mobile/src/host-catalog/use-host-profile.ts",
         "src/main/agent-hooks/first-work/first-work-generation-target.ts",
         "src/main/native-chat/agent-session-wire/host/structured-agent-session-host.ts",
@@ -5287,7 +5301,7 @@
         },
         {
           "file": "src/renderer/src/components/new-workspace/composer/NewWorkspaceComposerModal.tsx",
-          "mustContain": "...localTaskSubmitOptions()",
+          "mustContain": "localTaskSource.submitQuick(quickAgent, {",
           "why": "A creation for the picked local task carries its draft prompt and creation callback (REQ-009)"
         },
         {
@@ -5747,7 +5761,7 @@
         },
         {
           "file": "mobile/src/components/nav-bar/PullDownMenu.tsx",
-          "mustContain": "{footer}",
+          "mustContain": "{footerContent}",
           "why": "Render the local task card in the current session menu."
         },
         {
@@ -6244,7 +6258,7 @@
           "why": "links inside a rich Markdown document follow the same rule (REQ-1541, REQ-1542)"
         },
         {
-          "file": "src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-actions.ts",
+          "file": "src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-open.ts",
           "mustContain": "revealsLinkedMarkdownLine(openedState, targetFileId)",
           "why": "links inside the Markdown preview follow the same rule (REQ-1541, REQ-1542)"
         },
@@ -6366,6 +6380,8 @@
         "src/cli/cross-host-project-sessions/project-sessions-format.ts"
       ],
       "dependsOn": [
+        "src/main/runtime/orchestration/workers/turn-stops/chat-worker-runtime-events.ts",
+        "src/main/runtime/workspaces/catalog/runtime-resolved-worktree-cache.ts",
         "src/shared/remote-runtime/remote-runtime-memory-limits.ts",
         "src/shared/remote-runtime/remote-runtime-client-error.ts",
         "src/main/runtime/orchestration/addressing/orchestration-caller-identity.ts",
@@ -6545,6 +6561,11 @@
           "file": "src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts",
           "mustContain": "forgetProjectSessionConnection",
           "why": "Drop project summary visibility when its authenticated connection closes."
+        },
+        {
+          "file": "src/main/runtime/rpc/server/runtime-rpc.ts",
+          "mustContain": "recoverProjectMailForPairedDevices",
+          "why": "Project mail for paired devices is recovered when the RPC server starts"
         },
         {
           "file": "src/main/runtime/rpc/server/runtime-rpc-mobile-devices.ts",

@@ -2,11 +2,9 @@ import { useMemo } from 'react'
 import { Folder, GitBranch } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AgentStateDot, type AgentDotState } from '@/components/agent/status/AgentStateDot'
-import {
-  ReviewIcon,
-  getReviewChecksTone,
-  getReviewLabel
-} from '@/components/sidebar/workspace-card/review/worktree-review-presentation'
+import { ReviewIcon } from '@/components/github/review-status-icon'
+import { getReviewChecksTone } from '@/components/github/review-state-presentation'
+import { getReviewLabel } from '@/components/sidebar/workspace-card/review/worktree-review-presentation'
 import type { WorktreeCardPrDisplay } from '@/components/sidebar/workspace-card/review/worktree-card-pr-display'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'

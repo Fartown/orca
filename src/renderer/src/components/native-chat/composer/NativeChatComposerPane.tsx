@@ -116,24 +116,25 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       disabled ||
       (structuredTransport?.runtime === 'remote' && structuredTransport.sessionPending === true)
 
-    const { mentions, picker, orcaCommands, sideChat } = useWorkspaceComposerPicker({
-      conversationScope: draftScopeKey,
-      workspaceMentionChat,
-      notices,
-      mode: editSession ? 'edit' : launchPrompt || pending ? 'launch' : undefined,
-      agent,
-      terminalTabId,
-      draftScopeKey: paneKey,
-      draft,
-      caret,
-      recalledFromHistory: recall.active,
-      disabled,
-      isComposing: imeEnterGesture.isComposing,
-      room,
-      structuredTransport,
-      editor: { textareaRef, setDraft, setCaret, setActiveSuggestion },
-      setNotice
-    })
+    const { mentions, picker, orcaCommands, sideChat, sideChatOpening, sideChatSent } =
+      useWorkspaceComposerPicker({
+        conversationScope: draftScopeKey,
+        workspaceMentionChat,
+        notices,
+        mode: editSession ? 'edit' : launchPrompt || pending ? 'launch' : undefined,
+        agent,
+        terminalTabId,
+        draftScopeKey: paneKey,
+        draft,
+        caret,
+        recalledFromHistory: recall.active,
+        disabled,
+        isComposing: imeEnterGesture.isComposing,
+        room,
+        structuredTransport,
+        editor: { textareaRef, setDraft, setCaret, setActiveSuggestion },
+        setNotice
+      })
     const { classifySend, clearSkillOrigin, completeItem, dismiss, handleDraftOrCaretChange } =
       picker
     const { autocomplete } = mentions
@@ -268,7 +269,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       caret,
       imageAttachments,
       disabled,
-      held: mentions.sendHeld,
+      ...mentions.submitHold,
       sendPty,
       sendStructured,
       submitEmpty: launchPrompt?.onEmptySubmit,
@@ -290,7 +291,9 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       canStop: hasPty && onStop !== undefined,
       orcaCommand: !pending && !launchPrompt && orcaCommands.matchesDraft(draft),
       goalMode: goalMode.active,
-      mentionHold: mentions.sendHeld
+      ...mentions.sendHold,
+      sideChatOpening: !pending && !launchPrompt && sideChatOpening(draft),
+      sideChatSent: !pending && !launchPrompt && sideChatSent(draft)
     })
 
     const { send, chooseEditItem, fieldOverrides, dispatchPickerCommand } =
@@ -308,7 +311,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
         sendStructured,
         ptyCommandRouting: { ...ptyCommandRouting, setActiveSuggestion },
         setNotice,
-        sendMessage: mentions.sender(submission.send, attachments, goalMode.active)
+        submission: mentions.submission(submission, attachments, goalMode.active)
       })
 
     const interrupt = useNativeChatComposerInterrupt({

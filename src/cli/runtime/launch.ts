@@ -24,7 +24,7 @@ import {
   resolveAppChildCwd,
   resolveAppRoot,
   resolveForegroundOrcaExecutable,
-  stripElectronRunAsNode
+  appLaunchEnv
 } from './orca-app-executable'
 import {
   SERVE_RUNTIME_ELECTRON,
@@ -81,7 +81,7 @@ export function launchOrcaApp(): void {
   if (typeof overrideExecutable === 'string' && overrideExecutable.trim().length > 0) {
     const pinned = pinLaunchUserDataPath(
       [...getExecutableAppArgs(overrideExecutable), BACKGROUND_OPEN_ARG],
-      stripElectronRunAsNode(process.env),
+      appLaunchEnv(),
       userDataPath
     )
     spawnDetached(overrideExecutable, pinned.args, {
@@ -97,17 +97,18 @@ export function launchOrcaApp(): void {
       if (appBundlePath) {
         // Launch the macOS bundle through Launch Services to preserve its app lifecycle.
         spawnDetached('open', getMacOpenArgs(appBundlePath, userDataPath), {
-          env: stripElectronRunAsNode(process.env)
+          env: appLaunchEnv()
         })
         return
       }
     }
 
-    const appImageLaunch = linuxDesktopAppImageLaunch(process.execPath)
+    const launchEnv = appLaunchEnv()
+    const appImageLaunch = linuxDesktopAppImageLaunch(process.execPath, launchEnv)
     const executable = appImageLaunch?.executable ?? process.execPath
     const pinned = pinLaunchUserDataPath(
       [...getExecutableAppArgs(executable), BACKGROUND_OPEN_ARG],
-      stripElectronRunAsNode(appImageLaunch?.env ?? process.env),
+      appImageLaunch?.env ?? launchEnv,
       userDataPath
     )
     spawnDetached(executable, pinned.args, { env: pinned.env })
@@ -211,7 +212,7 @@ async function serveWithSelectedRuntime(
       selection,
       args,
       userDataPath,
-      stripElectronRunAsNode(process.env),
+      appLaunchEnv(),
       findBundledWebClientRoot(resolveAppRoot()),
       findAppSpeechRecognizerDir(resolveAppRoot()),
       servedAppImageForBrowser(executable)
@@ -253,7 +254,7 @@ function spawnElectronServe(
 ): Promise<number> {
   const pinned = pinServeUserDataPath(
     getExecutableAppArgs(executable),
-    stripElectronRunAsNode(process.env),
+    appLaunchEnv(),
     userDataPath
   )
   const childArgs = pinned.args

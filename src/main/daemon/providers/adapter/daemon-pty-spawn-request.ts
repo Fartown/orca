@@ -1,3 +1,5 @@
+import { daemonConnectionOrdinal } from './daemon-connection-ordinal'
+import type { CreateOrAttachReply } from './daemon-pty-provider-sequence'
 import { takeHistoryRecoveryFreeze } from '../checkpointing/daemon-history-recovery-freeze'
 import type { SpawnIntent } from '../../../../shared/terminal/pty/admission/spawn-admission-contract'
 import type { ColdRestorePayload } from '../../history/restoration/cold-restore-payload-cache'
@@ -151,7 +153,7 @@ export abstract class DaemonPtySpawnRequest extends DaemonPtyRuntimeState {
     const requestCreateOrAttach = async (
       historySeed: string | undefined,
       historySeedTransferId: string | undefined
-    ): Promise<CreateOrAttachResult> => {
+    ): Promise<CreateOrAttachReply> => {
       const { opts } = context
       if (opts.signal?.aborted) {
         throw new Error('client_disconnected')
@@ -192,11 +194,12 @@ export abstract class DaemonPtySpawnRequest extends DaemonPtyRuntimeState {
           : {}),
         ...(!context.attachOnly && opts.agentSessionEnsure
           ? { agentSessionEnsure: opts.agentSessionEnsure }
-          : {}),
-        ...(!context.attachOnly && opts.useRustPtyHost === true ? { useRustPtyHost: true } : {})
+          : {})
       }
       const observation = this.outputStreamPosition.beginAttach(context.sessionId)
-      const result = await (opts.signal
+      // A reply settles only on the connection that carried its request.
+      const answeringConnection = daemonConnectionOrdinal(this.client)
+      const created = await (opts.signal
         ? this.client.request<CreateOrAttachResult>(
             'createOrAttach',
             payload,
@@ -205,13 +208,13 @@ export abstract class DaemonPtySpawnRequest extends DaemonPtyRuntimeState {
           )
         : this.client.request<CreateOrAttachResult>('createOrAttach', payload))
       this.outputStreamPosition.attach(
-        result.agentSessionEnsure?.owner.ptyId ?? context.sessionId,
-        result.isNew ? 0 : result.snapshot?.outputSequence,
-        result.isNew,
+        created.agentSessionEnsure?.owner.ptyId ?? context.sessionId,
+        created.isNew ? 0 : created.snapshot?.outputSequence,
+        created.isNew,
         observation,
-        result.incarnationId
+        created.incarnationId
       )
-      return result
+      return { ...created, answeringConnection }
     }
 
     let historySeedUnavailable = false

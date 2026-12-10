@@ -8,7 +8,6 @@ import {
   isAiVaultTitleAgent,
   type AiVaultSessionTitle
 } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
-import { structuredChatDisplayName } from '../../../shared/agent-session/view/structured-chat-row-name'
 import { findBotGroupRoomOfSession, isBotGroupMemberSession } from '../../../shared/bots/bot-group'
 import {
   parseExecutionHostId,
@@ -57,7 +56,7 @@ export function captureStructuredNotificationSessionName(
     return botName
   }
   const savedName = projectedStructuredChatTabSavedName(tab, getStructuredChatTabNames())
-  const resolved = structuredChatDisplayName(tab.customLabel, savedName, tab.label)
+  const resolved = savedName ?? tab.label
   return resolved.trim() || undefined
 }
 
@@ -154,7 +153,7 @@ export function resolveSidebarSlotTargetSessionName(
       : undefined
     if (unified?.contentType === 'agent-session') {
       const savedName = projectedStructuredChatTabSavedName(unified, getStructuredChatTabNames())
-      return structuredChatDisplayName(unified.customLabel, savedName, unified.label) || null
+      return (savedName ?? unified.label).trim() || null
     }
     const tab =
       (tabId

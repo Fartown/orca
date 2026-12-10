@@ -52,6 +52,8 @@ export type PtySpawnResult = TerminalLaunchResult & {
     generation: 'continued' | 'reset'
     /** Last owner position delivered on this stream, independent of the snapshot's cut. */
     streamPosition?: number
+    /** Order of the daemon connection that answered, so endpoint losses order against this snapshot. */
+    connection?: number
   }
   /** Snapshot kitty flags seed hidden runtime query replies; renderers reassert after replay screen switches. */
   snapshotKittyKeyboardFlags?: number

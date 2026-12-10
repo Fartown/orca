@@ -1,6 +1,7 @@
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useLocalTaskCreateRoute } from './local-task-create-route'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
@@ -204,17 +205,21 @@ export function useLocalTaskCreateSource(args: {
   }
 }
 
+/** The sheet's one call: its arguments stay on one line of the upstream file's line budget. */
 export function useLocalTaskWorkspaceSource(
   form: {
     visible: boolean
     client: RpcClient | null
+    hostId?: string
     hostLabelById?: ReadonlyMap<ExecutionHostId, string>
   },
   client: RpcClient | null,
-  repo: MobileWorkspaceRepo | null,
-  hostPlatform: NodeJS.Platform | null,
+  /** A picked group takes a name only, so it has no task source. */
+  group: object | null,
+  catalog: { selectedRepo: MobileWorkspaceRepo | null; lockAutoSelection: () => void },
   composer: Parameters<typeof useLocalTaskCreateSource>[0]['composer']
 ) {
+  const repo = group ? null : catalog.selectedRepo
   const source = useLocalTaskCreateSource({
     visible: form.visible,
     desktopClient: form.client,
@@ -222,9 +227,18 @@ export function useLocalTaskWorkspaceSource(
     client,
     repo,
     repoIsGit: repo?.kind !== 'folder',
-    hostPlatform,
+    // The paired Orca's own platform, as the sheet names its run target.
+    hostPlatform: useHostDescriptor(form.hostId)?.platform ?? null,
     composer
   })
   useLocalTaskCreateRoute(client, source.create)
+  // A late default-host reply swapping the repo would silently drop the picked task.
+  const { lockAutoSelection } = catalog
+  const taskPicked = source.picked !== null
+  useLayoutEffect(() => {
+    if (taskPicked) {
+      lockAutoSelection()
+    }
+  }, [taskPicked, lockAutoSelection])
   return source
 }

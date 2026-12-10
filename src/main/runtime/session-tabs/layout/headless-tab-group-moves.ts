@@ -12,6 +12,7 @@ import {
 } from '../../../../shared/workspace-layout/tab-groups/tab-group-moves'
 import { randomUUID } from 'node:crypto'
 import { withSelectedTabs } from './headless-tab-group-selection'
+import { clearAppendToGroup } from '../../session-lifecycle/projection/mobile-session-tab-merge'
 import { savedTabGroupsFromLive } from './headless-chat-tab-group-ids'
 import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { RuntimeMobileSessionTabOrder } from './mobile-session-tab-order'
@@ -74,7 +75,7 @@ export abstract class RuntimeHeadlessTabGroups extends RuntimeHeadlessTabPropert
       publicationEpoch: snapshot.publicationEpoch,
       snapshotVersion: snapshot.snapshotVersion + 1,
       tabGroups: nextGroups,
-      tabs: nextTabs
+      tabs: clearAppendToGroup(nextTabs, () => new Set(tabOrder))
     })
     this.persistHeadlessTabGroups(worktreeId, nextGroups, snapshot.tabGroupLayout)
     // Storing can place a bot's Home; publish what was stored.
@@ -116,7 +117,8 @@ export abstract class RuntimeHeadlessTabGroups extends RuntimeHeadlessTabPropert
       snapshotVersion: snapshot.snapshotVersion + 1,
       activeGroupId: split.newGroupId,
       tabGroups: groups,
-      tabGroupLayout: split.layout
+      tabGroupLayout: split.layout,
+      tabs: clearAppendToGroup(snapshot.tabs, () => new Set([hostTabId]))
     })
     this.persistHeadlessTabGroups(worktreeId, groups, split.layout)
     this.emitMobileSessionTabsSnapshot(this.storeMobileSessionSnapshot(worktreeId, nextSnapshot))
@@ -155,7 +157,8 @@ export abstract class RuntimeHeadlessTabGroups extends RuntimeHeadlessTabPropert
       snapshotVersion: snapshot.snapshotVersion + 1,
       activeGroupId: move.targetGroupId,
       tabGroups: groups,
-      tabGroupLayout: layout
+      tabGroupLayout: layout,
+      tabs: clearAppendToGroup(snapshot.tabs, () => new Set([hostTabId]))
     })
     this.persistHeadlessTabGroups(worktreeId, groups, layout)
     this.emitMobileSessionTabsSnapshot(this.storeMobileSessionSnapshot(worktreeId, nextSnapshot))

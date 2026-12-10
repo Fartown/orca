@@ -20,11 +20,8 @@ it('only resolves literal repository runner choices, retaining both alternatives
   ).toBeNull()
 })
 
-it('starts every PR check and its cleanup on runners a fork can use', () => {
-  const jobs = [
-    ...Object.values(readWorkflow('pr').jobs),
-    readWorkflow('ci-closed-pr-caches').jobs.clean
-  ]
+it('starts every PR check on runners a fork can use', () => {
+  const jobs = Object.values(readWorkflow('pr').jobs)
   const runners = jobs
     .map((job) => job['runs-on'] ?? job.with?.runner)
     .filter((runner) => runner !== undefined)

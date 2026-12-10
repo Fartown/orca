@@ -1,5 +1,6 @@
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { isAgentSessionConversationName } from '../../../../../shared/agent-session/conversation-naming/agent-session-conversation-name'
+import { structuredChatDisplayName } from '../../../../../shared/agent-session/view/structured-chat-row-name'
 import type { AppState } from '@/store/types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import {
@@ -23,28 +24,40 @@ export function resolveStructuredChatTabName(
 ): StructuredChatTabName {
   const owner = structuredAgentSessionOwnerForTab(state, tab)
   const target = structuredAgentSessionTargetForHost(owner)
-  const name = target
-    ? structuredChatShownName(getStructuredAgentSessionStatusFeed(target), tab.entityId)
-    : undefined
+  const feed = target ? getStructuredAgentSessionStatusFeed(target) : null
+  const note = feed?.getNamingSnapshot().get(tab.entityId)
+  const name = feed ? structuredChatShownName(feed, tab.entityId) : undefined
   return {
     owner,
     sessionId: tab.entityId,
-    savedName: isAgentSessionConversationName(name) ? name : null
+    savedName: isAgentSessionConversationName(name) ? name : null,
+    savedNameSource: note?.conversationNameSource
   }
 }
 
 export type StructuredChatTabName = Readonly<{
   owner: ExecutionHostId | null
   sessionId: string
+  /** The host's name only; the tab's own label is applied by the readers below. */
   savedName: string | null
+  savedNameSource?: 'user'
 }>
 export type StructuredChatTabNames = ReadonlyMap<Tab, StructuredChatTabName>
+
+function shownSavedName(
+  tab: Pick<Tab, 'customLabel'>,
+  name: StructuredChatTabName | undefined
+): string | null {
+  return (
+    structuredChatDisplayName(tab.customLabel, name?.savedName, '', name?.savedNameSource) || null
+  )
+}
 
 export function projectedStructuredChatTabSavedName(
   tab: Tab,
   names: StructuredChatTabNames
 ): string | null {
-  return tab.customLabel?.trim() || names.get(tab)?.savedName || null
+  return shownSavedName(tab, names.get(tab))
 }
 export function projectedStructuredChatTabName(tab: Tab, names: StructuredChatTabNames): string {
   return projectedStructuredChatTabSavedName(tab, names) ?? tab.label
@@ -53,7 +66,7 @@ export function readStructuredChatTabSavedName(
   tab: ChatTabNameSource,
   state: AppState
 ): string | null {
-  return tab.customLabel?.trim() || resolveStructuredChatTabName(tab, state).savedName
+  return shownSavedName(tab, resolveStructuredChatTabName(tab, state))
 }
 
 /** The chat tab's shown label: its name, else the tab's default label. */

@@ -16,10 +16,9 @@ import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComp
 import { useRef } from 'react'
 import { Keyboard, View, type HostInstance, type TextInputInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { MobileNativeChatComposerSuggestions } from './menus/MobileNativeChatComposerMenu'
-import { MobileNativeChatComposerField } from './field/MobileNativeChatComposerField'
+import { MobileNativeChatComposerPromptSuggestionSurface } from './field/MobileNativeChatComposerPromptSuggestionSurface'
 import { MobileNativeChatComposerModeRow } from './field/MobileNativeChatComposerModeRow'
 import { MobileNativeChatComposerAttachments } from './attachments/MobileNativeChatComposerAttachments'
 import type { PendingNativeChatFile } from './attachments/mobile-native-chat-file-attachment'
@@ -95,7 +94,6 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
   } = props
   const inputStyles = useThemedStyles(inputStylesSheet)
   const styles = useThemedStyles(stylesSheet)
-  const colors = useMobileColors()
   const t = useMobileTranslation()
   const fallbackInputRef = useRef<TextInputInstance>(null)
   const fieldRef = props.inputRef ?? fallbackInputRef
@@ -250,22 +248,30 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
     />
   ) : null
   const dictationFailed = useMobileNativeChatDictationFailed()
-  // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
-  const collapsed =
+  const composerIdle =
     !editSession &&
     !mentions.draft &&
-    !focused &&
     value === '' &&
     attachmentCount === 0 &&
     !isAttaching &&
     !micLive &&
+    menu.rows.length === 0
+  // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
+  const collapsed =
+    composerIdle &&
+    !focused &&
     !dictationFailed &&
     pickerState[0] == null &&
-    menu.rows.length === 0 &&
     !mobileNativeChatContextNearLimit(modes.context.usage)
   const collapse = useMobileNativeChatComposerCollapse(collapsed)
+  const fieldPlaceholder =
+    goal.placeholder ?? props.placeholder ?? mentions.placeholder(!!mentionBots?.bots.length)
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : props.steerHead
+  const composerPromptSuggestion =
+    composerIdle && !disabled && !offline && !sendDisabled && !sending && !goal.chip && !stop
+      ? (props.promptSuggestion ?? null)
+      : null
   const content = (
     <View ref={groupRef} testID="native-chat-composer-group">
       <MobileNativeChatComposerSuggestions
@@ -294,13 +300,17 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
               onRemoveFile={editSession?.locked ? undefined : structured?.onRemoveFile}
             />
             <Animated.View style={[collapse.field, collapse.fade]}>
-              <MobileNativeChatComposerField
+              <MobileNativeChatComposerPromptSuggestionSurface
                 ref={fieldRef}
+                collapsed={collapsed}
+                fieldPlaceholder={fieldPlaceholder}
+                promptSuggestion={composerPromptSuggestion}
+                onAcceptSuggestion={menu.acceptSuggestion}
                 value={menu.display.text}
                 skillToken={menu.skillToken}
                 onChangeText={menu.onFieldChange}
                 onKeyboardSubmit={() => {
-                  if (menu.confirmSuggestion()) {
+                  if (menu.submit()) {
                     return
                   }
                   if (mentions.draft || editSession || value.trim() !== '' || attachmentCount > 0) {
@@ -319,19 +329,7 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
                   dictation.readSelection(menu.dictationAnchor(e))
                   menu.onSelectionChange(e.nativeEvent.selection)
                 }}
-                placeholder={
-                  goal.placeholder ??
-                  props.placeholder ??
-                  mentions.placeholder(!!mentionBots?.bots.length)
-                }
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.accentBlue}
-                multiline
                 editable={!editSession?.locked}
-                // Why: never revoke `editable` — iOS resigns first responder on a focused
-                // field, so a transient lock would yank the keyboard mid-typing (#10681).
-                // The lock gates sending; the draft survives and rides the next send.
-                textAlignVertical="top"
               />
             </Animated.View>
             <View

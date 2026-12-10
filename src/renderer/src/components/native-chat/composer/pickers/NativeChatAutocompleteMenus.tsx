@@ -1,4 +1,4 @@
-import { WorkspaceMenuGroup } from '@/workspace-session-mentions/workspace-menu'
+import { WorkspaceMenuListbox } from '@/workspace-session-mentions/workspace-menu'
 import { memo, useContext, useEffect, useRef, useState } from 'react'
 import { ChevronRight, Package, RotateCcw } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -15,6 +15,7 @@ import { PickerGroupHeading } from '../../NativeChatPickerGroupHeading'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import type { ComposerAutocomplete } from '../../../../../../shared/native-chat/input/composer/native-chat-composer-autocomplete'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
+import { localizeSkillUnavailableReason } from '../../../../../../shared/native-chat/input/composer/native-chat-reported-skill'
 import type { NativeChatMentionFiles } from './use-native-chat-mention-files'
 import { nativeChatMentionValue } from '../native-chat-composer-types'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
@@ -175,13 +176,18 @@ function PickerOption({
   const description =
     item.kind === 'command'
       ? localizeSlashCommandDescription(item.name, item.description)
-      : item.description
+      : item.unavailableReason
+        ? localizeSkillUnavailableReason(item.unavailableReason, t)
+        : item.description
+  const unavailable = item.kind === 'skill' && Boolean(item.unavailableReason)
   return (
     <PickerOptionButton
       id={`${listboxId}-option-${index}`}
       selected={index === activeIndex}
       activeItemRef={activeItemRef}
       onChoose={() => onChoose(item)}
+      unavailable={unavailable}
+      className={unavailable ? 'opacity-50' : undefined}
     >
       {item.kind === 'skill' ? (
         <Package className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
@@ -259,16 +265,14 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
 
   if (mention.workspaceMenu) {
     return (
-      <PickerListbox id={listboxId}>
-        <WorkspaceMenuGroup
-          menu={mention.workspaceMenu}
-          activeIndex={selectedIndex}
-          listboxId={listboxId}
-          activeItemRef={activeItemRef}
-          onChoose={onChoose}
-          onHover={onHover}
-        />
-      </PickerListbox>
+      <WorkspaceMenuListbox
+        menu={mention.workspaceMenu}
+        activeIndex={selectedIndex}
+        listboxId={listboxId}
+        activeItemRef={activeItemRef}
+        onChoose={onChoose}
+        onHover={onHover}
+      />
     )
   }
 

@@ -169,3 +169,24 @@ export function useLocalTaskComposerSource(
   )
   return { tab, cardOverrides, submitOptions }
 }
+
+/**
+ * The modal's seam: the same source, with the composer's submit carrying the picked task's draft
+ * prompt and creation callback (REQ-009). One call, because the modal file has no lines to spare.
+ */
+export function useLocalTaskComposerModalSource<Agent, Options extends object, Result>(
+  modalData: { initialLocalTask?: LocalTaskComposerStart },
+  card: ComposerFields,
+  submit: (agent: Agent, options?: Options) => Result
+) {
+  const { tab, cardOverrides, submitOptions } = useLocalTaskComposerSource(
+    modalData.initialLocalTask,
+    card
+  )
+  const submitQuick = useCallback(
+    (agent: Agent, options: Options): Result => submit(agent, { ...options, ...submitOptions() }),
+    [submit, submitOptions]
+  )
+  // Why memoized: the modal's create handler lists this object as a dependency.
+  return useMemo(() => ({ tab, cardOverrides, submitQuick }), [tab, cardOverrides, submitQuick])
+}

@@ -31,6 +31,7 @@ import {
 import { LazyRuntimeFileWatches } from '../files/watch/lazy-runtime-file-watches'
 import { bindHostPathGrant } from '../../remote-host-path-grant/grant-host-path'
 import type { RuntimeFileCommandHost } from '../files/file-command-host'
+import { WindowsAntigravityPromptFileTracker } from '../terminal/input/windows-antigravity-prompt-file-tracker'
 
 export abstract class OrcaRuntimeWithFileCommands extends OrcaRuntimeWithPreservedBranchCleanup {
   protected abstract hydrateHeadlessMobileSessionTabsFromWorkspaceSession(
@@ -146,6 +147,8 @@ export abstract class OrcaRuntimeWithFileCommands extends OrcaRuntimeWithPreserv
   protected readonly stagedFileSaveCommands = new LazyRuntimeStagedFileSaves(
     this.runtimeFileCommandHost
   )
+
+  protected readonly windowsAntigravityPromptFiles = new WindowsAntigravityPromptFileTracker()
 
   protected readonly fileWatches = new LazyRuntimeFileWatches(this.runtimeFileCommandHost)
 

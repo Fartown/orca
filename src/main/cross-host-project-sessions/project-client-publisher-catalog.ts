@@ -12,6 +12,7 @@ import {
   buildProjectClientSessionSnapshot,
   projectClientSessionMatches
 } from './project-client-session-snapshot'
+import { withProjectMemberScope } from './project-member-worktree-scope'
 import {
   projectSessionCatalogChangeSignal,
   readOwnProjectSessionCatalogVersion
@@ -137,14 +138,10 @@ export class ProjectClientPublisherCatalog {
     const matches = this.matched
     const workspaces = matches.value.size
       ? (
-          await runtime.getWorktreePs(
-            Number.MAX_SAFE_INTEGER,
-            true,
-            false,
-            undefined,
-            'owner',
+          await withProjectMemberScope(
             (rawHostId, rawRepoId) =>
-              matches.value.has(projectSessionMemberRef({ rawHostId, rawRepoId }))
+              matches.value.has(projectSessionMemberRef({ rawHostId, rawRepoId })),
+            () => runtime.getWorktreePs(Number.MAX_SAFE_INTEGER, true, false, undefined)
           )
         ).worktrees
       : []

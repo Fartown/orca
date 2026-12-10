@@ -10,6 +10,10 @@ import { applyAgentLaunchPluginHook } from '../spawn/spawn-agent-launch-plugin-h
 import { buildRuntimePtySpawnOptions } from './spawn-options'
 import { commitRuntimePtySpawn } from './spawn-commit'
 import { createRuntimePtySpawnState, type RuntimePtySpawnArgs } from './spawn-state'
+import {
+  rememberWindowsFallbackLockProvenPty,
+  takeRuntimeWindowsFallbackSpawn
+} from '../host-env/codex-restart-runtime'
 import { keepsAbsentBindingForSwap } from '../ipc/spawn-absent-binding-swap'
 import {
   commitRuntimeSpawnHiddenDelivery,
@@ -43,6 +47,8 @@ async function spawnRecordedPty(deps: PtyRuntimeControllerDeps, request: Runtime
       suppressRefusedLaunch: () => {
         ctx.launchCommand = undefined
         ctx.env = ctx.spawnOptions.env
+        ctx.antigravityLaunchAccountId = undefined
+        ctx.antigravityLaunchSelectionRevision = undefined
       },
       paneKey: ctx.spawnIdentityPaneKey,
       preAllocatedHandle: args.preAllocatedHandle,
@@ -57,6 +63,9 @@ async function spawnRecordedPty(deps: PtyRuntimeControllerDeps, request: Runtime
       if (!ctx.result.isReattach) {
         Object.assign(ctx.result, {
           ...(ctx.agentResumeUnavailable ? { agentResumeUnavailable: true as const } : {}),
+          ...(ctx.antigravityAccountNotice
+            ? { antigravityAccountNotice: ctx.antigravityAccountNotice }
+            : {}),
           launchConfig: ctx.args.launchConfig,
           launchAgent: ctx.args.launchAgent,
           launchToken: ctx.args.launchToken,
@@ -91,6 +100,9 @@ async function spawnRecordedPty(deps: PtyRuntimeControllerDeps, request: Runtime
     })
   })
   const result = requireAcceptedSpawn(outcome)
+  if (takeRuntimeWindowsFallbackSpawn(ctx) && result.id) {
+    rememberWindowsFallbackLockProvenPty(result.id)
+  }
   let stablePaneOwner = result.stablePaneOwner
   if (outcome.owner && args.worktreeId) {
     const handle = stablePaneOwner?.handle ?? outcome.owner.handle ?? args.preAllocatedHandle

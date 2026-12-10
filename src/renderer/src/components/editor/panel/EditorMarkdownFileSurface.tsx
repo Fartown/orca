@@ -1,3 +1,4 @@
+import { useCallback, useEffect } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
@@ -15,6 +16,7 @@ import {
 import { exceedsMarkdownRenderOverrideSizeLimit } from '../markdown/render-mode/markdown-rich-size-limit'
 import type { MarkdownRenderState } from '../markdown/render-mode/markdown-render-mode'
 import { RichMarkdownErrorBoundary } from '../rich-markdown/instance/RichMarkdownErrorBoundary'
+import { usePendingMarkdownAnchor } from '../markdown/navigation/usePendingMarkdownAnchor'
 import type { useMarkdownDocuments } from '../markdown/documents/useMarkdownDocuments'
 
 type MarkdownDocumentsController = ReturnType<typeof useMarkdownDocuments>
@@ -54,6 +56,25 @@ export function EditorMarkdownFileSurface({
 }): React.JSX.Element {
   const t = useTranslate()
   const setSizeOverride = useAppStore((s) => s.setMarkdownRichModeSizeOverride)
+  const pendingAnchor = usePendingMarkdownAnchor(
+    activeFile.id,
+    viewStateScopeId,
+    activeFile.worktreeId
+  )
+  const consumePendingMarkdownAnchor = useAppStore((s) => s.consumePendingMarkdownAnchor)
+  const settlePendingAnchor = useCallback(() => {
+    if (pendingAnchor) {
+      consumePendingMarkdownAnchor(pendingAnchor)
+    }
+  }, [consumePendingMarkdownAnchor, pendingAnchor])
+  const renderedMode = inlineMarkdownRenderState?.renderMode
+  const revealsAnchor = renderedMode === 'rich-editor' || renderedMode === 'preview'
+  useEffect(() => {
+    // Why: Monaco cannot reveal a heading; drop the anchor so it cannot jump a later rich render.
+    if (!revealsAnchor) {
+      settlePendingAnchor()
+    }
+  }, [revealsAnchor, settlePendingAnchor])
 
   if (activeFile.conflict?.conflictStatus === 'unresolved') {
     return <div className="h-full min-h-0">{monacoEditor}</div>
@@ -126,6 +147,8 @@ export function EditorMarkdownFileSurface({
                 frontMatter ? getMarkdownSourceLineOffset(frontMatter.raw) : 0
               }
               markdownReviewContent={currentContent}
+              pendingAnchor={pendingAnchor}
+              onPendingAnchorSettled={settlePendingAnchor}
               // Place frontmatter below the toolbar to keep formatting controls at the top.
               headerSlot={
                 <>
@@ -168,6 +191,8 @@ export function EditorMarkdownFileSurface({
             sourceRelativePath={activeFile.relativePath}
             sourceRuntimeEnvironmentId={activeFile.runtimeEnvironmentId}
             scrollCacheKey={`${editorViewStateKey}:preview`}
+            initialAnchor={pendingAnchor?.anchor ?? null}
+            onInitialAnchorSettled={settlePendingAnchor}
             showTableOfContents={showMarkdownTableOfContents}
             onCloseTableOfContents={onCloseMarkdownTableOfContents}
             markdownAnnotationsEnabled={markdownAnnotationsEnabled}

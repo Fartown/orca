@@ -77,6 +77,8 @@ export async function parseCodexSessionFile(
     input.destroy()
   }
 }
+// Upstream resume snapshot/restore import the parse state from this module.
+export { cloneCodexParseState, createCodexParseState, type CodexSessionParseState }
 
 export async function parseCodexSessionContent(args: {
   file: FileWithMtime
@@ -251,19 +253,7 @@ async function finalizeCodexParseState(
   })
 }
 
-export function createCodexSessionResumeState(
-  file: FileWithMtime,
-  codexHome: string | null,
-  messages?: TranscriptMessageSink
-): ResumableSessionParseState {
-  return codexResumeStateFromParseState(
-    createCodexParseState(file, messages),
-    codexHome,
-    (sessionId) => readCodexSessionIndexName(file.path, codexHome, sessionId)
-  )
-}
-
-function codexResumeStateFromParseState(
+export function codexResumeStateFromParseState(
   state: CodexSessionParseState,
   codexHome: string | null,
   titleReader: ProviderNameReader

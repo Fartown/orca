@@ -10,6 +10,7 @@ import {
 import { useAppStore } from '@/store'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
+  PickerListbox,
   PickerOptionButton,
   PickerStatus
 } from '@/components/native-chat/composer/pickers/NativeChatPickerParts'
@@ -163,7 +164,15 @@ export function workspaceMenuPick(menu: WorkspaceMenu | undefined, value: string
   return menu?.candidates.find((candidate) => keyOf(candidate) === value)
 }
 
-export function WorkspaceMenuGroup({
+export function WorkspaceMenuListbox(props: Parameters<typeof WorkspaceMenuGroup>[0]) {
+  return (
+    <PickerListbox id={props.listboxId}>
+      <WorkspaceMenuGroup {...props} />
+    </PickerListbox>
+  )
+}
+
+function WorkspaceMenuGroup({
   menu,
   listboxId,
   activeIndex,

@@ -271,7 +271,8 @@ export function collectScopedCatalogSnapshots(args: {
   }
 
   const protection = {
-    surfaceKeysRequiringSetupGroups: getProjectSurfacesRequiringSetupGroups(modelSetups)
+    groupingSettings: undefined,
+    legacySplitSurfaceKeys: getProjectSurfacesRequiringSetupGroups(modelSetups)
   }
   const protectedRepoIds = new Set(
     modelSetups

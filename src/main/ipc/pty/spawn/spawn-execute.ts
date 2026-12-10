@@ -1,12 +1,11 @@
 import type { PtySpawnResult } from '../../../providers/pty/spawn-result'
-import {
-  recordTerminalLaunchStage,
-  traceTerminalClaimOwnerLiveness
-} from '../../../terminal-launch-diagnostics/launch-trace'
+import { recordTerminalLaunchStage } from '../../../terminal-launch-diagnostics/launch-trace'
 import {
   recordTerminalClaimCandidate,
+  recordTerminalClaimResult,
   recordTerminalProviderDispatch,
-  recordTerminalProviderResult
+  recordTerminalProviderResult,
+  traceTerminalClaimOwner
 } from '../../../terminal-launch-diagnostics/provider-launch-evidence'
 import { noteTerminalRuntimeReleaseUser } from '../../../node-runtime/managed-runtime-release-users'
 import { ptyIncarnationById } from '../provider/ownership-state'
@@ -15,6 +14,7 @@ import {
   noteWslDistroWoken,
   noteWslDistrosRunning
 } from '../../../wsl/discovery/wsl-background-distro-gate'
+import { noteWslDefaultDistroWoken } from '../../../wsl/discovery/wsl-default-distro-woken'
 import {
   agentSessionOwners,
   assertSpawnReplyWasLive,
@@ -162,10 +162,7 @@ export async function executePtySpawn(
                 : {})
             }
           },
-          isLive: (owner) =>
-            traceTerminalClaimOwnerLiveness({ ...args, candidatePtyId: owner.ptyId }, () =>
-              isRegisteredAgentSessionOwnerLive(owner)
-            ),
+          isLive: traceTerminalClaimOwner(args, isRegisteredAgentSessionOwnerLive),
           onJoin: () => {
             recordTerminalLaunchStage('claim-join', args)
             awaitingAnotherStart = true
@@ -202,11 +199,7 @@ export async function executePtySpawn(
       }
       if (ensured) {
         ctx.result.agentSessionEnsure = ensured
-        recordTerminalLaunchStage('claim-result', {
-          ...args,
-          ptyId: ensured.owner.ptyId,
-          disposition: ensured.disposition
-        })
+        recordTerminalClaimResult(args, ensured)
       }
     } else {
       if (!facts.attachOnlyView) {
@@ -266,6 +259,11 @@ export async function executePtySpawn(
     if (ctx.result.providerSequence) {
       const runtimeSequenceBeforeReconcile =
         ctx.deps.runtime?.getPtyOutputSequence?.(ctx.result.id) ?? 0
+      const continuedSnapshotSeq = ctx.deps.runtime?.resolveProviderSnapshotSequence?.(
+        ctx.result.id,
+        ctx.result.providerSequence,
+        sequenceBeforeProviderSpawn
+      )
       // Keyboard flags require the snapshot boundary translated into the renderer sequence domain.
       const translatedSnapshotSeq =
         ctx.deps.runtime?.synchronizePtyOutputSequenceFromProvider?.(
@@ -274,10 +272,11 @@ export async function executePtySpawn(
           sequenceBeforeProviderSpawn
         ) ?? null
       ctx.provedSnapshotSeq =
-        runtimeSequenceBeforeReconcile <= sequenceBeforeProviderSpawn &&
+        continuedSnapshotSeq ??
+        (runtimeSequenceBeforeReconcile <= sequenceBeforeProviderSpawn &&
         typeof ctx.result.snapshotKittyKeyboardFlags === 'number'
           ? (translatedSnapshotSeq ?? undefined)
-          : undefined
+          : undefined)
     }
     ensureWslHookRelayForReattach(ctx.result)
     const spawnedWslDistro =
@@ -293,6 +292,7 @@ export async function executePtySpawn(
     ) {
       // A WSL shell whose distro the spawn didn't report runs in the default distro.
       wslBridgePtyPresence.noteLive(ctx.result.id, null)
+      void noteWslDefaultDistroWoken().catch(() => {})
     }
     ctx.deps.runtime?.preparePtyExecutionContext?.(ctx.result.id, spawnedWslDistro)
     ctx.spawnTiming?.mark('provider_spawn')

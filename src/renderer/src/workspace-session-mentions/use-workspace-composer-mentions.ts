@@ -114,19 +114,26 @@ export function useWorkspaceComposerPicker(
       handleKey(event: Parameters<typeof mentions.handleKey>[0], index: number) {
         return !menu && mentions.handleKey(event, index)
       },
-      sender(
-        send: (intent?: NativeChatComposerSendIntent) => void,
+      /** Enter's submission, where mail to a picked recipient takes the draft before the chat does. */
+      submission<S extends { send: (intent?: NativeChatComposerSendIntent) => void }>(
+        base: S,
         attachments: { imageAttachments: readonly unknown[]; pastedTextSaving: boolean },
-        goal: boolean
-      ) {
-        return (intent?: NativeChatComposerSendIntent) => {
-          if (
-            !mail.submit(
-              args.disabled,
-              attachments.imageAttachments.length > 0 || attachments.pastedTextSaving || goal
-            )
-          ) {
-            send(intent)
+        goalActive: boolean
+      ): S & { goalActive: boolean } {
+        return {
+          ...base,
+          goalActive,
+          send: (intent?: NativeChatComposerSendIntent) => {
+            if (
+              !mail.submit(
+                args.disabled,
+                attachments.imageAttachments.length > 0 ||
+                  attachments.pastedTextSaving ||
+                  goalActive
+              )
+            ) {
+              base.send(intent)
+            }
           }
         }
       }

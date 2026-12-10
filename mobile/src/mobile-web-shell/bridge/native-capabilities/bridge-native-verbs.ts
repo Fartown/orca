@@ -16,12 +16,11 @@ import {
   mediaReleaseParamsSchema,
   mediaReleaseResultSchema,
   mediaNameParamsSchema,
-  mediaNameResultSchema
+  mediaNameResultSchema,
+  mediaSkippedParamsSchema,
+  mediaSkippedResultSchema
 } from './bridge-media-verbs'
-import {
-  BRIDGE_FILE_VERB_NAMES,
-  BRIDGE_FILE_VERBS
-} from '../../../file-attachment-upload/bridge-file-verbs'
+import { BRIDGE_FILE_VERBS } from '../../../file-attachment-upload/bridge-file-verbs'
 import { imageParamsSchema, imageResultSchema } from './bridge-image-verbs'
 import { BRIDGE_SPEECH_VERB, speechParamsSchema, speechResultSchema } from './bridge-speech-verbs'
 import { BRIDGE_STORE_VERB, storeParamsSchema, storeResultSchema } from './bridge-store-verb'
@@ -54,10 +53,11 @@ export const BRIDGE_NATIVE_VERB_NAMES = [
   'native.media.read',
   'native.media.release',
   'native.media.name',
+  'native.media.skipped',
   'native.audio.start',
   'native.audio.read',
   'native.audio.stop',
-  ...BRIDGE_FILE_VERB_NAMES,
+  'native.file.pick',
   'native.storage.read',
   'native.pdf.view',
   'native.document.view',
@@ -229,6 +229,10 @@ export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNative
   'native.media.name': {
     params: mediaNameParamsSchema,
     result: mediaNameResultSchema
+  },
+  'native.media.skipped': {
+    params: mediaSkippedParamsSchema,
+    result: mediaSkippedResultSchema
   },
   'native.audio.start': {
     params: audioStartParamsSchema,

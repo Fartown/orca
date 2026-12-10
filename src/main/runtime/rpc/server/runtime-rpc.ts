@@ -1,5 +1,6 @@
 // Why: the single security boundary for the bundled CLI — auth-token enforcement, metadata publication, transport orchestration.
 import { RuntimeRpcMobilePairing } from './runtime-rpc-mobile-pairing'
+import { recoverProjectMailForPairedDevices } from '../../../cross-host-project-sessions/project-client-session-startup'
 import { publishHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
 import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-request'
@@ -39,6 +40,14 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
         )
       }
     })
+  }
+
+  async start(): Promise<void> {
+    const serving = this.activeTransports.length > 0
+    await super.start()
+    if (!serving) {
+      recoverProjectMailForPairedDevices(this.runtime, this.deviceRegistry)
+    }
   }
 
   /** Each bot's teammates with a share device on it: who already accepted its share. */

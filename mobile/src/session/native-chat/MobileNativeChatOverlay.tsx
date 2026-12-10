@@ -41,6 +41,8 @@ import { useMobileChatFileAttachments } from '../../file-attachment-upload/Mobil
 export type MobileNativeChatOverlayProps = {
   controller: MobileNativeChatController
   imageSource?: MobileNativeChatImageSource
+  hostId?: string
+  executionHost?: string
   /** The workspace's folder on its host; null until known, which leaves chat paths unchecked. */
   worktreePath: string | null
   worktreeHostId?: string | null
@@ -83,6 +85,8 @@ export type MobileNativeChatOverlayProps = {
 export function MobileNativeChatOverlayContent({
   controller,
   imageSource,
+  hostId,
+  executionHost,
   worktreePath,
   worktreeHostId,
   connState,
@@ -169,6 +173,8 @@ export function MobileNativeChatOverlayContent({
   const detailSource = useMobileNativeChatDetailSource(itemSource, fullContent.detail)
   const { mentionFiles, markdownLinks, openFile } = useMobileNativeChatFiles({
     controller,
+    hostId,
+    executionHost,
     worktreePath,
     worktreeHostId,
     imageSource,
@@ -270,6 +276,7 @@ export function MobileNativeChatOverlayContent({
       onOpenUrlInOrca={onOpenUrlInOrca}
       linkOpenMode={linkOpenMode}
       rewind={controller.nativeChatRewind}
+      rewindUnavailable={controller.nativeChatRewindUnavailable}
     >
       <MobileMarkdownLinksContext.Provider value={markdownLinks}>
         <MobileQueuedMessageComposerContext.Provider value={queuedComposerContext}>
@@ -378,6 +385,7 @@ export function MobileNativeChatOverlayContent({
                       onNeedSkills={controller.loadNativeChatSkills}
                       sessionOptions={controller.nativeChatSessionOptions}
                       contextUsage={controller.nativeChatContextUsage}
+                      promptSuggestion={controller.nativeChatPromptSuggestion}
                       structuredComposer={structuredComposer}
                       keyboardInset={keyboardInset}
                     />

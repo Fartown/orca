@@ -35,9 +35,12 @@ import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { useComposerHostedAddProject } from '../project-selection/use-composer-hosted-add-project'
 import { useComposerState } from '@/hooks/useComposerState'
 import {
+  composerAgentSetupAvailable,
+  composerFolderTarget,
   composerLaunchWorkspace,
   quickWorkspacePickerInputs
 } from '@/lib/workspace/creation/quick-workspace-agent-selection'
+import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import {
   pickQuickWorkspaceAgent,
   resolveQuickWorkspaceAgentSelection
@@ -55,7 +58,7 @@ import { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 
 import { LocalTaskSourceTabContext } from '@/local-tasks/local-task-source-tab'
-import { useLocalTaskComposerSource } from '@/local-tasks/use-local-task-composer-source'
+import { useLocalTaskComposerModalSource } from '@/local-tasks/use-local-task-composer-source'
 export default function NewWorkspaceComposerModal(): React.JSX.Element | null {
   const visible = useAppStore((s) => s.activeModal === 'new-workspace-composer')
   const modalData = useAppStore((s) => s.modalData as ComposerModalData | undefined)
@@ -159,7 +162,7 @@ function QuickTabBody({
     ...(modalData.telemetrySource ? { telemetrySource: modalData.telemetrySource } : {}),
     enableIssueAutomation: modalData.enableIssueAutomation === true
   })
-  const localTaskSource = useLocalTaskComposerSource(modalData.initialLocalTask, cardProps)
+  const localTaskSource = useLocalTaskComposerModalSource(modalData, cardProps, submitQuick)
   // Layer agent settings over the composer so edits retain the typed workspace/repo selection.
   const [agentSettingsOpen, setAgentSettingsOpen] = useState(false)
   const agentSettingsMounted = useLatchedOpen(agentSettingsOpen)
@@ -233,12 +236,12 @@ function QuickTabBody({
     [observation.contextKey]
   )
 
-  const localTaskSubmitOptions = localTaskSource.submitOptions
   const handleCreate = useCallback(async (): Promise<void> => {
     if (createDisabled) {
       return
     }
-    await submitQuick(quickAgent, {
+    // Why through the local-task source: a picked task adds its draft prompt and creation callback.
+    await localTaskSource.submitQuick(quickAgent, {
       // Blank Terminal is the setup-only create: no agent, and no extra shell beside setup.
       setupOnly: quickAgent === null,
       launchChoice: launchSelection.choice,
@@ -277,38 +280,27 @@ function QuickTabBody({
         pickerDraft,
         quickAgentPick.entry,
         launchSelection.choice?.executionHostId
-      ),
-      ...localTaskSubmitOptions()
+      )
     })
   }, [
     createDisabled,
-    localTaskSubmitOptions,
     quickAgent,
     launchSelection.choice,
-    submitQuick,
+    localTaskSource,
     pickerDraft,
     quickAgentPick,
     isSubmissionCancelled,
     modalData,
     cardProps
   ])
-  const {
-    addProjectOpen,
-    addProjectMounted,
-    nestedDialogCount,
-    addProjectController,
-    handleNestedDialogOpenChange,
-    handleOpenAddProject,
-    handleOpenAddProjectEntryRequest
-  } = useComposerHostedAddProject({
+  const addProject = useComposerHostedAddProject({
     nameInputRef,
     selectAddedProjectRepo,
     selectAddedProjectGroup
   })
-  const selectedProjectOption = cardProps.projectOptions.find(
-    (option) => option.id === cardProps.selectedProjectId
-  )
-  const isFolderWorkspaceTarget = selectedProjectOption?.kind === 'project-group'
+  const isFolderWorkspaceTarget =
+    cardProps.projectOptions.find((option) => option.id === cardProps.selectedProjectId)?.kind ===
+    'project-group'
   const primaryActionLabel = isFolderWorkspaceTarget
     ? getFolderWorkspacePrimaryActionLabel(t)
     : cardProps.selectedRepoIsGit
@@ -316,21 +308,20 @@ function QuickTabBody({
       : t('auto.components.NewWorkspaceComposerModal.createWorkspace', 'Create workspace')
 
   // Let Radix own Escape for the topmost layer. This dialog auto-focuses input, so page-style blur-first handling swallowed its first Escape.
-  const nestedDialogOpen = agentSettingsOpen || addProjectOpen || nestedDialogCount > 0
+  const nestedDialogOpen =
+    agentSettingsOpen || addProject.addProjectOpen || addProject.nestedDialogCount > 0
   useEffect(() => {
-    if (nestedDialogOpen) {
-      // Nested dialogs own input; never submit the underlying composer through this capture handler.
-      return
-    }
     const onKeyDown = (event: KeyboardEvent): void => {
       // Creation uses the screen submit chord, outside configurable app commands.
-      if (!isScreenSubmitShortcut(event)) {
-        return
-      }
-      if (!shouldAllowComposerEnterSubmitTarget(event.target, composerRef.current)) {
-        return
-      }
-      if (createDisabled || composerRef.current?.hasAttribute('data-sparse-preset-editing')) {
+      if (
+        // Nested dialogs own input; never submit the underlying composer through this capture handler.
+        nestedDialogOpen ||
+        !isScreenSubmitShortcut(event) ||
+        // The guard itself rejects targets that are not elements.
+        !shouldAllowComposerEnterSubmitTarget(event.target, composerRef.current) ||
+        createDisabled ||
+        composerRef.current?.hasAttribute('data-sparse-preset-editing')
+      ) {
         return
       }
       event.preventDefault()
@@ -343,6 +334,10 @@ function QuickTabBody({
   const hasUnsavedDraft = hasComposerModalUnsavedDraft(cardProps, modalData, pickerDraft)
   const handleManageProjects = useManageProjectsSettingsAction(hasUnsavedDraft)
   const handleManageHosts = useManageHostsSettingsAction(hasUnsavedDraft)
+  const composerExecutionHostId =
+    observation.model.state === 'settled'
+      ? observation.model.pickerContext?.executionHostId
+      : launchWorkspace.executionHostId
 
   return (
     <LocalTaskSourceTabContext.Provider value={localTaskSource.tab}>
@@ -373,7 +368,12 @@ function QuickTabBody({
         agentPickerDraft={pickerDraft}
         agentSetupDisabled={
           observation.model.state !== 'settled' ||
-          observation.model.pickerContext?.executionHostId !== 'local'
+          !composerAgentSetupAvailable({
+            executionHostId: composerExecutionHostId,
+            hostCapabilities: observation.hostCapabilities,
+            folderTarget: composerFolderTarget(isFolderWorkspaceTarget, launchWorkspace.kind),
+            hostOnline: observation.hostOnline
+          })
         }
         onQuickAgentChange={handleQuickAgentChange}
         {...cardProps}
@@ -398,9 +398,9 @@ function QuickTabBody({
           setAgentSettingsOpen(true)
         }}
         onCreate={() => void handleCreate()}
-        onAddProjectOverride={handleOpenAddProject}
-        onAddProjectEntryRequest={handleOpenAddProjectEntryRequest}
-        onNestedDialogOpenChange={handleNestedDialogOpenChange}
+        onAddProjectOverride={addProject.handleOpenAddProject}
+        onAddProjectEntryRequest={addProject.handleOpenAddProjectEntryRequest}
+        onNestedDialogOpenChange={addProject.handleNestedDialogOpenChange}
         onManageProjects={handleManageProjects}
         onManageHosts={handleManageHosts}
       />
@@ -409,6 +409,7 @@ function QuickTabBody({
           <AgentSettingsDialog
             open={agentSettingsOpen}
             onOpenChange={setAgentSettingsOpen}
+            hostTarget={structuredAgentSessionTargetForHost(composerExecutionHostId) ?? undefined}
             onCloseAutoFocus={(event) => {
               const invoker = agentSettingsInvoker.current
               agentSettingsInvoker.current = null
@@ -417,9 +418,9 @@ function QuickTabBody({
           />
         </Suspense>
       ) : null}
-      {addProjectMounted ? (
+      {addProject.addProjectMounted ? (
         <Suspense fallback={null}>
-          <HostedAddRepoDialog hosted={addProjectController} />
+          <HostedAddRepoDialog hosted={addProject.addProjectController} />
         </Suspense>
       ) : null}
     </LocalTaskSourceTabContext.Provider>

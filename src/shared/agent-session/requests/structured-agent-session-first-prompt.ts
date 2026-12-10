@@ -2,6 +2,7 @@ import { mentionNamingText } from '../../workspace-session-mentions/mention-nami
 import type { AgentJournalRenderItem } from '../journal/agent-session-journal-types'
 import { isRootAgentJournalItem } from '../journal/agent-session-journal-producer'
 import { connectorMessageShownBlocks } from '../../connector-asker-prompt'
+import { antigravityUserDisplayText } from '../view/messages/antigravity-orca-context-prefix'
 import { isStructuredAgentSessionCommandEntry } from './structured-agent-session-command-entry'
 import { sliceAtCodeUnitLimit } from '../../text/surrogate-safe-text-slice'
 import { splitBotMentions } from '../../bots/bot-mention-context'
@@ -30,10 +31,15 @@ export function firstStructuredAgentSessionPrompt(
     }
     let prompt = ''
     const mention = mentionNamingText(body)
+    const agyUser = mention === undefined ? antigravityUserDisplayText(item) : undefined
+    if (agyUser === null) {
+      continue
+    }
+    const shownText = mention ?? agyUser
     const blocks =
-      mention === undefined
-        ? connectorMessageShownBlocks(body)
-        : [{ type: 'text' as const, text: mention }]
+      shownText !== undefined
+        ? [{ type: 'text' as const, text: shownText }]
+        : connectorMessageShownBlocks(body)
     const imageCount = blocks.filter((block) => block.type === 'image-ref').length
     for (const block of blocks) {
       if (block.type === 'text') {

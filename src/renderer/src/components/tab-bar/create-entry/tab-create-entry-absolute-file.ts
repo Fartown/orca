@@ -6,6 +6,7 @@ import {
 import { toWorktreeRelativePath } from '../../../../../shared/terminal/links/terminal-links'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { resolveAbsoluteTabEntryReach } from '../../../runtime-host-path/host-path-grant-seams'
+import { isUncHostAccessCancelledError } from '../../../../../shared/file-access/local-file-access'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import {
   validateNewTabEntryAbsolutePath,
@@ -39,21 +40,36 @@ export async function openAbsoluteTabEntryFile(args: {
   args.operations.assertAbsolutePathAllowed()
   const worktreeRelativePath = toWorktreeRelativePath(filePath, args.worktreePath)
   let escapesWorktree = false
-  const reach = await resolveAbsoluteTabEntryReach({
-    context: args.context,
-    filePath,
-    worktreeRelativePath,
-    requestHostPathGrant: args.operations.requestHostPathGrant,
-    statRuntimePath: async (context, path) => {
-      const stat = await args.operations.statUserOpenedPath(context, path)
-      escapesWorktree = stat.escapesWorktree
-      return stat
-    },
-    copy: {
-      fileNotFound: getTabEntryFileNotFoundMessage,
-      cannotOpenDirectory: getTabEntryCannotOpenDirectoryMessage
+  let uncHostAccessCancelled = false
+  let reach: Awaited<ReturnType<typeof resolveAbsoluteTabEntryReach>>
+  try {
+    reach = await resolveAbsoluteTabEntryReach({
+      context: args.context,
+      filePath,
+      worktreeRelativePath,
+      requestHostPathGrant: args.operations.requestHostPathGrant,
+      statRuntimePath: async (context, path) => {
+        try {
+          const stat = await args.operations.statUserOpenedPath(context, path)
+          escapesWorktree = stat.escapesWorktree
+          return stat
+        } catch (error) {
+          uncHostAccessCancelled = isUncHostAccessCancelledError(error)
+          throw error
+        }
+      },
+      copy: {
+        fileNotFound: getTabEntryFileNotFoundMessage,
+        cannotOpenDirectory: getTabEntryCannotOpenDirectoryMessage
+      }
+    })
+  } catch (error) {
+    // Why: a declined UNC host prompt is the user's answer, not a missing file.
+    if (uncHostAccessCancelled) {
+      return
     }
-  })
+    throw error
+  }
   args.operations.assertAbsolutePathAllowed()
 
   const openedPath = reach.openedPath

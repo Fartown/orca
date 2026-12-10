@@ -36,6 +36,7 @@ import {
 import type { DaemonRequest } from '../protocol/daemon-rpc-contract'
 import type { HostTerminalUsage } from '../../../shared/terminal/runtime-policy/terminal-limit-policy'
 import { TerminalAttachCanceledError } from '../protocol/daemon-errors'
+import { getLastRustPtyHostLaunchStatus } from '../../pty/rust-pty-host/pty-backend'
 import { sessionExitCauseLogFields } from '../observability/session-exit-log-fields'
 
 type CreateOrAttachRequest = Extract<DaemonRequest, { type: 'createOrAttach' }>
@@ -158,7 +159,6 @@ export class DaemonTerminalAdmission {
           ? { shellReadyTimeoutMs: payload.shellReadyTimeoutMs }
           : {}),
         ...(payload.agentSessionEnsure ? { agentSessionEnsure: payload.agentSessionEnsure } : {}),
-        ...(payload.useRustPtyHost === true ? { useRustPtyHost: true } : {}),
         spawnAdmission: {
           clientId,
           declaredIntent: isSpawnIntent(payload.spawnIntent) ? payload.spawnIntent : null,
@@ -210,6 +210,7 @@ export class DaemonTerminalAdmission {
       requestRef: launchReference(request.id),
       disposition: result.agentSessionEnsure?.disposition ?? (result.isNew ? 'created' : 'attached')
     })
+    const rustPtyHostLaunch = getLastRustPtyHostLaunchStatus()
     return {
       isNew: result.isNew,
       snapshot: result.snapshot,
@@ -228,6 +229,7 @@ export class DaemonTerminalAdmission {
         ? { cwdReadableByDaemon: result.cwdReadableByDaemon }
         : {}),
       ...(result.inputClosed ? { inputClosed: true as const } : {}),
+      ...(rustPtyHostLaunch ? { rustPtyHostLaunch } : {}),
       // The gate's count as this spawn left it, so a start can report it with no request of its own.
       ...(result.isNew
         ? {

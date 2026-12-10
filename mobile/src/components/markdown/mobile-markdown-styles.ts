@@ -199,11 +199,6 @@ export const stylesSheet = themedStyleSheet((colors) => ({
   },
   table: {
     flexGrow: 1,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderColor: colors.borderSubtle,
-    borderRadius: radii.surface,
-    overflow: 'hidden',
     backgroundColor: colors.chatPanel
   },
   tableRow: {
@@ -222,6 +217,8 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     flexGrow: 1,
     flexShrink: 0
   },
+  tableCellLastColumn: { borderRightWidth: 0 },
+  tableCellLastRow: { borderBottomWidth: 0 },
   tableHeader: {
     fontWeight: '700',
     backgroundColor: colors.bgRaised
@@ -232,6 +229,7 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'flex-start',
     gap: spacing.sm
   },
+  listItemRtl: { flexDirection: 'row-reverse' },
   listMarker: {
     // A floor, not a width: "10." would wrap inside a fixed 16.
     minWidth: 16,
@@ -240,6 +238,8 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     color: colors.textMuted,
     textAlign: 'center'
   },
+  // A footnote in an RTL row reads "2." right to left, its dot beside the text, as listNumberColumn does for ordered items.
+  listMarkerRtl: { writingDirection: 'rtl' },
   listItemBody: {
     flex: 1,
     minWidth: 0,

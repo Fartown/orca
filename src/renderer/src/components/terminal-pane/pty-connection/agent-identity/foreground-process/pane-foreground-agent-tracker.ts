@@ -85,8 +85,9 @@ export function createPaneForegroundAgentTracker(
       hasKnownAgentEvidence ||
       hasAgentExpectation ||
       hasDiscoveredAgentRoutingExpectation
+    const read = await readProcess(ptyId, requiresRoutingConfirmation)
     const { processName, shellForeground, remoteEvidenceVerdict, expectedIncarnationId, remote } =
-      await readProcess(ptyId, requiresRoutingConfirmation)
+      read
     const isFenced = (readRemote: boolean, readIncarnationId: string | null): boolean =>
       disposed ||
       !scheduler.isCurrent(generation) ||
@@ -97,6 +98,9 @@ export function createPaneForegroundAgentTracker(
     if (isFenced(remote, expectedIncarnationId)) {
       settleAbortedRead(generation)
       return
+    }
+    if (read.observedForegroundProcess !== null || remoteEvidenceVerdict !== 'unverifiable') {
+      deps.onForegroundProcessObserved?.(read.observedForegroundProcess)
     }
     if (remoteEvidenceVerdict === 'unverifiable' && (remote || shellForeground === false)) {
       deps.onVisibleForegroundSettled?.('inconclusive')

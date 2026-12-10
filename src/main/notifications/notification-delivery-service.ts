@@ -7,14 +7,16 @@ import type {
 } from '../../shared/notifications/notification-settings-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import {
-  buildNotificationOptions,
+  type buildNotificationOptions,
   notificationNeedsSlackReplyCheck
 } from '../ipc/notifications/notification-options'
+import { buildSessionNotificationOptions } from '../session-names/session-notification-options'
 import { translateMain } from '../i18n/main-i18n'
 import { reserveNotificationCooldown } from '../../shared/notifications/notification-burst-cooldown'
 import { toHostSessionPaneKey } from '../../shared/workspace-layout/terminal-surface-id'
 import { isNotificationSourceEnabled } from '../../shared/notifications/notification-source-gate'
 import { notificationDeliveryId } from '../../shared/notifications/notification-delivery-id'
+import { unscopeSharedFolderWorkspaceKey } from '../../shared/workspace/identity/shared-folder-workspace-id'
 
 type NativeNotificationReservation = {
   isCurrent: () => boolean
@@ -120,7 +122,7 @@ export function createNotificationDeliveryService(
       const readNotificationOptions = (): ReturnType<typeof buildNotificationOptions> => {
         if (!notificationOptions) {
           const sessionId = request.structuredOrigin?.sessionId
-          notificationOptions = buildNotificationOptions(
+          notificationOptions = buildSessionNotificationOptions(
             sessionId &&
               notificationNeedsSlackReplyCheck(request) &&
               deps.repliesInSlack?.(sessionId)
@@ -151,6 +153,20 @@ export function createNotificationDeliveryService(
           )
         ) {
           const options = readNotificationOptions()
+          const mobileWorktreeId = request.worktreeId
+            ? unscopeSharedFolderWorkspaceKey(request.worktreeId)
+            : request.worktreeId
+          const mobileStructuredOrigin = request.structuredOrigin
+            ? {
+                ...request.structuredOrigin,
+                scope: {
+                  ...request.structuredOrigin.scope,
+                  workspaceId: unscopeSharedFolderWorkspaceKey(
+                    request.structuredOrigin.scope.workspaceId
+                  )
+                }
+              }
+            : undefined
           deps.dispatchMobileNotification({
             type: 'notification',
             emittedAt: deps.now(),
@@ -158,7 +174,7 @@ export function createNotificationDeliveryService(
             ...(!desktopAllowed ? { desktopAllowed: false } : {}),
             title: options.title,
             body: options.body,
-            worktreeId: request.worktreeId,
+            worktreeId: mobileWorktreeId,
             ...(request.workspaceExecutionHostId !== undefined
               ? { workspaceExecutionHostId: request.workspaceExecutionHostId }
               : {}),
@@ -169,7 +185,7 @@ export function createNotificationDeliveryService(
             // Push needs real agent state to distinguish input/completion and silence running agents.
             ...(request.agentState ? { agentState: request.agentState } : {}),
             ...(request.attentionKey ? { attentionKey: request.attentionKey } : {}),
-            ...(request.structuredOrigin ? { structuredOrigin: request.structuredOrigin } : {})
+            ...(mobileStructuredOrigin ? { structuredOrigin: mobileStructuredOrigin } : {})
           })
           deps.recordAnnounced?.(request)
         }

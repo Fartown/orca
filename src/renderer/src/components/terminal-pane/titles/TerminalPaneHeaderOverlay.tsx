@@ -226,6 +226,7 @@ export default function TerminalPaneHeaderOverlay({
                   tabId={tabId}
                   leafId={pane.leafId}
                   paneId={pane.id}
+                  isActivePane={isActivePane}
                   userTitle={title}
                   folderPath={cwd}
                   tabSources={tabSources}

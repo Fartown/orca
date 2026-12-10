@@ -1,6 +1,5 @@
 import * as projectNameGroups from '../../sidebar-project-merge/sidebar-project-name-groups'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
-import { toSshExecutionHostId } from '../../execution-host/execution-host'
 import type { Project, ProjectHostSetup } from '../../project/project-types'
 import type { Repo } from '../../repository/repo-types'
 import { parseWslUncPath } from '../../file-access/wsl-paths'
@@ -8,6 +7,14 @@ import {
   isWindowsAbsolutePathLike,
   normalizeRuntimePathForComparison
 } from '../../file-access/cross-platform-path'
+import { isHostLocalProjectId } from '../../project/host-setup/project-host-setup-projection'
+import {
+  getProjectSetupExecutionSurface,
+  isProjectGroupingMode,
+  normalizeProjectGroupingSettings,
+  resolveProjectGroupingMode,
+  type ProjectGroupingSettings
+} from '../../project/grouping/project-grouping-settings'
 
 /** The project fields grouping reads. */
 export type ProjectSectionProject = Pick<Project, 'id' | 'displayName'>
@@ -22,6 +29,8 @@ export type ProjectSectionSetup = Pick<
 export type ProjectGroupingModel = {
   projects: readonly Project[]
   projectHostSetups: readonly ProjectHostSetup[]
+  /** The viewer's own grouping choices; each viewer passes its own. */
+  groupingSettings?: ProjectGroupingSettings
 }
 
 /** What grouping reads of a model; a paired phone receives only this much. */
@@ -29,13 +38,19 @@ export type ProjectSectionModel = {
   groupNamesByHost?: boolean
   projects: readonly ProjectSectionProject[]
   projectHostSetups: readonly ProjectSectionSetup[]
+  groupingSettings?: ProjectGroupingSettings
 }
 
 export type ProjectGroupingIndex = {
   nameGroups: ReadonlyMap<string, projectNameGroups.SidebarProjectNameGroup>
   projectById: Map<string, ProjectSectionProject>
   setupByRepoId: Map<string, ProjectSectionSetup>
-  surfaceKeysRequiringSetupGroups: Set<string>
+  setups: readonly ProjectSectionSetup[]
+  /** Every setup per repo id (one id can sit on several hosts); built on first configured lookup. */
+  setupsByRepoId?: Map<string, ProjectSectionSetup[]>
+  groupingSettings: ProjectGroupingSettings | undefined
+  /** Surfaces holding 2+ clones; only read for checkouts with no resolved mode. */
+  legacySplitSurfaceKeys: Set<string>
 }
 
 /** The repo fields section grouping, labelling and ordering read. */
@@ -59,7 +74,12 @@ export type ProjectSectionEntry<Item, R extends ProjectSectionRepo = Repo> = {
   repoIds: Set<string>
 }
 
-const nameGroupRules = [getProjectGroupingForRepo, isCheckoutScopedProjectSetup] as const
+// Why: name groups must protect a repo by the same rule that keys its section.
+const nameGroupRules = [
+  getProjectGroupingForRepo,
+  (setup: ProjectSectionSetup, index: ProjectGroupingIndex) =>
+    isCheckoutScopedRepo(setup.repoId, setup, index)
+] as const
 
 // Why: provisioned and folder setups are not independent Git checkouts.
 function isDistinctUserCheckout(setup: ProjectSectionSetup): boolean {
@@ -68,15 +88,7 @@ function isDistinctUserCheckout(setup: ProjectSectionSetup): boolean {
 
 // Why: execution target and filesystem namespace independently identify a surface.
 function getProjectSetupSurfaceKey(setup: ProjectSectionSetup): string {
-  return `${setup.projectId}::${setup.hostId}::${getExecutionSurface(setup)}::${getPathSurface(setup)}`
-}
-
-function getExecutionSurface(setup: ProjectSectionSetup): string {
-  const connectionId = setup.connectionId?.trim()
-  if (connectionId) {
-    return toSshExecutionHostId(connectionId)
-  }
-  return setup.executionHostId?.trim() || setup.hostId
+  return `${setup.projectId}::${setup.hostId}::${getProjectSetupExecutionSurface(setup)}::${getPathSurface(setup)}`
 }
 
 // Why: projection twins differ by row identity, not checkout directory.
@@ -113,6 +125,7 @@ export function buildProjectGroupingIndex(
     cache.set(repos, null)
     return null
   }
+  const groupingSettings = normalizeProjectGroupingSettings(model.groupingSettings)
   const projectById = new Map<string, ProjectSectionProject>()
   for (let i = 0; i < projects.length; i += 1) {
     projectById.set(projects[i].id, projects[i])
@@ -124,16 +137,25 @@ export function buildProjectGroupingIndex(
   const index = {
     projectById,
     setupByRepoId,
-    surfaceKeysRequiringSetupGroups: getProjectSurfacesRequiringSetupGroups(projectHostSetups)
+    setups: projectHostSetups,
+    groupingSettings,
+    legacySplitSurfaceKeys: getProjectSurfacesRequiringSetupGroups(
+      projectHostSetups,
+      groupingSettings
+    )
   }
   return projectNameGroups.buildSidebarProjectNameGroupsIndex(index, model, repos, nameGroupRules)
 }
 
+/** Surfaces holding 2+ clones; `groupingSettings` must already be normalized. */
 export function getProjectSurfacesRequiringSetupGroups(
-  projectHostSetups: readonly ProjectSectionSetup[]
+  projectHostSetups: readonly ProjectSectionSetup[],
+  groupingSettings?: ProjectGroupingSettings
 ): Set<string> {
   const checkoutsByProjectSurface = new Map<string, Set<string>>()
-  for (const setup of projectHostSetups) {
+  // Why: an override moves only its own checkout, so the legacy clone count still includes it.
+  const legacyCheckouts = isProjectGroupingMode(groupingSettings?.mode) ? [] : projectHostSetups
+  for (const setup of legacyCheckouts) {
     if (!isDistinctUserCheckout(setup)) {
       continue
     }
@@ -145,23 +167,62 @@ export function getProjectSurfacesRequiringSetupGroups(
       checkoutsByProjectSurface.set(key, new Set([getCheckoutIdentity(setup)]))
     }
   }
-  const surfaceKeysRequiringSetupGroups = new Set<string>()
+  const legacySplitSurfaceKeys = new Set<string>()
   for (const [surfaceKey, checkouts] of checkoutsByProjectSurface) {
     if (checkouts.size > 1) {
-      surfaceKeysRequiringSetupGroups.add(surfaceKey)
+      legacySplitSurfaceKeys.add(surfaceKey)
     }
   }
-  return surfaceKeysRequiringSetupGroups
+  return legacySplitSurfaceKeys
 }
 
-// Why: Settings splits projects by this same rule so it matches the sidebar headers.
+/** Whether the checkout heads its own group; every grouping caller, including Settings, follows this rule. */
 export function isCheckoutScopedProjectSetup(
   setup: ProjectSectionSetup,
-  projectIndex: Pick<ProjectGroupingIndex, 'surfaceKeysRequiringSetupGroups'>
+  projectIndex: Pick<ProjectGroupingIndex, 'groupingSettings' | 'legacySplitSurfaceKeys'>
 ): boolean {
+  // Folder projects are already one group per checkout.
+  if (setup.kind === 'folder' || isHostLocalProjectId(setup.projectId)) {
+    return false
+  }
+  const mode = resolveProjectGroupingMode(setup, projectIndex.groupingSettings)
+  if (mode !== undefined) {
+    return mode === 'separate'
+  }
   return (
-    projectIndex.surfaceKeysRequiringSetupGroups.has(getProjectSetupSurfaceKey(setup)) &&
-    isDistinctUserCheckout(setup)
+    isDistinctUserCheckout(setup) &&
+    projectIndex.legacySplitSurfaceKeys.has(getProjectSetupSurfaceKey(setup))
+  )
+}
+
+function getSetupsByRepoId(projectIndex: ProjectGroupingIndex): Map<string, ProjectSectionSetup[]> {
+  if (projectIndex.setupsByRepoId) {
+    return projectIndex.setupsByRepoId
+  }
+  const setupsByRepoId = new Map<string, ProjectSectionSetup[]>()
+  for (const setup of projectIndex.setups) {
+    const sameRepo = setupsByRepoId.get(setup.repoId)
+    if (sameRepo) {
+      sameRepo.push(setup)
+    } else {
+      setupsByRepoId.set(setup.repoId, [setup])
+    }
+  }
+  projectIndex.setupsByRepoId = setupsByRepoId
+  return setupsByRepoId
+}
+
+// Why: with settings, split a repo id when any of its setups is (as Settings does); unset keeps main's per-registration answer.
+function isCheckoutScopedRepo(
+  repoId: string,
+  setup: ProjectSectionSetup,
+  projectIndex: ProjectGroupingIndex
+): boolean {
+  if (!projectIndex.groupingSettings) {
+    return isCheckoutScopedProjectSetup(setup, projectIndex)
+  }
+  return (getSetupsByRepoId(projectIndex).get(repoId) ?? [setup]).some((candidate) =>
+    isCheckoutScopedProjectSetup(candidate, projectIndex)
   )
 }
 
@@ -219,7 +280,7 @@ export function getProjectGroupingForRepo<R extends Pick<ProjectSectionRepo, 'di
       repoId,
       repo?.displayName,
       project,
-      Boolean(setup && projectIndex && isCheckoutScopedProjectSetup(setup, projectIndex)),
+      Boolean(setup && projectIndex && isCheckoutScopedRepo(repoId, setup, projectIndex)),
       setup?.displayName
     ),
     repo

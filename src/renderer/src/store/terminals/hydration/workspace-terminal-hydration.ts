@@ -20,6 +20,8 @@ import {
 import type { TerminalSlice, TerminalStoreGet, TerminalStoreSet } from '../terminal-state'
 import { buildRuntimeSessionPlaceholders } from './workspace-terminal-placeholders'
 import { restorableRuntimeSessionOwners } from '../../../../../shared/workspace-session-recovery/restorable-workspaces'
+import { repoCatalogSource } from '../../repos/saved-host-catalog-rows'
+import { dropReplacedDistroBindingsOfLiveHosts } from '../../repos/live-catalog-stale-bindings'
 import {
   markFullWorkspaceHydration,
   targetScopedWorkspaceHydrationPatch,
@@ -60,7 +62,8 @@ export function createWorkspaceTerminalHydrationActions(
             session,
             options?.runtimeHostIdByWorkspaceSessionKey ?? {}
           ),
-          worktreesByRepo: priorWorktreesByRepo
+          worktreesByRepo: priorWorktreesByRepo,
+          isRepoCatalogKnown: (hostId) => repoCatalogSource(get, hostId) !== null
         })
         const validWorktreeIds = buildValidWorktreeIdsForSessionHydration(
           {
@@ -263,6 +266,7 @@ export function createWorkspaceTerminalHydrationActions(
       for (const [tabId, transfers] of ownershipTransfersByTabId) {
         transferNormalizedTerminalLayoutPtyOwnership(get(), tabId, transfers)
       }
+      dropReplacedDistroBindingsOfLiveHosts(set, get, options?.runtimeHostIdByWorkspaceSessionKey)
     }
   }
 }

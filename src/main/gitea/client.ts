@@ -35,6 +35,7 @@ export type GiteaAuthStatus = {
   authenticated: boolean
   account: string | null
   baseUrl: string | null
+  baseUrlFromEnv?: boolean
   tokenConfigured: boolean
 }
 
@@ -121,21 +122,14 @@ async function findPullRequestByHead(
 export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
   const config = getGiteaAuthConfig()
   const tokenConfigured = config.token !== null
-  if (!config.apiBaseUrl && !tokenConfigured) {
-    return {
-      configured: false,
-      authenticated: false,
-      account: null,
-      baseUrl: null,
-      tokenConfigured: false
-    }
-  }
+  const baseUrlFromEnv = config.apiBaseUrlFromEnv === true
   if (!config.apiBaseUrl) {
     return {
       configured: false,
       authenticated: false,
       account: null,
       baseUrl: null,
+      baseUrlFromEnv,
       tokenConfigured
     }
   }
@@ -149,6 +143,7 @@ export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
       authenticated: false,
       account: null,
       baseUrl: config.apiBaseUrl,
+      baseUrlFromEnv,
       tokenConfigured
     }
   }
@@ -163,6 +158,7 @@ export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
     authenticated: user !== null,
     account: user?.login ?? user?.username ?? user?.full_name ?? null,
     baseUrl: config.apiBaseUrl,
+    baseUrlFromEnv,
     tokenConfigured
   }
 }

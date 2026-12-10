@@ -42,6 +42,7 @@ import {
 } from '../../terminal/wait/launch-composer-watch'
 import { ownsHostReadMarks } from '../../../bots/team-share/teammate-rules'
 import type { RpcCallerScope } from '../../rpc/callers/rpc-caller-scope'
+import { acknowledgeFolderWorkspaceRead } from '../../../mobile-terminal-surface-recovery/folder-workspace-read-acknowledgement'
 
 type HostWindowOutcome = 'requested' | 'none' | 'unavailable'
 
@@ -79,6 +80,8 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
     if (!repo && !folder) {
       throw new Error('repo_not_found')
     }
+    const sessionHostId = () =>
+      repo ? getRepoExecutionHostId(repo) : this.getWorkspaceSessionHostIdForWorktree(worktree.id)
     // A workspace this host runs on a recipe VM (over its SSH target) wakes with its opening;
     // the wake can outlast activation, so it runs on its own and records its failure.
     void this.wakeWorkspaceVm(worktree.id).catch((error: unknown) =>
@@ -99,10 +102,7 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
       this.store.setWorktreeMeta(target, { isUnread: false })
       this.notifyWorktreesChanged(worktree.repoId)
     }
-    if (!targetsHost && folder?.isUnread && this.store?.updateFolderWorkspace) {
-      this.store.updateFolderWorkspace(folder.id, { isUnread: false })
-      this.notifyFolderWorkspaceChanged()
-    }
+    acknowledgeFolderWorkspaceRead(this, this.store, !targetsHost && folder)
 
     let sleepingAgentWake: 'requested' | 'unsupported-headless' | 'not-applicable' =
       'not-applicable'
@@ -134,11 +134,7 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
         const worktreeId = worktree.id
         void this.queueSleepingAgentWake(worktreeId)
         // Wake records live in the repo host's partition, including SSH.
-        const records = this.store?.getWorkspaceSession?.(
-          repo
-            ? getRepoExecutionHostId(repo)
-            : this.getWorkspaceSessionHostIdForWorktree(worktree.id)
-        )
+        const records = this.store?.getWorkspaceSession?.(sessionHostId())
         sleepingAgentWake = phoneWakeReport(
           records?.sleepingAgentSessionsByPaneKey,
           worktreeId,
@@ -210,6 +206,7 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
       suppressStartupUpdatePrompt?: boolean
       launchSource?: string
       onPromptCarry?: (carried: boolean) => void
+      forceLine?: true
       /** The existing workspace it starts in; absent is a new workspace of `repo`. */
       launchScope?: TerminalWorkspaceLaunchScope
     }
@@ -228,6 +225,7 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
       ...(launchInputs?.suppressStartupUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {}),
       ...(launchInputs?.launchSource ? { launchSource: launchInputs.launchSource } : {}),
       ...(launchInputs?.onPromptCarry ? { onPromptCarry: launchInputs.onPromptCarry } : {}),
+      ...(launchInputs?.forceLine ? { forceLine: true } : {}),
       settings: this.store.getSettings(),
       getLaunchRuntime: (agent) =>
         this.resolveStartupAgentLaunchRuntime(repo, agent, launchInputs?.launchScope),
@@ -315,6 +313,10 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
   ): Promise<boolean> {
     const host = this.getWorktreeStartupReadinessHost()
     return deliverStartupFollowupPrompt(this, host, handle, followup, options)
+  }
+
+  deliverStartupDraft(handle: string, draft: WorktreeStartupDraftPaste): void {
+    this.pasteStartupDraftWhenReady(handle, draft)
   }
 
   async provisionManagedWorktreeTerminals(

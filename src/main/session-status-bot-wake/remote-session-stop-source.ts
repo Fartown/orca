@@ -11,8 +11,7 @@ import {
 import type { MobileDesktopRelayHostWatch } from '../runtime/mobile-desktop-relay/mobile-desktop-relay-hosts'
 import {
   SERVER_FETCH_TIMEOUT_MS,
-  SERVER_WORKTREE_LIMIT,
-  WorktreePsReplySchema
+  fetchServerWorktreeRows
 } from '../runtime/mobile-desktop-relay/server-worktree-fetch'
 import {
   diffRemoteSessionRows,
@@ -101,18 +100,13 @@ export function startRemoteSessionStopSource(
 
   const fetchRows = async (server: WatchedServer): Promise<RemoteSessionRow[] | null> => {
     const { host } = server
-    try {
-      const response = await hosts.call(
-        host,
-        'worktree.ps',
-        { limit: SERVER_WORKTREE_LIMIT, supportsWorktreeVisibilitySourceDefaults: true },
-        { timeoutMs: SERVER_FETCH_TIMEOUT_MS, expected: host.identity }
-      )
-      const reply = response.ok ? WorktreePsReplySchema.safeParse(response.result) : null
-      return reply?.success ? readRemoteSessionRows(reply.data.worktrees) : null
-    } catch {
-      return null
-    }
+    const fetched = await fetchServerWorktreeRows(host.environmentId, (method, params) =>
+      hosts.call(host, method, params, {
+        timeoutMs: SERVER_FETCH_TIMEOUT_MS,
+        expected: host.identity
+      })
+    )
+    return fetched ? readRemoteSessionRows(fetched.rows) : null
   }
 
   const applyListing = (server: WatchedServer, rows: readonly RemoteSessionRow[]): void => {

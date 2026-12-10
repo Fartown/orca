@@ -28,16 +28,15 @@ import {
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { botGroupRoomPaneKey } from '../../../../shared/bots/bot-notification-pane-keys'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
-import {
-  buildNotificationOptions,
-  notificationNeedsSlackReplyCheck
-} from '../../../ipc/notifications/notification-options'
+import { notificationNeedsSlackReplyCheck } from '../../../ipc/notifications/notification-options'
+import { buildSessionNotificationOptions } from '../../../session-names/session-notification-options'
 import type { MobileNotificationDispatchEvent } from '../../push/notifications/runtime-mobile-notification-controller'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import type { Bot } from '../../../../shared/bot-types'
 import { isBotAttentionSilenced } from '../../../../shared/bot-notifications'
 import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { agentSessionPendingQuestionFields } from '../../../../shared/notifications/agent-turn-notification-fields'
 
 export type StructuredAttentionWorkspaceLabels = { repoLabel?: string; worktreeLabel?: string }
 
@@ -196,11 +195,12 @@ export function createStructuredAttentionMobileDelivery(
           : {}),
         ...(summary ? { agentType: summary.agent } : {}),
         ...(summary?.latestPrompt ? { agentPrompt: summary.latestPrompt } : {}),
+        ...(news.agentState === 'blocked' ? agentSessionPendingQuestionFields(summary) : {}),
         ...(summary?.lastAssistantMessage
           ? { agentLastAssistantMessage: summary.lastAssistantMessage }
           : {})
       }
-      const { title, body } = buildNotificationOptions(
+      const { title, body } = buildSessionNotificationOptions(
         notificationNeedsSlackReplyCheck(request) && deps.repliesInSlack?.(sessionId)
           ? { ...request, agentRepliesInSlack: true }
           : request,

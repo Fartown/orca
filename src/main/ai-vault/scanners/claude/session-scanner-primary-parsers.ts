@@ -12,17 +12,11 @@ import {
 import { isKnownHarnessInjectedUserTurnText } from '../../../../shared/agent-session/journal/harness-injected-user-turns'
 import { normalizePromptField } from '../../../../shared/agent-status/contracts/agent-status-field-normalization'
 import { deriveGeneratedTabTitle } from '../../../../shared/agent-status/presentation/agent-tab-title'
-import type {
-  FileWithMtime,
-  ResumableSessionParseState,
-  SessionAccumulator
-} from '../../session-scanner-types'
+import type { FileWithMtime, ResumableSessionParseState } from '../../session-scanner-types'
 import type { TranscriptMessageSink } from '../../transcripts/session-transcript-consumers'
 import {
   accumulatorSessionIdentity,
-  createAccumulator,
   finalizeSession,
-  sessionIdFromFileName,
   updateLatestLocation,
   updateTimeline
 } from '../../parsing/session-scanner-accumulator'
@@ -30,14 +24,25 @@ import { addSessionContent } from '../../parsing/session-scanner-messages'
 import { countSubagentTranscripts } from './session-scanner-subagent-transcripts'
 import { claudeHarnessTurnTitle } from './claude-harness-turn-title'
 import { claudeSessionNameEvidence } from '../../../session-names/claude-session-name-evidence'
+import {
+  cloneClaudeSessionParseState,
+  createClaudeSessionParseState,
+  type ClaudeSessionParseState
+} from '../../../session-names/claude-session-parse-state'
 import { asRecord } from '../../parsing/session-record-fields'
-import { claudeUsageTotal } from '../../parsing/session-scanner-token-values'
+import { claudeResponseUsageDelta } from './claude-response-usage'
 import {
   extractMessageText,
   normalizeTitleText
 } from '../../parsing/session-scanner-text-normalization'
 import { extractString } from '../../../../shared/text/trimmed-string'
 import { readJsonObjectMembers } from '../../parsing/session-json-object'
+import {
+  CLAUDE_SYNTHETIC_METADATA_FIELDS,
+  CLAUDE_SYNTHETIC_MODEL,
+  CLAUDE_SYNTHETIC_PRESENCE_FIELDS,
+  claudeMessageWithoutSyntheticText
+} from '../../../../shared/agent-hook-listener/providers/claude/transcripts/claude-synthetic-message'
 
 type ParserSessionOptions = {
   signal?: AbortSignal
@@ -45,49 +50,8 @@ type ParserSessionOptions = {
   executionHostPlatform?: NodeJS.Platform | null
 }
 
-export type ClaudeSessionParseState = {
-  accumulator: SessionAccumulator
-  metaTitle: string | null
-  generatedTitle: string | null
-  firstUserTitle: string | null
-  afterLocalCommandCaveat: boolean
-  agentName: string | null
-}
-
-export function createClaudeSessionParseState(
-  file: FileWithMtime,
-  messages?: TranscriptMessageSink
-): ClaudeSessionParseState {
-  return {
-    accumulator: createAccumulator({
-      agent: 'claude',
-      file,
-      sessionId: sessionIdFromFileName(file.path),
-      messages
-    }),
-    metaTitle: null,
-    generatedTitle: null,
-    firstUserTitle: null,
-    afterLocalCommandCaveat: false,
-    agentName: null
-  }
-}
-
-export function cloneClaudeSessionParseState(
-  state: ClaudeSessionParseState
-): ClaudeSessionParseState {
-  return {
-    accumulator: {
-      ...state.accumulator,
-      previewMessages: [...state.accumulator.previewMessages]
-    },
-    metaTitle: state.metaTitle,
-    generatedTitle: state.generatedTitle,
-    firstUserTitle: state.firstUserTitle,
-    afterLocalCommandCaveat: state.afterLocalCommandCaveat,
-    agentName: state.agentName
-  }
-}
+// The parse state lives with the name evidence it carries; importers keep this module as its source.
+export { cloneClaudeSessionParseState, createClaudeSessionParseState, type ClaudeSessionParseState }
 
 // Every top-level field consumeClaudeSessionRecord reads; keep in sync when it reads another.
 const CLAUDE_RECORD_FIELDS: ReadonlySet<string> = new Set([
@@ -103,7 +67,9 @@ const CLAUDE_RECORD_FIELDS: ReadonlySet<string> = new Set([
   'content',
   'lastPrompt',
   'isMeta',
-  'message'
+  'requestId',
+  'message',
+  ...CLAUDE_SYNTHETIC_METADATA_FIELDS
 ])
 
 // Tool results and attachments can parse to ~20x their size; listing never reads them (#42921).
@@ -115,7 +81,7 @@ export function consumeClaudeSessionLine(state: ClaudeSessionParseState, line: s
   const record: Record<string, unknown> = {}
   try {
     for (const [key, raw] of members) {
-      if (key !== 'message') {
+      if (key !== 'message' && !CLAUDE_SYNTHETIC_METADATA_FIELDS.has(key)) {
         record[key] = JSON.parse(raw)
       }
     }
@@ -123,6 +89,21 @@ export function consumeClaudeSessionLine(state: ClaudeSessionParseState, line: s
     // Other record types, such as api-request-blob, carry whole API requests here.
     if (message !== undefined && (record.type === 'user' || record.type === 'assistant')) {
       record.message = JSON.parse(message)
+    }
+    // Only `<synthetic>` assistant rows need error/command flags; avoid parsing large payloads on ordinary rows.
+    if (record.type === 'assistant' && asRecord(record.message)?.model === CLAUDE_SYNTHETIC_MODEL) {
+      for (const key of CLAUDE_SYNTHETIC_METADATA_FIELDS) {
+        const raw = members.get(key)
+        if (raw !== undefined) {
+          record[key] = CLAUDE_SYNTHETIC_PRESENCE_FIELDS.has(key)
+            ? raw !== 'null'
+              ? true
+              : null
+            : raw.length > 256
+              ? true
+              : JSON.parse(raw)
+        }
+      }
     }
   } catch {
     return
@@ -208,14 +189,18 @@ export function consumeClaudeSessionRecord(
   }
 
   if (record.type === 'assistant') {
+    const stripped = claudeMessageWithoutSyntheticText(record)
+    if (!stripped) {
+      return
+    }
     accumulator.messageCount++
-    const message = asRecord(record.message)
+    const message = asRecord(stripped.message)
     addSessionContent(accumulator, 'assistant', message?.content, record.timestamp)
     const model = extractString(message?.model)
-    if (model) {
+    if (model && model !== CLAUDE_SYNTHETIC_MODEL) {
       accumulator.model = model
     }
-    accumulator.totalTokens += claudeUsageTotal(message?.usage)
+    accumulator.totalTokens += claudeResponseUsageDelta(state.responseUsage, record, message)
   }
 }
 

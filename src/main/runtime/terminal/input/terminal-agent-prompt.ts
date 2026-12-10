@@ -26,7 +26,6 @@ import {
 } from './agent-prompt-submission-verification'
 import type { OrcaRuntimeWithCreateAgentPromptRenderGate } from './terminal-agent-prompt-render'
 import {
-  discardWindowsAntigravityPromptFile,
   prepareWindowsAntigravityPromptWrite,
   type ResolvedTerminalAgentPromptWrite
 } from './windows-antigravity-prompt-file'
@@ -44,14 +43,9 @@ export abstract class OrcaRuntimeWithWriteTerminalAgentPrompt extends OrcaRuntim
     options: RuntimeAgentPromptWriteOptions
   ): Promise<{ submits: number; bytesWritten: number; prompt?: RuntimeTerminalPromptDelivery }> {
     let chatTranscript: RuntimeTerminalPromptDelivery['chatTranscript']
-    const {
-      write,
-      assertWritable,
-      beforeWrite,
-      observationSignal,
-      admissionSignal,
-      deliverySignal
-    } = this.agentPromptWriteGuards(handle, ptyId, generation, options)
+    const guards = this.agentPromptWriteGuards(handle, ptyId, generation, options)
+    const { write, assertWritable, beforeWrite } = guards
+    const { observationSignal, admissionSignal, deliverySignal, lifecycleSignal } = guards
     const permission = await this.createAgentPromptPermissionGuard(
       handle,
       ptyId,
@@ -135,6 +129,7 @@ export abstract class OrcaRuntimeWithWriteTerminalAgentPrompt extends OrcaRuntim
         throw new Error('terminal_not_writable')
       }
       pastedAt = writeStartedAt
+      this.windowsAntigravityPromptFiles.track(ptyId, stagedFilePath)
       if (submitWithPaste) {
         enteredAt = pastedAt
         options.onSubmitWritten?.()
@@ -199,8 +194,8 @@ export abstract class OrcaRuntimeWithWriteTerminalAgentPrompt extends OrcaRuntim
         }
       }
     } catch (error) {
-      if (stagedFilePath && pastedAt === 0) {
-        void discardWindowsAntigravityPromptFile(stagedFilePath)
+      if (stagedFilePath && (pastedAt === 0 || lifecycleSignal.aborted)) {
+        void this.windowsAntigravityPromptFiles.discardFile(stagedFilePath)
       }
       this.assertAgentPromptGeneration(ptyId, generation)
       throw error
@@ -241,6 +236,8 @@ export abstract class OrcaRuntimeWithWriteTerminalAgentPrompt extends OrcaRuntim
         timeoutMs: effectTimeoutMs,
         signal: observationSignal
       })
+      const turnStarted = !withheldFor && baseline.status !== 'working'
+      this.windowsAntigravityPromptFiles.markTurnStarted(stagedFilePath, turnStarted)
       return { submits, bytesWritten }
     }
     const currentPty = this.ptysById.get(ptyId)
@@ -286,6 +283,7 @@ export abstract class OrcaRuntimeWithWriteTerminalAgentPrompt extends OrcaRuntim
         timeoutMs: options.observationTimeoutMs ?? effectTimeoutMs
       })
       this.forgetAgentPromptRequest(ptyId, generation, options.requestId)
+      this.windowsAntigravityPromptFiles.markTurnStarted(stagedFilePath)
       return {
         submits,
         bytesWritten,

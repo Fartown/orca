@@ -23,9 +23,11 @@ import type {
   WorkspaceReferenceDetailsMap
 } from './workspace-reference-details'
 import {
+  getUnstoredLiveReviewRow,
   getWorkspaceLinkedItemRows,
   type WorkspaceLinkedItemRow
 } from './workspace-hover-attachments'
+import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import type {
   WorktreeCardIssueDisplay,
   WorktreeCardLinearIssueDisplay,
@@ -59,6 +61,7 @@ export function WorktreeCardLinkedItemsSection({
   linearIssue,
   jiraIssue,
   showItems,
+  filter,
   localTaskRow,
   onManage,
   onOpen,
@@ -72,6 +75,7 @@ export function WorktreeCardLinkedItemsSection({
   linearIssue?: WorktreeCardLinearIssueDisplay | null
   jiraIssue?: WorktreeCardJiraIssueDisplay | null
   showItems: boolean
+  filter?: 'reviews' | 'tasks'
   /** The workspace's local task, kept in the task library rather than in `linkedItems`. */
   localTaskRow?: React.ReactNode
   onManage?: (event: React.MouseEvent) => void
@@ -88,18 +92,32 @@ export function WorktreeCardLinkedItemsSection({
     { review, issue, linearIssue, jiraIssue },
     referenceDetails
   )
+  // Why: the title shows the live review, so the list keeps it beside the stored links.
+  const liveRow = showItems
+    ? getUnstoredLiveReviewRow(getWorkspaceAttachments(workspace), review, referenceDetails)
+    : null
+  const reviewRows = rows.filter((row) => row.item.type !== 'issue')
   const groups = [
-    {
-      label: t('workspace.links.reviews', 'Reviews'),
-      icon: <GitPullRequest className="size-3" />,
-      rows: rows.filter((row) => row.item.type !== 'issue')
-    },
-    {
-      label: t('workspace.links.tasks', 'Issues & tasks'),
-      icon: <ListTodo className="size-3" />,
-      rows: rows.filter((row) => row.item.type === 'issue'),
-      localTaskRow
-    }
+    ...(filter !== 'tasks'
+      ? [
+          {
+            label: t('workspace.links.reviews', 'Reviews'),
+            icon: <GitPullRequest className="size-3" />,
+            rows: liveRow ? [liveRow, ...reviewRows] : reviewRows,
+            localTaskRow: undefined
+          }
+        ]
+      : []),
+    ...(filter !== 'reviews'
+      ? [
+          {
+            label: t('workspace.links.tasks', 'Issues & tasks'),
+            icon: <ListTodo className="size-3" />,
+            rows: rows.filter((row) => row.item.type === 'issue'),
+            localTaskRow
+          }
+        ]
+      : [])
   ].filter((group) => group.rows.length || group.localTaskRow)
   if (!showItems && (rows.length > 0 || review || issue || linearIssue || jiraIssue || !onManage)) {
     return null

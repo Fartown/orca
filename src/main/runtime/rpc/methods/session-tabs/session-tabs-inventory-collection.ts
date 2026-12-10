@@ -10,9 +10,19 @@ export type SessionTabsInventory = {
   authoritative?: true
 }
 
+function isLocalDesktopRenderer(context: RpcContext): boolean {
+  return (
+    context.caller?.kind === 'desktop' &&
+    context.clientId === 'desktop-renderer' &&
+    context.pairedDeviceId === undefined &&
+    context.callerScope === undefined
+  )
+}
+
 export async function collectSessionTabsInventory(
   context: RpcContext,
-  includeChangeSequence = false
+  includeChangeSequence = false,
+  options?: { includeAgentSenders?: boolean }
 ): Promise<{
   inventory: SessionTabsInventory
   changeSequence: number
@@ -21,8 +31,14 @@ export async function collectSessionTabsInventory(
   // Census failure reuses its scan without authority, never collecting twice.
   if (!includeChangeSequence) {
     const inventory = runtime.supportsAuthoritativeSessionTabsInventory()
-      ? await runtime.listAllMobileSessionTabsInventory(pairedDeviceId, signal)
-      : { snapshots: await runtime.listAllMobileSessionTabs(pairedDeviceId) }
+      ? options
+        ? await runtime.listAllMobileSessionTabsInventory(pairedDeviceId, signal, options)
+        : await runtime.listAllMobileSessionTabsInventory(pairedDeviceId, signal)
+      : {
+          snapshots: options
+            ? await runtime.listAllMobileSessionTabs(pairedDeviceId, options)
+            : await runtime.listAllMobileSessionTabs(pairedDeviceId)
+        }
     return { inventory, changeSequence: 0 }
   }
   const collected = runtime.supportsAuthoritativeSessionTabsInventory()
@@ -62,7 +78,9 @@ function projectInventory(
 }
 
 export async function listSessionTabsInventory(context: RpcContext): Promise<SessionTabsInventory> {
-  const { inventory } = await collectSessionTabsInventory(context)
+  // The local desktop renderer gets agent senders from syncWindowGraph, not listAll.
+  const options = isLocalDesktopRenderer(context) ? { includeAgentSenders: false } : undefined
+  const { inventory } = await collectSessionTabsInventory(context, false, options)
   await warmHeadlessMobileSessionTabTitles(inventory.snapshots, context.clientKind)
   const result = projectInventory(inventory, context)
   if (context.signal?.aborted) {

@@ -78,7 +78,8 @@ export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAg
       beforeWrite,
       observationSignal,
       admissionSignal,
-      deliverySignal
+      deliverySignal,
+      lifecycleSignal
     }
   }
 

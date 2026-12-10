@@ -114,3 +114,24 @@ export function restoredMentionDraft(
     pending: { ...pending, generation: sameEdit ? editGeneration : editGeneration - 1 }
   }
 }
+
+// A pending mention saves the edit it was sent from, so a restore can tell a later edit apart.
+export function savedMentionFields(
+  draft: { mention?: MobileMentionDraft; editGeneration: number } | undefined
+): { mention: MobileMentionDraft | undefined; editGeneration: number | undefined } {
+  return {
+    mention: draft?.mention,
+    editGeneration: draft?.mention?.pending ? draft.editGeneration : undefined
+  }
+}
+
+export function restoredMentionFields(
+  saved: { mention?: MobileMentionDraft; editGeneration?: number },
+  currentGeneration: number | undefined
+): { mention: MobileMentionDraft | undefined; editGeneration: number } {
+  const editGeneration = Math.max((currentGeneration ?? 0) + 1, saved.editGeneration ?? 0)
+  return {
+    mention: restoredMentionDraft(saved.mention, saved.editGeneration, editGeneration),
+    editGeneration
+  }
+}
