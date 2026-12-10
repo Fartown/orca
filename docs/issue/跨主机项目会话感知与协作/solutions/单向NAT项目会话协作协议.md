@@ -1,15 +1,15 @@
 ---
 title: 单向 NAT 项目会话协作协议
 document_type: solution
-status: reviewing
+status: ready
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-10
 issue: 跨主机项目会话感知与协作
 ---
 
 # 单向 NAT 项目会话协作协议
 
-Mini 单向配对 Dbox 后，用户可在 Mini 设置中授予 Dbox 同项目会话协作权限。Dbox 从自己的项目工作区查询 Mini 的匹配会话，使用 `orchestration send --on-client` 发首信，双方用原生 `orchestration reply` 往返。Mini 发起全部跨机请求，沿用 `peerMailPull`、`peerMailAck`、`peerMailReturn` 和现有 SQLite 队列。该协议为[主方案](跨主机项目会话感知与协作技术方案.md)的阶段二模块设计，当前待复审，交付顺序见[实施交接](../handoff.md#5-阶段-2-实施蓝图独立后续-pr覆盖-req-004)。
+Mini 单向配对 Dbox 后，用户可在 Mini 设置中授予 Dbox 同项目会话协作权限。Dbox 从自己的项目工作区查询 Mini 的匹配会话，使用 `orchestration send --on-client` 发首信，双方用原生 `orchestration reply` 往返。Mini 发起全部跨机请求，沿用 `peerMailPull`、`peerMailAck`、`peerMailReturn` 和现有 SQLite 队列。该协议为[主方案](跨主机项目会话感知与协作技术方案.md)的阶段二落地协议，已随 `Fartown/orca#199` 合入 `fork/integration`。
 
 ## 用户动线
 
@@ -169,4 +169,5 @@ Dbox CLI 仅为声明可投递且租约在线的共享会话生成 `--on-client 
 
 ## 变更记录
 
-2026-12-06 根据两轮独立源码核对明确复用侧栏项目归并、持久线程和共享连接。以当前旧版实际 SQL 验证了回滚误确认的反例，并验证替代的持久会话形态避开已核对的旧扫描。跨机功能及完整降级轨迹仍需实现后验收。
+- 2026-12-10 阶段二已随 `Fartown/orca#199` 合入 `fork/integration`，完成 2026-12-10 上游同步后的 Linux 单向网络复验及边界补测，状态更新为 `ready`。
+- 2026-12-06 根据两轮独立源码核对明确复用侧栏项目归并、持久线程和共享连接。以当前旧版实际 SQL 验证了回滚误确认的反例，并验证替代的持久会话形态避开已核对的旧扫描。跨机功能及完整降级轨迹仍需实现后验收。
