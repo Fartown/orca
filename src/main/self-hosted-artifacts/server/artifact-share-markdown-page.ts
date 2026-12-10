@@ -6,12 +6,13 @@ export const ARTIFACT_SHARE_ROOT_ELEMENT_ID = 'orca-share-root'
 
 export const ARTIFACT_SHARE_MARKDOWN_PAGE_CSP = [
   "default-src 'none'",
-  "script-src 'self'",
+  // Why: code blocks are highlighted by a WebAssembly module, which a script-src without this refuses to compile.
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: http: https:",
   "font-src 'self' data:",
-  // Why: the page reads and posts reader comments to its own server, nowhere else.
-  "connect-src 'self'",
+  // Why: the page reads and posts reader comments to its own server, nowhere else; data: is the highlighter inlined in the page script.
+  "connect-src 'self' data:",
   "base-uri 'none'",
   "form-action 'none'"
 ].join('; ')

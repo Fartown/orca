@@ -51,6 +51,7 @@ const VIEWER_STAND_INS = [
       'components/editor/diagrams/use-mermaid-diagram-expand.ts',
       'components/editor/diagrams/DiagramViewerModal.tsx',
       'components/editor/document-images/PanZoomImageDialog.tsx',
+      'components/editor/viewer-viewport/use-image-preview-close-shortcut.ts',
       'components/self-hosted-artifacts/share-viewer/ShareViewerPage.tsx'
     ]
   },
@@ -223,10 +224,13 @@ function viewerBuildOptions(outDir, portable, appStyles, messages = {}) {
     loader: {
       '.woff': portable ? 'dataurl' : 'file',
       '.woff2': portable ? 'dataurl' : 'file',
-      '.ttf': portable ? 'dataurl' : 'file'
+      '.ttf': portable ? 'dataurl' : 'file',
+      // Why: the app fetches the syntax highlighter by URL; a file URL would resolve against the shared document's path.
+      '.wasm': 'dataurl'
     },
     define: {
       'process.env.NODE_ENV': '"production"',
+      'import.meta.hot': 'undefined',
       __ORCA_SHARE_VIEWER_MESSAGES__: JSON.stringify(messages)
     },
     metafile: true,
