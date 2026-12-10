@@ -50,6 +50,12 @@ vi.mock('../releases/updater-prerelease-feed', async (original) => ({
 vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => null }))
 vi.mock('../updater-lifecycle-diagnostics', () => ({ recordUpdaterLifecycle: vi.fn() }))
 
+async function startDefaultFeedPreflight(updater: UpdaterSetup): Promise<void> {
+  updater.checkForUpdates()
+  // Fork feed selection yields before the default preflight starts.
+  await vi.advanceTimersByTimeAsync(0)
+}
+
 describe('updater off/team-disable cancellation and rollout-flags polling', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -84,7 +90,7 @@ describe('updater off/team-disable cancellation and rollout-flags polling', () =
       getLastUpdateCheckAt: Date.now
     })
 
-    updater.checkForUpdates()
+    await startDefaultFeedPreflight(updater)
     mode = 'off'
     updater.applyAutomaticUpdatesSetting()
 
@@ -115,7 +121,7 @@ describe('updater off/team-disable cancellation and rollout-flags polling', () =
       getLastUpdateCheckAt: Date.now
     })
 
-    updater.checkForUpdates()
+    await startDefaultFeedPreflight(updater)
     policy = { orgIds: ['org-1'], disableUpdates: true }
     onPolicyChanged?.()
 

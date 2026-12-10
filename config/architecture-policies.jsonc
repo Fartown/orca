@@ -409,6 +409,10 @@
             "docs/issue/集成分支自动出包/**"
           ],
           "allowedPaths": [
+            "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
+            "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
+            "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",
+            "src/main/ipc/register-core-handlers/register-core-handlers.wsl-distro-unregistered.test.ts",
             "config/tsconfig.node.json",
             "src/main/bots/team-share/teammate-rules.ts",
             "config/tsconfig.tc.web.json",
@@ -468,6 +472,10 @@
           "baseRef": "$base",
           "requireBaseAncestor": false,
           "allowedPaths": [
+            "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
+            "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
+            "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",
+            "src/main/ipc/register-core-handlers/register-core-handlers.wsl-distro-unregistered.test.ts",
             "src/main/multihost-skills/**",
             "src/shared/multihost-skills/**",
             "src/renderer/src/multihost-skills/**",
