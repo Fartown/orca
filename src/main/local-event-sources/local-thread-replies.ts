@@ -4,8 +4,12 @@ import {
   isLocalConversation,
   parseLocalConversationId
 } from '../../shared/local-event-sources/local-conversation'
-import type { LocalSourceNote } from '../../shared/local-event-sources/local-event-source-contract'
+import type {
+  LocalSourceNote,
+  LocalSourcePost
+} from '../../shared/local-event-sources/local-event-source-contract'
 import { localTurnPosts } from './local-event-sources-runtime'
+import type { LocalTurnPosts } from './local-turn-posts'
 
 export type LocalThreadReply = {
   conversation: { source: string; externalId: string }
@@ -19,7 +23,8 @@ export type LocalThreadReply = {
 
 /** Null for a conversation that is not a local source's; else whether the provider posted it. */
 export async function replyInLocalThread(
-  reply: LocalThreadReply
+  reply: LocalThreadReply,
+  posts: LocalTurnPosts | null = localTurnPosts()
 ): Promise<{ ok: true } | { ok: false; error: string } | null> {
   const target = isLocalConversation(reply.conversation)
     ? parseLocalConversationId(reply.conversation.externalId)
@@ -27,19 +32,27 @@ export async function replyInLocalThread(
   if (!target) {
     return null
   }
-  const posts = localTurnPosts()
   if (!posts) {
     return { ok: false, error: 'local_source_unavailable' }
   }
+  const botName = reply.botName ?? posts.botNameOf(reply.conversation)
+  const post: LocalSourcePost = {
+    thread: target.thread,
+    postId: `${reply.kind}:${reply.replyId}`,
+    kind: reply.kind,
+    text: reply.text,
+    ...(botName ? { botName } : {}),
+    ...(reply.notes?.length ? { notes: reply.notes } : {})
+  }
+  // A run's result is owed like a turn's answer: on disk first, and tried again until the provider
+  // took it, so a provider that is down or an Orca that quits now loses nothing. Only a bot's own
+  // reply is answered with the provider's word, since the bot is there to hear a refusal.
+  if (reply.kind === 'result') {
+    posts.queue(target.provider, post)
+    return { ok: true }
+  }
   const outcome = await posts
-    .reply(target.provider, {
-      thread: target.thread,
-      postId: `${reply.kind}:${reply.replyId}`,
-      kind: reply.kind,
-      text: reply.text,
-      ...(reply.botName ? { botName: reply.botName } : {}),
-      ...(reply.notes?.length ? { notes: reply.notes } : {})
-    })
+    .reply(target.provider, post)
     .catch((): { ok: false; retry: boolean; message?: string } => ({ ok: false, retry: true }))
   return outcome.ok
     ? { ok: true }

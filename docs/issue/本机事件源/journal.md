@@ -17,7 +17,7 @@ external_ids: []
 | 交互     | -                                                              | not-required | 没有新界面               |
 | 调研     | -                                                              | not-required | 复用结论见方案 §1        |
 | 方案     | [solutions/overview.md](solutions/overview.md)                 | approved     | 通用扩展点，不含具体服务 |
-| 测试用例 | [tests/cases/本机事件源测试.md](tests/cases/本机事件源测试.md) | ready        | TC-1～TC-7               |
+| 测试用例 | [tests/cases/本机事件源测试.md](tests/cases/本机事件源测试.md) | ready        | TC-1～TC-9               |
 
 ## 2. 决策点记录
 
@@ -56,4 +56,13 @@ external_ids: []
 - 代码或文档变更：`src/main/local-event-sources/local-event-checker.ts`、`src/shared/automation-event-triggers.ts`（线程归属的来源放宽到本机来源）；测试用例加 TC-7。
 - 验证证据：`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 7 项通过；去掉线程归属后 TC-7 失败（第二个事件另开了对话）。`pnpm tc` 通过。
 - 未解决问题：分享打包时本机规则被排除的原因仍显示为 webhook（只影响说明文字）；其余同上一条记录。
+- 下一步：同上一条记录。
+
+### 2026-12-10 多个 Bot 互相串、后续运行的结果不落盘
+
+- 本轮目标：修第二轮评审指出的两处：线程归属和点名不区分 Bot；送进已有对话的后续运行，结果直接发帖、不落盘不重试。
+- 完成内容：对话 id 带上 Bot（`provider:bot:thread`），每个 Bot 在同一线程里有自己的对话和线程归属；事件可以带「点了谁」，带了就只起被点名的 Bot 的规则；运行结果和回合回答一样先写进待发文件，提供方收下才删除，并带上该 Bot 的名字供署名。
+- 代码或文档变更：`src/shared/local-event-sources/local-conversation.ts`、`automation-local-triggers.ts`、`local-event-source-contract.ts`；`src/main/local-event-sources/local-event-checker.ts`、`local-thread-replies.ts`、`local-turn-posts.ts`、`local-event-sources-runtime.ts`；测试用例加 TC-8、TC-9。
+- 验证证据：`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 9 项通过；三处修正分别还原后，TC-7/TC-8、TC-8、TC-9 各自失败。`pnpm tc` 通过。
+- 未解决问题：同上一条记录。
 - 下一步：同上一条记录。

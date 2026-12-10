@@ -96,6 +96,11 @@ export class LocalTurnPosts {
     void this.flush()
   }
 
+  /** The bot a local conversation answers as, by name, for the provider to sign its posts with. */
+  botNameOf(conversation: { source: string; externalId: string }): string | undefined {
+    return this.deps.botNameOf(conversation)
+  }
+
   /** A bot's own reply, answered with what the provider said: nothing is owed when it refuses. */
   async reply(provider: string, post: LocalSourcePost): Promise<LocalEventSourcePostOutput> {
     const found = (await this.deps.providers()).find(

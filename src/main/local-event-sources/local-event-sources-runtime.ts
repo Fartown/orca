@@ -2,10 +2,10 @@
 // turn ends are heard through the seam's local watch, and a plugin host supplies the providers.
 import type { AutomationService } from '../automations/automation-service'
 import { runtimeConversationHost } from '../external-conversations/external-conversation-runtime-host'
-import { findLink } from '../external-conversations/external-conversation-links'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { isLocalTrigger } from '../../shared/local-event-sources/automation-local-triggers'
+import { parseLocalConversationId } from '../../shared/local-event-sources/local-conversation'
 import { LocalEventChecker } from './local-event-checker'
 import {
   pluginLocalEventSourceProviders,
@@ -68,7 +68,7 @@ export function bindLocalEventSourcesToAutomations(
     readPending: () => state.read().posts,
     writePending: (pending) => state.update((saved) => (saved.posts = pending)),
     botNameOf: (conversation) => {
-      const botId = findLink(runtime.requireStore(), conversationKey(conversation))?.link.bot?.botId
+      const botId = parseLocalConversationId(conversation.externalId)?.botId
       return botId ? store.getBots().find((bot) => bot.id === botId)?.name : undefined
     },
     now: () => Date.now()
@@ -122,8 +122,4 @@ export function bindLocalEventSourcesToAutomations(
     current = null
     stop()
   }
-}
-
-function conversationKey(conversation: { source: string; externalId: string }) {
-  return { source: 'local' as const, externalId: conversation.externalId }
 }

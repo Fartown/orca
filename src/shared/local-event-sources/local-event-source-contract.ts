@@ -44,6 +44,9 @@ export const LocalSourceEvent = lazyZodSchema(() =>
     actor: Text(256).optional(),
     actorId: Text(256).optional(),
     fromOwner: z.literal(true).optional(),
+    /** Which of the poll's `mentions` names the event addresses. When present, only rules of bots
+     *  so named start: naming one bot must not wake another that listens for the same kind. */
+    mentions: z.array(Text(256)).max(40).optional(),
     url: Text(2048).optional(),
     text: Text(16_384).optional()
   })

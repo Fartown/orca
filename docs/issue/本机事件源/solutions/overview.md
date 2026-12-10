@@ -25,7 +25,7 @@ flowchart LR
   Q -->|post| P
 ```
 
-- `src/shared/local-event-sources/`：提供方约定（输入输出的结构）、规则类型与匹配、对话 id（`provider:thread`）。
+- `src/shared/local-event-sources/`：提供方约定（输入输出的结构）、规则类型与匹配、对话 id（`provider:bot:thread`，每个 Bot 在同一线程里有自己的对话）。
 - `src/main/local-event-sources/`：提供方桥（插件宿主）、轮询器、待发队列与状态文件、对话接缝的本机通道。
 - `src/cli/local-event-sources/`：`--on "local.<provider>.<kind> …"` 的解析和回显。
 

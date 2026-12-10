@@ -55,14 +55,14 @@ export function localRuleTargets(
 
 /** The run event a provider's event starts a rule with; its key is the provider's, so one run each. */
 export function localRunEvent(
-  target: Pick<Target, 'rule'>,
+  target: Pick<Target, 'rule' | 'botId'>,
   provider: string,
   event: LocalSourceEvent
 ): AutomationRunEvent {
   const conversation: AutomationRunEvent['conversation'] | null = event.thread
     ? {
         source: LOCAL_CONVERSATION_SOURCE,
-        externalId: localConversationId(provider, event.thread)
+        externalId: localConversationId(provider, target.botId, event.thread)
       }
     : null
   return {
@@ -81,8 +81,9 @@ export function localRunEvent(
     ...(conversation
       ? {
           conversation,
-          // No cloud records who owns a local thread: this machine's own link table does. A chat
-          // still linked to the thread takes its next event, so a run that is still working keeps
+          // No cloud records who owns a local thread: this machine's own link table does, per bot
+          // (the conversation names its bot). That bot's chat still linked to the thread takes its
+          // next event, so a run that is still working keeps
           // the thread and its final answer; with no such chat the run takes the thread as before.
           threadOwner: { conversation, actsFor: null }
         }
@@ -189,7 +190,8 @@ export class LocalEventChecker {
         if (this.stopped) {
           return
         }
-        if (matchesLocalTrigger(target.rule, id, event)) {
+        const botName = bots.find((bot) => bot.id === target.botId)?.name
+        if (matchesLocalTrigger(target.rule, id, event, botName)) {
           // A run that could not start is the runtime's to report; the next event still starts.
           await this.deps
             .runForEvent(target.automationId, localRunEvent(target, id, event))

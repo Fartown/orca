@@ -38,7 +38,7 @@ const SESSION_ID = 'run-chat-1'
 const PANE_KEY = chatPaneKey(SESSION_ID)
 const FOLDER_ID = 'bot-home-1'
 const WORKTREE_ID = folderWorkspaceKey(FOLDER_ID)
-const THREAD = { source: 'local' as const, externalId: 'tracker:repo-7:42' }
+const THREAD = { source: 'local' as const, externalId: 'tracker:bot-1:repo-7:42' }
 const CHAT = {
   worktreeId: WORKTREE_ID,
   sessionId: SESSION_ID,
@@ -371,7 +371,7 @@ describe("a local source's conversation", () => {
       }
     )
     const bot = makeTestBot({ agent: 'claude' })
-    const target = { botId: bot.id, runsIn: 'new' as const, resultsTo: 'thread' as const }
+    const other = makeTestBot({ id: 'bot-2', name: 'Other', agent: 'claude' })
     const rule = {
       id: 'on-1',
       source: 'local' as const,
@@ -379,8 +379,9 @@ describe("a local source's conversation", () => {
       provider: 'tracker',
       kind: 'mentioned'
     }
-    const runFor = async (key: string) => {
-      const event = localRunEvent({ rule }, 'tracker', {
+    const runFor = async (key: string, as = bot) => {
+      const target = { botId: as.id, runsIn: 'new' as const, resultsTo: 'thread' as const }
+      const event = localRunEvent({ rule, botId: as.id }, 'tracker', {
         key,
         kind: 'mentioned',
         occurredAt: 1,
@@ -405,7 +406,7 @@ describe("a local source's conversation", () => {
       await dispatch({
         automation,
         run,
-        target: { ok: true, cwd: '/', bot, workspaceId: WORKTREE_ID, runsIn: 'new' },
+        target: { ok: true, cwd: '/', bot: as, workspaceId: WORKTREE_ID, runsIn: 'new' },
         gate
       })
       // The run takes the launch, which is when a new chat binds its event's thread.
@@ -422,6 +423,16 @@ describe("a local source's conversation", () => {
     expect(started).toEqual([SESSION_ID])
     expect(intoSession).toEqual([SESSION_ID])
     expect(rig.seam.replyTarget(PANE_KEY)).toMatchObject({ key: THREAD, turnId: 1_000 })
+
+    // Another bot's event in the same thread is that bot's own conversation: it never goes into
+    // the first bot's chat, and never takes the first bot's thread from it.
+    await runFor('comment-3', other)
+    expect(started).toEqual([SESSION_ID, 'run-chat-2'])
+    expect(intoSession).toEqual([SESSION_ID])
+    expect(rig.seam.replyTarget(PANE_KEY)).toMatchObject({ key: THREAD, turnId: 1_000 })
+    expect(rig.seam.linkForSession('run-chat-2')).toMatchObject({
+      externalId: 'tracker:bot-2:repo-7:42'
+    })
 
     await rig.endTurn('Answer to the first mention.', 2_000)
     expect(turnEnds(local)).toEqual([

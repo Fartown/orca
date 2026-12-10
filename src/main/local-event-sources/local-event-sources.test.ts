@@ -15,6 +15,7 @@ import type { ConversationEvent } from '../external-conversations/external-conve
 import { LocalEventChecker } from './local-event-checker'
 import type { LocalEventSourceProvider } from './local-event-source-provider'
 import type { PendingLocalPost } from './local-source-state'
+import { replyInLocalThread } from './local-thread-replies'
 import { LocalTurnPosts } from './local-turn-posts'
 
 const RULE: AutomationLocalTrigger = {
@@ -71,7 +72,7 @@ function provider(
 describe('local event sources', () => {
   it('keeps local rules and conversations away from Orca Cloud', () => {
     expect(CONNECTOR_CLOUD_SOURCES).not.toContain('local')
-    expect(cloudConversation({ source: 'local', externalId: 'tracker:repo-7:42' })).toBeNull()
+    expect(cloudConversation({ source: 'local', externalId: 'tracker:bot-1:repo-7:42' })).toBeNull()
     expect(isConnectorTrigger(RULE)).toBe(false)
     expect(connectorTriggers([AUTOMATION])).toEqual([])
   })
@@ -126,9 +127,9 @@ describe('local event sources', () => {
           actorId: 'dana',
           place: 'repo-7',
           text: '@Helper please look',
-          conversation: { source: 'local', externalId: 'tracker:repo-7:42' },
+          conversation: { source: 'local', externalId: 'tracker:bot-1:repo-7:42' },
           threadOwner: {
-            conversation: { source: 'local', externalId: 'tracker:repo-7:42' },
+            conversation: { source: 'local', externalId: 'tracker:bot-1:repo-7:42' },
             actsFor: null
           }
         }
@@ -165,7 +166,7 @@ describe('local event sources', () => {
     const ended = (extra: Partial<Extract<ConversationEvent, { kind: 'turn-ended' }>>) =>
       ({
         kind: 'turn-ended' as const,
-        conversation: { source: 'local' as const, externalId: 'tracker:repo-7:42' },
+        conversation: { source: 'local' as const, externalId: 'tracker:bot-1:repo-7:42' },
         worktreeId: 'w',
         paneKey: 'chat:s1',
         turnId: 1_000,
@@ -207,5 +208,76 @@ describe('local event sources', () => {
         botName: 'Helper'
       }
     ])
+  })
+
+  it('starts only the bot an event names, each in its own conversation', async () => {
+    const named = (names: string[], key: string) => ({ ...MENTION, key, mentions: names })
+    const { made } = provider([
+      { events: [named(['other'], 'c-1'), named(['Helper', 'Other'], 'c-2'), named([], 'c-3')] }
+    ])
+    const runs: [string, string, string | undefined][] = []
+    const checker = new LocalEventChecker({
+      providers: async () => [made],
+      automations: () => [
+        AUTOMATION,
+        { ...AUTOMATION, id: 'auto-2', bot: { ...AUTOMATION.bot, botId: 'bot-2' } }
+      ],
+      bots: () => [
+        { id: 'bot-1', name: 'Helper' },
+        { id: 'bot-2', name: 'Other' }
+      ],
+      runForEvent: async (automationId, event) =>
+        void runs.push([automationId, event.key, event.conversation?.externalId]),
+      readCursor: () => undefined,
+      writeCursor: () => {},
+      now: () => 0
+    })
+    await checker.tick()
+    expect(runs).toEqual([
+      ['auto-2', 'tracker:c-1', 'tracker:bot-2:repo-7:42'],
+      ['auto-1', 'tracker:c-2', 'tracker:bot-1:repo-7:42'],
+      ['auto-2', 'tracker:c-2', 'tracker:bot-2:repo-7:42']
+    ])
+  })
+
+  it('owes a run result to its thread like an answer: kept on disk until the provider took it', async () => {
+    let saved: PendingLocalPost[] = []
+    let accept = false
+    const { made, posted } = provider([], () =>
+      accept ? { ok: true } : { ok: false, retry: true }
+    )
+    const posts = () =>
+      new LocalTurnPosts({
+        providers: async () => [made],
+        readPending: () => saved,
+        writePending: (next) => (saved = next),
+        botNameOf: (conversation) =>
+          conversation.externalId.startsWith('tracker:bot-1:') ? 'Helper' : undefined,
+        now: () => 10
+      })
+    const result = {
+      conversation: { source: 'local', externalId: 'tracker:bot-1:repo-7:42' },
+      replyId: 'run-result:r-2',
+      kind: 'result' as const,
+      text: 'Second answer.'
+    }
+    // The provider is down when the run ends: the run is told its result is on its way.
+    expect(await replyInLocalThread(result, posts())).toEqual({ ok: true })
+    await posts().flush()
+    expect(saved.map(({ provider: id, post }) => [id, post.postId])).toEqual([
+      ['tracker', 'result:run-result:r-2']
+    ])
+
+    // A new process finds it owed and posts it, signed as the conversation's bot.
+    accept = true
+    await posts().flush()
+    expect(saved).toEqual([])
+    expect(posted.at(-1)).toEqual({
+      thread: 'repo-7:42',
+      postId: 'result:run-result:r-2',
+      kind: 'result',
+      text: 'Second answer.',
+      botName: 'Helper'
+    })
   })
 })

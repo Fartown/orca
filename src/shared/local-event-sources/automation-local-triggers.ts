@@ -51,9 +51,16 @@ export function assertLocalTrigger(trigger: AutomationLocalTrigger): void {
 export function matchesLocalTrigger(
   trigger: AutomationLocalTrigger,
   provider: string,
-  event: LocalSourceEvent
+  event: LocalSourceEvent,
+  /** The name of the bot whose rule this is, as it is addressed there. */
+  botName?: string
 ): boolean {
   if (trigger.provider !== provider || trigger.kind !== event.kind || event.fromOwner) {
+    return false
+  }
+  // An event that says whom it names is for those bots alone.
+  const named = botName?.toLowerCase()
+  if (event.mentions && !event.mentions.some((name) => name.toLowerCase() === named)) {
     return false
   }
   if (trigger.in?.length && !(event.place !== undefined && trigger.in.includes(event.place))) {

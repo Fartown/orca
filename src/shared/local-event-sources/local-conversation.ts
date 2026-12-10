@@ -7,17 +7,31 @@ export function isLocalConversation(key: { source: string }): boolean {
   return key.source === LOCAL_CONVERSATION_SOURCE
 }
 
-/** `<provider>:<thread>`: the provider that reads the source, and its own id for the thread. */
-export function localConversationId(provider: string, thread: string): string {
-  return `${provider}:${thread}`
+/**
+ * `<provider>:<bot>:<thread>`: the provider that reads the source, the bot that answers, and the
+ * provider's own id for the thread. Each bot has its own conversation in a thread, so one bot's
+ * event never lands in another bot's chat and each keeps its own running turn and answer.
+ */
+export function localConversationId(provider: string, botId: string, thread: string): string {
+  return `${provider}:${encodeURIComponent(botId)}:${thread}`
 }
 
-/** The provider and its thread id; null when the id names none. */
+/** The provider, the answering bot and the provider's thread id; null when the id names none. */
 export function parseLocalConversationId(
   externalId: string
-): { provider: string; thread: string } | null {
-  const separator = externalId.indexOf(':')
-  return separator > 0 && separator < externalId.length - 1
-    ? { provider: externalId.slice(0, separator), thread: externalId.slice(separator + 1) }
-    : null
+): { provider: string; botId: string; thread: string } | null {
+  const first = externalId.indexOf(':')
+  const second = externalId.indexOf(':', first + 1)
+  if (first <= 0 || second <= first + 1 || second >= externalId.length - 1) {
+    return null
+  }
+  try {
+    return {
+      provider: externalId.slice(0, first),
+      botId: decodeURIComponent(externalId.slice(first + 1, second)),
+      thread: externalId.slice(second + 1)
+    }
+  } catch {
+    return null
+  }
 }
