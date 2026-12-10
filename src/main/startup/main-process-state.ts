@@ -14,12 +14,8 @@ import type { ServeOptions } from './serve-launch/serve-options'
 import type { HangDetectionMarker } from '../hang-watchdog/hang-detection-marker'
 import { DeepLinkState } from './deep-link-state'
 import { DesktopCore } from '../core-desktop/desktop-core'
-import {
-  PendingDeepLinkState,
-  PluginInstallLinkState
-} from './open-routing/skill-share-deep-link-state'
+import { PluginInstallLinkState } from './open-routing/skill-share-deep-link-state'
 import { OsOpenedDocumentState } from './open-routing/os-opened-documents'
-import { localTaskDeepLinkFromArguments } from '../../shared/local-tasks/local-task-deep-link'
 import {
   DEFAULT_GPU_CRASH_FALLBACK_THRESHOLD,
   DEFAULT_GPU_CRASH_FALLBACK_WINDOW_MS,
@@ -81,7 +77,6 @@ export const mainProcessState = {
   // Why: a confirmed Quit Completely can open the window; its renderer pulls this one-shot on mount.
   pendingQuitAndStopAllSessions: createWebContentsTimedFlag(),
   deepLinks: new DeepLinkState(),
-  localTaskDeepLinks: new PendingDeepLinkState(localTaskDeepLinkFromArguments),
   pluginInstallLinks: new PluginInstallLinkState(),
   // Buffer OS Open With before any renderer listener exists.
   osOpenedDocuments: new OsOpenedDocumentState(),

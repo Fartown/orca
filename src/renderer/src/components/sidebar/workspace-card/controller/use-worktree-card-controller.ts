@@ -14,8 +14,6 @@ import { useWorktreeCardSecondaryDetails } from '../details/use-worktree-card-se
 import { useWorktreeCardWorkspaceActions } from './use-worktree-card-workspace-actions'
 import { useAutoNameFailure } from '../identity/use-auto-name-failure'
 
-import { useLocalTaskWorkspaceLinked } from '@/local-tasks/local-task-workspace-task'
-
 export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
   const { worktree, repo, compactLine, renameRowKey } = props
   const foundation = useWorktreeCardFoundation({ worktree, repo, compactLine, renameRowKey })
@@ -89,7 +87,6 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     getReadonlyWorkspaceAttachments(worktree),
     referenceDetails
   )
-  const localTaskLinked = useLocalTaskWorkspaceLinked(worktree)
 
   useWorktreeCardLifecycleEffects({
     worktree,
@@ -202,7 +199,6 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     autoNameFailure,
     referenceDetails,
     reviewChecks,
-    localTaskLinked,
     showStatus,
     showIssue,
     showLinearIssue,

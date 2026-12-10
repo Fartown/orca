@@ -13,8 +13,6 @@ import { HostWorkspaceList } from './workspace-list/host-workspace-list'
 import type { HostScreenController } from './use-host-screen-controller'
 import { useThemedStyles } from '../theme/themed-styles'
 
-import { LocalTaskHostRowsProvider } from '../local-tasks/LocalTaskHostRowsProvider'
-
 export function HostScreenView({ controller }: { controller: HostScreenController }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -43,24 +41,22 @@ export function HostScreenView({ controller }: { controller: HostScreenControlle
       <SafeAreaView style={styles.topChromeSafeArea} edges={['top']}>
         <HostScreenHeader controller={controller} collapsingTitle={collapsingTitle} />
       </SafeAreaView>
-      <LocalTaskHostRowsProvider controller={controller}>
-        <HostWorkspaceList
-          controller={controller}
-          bottomBarHeight={bottomBarHeight}
-          pageTitle={{
-            element: (
-              <PageTitle
-                title={controller.hostDisplay.title}
-                subtitle={<HostConnectionStatus controller={controller} withReconnect />}
-                onLayout={collapsingTitle.onTitleLayout}
-              />
-            ),
-            collapsing: collapsingTitle
-          }}
-        />
-        <HostBottomBar controller={controller} onCoveredHeightChange={setBottomBarHeight} />
-        <HostScreenOverlays controller={controller} />
-      </LocalTaskHostRowsProvider>
+      <HostWorkspaceList
+        controller={controller}
+        bottomBarHeight={bottomBarHeight}
+        pageTitle={{
+          element: (
+            <PageTitle
+              title={controller.hostDisplay.title}
+              subtitle={<HostConnectionStatus controller={controller} withReconnect />}
+              onLayout={collapsingTitle.onTitleLayout}
+            />
+          ),
+          collapsing: collapsingTitle
+        }}
+      />
+      <HostBottomBar controller={controller} onCoveredHeightChange={setBottomBarHeight} />
+      <HostScreenOverlays controller={controller} />
     </View>
   )
 }

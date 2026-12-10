@@ -48,8 +48,6 @@ import { useNewWorkspaceAddProject } from './use-new-workspace-add-project'
 import { groupRunTarget, useGroupWorkspaceCreate } from './use-new-workspace-group-target'
 import { resolveFormHost, serverOf } from './new-workspace-form-host'
 
-import { useLocalTaskWorkspaceSource } from '../../../local-tasks/use-local-task-create-source'
-
 export function NewWorktreeModal(props: NewWorktreeModalProps) {
   // Remount fresh form before paint per committed opening. Use state, not render-mutated ref counter: react-freeze may discard opening renders.
   const [session, setSession] = useState({ openEpoch: 0, visible: props.visible })
@@ -66,10 +64,19 @@ export function NewWorktreeModal(props: NewWorktreeModalProps) {
 
 function NewWorktreeModalContent(props: NewWorktreeModalProps) {
   const t = useMobileTranslation()
-  // Fork: single-line destructures, so the Local task source fits this file's line budget.
-  const { visible, client: desktopClient, serverClients, hostId, hostLabelById } = props
-  const { existingWorktreePaths, existingWorktrees, openExternalUrl, folderLaunch } = props
-  const { onCreated, onClose } = props
+  const {
+    visible,
+    client: desktopClient,
+    serverClients,
+    hostId,
+    hostLabelById,
+    existingWorktreePaths,
+    existingWorktrees,
+    openExternalUrl,
+    onCreated,
+    onClose,
+    folderLaunch
+  } = props
   const desktopDefaultHost = useDesktopDefaultWorktreeHost(hostId)
   const repoCatalog = useNewWorkspaceRepositories({
     client: desktopClient,
@@ -160,7 +167,6 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
     }
   }, [composer, folderLaunch])
   const selectedRepoIsGit = selectedRepo ? selectedRepo.kind !== 'folder' : true
-  const localTaskSource = useLocalTaskWorkspaceSource(props, client, group, repoCatalog, composer)
   useWorktreeCreateBasePrefetch({
     client: visible ? client : null,
     repoId: selectedRepo?.id ?? null,
@@ -244,8 +250,7 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
     githubAvailable: runtime.availableProviders.includes('github'),
     gitlabAvailable: runtime.availableProviders.includes('gitlab'),
     linearAvailable: runtime.availableProviders.includes('linear'),
-    jiraAvailable: runtime.jiraConnection.connected && runtime.availableProviders.includes('jira'),
-    localTaskSourceOffered: localTaskSource.offered
+    jiraAvailable: runtime.jiraConnection.connected && runtime.availableProviders.includes('jira')
   }
   // Why one client's: a source's repo switch is looked up through the picked repo's client.
   const hostRepos = useMemo(
@@ -338,7 +343,6 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
         }
         sshGate={executionTarget.sshGate}
         composer={composer}
-        localTaskSource={localTaskSource}
         selectedAgent={agentSelection.selectedAgent}
         showAdvanced={showOptions}
         note={note}
@@ -378,7 +382,6 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
         drawerView={navigation.drawerView}
         client={client}
         composer={composer}
-        localTaskSource={localTaskSource}
         sourceAvailability={sourceAvailability}
         selectedRepo={selectedRepo}
         repos={hostRepos}

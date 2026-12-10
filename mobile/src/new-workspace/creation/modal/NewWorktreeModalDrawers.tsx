@@ -27,8 +27,6 @@ import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { Folders } from 'lucide-react-native'
 import type { NewWorkspaceGroupOption } from './use-new-workspace-group-target'
 
-import type { LocalTaskCreateSource } from '../../../local-tasks/use-local-task-create-source'
-
 type Composer = ReturnType<typeof useMobileComposerSource>
 
 export function NewWorktreeModalDrawers(props: {
@@ -36,7 +34,6 @@ export function NewWorktreeModalDrawers(props: {
   drawerView: NewWorktreeDrawerView
   client: Parameters<typeof SmartWorkspaceSourceDrawer>[0]['client']
   composer: Composer
-  localTaskSource?: LocalTaskCreateSource | null
   sourceAvailability: SmartModeAvailabilityInput
   selectedRepo: MobileWorkspaceRepo | null
   /** The picked repo's host's repos: a source can switch repos only within that host. */
@@ -81,7 +78,6 @@ export function NewWorktreeModalDrawers(props: {
         jiraSiteId={props.jiraSiteId}
         jiraSites={props.jiraSites}
         sshReady={props.sshReady}
-        localTaskSource={props.localTaskSource}
         onRepoChange={(repoId) => {
           const nextRepo = props.repos.find((repo) => repo.id === repoId)
           if (nextRepo) {

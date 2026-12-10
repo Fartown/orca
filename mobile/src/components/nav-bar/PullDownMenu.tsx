@@ -64,8 +64,6 @@ type PullDownMenuProps = {
   groups: PullDownMenuGroups | (() => PullDownMenuGroups)
   /** Optional read-only caption below the last group; on a top-anchored menu, late updates never shift rows. */
   footer?: string | null
-  /** Fork: content drawn under the caption while the menu is open. */
-  footerContent?: ReactNode
   align?: 'end' | 'center'
   onClose: () => void
 }
@@ -76,7 +74,6 @@ export function PullDownMenu({
   anchorRef,
   groups,
   footer,
-  footerContent,
   align,
   onClose
 }: PullDownMenuProps) {
@@ -256,7 +253,6 @@ export function PullDownMenu({
                   </Text>
                 </View>
               ) : null}
-              {footerContent}
             </ScrollView>
           </View>
         </PullDownMenuPanel>

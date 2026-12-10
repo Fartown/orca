@@ -9,8 +9,6 @@ import { RowIcon, RowLabel } from './smart-workspace-source-row-content'
 import type { RowEntry } from '../name-field/smart-workspace-name-field-model'
 import type { WorkItemSourceSearch } from './use-work-item-source-search'
 
-import { isLocalTaskSourceRowUnavailable } from '@/local-tasks/local-task-source-rows'
-
 export function SmartWorkspaceSourceResultList({
   model,
   onSelect,
@@ -173,9 +171,7 @@ export function SmartWorkspaceSourceResultList({
                 selection="palette"
                 key={row.value}
                 value={row.value}
-                disabled={
-                  isLinked?.(row) || isRowDisabled?.(row) || isLocalTaskSourceRowUnavailable(row)
-                }
+                disabled={isLinked?.(row) || isRowDisabled?.(row)}
                 onSelect={() => onSelect(row)}
                 density="workspace"
               >

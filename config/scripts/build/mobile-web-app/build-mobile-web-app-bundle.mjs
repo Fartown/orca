@@ -6,7 +6,6 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
-import { minimizeMobileWebScripts } from '../../local-tasks/minimize-mobile-web-scripts.mjs'
 import {
   MOBILE_WEB_BUNDLE_ENTRYPOINT,
   contentAssetName,
@@ -562,9 +561,8 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
   assertNoZodLocaleTables(result.metafile)
   const entryOutputPath = entryOutput(result.metafile)
   const outputFiles = bannerOnlyWhereScriptsRunFirst(result.metafile, result.outputFiles)
-  const catalogOutputs = localeCatalogOutputs(result.metafile)
-  const scripts = await minimizeMobileWebScripts(outputFiles, catalogOutputs)
-  const renamed = renameOutputsByContent(result.metafile, scripts)
+  const renamed = renameOutputsByContent(result.metafile, outputFiles)
+  const entry = renamed.get(basename(entryOutputPath))
   const byName = (left, right) => (left.name < right.name ? -1 : 1)
   const others = [...renamed.entries()]
     .filter(([emittedName]) => emittedName !== basename(entryOutputPath))
@@ -574,8 +572,9 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
   const chunks = others.filter(({ emittedName }) => isScriptOutput(emittedName)).sort(byName)
   const images = others.filter(({ emittedName }) => !isScriptOutput(emittedName)).sort(byName)
   const closure = entryStaticClosure(result.metafile, entryOutputPath)
+  const catalogOutputs = localeCatalogOutputs(result.metafile)
   return {
-    script: renamed.get(basename(entryOutputPath)).bytes,
+    script: entry.bytes,
     chunks,
     images,
     catalogChunks: chunks.filter(({ emittedName }) => catalogOutputs.has(emittedName)),

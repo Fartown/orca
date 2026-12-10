@@ -8,10 +8,7 @@ import {
   toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
-import {
-  buildExecutionHostRegistry,
-  buildExecutionHostRegistryForAllHosts
-} from '../../../../../../shared/execution-host/execution-host-registry'
+import { buildExecutionHostRegistry } from '../../../../../../shared/execution-host/execution-host-registry'
 import type {
   EphemeralVmHostLifecycle,
   ExecutionHostHealth,
@@ -80,75 +77,27 @@ export type SidebarHostScopeOption = {
   vmState?: ExecutionHostVmState
 }
 
-type SidebarHostOptionsArgs = {
-  repos: readonly Pick<Repo, 'connectionId' | 'executionHostId'>[]
-  sshTargetLabels: ReadonlyMap<string, string>
-  sshConnectionStates?: ReadonlyMap<string, SshConnectionState>
-  settings: Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined
-  // Reuse live server status for compatibility and health without re-probing.
-  runtimeStatusByEnvironmentId?: ReadonlyMap<string, RuntimeEnvironmentStatus>
-  runtimeEnvironments?: readonly Pick<
-    PublicKnownRuntimeEnvironment,
-    'id' | 'name' | 'source' | 'orcadDeployment'
-  >[]
-  // Apply display-label overrides consistently across sidebar host controls.
-  hostLabelOverrides?: ReadonlyMap<ExecutionHostId, string>
-  wslHostStatuses?: Readonly<Record<string, WslHostStatus>>
-  /** False keeps WSL hosts' rows but marks them turned off. */
-  wslHostsEnabled?: boolean
-  /** True keeps WSL hosts' rows but marks them unable to run in this build. */
-  wslHostServerFilesMissing?: boolean
-  ephemeralVmHosts?: readonly EphemeralVmHostLifecycle[]
-}
-
 export function buildSidebarHostOptions(
-  args: SidebarHostOptionsArgs,
-  t?: Translate
-): SidebarHostOption[] {
-  const activeRuntimeHostId = args.settings?.activeRuntimeEnvironmentId?.trim()
-    ? toRuntimeExecutionHostId(args.settings.activeRuntimeEnvironmentId.trim())
-    : null
-  return buildSidebarHostOptionsCore(
-    args,
-    buildExecutionHostRegistry({
-      repos: args.repos,
-      settings: args.settings,
-      sshTargetLabels: args.sshTargetLabels,
-      sshConnectionStates: args.sshConnectionStates,
-      runtimeEnvironments: args.runtimeEnvironments,
-      runtimeStatusByEnvironmentId: args.runtimeStatusByEnvironmentId,
-      hostLabelOverrides: args.hostLabelOverrides,
-      ephemeralVmHosts: args.ephemeralVmHosts
-    }),
-    activeRuntimeHostId,
-    t
-  )
-}
-
-export function buildSidebarHostOptionsForAllHosts(
-  args: Omit<SidebarHostOptionsArgs, 'settings'>,
-  t?: Translate
-): SidebarHostOption[] {
-  return buildSidebarHostOptionsCore(
-    args,
-    buildExecutionHostRegistryForAllHosts({
-      repos: args.repos,
-      sshTargetLabels: args.sshTargetLabels,
-      sshConnectionStates: args.sshConnectionStates,
-      runtimeEnvironments: args.runtimeEnvironments,
-      runtimeStatusByEnvironmentId: args.runtimeStatusByEnvironmentId,
-      hostLabelOverrides: args.hostLabelOverrides,
-      ephemeralVmHosts: args.ephemeralVmHosts
-    }),
-    null,
-    t
-  )
-}
-
-function buildSidebarHostOptionsCore(
-  args: Omit<SidebarHostOptionsArgs, 'settings'>,
-  registry: readonly ExecutionHostRegistryEntry[],
-  activeRuntimeHostId: ExecutionHostId | null,
+  args: {
+    repos: readonly Pick<Repo, 'connectionId' | 'executionHostId'>[]
+    sshTargetLabels: ReadonlyMap<string, string>
+    sshConnectionStates?: ReadonlyMap<string, SshConnectionState>
+    settings: Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined
+    // Reuse live server status for compatibility and health without re-probing.
+    runtimeStatusByEnvironmentId?: ReadonlyMap<string, RuntimeEnvironmentStatus>
+    runtimeEnvironments?: readonly Pick<
+      PublicKnownRuntimeEnvironment,
+      'id' | 'name' | 'source' | 'orcadDeployment'
+    >[]
+    // Apply display-label overrides consistently across sidebar host controls.
+    hostLabelOverrides?: ReadonlyMap<ExecutionHostId, string>
+    wslHostStatuses?: Readonly<Record<string, WslHostStatus>>
+    /** False keeps WSL hosts' rows but marks them turned off. */
+    wslHostsEnabled?: boolean
+    /** True keeps WSL hosts' rows but marks them unable to run in this build. */
+    wslHostServerFilesMissing?: boolean
+    ephemeralVmHosts?: readonly EphemeralVmHostLifecycle[]
+  },
   t?: Translate
 ): SidebarHostOption[] {
   const configuredSshTargetIds = new Set(args.sshTargetLabels.keys())
@@ -170,7 +119,19 @@ function buildSidebarHostOptionsCore(
       })
     }
   }
-  return registry.map((host) => {
+  const activeRuntimeHostId = args.settings?.activeRuntimeEnvironmentId?.trim()
+    ? toRuntimeExecutionHostId(args.settings.activeRuntimeEnvironmentId.trim())
+    : null
+  return buildExecutionHostRegistry({
+    repos: args.repos,
+    settings: args.settings,
+    sshTargetLabels: args.sshTargetLabels,
+    sshConnectionStates: args.sshConnectionStates,
+    runtimeEnvironments: args.runtimeEnvironments,
+    runtimeStatusByEnvironmentId: args.runtimeStatusByEnvironmentId,
+    hostLabelOverrides: args.hostLabelOverrides,
+    ephemeralVmHosts: args.ephemeralVmHosts
+  }).map((host) => {
     if (host.kind === 'local') {
       return {
         ...host,

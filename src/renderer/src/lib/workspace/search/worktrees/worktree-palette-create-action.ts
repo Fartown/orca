@@ -57,8 +57,7 @@ const SELECTABLE_ENTRY_TYPES = [
   'project-target',
   'extra',
   'bot-scope-action',
-  'hint',
-  'local-task'
+  'hint'
 ] as const
 
 type WorktreePaletteSelectableEntryType = (typeof SELECTABLE_ENTRY_TYPES)[number]

@@ -28,8 +28,6 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { getTaskRepoProjectKey } from '../../../../src/shared/work-items/task-repo-selection'
 import { useThemedStyles } from '../../theme/themed-styles'
 
-import { useLocalTaskSourceOptions } from '../../local-tasks/local-task-source-option'
-
 function sourceCountLabel(count: number, t: Translate): string {
   return count === 1
     ? t('tasks.pickerProjection.sources_one', '{{count}} source', { count })
@@ -116,13 +114,10 @@ export function useMobileTasksPickerProjection(model: DetailCommentRenderersMode
     ],
     [jiraConnection.sites, t]
   )
-  const localTaskSourceOptions = useLocalTaskSourceOptions(model)
   const providerOptions = useMemo(
-    () => [
-      ...localTaskSourceOptions,
-      ...taskProviderOptions(t, colors).filter((option) => visibleProviders.includes(option.value))
-    ],
-    [colors, localTaskSourceOptions, t, visibleProviders]
+    () =>
+      taskProviderOptions(t, colors).filter((option) => visibleProviders.includes(option.value)),
+    [colors, t, visibleProviders]
   )
   // The list read one twin per project; another host's twin of it has the same remotes.
   const createRepoReadTwin =

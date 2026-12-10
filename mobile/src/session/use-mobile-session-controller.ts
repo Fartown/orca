@@ -7,10 +7,7 @@ import { useRouteShown } from '../navigation/route-shown'
 import { useMobileSessionItemLink } from './use-mobile-session-item-link'
 import { useMobileStructuredSessionOpening } from './use-mobile-structured-session-opening'
 import { useNotificationPaneNavigation } from './tabs/use-notification-pane-navigation'
-import {
-  useMobileSessionFoundation,
-  type MobileSessionScopeOverride
-} from './use-mobile-session-foundation'
+import { useMobileSessionFoundation } from './use-mobile-session-foundation'
 import { useMobileSessionScreenState } from './use-mobile-session-screen-state'
 import { useMobileSessionTerminalRuntime } from '../terminal/session/use-mobile-session-terminal-runtime'
 import { useMobileSessionFeedbackCapabilities } from './use-mobile-session-feedback-capabilities'
@@ -46,8 +43,8 @@ import { useMobileSessionStoredChatTab } from './use-mobile-session-stored-chat-
 import { useMobileSessionPanelRouteActions } from './use-mobile-session-panel-route-actions'
 import { useMobileSessionBot } from './use-mobile-session-bot'
 
-export function useMobileSessionController(override?: MobileSessionScopeOverride) {
-  const foundation = useMobileSessionFoundation(override)
+export function useMobileSessionController() {
+  const foundation = useMobileSessionFoundation()
   const screenState = Object.assign(foundation, useMobileSessionScreenState(foundation))
   const terminalRuntime = Object.assign(screenState, useMobileSessionTerminalRuntime(screenState))
   const feedbackCapabilities = Object.assign(
@@ -117,11 +114,7 @@ export function useMobileSessionController(override?: MobileSessionScopeOverride
   const preferences = useMobileSessionPreferenceFocus(keyboardState)
   const tabSwitching = Object.assign(keyboardState, useMobileSessionTabSwitching(keyboardState))
   const openNativeSession = useMobileStructuredSessionOpening(tabSwitching)
-  useNotificationPaneNavigation({
-    ...tabSwitching,
-    openNativeSession,
-    ...(override ? { paneKeyOverride: override.paneKey } : {})
-  })
+  useNotificationPaneNavigation({ ...tabSwitching, openNativeSession })
   useMarkViewedAgentRead(tabSwitching.client, tabSwitching.connState, tabSwitching.activeSessionTab)
   const terminalWebview = Object.assign(tabSwitching, useMobileSessionTerminalWebview(tabSwitching))
   const terminalSendActions = Object.assign(

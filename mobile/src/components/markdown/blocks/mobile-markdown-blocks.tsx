@@ -57,8 +57,6 @@ export type MarkdownBlockContext = MarkdownInlineContext & {
   fontFamily?: string
   listText: StyleProp<TextStyle>
   listMarker: StyleProp<TextStyle>
-  density?: 'tight'
-  tightLineHeight: number | null
   /** Interactive children own their touches and must forward the row action. */
   rowLongPress?: () => void
   directives: readonly NativeChatVisualDirective[]
@@ -107,7 +105,7 @@ function renderList(node: List, key: number, ctx: MarkdownBlockContext, depth: n
   const markerSize = styles.markerIcon.width * ctx.textScale
   const numberSize = styles.listMarker.fontSize * ctx.textScale
   return (
-    <View key={key} style={[styles.list, ctx.density === 'tight' && styles.tightRoot]}>
+    <View key={key} style={styles.list}>
       {node.children.map((item, itemIndex) => {
         const rtl = listItemReadsRtl(nested[itemIndex]!, ctx.renderImage)
         return (
@@ -137,7 +135,7 @@ function renderList(node: List, key: number, ctx: MarkdownBlockContext, depth: n
                 )}
               </View>
             )}
-            <View style={[styles.listItemBody, ctx.density === 'tight' && styles.tightRoot]}>
+            <View style={styles.listItemBody}>
               {renderBlocks(nested[itemIndex]!.nodes, ctx, itemText, nested[itemIndex]!.depth)}
             </View>
           </View>
@@ -202,7 +200,7 @@ function renderBlock(
   depth: number
 ): ReactNode {
   const { styles, t } = ctx
-  if (node.type === 'html' || mobileMarkdownBlockIsLiteral(node, depth)) {
+  if (mobileMarkdownBlockIsLiteral(node, depth)) {
     return (
       <MarkdownText key={key} selectable={text.selectable} style={text.style}>
         {plainText(node)}
@@ -212,13 +210,13 @@ function renderBlock(
   const nested = mobileMarkdownNestedBlocks(node, depth)[0]
   switch (node.type) {
     case 'paragraph': {
-      const only = node.children.length === 1 ? node.children[0] : undefined
+      const [only] = node.children
       const visual =
-        only?.type === 'text'
+        node.children.length === 1 && only?.type === 'text'
           ? mobileMarkdownVisualPlaceholderIndex(only.value, ctx.directives.length)
           : null
       const cardIndex =
-        only?.type === 'text'
+        node.children.length === 1 && only?.type === 'text'
           ? mobileMarkdownCardPlaceholderIndex(only.value, ctx.cards.length)
           : null
       const card = cardIndex === null ? undefined : ctx.cards[cardIndex]
@@ -243,7 +241,7 @@ function renderBlock(
       if (withImages) {
         return withImages
       }
-      if (only?.type === 'image' && /^https?:\/\//i.test(only.url)) {
+      if (node.children.length === 1 && only?.type === 'image' && /^https?:\/\//i.test(only.url)) {
         return (
           <Pressable
             key={key}
@@ -266,13 +264,7 @@ function renderBlock(
         </MarkdownText>
       )
     }
-    case 'heading': {
-      const heading =
-        node.depth === 1
-          ? styles.headingTitle
-          : node.depth === 2
-            ? styles.headingLarge
-            : styles.heading
+    case 'heading':
       return (
         <MarkdownText
           key={key}
@@ -280,9 +272,16 @@ function renderBlock(
           style={[
             styles.heading,
             depth === 0 && key > 0 ? styles.headingSpacing : null,
-            heading,
-            scaledMarkdownText(heading, ctx.textScale, ctx.lineSpacing),
-            ctx.tightLineHeight !== null ? { lineHeight: ctx.tightLineHeight } : null,
+            node.depth === 1 ? styles.headingTitle : node.depth === 2 ? styles.headingLarge : null,
+            scaledMarkdownText(
+              node.depth === 1
+                ? styles.headingTitle
+                : node.depth === 2
+                  ? styles.headingLarge
+                  : styles.heading,
+              ctx.textScale,
+              ctx.lineSpacing
+            ),
             ctx.fontFamily ? { fontFamily: ctx.fontFamily } : null,
             ctx.tone.heading ?? ctx.tone.text
           ]}
@@ -290,7 +289,6 @@ function renderBlock(
           {renderInline(node.children, ctx)}
         </MarkdownText>
       )
-    }
     case 'blockquote':
       // A GitHub alert's body is ordinary text, not a muted quote.
       return node.data?.callout ? (
@@ -303,7 +301,7 @@ function renderBlock(
           {renderBlocks(nested!.nodes, ctx, { style: text.style, selectable: true }, nested!.depth)}
         </MobileMarkdownCallout>
       ) : (
-        <View key={key} style={[styles.quote, ctx.density === 'tight' && styles.tightQuote]}>
+        <View key={key} style={styles.quote}>
           {renderBlocks(
             nested!.nodes,
             ctx,
@@ -311,7 +309,6 @@ function renderBlock(
               style: [
                 styles.quoteText,
                 scaledMarkdownText(styles.quoteText, ctx.textScale, ctx.lineSpacing),
-                ctx.tightLineHeight !== null ? { lineHeight: ctx.tightLineHeight } : null,
                 ctx.fontFamily ? { fontFamily: ctx.fontFamily } : null,
                 ctx.tone.secondary
               ],
@@ -362,7 +359,7 @@ function renderBlock(
           <NativeText style={[ctx.listMarker, rtl && styles.listMarkerRtl]}>
             {`${node.label ?? node.identifier}.`}
           </NativeText>
-          <View style={[styles.listItemBody, ctx.density === 'tight' && styles.tightRoot]}>
+          <View style={styles.listItemBody}>
             {renderBlocks(
               nested!.nodes,
               ctx,
@@ -373,6 +370,12 @@ function renderBlock(
         </View>
       )
     }
+    case 'html':
+      return (
+        <MarkdownText key={key} selectable={text.selectable} style={text.style}>
+          {node.value}
+        </MarkdownText>
+      )
     // Inline content never sits at block level in a parsed tree; drawn as text if it does.
     case 'break':
     case 'delete':

@@ -62,7 +62,6 @@ export function WorktreeCardLinkedItemsSection({
   jiraIssue,
   showItems,
   filter,
-  localTaskRow,
   onManage,
   onOpen,
   renderReviewActions,
@@ -76,8 +75,6 @@ export function WorktreeCardLinkedItemsSection({
   jiraIssue?: WorktreeCardJiraIssueDisplay | null
   showItems: boolean
   filter?: 'reviews' | 'tasks'
-  /** The workspace's local task, kept in the task library rather than in `linkedItems`. */
-  localTaskRow?: React.ReactNode
   onManage?: (event: React.MouseEvent) => void
   onOpen?: (url: string, event: React.MouseEvent) => void
   taskMenu?: { actions: WorktreeCardTaskActionHandlers; onOpenChange: (open: boolean) => void }
@@ -103,8 +100,7 @@ export function WorktreeCardLinkedItemsSection({
           {
             label: t('workspace.links.reviews', 'Reviews'),
             icon: <GitPullRequest className="size-3" />,
-            rows: liveRow ? [liveRow, ...reviewRows] : reviewRows,
-            localTaskRow: undefined
+            rows: liveRow ? [liveRow, ...reviewRows] : reviewRows
           }
         ]
       : []),
@@ -113,12 +109,11 @@ export function WorktreeCardLinkedItemsSection({
           {
             label: t('workspace.links.tasks', 'Issues & tasks'),
             icon: <ListTodo className="size-3" />,
-            rows: rows.filter((row) => row.item.type === 'issue'),
-            localTaskRow
+            rows: rows.filter((row) => row.item.type === 'issue')
           }
         ]
       : [])
-  ].filter((group) => group.rows.length || group.localTaskRow)
+  ].filter((group) => group.rows.length)
   if (!showItems && (rows.length > 0 || review || issue || linearIssue || jiraIssue || !onManage)) {
     return null
   }
@@ -143,11 +138,10 @@ export function WorktreeCardLinkedItemsSection({
             <div key={group.label} className="space-y-1.5">
               <DetailHeader
                 icon={group.icon}
-                label={`${group.label} · ${group.rows.length + (group.localTaskRow ? 1 : 0)}`}
+                label={`${group.label} · ${group.rows.length}`}
                 onAddReference={onManage}
               />
               <div className="divide-y divide-border">
-                {group.localTaskRow}
                 {group.rows.map((row) => {
                   const { item, key, url, detail, live, liveTask } = row
                   const label = workspaceAttachmentLabel(item)

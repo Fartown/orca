@@ -7,11 +7,12 @@ import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { folderCreateBusyMessage, uncertainCreateMessage } from './new-workspace-create-copy'
 import { triggerError, triggerSuccess } from '../../../platform/haptics/haptics'
 import type { WorktreeCreateParent } from '../worktree-create-retry'
-import * as localTaskCreate from '../../../local-tasks/local-task-create-route'
+import { createBlankWorkspace } from '../blank-workspace-create'
 import { isMobileTuiAgentEnabled } from '../../../agents/mobile-tui-agents'
 import { createSetupNeedsTrustCheck, resolveCreateSetupApproval } from '../setup-hook-trust'
 import {
   composerSetupHooksCreateSource,
+  createWorkspaceFromComposerSource,
   resolveComposerSelectionBase,
   composerCreateRepoId
 } from '../source-workspace-create'
@@ -221,7 +222,7 @@ export function useNewWorkspaceCreateSubmit(args: {
         args.selectedAgent.id !== '__blank__' ? args.selectedAgent.id : undefined
       const trimmedNote = args.note.trim() || undefined
       const result = selection
-        ? await localTaskCreate.createWorkspaceFromComposerSource({
+        ? await createWorkspaceFromComposerSource({
             client,
             hostId: args.hostId,
             selection,
@@ -239,7 +240,7 @@ export function useNewWorkspaceCreateSubmit(args: {
             ),
             parent: folder?.parent
           })
-        : await localTaskCreate.createBlankWorkspace({
+        : await createBlankWorkspace({
             client,
             repoId: selectedRepo.id,
             baseName,

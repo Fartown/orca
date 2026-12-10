@@ -1,15 +1,11 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resolveAgentStartupPlanInputs } from '../../../../shared/agent-launch/startup/agent-startup-plan-inputs'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import './runtime-agent-terminal-startup'
 import { resolveWslHostAgentLaunchInputs } from './wsl-host-agent-terminal-launch'
-
-vi.mock('../../../../shared/shell/command-resolution/system-cli-install-dirs', () => ({
-  getSystemCliInstallDirectories: () => []
-}))
 
 let root: string
 let windowsMount: string
@@ -69,9 +65,9 @@ describe.skipIf(process.platform === 'win32')('resolveWslHostAgentLaunchInputs',
   it('finds a distro install that only the interactive shell PATH would list', () => {
     fakeExecutable(windowsBin, 'codex')
     const nvm = fakeExecutable(join(home, '.nvm', 'versions', 'node', 'v22.0.0', 'bin'), 'codex')
-    expect(launch('codex', `${nativeBin}:${windowsBin}`).cmdOverrides.codex).toBe(`'${nvm}'`)
+    expect(launch('codex', `/usr/bin:${windowsBin}`).cmdOverrides.codex).toBe(`'${nvm}'`)
     rmSync(join(home, '.nvm'), { recursive: true })
     const local = fakeExecutable(join(home, '.local', 'bin'), 'codex')
-    expect(launch('codex', `${nativeBin}:${windowsBin}`).cmdOverrides.codex).toBe(`'${local}'`)
+    expect(launch('codex', `/usr/bin:${windowsBin}`).cmdOverrides.codex).toBe(`'${local}'`)
   })
 })

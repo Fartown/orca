@@ -20,8 +20,6 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { WorktreeJumpPaletteExtraRow } from './worktree-jump-palette-extra-row'
 
-import { LocalTaskPaletteRow } from '@/components/local-tasks/LocalTaskPaletteRow'
-
 export function WorktreeJumpPaletteEntry({
   entry,
   renderKey,
@@ -109,9 +107,6 @@ export function WorktreeJumpPaletteEntry({
     return (
       <WorktreeJumpPaletteTaskRow entry={entry} renderKey={renderKey} controller={controller} />
     )
-  }
-  if (entry.type === 'local-task') {
-    return <LocalTaskPaletteRow entry={entry} renderKey={renderKey} controller={controller} />
   }
   if (entry.type === 'project-target') {
     return (

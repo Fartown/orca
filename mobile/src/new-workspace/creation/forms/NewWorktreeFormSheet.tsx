@@ -34,8 +34,6 @@ import { BRANCH_CHOICE_NEEDS_NEWER_HOST } from '../worktree-create-retry'
 import { parseExecutionHostId } from '../../../../../src/shared/execution-host/execution-host'
 import { AddProjectChoices, type AddProjectWay } from '../../../project-admission/AddProjectChoices'
 
-import type { LocalTaskCreateSource } from '../../../local-tasks/use-local-task-create-source'
-
 type Composer = ReturnType<typeof useMobileComposerSource>
 type Selection = { label: string; detail?: string }
 
@@ -58,7 +56,6 @@ export function NewWorktreeFormSheet(props: {
   selectedRepoName: string
   sshGate: WorkspaceSshGate
   composer: Composer
-  localTaskSource?: LocalTaskCreateSource | null
   selectedAgent: NewWorktreeAgentOption
   showAdvanced: boolean
   note: string
@@ -177,7 +174,6 @@ function NewWorktreeFormContent(props: Parameters<typeof NewWorktreeFormSheet>[0
 
           <SmartWorkspaceSourceField
             composer={props.composer}
-            localTaskSource={props.localTaskSource}
             label={
               props.selectedRepoIsGit
                 ? t('components.newWorktreeFormSheet.startFrom', 'Start from')

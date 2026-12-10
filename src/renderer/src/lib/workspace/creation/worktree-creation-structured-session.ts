@@ -9,7 +9,7 @@ import {
   withPendingChatInput,
   type WorktreeCreationRequest
 } from '@/lib/workspace/creation/pending-worktree-creation'
-import * as creationOutcome from '@/local-tasks/local-task-creation-outcome-tracking'
+import { beginStructuredAgentSessionProvisionalLaunch } from '@/lib/agent-session/structured-agent-session-provisional-tab'
 import { moveStructuredAgentLaunchDraft } from '@/lib/agent-session/launch/structured-agent-session-launch-draft'
 import { getStructuredAgentSessionLaunchOwner } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
 import { requestBackgroundTerminalWorktreeMount } from '@/components/terminal/workspace-mounting/background-terminal-worktree-mount'
@@ -19,6 +19,7 @@ import {
 } from '@/components/native-chat/composer/focus/native-chat-composer-mount'
 import '@/components/native-chat/composer/focus/use-native-chat-composer-reveal-focus'
 import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
+import { openBackgroundDeclinedTerminal } from '@/lib/workspace/creation/worktree-creation-background-mount'
 import { settleAgentTabLaunch } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-host-agents'
 import {
   captureNativeChatStagedInput,
@@ -197,7 +198,7 @@ export async function launchStructuredWorktreeSession(
   const inputLost = (): boolean =>
     (!chatOpened && needsChat()) || (!reached && Boolean(plan.prompt?.trim()))
   try {
-    const launch = creationOutcome.beginStructuredAgentSessionProvisionalLaunch({
+    const launch = beginStructuredAgentSessionProvisionalLaunch({
       plan,
       hooks: { signal: abandoned.signal },
       declinedTerminal: { agentArgs: args.request.launchInputs?.agentArgs },
@@ -207,7 +208,7 @@ export async function launchStructuredWorktreeSession(
         ? {}
         : {
             onHostDeclined: (host) =>
-              creationOutcome.openBackgroundDeclinedTerminal(
+              openBackgroundDeclinedTerminal(
                 { ...args, request },
                 host,
                 pending?.heldChatMessage,
@@ -259,7 +260,8 @@ export async function launchStructuredWorktreeSession(
       layoutRefused &&
       !needsChat()
     ) {
-      const { launchAgentInNewTabWithOutcome } = await creationOutcome.loadNewTabLaunch()
+      const { launchAgentInNewTabWithOutcome } =
+        await import('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab')
       if (abandoned.signal.aborted || isCancelled()) {
         launch.cancel()
         return { ...settled, cancelled: true, activation, primaryTabId }

@@ -1,4 +1,3 @@
-import { LocalTaskWorkspaceMenuItem } from '@/components/local-tasks/LocalTaskWorkspaceChip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -134,9 +133,6 @@ export function WorktreeContextMenuPopup({
             <DropdownMenuLabel>
               {t('auto.components.sidebar.WorktreeContextMenu.workspaceSection', 'Workspace')}
             </DropdownMenuLabel>
-          )}
-          {!isMultiContext && (
-            <LocalTaskWorkspaceMenuItem worktree={worktree} disabled={isDeleting} />
           )}
           {!isMultiContext && <WorktreeWslHostStartMenuItem worktreeId={worktree.id} />}
           {isMultiContext ? (

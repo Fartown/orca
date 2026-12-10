@@ -10,8 +10,6 @@ import type { HostProfile } from '../host-catalog/host-profile'
 import { homeListStylesSheet } from './home-list-styles'
 import { useThemedStyles } from '../theme/themed-styles'
 
-import { MobileHomeLocalTasksCard } from '../local-tasks/MobileHomeLocalTasksCard'
-
 type HomeHostSectionProps = {
   connectedHosts: HostProfile[]
   onOpen: (hostId: string) => void
@@ -29,15 +27,12 @@ export const MobileHomeTasksSection = memo(function MobileHomeTasksSection(
 ) {
   const t = useMobileTranslation()
   return (
-    <>
-      <HomeSection
-        {...props}
-        icon={ListTodo}
-        title={t('home.sections.tasks', 'Tasks')}
-        pickerTitle={t('home.listFooter.openTasksOn', 'Open Tasks on')}
-      />
-      <MobileHomeLocalTasksCard connectedHosts={props.connectedHosts} />
-    </>
+    <HomeSection
+      {...props}
+      icon={ListTodo}
+      title={t('home.sections.tasks', 'Tasks')}
+      pickerTitle={t('home.listFooter.openTasksOn', 'Open Tasks on')}
+    />
   )
 }, sameSection)
 

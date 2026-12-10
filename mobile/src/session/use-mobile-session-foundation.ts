@@ -25,23 +25,16 @@ import {
 } from '../host-new-worktree-session-route'
 import { useHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
 
-export type MobileSessionScopeOverride = {
-  hostId: string
-  worktreeId: string
-  paneKey: string | null
-}
-
-export function useMobileSessionFoundation(override?: MobileSessionScopeOverride) {
-  // Upstream's computed-key destructuring keeps React Compiler off this hook; a memoized result froze the controller assigned onto it.
+export function useMobileSessionFoundation() {
   const {
-    hostId: routeHostId,
-    worktreeId: routeWorktreeId,
-    name: routeName,
-    created: routeCreated,
-    warning: routeWarning,
-    [CREATED_SETUP_UPDATE_PARAM]: routeSetupParam,
-    [CREATED_HOST_WARNING_PARAM]: routeHostWarningParam,
-    [STANDALONE_SESSION_PARAM]: routeStandaloneParam
+    hostId,
+    worktreeId,
+    name: routeWorktreeName,
+    created,
+    warning: createdWarning,
+    [CREATED_SETUP_UPDATE_PARAM]: setupParam,
+    [CREATED_HOST_WARNING_PARAM]: hostWarningParam,
+    [STANDALONE_SESSION_PARAM]: standaloneParam
   } = useLocalSearchParams<{
     hostId: string
     worktreeId: string
@@ -52,14 +45,6 @@ export function useMobileSessionFoundation(override?: MobileSessionScopeOverride
     [CREATED_HOST_WARNING_PARAM]?: string
     [STANDALONE_SESSION_PARAM]?: string
   }>()
-  const hostId = override?.hostId ?? routeHostId
-  const worktreeId = override?.worktreeId ?? routeWorktreeId
-  const routeWorktreeName = override ? undefined : routeName
-  const created = override ? undefined : routeCreated
-  const createdWarning = override ? undefined : routeWarning
-  const setupParam = override ? undefined : routeSetupParam
-  const hostWarningParam = override ? undefined : routeHostWarningParam
-  const standaloneParam = override ? undefined : routeStandaloneParam
   const isFolderWorkspaceRoute = worktreeId.startsWith('folder:')
   const isFloatingWorkspaceRoute = isFloatingWorkspaceWorktreeId(worktreeId)
   const router = useRouteHandoff()

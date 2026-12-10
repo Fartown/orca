@@ -59,8 +59,6 @@ type Props = {
   tone?: MarkdownToneName
   /** The content is a Slack message's drawn form: its mention links draw as mentions. */
   slackMentions?: boolean
-  /** Keeps text blocks on one line rhythm for short, height-clipped previews. */
-  density?: 'tight'
 }
 
 /** Opt-in auto-loading for GitHub PR/issue text surfaces. */
@@ -102,8 +100,7 @@ function MobileMarkdownContent({
   streaming = false,
   chatMath = false,
   tone: toneName = 'default',
-  slackMentions = false,
-  density
+  slackMentions = false
 }: Props) {
   const styles = useThemedStyles(ramp === 'chat' ? chatStylesSheet : stylesSheet)
   const tones = useThemedStyles(markdownTonesSheet)
@@ -141,11 +138,6 @@ function MobileMarkdownContent({
   }
   const tone = tones[toneName]
   const face = fontFamily ? { fontFamily } : null
-  const tightLineHeight =
-    density === 'tight'
-      ? (scaledMarkdownText(styles.paragraph, textScale, lineSpacing)?.lineHeight ??
-        styles.paragraph.lineHeight)
-      : null
   const ctx: MarkdownBlockContext = {
     growing,
     chatMath,
@@ -160,19 +152,15 @@ function MobileMarkdownContent({
     textScale,
     lineSpacing,
     fontFamily,
-    density,
-    tightLineHeight,
     listText: [
       styles.listText,
       scaledMarkdownText(styles.listText, textScale, lineSpacing),
-      tightLineHeight !== null ? { lineHeight: tightLineHeight } : null,
       face,
       tone.text
     ],
     listMarker: [
       styles.listMarker,
       scaledMarkdownText(styles.listMarker, textScale, lineSpacing),
-      tightLineHeight !== null ? { lineHeight: tightLineHeight } : null,
       tone.secondary
     ],
     rowLongPress: setup.androidTranscript ? setup.onLongPress : undefined,
@@ -184,12 +172,11 @@ function MobileMarkdownContent({
   }
   // Native-chat range selection is set on each block; nested inline spans inherit it.
   return (
-    <View style={[styles.root, tightLineHeight !== null && styles.tightRoot]}>
+    <View style={styles.root}>
       {renderBlocks(root.children, ctx, {
         style: [
           styles.paragraph,
           scaledMarkdownText(styles.paragraph, textScale, lineSpacing),
-          tightLineHeight !== null ? { lineHeight: tightLineHeight } : null,
           face,
           tone.text
         ],

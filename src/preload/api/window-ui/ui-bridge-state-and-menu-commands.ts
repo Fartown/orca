@@ -55,13 +55,6 @@ export const uiStateAndMenuCommandsApi = {
   },
   consumePendingBotLink: (): Promise<BotDeepLinkOutcome | null> =>
     ipcRenderer.invoke('ui:consumePendingBotLink'),
-  onOpenLocalTaskLink: (callback: (link: string) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, link: string): void => callback(link)
-    ipcRenderer.on('ui:openLocalTaskLink', listener)
-    return () => ipcRenderer.removeListener('ui:openLocalTaskLink', listener)
-  },
-  consumePendingLocalTaskLink: (): Promise<string | null> =>
-    ipcRenderer.invoke('ui:consumePendingLocalTaskLink'),
   onOpenPluginInstallLink: (callback: (link: string) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, link: string): void => callback(link)
     ipcRenderer.on('ui:openPluginInstallLink', listener)

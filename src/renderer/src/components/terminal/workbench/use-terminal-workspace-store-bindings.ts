@@ -3,8 +3,6 @@ import { useActivityTerminalPortals } from '../../activity/terminal-portal/activ
 import type { ActivityTerminalPortalTarget } from '../../activity/terminal-portal/activity-terminal-portal'
 import type { TerminalWorkspaceFoundation } from './use-terminal-workspace-foundation'
 
-import { useLocalTaskSessionPanel } from '../../../local-tasks/local-task-session-panel-store'
-
 export function useTerminalWorkspaceStoreBindings(controller: TerminalWorkspaceFoundation) {
   const { activeView, renderedActiveWorktreeId } = controller
   const activeTabId = useAppStore((state) => state.activeTabId)
@@ -63,9 +61,8 @@ export function useTerminalWorkspaceStoreBindings(controller: TerminalWorkspaceF
   const tabBarOrder = renderedActiveWorktreeId
     ? tabBarOrderByWorktree[renderedActiveWorktreeId]
     : undefined
-  const localTaskSessionPanelOpen = useLocalTaskSessionPanel((state) => state.mode !== 'closed')
   const activityTerminalPortals: ActivityTerminalPortalTarget[] = useActivityTerminalPortals(
-    activeView === 'activity' || localTaskSessionPanelOpen
+    activeView === 'activity'
   )
 
   return {

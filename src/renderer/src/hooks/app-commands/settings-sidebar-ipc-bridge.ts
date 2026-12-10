@@ -11,7 +11,6 @@ import { toast } from 'sonner'
 import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { openPluginInstallLink } from '../../store/plugins/navigation/plugin-preview-request'
-import { openLocalTaskDeepLink } from '../../local-tasks/local-task-deep-link-navigation'
 import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-window-event'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 
@@ -55,18 +54,6 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
       .then((shareId) => {
         if (shareId) {
           useAppStore.getState().openSkillShare(shareId)
-        }
-      })
-      .catch(() => {})
-  }
-
-  unsubs.push(window.api.ui.onOpenLocalTaskLink?.(openLocalTaskDeepLink) ?? (() => {}))
-  const pendingTaskLink = window.api.ui.consumePendingLocalTaskLink?.()
-  if (pendingTaskLink && typeof pendingTaskLink.then === 'function') {
-    void pendingTaskLink
-      .then((link) => {
-        if (link) {
-          openLocalTaskDeepLink(link)
         }
       })
       .catch(() => {})

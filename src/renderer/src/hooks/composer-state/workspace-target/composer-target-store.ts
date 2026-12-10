@@ -18,12 +18,8 @@ import type { WorkspaceCreationTargetHint } from '@/lib/workspace/creation/proje
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { selectAllKnownWorkspaceStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
 
-import type { Repo } from '../../../../../shared/repository/repo-types'
-import { resolveLocalTaskComposerCatalog } from '@/local-tasks/local-task-composer-catalog'
-
 export type ComposerStateInput = {
   initialRepoId?: string
-  initialTaskRepo?: Repo
   initialEphemeralVmRecipeId?: string
   initialProjectGroupId?: string
   initialName?: string
@@ -50,7 +46,6 @@ const NEVER_CANCEL_COMPOSER_SUBMIT = (): boolean => false
 export function useComposerTargetStore(options: ComposerStateInput, decisions: ComposerDecisions) {
   const {
     initialRepoId,
-    initialTaskRepo,
     initialEphemeralVmRecipeId,
     initialName = '',
     initialPrompt = '',
@@ -102,23 +97,13 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
     fetchSparsePresets
   } = actions
 
-  const catalogRepos = useAppStore((s) => s.repos)
+  const repos = useAppStore((s) => s.repos)
+
   const projects = useAppStore((s) => s.projects)
 
   const projectGroups = useAppStore((s) => s.projectGroups)
 
-  const catalogSetups = useAppStore((s) => s.projectHostSetups)
-  const { repos, projectHostSetups } = useMemo(
-    () =>
-      resolveLocalTaskComposerCatalog({
-        catalogRepos,
-        catalogSetups,
-        initialRepoId,
-        initialTaskRepo,
-        initialWorkspaceTarget
-      }),
-    [catalogRepos, catalogSetups, initialRepoId, initialTaskRepo, initialWorkspaceTarget]
-  )
+  const projectHostSetups = useAppStore((s) => s.projectHostSetups)
 
   const activeRepoId = useAppStore((s) => s.activeRepoId)
 

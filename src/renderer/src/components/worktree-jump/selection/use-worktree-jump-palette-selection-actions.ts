@@ -1,7 +1,7 @@
 import { advanceBotPaletteGeneration } from '@/components/bots/reveal-bot-sidebar-row'
 import type { WorktreeJumpPaletteBotScope } from '../use-worktree-jump-palette-bot-scope'
 import { skipPaletteExitAnimation } from './worktree-jump-palette-exit-animation'
-import { useTaskSelections } from '@/local-tasks/local-task-palette-selection'
+import { useWorktreeJumpPaletteTaskSelection } from '../tasks/use-worktree-jump-palette-task-selection'
 import type { WorktreeJumpPaletteTaskSearch } from '../tasks/use-worktree-jump-palette-task-search'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
@@ -251,9 +251,8 @@ export function useWorktreeJumpPaletteSelectionActions({
       skipRestoreFocusRef
     ]
   )
-  const { handleSelectTask, handleSelectLocalTask, selectTaskItem } = useTaskSelections({
+  const handleSelectTask = useWorktreeJumpPaletteTaskSelection({
     visible,
-    closeModal,
     taskItems,
     workspaces,
     handleSelectWorktree,
@@ -275,8 +274,8 @@ export function useWorktreeJumpPaletteSelectionActions({
         handleSelectSimulatorTab(item.result)
       } else if (item.type === 'workspace-tab') {
         handleSelectWorkspaceTab(item.result)
-      } else if (item.type === 'task' || item.type === 'local-task') {
-        selectTaskItem(item)
+      } else if (item.type === 'task') {
+        handleSelectTask(item.result)
       } else if (item.type === 'settings') {
         handleSelectSettings(item.result)
       } else if (item.type === 'bot-scope-action') {
@@ -291,7 +290,7 @@ export function useWorktreeJumpPaletteSelectionActions({
     [
       botScope,
       dismissForSelection,
-      selectTaskItem,
+      handleSelectTask,
       handleSelectBrowserPage,
       handleSelectProjectTarget,
       handleSelectQuickAction,
@@ -301,5 +300,5 @@ export function useWorktreeJumpPaletteSelectionActions({
       handleSelectWorktree
     ]
   )
-  return { handleSelectItem, handleSelectTask, handleSelectLocalTask }
+  return { handleSelectItem, handleSelectTask }
 }

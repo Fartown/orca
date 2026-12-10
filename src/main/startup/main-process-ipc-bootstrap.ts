@@ -127,7 +127,6 @@ export function registerMainProcessIpcHandlers(): void {
   ipcMain.handle('ui:quitAfterStoppingAllSessions', (event) =>
     quitAfterRendererStoppedAllSessions(event.sender.id)
   )
-  ipcMain.handle('ui:consumePendingLocalTaskLink', () => state.localTaskDeepLinks.consume())
   ipcMain.handle('ui:consumePendingPluginInstallLink', () => state.pluginInstallLinks.consume())
   // Pull delivers cold-start Open With and proves the listener is ready for later pushes.
   ipcMain.handle('ui:consumePendingMarkdownFileOpens', async () => {

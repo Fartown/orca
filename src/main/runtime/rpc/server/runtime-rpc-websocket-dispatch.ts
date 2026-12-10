@@ -12,6 +12,8 @@ import type { WebSocketTransport } from '../transports/websocket/ws-transport'
 import { RuntimeRpcDeviceDispatch } from './runtime-rpc-device-dispatch'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import { readTerminalStreamFrameId } from '../../../../shared/terminal/stream/terminal-stream-protocol'
+import { MOBILE_RPC_METHOD_ALLOWLIST } from './runtime-rpc-mobile-method-allowlist'
+import { MOBILE_RPC_METHOD_ROUTES } from './runtime-rpc-mobile-method-routing'
 import { isUntaggedTrackerCall, withDefaultScopeServer } from './runtime-rpc-mobile-tracker-methods'
 import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import {
@@ -19,7 +21,6 @@ import {
   runtimeClientRelayCapabilities
 } from './runtime-client-relay-dispatch'
 import { WorktreeRemove } from '../../../../shared/rpc-contract/workspaces/worktree-params'
-import { relayAdmits, staysOnPairedDesktop } from '../../../local-tasks/local-task-relay-routes'
 import {
   routeOwnerDeviceViewRequest,
   routePeerViewRequest
@@ -61,7 +62,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
       }
     }
     // Phone workspace tags cannot choose routing; only this Mac's table does.
-    if (target && staysOnPairedDesktop(request.method)) {
+    if (target && MOBILE_RPC_METHOD_ROUTES.get(request.method) === 'paired-desktop') {
       return request
     }
     const local = target && this.mobileDesktopRelay?.localRequestFor(request, target.environmentId)
@@ -247,7 +248,7 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     )
 
     // Relay bypasses local dispatcher checks; admit only mobile-allowlisted methods.
-    if (device.scope === 'mobile' && relayAdmits(request.method)) {
+    if (device.scope === 'mobile' && MOBILE_RPC_METHOD_ALLOWLIST.has(request.method)) {
       // Forward desktop-negotiated capabilities to phone server sockets.
       if (authenticatedSocket && request.method === 'runtime.clientCapabilities.update') {
         this.mobileDesktopRelay?.forwardClientCapabilities(authenticatedSocket.connectionId, raw)

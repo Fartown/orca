@@ -1,8 +1,5 @@
 import { translate } from '@/i18n/i18n'
-import {
-  getSmartWorkspaceEmptyHint,
-  type SmartNameMode
-} from '../../../../../shared/new-workspace/smart-workspace-source-results'
+import type { SmartNameMode } from '../../../../../shared/new-workspace/smart-workspace-source-results'
 
 export function translateSmartWorkspaceEmptyHint(mode: SmartNameMode): string {
   switch (mode) {
@@ -38,7 +35,5 @@ export function translateSmartWorkspaceEmptyHint(mode: SmartNameMode): string {
       )
     case 'text':
       return ''
-    case 'local':
-      return getSmartWorkspaceEmptyHint(mode)
   }
 }

@@ -19,8 +19,6 @@ import type { CREATE_WORKTREE_ITEM_ID } from '@/lib/workspace/search/worktrees/w
 import type { CmdJTaskSearchResult } from '../cmd-j/task-search-results'
 import type { PaletteExtraResult } from '../cmd-j/palette-extra-results'
 
-import type { LocalTaskPaletteItem } from '@/local-tasks/local-task-palette-items'
-
 export type TaskPaletteItem = { id: string; type: 'task'; result: CmdJTaskSearchResult }
 
 export type WorktreePaletteItem = {
@@ -94,7 +92,6 @@ export type CreateWorktreePaletteItem = {
 
 export type PaletteItem =
   | TaskPaletteItem
-  | LocalTaskPaletteItem
   | WorktreePaletteItem
   | ProjectTargetPaletteItem
   | SettingsPaletteItem

@@ -22,8 +22,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
 import { selectWorktreeCardIdentityScope } from '../template/worktree-card-identity-scope'
 
-import { LocalTaskCardOptionItem } from '@/components/local-tasks/LocalTaskCardOptionItem'
-
 type CardMenuItemProps = {
   preserveWorkspaceBoardOpen: boolean
 }
@@ -120,7 +118,6 @@ export function WorktreeCardDisplayMenuItem({
           </DropdownMenuCheckboxItem>
         ))}
         <AgentModelProperty />
-        <LocalTaskCardOptionItem />
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   )
@@ -208,7 +205,6 @@ export function WorktreeCardPropertiesMenuItem({
           </DropdownMenuCheckboxItem>
         ))}
         <AgentModelProperty />
-        <LocalTaskCardOptionItem />
         <DropdownMenuSeparator />
         <DropdownMenuLabel>
           {t(

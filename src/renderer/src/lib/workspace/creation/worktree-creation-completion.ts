@@ -8,15 +8,11 @@ import { seedAgentTabStateAfterWorktreeCreate } from '@/lib/workspace/creation/w
 import type { ActivateAndRevealResult } from '@/lib/workspace/activation/worktree-activation-outcome'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
 
-import { notifyWorktreeCreationCompleted } from '@/local-tasks/local-task-creation-events'
-import type { StructuredCreationSessionOutcome } from '@/local-tasks/local-task-creation-outcome-tracking'
-
 export async function completeWorktreeCreation(args: {
   creationId: string
   request: WorktreeCreationRequest
   worktreeId: string
   structuredLaunchAccepted: boolean
-  structuredSessionOutcome?: Promise<StructuredCreationSessionOutcome>
   activation: ActivateAndRevealResult | false
   primaryTabId: string | null
   startupTerminalTabId?: string
@@ -27,7 +23,6 @@ export async function completeWorktreeCreation(args: {
   focusOnCompletion: boolean
 }): Promise<void> {
   const { request } = args
-  notifyWorktreeCreationCompleted(args)
   // Why: clearing synchronously after activation lets React commit the panel-to-terminal swap in one frame.
   useAppStore.getState().removePendingWorktreeCreation(args.creationId, { cleanupVm: false })
   // Why: an agent the host planned but did not start has no tab to seed and is not the window's to start.

@@ -19,9 +19,6 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { translateHostDisplayLabel } from '../../../runtime/hosts/display/execution-host-label'
-
-import { useLocalTaskPaletteItems } from '@/local-tasks/local-task-palette-items'
-
 const TASK_SEARCH_DEBOUNCE_MS = 600
 
 type Input = Pick<WorktreeJumpPaletteStoreState, 'visible' | 'repos' | 'settings'> &
@@ -181,7 +178,6 @@ export function useWorktreeJumpPaletteTaskSearch({
   }, [searchEnabled, session, requestKey])
   const sessionSnapshot = snapshot?.session === session ? snapshot : null
   const current = searchEnabled && sessionSnapshot?.key === requestKey ? sessionSnapshot : null
-  const localTaskItems = useLocalTaskPaletteItems(visible ? query : '')
   const githubItems = useMemo(
     () =>
       (current?.results ?? EMPTY_RESULTS).flatMap((r) =>
@@ -192,7 +188,7 @@ export function useWorktreeJumpPaletteTaskSearch({
   const projected = useGitHubTaskItems(githubItems)
   const taskItems = useMemo(() => {
     let index = 0
-    const providerItems = (current?.results ?? EMPTY_RESULTS).flatMap((raw) => {
+    return (current?.results ?? EMPTY_RESULTS).flatMap((raw) => {
       const issue = raw.task.provider === 'github' ? projected[index++] : undefined
       if (issue && issue.state !== 'open') {
         return []
@@ -217,8 +213,7 @@ export function useWorktreeJumpPaletteTaskSearch({
         }
       ]
     })
-    return [...localTaskItems, ...providerItems]
-  }, [localTaskItems, current?.results, projected, hostLabels])
+  }, [current?.results, projected, hostLabels])
   const taskSearchFailures = useMemo(
     () =>
       current?.failures.map(

@@ -1,6 +1,6 @@
 import { structuredSessionIdFromNotificationPane } from '../../../../src/shared/agent-session/view/structured-session-notification-pane'
 import type { StructuredSessionOpenSource } from '../../../../src/shared/agent-session/view/open-structured-agent-session'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { BOT_ITEMS_OPEN_PANE_KEY } from '../../bots/bot-items-page-host'
 import { setPendingOpenTarget } from '../../terminal/session/streaming/mobile-terminal-stream-subscribe'
 import { useSessionRouteRequest } from '../use-session-route-request'
@@ -17,8 +17,7 @@ export function useNotificationPaneNavigation({
   switchSessionTab,
   worktreeId,
   openNativeSession,
-  awaitingInitialRouteOpenRef,
-  paneKeyOverride
+  awaitingInitialRouteOpenRef
 }: {
   sessionTabs: MobileSessionTab[]
   terminalsLoaded: boolean
@@ -27,16 +26,8 @@ export function useNotificationPaneNavigation({
   worktreeId?: string
   openNativeSession?: (source: StructuredSessionOpenSource) => Promise<void>
   awaitingInitialRouteOpenRef?: { current: boolean | string }
-  /** Fork local-tasks: an embedded session opens this pane and leaves the page's route alone. */
-  paneKeyOverride?: string | null
 }) {
-  const followsRoute = paneKeyOverride === undefined
-  const routeRequest = useSessionRouteRequest('paneKey', undefined, undefined, followsRoute)
-  const overrideRequest = useMemo(
-    () => (paneKeyOverride ? { value: paneKeyOverride } : null),
-    [paneKeyOverride]
-  )
-  const request = followsRoute ? routeRequest : overrideRequest
+  const request = useSessionRouteRequest('paneKey')
   const applied = useRef<typeof request>(null)
 
   useEffect(() => {

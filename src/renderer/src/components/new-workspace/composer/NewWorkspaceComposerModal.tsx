@@ -57,8 +57,6 @@ import { getFolderWorkspacePrimaryActionLabel } from '@/components/sidebar/works
 import { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 
-import { LocalTaskSourceTabContext } from '@/local-tasks/local-task-source-tab'
-import { useLocalTaskComposerModalSource } from '@/local-tasks/use-local-task-composer-source'
 export default function NewWorkspaceComposerModal(): React.JSX.Element | null {
   const visible = useAppStore((s) => s.activeModal === 'new-workspace-composer')
   const modalData = useAppStore((s) => s.modalData as ComposerModalData | undefined)
@@ -114,6 +112,7 @@ function ComposerModalBody({
           modalData={modalData}
           onClose={onClose}
           isSubmissionCancelled={isSubmissionCancelled}
+          active
         />
       </DialogContent>
     </Dialog>
@@ -123,11 +122,13 @@ function ComposerModalBody({
 function QuickTabBody({
   modalData,
   onClose,
-  isSubmissionCancelled
+  isSubmissionCancelled,
+  active
 }: {
   modalData: ComposerModalData
   onClose: () => void
   isSubmissionCancelled: () => boolean
+  active: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const settings = useAppStore((s) => s.settings)
@@ -150,7 +151,6 @@ function QuickTabBody({
     initialTaskSourceContext: modalData.taskSourceContext ?? null,
     initialWorkspaceTarget: modalData.initialWorkspaceTarget ?? null,
     initialRepoId: modalData.initialRepoId,
-    initialTaskRepo: modalData.initialTaskRepo,
     initialEphemeralVmRecipeId: modalData.initialEphemeralVmRecipeId,
     initialProjectGroupId: modalData.initialProjectGroupId,
     initialWorkspaceStatus: modalData.initialWorkspaceStatus,
@@ -162,7 +162,6 @@ function QuickTabBody({
     ...(modalData.telemetrySource ? { telemetrySource: modalData.telemetrySource } : {}),
     enableIssueAutomation: modalData.enableIssueAutomation === true
   })
-  const localTaskSource = useLocalTaskComposerModalSource(modalData, cardProps, submitQuick)
   // Layer agent settings over the composer so edits retain the typed workspace/repo selection.
   const [agentSettingsOpen, setAgentSettingsOpen] = useState(false)
   const agentSettingsMounted = useLatchedOpen(agentSettingsOpen)
@@ -180,7 +179,7 @@ function QuickTabBody({
     agentChoicePending(useAppStore.getState(), agent, launchWorkspace, detected)
   const observation = useAgentMenuObservation(
     cardProps.agentRows?.target ?? null,
-    Boolean(cardProps.agentRows),
+    active && Boolean(cardProps.agentRows),
     cardProps.agentRows?.detectionTarget,
     { wakeOnOpen: true }
   )
@@ -240,8 +239,7 @@ function QuickTabBody({
     if (createDisabled) {
       return
     }
-    // Why through the local-task source: a picked task adds its draft prompt and creation callback.
-    await localTaskSource.submitQuick(quickAgent, {
+    await submitQuick(quickAgent, {
       // Blank Terminal is the setup-only create: no agent, and no extra shell beside setup.
       setupOnly: quickAgent === null,
       launchChoice: launchSelection.choice,
@@ -286,7 +284,7 @@ function QuickTabBody({
     createDisabled,
     quickAgent,
     launchSelection.choice,
-    localTaskSource,
+    submitQuick,
     pickerDraft,
     quickAgentPick,
     isSubmissionCancelled,
@@ -311,13 +309,15 @@ function QuickTabBody({
   const nestedDialogOpen =
     agentSettingsOpen || addProject.addProjectOpen || addProject.nestedDialogCount > 0
   useEffect(() => {
+    if (!active || nestedDialogOpen) {
+      // Nested dialogs own input; never submit the underlying composer through this capture handler.
+      return
+    }
     const onKeyDown = (event: KeyboardEvent): void => {
       // Creation uses the screen submit chord, outside configurable app commands.
       if (
-        // Nested dialogs own input; never submit the underlying composer through this capture handler.
-        nestedDialogOpen ||
         !isScreenSubmitShortcut(event) ||
-        // The guard itself rejects targets that are not elements.
+        !(event.target instanceof HTMLElement) ||
         !shouldAllowComposerEnterSubmitTarget(event.target, composerRef.current) ||
         createDisabled ||
         composerRef.current?.hasAttribute('data-sparse-preset-editing')
@@ -329,7 +329,7 @@ function QuickTabBody({
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [composerRef, createDisabled, handleCreate, nestedDialogOpen])
+  }, [active, composerRef, createDisabled, handleCreate, nestedDialogOpen])
 
   const hasUnsavedDraft = hasComposerModalUnsavedDraft(cardProps, modalData, pickerDraft)
   const handleManageProjects = useManageProjectsSettingsAction(hasUnsavedDraft)
@@ -340,7 +340,7 @@ function QuickTabBody({
       : launchWorkspace.executionHostId
 
   return (
-    <LocalTaskSourceTabContext.Provider value={localTaskSource.tab}>
+    <>
       <DialogHeader className="gap-1">
         <DialogTitle className="text-base font-semibold">
           {isFolderWorkspaceTarget
@@ -391,7 +391,6 @@ function QuickTabBody({
               }
             : undefined
         }
-        {...localTaskSource.cardOverrides}
         primaryActionLabel={primaryActionLabel}
         onOpenAgentSettings={(invoker) => {
           agentSettingsInvoker.current = invoker
@@ -423,6 +422,6 @@ function QuickTabBody({
           <HostedAddRepoDialog hosted={addProject.addProjectController} />
         </Suspense>
       ) : null}
-    </LocalTaskSourceTabContext.Provider>
+    </>
   )
 }

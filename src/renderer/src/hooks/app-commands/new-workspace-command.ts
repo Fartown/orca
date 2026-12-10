@@ -3,8 +3,6 @@ import type { LinkedWorkItemSummary } from '@/lib/workspace/creation/new-workspa
 import { getLinearIssueWorkspaceName } from '../../../../shared/workspace/naming/workspace-name'
 import type { AppState } from '../../store/types'
 
-import { localTaskShortcutComposerData } from '@/local-tasks/local-task-new-workspace-shortcut'
-
 type NewWorkspaceShortcutModalData = {
   telemetrySource: 'shortcut'
   prefilledName?: string
@@ -34,8 +32,5 @@ export function openNewWorkspaceFromShortcut(
   if (state.activeModal === 'new-workspace-composer') {
     return
   }
-  state.openModal(
-    'new-workspace-composer',
-    localTaskShortcutComposerData(state) ?? buildNewWorkspaceShortcutModalData(state)
-  )
+  state.openModal('new-workspace-composer', buildNewWorkspaceShortcutModalData(state))
 }

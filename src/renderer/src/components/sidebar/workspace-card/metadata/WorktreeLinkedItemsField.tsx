@@ -17,12 +17,6 @@ import {
   isWorkspaceAttachmentLinked
 } from '../review/workspace-attachment-source-result'
 
-import {
-  LocalTaskLinkedWorkRow,
-  LocalTaskLinkedCountLabel,
-  useLocalTaskLinkedWorkCount
-} from '@/components/local-tasks/LocalTaskLinkedWorkRow'
-
 type Props = {
   items: readonly WorkspaceAttachment[]
   onItemsChange: (items: WorkspaceAttachment[]) => void
@@ -107,27 +101,26 @@ export function WorktreeLinkedItemsField({
     const next = items.filter((item) => getWorkspaceAttachmentKey(item) !== key)
     onItemsChange(next)
   }
-  const localTaskCount = useLocalTaskLinkedWorkCount()
-  const count = items.length + localTaskCount
   const groups = [
     {
       label: t('workspace.links.reviews', 'Reviews'),
-      items: items.filter((item) => item.type !== 'issue'),
-      localTasks: 0
+      items: items.filter((item) => item.type !== 'issue')
     },
     {
       label: t('workspace.links.tasks', 'Issues & tasks'),
-      items: items.filter((item) => item.type === 'issue'),
-      localTasks: localTaskCount
+      items: items.filter((item) => item.type === 'issue')
     }
-  ].filter((group) => group.items.length + group.localTasks > 0)
+  ].filter((group) => group.items.length > 0)
 
   return (
     <div className="space-y-3" data-workspace-linked-items="">
       <div className="flex items-center justify-between gap-2">
         <Label>{t('workspace.links.title', 'Linked work')}</Label>
         <span className="text-xs text-muted-foreground">
-          <LocalTaskLinkedCountLabel count={count} />
+          {t('workspace.links.linkedCount', '{{count}} linked', {
+            count: items.length,
+            defaultValue_one: '{{count}} linked'
+          })}
         </span>
       </div>
       <WorkspaceAttachmentComposer
@@ -144,7 +137,7 @@ export function WorktreeLinkedItemsField({
         getScopeError={getScopeError}
         error={error}
       />
-      {count === 0 ? (
+      {items.length === 0 ? (
         <div className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
           <Link2 className="size-4 shrink-0" />
           <span>
@@ -156,10 +149,9 @@ export function WorktreeLinkedItemsField({
           {groups.map((group) => (
             <div key={group.label} className="space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                {group.label} · {group.items.length + group.localTasks}
+                {group.label} · {group.items.length}
               </p>
               <div className="divide-y divide-border">
-                {group.localTasks > 0 ? <LocalTaskLinkedWorkRow disabled={disabled} /> : null}
                 {group.items.map((item) => {
                   const key = getWorkspaceAttachmentKey(item)
                   return (

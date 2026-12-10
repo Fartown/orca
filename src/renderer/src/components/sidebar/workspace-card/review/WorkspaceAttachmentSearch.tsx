@@ -34,8 +34,6 @@ import {
 import type { WorkspaceAttachmentComposerProps } from './WorkspaceAttachmentComposer'
 import { WorkspaceAttachmentSourceStatus } from './WorkspaceAttachmentSourceStatus'
 
-import { LocalTaskSourceCreateAction } from '@/components/local-tasks/LocalTaskSourceCreateAction'
-
 export function WorkspaceAttachmentSearch({
   query,
   onQueryChange,
@@ -99,10 +97,9 @@ export function WorkspaceAttachmentSearch({
     jiraSourceContext: contexts.jira
   })
   const toAttachment = controller.resolveRow
-  const localTasks = controller.localTaskSource
   const linked = (row: RowEntry): boolean => {
     const item = toAttachment(row)
-    return item ? isWorkspaceAttachmentLinked(props.items, item) : localTasks.isSelected(row)
+    return item ? isWorkspaceAttachmentLinked(props.items, item) : false
   }
   const selectRow = (row: RowEntry): void => {
     if (controller.isQueryStale) {
@@ -112,19 +109,13 @@ export function WorkspaceAttachmentSearch({
       controller.selectJiraAccount(row.site.id)
       return
     }
-    if (localTasks.select(row)) {
-      onQueryChange('')
-      setSelection('')
-      props.inputRef.current?.focus()
-      return
-    }
     const item = toAttachment(row)
     if (item && !isWorkspaceAttachmentLinked(props.items, item)) {
       add(item)
     }
   }
   const rows = controller.rows
-  const parsedDirect = localTasks.active ? null : parseWorkspaceAttachmentInput(query, kind)
+  const parsedDirect = parseWorkspaceAttachmentInput(query, kind)
   const resolvedDirectRow =
     !controller.isQueryStale && parsedDirect
       ? rows.find((row) => {
@@ -191,11 +182,10 @@ export function WorkspaceAttachmentSearch({
           ref={props.inputRef}
           id={inputId}
           value={query}
-          placeholder={
-            localTasks.active
-              ? t('localTasks.sourceTab.placeholder', 'Search local tasks by title or ref')
-              : t('workspace.links.searchReferences', 'Search reviews and tasks, or paste a link')
-          }
+          placeholder={t(
+            'workspace.links.searchReferences',
+            'Search reviews and tasks, or paste a link'
+          )}
           variant="framed"
           disabled={props.disabled}
           trailing={
@@ -251,7 +241,7 @@ export function WorkspaceAttachmentSearch({
             if (event.key === 'Enter') {
               event.preventDefault()
               event.stopPropagation()
-              if (!query.trim() && !localTasks.active) {
+              if (!query.trim()) {
                 return
               }
               if (commandValue === directValue && direct && directEnabled) {
@@ -266,7 +256,7 @@ export function WorkspaceAttachmentSearch({
           }}
         />
       </div>
-      {query.trim() || localTasks.active ? (
+      {query.trim() ? (
         <div className="mt-2 flex max-h-60 min-h-0 shrink flex-col overflow-hidden">
           <SmartWorkspaceSourceResultList
             focusBehavior="page"
@@ -282,33 +272,28 @@ export function WorkspaceAttachmentSearch({
               'No matching references. Try a title, number, or URL.'
             )}
             beforeResults={
-              <>
-                {localTasks.active ? (
-                  <LocalTaskSourceCreateAction query={query} disabled={props.disabled} />
-                ) : null}
-                {direct ? (
-                  <div className="border-b border-border p-1">
-                    <CommandItem
-                      value={directValue}
-                      selection="palette"
-                      disabled={!directEnabled}
-                      onSelect={() => add(direct)}
-                    >
-                      <Plus className="size-3.5" />
-                      <span>
-                        {t('workspace.links.addItem', 'Add {{label}}', {
-                          label: workspaceAttachmentLabel(direct)
-                        })}
+              direct ? (
+                <div className="border-b border-border p-1">
+                  <CommandItem
+                    value={directValue}
+                    selection="palette"
+                    disabled={!directEnabled}
+                    onSelect={() => add(direct)}
+                  >
+                    <Plus className="size-3.5" />
+                    <span>
+                      {t('workspace.links.addItem', 'Add {{label}}', {
+                        label: workspaceAttachmentLabel(direct)
+                      })}
+                    </span>
+                    {directLinked ? (
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        {t('workspace.links.linkedResult', 'Linked')}
                       </span>
-                      {directLinked ? (
-                        <span className="ml-auto text-xs text-muted-foreground">
-                          {t('workspace.links.linkedResult', 'Linked')}
-                        </span>
-                      ) : null}
-                    </CommandItem>
-                  </div>
-                ) : null}
-              </>
+                    ) : null}
+                  </CommandItem>
+                </div>
+              ) : null
             }
           />
         </div>
@@ -322,7 +307,7 @@ export function WorkspaceAttachmentSearch({
             error={props.error ?? scopeError}
             onRetry={onRetry}
           />
-          {!localTasks.active && /^[#!]?\d+$|^[a-z][a-z0-9]*-\d+$/i.test(query.trim()) ? (
+          {/^[#!]?\d+$|^[a-z][a-z0-9]*-\d+$/i.test(query.trim()) ? (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="ghost" size="xs">

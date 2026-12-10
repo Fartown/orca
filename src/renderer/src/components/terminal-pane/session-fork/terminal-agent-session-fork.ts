@@ -24,7 +24,6 @@ import { setupHooksCreateSource } from '../../../../../shared/worktree/setup-hoo
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import { noteLocalTaskSessionSource } from '@/local-tasks/session-recommendation/local-task-session-source-note'
 
 type ForkAgentSessionFromPaneArgs = {
   pane: ManagedPane
@@ -37,7 +36,6 @@ export type PreparedAgentSessionFork = {
   prompt: string
   agent: TuiAgent | null
   worktreeId: string
-  sourcePaneKey: string
   focusSource: () => void
 }
 
@@ -130,7 +128,6 @@ export function prepareAgentSessionForkFromPane({
     prompt,
     agent,
     worktreeId,
-    sourcePaneKey: paneKey,
     focusSource: () => pane.terminal.focus()
   }
 }
@@ -278,11 +275,6 @@ export async function startAgentSessionFork(fork: PreparedAgentSessionFork): Pro
     activateAndRevealWorktree(forkWorktreeId, { sidebarRevealBehavior: 'auto' })
     return copyAgentSessionForkContext(fork)
   }
-  noteLocalTaskSessionSource({
-    origin: 'fork',
-    source: { worktreeId: fork.worktreeId, paneKey: fork.sourcePaneKey },
-    target: { worktreeId: forkWorktreeId, agent: fork.agent }
-  })
   notifyForkOpened()
   return true
 }

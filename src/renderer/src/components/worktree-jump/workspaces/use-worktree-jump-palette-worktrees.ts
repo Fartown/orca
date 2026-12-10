@@ -29,8 +29,6 @@ import {
 } from './worktree-jump-palette-worktree-maps'
 import type { WorktreeJumpPaletteWorktreesInput } from './worktree-jump-palette-worktrees-input'
 
-import { useLocalTaskWorkspaceEvidence } from '@/local-tasks/local-task-palette-evidence'
-
 export function useWorktreeJumpPaletteWorktrees({
   paletteSearchQuery,
   paletteSearchContext,
@@ -236,7 +234,6 @@ export function useWorktreeJumpPaletteWorktrees({
       }),
     [workspaces, hostedReviewCache, prCache, repoByHostIdentity, settings]
   )
-  const localTaskEvidence = useLocalTaskWorkspaceEvidence()
   const worktreeDocuments = useMemo(
     () =>
       buildWorktreeJumpPaletteDocumentIndex({
@@ -248,13 +245,11 @@ export function useWorktreeJumpPaletteWorktrees({
         prCache,
         issueCache,
         workspacePortScan,
-        checksReviewByWorktree,
-        localTaskEvidence
+        checksReviewByWorktree
       }),
     [
       workspaces,
       checksReviewByWorktree,
-      localTaskEvidence,
       hostFilterActive,
       hostOptions,
       issueCache,

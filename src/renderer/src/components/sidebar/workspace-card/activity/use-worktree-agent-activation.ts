@@ -16,18 +16,12 @@ import { dismissStaleAgentRowByKey } from '../../../terminal-pane/agent-status/s
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 
-import { openLocalTaskSessionFromAgentRow } from '@/local-tasks/local-task-agent-row-activation'
-
 export function useWorktreeAgentActivation(worktreeId: string, executionHostId?: ExecutionHostId) {
   return useCallback(
-    (tabId: string, paneKey: string) => {
-      if (openLocalTaskSessionFromAgentRow(worktreeId, tabId, paneKey)) {
-        return
-      }
+    (tabId: string, paneKey: string) =>
       activateWorktreeAgentPane(worktreeId, tabId, paneKey, executionHostId, {
         revealInSidebar: false
-      })
-    },
+      }),
     [worktreeId, executionHostId]
   )
 }

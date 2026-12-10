@@ -22,12 +22,8 @@ import {
   ListRow
 } from '../../../components/list/ListGroup'
 
-import { LocalTaskCreateSourcePill } from '../../../local-tasks/local-task-create-source-views'
-import type { LocalTaskCreateSource } from '../../../local-tasks/use-local-task-create-source'
-
 type Props = {
   composer: MobileComposerSource
-  localTaskSource?: LocalTaskCreateSource | null
   label: string
   disabled?: boolean
   onOpenExternalUrl: (url: string) => void
@@ -57,7 +53,6 @@ function SelectionIcon({ kind }: { kind: SmartNameSelection['kind'] }) {
 /** The form's "Start from" section: a name, or the source a workspace is created from. */
 export function SmartWorkspaceSourceField({
   composer,
-  localTaskSource,
   label,
   disabled,
   onOpenExternalUrl,
@@ -84,9 +79,7 @@ export function SmartWorkspaceSourceField({
         title={label}
         trailing={t('components.smartWorkspaceSourceField.optionalLabel', 'Optional')}
       />
-      {localTaskSource?.picked ? (
-        <LocalTaskCreateSourcePill task={localTaskSource.picked} onClear={localTaskSource.clear} />
-      ) : selection ? (
+      {selection ? (
         <ListGroup separatorInset={LIST_LEADING_INSET}>
           <ListRow
             key="selection"
