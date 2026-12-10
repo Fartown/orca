@@ -30516,7 +30516,8 @@
         "linearIssueMoved": "When a Linear issue moves",
         "webhookCall": "When its webhook is called",
         "gmailNewEmail": "On a new email",
-        "calendarStartingSoon": "Before a meeting starts"
+        "calendarStartingSoon": "Before a meeting starts",
+        "localEvent": "On an event read on this computer"
       },
       "google": {
         "minutesBefore": "{{count}} min before",

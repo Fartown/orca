@@ -10,6 +10,11 @@ import {
   type AutomationGoogleTrigger,
   type GoogleEventSource
 } from './automation-google-triggers'
+import {
+  assertLocalTrigger,
+  isLocalTrigger,
+  type AutomationLocalTrigger
+} from './local-event-sources/automation-local-triggers'
 
 /**
  * What each source can start a bot automation on. Anyone in a place the bot and its owner are in may
@@ -45,7 +50,9 @@ export const AUTOMATION_EVENT_KINDS = {
   webhook: ['call'],
   // Checked on the host that holds the Google sign-in; never sent to Orca Cloud.
   gmail: ['new_email'],
-  calendar: ['starting_soon']
+  calendar: ['starting_soon'],
+  // A provider on this machine reads its service (local-event-sources); never sent to Orca Cloud.
+  local: ['event']
 } as const
 
 /**
@@ -84,23 +91,27 @@ export function automationEventKind(source: string, event: string): AutomationEv
 }
 
 /** The sources Orca Cloud delivers: a connector app's events. */
-export type ConnectorEventSource = Exclude<AutomationEventSource, 'webhook' | GoogleEventSource>
+export type ConnectorEventSource = Exclude<
+  AutomationEventSource,
+  'webhook' | 'local' | GoogleEventSource
+>
 
 /** One rule that starts the automation; the filters narrow where it listens. */
 export type AutomationEventTrigger =
   | AutomationConnectorEventTrigger
   | AutomationWebhookTrigger
   | AutomationGoogleTrigger
+  | AutomationLocalTrigger
 
 export function isConnectorSource(source: AutomationEventSource): source is ConnectorEventSource {
-  return source !== 'webhook' && !isGoogleTrigger({ source })
+  return source !== 'webhook' && source !== 'local' && !isGoogleTrigger({ source })
 }
 
 /** A Slack, GitHub or Linear rule: the ones Orca Cloud matches. */
 export function isConnectorTrigger(
   trigger: AutomationEventTrigger
 ): trigger is AutomationConnectorEventTrigger {
-  return !isWebhookTrigger(trigger) && !isGoogleTrigger(trigger)
+  return !isWebhookTrigger(trigger) && !isGoogleTrigger(trigger) && !isLocalTrigger(trigger)
 }
 
 /** A Slack, GitHub or Linear rule. */
@@ -202,8 +213,14 @@ export type AutomationRunEvent = {
   webhook?: AutomationRunWebhookCall
   /** A Gmail or Calendar event: the account it came on and Orca's ref for the mail or event. */
   google?: { account: string; ref: string }
-  /** The cloud conversation the event came in; a run that answers in the thread links to it. */
-  conversation?: { source: AutomationConnectorEventTrigger['source']; externalId: string }
+  /** A local source's event: the provider that read it and its name for the event. */
+  local?: { provider: string; kind: string }
+  /** The conversation the event came in (the cloud's, or a local source's on this machine); a run
+   *  that answers in the thread links to it. */
+  conversation?: {
+    source: AutomationConnectorEventTrigger['source'] | 'local'
+    externalId: string
+  }
   /** The chat that already owns that thread, and whom it acts for (null: not recorded, so the owner
    *  only), as the cloud found it; a run may go into it instead of taking the thread. */
   threadOwner?: {
@@ -322,6 +339,10 @@ export function assertAutomationEventTriggers(automation: Automation): void {
     }
     if (isGoogleTrigger(trigger)) {
       assertGoogleTrigger(trigger)
+      continue
+    }
+    if (isLocalTrigger(trigger)) {
+      assertLocalTrigger(trigger)
       continue
     }
     assertTriggerFilters(trigger)

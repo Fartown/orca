@@ -29872,7 +29872,8 @@
         "linearIssueMoved": "Linear 议题状态变更时",
         "webhookCall": "其 Webhook 被调用时",
         "gmailNewEmail": "收到新邮件时",
-        "calendarStartingSoon": "会议开始前"
+        "calendarStartingSoon": "会议开始前",
+        "localEvent": "本机读到事件时"
       },
       "google": {
         "minutesBefore": "提前 {{count}} 分钟",

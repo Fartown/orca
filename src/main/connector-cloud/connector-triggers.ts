@@ -13,6 +13,7 @@ import {
   type AutomationRunEvent
 } from '../../shared/automation-event-triggers'
 import { isGoogleTrigger } from '../../shared/automation-google-triggers'
+import { isLocalTrigger } from '../../shared/local-event-sources/automation-local-triggers'
 import { hookIdOfRule, webhookActorId } from '../../shared/connector-webhook-contract'
 
 type CloudRule = AutomationConnectorEventTrigger | AutomationWebhookTrigger
@@ -31,7 +32,7 @@ function withoutNames(trigger: CloudRule): CloudRule {
 
 /**
  * Enabled bot automations' rules; a paused one lists none, so nothing is queued for it. Google rules
- * are checked on this host and never sent. Its webhook
+ * and local sources' rules are checked on this host and never sent. Its webhook
  * rule stays only until the cloud confirms the hook's own pause, so the pause, not the hello, stops it.
  */
 export function connectorTriggers(
@@ -44,7 +45,9 @@ export function connectorTriggers(
   return automations.flatMap(({ id, enabled, bot, on, missedRunGraceMinutes }) =>
     bot
       ? (on ?? [])
-          .filter((trigger): trigger is CloudRule => !isGoogleTrigger(trigger))
+          .filter(
+            (trigger): trigger is CloudRule => !isGoogleTrigger(trigger) && !isLocalTrigger(trigger)
+          )
           .filter((trigger) => enabled || pausing(hookIdOfRule(trigger.id) ?? ''))
           .map((trigger) => ({
             ...withoutNames(trigger),
@@ -100,7 +103,7 @@ export function triggerRunEvent(
       ? automation.on?.find((rule) => rule.id === delivery.triggerId)
       : undefined
   // The cloud never has a Google rule, so it can't deliver one.
-  if (!trigger || !bot || isGoogleTrigger(trigger)) {
+  if (!trigger || !bot || isGoogleTrigger(trigger) || isLocalTrigger(trigger)) {
     return null
   }
   const hookId = hookIdOfRule(trigger.id)

@@ -1,0 +1,50 @@
+---
+title: '本机事件源'
+slug: '本机事件源'
+status: implementing
+created: 2026-12-10
+updated: 2026-12-10
+external_ids: []
+---
+
+# 本机事件源 开发 Journal
+
+## 1. 关键文档链接
+
+| 类型     | 文档                                                           | 状态         | 说明                     |
+| -------- | -------------------------------------------------------------- | ------------ | ------------------------ |
+| 需求     | [requirements/requirement.md](requirements/requirement.md)     | ready        | REQ-1～REQ-4             |
+| 交互     | -                                                              | not-required | 没有新界面               |
+| 调研     | -                                                              | not-required | 复用结论见方案 §1        |
+| 方案     | [solutions/overview.md](solutions/overview.md)                 | approved     | 通用扩展点，不含具体服务 |
+| 测试用例 | [tests/cases/本机事件源测试.md](tests/cases/本机事件源测试.md) | ready        | TC-1～TC-6               |
+
+## 2. 决策点记录
+
+### D-1 Orca 只放通用扩展点，具体服务放插件
+
+- 日期：2026-12-09
+- 背景：有的服务只有用户本机能读写，云端连接器够不到；而这个仓库是公开的。
+- 最终决定：Orca 提供「本机事件源」扩展点（提供方约定、轮询调度、规则匹配、本机来源对话通道）；任何具体服务的地址、命令和逻辑都放在各自的插件里。
+- 原因：公开仓库不能带具体服务的信息；通用扩展点也能给别的本机服务用。
+- 影响范围：REQ-1～REQ-4。
+
+#### 备选项
+
+- 插件用约定命令当提供方（采纳）
+- 在 Orca 主进程里直接写某个服务的读取和发帖（不采纳：会把具体服务写进公开仓库）
+
+#### 关联文档与需求点
+
+- [方案](solutions/overview.md)、[REQ-1～REQ-4](requirements/requirement.md)
+
+## 3. 开发记录
+
+### 2026-12-10 扩展点与对话接缝修正
+
+- 本轮目标：实现通用扩展点，并修正对话接缝里会让本机来源丢回答的三处。
+- 完成内容：提供方约定与插件桥；搭自动任务 tick 的轮询、匹配、退避和游标；本机来源的对话通道（独立的回合状态与投递记录）；回合结束先落盘再交提供方；`bot reply` 与自动任务结果对本机线程走提供方；命令行 `--on "local.<provider>.<kind> …"`；上报云端的规则里排除本机规则。
+- 代码或文档变更：新增 `src/shared/local-event-sources/**`、`src/main/local-event-sources/**`、`src/cli/local-event-sources/**`；接缝见 `config/fork-features.jsonc`；登记 fork 功能、策略与文档。
+- 验证证据：`pnpm tc` 通过；`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 6 项通过。把三处修正分别还原后，TC-3、TC-4、TC-5 各自失败，恢复后通过。
+- 未解决问题：没有真实服务上的端到端验证（要等提供方插件）；没有图形界面编辑本机规则；还没建 GitHub issue，`external_ids` 为空。
+- 下一步：建 issue 并补 `external_ids`；提供方插件就绪后做真实应用验证（本机与 SSH）；开 PR。

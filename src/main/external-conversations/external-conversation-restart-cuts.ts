@@ -107,16 +107,18 @@ export async function restartCutTurnEnds(deps: RestartCutTurnEndsDeps): Promise<
   return ends
 }
 
-/** Turn ends told now, or held until the next watch while none watches. */
+/** Turn ends told now, or held until a watch of their conversation's source begins. */
 export function heldTurnEnds(seam: () => Pick<ExternalConversationSeam, 'tellTurnEnd'> | null) {
   const held: TurnEnded[] = []
+  const tell = (event: TurnEnded): void => {
+    if (!seam()?.tellTurnEnd(event)) {
+      held.push(event)
+    }
+  }
   return {
-    tell: (event: TurnEnded) => {
-      if (!seam()?.tellTurnEnd(event)) {
-        held.push(event)
-      }
-    },
-    flush: () => held.splice(0).forEach((event) => seam()?.tellTurnEnd(event))
+    tell,
+    // Why re-held: the watch that began may be another source's, which hears none of these.
+    flush: () => held.splice(0).forEach(tell)
   }
 }
 
