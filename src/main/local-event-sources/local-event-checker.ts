@@ -59,6 +59,12 @@ export function localRunEvent(
   provider: string,
   event: LocalSourceEvent
 ): AutomationRunEvent {
+  const conversation: AutomationRunEvent['conversation'] | null = event.thread
+    ? {
+        source: LOCAL_CONVERSATION_SOURCE,
+        externalId: localConversationId(provider, event.thread)
+      }
+    : null
   return {
     triggerId: target.rule.id,
     source: 'local',
@@ -72,12 +78,13 @@ export function localRunEvent(
     ...((event.placeName ?? event.place) ? { place: event.placeName ?? event.place } : {}),
     ...(event.url ? { url: event.url } : {}),
     ...(event.text ? { text: event.text } : {}),
-    ...(event.thread
+    ...(conversation
       ? {
-          conversation: {
-            source: LOCAL_CONVERSATION_SOURCE,
-            externalId: localConversationId(provider, event.thread)
-          }
+          conversation,
+          // No cloud records who owns a local thread: this machine's own link table does. A chat
+          // still linked to the thread takes its next event, so a run that is still working keeps
+          // the thread and its final answer; with no such chat the run takes the thread as before.
+          threadOwner: { conversation, actsFor: null }
         }
       : {})
   }

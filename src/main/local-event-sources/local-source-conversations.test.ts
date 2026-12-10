@@ -2,6 +2,15 @@
 // cloud's: an Orca account reset, a restart that cut the turn, and a new chat host. Each case here
 // lost the turn's answer before the seam kept local sources apart.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Automation } from '../../shared/automations/automation-definition'
+import type { AutomationRun } from '../../shared/automations/history/automation-run'
+import {
+  createBotAutomationDispatcher,
+  type BotAutomationSessions
+} from '../automations/bot-automation-launch'
+import { createAutomationLaunchGate } from '../automations/launch/automation-launch-gate'
+import { makeTestBot } from '../bots/bot.test-fixture'
+import { localRunEvent } from './local-event-checker'
 import type { AgentPaneChange } from '../agent-hooks/observations/agent-transition-detector'
 import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
@@ -323,6 +332,102 @@ describe("a local source's conversation", () => {
         turnId: 1_000,
         origin: 'delivery',
         lastAssistantMessage: 'Finished after the host came back.'
+      })
+    ])
+  })
+
+  it('sends a second event in a thread to the chat still working there, which keeps its answer', async () => {
+    const rig = (harness = createHarness())
+    const local = rig.local()
+    const started: string[] = []
+    const intoSession: string[] = []
+    let nextChat = 1
+    const send = (sessionId: string) => ({ sessionId, clientMessageId: 'm', fingerprint: 'f' })
+    const sessions: BotAutomationSessions = {
+      startConversation: async () => {
+        const sessionId = `run-chat-${nextChat++}`
+        started.push(sessionId)
+        return send(sessionId)
+      },
+      sendToSession: async (_bot, sessionId) => {
+        intoSession.push(sessionId)
+        return send(sessionId)
+      },
+      sendToBotChat: async () => send('unused'),
+      sendToChat: async () => send('unused'),
+      release: async () => {},
+      homeOf: () => 'owner'
+    }
+    const dispatch = createBotAutomationDispatcher(
+      sessions,
+      {
+        watch: async () => ({ next: () => new Promise(() => {}), dispose: () => {} }),
+        deliver: async () => ({ status: 'completed', outputSnapshot: null }),
+        couldNotStart: () => {}
+      },
+      {
+        adopt: (conversation, chat, text) => rig.seam.adoptRun(conversation, chat, text),
+        ownerChat: (conversation) => rig.seam.goneChats.linkedChatOf(rig.host, conversation)
+      }
+    )
+    const bot = makeTestBot({ agent: 'claude' })
+    const target = { botId: bot.id, runsIn: 'new' as const, resultsTo: 'thread' as const }
+    const rule = {
+      id: 'on-1',
+      source: 'local' as const,
+      event: 'event' as const,
+      provider: 'tracker',
+      kind: 'mentioned'
+    }
+    const runFor = async (key: string) => {
+      const event = localRunEvent({ rule }, 'tracker', {
+        key,
+        kind: 'mentioned',
+        occurredAt: 1,
+        thread: 'repo-7:42'
+      })
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the dispatcher reads only these fields.
+      const automation = {
+        id: 'a-1',
+        name: 'Answer',
+        prompt: 'Answer it.',
+        enabled: true,
+        bot: target
+      } as Automation
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the dispatcher reads only these fields.
+      const run = {
+        id: `r-${key}`,
+        trigger: 'event',
+        title: 'look at this',
+        event
+      } as AutomationRun
+      const gate = createAutomationLaunchGate(() => true)
+      await dispatch({
+        automation,
+        run,
+        target: { ok: true, cwd: '/', bot, workspaceId: WORKTREE_ID, runsIn: 'new' },
+        gate
+      })
+      // The run takes the launch, which is when a new chat binds its event's thread.
+      void gate.accepted()?.completion
+    }
+
+    await runFor('comment-1')
+    rig.setRow(statusRow('working', 1_000))
+    expect(started).toEqual([SESSION_ID])
+    expect(rig.seam.replyTarget(PANE_KEY)).toMatchObject({ key: THREAD, turnId: 1_000 })
+
+    // Mentioned again in the same thread while the first run still works.
+    await runFor('comment-2')
+    expect(started).toEqual([SESSION_ID])
+    expect(intoSession).toEqual([SESSION_ID])
+    expect(rig.seam.replyTarget(PANE_KEY)).toMatchObject({ key: THREAD, turnId: 1_000 })
+
+    await rig.endTurn('Answer to the first mention.', 2_000)
+    expect(turnEnds(local)).toEqual([
+      expect.objectContaining({
+        turnId: 1_000,
+        lastAssistantMessage: 'Answer to the first mention.'
       })
     ])
   })

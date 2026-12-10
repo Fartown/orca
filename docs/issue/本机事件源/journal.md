@@ -17,7 +17,7 @@ external_ids: []
 | 交互     | -                                                              | not-required | 没有新界面               |
 | 调研     | -                                                              | not-required | 复用结论见方案 §1        |
 | 方案     | [solutions/overview.md](solutions/overview.md)                 | approved     | 通用扩展点，不含具体服务 |
-| 测试用例 | [tests/cases/本机事件源测试.md](tests/cases/本机事件源测试.md) | ready        | TC-1～TC-6               |
+| 测试用例 | [tests/cases/本机事件源测试.md](tests/cases/本机事件源测试.md) | ready        | TC-1～TC-7               |
 
 ## 2. 决策点记录
 
@@ -48,3 +48,12 @@ external_ids: []
 - 验证证据：`pnpm tc` 通过；`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 6 项通过。把三处修正分别还原后，TC-3、TC-4、TC-5 各自失败，恢复后通过。
 - 未解决问题：没有真实服务上的端到端验证（要等提供方插件）；没有图形界面编辑本机规则；还没建 GitHub issue，`external_ids` 为空。
 - 下一步：建 issue 并补 `external_ids`；提供方插件就绪后做真实应用验证（本机与 SSH）；开 PR。
+
+### 2026-12-10 同一线程连续事件丢回答
+
+- 本轮目标：修评审指出的问题：同一线程在上一次运行还没结束时又来一个事件，上一次的最终回答会丢。
+- 完成内容：本机事件带上线程归属（指向事件自己的线程），由本机的链接表判断有没有对话还连着这条线程；有就把新事件送进那个对话，没有才由新运行接管线程。
+- 代码或文档变更：`src/main/local-event-sources/local-event-checker.ts`、`src/shared/automation-event-triggers.ts`（线程归属的来源放宽到本机来源）；测试用例加 TC-7。
+- 验证证据：`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 7 项通过；去掉线程归属后 TC-7 失败（第二个事件另开了对话）。`pnpm tc` 通过。
+- 未解决问题：分享打包时本机规则被排除的原因仍显示为 webhook（只影响说明文字）；其余同上一条记录。
+- 下一步：同上一条记录。

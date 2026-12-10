@@ -126,7 +126,11 @@ describe('local event sources', () => {
           actorId: 'dana',
           place: 'repo-7',
           text: '@Helper please look',
-          conversation: { source: 'local', externalId: 'tracker:repo-7:42' }
+          conversation: { source: 'local', externalId: 'tracker:repo-7:42' },
+          threadOwner: {
+            conversation: { source: 'local', externalId: 'tracker:repo-7:42' },
+            actsFor: null
+          }
         }
       }
     ])

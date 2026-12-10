@@ -224,7 +224,10 @@ export type AutomationRunEvent = {
   /** The chat that already owns that thread, and whom it acts for (null: not recorded, so the owner
    *  only), as the cloud found it; a run may go into it instead of taking the thread. */
   threadOwner?: {
-    conversation: { source: AutomationConnectorEventTrigger['source']; externalId: string }
+    conversation: {
+      source: AutomationConnectorEventTrigger['source'] | 'local'
+      externalId: string
+    }
     actsFor: string | null
   }
 }
