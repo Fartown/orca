@@ -14,6 +14,11 @@ import {
   SelectItem
 } from '@/components/ui/select'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import {
+  BotItemsSourceButton,
+  leaveBotItemsTaskSource,
+  useBotItemsTaskSourceActive
+} from '@/components/bot-items-task-source/BotItemsSourceButton'
 export function TaskPageSourceBar({
   model
 }: {
@@ -49,14 +54,16 @@ export function TaskPageSourceBar({
     handleLinearTeamSelectionChange,
     handleLinearScopeOpen
   } = model
+  const botItemsActive = useBotItemsTaskSourceActive()
   return (
     <>
       <div
         className="flex shrink-0 items-center rounded-md border border-border p-0.5"
         data-contextual-tour-target="tasks-source-filters"
       >
+        <BotItemsSourceButton />
         {visibleSourceOptions.map((source) => {
-          const active = taskSource === source.id
+          const active = !botItemsActive && taskSource === source.id
           const sourceAvailabilityNotice = taskSourceAvailabilityNoticeByProvider[source.id] ?? null
           const sourceDisabled = source.disabled || sourceAvailabilityNotice?.blocking
           return (
@@ -69,6 +76,7 @@ export function TaskPageSourceBar({
                     if (sourceAvailabilityNotice?.blocking) {
                       return
                     }
+                    leaveBotItemsTaskSource()
                     taskSourceManuallyChangedRef.current = true
                     openTaskPage(
                       {
@@ -110,7 +118,7 @@ export function TaskPageSourceBar({
           )
         })}
       </div>
-      {taskSource === 'linear' && linearConnected ? (
+      {!botItemsActive && taskSource === 'linear' && linearConnected ? (
         <div className="flex min-w-0 items-center gap-1.5" title={taskSourceContextSummary.title}>
           <LinearScopeSelector
             className="h-7 min-w-0 shrink"
@@ -161,7 +169,7 @@ export function TaskPageSourceBar({
           </Tooltip>
         </div>
       ) : null}
-      {taskSource === 'jira' && jiraConnected ? (
+      {!botItemsActive && taskSource === 'jira' && jiraConnected ? (
         <div className="flex min-w-0 items-center gap-1.5" title={taskSourceContextSummary.title}>
           {jiraSites.length > 1 ? (
             <Select
