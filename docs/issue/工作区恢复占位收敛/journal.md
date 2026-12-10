@@ -3,7 +3,7 @@ title: 工作区恢复占位收敛
 document_type: journal
 status: testing
 created: 2026-10-30
-updated: 2026-10-30
+updated: 2026-12-10
 ---
 
 # 工作区恢复占位收敛
@@ -60,3 +60,15 @@ updated: 2026-10-30
 - 验证证据：既有 .docs/unknown-sidebar-ui-validation/2026-10-30/ 中的运行中快照与三组 Unknown 离线回放。
 - 未解决问题：实现和本地、SSH 真机验收待完成。
 - 下一步：实现、门禁、PR 与 CI。
+
+### 2026-12-10 同步上游后 5 个上游测试失败的修复（Fartown/orca#241，testing）
+
+- 本轮目标：2026-12-10 同步上游后，集成分支上 5 个上游测试文件失败，逐个查清并修复。
+- 完成内容：
+  - 本功能的行为回归：上游新增了「被替换的 WSL 发行版残留行」清理，靠主机项目列表里没有该项目来判定；本功能的恢复逻辑先运行，给已迁移的项目补了占位项目，上游就不再清理。改为 WSL 迁移记录指向本主机的项目不保留行、不补占位，交给上游清理；其他主机的恢复行为不变。
+  - 更新源接缝（集成分支自动出包）：fork 的更新源函数是 async，让默认预检晚一个微任务，上游「关闭更新时取消进行中的预检」测试失败。非集成构建改为同步调用默认预检。
+  - 三个上游测试按 fork 的既定行为调整并登记为接缝：行号链接测试按「不强制切源码」断言（Markdown 链接阅读器）；注册测试和外壳测试各补一个 fork 挂载点的替身（聊天视图恢复、本地任务）。
+- 代码或文档变更：`src/renderer/src/workspace-session-recovery/restored-workspace-catalog.ts`、`src/main/integration-builds/integration-update-feed.ts`、三个上游测试文件；`config/fork-features.jsonc`、`config/architecture-policies.jsonc` 登记接缝和依赖。按功能分提交。
+- 验证证据：5 个测试文件 19 项全过；相关功能测试 35 个文件 199 项全过；`pnpm run typecheck:ci`、`check:fork-features`、`check:architecture-policies` 通过。
+- 未解决问题：WSL 残留清理只有单元测试覆盖，本机没有 Windows 环境做真实验证。本地任务下线合入时，外壳测试里那条替身和登记要一并删除。
+- 下一步：合入。
