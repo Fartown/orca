@@ -6472,6 +6472,7 @@
         "src/shared/agent-hook-listener/transport/wsl-hook-relay-contract.ts",
         "src/shared/cli/cli-argument-boundary.ts",
         "src/shared/concurrency/abort-signal-reason.ts",
+        "src/shared/concurrency/keyed-serialized-operations.ts",
         "src/shared/execution-host/execution-host.ts",
         "src/shared/execution-host/host-authority.ts",
         "src/shared/execution-host/managed-orcad-execution-host.ts",

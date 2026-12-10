@@ -8,6 +8,7 @@ import { PeerMailItem } from '../../shared/rpc-contract/orchestration/orchestrat
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { ReadyOrchestrationEnvironmentTransport } from '../runtime/orchestration/federation/environment-transport'
+import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
 import { relayProjectClientMailAcknowledgments } from './project-client-mail-ack-relay'
 import { importProjectClientMail } from './project-client-mail-inbox'
@@ -35,28 +36,46 @@ export function settleRevokedLocalProjectReplies(
   }
 }
 
+export function createProjectClientConnectionGuard(args: {
+  runtime: OrcaRuntimeService
+  store: ReturnType<OrcaRuntimeService['requireStore']>
+  db: OrchestrationDb
+  connection: ReadyOrchestrationEnvironmentTransport
+  signal: AbortSignal
+}): () => void {
+  const { runtime, store, db, connection, signal } = args
+  const environmentGeneration = environmentStoreWriteCount()
+  return () => {
+    signal.throwIfAborted()
+    if (
+      !connection.isCurrent?.() ||
+      environmentStoreWriteCount() !== environmentGeneration ||
+      runtime.requireStore() !== store ||
+      runtime.getOrchestrationDb() !== db
+    ) {
+      throw new OrchestrationError('runtime_unavailable', 'The project mail connection changed.')
+    }
+  }
+}
+
 export function createProjectClientMailRelay(args: {
   runtime: OrcaRuntimeService
   connection: ReadyOrchestrationEnvironmentTransport
   pairing: ProjectClientMailPairing
   installationId: string
   signal: AbortSignal
+  serializeReplies?: (operation: () => Promise<void>) => Promise<void>
 }) {
   const { runtime, connection, pairing, signal } = args
   const db = runtime.getOrchestrationDb()
-  const profile = runtime.requireStore()
-  const environmentGeneration = environmentStoreWriteCount()
-  const assertCurrent = () => {
-    signal.throwIfAborted()
-    if (
-      !connection.isCurrent?.() ||
-      environmentStoreWriteCount() !== environmentGeneration ||
-      runtime.requireStore() !== profile ||
-      runtime.getOrchestrationDb() !== db
-    ) {
-      throw new OrchestrationError('runtime_unavailable', 'The project mail connection changed.')
-    }
-  }
+  const store = runtime.requireStore()
+  const assertCurrent = createProjectClientConnectionGuard({
+    runtime,
+    store,
+    db,
+    connection,
+    signal
+  })
   const whileCurrent = async (operation: () => Promise<unknown>) => {
     assertCurrent()
     try {
@@ -113,9 +132,9 @@ export function createProjectClientMailRelay(args: {
       if (await importItems(items, remoteCatalog)) {
         await flush()
       }
-      await whileCurrent(() =>
-        relayProjectClientReplies({ ...args, db, assertCurrent, remoteCatalog })
-      )
+      const runReplies = () =>
+        whileCurrent(() => relayProjectClientReplies({ ...args, db, assertCurrent, remoteCatalog }))
+      await (args.serializeReplies ? args.serializeReplies(runReplies) : runReplies())
     },
     owesAcknowledgment: () => pendingProjectClientMailAcknowledgments(db, pairing).length > 0
   }

@@ -1,6 +1,6 @@
 # 基线：跨主机项目会话感知与协作
 
-已提取到：2026-12-05 07:23:12 · 来源：需求目录记录（requirements/跨主机项目会话感知与协作.md、journal.md）、会话记录（user-messages.txt + 2026-12-05 07:23 对话确认）
+已提取到：2026-12-10 13:52:43 · 来源：需求目录记录（requirements/跨主机项目会话感知与协作.md、journal.md、solutions/单向NAT项目会话协作协议.md）、会话记录（user-messages.txt + 2026-12-05 07:23 对话确认）
 
 ## 需求条目
 
@@ -10,6 +10,10 @@
 - R4 跨主机可路由寻址与直连双向通信闭环（阶段 1）：每条会话计算 `reachableForMail`（缺地址或执行主机明确给出权威退出信号标 `false` 并给结构化原因；字段省略或失联态按 `livenessEvidence: 'unverifiable'` 保守放行；受外部 Run 托管的远端 Worker 阶段 1 标 `workerOwnership: 'unverified'`，投递时由目标机 `refuseLegacyAttachedRecipient` 权威拒绝并提示通过该 Task 协调者联系）；输出按执行端平台/shell 转义的可执行发信命令（远端配对主机带 `--on <environmentName|id> --to <address>`，重名或含特殊字符环境降级用 `environmentId`；本机与托管 `ssh:<id>` 不误加 `--on`）与只读查看命令（`--environment <environmentName|id>`，`--minimal` 时隐藏）；通信底层直接复用原生 Peer Mail（`orchestration send --on` 与 `orchestration reply`）实现 Mini ↔ Dbox 双向闭环，支持 B 无需反向配对即可回复并由 `PeerMailRelay` 拉回唤醒 A（/data00/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/requirements/跨主机项目会话感知与协作.md#5-需求点）
 - R5 单向 NAT 下非发起方主动感知与反向协作（阶段 2，独立后续 PR）：保持 `server never dials back` 边界且零新 SQLite 库、零 Schema 变更，复用既有 `client-asks` / `paired-server-asks` 长轮询与 `peerMailReturn` 链路；仅允许用户在 Mini 桌面端设置页（`isPersonCaller`）显式开启对单台配对服务器的协作开关（存独立 `0600` sidecar `<userDataPath>/cross-host-session-grants.json`，CLI 仅保留只读查看；移动端授权页留作后续独立扩展）；Mini 侧出机前先按事件驱动项目交集缓存过滤再截断（失效/超 TTL 时 fail-closed），绝不泄露无关私有项目；入箱侧强制复核服务器授权与收件人项目交集，严格先落库后 ACK，撤权覆盖首信与既有会话 `client_reply`、结案在途非 Bot 队列且不误伤同配对 Bot；非 Bot `--on-client` 首信与 `reply` 续信均须校验 60s 监听租约；未授权/越界/已退出/受控 Worker 必须回传带机器可读原因码的结构化拒信并落库至 Dbox 发起方邮箱消息 `payload`；Mini 断联超 60s 租约时 Dbox 查询标注离线及 `lastSeenAt`，首信与续信均立即报错 offline 不滞留队列（/data00/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/requirements/跨主机项目会话感知与协作.md#5-需求点）
 - R6 通用约束：配对主机清单读取须基于当前连接/运行时的 `userDataPath` 实现多 Profile 隔离；机器归属透明，不得把远端路径误当本机路径读写；`orca project sessions` 查询严格只读无副作用，不得自动唤醒休眠终端、不得隐式创建/修改 `peer_mail_conversations` 或改动侧栏状态（/data00/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/requirements/跨主机项目会话感知与协作.md#7-业务规则）
+- R7 阶段 2 同项目归并复用与目录重核边界：阶段 2 的“同项目”沿用阶段 1 与桌面侧栏的项目归并规则（权威项目身份与 `sidebar-project-merge` 默认同名分组），兼容无 Git remote 的同名目录与 Folder Workspace，并保持项目组继承、分组边界及受保护独立检出隔离；首信、续信与正文入箱/回传时均须按最新两端目录重算成员关系，仅当双端最终规范工作区对应持久根记录成员且仍同组时放行，目录不新鲜、刷新失败或分在不同组时拒绝发信与落库（/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/requirements/跨主机项目会话感知与协作.md#5-需求点、/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/solutions/单向NAT项目会话协作协议.md#复用现有跨主机项目归并）
+- R8 阶段 2 持久线程、普通 PTY 邮件与权限落库边界：项目会话 ID 使用 `projectconv_`（由稳定首信消息 ID 派生），两侧数据库会话行使用 `role='home'`、`environment_id=NULL` 隔离旧扫描；持久根绑定记录项目逻辑角色、真实配对路由与双方带主机归属的项目成员引用，正文投递无旧句柄回退路径；双端确认普通 PTY 能力后完整快照携带 `takesPtyMail`，普通 PTY 使用 `term_*` 邮箱地址，收发均核对当前执行主机、面板、进程代际和已有规范会话 ID，托管 Worker 使用自身投递链路；项目权限校验点与落库提交保持同一串行授权范围，Mini 异步解析目标后在实际写入前仅凭最终规范收件人重核授权代际和最新目录，不可沿用 `admits` 对原始别名的兜底；单条回信失败不阻塞同一配对的其他会话（/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/solutions/单向NAT项目会话协作协议.md#线程归属与旧版本隔离、#兼容性与验收）
+- R9 阶段 2 授权代际、撤权水位与无连接出站约束：Mini 在 `cross-host-session-grants.json`、Dbox 在 `cross-host-session-revocations.json`（`0600` 原子写入）分别维护单调授权代际与撤权水位，非复用 `listenerToken` 绑定监听实例；全部项目请求走共享已认证连接的 `sharedReadyOnly` 分支（无就绪连接或连接换代直接返回不可用，绝不进入一次性连接、启动 WSL、重连、握手、退避或计入旧 Bot 保活，失联期间无独立拨号定时器），依托共享连接 `onReady` 恢复；撤权与普通 `leave` 分离、不误伤同配对 Bot，且按是否可能已派发分别结案为 `delivery_unverified` 或 `unauthorized`（/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/solutions/单向NAT项目会话协作协议.md#授权代际和撤权同步、#无连接时的出站行为）
+- R10 阶段 2 协调者终端收发项目邮件与 Mini 回信即时唤醒优化（Issue `#232` 目标）：解决 2026-12-10 实测发现的两项边界问题——1) 当 Mini 或 Dbox 上某个普通 PTY / 原生 Chat 自己执行 `worker-start` 成为活跃 Run 协调者后，原生路由将其裸地址映射到 `run:<id>`，而 `readProjectMailRecipient` 校验 `recipient.to === to` 会拒收 `recipient_gone`；2) `project-reply-mail.ts` 当前仅唤醒 `PeerMailRelay`，未即时打断或旁路 `ProjectClientSessionRelay` 的 `REFRESH_MS(20s)` 休眠，导致极端情况回信需等下一刷新周期（/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/journal.md#3-开发记录、会话 `2026-12-10 13:52:43`：“继续”）
 
 ## 已定决定
 
@@ -27,6 +31,9 @@
 - D12 “可以，代码先别写”（2026-12-05，会话 `9b9de4c4`；上文结合 02:12:45 提问及 `/data00/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/journal.md#2-决策点记录` 原决策 6 指两项拍板：1. 阶段 1 保持纯 CLI、0 主进程改动、单次探测不重试并区分 `budget_exhausted`；2. 阶段 2 在桌面端设置页新增配对服务器协作开关，复用 `BotPairedServersWhoCanAsk` 模式与 `isPersonCaller`，CLI 仅保留只读 list，并按“桌面开关 + Mini 侧出机前交集过滤 + 收件人项目鉴权 + 异步入箱 ACK 提交点 + `client_reply` 撤权”单独修一版再开工，不卡着阶段 1 的交付；同时当前阶段暂不编写业务代码）适用：全部（阶段 1 边界、阶段 2 授权与安全设计边界、以及当前暂停编码）
 - D13 “好”（2026-12-05 07:23，会话 `9b9de4c4`；上文为 3 项待定问题全部建议选 A：1. 同名项目默认归并口径选 A——默认沿用侧栏 `sidebar-project-merge` 同名合并，同时提供 `--no-name-merge` 和 `--match-name-loose`；2. 跨主机只读上下文默认权限选 A——默认返回 ≤500 字最近摘要和 `terminal read` / `agent read` 只读命令，提供 `--minimal` 隐藏；3. 两跳中继选 A——移出本需求，现阶段不做，互通网络下靠对称配对解决）适用：全部（正式确认上述 3 项默认口径与范围边界）
 - D14 “可以继续”（2026-12-05 09:11，会话 `9b9de4c4`；上文为 2 项基线边界均建议选 A 并请示允许启动阶段 1 编码：1. 阶段 2 单向 `server never dials back` 下目录移除生效口径为在途请求即刻唤醒、Mini 收到新 `projectSetHash` 后零出站 + 稳态无变更不发摘要 + 两轮间隔空窗旧版本包由 Dbox 入口校验失配立即丢弃不落监听表并立回新版本；2. 阶段 1 严守纯 CLI 0 `src/main/` 改动，CLI 侧 `skipUsageRecord: true` 消除 `orca-environments.json` 写回、本功能自身零副作用，服务端既有只读 RPC 固有内部记账按既有行为保留；同时放行开始阶段 1 编码）适用：全部（解除 D12 暂缓编码限制，进入阶段 1 实现）
+- D15 “提交一个分支 mr 提 issue 关联，只提交方案，并总结交接文档，我让别的做”（2026-12-05 18:53:37，会话 `9b9de4c4`；上文为 2026-12-05 阶段 1 `work-review` 报告产出的 22 条待修问题与下一步请示）适用：2026-12-05 当轮方案归档与交接流程（仅提交方案与交接文档的暂缓实施安排已被后续 `#198`/`#199` 落地及 D16 取代）
+- D16 “都要做 你来接手这个”（2026-12-10 11:56:44，会话 `e2a28a99`；上文为：接手跨主机项目会话感知与协作全部收尾项——收敛关闭 PR #187、更新文档/journal/测试用例、补跑 2026-12-10 上游同步后的真机 SSH 与边界验收、清理旧 worktree/分支、提交收尾 PR）适用：跨主机项目会话感知与协作 2026-12-10 收尾交付（取代 D15 的仅交接方案安排）
+- D17 “继续”（2026-12-10 13:52:43，会话 `e2a28a99`；上文为：顺带发现的两项后续可优化点——1. 协调者终端收信：当 Mini 上某个普通 PTY 自己执行 `worker-start` 成为活跃 Run 协调者后，原生路由会把其裸终端地址映射到 `run:<id>`，而 `readProjectMailRecipient` 校验 `recipient.to === to` 会拒收 `recipient_gone`；2. Mini 回信唤醒延迟：`project-reply-mail.ts` 当前唤醒 `PeerMailRelay`，未即时打断 `ProjectClientSessionRelay` 的 `REFRESH_MS(20s)` 休眠，极端情况回信需等下一刷新周期；并询问“如需我接着把 PR #229 合并（或在单独分支修复上面两项小优化），随时告诉我”）适用：PR #229 收尾及独立分支修复上述两项优化（Issue `#232`）
 
 ## 参考实现
 
@@ -35,6 +42,9 @@
 - 原生 Peer Mail 跨主机通信（`orchestration send --on`、`orchestration reply`、`PeerMailRelay`、`refuseLegacyAttachedRecipient`，见 `/data00/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/requirements/跨主机项目会话感知与协作.md#5-需求点`） —— 照抄范围：全部行为；代码：必须复用；允许的差异：无（不另造平行消息系统，不改 `orchestration.db` Schema）
 - 反向长轮询与客户端发信通道（`client-asks` / `paired-server-asks`、`send --on-client`、`peerMailReturn`，见 `/data00/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/requirements/跨主机项目会话感知与协作.md#5-需求点` 与 `journal.md#2-决策点记录`） —— 照抄范围：全部行为（保持 `server never dials back`）；代码：必须复用；允许的差异：阶段 2 扩展支持普通会话句柄与轻量内存态同项目摘要同步、60s 单监听租约、先落库后 ACK 及结构化拒信码
 - 桌面端配对服务器授权开关模式（`BotPairedServersWhoCanAsk` 与 `isPersonCaller` 边界，见 `/data00/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/journal.md#2-决策点记录`） —— 照抄范围：全部行为与人机授权边界；代码：必须复用模式；允许的差异：阶段 2 授权存储落独立 `0600` sidecar 文件 `<userDataPath>/cross-host-session-grants.json`，CLI 仅保留只读 list
+- 既有跨主机项目归并投影（`src/shared/project/host-setup/project-host-setup-projection.ts`、`src/shared/sidebar-list/sections/project-grouping-index.ts`、`src/shared/sidebar-project-merge/sidebar-project-name-groups.ts`、`src/shared/project/groups/project-group-inheritance.ts`） —— 照抄范围：全部行为（权威项目 ID、同名合并、项目组继承、Folder Workspace 独立父组区域与受保护检出）；代码：必须复用；允许的差异：阶段 2 经 `getProjectCatalog` 传递脱敏分组输入，不传路径与 remote URL
+- 既有入箱提交、出队确认与监听租约入口（`src/main/runtime/rpc/methods/orchestration/federation/peer-mail-agent-store.ts`、`src/main/runtime/orchestration/federation/peer-mail/peer-mail-relay.ts`、`src/main/runtime/orchestration/federation/client-asks/client-ask-listeners.ts`） —— 照抄范围：事务入箱、逐条确认、监听租约与旧扫描隔离边界；代码：必须复用；允许的差异：项目线程走 `projectconv_` 分支与 `role='home'`/`environment_id=NULL` 持久化，不沿用 `admits` 原始别名兜底
+- 既有共享连接传输与联邦调用（`src/main/runtime/orchestration/federation/environment-transport.ts`、`src/main/runtime/orchestration/federation/runtime-orchestration-federation.ts`） —— 照抄范围：共享已认证连接就绪态与 `onReady` 恢复；代码：必须复用；允许的差异：项目请求统一走 `sharedReadyOnly`，无就绪连接或连接换代直接返回不可用且绝不主动建连/保活
 
 ## 设计稿
 
@@ -53,8 +63,9 @@
 
 ## 已知问题，不用再报
 
-（无）
+- macOS、Windows、WSL 正式安装包实机验收与真实模型休眠后进程重启待外部设备环境补验；无 FIN 静默丢包满 60 秒租约到期当前由 `project-session-listeners.test.ts` 单测覆盖（`/home/zhangchao.zc/ai_work/orca/docs/issue/跨主机项目会话感知与协作/journal.md#3-开发记录`、`requirements/跨主机项目会话感知与协作.md#5-需求点`）
 
 ## 待确认
 
 - 会话原话指代不明：“1.”（2026-11-30 15:48:01，会话 `9b9de4c4`）。消息所附截断上文仅包含 4 条无编号的未决问题，无法确认用户回复“1.”具体指向哪一项决定或步骤（不影响当前已由 D8～D13 明确覆盖的各项结论）。
+- 会话原话指代简略且未展开具体实现约束：“继续”（2026-12-10 13:52:43，会话 `e2a28a99`）。上文同时给出“把 PR #229 合并（或在单独分支修复上面两项小优化）”，用户仅回复“继续”，未在原话中明示协调者终端收发项目邮件的详细口径（如快照暴露地址、收/发/续信是否同时支持 `term_*` 与 `run:<id>` 映射、如何与 `admits` 禁兜底和受控 Worker 隔离边界兼容），以及回信唤醒对 `sharedReadyOnly` 无连接出站约束的边界处理。

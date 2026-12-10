@@ -104,6 +104,21 @@ export class ProjectClientPublisherCatalog {
     this.remote = undefined
   }
 
+  extendRemoteLease(remote: RemoteCatalog): void {
+    if (this.remote?.value === remote) {
+      this.remote = { value: remote, expiresAt: performance.now() + PROJECT_SESSION_LEASE_MS }
+    }
+  }
+
+  peekRemote(connection: ReadyOrchestrationEnvironmentTransport): RemoteCatalog | undefined {
+    return this.support?.connection.isCurrent?.() === true &&
+      connection.isCurrent?.() === true &&
+      this.remote &&
+      this.remote.expiresAt > performance.now()
+      ? this.remote.value
+      : undefined
+  }
+
   async readSnapshot(
     runtime: OrcaRuntimeService,
     remote: RemoteCatalog,
