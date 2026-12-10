@@ -24,9 +24,11 @@ import type * as IssueCommentModule from '../../../../main/github/issues/issue-c
 import type * as IssueFieldOptionsModule from '../../../../main/github/issues/issue-field-options'
 import type * as WorkItemDetailsModule from '../../../../main/github/work-items/work-item-details'
 import type * as PullRequestFileContentsModule from '../../../../main/github/pull-requests/files/pull-request-file-contents'
-import { vi } from 'vitest'
+import { vi, type Mock } from 'vitest'
 
 // GitHub and hosted-review mocks shared by runtime specs through setup.spec.
+
+type TestMock = Mock
 
 const {
   createHostedReviewMock,
@@ -67,44 +69,46 @@ const {
   listGitHubAssignableUsersMock,
   getIssueMock
 } = vi.hoisted(() => {
+  // Named return type: the inferred vitest mock type cannot be emitted in declarations.
+  const testMock = (mock: TestMock = vi.fn()): TestMock => mock
   return {
-    createHostedReviewMock: vi.fn(),
-    createStackedHostedReviewMock: vi.fn(),
-    getHostedReviewCreationEligibilityMock: vi.fn(),
-    getHostedReviewForBranchMock: vi.fn(),
-    getPRForBranchMock: vi.fn().mockResolvedValue(null),
-    getPRForBranchOutcomeMock: vi.fn().mockResolvedValue({ kind: 'no-pr', fetchedAt: 0 }),
-    getRepoSlugMock: vi.fn().mockResolvedValue(null),
-    getRepoUpstreamMock: vi.fn().mockResolvedValue(null),
-    getGitHubWorkItemMock: vi.fn(),
-    getPullRequestPushTargetMock: vi.fn(),
-    getGitHubWorkItemByOwnerRepoMock: vi.fn(),
-    getGitHubWorkItemDetailsMock: vi.fn(),
-    getGitHubPRFileContentsMock: vi.fn(),
-    getGitHubPRChecksMock: vi.fn(),
-    rerunGitHubPRChecksMock: vi.fn(),
-    getGitHubPRCheckDetailsMock: vi.fn(),
-    getGitHubPRCommentsMock: vi.fn(),
-    resolveGitHubReviewThreadMock: vi.fn(),
-    setGitHubPRFileViewedMock: vi.fn(),
-    updateGitHubPRTitleMock: vi.fn(),
-    updateGitHubPRDetailsMock: vi.fn(),
-    mergeGitHubPRMock: vi.fn(),
-    setGitHubPRAutoMergeMock: vi.fn(),
-    updateGitHubPRStateMock: vi.fn(),
-    requestGitHubPRReviewersMock: vi.fn(),
-    removeGitHubPRReviewersMock: vi.fn(),
-    addGitHubPRReviewCommentMock: vi.fn(),
-    addGitHubPRReviewCommentReplyMock: vi.fn(),
-    listGitHubIssuesMock: vi.fn(),
-    listGitHubWorkItemsMock: vi.fn(),
-    countGitHubWorkItemsMock: vi.fn(),
-    createGitHubIssueMock: vi.fn(),
-    updateGitHubIssueMock: vi.fn(),
-    addGitHubIssueCommentMock: vi.fn(),
-    listGitHubLabelsMock: vi.fn(),
-    listGitHubAssignableUsersMock: vi.fn(),
-    getIssueMock: vi.fn()
+    createHostedReviewMock: testMock(),
+    createStackedHostedReviewMock: testMock(),
+    getHostedReviewCreationEligibilityMock: testMock(),
+    getHostedReviewForBranchMock: testMock(),
+    getPRForBranchMock: testMock(vi.fn().mockResolvedValue(null)),
+    getPRForBranchOutcomeMock: testMock(vi.fn().mockResolvedValue({ kind: 'no-pr', fetchedAt: 0 })),
+    getRepoSlugMock: testMock(vi.fn().mockResolvedValue(null)),
+    getRepoUpstreamMock: testMock(vi.fn().mockResolvedValue(null)),
+    getGitHubWorkItemMock: testMock(),
+    getPullRequestPushTargetMock: testMock(),
+    getGitHubWorkItemByOwnerRepoMock: testMock(),
+    getGitHubWorkItemDetailsMock: testMock(),
+    getGitHubPRFileContentsMock: testMock(),
+    getGitHubPRChecksMock: testMock(),
+    rerunGitHubPRChecksMock: testMock(),
+    getGitHubPRCheckDetailsMock: testMock(),
+    getGitHubPRCommentsMock: testMock(),
+    resolveGitHubReviewThreadMock: testMock(),
+    setGitHubPRFileViewedMock: testMock(),
+    updateGitHubPRTitleMock: testMock(),
+    updateGitHubPRDetailsMock: testMock(),
+    mergeGitHubPRMock: testMock(),
+    setGitHubPRAutoMergeMock: testMock(),
+    updateGitHubPRStateMock: testMock(),
+    requestGitHubPRReviewersMock: testMock(),
+    removeGitHubPRReviewersMock: testMock(),
+    addGitHubPRReviewCommentMock: testMock(),
+    addGitHubPRReviewCommentReplyMock: testMock(),
+    listGitHubIssuesMock: testMock(),
+    listGitHubWorkItemsMock: testMock(),
+    countGitHubWorkItemsMock: testMock(),
+    createGitHubIssueMock: testMock(),
+    updateGitHubIssueMock: testMock(),
+    addGitHubIssueCommentMock: testMock(),
+    listGitHubLabelsMock: testMock(),
+    listGitHubAssignableUsersMock: testMock(),
+    getIssueMock: testMock()
   }
 })
 

@@ -143,6 +143,8 @@ const {
   markCursorWorkspaceTrustedMock,
   deleteWorktreeHistoryDirMock
 } = vi.hoisted(() => {
+  // Named return type: the inferred vitest mock type cannot be emitted in declarations.
+  const testMock = (mock: TestMock = vi.fn()): TestMock => mock
   return {
     MOCK_GIT_WORKTREES: [
       {
@@ -153,21 +155,21 @@ const {
         isMainWorktree: false
       }
     ],
-    addSparseWorktreeMock: vi.fn(),
-    addWorktreeMock: vi.fn(),
-    removeWorktreeMock: vi.fn(),
-    forceDeleteLocalBranchMock: vi.fn(),
-    computeWorktreePathMock: vi.fn(),
-    ensurePathWithinWorkspaceMock: vi.fn(),
-    invalidateAuthorizedRootsCacheMock: vi.fn(),
-    prepareLocalWorktreeRootForRepoMock: vi.fn(),
-    applyAgentStatusHooksEnabledMock: vi.fn(),
+    addSparseWorktreeMock: testMock(),
+    addWorktreeMock: testMock(),
+    removeWorktreeMock: testMock(),
+    forceDeleteLocalBranchMock: testMock(),
+    computeWorktreePathMock: testMock(),
+    ensurePathWithinWorkspaceMock: testMock(),
+    invalidateAuthorizedRootsCacheMock: testMock(),
+    prepareLocalWorktreeRootForRepoMock: testMock(),
+    applyAgentStatusHooksEnabledMock: testMock(),
     detectAgentCommandsOnHostMock: vi.fn(async () => new Set(['qodercli'])),
-    detectInstalledAgentsWithShellPathHydrationMock: vi.fn(),
-    markCodexProjectTrustedMock: vi.fn(),
-    markCopilotFolderTrustedMock: vi.fn(),
-    markCursorWorkspaceTrustedMock: vi.fn(),
-    deleteWorktreeHistoryDirMock: vi.fn()
+    detectInstalledAgentsWithShellPathHydrationMock: testMock(),
+    markCodexProjectTrustedMock: testMock(),
+    markCopilotFolderTrustedMock: testMock(),
+    markCursorWorkspaceTrustedMock: testMock(),
+    deleteWorktreeHistoryDirMock: testMock()
   }
 })
 
