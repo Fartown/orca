@@ -968,6 +968,7 @@
         "src/shared/repository/repo-types.ts",
         "src/shared/worktree/types.ts",
         "src/renderer/src/store/types.ts",
+        "src/renderer/src/store/repos/wsl-moved-projects.ts",
         "src/renderer/src/store/workspaces/catalog/workspace-record-fields.ts",
         "src/renderer/src/store/terminals/hydration/workspace-terminal-placeholders.ts"
       ],
