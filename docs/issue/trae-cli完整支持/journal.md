@@ -11,17 +11,37 @@ external_ids: []
 
 ## 1. 关键文档链接
 
-| 类型     | 文档                                                                           | 状态             | 说明                           |
-| -------- | ------------------------------------------------------------------------------ | ---------------- | ------------------------------ |
-| 需求     | [requirements/trae-cli完整支持.md](requirements/trae-cli完整支持.md)           | reviewing        | 原始事实、已确认结论与未决问题 |
-| 交互     | -                                                                              | not-required     | 尚未判断是否需要交互设计       |
-| 调研     | [research/trae-cli现状与codex能力面.md](research/trae-cli现状与codex能力面.md) | ready            | TRAE CLI 现状与 Codex 能力面   |
-| 方案     | [solutions/trae-cli按codex家族接入.md](solutions/trae-cli按codex家族接入.md)   | reviewing        | TRAE CLI 按 Codex 家族接入     |
-| 测试用例 | -                                                                              | pending-decision | 需求尚未确认，不编写 Test Case |
+| 类型     | 文档                                                                           | 状态             | 说明                             |
+| -------- | ------------------------------------------------------------------------------ | ---------------- | -------------------------------- |
+| 需求     | [requirements/trae-cli完整支持.md](requirements/trae-cli完整支持.md)           | reviewing        | 功能清单十项、验收标准与未决问题 |
+| 交互     | -                                                                              | not-required     | 尚未判断是否需要交互设计         |
+| 调研     | [research/trae-cli现状与codex能力面.md](research/trae-cli现状与codex能力面.md) | ready            | TRAE CLI 现状与 Codex 能力面     |
+| 方案     | [solutions/trae-cli按codex家族接入.md](solutions/trae-cli按codex家族接入.md)   | reviewing        | TRAE CLI 按 Codex 家族接入       |
+| 测试用例 | -                                                                              | pending-decision | 需求尚未确认，不编写 Test Case   |
 
 ## 2. 决策点记录
 
+### D-002 TRAE 的全部功能一次交付，不分期
+
+- 日期：2026-12-11
+- 背景：调研后给出了先聊天、再状态事件、再互切的分步建议
+- 最终决定：功能清单里的十项功能一次交付
+- 原因：用户原话：「要一次性支持好」「不要分步」
+- 影响范围：全部功能；别的 fork 功能里的适配因门禁规定仍需各自单独提
+- 替代：D-001
+
+#### 备选项
+
+- 分步交付
+- 一次交付
+
+#### 关联文档与需求点
+
+- 无
+
 ### D-001 TRAE 的全部能力一次交付，不分期
+
+- 状态：已被 D-002 替代（2026-12-11）
 
 - 日期：2026-12-11
 - 背景：调研后给出了先聊天、再状态事件、再互切的分步建议
