@@ -5882,6 +5882,11 @@
           "why": "Session History scans the host's TRAE sessions folder"
         },
         {
+          "file": "src/main/ai-vault/scan-service/session-scanner-service-env.ts",
+          "mustContain": "'TRAECLI_HOME',",
+          "why": "The scanner child keeps a relocated TRAE home, as it does CODEX_HOME"
+        },
+        {
           "file": "src/main/ai-vault/parse-cache/session-resume-state-factories.ts",
           "mustContain": "case 'trae':",
           "why": "TRAE rows keep their agent through incremental parsing"
