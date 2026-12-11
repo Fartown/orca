@@ -1,7 +1,7 @@
 ---
 title: 'TRAE CLI 完整支持'
 document_type: requirement
-status: reviewing
+status: approved
 created: 2026-12-11
 updated: 2026-12-11
 ---

@@ -1,7 +1,7 @@
 ---
 title: 'TRAE CLI完整支持'
 slug: 'trae-cli完整支持'
-status: implementing
+status: testing
 created: 2026-12-11
 updated: 2026-12-11
 external_ids:
@@ -14,10 +14,10 @@ external_ids:
 
 | 类型     | 文档                                                                           | 状态         | 说明                              |
 | -------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- |
-| 需求     | [requirements/trae-cli完整支持.md](requirements/trae-cli完整支持.md)           | reviewing    | 功能清单十项、验收标准与未决问题  |
+| 需求     | [requirements/trae-cli完整支持.md](requirements/trae-cli完整支持.md)           | approved     | 功能清单十项、验收标准与未决问题  |
 | 交互     | -                                                                              | not-required | 尚未判断是否需要交互设计          |
 | 调研     | [research/trae-cli现状与codex能力面.md](research/trae-cli现状与codex能力面.md) | ready        | TRAE CLI 现状与 Codex 能力面      |
-| 方案     | [solutions/trae-cli按codex家族接入.md](solutions/trae-cli按codex家族接入.md)   | reviewing    | TRAE CLI 按 Codex 家族接入        |
+| 方案     | [solutions/trae-cli按codex家族接入.md](solutions/trae-cli按codex家族接入.md)   | approved     | TRAE CLI 按 Codex 家族接入        |
 | 测试用例 | [tests/cases/trae-cli完整支持验收.md](tests/cases/trae-cli完整支持验收.md)     | ready        | TC-001～TC-020，本机与 SSH 双实例 |
 
 ## 2. 决策点记录
@@ -94,6 +94,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-11 复测与手机端验收全部通过
+
+- 本轮目标：复测首轮未定论的用例，补齐 SSH 实例与手机端
+- 完成内容：会话历史扫描修复后，旧版本会话与只在终端跑过的会话在本机和 SSH 都能列出并恢复；提交信息生成通过；终端与聊天互切、就地聊天视图的 SSH 实例通过；版本过低按现有机制的表现通过；手机端查看、回复、斜杠命令通过。20 条用例全部执行完毕
+- 代码或文档变更：分支 feat/trae-agent-parity
+- 验证证据：复测报告见 .docs/trae-agent-parity-ui-validation/2026-12-11/rerun/results.md 与 rerun2/results.md；手机端用 HEAD 构建的网页包与安装包连隔离实例；真实 ~/.trae、~/.codex 哈希前后一致；pr.yml 静态分析各步本地通过
+- 未解决问题：计划模式未接；技能安装目录沿用 TRAE CN 目录；远程安装状态上报只认默认 ~/.trae；终端 MCP 不下发到 WSL；版本升级提示只在默认打开方式为聊天时出现（共用机制）
+- 下一步：推分支、开 PR 关联 #259，等 CI 与评审
 
 ### 2026-12-11 首轮真机验收与会话历史扫描修复
 

@@ -1,7 +1,7 @@
 ---
 title: 'TRAE CLI 按 Codex 家族接入'
 document_type: technical-solution
-status: reviewing
+status: approved
 created: 2026-12-11
 updated: 2026-12-11
 ---
