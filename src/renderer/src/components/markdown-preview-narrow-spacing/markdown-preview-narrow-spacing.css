@@ -1,0 +1,34 @@
+/* Why: upstream's narrow layout puts the hidden add-note button in flow under every block, adding ~30px of blank space per block. */
+@container markdown-doc (max-width: 696px) {
+  :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
+      .has-review-notes,
+      .is-adding-note
+    )
+    > .markdown-annotation-controls {
+    /* Why static: the button then positions against the block, whose top edge is known. */
+    position: static;
+    margin-top: 0;
+  }
+
+  :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
+      .has-review-notes,
+      .is-adding-note
+    )
+    > .markdown-annotation-controls
+    > .markdown-annotation-add {
+    position: absolute;
+    top: 2px;
+    /* Hangs in the scroller's 32px side padding, clear of the text. */
+    right: -24px;
+    left: auto;
+  }
+
+  :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
+      .has-review-notes,
+      .is-adding-note
+    )
+    > .markdown-annotation-controls
+    > .markdown-annotation-note-stack {
+    margin-top: 0;
+  }
+}
