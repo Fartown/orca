@@ -633,6 +633,9 @@
             ".github/workflows/pr.yml",
             "mobile/scripts/build-terminal-webview-engine.mjs",
             "src/renderer/src/components/file-preview-pane/**",
+            "src/renderer/src/components/markdown-preview-narrow-spacing/**",
+            "docs/issue/Markdown预览窄面板块间距/**",
+            "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
             "docs/issue/HTML预览在当前面板打开/**",
             "src/renderer/src/lib/browser/documents/file-preview.ts",
             "src/renderer/src/components/editor/EditorPanel.tsx",
@@ -1659,6 +1662,42 @@
             "docs/maintenance/**"
           ],
           "message": "Change is outside the remote workspace absolute path feature and its journal."
+        }
+      ]
+    },
+    {
+      "id": "markdown-preview-narrow-spacing",
+      "description": "On narrow panes the Markdown preview's add-note button stops reserving a line under every block; the override lives in its own stylesheet and reaches the preview through one registered import (REQ-9101, REQ-9102).",
+      "rules": [
+        {
+          "id": "markdown-preview-narrow-spacing-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/renderer/src/components/markdown-preview-narrow-spacing/**",
+            "docs/issue/Markdown预览窄面板块间距/**"
+          ],
+          "allowedPaths": [
+            "src/renderer/src/components/markdown-preview-narrow-spacing/**",
+            "docs/issue/Markdown预览窄面板块间距/**",
+            "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
+            ".gitignore",
+            "config/architecture-policies.jsonc",
+            "AGENTS.md",
+            "config/fork-features.jsonc",
+            "config/scripts/check-fork-features.mjs",
+            "config/scripts/check-fork-features.test.mjs",
+            "config/scripts/run-fork-feature-checks.mjs",
+            "config/scripts/check-fork-docs.mjs",
+            "config/scripts/check-fork-docs.test.mjs",
+            "config/scripts/report-upstream-seam-changes.mjs",
+            "config/scripts/sync-upstream.mjs",
+            ".github/workflows/sync-upstream.yml",
+            "docs/reference/fork-maintenance.md",
+            "docs/issue/**",
+            "docs/maintenance/**"
+          ],
+          "message": "Change is outside the Markdown preview narrow spacing feature and its journal."
         }
       ]
     },

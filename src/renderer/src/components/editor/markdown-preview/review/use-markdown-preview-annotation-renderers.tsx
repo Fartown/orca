@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Check, Copy, Plus } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'
+import '@/components/markdown-preview-narrow-spacing/markdown-preview-narrow-spacing.css'
 import {
   formatMarkdownReviewCardQuote,
   getMarkdownReviewCardQuote,

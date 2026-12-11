@@ -3600,6 +3600,35 @@
       ]
     },
     {
+      "id": "markdown-preview-narrow-spacing",
+      "title": "Markdown 预览窄面板块间距：添加评论按钮不再占一行",
+      "goal": "窄面板下没有评论的块不为「+」按钮留高度，添加评论入口保留",
+      "journal": "docs/issue/Markdown预览窄面板块间距/journal.md",
+      "dependsOn": [],
+      "policyId": "markdown-preview-narrow-spacing",
+      "ownedPaths": [
+        "src/renderer/src/components/markdown-preview-narrow-spacing/**",
+        "docs/issue/Markdown预览窄面板块间距/**"
+      ],
+      "requiredFiles": [
+        "src/renderer/src/components/markdown-preview-narrow-spacing/markdown-preview-narrow-spacing.css"
+      ],
+      "seams": [
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
+          "mustContain": "markdown-preview-narrow-spacing.css",
+          "why": "the override loads with the component that renders the add-note controls (REQ-9101)"
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/Markdown预览窄面板块间距/**",
+          "why": "keep the feature's requirement documents tracked"
+        }
+      ],
+      "tests": [],
+      "checks": []
+    },
+    {
       "id": "html-preview-in-pane",
       "title": "HTML 预览在当前面板打开：眼睛按钮不再强制右分屏",
       "goal": "预览 tab 建在发起操作的 pane 内并切过去，本地与远程工作区落位一致",
