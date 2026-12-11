@@ -23,7 +23,7 @@
     left: auto;
   }
 
-  /* Why: the gap between the block's edge and the button would drop the block's hover and flicker the button. */
+  /* Why: the gap between the block and the button would drop the hover and flicker the button; 5px = 4px gap + 1px border, as inset measures from the padding box. */
   :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
       .has-review-notes,
       .is-adding-note
@@ -31,7 +31,7 @@
     > .markdown-annotation-controls
     > .markdown-annotation-add::before {
     position: absolute;
-    inset: -2px -8px -2px -4px;
+    inset: -2px -8px -2px -5px;
     content: '';
   }
 
