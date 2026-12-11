@@ -25,3 +25,12 @@ export function onlyLocalTriggers(triggers: readonly { source: string }[] | unde
     Boolean(triggers?.length) && (triggers ?? []).every((trigger) => trigger.source === 'local')
   )
 }
+
+/** Whether a rule's results may go to its event's thread: a local source's provider posts to its
+ *  own threads, without Orca Cloud. */
+export function threadsFor(
+  cloudTakesThreads: () => boolean,
+  triggers: readonly { source: string }[] | undefined
+): () => boolean {
+  return () => cloudTakesThreads() || onlyLocalTriggers(triggers)
+}

@@ -14,6 +14,7 @@ import type {
   LocalSourcePost
 } from '../../shared/local-event-sources/local-event-source-contract'
 import { connectorTriggers } from '../connector-cloud/connector-triggers'
+import { assertThreadReplies } from '../runtime/integrations/automations/runtime-automation-target'
 import type { ConversationEvent } from '../external-conversations/external-conversation-events'
 import { LocalEventChecker } from './local-event-checker'
 import type { LocalEventSourceProvider } from './local-event-source-provider'
@@ -78,6 +79,15 @@ describe('local event sources', () => {
     expect(cloudConversation({ source: 'local', externalId: 'tracker:bot-1:repo-7:42' })).toBeNull()
     expect(isConnectorTrigger(RULE)).toBe(false)
     expect(connectorTriggers([AUTOMATION])).toEqual([])
+  })
+
+  it('saves a local rule that answers in its thread without Orca Cloud, and no other', () => {
+    const noCloud = () => false
+    const thread = AUTOMATION.bot
+    expect(() => assertThreadReplies(noCloud, thread, undefined, [RULE])).not.toThrow()
+    const slack = { id: 'on-2', source: 'slack' as const, event: 'mentioned' as const }
+    expect(() => assertThreadReplies(noCloud, thread, undefined, [RULE, slack])).toThrow()
+    expect(() => assertThreadReplies(noCloud, thread, { on: [slack] })).toThrow()
   })
 
   it('starts a matching rule once per poll and keeps the cursor only after its events ran', async () => {

@@ -24,6 +24,7 @@ import type {
   RuntimeAutomationTargetInput,
   RuntimeAutomationTargetResolvers
 } from './runtime-automation-run-context'
+import { threadsFor } from '../../../../shared/local-event-sources/automation-local-trigger-schema'
 
 export type { RuntimeAutomationTargetResolvers }
 
@@ -185,12 +186,13 @@ export function assertBotHearsEventTriggers(
 export function assertThreadReplies(
   takesThreadReplies: () => boolean,
   next: AutomationBotTarget | undefined,
-  current?: Pick<Automation, 'bot'>
+  current?: Pick<Automation, 'bot' | 'on'>,
+  on?: readonly AutomationEventTrigger[]
 ): void {
   if (
     next?.resultsTo === 'thread' &&
     current?.bot?.resultsTo !== 'thread' &&
-    !takesThreadReplies()
+    !threadsFor(takesThreadReplies, on ?? current?.on)()
   ) {
     throw new Error(THREAD_REPLIES_UNSUPPORTED)
   }
