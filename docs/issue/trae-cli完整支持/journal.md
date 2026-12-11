@@ -78,6 +78,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-11 功能清单十项全部实现并登记
+
+- 本轮目标：按方案一次实现 TRAE CLI 的终端层、聊天层、视图层与手机端，登记功能与接缝
+- 完成内容：状态上报（含信任记录预写）、恢复与分叉、启动就绪信号与权限、目录信任、MCP、ACP 聊天与 Bots、终端与聊天互切、就地聊天视图、会话历史、交接、编排、提交信息生成、手机端均已接入；功能 trae-agent-parity 登记 66 个接缝；文档门禁改为接受功能清单写法
+- 代码或文档变更：分支 feat/trae-agent-parity；新代码在 src/main/trae-agent/、src/shared/trae-agent/
+- 验证证据：pnpm tc、check:fork-features、check:fork-docs、check:architecture-policies（基准 Fartown/main）、三项本地化门禁、功能测试 3 个文件 6 条均通过；离线回放真实 TRAE 会话记录核对了解析与导入，见 .docs/trae-agent-parity-ui-validation/2026-12-11/；真机验收进行中
+- 未解决问题：计划模式未接（TRAE 把计划和权限放在同一选项里）；技能安装目录沿用上游的 TRAE CN 目录；远程安装状态上报只认默认 ~/.trae；提问选择器按键未实测
+- 下一步：等真机验收结果，修复缺陷后推送并提 PR
+
 ### 2026-12-11 完成调研并写出需求与方案初稿
 
 - 本轮目标：摸清 TRAE CLI 与 Orca 现状，写出需求、调研、技术方案，交用户评审
