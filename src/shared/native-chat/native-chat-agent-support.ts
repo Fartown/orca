@@ -11,7 +11,8 @@ export const NATIVE_CHAT_SUPPORTED_AGENT_LIST: readonly TuiAgent[] = [
   'omp',
   'opencode',
   'opencode2',
-  'zcode'
+  'zcode',
+  'trae'
 ]
 
 export const NATIVE_CHAT_SUPPORTED_AGENTS: ReadonlySet<string> = new Set(
@@ -61,6 +62,10 @@ export function resolveNativeChatTranscriptAgent(
   }
   if (agent === 'opencode' || agent === 'opencode2' || agent === 'zcode') {
     return 'opencode'
+  }
+  // TRAE CLI forks Codex: same rollout records, TUI keys and selectors; its own home and identity.
+  if (agent === 'trae') {
+    return 'codex'
   }
   if (agent === 'codex' || agent === 'copilot' || agent === 'grok' || agent === 'omp') {
     return agent

@@ -71,5 +71,8 @@ export function resumableStateFactoryFor(
     case 'zcode':
     case 'rovo':
       return null
+    // Codex's fold would finalize TRAE rows as Codex's, so TRAE reparses whole files.
+    case 'trae':
+      return null
   }
 }

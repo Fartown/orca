@@ -1,6 +1,7 @@
 // How each terminal agent's CLI takes servers for one run without Orca editing its own config: a
 // config file passed by path, `-c` overrides, an inline config variable, or a Pi extension.
 // Nothing here puts a saved value or the relay token on the command line.
+/* eslint-disable max-lines -- Why: the fork's TRAE adapter registration tips this registry one line over; its logic lives in src/main/trae-agent. */
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import {
   findAgentExecutableIndex,
@@ -30,6 +31,7 @@ import {
 import { WSL_INTEROP_ENV } from './terminal-mcp-wsl-servers'
 import { claude, claudeAgentTeams } from './terminal-mcp-claude-adapters'
 import { pi } from './terminal-mcp-pi-adapter'
+import { traeTerminalMcpAdapter } from '../../trae-agent/trae-terminal-mcp-adapter'
 
 export type {
   TerminalMcpAdapter,
@@ -294,7 +296,8 @@ const ADAPTERS: Partial<Record<TuiAgent, TerminalMcpAdapter>> = {
   amp,
   opencode,
   opencode2: opencode,
-  pi
+  pi,
+  trae: traeTerminalMcpAdapter
 }
 
 /** The adapter for a launched agent; null for one whose terminal takes no servers from Orca here. */

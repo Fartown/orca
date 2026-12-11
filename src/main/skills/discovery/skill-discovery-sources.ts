@@ -23,6 +23,7 @@ import {
   resolveEnvironmentHermesSkillsRoot,
   resolveEnvironmentSkillProviderRoots
 } from '../providers/skill-provider-runtime-roots'
+import { traeHomeDir } from '../../trae-agent/trae-home-paths'
 
 export type SkillScanRoot = Omit<SkillDiscoverySource, 'exists' | 'skippedReason'>
 type SkillDiscoveryPathApi = Pick<typeof posix, 'basename' | 'join'>
@@ -201,6 +202,17 @@ export function buildSkillDiscoverySources(
       'bundled',
       ['agent-skills'],
       'cursor'
+    ),
+    // TRAE CLI reads `$TRAE_HOME/skills`; the `trae` install root above is TRAE CN's IDE folder.
+    source(
+      'home-trae-cli',
+      'TRAE CLI home',
+      args.pathApi
+        ? pathApi.join(home, '.trae', 'skills')
+        : join(traeHomeDir(process.env, home), 'skills'),
+      'home',
+      ['agent-skills'],
+      'trae'
     ),
     // Why: Antigravity also reads its CLI's skill folder beside the `config/skills` install root.
     source(

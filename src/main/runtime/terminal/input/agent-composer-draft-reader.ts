@@ -201,7 +201,7 @@ export function verifyDeferredPointerOnProviderScreen(
       ? 'matched'
       : 'unreadable'
   }
-  if (agent === 'claude' || agent === 'codex' || agent === 'dsh') {
+  if (agent === 'claude' || agent === 'codex' || agent === 'dsh' || agent === 'trae') {
     return isHeldAgentPromptDraft(screen.draft, pointer, 0) ? 'matched' : 'missing'
   }
   return 'matched'

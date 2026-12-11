@@ -12,7 +12,8 @@ const AGENT_NAME_GROUPS = [
   'gemini',
   'droid',
   'grok',
-  'cursor'
+  'cursor',
+  'trae'
 ] as const
 
 type AgentNameGroup = (typeof AGENT_NAME_GROUPS)[number]
@@ -30,7 +31,8 @@ const GROUP_AGENT_IDS: Record<AgentNameGroup, TuiAgent> = {
   gemini: 'gemini',
   droid: 'droid',
   grok: 'grok',
-  cursor: 'cursor'
+  cursor: 'cursor',
+  trae: 'trae'
 }
 
 /** Route only by host-proven agent identity; titles may mention other agents, and unknown identity must fail closed. */
