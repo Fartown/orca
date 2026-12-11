@@ -40,7 +40,7 @@ export const DEFAULT_SESSION_STATUS_BOT_WAKE_SETTINGS: SessionStatusBotWakeSetti
   triggers: [...SESSION_STOP_KINDS],
   attentionDelaySeconds: 3 * 60,
   finishedDelaySeconds: 10 * 60,
-  quietHours: { enabled: true, start: '22:00', end: '08:00' }
+  quietHours: { enabled: false, start: '22:00', end: '08:00' }
 }
 
 /** A change to the saved settings; fields left out keep their saved values. */

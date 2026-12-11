@@ -3,6 +3,7 @@ import type { NativeChatMessage } from '../../../../../shared/native-chat/native
 import { resolveNativeChatTranscriptAgent } from '../../../../../shared/native-chat/native-chat-agent-support'
 import type { OrchestrationWorkerReadFallbackReason } from '../../../../../shared/orchestration/workers/orchestration-worker-output'
 import { resolveSessionFilePath } from '../../../../native-chat/session-file-resolver'
+import { antigravitySessionRead } from '../../../../session-status-bot-wake/antigravity-session-read'
 import {
   nativeChatLineDecoderForAgent,
   type NativeChatLineDecoder
@@ -48,7 +49,10 @@ export type WorkerTranscriptReadResult = WorkerTranscriptReadFailure | WorkerTra
 
 /** Whether readWorkerTranscript can read this agent's transcript at all. */
 export function canReadWorkerTranscript(agent: AgentType): boolean {
-  return Boolean(resolveNativeChatTranscriptAgent(agent) && nativeChatLineDecoderForAgent(agent))
+  return (
+    antigravitySessionRead(agent) !== null ||
+    Boolean(resolveNativeChatTranscriptAgent(agent) && nativeChatLineDecoderForAgent(agent))
+  )
 }
 
 export async function readWorkerTranscript(args: {
@@ -64,25 +68,29 @@ export async function readWorkerTranscript(args: {
   /** Hash of the bounded content immediately before a cursor offset. */
   expectedBoundaryCheckpoint?: string
 }): Promise<WorkerTranscriptReadResult> {
+  const antigravity = antigravitySessionRead(args.agent)
   const transcriptAgent = resolveNativeChatTranscriptAgent(args.agent)
-  if (!transcriptAgent) {
+  if (!transcriptAgent && !antigravity) {
     return { ok: false, reason: 'provider_unsupported', warnings: [] }
   }
   // Workers read text; the chat's wordless turn markers have none to give.
   const decode =
-    transcriptAgent === 'claude'
+    antigravity?.decode ??
+    (transcriptAgent === 'claude'
       ? decodeClaudeTranscriptLine
-      : nativeChatLineDecoderForAgent(args.agent)
+      : nativeChatLineDecoderForAgent(args.agent))
   if (!decode) {
     return { ok: false, reason: 'provider_unsupported', warnings: [] }
   }
   let filePath: string | null
   try {
-    filePath = await resolveSessionFilePath(args.agent, args.sessionId, {
-      transcriptPath: args.transcriptPath,
-      wslDistro: args.wslDistro,
-      includeCompressedCodex: true
-    })
+    filePath = antigravity
+      ? await antigravity.resolvePath(args.sessionId, args.transcriptPath)
+      : await resolveSessionFilePath(args.agent, args.sessionId, {
+          transcriptPath: args.transcriptPath,
+          wslDistro: args.wslDistro,
+          includeCompressedCodex: true
+        })
   } catch {
     return { ok: false, reason: 'transcript_unreadable', warnings: [] }
   }
