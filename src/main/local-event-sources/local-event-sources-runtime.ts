@@ -12,7 +12,7 @@ import {
   type LocalEventSourcePluginHost,
   type LocalEventSourceProvider
 } from './local-event-source-provider'
-import { readLocalSourceState, writeLocalSourceState } from './local-source-state'
+import { LocalSourceStateFile } from './local-source-state'
 import { LocalTurnPosts } from './local-turn-posts'
 
 let pluginHost: LocalEventSourcePluginHost | null = null
@@ -46,14 +46,10 @@ export function bindLocalEventSourcesToAutomations(
   > &
     Parameters<typeof runtimeConversationHost>[0]
 ): void {
-  const state = {
-    read: () => readLocalSourceState(),
-    update: (change: (saved: ReturnType<typeof readLocalSourceState>) => void) => {
-      const saved = readLocalSourceState()
-      change(saved)
-      writeLocalSourceState(saved)
-    }
-  }
+  const state = new LocalSourceStateFile()
+  // Nothing is polled, heard or owed until the saved state is read: an owed post must not be
+  // overwritten by a write made before it was known.
+  let loaded = false
   const checker = new LocalEventChecker({
     providers,
     automations: () => store.listAutomations(),
@@ -67,13 +63,13 @@ export function bindLocalEventSourcesToAutomations(
     providers,
     readPending: () => state.read().posts,
     writePending: (pending) => state.update((saved) => (saved.posts = pending)),
+    persisted: () => state.saved(),
     botNameOf: (conversation) => {
       const botId = parseLocalConversationId(conversation.externalId)?.botId
       return botId ? store.getBots().find((bot) => bot.id === botId)?.name : undefined
     },
     now: () => Date.now()
   })
-  current = { checker, posts }
   let release: (() => void) | null = null
   let stopped = false
   const hasLocalRule = (): boolean =>
@@ -94,7 +90,7 @@ export function bindLocalEventSourcesToAutomations(
   const before = service.onTick
   service.onTick = () => {
     before?.()
-    if (stopped) {
+    if (stopped || !loaded) {
       return
     }
     // Without a rule or an owed post there is nothing to hear: no watch, no provider started.
@@ -105,14 +101,22 @@ export function bindLocalEventSourcesToAutomations(
     void checker.tick()
     void posts.flush()
   }
-  // Heard from the start, not the first tick: a turn a restart continued may end before then.
-  try {
-    if (wanted()) {
-      watch()
+  // Heard as soon as the state is read, not at the first tick: a turn a restart continued may end
+  // before then. A turn end told meanwhile stays held for this watch.
+  void state.load().then(() => {
+    if (stopped) {
+      return
     }
-  } catch (error) {
-    console.warn('[local-sources] could not watch yet; the next tick tries again', error)
-  }
+    loaded = true
+    current = { checker, posts }
+    try {
+      if (wanted()) {
+        watch()
+      }
+    } catch (error) {
+      console.warn('[local-sources] could not watch yet; the next tick tries again', error)
+    }
+  })
   const stop = service.stop.bind(service)
   service.stop = () => {
     stopped = true

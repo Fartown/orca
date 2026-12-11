@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   CONNECTOR_CLOUD_SOURCES,
@@ -14,7 +17,7 @@ import { connectorTriggers } from '../connector-cloud/connector-triggers'
 import type { ConversationEvent } from '../external-conversations/external-conversation-events'
 import { LocalEventChecker } from './local-event-checker'
 import type { LocalEventSourceProvider } from './local-event-source-provider'
-import type { PendingLocalPost } from './local-source-state'
+import { LocalSourceStateFile, type PendingLocalPost } from './local-source-state'
 import { replyInLocalThread } from './local-thread-replies'
 import { LocalTurnPosts } from './local-turn-posts'
 
@@ -279,5 +282,49 @@ describe('local event sources', () => {
       text: 'Second answer.',
       botName: 'Helper'
     })
+  })
+
+  it('has an owed post on disk before its provider is asked, for the next process to find', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'local-sources-'))
+    try {
+      const path = join(dir, 'state.json')
+      const file = new LocalSourceStateFile(path)
+      await file.load()
+      let onDiskWhenAsked: PendingLocalPost[] | null = null
+      const { made } = provider([], () => ({ ok: false, retry: true }))
+      const asked: LocalEventSourceProvider = {
+        ...made,
+        post: async (body) => {
+          const reread = new LocalSourceStateFile(path)
+          await reread.load()
+          onDiskWhenAsked = reread.read().posts
+          return made.post(body)
+        }
+      }
+      const posts = new LocalTurnPosts({
+        providers: async () => [asked],
+        readPending: () => file.read().posts,
+        writePending: (next) => file.update((state) => (state.posts = next)),
+        persisted: () => file.saved(),
+        botNameOf: () => undefined,
+        now: () => 10
+      })
+      posts.queue('tracker', { thread: 'repo-7:42', postId: 'p-1', kind: 'answer', text: 'Done.' })
+      file.update((state) => (state.cursors.tracker = 'c9'))
+      await posts.flush()
+      expect(onDiskWhenAsked).toEqual([
+        {
+          provider: 'tracker',
+          queuedAt: 10,
+          post: { thread: 'repo-7:42', postId: 'p-1', kind: 'answer', text: 'Done.' }
+        }
+      ])
+      await file.saved()
+      const next = new LocalSourceStateFile(path)
+      await next.load()
+      expect(next.read()).toEqual({ cursors: { tracker: 'c9' }, posts: onDiskWhenAsked })
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })

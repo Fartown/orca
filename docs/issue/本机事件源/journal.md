@@ -17,7 +17,7 @@ external_ids: []
 | 交互     | -                                                              | not-required | 没有新界面               |
 | 调研     | -                                                              | not-required | 复用结论见方案 §1        |
 | 方案     | [solutions/overview.md](solutions/overview.md)                 | approved     | 通用扩展点，不含具体服务 |
-| 测试用例 | [tests/cases/本机事件源测试.md](tests/cases/本机事件源测试.md) | ready        | TC-1～TC-9               |
+| 测试用例 | [tests/cases/本机事件源测试.md](tests/cases/本机事件源测试.md) | ready        | TC-1～TC-10              |
 
 ## 2. 决策点记录
 
@@ -66,3 +66,12 @@ external_ids: []
 - 验证证据：`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 9 项通过；三处修正分别还原后，TC-7/TC-8、TC-8、TC-9 各自失败。`pnpm tc` 通过。
 - 未解决问题：同上一条记录。
 - 下一步：同上一条记录。
+
+### 2026-12-11 推送前按 CI 预跑静态检查
+
+- 本轮目标：推送前在本机按 PR 流水线跑一遍静态检查，修掉会红的项。
+- 完成内容：状态文件（游标与待发）改为启动时读一次进内存、之后异步串行写盘，主进程不再同步读写文件；补发前先等写盘完成，保持「先落盘再交提供方」。并发轮询处消掉一条类型检查警告。
+- 代码或文档变更：`src/main/local-event-sources/local-source-state.ts`、`local-event-sources-runtime.ts`、`local-turn-posts.ts`、`local-event-checker.ts`；测试用例加 TC-10。
+- 验证证据：`run-ratchets.mjs` 通过（此前 main-blocking-helper 一项失败）；type-aware lint 无警告；`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 10 项通过。
+- 未解决问题：回合结束到写盘完成之间（毫秒级）退出，这一条待发会丢；其余同上。
+- 下一步：推送并开 PR。

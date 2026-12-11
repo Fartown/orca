@@ -128,9 +128,11 @@ export class LocalEventChecker {
     const providers = await this.deps.providers()
     // Providers are read side by side: one that is slow or down never delays another.
     await Promise.all(
-      providers.map((provider) => {
+      providers.map(async (provider) => {
         const mine = targets.filter(({ rule }) => rule.provider === provider.description.id)
-        return mine.length > 0 ? this.checkProvider(provider, mine) : undefined
+        if (mine.length > 0) {
+          await this.checkProvider(provider, mine)
+        }
       })
     )
   }

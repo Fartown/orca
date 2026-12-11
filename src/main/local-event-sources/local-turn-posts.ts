@@ -26,6 +26,8 @@ export type LocalTurnPostsDeps = {
   providers(): Promise<readonly LocalEventSourceProvider[]>
   readPending(): PendingLocalPost[]
   writePending(posts: PendingLocalPost[]): void
+  /** Settles once what was written is on disk; absent where writes are already durable. */
+  persisted?(): Promise<void>
   /** The bot a conversation's chat speaks for, by name, so the provider can sign its posts. */
   botNameOf(conversation: { source: string; externalId: string }): string | undefined
   now(): number
@@ -139,6 +141,9 @@ export class LocalTurnPosts {
     if (owed.length === 0) {
       return
     }
+    // On disk before a provider is asked: a quit between its post and our record posts once more
+    // (the provider tells repeats by id), never zero times.
+    await this.deps.persisted?.()
     const providers = await this.deps.providers()
     const settled = new Set<PendingLocalPost>()
     // A provider that can't post now keeps the rest of its queue in order behind the one it refused.
