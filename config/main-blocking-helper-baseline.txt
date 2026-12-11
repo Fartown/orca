@@ -1384,6 +1384,7 @@
 4 src/main/text-generation/models/commit-message-model-discovery.ts
 1 src/main/text-generation/policies/source-control-read-only-policy.ts
 1 src/main/text-generation/requests/jira-issue-summary-requests.ts
+15 src/main/trae-agent/hooks/trae-hook-service.ts # one-shot hook install, refresh and removal at startup or on the settings toggle, like the claude, amp and antigravity hook services; reuses the generic hooks.json writers and Codex's trust-config editors
 1 src/main/tray/system-tray.ts
 2 src/main/updater/lifecycle/main-window-updater.ts
 1 src/main/updater/lifecycle/updater-check-state.ts
@@ -1558,3 +1559,5 @@
 10 src/shared/shell/command-resolution/node-cli-command-resolution.ts
 1 src/shared/shell/command-resolution/nvm-version-directories.ts
 1 src/shared/shell/launch/startup-command-staging.ts
+
+1 src/shared/trae-agent/trae-hook-events.ts # delegates to normalizeCodexEvent, the same call provider-dispatch is charged for on codex payloads

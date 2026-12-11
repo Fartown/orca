@@ -5918,7 +5918,7 @@
         },
         {
           "file": "src/main/mcp-servers/terminal/terminal-mcp-adapters.ts",
-          "mustContain": "trae: traeTerminalMcpAdapter",
+          "mustContain": "agent === 'trae' ? traeTerminalMcpAdapter : null",
           "why": "Orca's MCP servers reach TRAE CLI terminals"
         },
         {
