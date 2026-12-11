@@ -4564,6 +4564,11 @@
           "why": "The host saves a local rule that answers in its thread without Orca Cloud (REQ-3)"
         },
         {
+          "file": "src/main/runtime/integrations/automations/runtime-automation-target.ts",
+          "mustContain": "localEventSourcesRefusal(on)",
+          "why": "A host that runs no plugins refuses a local rule rather than saving one that never fires (REQ-1)"
+        },
+        {
           "file": "src/cli/automations/automation-bot-create.ts",
           "mustContain": "onlyLocalTriggers(on)",
           "why": "A local rule answers in its thread without Orca Cloud (REQ-3)"

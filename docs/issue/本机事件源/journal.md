@@ -85,3 +85,12 @@ external_ids:
 - 验证证据：`pnpm run build:mobile-web` 通过；`mobile/` 下 `tsc --noEmit`、测试类型检查 ratchet、lint、格式检查通过。
 - 未解决问题：同上。
 - 下一步：等流水线全绿。
+
+### 2026-12-11 真实应用验证与三处修复
+
+- 本轮目标：按完成标准做真实应用验证（本机、SSH、真实 MR），修掉验证发现的缺陷。
+- 完成内容：隔离实例里用假提供方插件和 stub 智能体跑了命中起任务、同线程连续事件、两个 Bot 互不串、提供方不可用后重启补发、回合中途退出后发「被中断」、账号签出后回答照发；SSH 连接下跑了命中与补发；在本人仓库的一个验证 MR 上验证了点名唤醒、带署名回帖、署名回帖不再唤醒、本人不点名不触发，MR 已关闭。验证发现并修复四处：命令行建本机规则被主机参数校验拒绝；本机规则选「发回线程」在命令行、编辑器和主机保存三处都被「需要 Orca Cloud」拦住；本机事件起的运行在新对话的第一回合被退出切断后，重启时认不出这一回合属于该线程，不发「被中断」；Bot 跑在 SSH 主机的无界面运行时（没有插件）上时，本机规则能建却永远不触发，现在建规则时直接报错说明。
+- 代码或文档变更：`src/shared/local-event-sources/automation-local-trigger-schema.ts`、`src/main/local-event-sources/local-restart-cuts.ts`、`local-event-sources-here.ts`；接缝 `src/shared/rpc-contract/automation-bot-params.ts`、`src/cli/automations/automation-bot-create.ts`、`src/renderer/src/components/automations/authoring/AutomationEditorSettingsSidebar.tsx`、`src/main/runtime/integrations/automations/runtime-automation-target.ts`、`runtime-automation-controller.ts`、`src/main/external-conversations/external-conversation-restart-cuts.ts`（已登记）；需求 REQ-1 与方案「每样东西归谁」写明只有桌面 Orca 跑插件；测试用例加 TC-11～TC-14。
+- 验证证据：`.docs/local-event-sources-ui-validation/2026-12-11/README.md`（三轮：218853f6b0、fcb0e80e3a、667363be29，含截图、posts.jsonl、SSH 进程归属实证 `evidence/retest-667363be29/b/machine-ownership.json`）。TC-11、TC-12、TC-13 各自在还原修复后失败。`pnpm tc`、`pnpm check:fork-features`、`pnpm check:architecture-policies` 通过。
+- 未解决问题：Bot 跑在 SSH 主机的无界面运行时上不支持本机事件源（那里没有插件服务，属上游架构）；云端 Slack/GitHub 事件起的运行在新对话第一回合被退出切断时同样收不到结束，这是上游已有缺口，未在 fork 修；分享打包时本机规则被排除的原因仍显示为 webhook。
+- 下一步：PR #253 流水线全绿后由用户决定合并。
