@@ -3,7 +3,7 @@ title: '会话状态变化唤醒 Bot'
 slug: '会话状态变化唤醒Bot'
 status: testing
 created: 2026-12-08
-updated: 2026-12-10
+updated: 2026-12-11
 external_ids:
   [
     'Fartown/orca#207',
@@ -11,7 +11,8 @@ external_ids:
     'Fartown/orca#219',
     'Fartown/orca#221',
     'Fartown/orca#222',
-    'Fartown/orca#234'
+    'Fartown/orca#234',
+    'Fartown/orca#251'
   ]
 ---
 
@@ -21,7 +22,7 @@ external_ids:
 
 | 类型     | 文档                                                                                 | 状态             | 说明                                |
 | -------- | ------------------------------------------------------------------------------------ | ---------------- | ----------------------------------- |
-| 需求     | [requirements/会话状态变化唤醒Bot.md](requirements/会话状态变化唤醒Bot.md)           | ready            | REQ-1～REQ-11，含机器归属与已知边界 |
+| 需求     | [requirements/会话状态变化唤醒Bot.md](requirements/会话状态变化唤醒Bot.md)           | ready            | REQ-1～REQ-12，含机器归属与已知边界 |
 | 交互     | -                                                                                    | not-required     | 设置页小节沿用现有设置行组件        |
 | 调研     | -                                                                                    | not-required     | 会话状态来源的代码实证见方案第 1 节 |
 | 方案     | [solutions/会话状态变化唤醒Bot技术方案.md](solutions/会话状态变化唤醒Bot技术方案.md) | approved         | 来源、状态机、远程观察、投递、接缝  |
@@ -299,3 +300,14 @@ external_ids:
 - 验证证据：`check:fork-features`、`check:architecture-policies`、手机端类型检查（6389 个文件）通过；手机网页包构建与体积校验通过。真实页面验证见 `.docs/upstream-sync-ui-validation/2026-12-10/seam/README.md`。
 - 未解决问题：无。
 - 下一步：合入后随下一个 integration 构建生效。
+
+### 2026-12-11 第十二轮：读取命令支持 Antigravity 会话，静默时段默认关闭（REQ-12、REQ-5，#251）
+
+- 本轮目标：用户反馈 Bot 不管配对主机上的会话。查实观察没有漏报，问题在两处：Antigravity 会话读不了全文，Bot 只能凭 300 字判断；静默时段默认开启，夜里停下的会话到早上才通知。
+- 完成内容：
+  - `orca agent read` 支持 Antigravity 终端会话。解码复用上游已有的 Antigravity 记录解码器；读取入口原先只放行聊天视图支持的智能体，这里加一条放行。路径只认这个会话自己的记录目录，钩子报的路径对不上会话 id 就不用。
+  - 静默时段默认值改为关闭，已保存的设置不变。
+- 代码或文档变更：新增 `src/main/session-status-bot-wake/antigravity-session-read.ts` 及测试；接缝 `src/main/runtime/orchestration/workers/transcripts/worker-transcript-read.ts`；`src/shared/session-status-bot-wake/bot-wake-settings.ts` 默认值；`config/fork-features.jsonc`、`config/architecture-policies.jsonc` 登记接缝和依赖；需求文档 REQ-5、REQ-12，用例 L-1 到 L-3。
+- 验证证据：见 PR 描述。
+- 未解决问题：只存分片记录的会话和 WSL 里的会话读不了；读取结果不带状态。配对服务器要升级后才生效。这条放行同时让协调者读 Antigravity worker 的输出走同一条路径。
+- 下一步：合入后随下一个 integration 构建生效；配对服务器升级到同一版本。
