@@ -37,8 +37,14 @@ export class UsageLimitEarlyRoom {
     limited: NativeChatUsageLimitCut & SwitchReset & { chain?: number },
     provider: string | undefined,
     scope: UsageLimitAccountScope | undefined,
-    now: number
+    now: number,
+    relaunched = false
   ): void {
+    // A cut whose runtime relaunched is the relaunch rules' to release.
+    if (relaunched) {
+      this.waiting.delete(id)
+      return
+    }
     const cut = switchFreeIdentity(limited)
     // A cut read without its chain is never taken as a first one.
     const first = limited.chain === 0

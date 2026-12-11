@@ -241,7 +241,8 @@ export class UsageLimitAccountHolds {
     now = Date.now()
   ): void => {
     accountSwitchRoom(id, cut, this.providers, this.scopes, this.relaunched, now)
-    this.earlyRoom.ask(id, cut, this.providers.get(id), this.scopes.get(id), now)
+    const relaunched = this.relaunched.at(id, switchFreeIdentity(cut)) !== undefined
+    this.earlyRoom.ask(id, cut, this.providers.get(id), this.scopes.get(id), now, relaunched)
   }
   verdict(
     id: string,
