@@ -4,7 +4,8 @@ slug: 'trae-cli完整支持'
 status: designing
 created: 2026-12-11
 updated: 2026-12-11
-external_ids: []
+external_ids:
+  - 'Fartown/orca#259'
 ---
 
 # TRAE CLI完整支持 开发 Journal
@@ -20,6 +21,23 @@ external_ids: []
 | 测试用例 | -                                                                              | pending-decision | 需求尚未确认，不编写 Test Case   |
 
 ## 2. 决策点记录
+
+### D-003 评审的五个确认点按建议执行
+
+- 日期：2026-12-11
+- 背景：方案交用户评审，列了五个确认点：Codex 专属状态判断本期不改；Goal、会话命名、聊天视图恢复、手机续聊四项单独提；终端与聊天先停一侧再开另一侧；早期版本会话不补工具条目解析；功能编号 trae-agent-parity、目录 trae-agent。另有文档门禁与功能清单写法的冲突
+- 最终决定：五项按方案建议执行；文档门禁改为同时接受功能清单写法
+- 原因：用户看完方案后回复「开干吧」，未提出异议；按 task-leader 规则未回复的确认点按建议执行，下次汇报再列一次
+- 影响范围：需求重点异常表两项改为按建议执行；方案第 1 节与第 10 节；config/scripts/check-fork-docs.mjs
+
+#### 备选项
+
+- 逐项讨论
+- 按建议执行
+
+#### 关联文档与需求点
+
+- 无
 
 ### D-002 TRAE 的全部功能一次交付，不分期
 
