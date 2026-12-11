@@ -12,13 +12,13 @@ external_ids:
 
 ## 1. 关键文档链接
 
-| 类型     | 文档                                                                           | 状态             | 说明                             |
-| -------- | ------------------------------------------------------------------------------ | ---------------- | -------------------------------- |
-| 需求     | [requirements/trae-cli完整支持.md](requirements/trae-cli完整支持.md)           | reviewing        | 功能清单十项、验收标准与未决问题 |
-| 交互     | -                                                                              | not-required     | 尚未判断是否需要交互设计         |
-| 调研     | [research/trae-cli现状与codex能力面.md](research/trae-cli现状与codex能力面.md) | ready            | TRAE CLI 现状与 Codex 能力面     |
-| 方案     | [solutions/trae-cli按codex家族接入.md](solutions/trae-cli按codex家族接入.md)   | reviewing        | TRAE CLI 按 Codex 家族接入       |
-| 测试用例 | -                                                                              | pending-decision | 需求尚未确认，不编写 Test Case   |
+| 类型     | 文档                                                                           | 状态         | 说明                              |
+| -------- | ------------------------------------------------------------------------------ | ------------ | --------------------------------- |
+| 需求     | [requirements/trae-cli完整支持.md](requirements/trae-cli完整支持.md)           | reviewing    | 功能清单十项、验收标准与未决问题  |
+| 交互     | -                                                                              | not-required | 尚未判断是否需要交互设计          |
+| 调研     | [research/trae-cli现状与codex能力面.md](research/trae-cli现状与codex能力面.md) | ready        | TRAE CLI 现状与 Codex 能力面      |
+| 方案     | [solutions/trae-cli按codex家族接入.md](solutions/trae-cli按codex家族接入.md)   | reviewing    | TRAE CLI 按 Codex 家族接入        |
+| 测试用例 | [tests/cases/trae-cli完整支持验收.md](tests/cases/trae-cli完整支持验收.md)     | ready        | TC-001～TC-020，本机与 SSH 双实例 |
 
 ## 2. 决策点记录
 
