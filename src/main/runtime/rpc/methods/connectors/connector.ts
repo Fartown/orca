@@ -13,6 +13,8 @@ import {
 import type { ExternalConversationSeam } from '../../../../external-conversations/external-conversation-seam'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { defineMethod } from '../../core'
+import { isLocalConversation } from '../../../../../shared/local-event-sources/local-conversation'
+import { replyInLocalThread } from '../../../../local-event-sources/local-thread-replies'
 import { readBotTurnOrigin } from '../orchestration/messaging/bot-turn-origin'
 import { wakeReplyPlace } from '../../../../bots/bot-wake-reply-place'
 import { botTurnFor } from '../../../../bots/bot-turn-for'
@@ -65,6 +67,25 @@ export const CONNECTOR_METHODS = [
       )
       if (botRefusal) {
         throw new Error(botRefusal)
+      }
+      // A local source's thread: its provider on this machine posts, and the cloud never hears.
+      if (isLocalConversation(target.key)) {
+        if (target.turnId === null) {
+          throw new Error('no_current_turn')
+        }
+        const botId = target.bot?.botId
+        const posted = await replyInLocalThread({
+          conversation: target.key,
+          replyId,
+          kind: 'reply',
+          text,
+          botName: context.runtime.bots.list().find((bot) => bot.id === botId)?.name,
+          notes: review?.comments.map((note) => ({ ...note, side: note.side ?? 'RIGHT' }))
+        })
+        if (!posted?.ok) {
+          throw new Error('connector_unavailable')
+        }
+        return { place: target.place }
       }
       const conversation = cloudConversation(target.key)
       if (!conversation) {

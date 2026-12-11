@@ -18,13 +18,12 @@ import type { ConnectorWorkLink } from '../../shared/connector-work-link-contrac
 import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { ChatNews } from './external-conversation-chat'
 import { ChatTurns, conversationWorking } from './external-conversation-chat-turns'
-import {
-  allLinks,
-  findLinkForPane,
-  type ExternalConversationLinkStore,
-  type LinkedConversation
+import type {
+  ExternalConversationLinkStore,
+  LinkedConversation
 } from './external-conversation-links'
 import { writeLinkFact } from './external-conversation-link-writes'
+import { coveredLinkForPane, coveredLinks } from '../local-event-sources/covered-links'
 import { AnsweredPrompts } from './external-conversation-answered-prompts'
 import { ShownPrompts, type SnapshotEntryTrace } from './external-conversation-snapshot-prompts'
 import type { StructuredAgentSessionPromptStanding } from '../native-chat/agent-session-wire/observations/structured-agent-session-prompt-standing'
@@ -147,6 +146,8 @@ export type ConversationEventsDeps = {
   ) => AgentJournalRenderItem | null | Promise<AgentJournalRenderItem | null>
   setTimer: (run: () => void, delayMs: number) => { cancel: () => void }
   now: () => number
+  /** The links this instance tells of; absent means all. Two instances never cover one link. */
+  covers?: (link: ExternalConversationLink) => boolean
 }
 
 /** Linked chats' events: turn starts from their status rows, prompts and ends from their host's feed. */
@@ -277,7 +278,7 @@ export class ConversationEvents {
   private snapshot(): ConversationSnapshot {
     return {
       kind: 'snapshot',
-      conversations: [...allLinks(this.deps.store)].map((linked) => {
+      conversations: coveredLinks(this.deps.store, this.deps.covers).map((linked) => {
         const { workspace, link } = linked
         const row = this.deps.readHookRow(link.paneKey)
         // First, as showing a prompt can adopt the turn that raised it.
@@ -322,7 +323,7 @@ export class ConversationEvents {
   }
 
   private linkedFor(paneKey: string): LinkedConversation | null {
-    return findLinkForPane(this.deps.store, paneKey)
+    return coveredLinkForPane(this.deps.store, paneKey, this.deps.covers)
   }
 
   /** A turn end told from outside the chats' feed (one the Slack mirror held); false with no watcher. */

@@ -24,6 +24,8 @@ import type {
   RuntimeAutomationTargetInput,
   RuntimeAutomationTargetResolvers
 } from './runtime-automation-run-context'
+import { localEventSourcesRefusal } from '../../../local-event-sources/local-event-sources-here'
+import { threadsFor } from '../../../../shared/local-event-sources/automation-local-trigger-schema'
 
 export type { RuntimeAutomationTargetResolvers }
 
@@ -175,7 +177,7 @@ export function assertBotHearsEventTriggers(
   bot: Bot,
   on: readonly AutomationEventTrigger[] | undefined
 ): void {
-  const refusal = botEventTriggerRefusal(bot, on ?? [])
+  const refusal = botEventTriggerRefusal(bot, on ?? []) ?? localEventSourcesRefusal(on)
   if (refusal) {
     throw new Error(refusal)
   }
@@ -185,12 +187,13 @@ export function assertBotHearsEventTriggers(
 export function assertThreadReplies(
   takesThreadReplies: () => boolean,
   next: AutomationBotTarget | undefined,
-  current?: Pick<Automation, 'bot'>
+  current?: Pick<Automation, 'bot' | 'on'>,
+  on?: readonly AutomationEventTrigger[]
 ): void {
   if (
     next?.resultsTo === 'thread' &&
     current?.bot?.resultsTo !== 'thread' &&
-    !takesThreadReplies()
+    !threadsFor(takesThreadReplies, on ?? current?.on)()
   ) {
     throw new Error(THREAD_REPLIES_UNSUPPORTED)
   }

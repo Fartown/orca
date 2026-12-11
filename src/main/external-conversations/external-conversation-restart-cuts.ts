@@ -16,6 +16,7 @@ import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire
 import { slackMirrorMayPost } from '../../shared/connectors/slack-mirror-state'
 import { opensConversationReport } from './external-conversation-turn-opener'
 import { conversationPane } from './external-conversation-types'
+import { localRunOpenedTurn } from '../local-event-sources/local-restart-cuts'
 
 type TurnEnded = Extract<ConversationEvent, { kind: 'turn-ended' }>
 
@@ -89,7 +90,10 @@ export async function restartCutTurnEnds(deps: RestartCutTurnEndsDeps): Promise<
     }
     const opener = await deps.openerOf(sessionId, cut.turnId)
     for (const conversation of deps.linksFor(sessionId)) {
-      if (!conversationHeardTurn(conversation, opener)) {
+      if (
+        !conversationHeardTurn(conversation, opener) &&
+        !localRunOpenedTurn(conversation, opener)
+      ) {
         continue
       }
       ends.push({
@@ -107,16 +111,18 @@ export async function restartCutTurnEnds(deps: RestartCutTurnEndsDeps): Promise<
   return ends
 }
 
-/** Turn ends told now, or held until the next watch while none watches. */
+/** Turn ends told now, or held until a watch of their conversation's source begins. */
 export function heldTurnEnds(seam: () => Pick<ExternalConversationSeam, 'tellTurnEnd'> | null) {
   const held: TurnEnded[] = []
+  const tell = (event: TurnEnded): void => {
+    if (!seam()?.tellTurnEnd(event)) {
+      held.push(event)
+    }
+  }
   return {
-    tell: (event: TurnEnded) => {
-      if (!seam()?.tellTurnEnd(event)) {
-        held.push(event)
-      }
-    },
-    flush: () => held.splice(0).forEach((event) => seam()?.tellTurnEnd(event))
+    tell,
+    // Why re-held: the watch that began may be another source's, which hears none of these.
+    flush: () => held.splice(0).forEach(tell)
   }
 }
 

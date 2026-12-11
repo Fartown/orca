@@ -84,7 +84,7 @@ function triggerMatches(actual: AutomationEventTrigger, expected: ExpectedTrigge
     (expected.contains
       ? expected.contains.test(actual.textContains ?? '')
       : actual.textContains === undefined) &&
-    actual.subject === expected.subject
+    ('subject' in actual ? actual.subject : undefined) === expected.subject
   )
 }
 

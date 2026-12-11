@@ -4495,6 +4495,232 @@
       "checks": []
     },
     {
+      "id": "local-event-sources",
+      "title": "本机事件源：插件读事件、发帖，Orca 调度并把回答发回线程",
+      "goal": "给只有本机能读写的服务一个通用扩展点：插件当提供方，Orca 轮询、匹配规则、起自动任务，并把回合结束的回答交回提供方",
+      "journal": "docs/issue/本机事件源/journal.md",
+      "dependsOn": [
+        "src/cli/runtime/connection/types.ts",
+        "src/shared/agent-session/journal/agent-session-journal-types.ts",
+        "src/main/automations/automation-service.ts",
+        "src/main/connector-cloud/connector-cloud-request.ts",
+        "src/main/connector-cloud/connector-cloud.ts",
+        "src/main/external-conversations/external-conversation-chat-delivery.ts",
+        "src/main/external-conversations/external-conversation-chat-prompts.ts",
+        "src/main/external-conversations/external-conversation-chat.ts",
+        "src/main/external-conversations/external-conversation-link-index.ts",
+        "src/main/external-conversations/external-conversation-links.ts",
+        "src/main/external-conversations/external-conversation-prompt-standing.ts",
+        "src/main/external-conversations/external-conversation-runtime-host.ts",
+        "src/main/external-conversations/external-conversation-types.ts",
+        "src/main/external-conversations/external-conversation-workers.ts",
+        "src/main/filesystem/atomic-file-publication.ts",
+        "src/main/persistence/loading-store/store.ts",
+        "src/main/persistence/loading-store/user-data-path.ts",
+        "src/main/plugins/discovery/plugin-discovery.ts",
+        "src/main/plugins/plugin-service.ts",
+        "src/main/runtime/orca-runtime.ts",
+        "src/shared/automations/automation-definition.ts",
+        "src/shared/bot-types.ts",
+        "src/shared/connectors/connector-cloud-contract.ts",
+        "src/shared/schema/lazy-zod-schema.ts"
+      ],
+      "policyId": "local-event-sources",
+      "ownedPaths": [
+        "src/shared/local-event-sources/**",
+        "src/main/local-event-sources/**",
+        "src/cli/local-event-sources/**",
+        "docs/issue/本机事件源/**"
+      ],
+      "requiredFiles": [
+        "src/shared/local-event-sources/local-event-source-contract.ts",
+        "src/shared/local-event-sources/automation-local-triggers.ts",
+        "src/shared/local-event-sources/local-conversation.ts",
+        "src/main/local-event-sources/local-event-checker.ts",
+        "src/main/local-event-sources/local-turn-posts.ts",
+        "src/main/local-event-sources/local-conversation-channel.ts",
+        "src/main/local-event-sources/local-event-sources-runtime.ts",
+        "src/cli/local-event-sources/local-event-trigger-spec.ts"
+      ],
+      "seams": [
+        {
+          "file": "mobile/src/bots/MobileConnectorSourceIcon.tsx",
+          "mustContain": "local: 24",
+          "why": "The phone draws a mark for a local source's thread (REQ-3)"
+        },
+        {
+          "file": "src/shared/connectors/external-conversation-link.ts",
+          "mustContain": "local: 'a local source'",
+          "why": "Conversations may come from a local source (REQ-3)"
+        },
+        {
+          "file": "src/shared/rpc-contract/automation-bot-params.ts",
+          "mustContain": "createLocalTriggerSchema()",
+          "why": "automation.create and automation.update take local rules (REQ-2)"
+        },
+        {
+          "file": "src/main/runtime/integrations/automations/runtime-automation-target.ts",
+          "mustContain": "threadsFor(takesThreadReplies, on ?? current?.on)",
+          "why": "The host saves a local rule that answers in its thread without Orca Cloud (REQ-3)"
+        },
+        {
+          "file": "src/main/runtime/integrations/automations/runtime-automation-target.ts",
+          "mustContain": "localEventSourcesRefusal(on)",
+          "why": "A host that runs no plugins refuses a local rule rather than saving one that never fires (REQ-1)"
+        },
+        {
+          "file": "src/cli/automations/automation-bot-create.ts",
+          "mustContain": "onlyLocalTriggers(on)",
+          "why": "A local rule answers in its thread without Orca Cloud (REQ-3)"
+        },
+        {
+          "file": "src/renderer/src/components/automations/authoring/AutomationEditorSettingsSidebar.tsx",
+          "mustContain": "onlyLocalTriggers(saved?.on)",
+          "why": "The editor offers a local rule's thread as its results place (REQ-3)"
+        },
+        {
+          "file": "src/shared/automation-event-triggers.ts",
+          "mustContain": "assertLocalTrigger(",
+          "why": "Rules on local sources are validated with the other event rules (REQ-2)"
+        },
+        {
+          "file": "src/shared/automations/automation-chat-row.ts",
+          "mustContain": "local: 'event'",
+          "why": "A local event's run shows the event mark (REQ-2)"
+        },
+        {
+          "file": "src/shared/automations/automation-run-message.ts",
+          "mustContain": "local: true",
+          "why": "A local event's run message names its event (REQ-2)"
+        },
+        {
+          "file": "src/shared/automations/automation-run-row-words.ts",
+          "mustContain": "local: 'event'",
+          "why": "A local event's run row is worded as an event (REQ-2)"
+        },
+        {
+          "file": "src/shared/bot-event-sources.ts",
+          "mustContain": "local: true",
+          "why": "No bot setting gates a local source (REQ-2)"
+        },
+        {
+          "file": "src/shared/bots/bot-automation-rows.ts",
+          "mustContain": "case 'local':",
+          "why": "Clients list a local rule's facts (REQ-2)"
+        },
+        {
+          "file": "src/renderer/src/components/bots/bot-automation-when.ts",
+          "mustContain": "bots.automations.on.localEvent",
+          "why": "A local rule is worded in the automation list (REQ-2)"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"localEvent\":",
+          "why": "English copy of the rule (REQ-2)"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"localEvent\":",
+          "why": "Chinese copy of the rule (REQ-2)"
+        },
+        {
+          "file": "src/cli/automations/automation-event-trigger-spec.ts",
+          "mustContain": "parseLocalTrigger(spec, local, entriesOf(spec, rest))",
+          "why": "--on accepts local.<provider>.<kind> (REQ-2)"
+        },
+        {
+          "file": "src/cli/automations/automation-event-words.ts",
+          "mustContain": "local: { event:",
+          "why": "The CLI words a local event (REQ-2)"
+        },
+        {
+          "file": "src/cli/bot-automation-eval/bot-automation-eval-grading.ts",
+          "mustContain": "'subject' in actual",
+          "why": "Grading reads a rule that has no subject (REQ-2)"
+        },
+        {
+          "file": "src/main/automations/automation-event-prompt.ts",
+          "mustContain": "local: 'A local source'",
+          "why": "A run's prompt names where its event came from (REQ-2)"
+        },
+        {
+          "file": "src/main/automations/bot-automation-service-wiring.ts",
+          "mustContain": "bindLocalEventSourcesToAutomations(service, store, runtime)",
+          "why": "Local sources ride the automation tick (REQ-2)"
+        },
+        {
+          "file": "src/main/bots/bot-chat-tree-base.ts",
+          "mustContain": "link.source === 'local'",
+          "why": "A local thread's chat shows as a side chat (REQ-3)"
+        },
+        {
+          "file": "src/main/bots/bot-run-results.ts",
+          "mustContain": "replyRunResultInThread(",
+          "why": "A run's result goes to a local thread through its provider (REQ-3, REQ-4)"
+        },
+        {
+          "file": "src/main/connector-cloud/connector-triggers.ts",
+          "mustContain": "!isLocalTrigger(trigger)",
+          "why": "Local rules are never sent to Orca Cloud (REQ-4)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-events.ts",
+          "mustContain": "coveredLinkForPane(this.deps.store, paneKey, this.deps.covers)",
+          "why": "Each events instance tells only its own sources' links (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-host.ts",
+          "mustContain": "watchedLocal?: () => void",
+          "why": "The local watch's start flushes held turn ends (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-leave-lines.ts",
+          "mustContain": "cloudThread && threadMuteSaving(cloudThread)",
+          "why": "Leave lines read mute saves of cloud threads only (REQ-4)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-restart-cuts.ts",
+          "mustContain": "held.splice(0).forEach(tell)",
+          "why": "A restart-cut turn end nobody took stays held (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-seam.ts",
+          "mustContain": "this.eventsFor(event.conversation)?.tell(event)",
+          "why": "A turn end is told to its own source's events (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-seam.ts",
+          "mustContain": "this.deliveriesFor(key).adopt(key, chat, text)",
+          "why": "A run bound to a local thread is recorded where an account reset leaves it (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversations-install.ts",
+          "mustContain": "watchedLocal: () => restartCuts.flush()",
+          "why": "Held turn ends reach the local watch when it starts (REQ-3)"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/connector-leave-thread.ts",
+          "mustContain": "const key = { source: 'slack' as const, externalId: replyKey.externalId }",
+          "why": "Leaving a thread stays a Slack-only act (REQ-4)"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/connectors/connector.ts",
+          "mustContain": "replyInLocalThread({",
+          "why": "bot reply posts to a local thread through its provider (REQ-3, REQ-4)"
+        },
+        {
+          "file": "src/main/startup/plugin-startup/main-process-plugins.ts",
+          "mustContain": "setLocalEventSourcePluginHost(",
+          "why": "Plugins may provide local event sources (REQ-1)"
+        }
+      ],
+      "tests": [
+        "src/main/local-event-sources/local-event-sources.test.ts",
+        "src/main/local-event-sources/local-source-conversations.test.ts"
+      ],
+      "checks": []
+    },
+    {
       "id": "terminal-chat-view-button",
       "title": "终端头部切到聊天视图：新增按钮，与「在新聊天中接管」区分",
       "goal": "终端窗格头部新增「切到聊天视图」，agent 运行中也能就地切换；原按钮中文改名「在新聊天中接管」，两个功能不再同名",

@@ -15,6 +15,7 @@ type EventWords = {
 
 // "You" is the bot's owner; anyone in the place may set one off, unless from= names people.
 export const EVENT_WORDS: EventWords = {
+  local: { event: 'an event from a source read on this computer' },
   slack: {
     mentioned: 'your owner is mentioned in a channel the bot is in',
     message: 'a new message is posted in a channel the bot is in',

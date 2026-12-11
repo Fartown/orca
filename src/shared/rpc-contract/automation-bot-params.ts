@@ -5,6 +5,7 @@ import { AUTOMATION_EVENT_KINDS } from '../automation-event-triggers'
 import { WEBHOOK_WHERE_OPS } from '../connector-webhook-contract'
 import { requiredString } from './rpc-param-primitives'
 import { BotAgentSetupSchema } from '../bots/bot-agent-setup'
+import { createLocalTriggerSchema } from '../local-event-sources/automation-local-trigger-schema'
 
 const createResultPlaceRef = () => ({
   ref: z.string().min(1).optional(),
@@ -130,7 +131,8 @@ export const AutomationEventTriggers = lazyZodSchema(() => {
             subjectFrom: FilterText.optional(),
             subject: FilterText.optional()
           })
-          .strict()
+          .strict(),
+        createLocalTriggerSchema()
       ])
     )
     .optional()

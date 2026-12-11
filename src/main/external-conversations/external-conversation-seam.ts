@@ -49,6 +49,7 @@ import {
   type Delivery
 } from './external-conversation-types'
 
+import { LocalConversationChannel } from '../local-event-sources/local-conversation-channel'
 import { fetchAskerImages } from './connector-asker-images'
 import { recordAdmittedTurn, recordLastTurn } from './external-conversation-last-turn'
 export type { ExternalConversationSeamDeps } from './external-conversation-host'
@@ -65,11 +66,14 @@ export class ExternalConversationSeam {
   private readonly chatDeliveries = new ChatDeliveries((...link) => this.linkChat(...link))
   /** Built by the first watcher, so an unwatched seam subscribes to nothing. */
   private events: ConversationEvents | null = null
+  /** Local sources' own deliveries and events, which an account reset leaves alone. */
+  readonly local: LocalConversationChannel
   private readonly releaseRemovals: () => void
   /** Links whose chat was deleted: dropped, and the cloud told the thread is free. */
   readonly goneChats: GoneChats
 
   constructor(private readonly deps: ExternalConversationSeamDeps) {
+    this.local = new LocalConversationChannel(deps, this.signal, (...l) => this.linkChat(...l))
     this.goneChats = new GoneChats({ ...deps, released: (dropped) => this.unlinked(dropped) })
     // Cancel removed-workspace lanes; surviving links distinguish same-path twins on other hosts.
     this.releaseRemovals = deps.onWorkspaceRemoved((worktreeId) => {
@@ -89,11 +93,15 @@ export class ExternalConversationSeam {
     this.abort.abort(reason)
   }
 
-  /** Signed out or switched account: drop what the last account's cloud was shown; keep working. */
+  /** Signed out or switched account: drop what the last account's cloud was shown; keep working.
+   *  Local sources stay as they are: their turns answer to this machine, not to an account. */
   resetAccount(): void {
     this.events?.reset()
     this.chatDeliveries.clear()
   }
+
+  private deliveriesFor = (key: { source: string }) => this.local.or(key, this.chatDeliveries)
+  private eventsFor = (key: { source: string }) => this.local.eventsOr(key, this.events)
 
   answer(
     host: ExternalConversationHost,
@@ -101,7 +109,7 @@ export class ExternalConversationSeam {
     promptId: string,
     answer: string | ConnectorAnswer
   ): Promise<Delivery> {
-    return answerConversation(host, { ...this.deps, events: this.events }, key, {
+    return answerConversation(host, { ...this.deps, events: this.eventsFor(key) }, key, {
       promptId,
       ...(typeof answer === 'string' ? { optionId: answer } : answer),
       signal: this.abort.signal
@@ -141,13 +149,14 @@ export class ExternalConversationSeam {
 
   linkForSession = (sessionId: string) => findLinkForSession(this.deps.store, sessionId)?.link
 
-  private turnFacts(chats: ConversationChatHost | undefined) {
-    return chatTurnFacts(chats, this.deps.store, (id) => this.chatDeliveries.pending(id))
+  // A chat is named by its session alone here, so both sources' deliveries are asked.
+  private turnFacts(chats: ConversationChatHost | undefined, cloudOnly = false) {
+    return chatTurnFacts(chats, this.deps.store, this.local.pending(this.chatDeliveries, cloudOnly))
   }
 
   /** Null unless a watch runs (replies need the connector) and the chat is linked. */
   replyTarget(paneKey: string): ReturnType<ConversationEvents['replyTarget']> {
-    return this.events?.replyTarget(paneKey) ?? null
+    return this.events?.replyTarget(paneKey) ?? this.local.events?.replyTarget(paneKey) ?? null
   }
 
   /** A snapshot of every linked conversation first, then its events; returns the release. */
@@ -164,8 +173,8 @@ export class ExternalConversationSeam {
       onWatchDisposed: () => this.chatDeliveries.followUnwatched(host.chat),
       chatTurnOrigin: (sessionId, turnAt) => this.chatDeliveries.origin(sessionId, turnAt),
       ...(this.deps.actsForOf ? { actsForOf: this.deps.actsForOf } : {}),
-      chatTurnDelivered: this.turnFacts(host.chat).delivered,
-      runningTurnReported: this.turnFacts(host.chat).reported,
+      chatTurnDelivered: this.turnFacts(host.chat, true).delivered,
+      runningTurnReported: this.turnFacts(host.chat, true).reported,
       chatTurnDelivery: (sessionId, turnAt) => this.chatDeliveries.started(sessionId, turnAt),
       chatTurnWaiting: (sessionId) => this.chatDeliveries.waiting(sessionId),
       workLinks: async (link) => (await host.bots?.workLinks(link)) ?? [],
@@ -174,7 +183,8 @@ export class ExternalConversationSeam {
       mirrorTurn: (sessionId) => this.deps.slackMirror?.()?.turnEnded(sessionId) ?? null,
       replyFill: () => this.deps.replyFill?.() ?? null,
       ...chatPromptFacts(host.chat),
-      ...HOST_CLOCK
+      ...HOST_CLOCK,
+      covers: (link) => !this.local.covers(link)
     })
     this.chatDeliveries.stopFollowing()
     const release = this.events.watch(listener)
@@ -182,9 +192,10 @@ export class ExternalConversationSeam {
     return release
   }
 
-  /** A turn end held for the owner's Slack posts, told now; false while nothing watches. */
+  /** A turn end told from outside the chats' feed (one held for the owner's Slack posts, or one a
+   *  restart cut), to whoever watches its conversation's source; false while nothing does. */
   tellTurnEnd(event: Parameters<ConversationEvents['tell']>[0]): boolean {
-    return this.events?.tell(event) ?? false
+    return this.eventsFor(event.conversation)?.tell(event) ?? false
   }
 
   /** A bot's conversation is a native chat, which starts whether or not status hooks are on. */
@@ -257,7 +268,7 @@ export class ExternalConversationSeam {
       return false
     }
     try {
-      this.chatDeliveries.adopt(key, chat, text)
+      this.deliveriesFor(key).adopt(key, chat, text)
     } catch (error) {
       console.warn('[connectors] could not link an automation run to its thread', error)
       return false
@@ -272,12 +283,12 @@ export class ExternalConversationSeam {
     const written = writeChatLink(this.deps.store, key, chat, text)
     const linked = (asker && this.deps.slackMirror?.()?.opened(written, asker, fresh)) || written
     if (linked) {
-      this.events?.linked(linked, this.deps.actsForOf?.(chat.sessionId))
+      this.eventsFor(key)?.linked(linked, this.deps.actsForOf?.(chat.sessionId))
       this.deps.onLinked?.()
     } else {
       const kept = findLink(this.deps.store, key)
       if (kept) {
-        this.events?.delivered(kept.link)
+        this.eventsFor(key)?.delivered(kept.link)
       }
     }
     if (asker && chat.bot) {
@@ -292,7 +303,7 @@ export class ExternalConversationSeam {
 
   private unlinked(dropped: LinkedConversation): void {
     this.linked.delete(conversationId(dropped.link))
-    this.events?.unlinked(dropped)
+    this.eventsFor(dropped.link)?.unlinked(dropped)
     this.deps.onLinked?.()
   }
 
@@ -306,7 +317,7 @@ export class ExternalConversationSeam {
     this.linked.set(conversationId(key), { key, worktreeId: chat.worktreeId })
     // A bot's request (and any carried follow-ups) may list images; they go with its words.
     const images = await fetchAskerImages(this.deps.askerImages, chat, key, message, signal)
-    const delivered = await this.chatDeliveries.deliver(host.chat, key, chat, {
+    const delivered = await this.deliveriesFor(key).deliver(host.chat, key, chat, {
       ...message,
       signal,
       ...(images.length > 0 ? { images } : {})
