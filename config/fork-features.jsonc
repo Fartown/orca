@@ -4602,6 +4602,46 @@
       ]
     },
     {
+      "id": "usage-limit-early-continue",
+      "title": "限额提前恢复自动继续",
+      "goal": "聊天撞用量限额后，账号在限额提示的时间之前恢复可用时提前自动继续，排队消息随之放行",
+      "journal": "docs/issue/限额提前恢复自动继续/journal.md",
+      "dependsOn": [
+        "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-types.ts",
+        "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-chain.ts",
+        "src/shared/agent-usage/rate-limits/rate-limit-spent-windows.ts",
+        "src/shared/agent-usage/rate-limits/rate-limit-types.ts",
+        "src/shared/native-chat/transcript/continuation/native-chat-usage-limit-cut.ts"
+      ],
+      "policyId": "usage-limit-early-continue",
+      "ownedPaths": [
+        "src/main/usage-limit-early-continue/**",
+        "docs/issue/限额提前恢复自动继续/**"
+      ],
+      "requiredFiles": ["src/main/usage-limit-early-continue/usage-limit-early-room.ts"],
+      "seams": [
+        {
+          "file": "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-hold.ts",
+          "mustContain": "this.earlyRoom.roomAt(",
+          "why": "A reading that shows room after the cut releases a cut that is still waiting for the reset its limit line named."
+        },
+        {
+          "file": "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-hold.ts",
+          "mustContain": "this.earlyRoom.ask(id, cut,",
+          "why": "While a cut waits, each sweep pass may ask the shared rate-limit service for the account's usage."
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/限额提前恢复自动继续/**",
+          "why": "Track the feature's issue documentation directory."
+        }
+      ],
+      "tests": ["src/main/usage-limit-early-continue/usage-limit-early-room.test.ts"],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/usage-limit-early-continue src/main/native-chat/agent-session-wire/recovery"
+      ]
+    },
+    {
       "id": "plugin-workspace-remote",
       "title": "插件读取工作区远程仓库",
       "goal": "插件能拿到聚焦工作区（本地与 SSH）及工作区列表各行所属仓库的远程地址（去掉凭据），不必在主机上执行命令",
