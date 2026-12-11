@@ -2,7 +2,8 @@
 // Docs gate for fork features. The feature registry says what exists; the task-leader
 // documents under docs/issue/<feature>/ say why it exists and how far it is. This keeps
 // the two from drifting: journal status vocabulary and sections, the key-document table,
-// REQ ids and their states, "已实现" REQs being covered by a test-case document, and the
+// REQ ids and their states (or a 功能清单 table), "已实现" REQs being covered by a test-case
+// document, and the
 // docs/issue/README.md index being generated rather than hand-edited.
 //
 // Usage: node config/scripts/check-fork-docs.mjs [--write-index]
@@ -35,6 +36,7 @@ const JOURNAL_SECTIONS = ['## 1. 关键文档链接', '## 2. 决策点记录', '
 const RECORD_BULLETS = ['- 本轮目标', '- 验证证据']
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const REQ_HEADING = /^### (REQ-\d+)\b/
+const FEATURE_LIST_HEADING = /^## (?:\d+\.\s*)?功能清单\s*$/
 const LINK = /\[[^\]]*\]\(([^)]+)\)/g
 
 export function parseFrontmatter(text) {
@@ -77,6 +79,12 @@ export function tableRowsAfter(text, heading) {
     }
   }
   return rows.slice(1) // drop the header row
+}
+
+/** task-leader's current template names features in a 功能清单 table instead of numbering them. */
+function hasFeatureList(text) {
+  const heading = text.split('\n').find((line) => FEATURE_LIST_HEADING.test(line))
+  return heading !== undefined && tableRowsAfter(text, heading).some((row) => row[0])
 }
 
 function markdownFilesIn(io, dir) {
@@ -200,8 +208,15 @@ export function evaluateForkDocs({ registry, io }) {
         }
       }
     }
-    if (seen.size === 0 && requirementFiles.length > 0) {
-      report(requirementFiles[0], `Feature ${feature.id}: no "### REQ-<n>" headings found.`)
+    if (
+      seen.size === 0 &&
+      requirementFiles.length > 0 &&
+      !requirementFiles.some((file) => hasFeatureList(io.read(file)))
+    ) {
+      report(
+        requirementFiles[0],
+        `Feature ${feature.id}: no "### REQ-<n>" headings or 功能清单 table found.`
+      )
     }
     const caseFiles = io.exists(`${dir}/tests/cases`)
       ? markdownFilesIn(io, `${dir}/tests/cases`)
