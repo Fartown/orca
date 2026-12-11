@@ -1,7 +1,7 @@
 ---
 title: '限额提前恢复自动继续'
 slug: '限额提前恢复自动继续'
-status: testing
+status: done
 created: 2026-12-11
 updated: 2026-12-11
 external_ids: ['Fartown/orca#254']
@@ -46,3 +46,12 @@ external_ids: ['Fartown/orca#254']
 - 验证证据：`.docs/usage-limit-early-continue-ui-validation/2026-12-11/README.md`。
 - 未解决问题：SSH 场景第一次没有继续，查实是测试环境把一个 Claude 令牌环境变量带进了远端进程，账号被判为非订阅、没有读数；去掉后通过。这属于已知边界，不是缺陷。真实账号上提供方用量接口的表现仍未验证。
 - 下一步：合入 fork/integration。
+
+### 2026-12-11 done
+
+- 本轮目标：合入并收尾。
+- 完成内容：修掉 CI 发现的一处冲突——上游要求智能体进程重启过的中断在恢复时间已知时不读用量，这类中断改为交回上游规则；在最终提交上重做本地与 SSH 真实应用验证，均通过；PR #256 合入 fork/integration。
+- 代码或文档变更：`usage-limit-early-room.ts` 与接缝各一处；需求补充该边界。
+- 验证证据：`.docs/usage-limit-early-continue-ui-validation/2026-12-11/README.md` 的「最终提交复验」一节。
+- 未解决问题：真实账号上提供方用量接口的表现仍未验证。
+- 下一步：无。
