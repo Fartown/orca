@@ -5494,6 +5494,7 @@
         "src/main/session-status-bot-wake/bot-wake-settings-store.ts",
         "src/main/session-status-bot-wake/bot-wake-settings-methods.ts",
         "src/main/session-status-bot-wake/session-status-bot-wake-install.ts",
+        "src/main/session-status-bot-wake/antigravity-session-read.ts",
         "src/renderer/src/session-status-bot-wake/SessionStatusBotWakeSettings.tsx",
         "src/renderer/src/session-status-bot-wake/render-bot-wake-settings-section.tsx",
         "src/cli/session-status-bot-wake/bot-wake-cli-handlers.ts",
@@ -5501,6 +5502,10 @@
       ],
       "dependsOn": [
         "src/main/agent-hooks/observations/agent-transition-detector.ts",
+        "src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-paths.ts",
+        "src/main/native-chat/transcript-decoding/transcript-line-decoders-antigravity.ts",
+        "src/main/native-chat/transcript-discovery/transcript-file-presence.ts",
+        "src/main/native-chat/transcript-tail-reader.ts",
         "src/main/bots/bot-chat-session.ts",
         "src/main/runtime/client/activity-marks/activity-mark-registry.ts",
         "src/main/runtime/client/events/keyed-trailing-edge-coalescer.ts",
@@ -5583,6 +5588,11 @@
           "file": "src/main/startup/runtime-startup/main-process-runtime-launch.ts",
           "mustContain": "provideRemoteSessionHosts(relayHosts)",
           "why": "Hand the desktop's paired-server access (which loads Electron) to the Electron-free watch, so sessions on SSH hosts and paired servers are observed."
+        },
+        {
+          "file": "src/main/runtime/orchestration/workers/transcripts/worker-transcript-read.ts",
+          "mustContain": "antigravitySessionRead(args.agent)",
+          "why": "The read command a stop notice prints also serves Antigravity terminal sessions, on the host that owns them."
         },
         {
           "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
@@ -5674,7 +5684,8 @@
         "src/shared/session-status-bot-wake/session-stop-notice-rules.test.ts",
         "src/shared/session-status-bot-wake/session-stop-notice-text.test.ts",
         "src/main/session-status-bot-wake/bot-wake-delivery.test.ts",
-        "src/main/session-status-bot-wake/remote-session-stop-source.test.ts"
+        "src/main/session-status-bot-wake/remote-session-stop-source.test.ts",
+        "src/main/session-status-bot-wake/antigravity-session-read.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/session-status-bot-wake src/main/session-status-bot-wake"
