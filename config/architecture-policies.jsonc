@@ -1061,6 +1061,9 @@
             "src/main/gitea-host-verification/**",
             "docs/issue/Gitea主机识别校验/**",
             "src/main/gitea/client.ts",
+            "src/main/usage-limit-early-continue/**",
+            "docs/issue/限额提前恢复自动继续/**",
+            "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-hold.ts",
             "src/shared/plugin-review-panel/**",
             "src/renderer/src/plugin-review-panel/**",
             "docs/issue/插件接管检查面板/**",
@@ -2284,6 +2287,31 @@
             ".gitignore"
           ],
           "message": "Change is outside Gitea host verification."
+        }
+      ]
+    },
+    {
+      "id": "usage-limit-early-continue",
+      "description": "撞用量限额的聊天在账号读数显示有余量时提前自动继续；读不到或仍用尽时行为不变",
+      "rules": [
+        {
+          "id": "usage-limit-early-continue-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/main/usage-limit-early-continue/**",
+            "docs/issue/限额提前恢复自动继续/**"
+          ],
+          "allowedPaths": [
+            "src/main/usage-limit-early-continue/**",
+            "docs/issue/限额提前恢复自动继续/**",
+            "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-hold.ts",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "docs/issue/README.md",
+            ".gitignore"
+          ],
+          "message": "Change is outside early continue after a usage limit."
         }
       ]
     },

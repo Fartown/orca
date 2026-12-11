@@ -260,6 +260,8 @@ ci-shards/
 
 !docs/issue/Gitea主机识别校验/
 !docs/issue/Gitea主机识别校验/**
+!docs/issue/限额提前恢复自动继续/
+!docs/issue/限额提前恢复自动继续/**
 !docs/issue/插件接管检查面板/
 !docs/issue/插件接管检查面板/**
 

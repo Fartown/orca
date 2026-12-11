@@ -44,6 +44,7 @@ import type {
   UsageLimitAccountUsage,
   UsageLimitAccountVerdict
 } from './structured-agent-session-usage-limit-account-types'
+import { UsageLimitEarlyRoom } from '../../../usage-limit-early-continue/usage-limit-early-room'
 export type { UsageLimitAccountScope, UsageLimitAccountUsage, UsageLimitAccountVerdict }
 type AttributionHost = Pick<
   StructuredAgentSessionHostDeps,
@@ -58,6 +59,7 @@ export class UsageLimitAccountHolds {
   private readonly movedSince = new Map<string, UsageLimitAccountMove>()
   private readonly savedAccounts = new UsageLimitSavedAccountResets()
   private readonly relaunched = new UsageLimitRelaunchedCuts()
+  private readonly earlyRoom = new UsageLimitEarlyRoom()
   private launchHomes = new Map<string, Promise<AgentSessionAccountHome | null>>()
   private readings = new Map<string, Promise<UsageLimitAccountScope | undefined>>()
 
@@ -219,12 +221,14 @@ export class UsageLimitAccountHolds {
     this.caches().forEach((c) => [...c.keys()].forEach((id) => !shown.has(id) && c.delete(id)))
     this.savedAccounts.retain(shown)
     this.relaunched.retain(shown)
+    this.earlyRoom.retain(shown)
   }
 
   clear(): void {
     this.caches().forEach((c) => c.clear())
     this.savedAccounts.clear()
     this.relaunched.clear()
+    this.earlyRoom.clear()
     this.beginPass()
   }
 
@@ -233,9 +237,12 @@ export class UsageLimitAccountHolds {
 
   askForRelaunchRoom = (
     id: string,
-    cut: NativeChatUsageLimitCut & SwitchReset,
+    cut: NativeChatUsageLimitCut & SwitchReset & { chain?: number },
     now = Date.now()
-  ): void => accountSwitchRoom(id, cut, this.providers, this.scopes, this.relaunched, now)
+  ): void => {
+    accountSwitchRoom(id, cut, this.providers, this.scopes, this.relaunched, now)
+    this.earlyRoom.ask(id, cut, this.providers.get(id), this.scopes.get(id), now)
+  }
   verdict(
     id: string,
     limited: { turnItemId: string; resetsAt: number; turnEndedAt?: number } & SwitchReset,
@@ -281,7 +288,8 @@ export class UsageLimitAccountHolds {
       hold,
       now,
       roomAt: (account, reading) =>
-        this.relaunched.roomAt(id, switchFreeIdentity(limited), account, reading, now)
+        this.relaunched.roomAt(id, switchFreeIdentity(limited), account, reading, now) ??
+        this.earlyRoom.roomAt(id, limited, account, reading, now)
     })
     return { ...verdict, ...outOfQuota }
   }
