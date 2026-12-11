@@ -1294,6 +1294,7 @@
             "docs/issue/会话状态变化唤醒Bot/**",
             "src/renderer/src/components/bot-items-task-source/**",
             "src/shared/local-event-sources/**",
+            "mobile/src/bots/MobileConnectorSourceIcon.tsx",
             "src/main/local-event-sources/**",
             "src/cli/local-event-sources/**",
             "src/cli/automations/automation-event-trigger-spec.ts",
@@ -2278,6 +2279,7 @@
           ],
           "allowedPaths": [
             "src/shared/local-event-sources/**",
+            "mobile/src/bots/MobileConnectorSourceIcon.tsx",
             "src/main/local-event-sources/**",
             "src/cli/local-event-sources/**",
             "docs/issue/本机事件源/**",

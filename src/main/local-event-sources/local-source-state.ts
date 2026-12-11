@@ -3,7 +3,7 @@
 // data and belongs to no Orca account: signing out clears none of it.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { getDataFile } from '../persistence/loading-store/user-data-path'
 

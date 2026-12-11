@@ -76,3 +76,12 @@ external_ids:
 - 验证证据：`run-ratchets.mjs` 通过（此前 main-blocking-helper 一项失败）；type-aware lint 无警告；`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 10 项通过。
 - 未解决问题：回合结束到写盘完成之间（毫秒级）退出，这一条待发会丢；其余同上。
 - 下一步：推送并开 PR（issue 为 Fartown/orca#252）。
+
+### 2026-12-11 修 PR 流水线报的两处
+
+- 本轮目标：修 PR #253 流水线的失败项。
+- 完成内容：手机端来源图标表补上本机来源一项（类型检查因缺项报错）；两处 zod 改成整包命名空间导入，语言表不再被带进手机网页包。流水线里其余失败项（各平台 persistence、打包）都是因为等不到手机网页包。
+- 代码或文档变更：`mobile/src/bots/MobileConnectorSourceIcon.tsx`（新接缝，已登记）、`src/shared/local-event-sources/local-event-source-contract.ts`、`src/main/local-event-sources/local-source-state.ts`。
+- 验证证据：`pnpm run build:mobile-web` 通过；`mobile/` 下 `tsc --noEmit`、测试类型检查 ratchet、lint、格式检查通过。
+- 未解决问题：同上。
+- 下一步：等流水线全绿。

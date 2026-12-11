@@ -2,7 +2,7 @@
 // other. The provider reads its service itself and hands Orca events; Orca matches them against the
 // automations' rules, starts runs, and hands back what a turn answered for the provider to post.
 // Nothing here goes to Orca Cloud.
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 /** The plugin commands a provider registers; Orca calls them by these ids. */

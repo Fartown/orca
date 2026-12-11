@@ -4543,6 +4543,11 @@
       ],
       "seams": [
         {
+          "file": "mobile/src/bots/MobileConnectorSourceIcon.tsx",
+          "mustContain": "local: 24",
+          "why": "The phone draws a mark for a local source's thread (REQ-3)"
+        },
+        {
           "file": "src/shared/connectors/external-conversation-link.ts",
           "mustContain": "local: 'a local source'",
           "why": "Conversations may come from a local source (REQ-3)"
