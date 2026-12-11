@@ -16,6 +16,7 @@ import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire
 import { slackMirrorMayPost } from '../../shared/connectors/slack-mirror-state'
 import { opensConversationReport } from './external-conversation-turn-opener'
 import { conversationPane } from './external-conversation-types'
+import { localRunOpenedTurn } from '../local-event-sources/local-restart-cuts'
 
 type TurnEnded = Extract<ConversationEvent, { kind: 'turn-ended' }>
 
@@ -89,7 +90,10 @@ export async function restartCutTurnEnds(deps: RestartCutTurnEndsDeps): Promise<
     }
     const opener = await deps.openerOf(sessionId, cut.turnId)
     for (const conversation of deps.linksFor(sessionId)) {
-      if (!conversationHeardTurn(conversation, opener)) {
+      if (
+        !conversationHeardTurn(conversation, opener) &&
+        !localRunOpenedTurn(conversation, opener)
+      ) {
         continue
       }
       ends.push({

@@ -4501,6 +4501,7 @@
       "journal": "docs/issue/本机事件源/journal.md",
       "dependsOn": [
         "src/cli/runtime/connection/types.ts",
+        "src/shared/agent-session/journal/agent-session-journal-types.ts",
         "src/main/automations/automation-service.ts",
         "src/main/connector-cloud/connector-cloud-request.ts",
         "src/main/connector-cloud/connector-cloud.ts",

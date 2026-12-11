@@ -30,7 +30,12 @@ import type {
 } from '../external-conversations/external-conversation-events'
 import type { ExternalConversationHost } from '../external-conversations/external-conversation-host'
 import type { ExternalConversationLinkStore } from '../external-conversations/external-conversation-link-index'
-import { heldTurnEnds } from '../external-conversations/external-conversation-restart-cuts'
+import {
+  heldTurnEnds,
+  restartCutTurnEnds
+} from '../external-conversations/external-conversation-restart-cuts'
+import { captureAutomationRunMessage } from '../automations/automation-run-message-capture'
+import { botMessageBody } from '../bots/bot-run-message-body'
 import { ExternalConversationSeam } from '../external-conversations/external-conversation-seam'
 import { conversationPane } from '../external-conversations/external-conversation-types'
 
@@ -310,6 +315,49 @@ describe("a local source's conversation", () => {
     expect(local).toEqual([cut])
     held.flush()
     expect(local).toEqual([cut])
+  })
+
+  it("ends the first turn of an event's run the restart cut, though only its opener names the event", async () => {
+    const rig = (harness = createHarness())
+    expect(rig.seam.adoptRun(THREAD, CHAT, 'look at this')).toBe(true)
+    const link = rig.store.getFolderWorkspace?.(FOLDER_ID)?.externalConversations?.[0]
+    const rule = { id: 'on-1', source: 'local' as const, event: 'event' as const }
+    const event = localRunEvent(
+      { rule: { ...rule, provider: 'tracker', kind: 'k' }, botId: 'bot-1' },
+      'tracker',
+      {
+        key: 'c-1',
+        kind: 'k',
+        occurredAt: 1,
+        thread: 'repo-7:42'
+      }
+    )
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the capture reads only these fields.
+    const automation = {
+      id: 'a-1',
+      name: 'Answer',
+      prompt: 'Answer it.',
+      enabled: true,
+      bot: { botId: 'bot-1', runsIn: 'new', resultsTo: 'thread' }
+    } as Automation
+    const run = { id: 'r-1', trigger: 'event' as const, scheduledFor: 1, event }
+    const automationRun = captureAutomationRunMessage(automation, run, 'Answer it.\n\nhi', null)
+    const ends = await restartCutTurnEnds({
+      cutByLastRun: new Set([SESSION_ID]),
+      linksFor: () => [{ workspace: { worktreeId: WORKTREE_ID, sshHostId: null }, link: link! }],
+      open: async () => null,
+      offeredCuts: async () => new Map(),
+      cutOf: async () => ({ cause: 'quit', turnId: 'turn-1' }),
+      openerOf: async () => ({
+        ...opener(),
+        body: botMessageBody('Answer it.\n\nhi', { automationRun })
+      }),
+      startedAt: 1_000,
+      now: () => 2_000
+    })
+    expect(ends).toEqual([
+      expect.objectContaining({ conversation: THREAD, stopReason: 'interruption' })
+    ])
   })
 
   it('keeps a running turn across a new chat host and still answers it', async () => {
