@@ -37,6 +37,6 @@ external_ids: ['Fartown/orca#258']
 - 本轮目标：用户反馈应用里 Markdown 预览「行距奇怪」，查清原因并修复。
 - 完成内容：隔离实例实测确认原因是窄面板下透明的「+」按钮占一行（段落间空白窄面板 50.8px、宽面板 21px、去掉占位后 10.5px）。新增功能自有样式：窄面板下没有评论且未在写评论的块，评论控件不占高度，「+」按钮悬到块右上角的页边空白里；有评论或正在写评论的块保持上游布局。
 - 代码或文档变更：`src/renderer/src/components/markdown-preview-narrow-spacing/markdown-preview-narrow-spacing.css`；接缝 `src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx`；`config/fork-features.jsonc`、`config/architecture-policies.jsonc`、`.gitignore`；需求、用例与本记录。
-- 验证证据：修复前的实测数据与截图见 `.docs/markdown-preview-narrow-spacing-ui-validation/2026-12-11/`。
-- 未解决问题：宽面板下块间距 21px 未处理；尚未向上游提 issue。
-- 下一步：隔离实例按 TC-9101、TC-9102 验证修复后的构建，创建 PR 关联 Fartown/orca#258。
+- 验证证据：`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies` 通过。隔离实例用本分支构建产物实测（TC-9101、TC-9102）：窄面板 23 项相邻块空白与关闭评论功能逐项相等（段落间 10.5px，修复前 50.8px）；八类块悬停时「+」可见可点、不压正文、无横向滚动，鼠标从正文移到按钮全程不闪；行尾点击不误开评论框，拖选只含所选文字；打开评论框、提交、取消后的布局与上游一致；宽面板与富文本编辑模式无变化。数据与截图见 `.docs/markdown-preview-narrow-spacing-ui-validation/2026-12-11/`。
+- 未解决问题：宽面板下块间距 21px 未处理，面板宽度跨过 696px 时段落间距在 10.5px 与 21px 之间跳变；尚未向上游提 issue；SSH 主机上的文件未单独实测（预览与样式都在客户端）。
+- 下一步：PR 合入后随集成包发布。
