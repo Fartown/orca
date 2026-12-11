@@ -4,7 +4,8 @@ slug: '本机事件源'
 status: implementing
 created: 2026-12-10
 updated: 2026-12-10
-external_ids: []
+external_ids:
+  - 'Fartown/orca#252'
 ---
 
 # 本机事件源 开发 Journal
@@ -74,4 +75,4 @@ external_ids: []
 - 代码或文档变更：`src/main/local-event-sources/local-source-state.ts`、`local-event-sources-runtime.ts`、`local-turn-posts.ts`、`local-event-checker.ts`；测试用例加 TC-10。
 - 验证证据：`run-ratchets.mjs` 通过（此前 main-blocking-helper 一项失败）；type-aware lint 无警告；`pnpm exec vitest run --config config/vitest.config.ts src/main/local-event-sources` 10 项通过。
 - 未解决问题：回合结束到写盘完成之间（毫秒级）退出，这一条待发会丢；其余同上。
-- 下一步：推送并开 PR。
+- 下一步：推送并开 PR（issue 为 Fartown/orca#252）。
