@@ -11,6 +11,7 @@ import {
 } from '../../composer/delivery/mobile-native-chat-send'
 import type { CatalogCommandDelivery } from '../../../../../../src/shared/agent-session/options/catalog-providers/agent-session-option-catalog-types'
 import { isSlashCommandDraft } from '../../../../../../src/shared/native-chat/input/commands/native-chat-slash-commands'
+import { resolveNativeChatTranscriptAgent } from '../../../../../../src/shared/native-chat/native-chat-agent-support'
 import { healMobileNativeChatStaleInput } from '../../composer/delivery/mobile-native-chat-stale-input'
 import { classifyMobileNativeChatSend } from '../../composer/delivery/mobile-native-chat-send-classification'
 import { readMobileNativeChatSkillOrigin } from '../../composer/drafts/mobile-native-chat-draft-store'
@@ -140,7 +141,7 @@ export function useMobileNativeChatMessageSend(args: {
           })
         : null
       const typesCodexCommand =
-        agent === 'codex' &&
+        resolveNativeChatTranscriptAgent(agent) === 'codex' &&
         classification !== 'chat' &&
         isSlashCommandDraft(text) &&
         !images?.length

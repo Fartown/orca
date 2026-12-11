@@ -36,7 +36,8 @@ export const RESUMABLE_TUI_AGENTS = [
   'dsh',
   'jcode',
   'kiro',
-  'hermes'
+  'hermes',
+  'trae'
 ] as const satisfies readonly TuiAgent[]
 
 export type ResumableTuiAgent = (typeof RESUMABLE_TUI_AGENTS)[number]
@@ -208,7 +209,8 @@ export function extractAgentProviderSession(
     case 'qoder':
     case 'codebuddy':
     case 'claude':
-    case 'codex': {
+    case 'codex':
+    case 'trae': {
       const id = readSessionId(payload, ['session_id'])
       return id ? withTranscriptPath({ key: 'session_id', id }, payload) : null
     }

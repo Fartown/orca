@@ -19,6 +19,7 @@ import {
   grantClaudeWorkspaceTrust
 } from '../../claude/configuration/claude-folder-trust-file'
 import { isTooBroadToPreTrust } from '../../../shared/agent-launch/permissions/workspace-pretrust-scope'
+import { traeConfigTomlPath } from '../../trae-agent/trae-home-paths'
 
 /** Resolve trust on the agent’s execution host, including WSL guests and SSH relays. */
 export type WorkspaceTrustHost = {
@@ -56,7 +57,8 @@ export const AGENT_TRUST_INHERITS_FROM_A_HOME: Record<AgentTrustPreset, boolean>
   'qoder-cn': true,
   'qwen-code': true,
   antigravity: false,
-  kimi: false
+  kimi: false,
+  trae: false
 }
 
 /** Exact-folder agents that load project config (Kimi: MCP servers) from a trusted home or root. */
@@ -72,7 +74,8 @@ export const AGENT_TRUST_KEYED_BY_START_FOLDER: Record<AgentTrustPreset, boolean
   'qoder-cn': false,
   'qwen-code': false,
   antigravity: false,
-  kimi: true
+  kimi: true,
+  trae: true
 }
 
 // Claude stores resolved paths; resolve also collapses .. when realpath fails.
@@ -129,6 +132,10 @@ async function writePreset(
         storedPath,
         host.kimiHome || join(host.agentHome, '.kimi-code')
       )
+    case 'trae':
+      return markCodexProjectTrusted(storedPath, [
+        traeConfigTomlPath(host.agentEnv ?? {}, host.agentHome)
+      ])
   }
 }
 

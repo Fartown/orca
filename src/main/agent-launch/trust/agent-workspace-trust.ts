@@ -104,7 +104,9 @@ export async function applyAgentWorkspaceTrust(
       agentEnv: { ...process.env, ...context.env },
       // Codex shares its config lock queue with hook installs.
       deadlineMs:
-        preset === 'codex' ? AGENT_TRUST_WRITE_DEADLINE_MS : SHORT_AGENT_TRUST_WRITE_DEADLINE_MS
+        preset === 'codex' || preset === 'trae'
+          ? AGENT_TRUST_WRITE_DEADLINE_MS
+          : SHORT_AGENT_TRUST_WRITE_DEADLINE_MS
     }
   })
   return {}
