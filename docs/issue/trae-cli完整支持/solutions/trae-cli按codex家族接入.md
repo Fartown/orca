@@ -156,18 +156,18 @@ flowchart TD
 
 ### 7.1 终端启动校正（对应功能：启动权限信任与 MCP）
 
-把现有启动配置按 0.221.0 改对：无界面命令判断从 `-p` 改为 `exec` 子命令；提示词注入、粘贴就绪信号、提交重试沿用 Codex 的取值，前提是前置验证确认两者终端界面一致；权限参数补上 `--permission-mode`、`--sandbox`、`--ask-for-approval` 三组，与 Codex 的设置项一一对应。
+把现有启动配置按 0.221.0 改对：无界面命令判断从 `-p` 改为 `exec` 子命令；提示词注入沿用现有写法；粘贴就绪改用 TRAE 主动发出的 OSC 7501 空闲信号（`app=traecli`），因为它的输入框提示符与 Codex 不同，Codex 的就绪判断对它不命中；权限参数补上 `--permission-mode`、`--sandbox`、`--ask-for-approval` 三组，与 Codex 的设置项一一对应。
 
 ### 7.2 状态事件（对应功能：实时状态）
 
-安装器负责在 TRAE 配置目录的 `hooks.json` 里增删 Orca 自己的条目，订阅 SessionStart、UserPromptSubmit、PreToolUse、PostToolUse、PermissionRequest、Notification、Stop、SessionEnd。每条执行一个 Orca 写入的上报脚本，脚本把载荷发到主机上 Orca 状态服务的 TRAE 地址。
+安装器负责在 `$TRAECLI_HOME/hooks.json`（默认 `~/.trae/cli/hooks.json`）里增删 Orca 自己的条目，订阅 SessionStart、UserPromptSubmit、PreToolUse、PostToolUse、PermissionRequest、Notification、Stop、SessionEnd。每条执行一个 Orca 写入的上报脚本，脚本把载荷发到主机上 Orca 状态服务的 TRAE 地址。
 
 - 只动 Orca 自己的条目，按脚本路径识别；其余条目原样保留。写入用临时文件加改名。
 - 安装、刷新、卸载、状态查询接进现有的四张表，设置页自动出现 TRAE 一行。
 - 状态服务收到后，调 Codex 的事件解析，把 agent 类型标成 trae，再走现成的状态流。会话编号和记录路径从载荷里取，并进 Codex 的取值分支。
 - 远程安装走现成的远程 hooks.json 写入，目录是主机上的 TRAE 配置目录。
 
-事件信任：TRAE CLI 有 `--dangerously-bypass-hook-trust` 参数，说明它对事件脚本有信任确认。安装器是否需要像 Codex 那样预先写入信任记录，是前置验证的第一项；需要的话照 Codex 信任模块的做法实现在功能目录里。
+事件信任：TRAE 不执行未信任的钩子，交互界面还会弹「Hooks need review」挡住输入框。安装器在写钩子的同时，往 `$TRAE_HOME/traecli.toml` 写入每个 Orca 条目的信任记录（键是钩子文件路径、事件名、组和条目序号，值是条目内容的 sha256），卸载时一并删除；toml 里其他内容逐字保留。做法与 Codex 的钩子信任相同。
 
 ### 7.3 恢复与分叉（对应功能：会话恢复与分叉）
 
@@ -257,11 +257,7 @@ SSH：读记录的是主机，走与 Codex 相同的主机读取；支持表里�
 
 ## 10. 监控、风险与测试关联
 
-前置验证（开工第一步，结果会改变实现细节）：
-
-1. 状态事件脚本是否需要信任确认，信任记录存在哪。
-2. 0.221.0 带工具调用、审批、提问的会话，Codex 解码器和聊天协议下是否完整。
-3. TRAE 终端界面的粘贴就绪信号、审批和提问的按键是否与 Codex 一致。
+前置验证（2026-12-11 已完成，结论已并入 7.1、7.2 与调研第 2 节）：钩子需要信任且可预写；0.221.0 带工具调用的会话能被 Codex 解码器完整解出；终端界面的就绪信号与 Codex 不同、审批与中断按键相同；`hooks.json` 在 `$TRAECLI_HOME` 下。提问选择器的按键未实测，真机验证时确认。
 
 风险：
 
@@ -274,7 +270,7 @@ SSH：读记录的是主机，走与 Codex 相同的主机读取；支持表里�
 
 监控：沿用现有的 agent 状态遥测和 hook 安装遥测，`trae` 加入枚举后自动带上。
 
-测试：需要提交的单元测试只有三类，都属于「静默回归代价高」的逻辑：安装器对已有 hooks.json 的增删往返；TRAE 会话文件定位不落到 Codex 目录；恢复和分叉命令的生成。其余靠真实应用验证：本机一轮，本机 2222 端口的 SSH 主机一轮，用例在测试阶段写入 `tests/cases/`。
+测试：需要提交的单元测试只有三类，都属于「静默回归代价高」的逻辑：安装器对已有 hooks.json 和 traecli.toml 的增删往返（含信任哈希）；TRAE 会话文件定位不落到 Codex 目录；恢复和分叉命令的生成。其余靠真实应用验证：本机一轮，本机 2222 端口的 SSH 主机一轮，用例在测试阶段写入 `tests/cases/`。
 
 ## 11. 开发环境约定
 
@@ -299,6 +295,7 @@ SSH：读记录的是主机，走与 Codex 相同的主机读取；支持表里�
 ## 13. 变更记录
 
 - 2026-12-11：初稿。
+- 2026-12-11：并入前置验证结论：`hooks.json` 位置、钩子信任记录、按 OSC 7501 判断输入框就绪。
 
 ## 附录 A：复用候选
 

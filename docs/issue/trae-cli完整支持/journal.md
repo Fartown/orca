@@ -1,7 +1,7 @@
 ---
 title: 'TRAE CLI完整支持'
 slug: 'trae-cli完整支持'
-status: designing
+status: implementing
 created: 2026-12-11
 updated: 2026-12-11
 external_ids:

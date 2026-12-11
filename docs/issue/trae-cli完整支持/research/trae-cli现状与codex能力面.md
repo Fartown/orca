@@ -24,15 +24,16 @@ updated: 2026-12-11
 
 ### 2.1 状态事件（hooks）
 
-| 项           | 事实                                                                                                                            | 性质                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 配置位置     | 配置目录下的 `hooks.json`，或 `traecli.toml` 的 `[[hooks.事件名]]` 表                                                           | 实测                        |
-| 临时挂载     | 命令行 `-c hooks.事件名=[…]` 加 `--dangerously-bypass-hook-trust`                                                               | 实测                        |
-| 触发到的事件 | SessionStart、UserPromptSubmit、PreModelRequest、PostModelRequest、Stop、Notification、SessionEnd                               | 实测                        |
-| 公共字段     | `session_id`、`transcript_path`（会话记录的绝对路径）、`cwd`、`hook_event_name`、`model`                                        | 实测                        |
-| 其他字段     | 除 SessionStart 外带 `turn_id`；SessionStart 带 `source`；Stop 带 `stop_hook_active`、`last_assistant_message`                  | 实测                        |
-| 其他事件     | PreToolUse、PostToolUse、PostToolUseFailure、PermissionRequest、SubagentStart、SubagentStop、PreCompact、PostCompact、Interrupt | 二进制内嵌的 schema，未触发 |
-| 配置目录     | 默认 `~/.trae`，CLI 自己的数据在其下的 `cli/`；可用环境变量 `TRAE_HOME`、`TRAECLI_HOME` 改                                      | 默认值实测；环境变量是推断  |
+| 项           | 事实                                                                                                                                                                                                                                     | 性质                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 配置位置     | `$TRAECLI_HOME/hooks.json`（默认 `~/.trae/cli/hooks.json`），或 `traecli.toml` 的 `[[hooks.事件名]]` 表；`~/.trae/hooks.json` 不会被读取                                                                                                 | 实测                        |
+| 临时挂载     | 命令行 `-c hooks.事件名=[…]` 加 `--dangerously-bypass-hook-trust`                                                                                                                                                                        | 实测                        |
+| 触发到的事件 | SessionStart、UserPromptSubmit、PreModelRequest、PostModelRequest、Stop、Notification、SessionEnd                                                                                                                                        | 实测                        |
+| 公共字段     | `session_id`、`transcript_path`（会话记录的绝对路径）、`cwd`、`hook_event_name`、`model`                                                                                                                                                 | 实测                        |
+| 其他字段     | 除 SessionStart 外带 `turn_id`；SessionStart 带 `source`；Stop 带 `stop_hook_active`、`last_assistant_message`                                                                                                                           | 实测                        |
+| 其他事件     | PreToolUse、PostToolUse、PostToolUseFailure、PermissionRequest、SubagentStart、SubagentStop、PreCompact、PostCompact、Interrupt                                                                                                          | 二进制内嵌的 schema，未触发 |
+| 配置目录     | `$TRAE_HOME`（默认 `~/.trae`）放 traecli.toml（含钩子信任记录）、skills、plugins；`$TRAECLI_HOME`（默认 `$TRAE_HOME/cli`）放 hooks.json、登录凭证、sessions、state 库                                                                    | 实测                        |
+| 钩子信任     | 未信任的钩子在 `exec` 下静默不执行，交互界面弹「Hooks need review」挡住输入框。信任记录写在 traecli.toml 的 `[hooks.state."hooks.json 绝对路径:事件蛇形名:组序号:条目序号"]` 下的 `trusted_hash`，哈希可离线计算；预先写入后钩子直接执行 | 实测                        |
 
 Orca 解析 Codex 载荷时读的 `session_id`、`transcript_path`、`turn_id` 和 SessionStart 的 `source`，TRAE 的载荷里都有。
 
@@ -65,14 +66,17 @@ Orca 解析 Codex 载荷时读的 `session_id`、`transcript_path`、`turn_id` �
 
 0.207.1 的记录把工具调用包在 `history_mutation` 里，解码器不认。（实测）
 
-未知：0.221.0 带工具调用的会话是否完整解出，本机没有这样的样本。
+0.221.0 带 19 次工具调用（含写文件）的终端会话和聊天协议会话，用同一解码器 0 异常、工具调用和结果全部解出；未解出的行都是重复记录或元数据，没有用户可见内容丢失。（实测）
 
 ### 2.5 其他
 
 - MCP 配置在 `traecli.toml` 的 `[mcp_servers.名称]`，`traecli mcp list --json` 可列出。（实测）
 - 目录信任在 `traecli.toml` 的 `[projects."路径"]` 下的 `trust_level`；CLI 在非交互运行时会自己写入。（实测）
 - 权限相关参数：`--permission-mode`（default、bypass_permissions、auto）、`--sandbox`、`--ask-for-approval`、`--dangerously-bypass-approvals-and-sandbox`、隐藏的 `--yolo`。（帮助文本）
-- 终端标题用 OSC 0，空闲时是目录名，工作时前面加转圈符，不含 trae 或 codex 字样。（读代码推断，未执行）
+- 终端标题只用 OSC 0：空闲时是「会话名 | 目录名」或目录名，工作时前面加转圈符，等审批时是「[ ! ] Action Required」，不含 trae 或 codex 字样。（实测）
+- 终端界面用备用屏，开启 bracketed paste，输入框提示符是 `❯`（Codex 是 `›`）。它主动发 OSC 7501 状态序列，app 名为 `traecli`，空闲恰在输入框就绪时到达；Orca 现有的 Codex 就绪判断只认 `app=codex`，对它不命中。审批时按 `1` 是同意一次，Esc 中断当前轮。（实测）
+- 会挡住粘贴的启动画面：全新配置目录首次启动的「press any key」、未信任目录的「Folder access」、未信任钩子的「Hooks need review」。（实测）
+- 聊天协议的审批请求只有「同意一次」和「拒绝」两个选项。（实测）
 - `traecli login status` 可查登录态，`traecli models --json` 可列模型。（实测）
 
 ## 3. Orca 里 trae 的现状
@@ -144,8 +148,6 @@ Goal 目标模式（`src/shared/goals/`、`goal-mode/`）、会话命名（`src/
 
 ## 8. 未知项
 
-- 0.221.0 带工具调用、审批、提问、子代理的会话，在 Codex 解码器和聊天协议下的完整表现。
+- 带提问、子代理的会话在解码器和聊天协议下的表现；提问选择器的按键。
 - 聊天协议的会话列表按什么规则筛选。
-- `TRAE_HOME`、`TRAECLI_HOME` 的确切语义。
 - TRAE CLI 在 Linux 主机和 WSL 下的配置目录与行为。
-- 状态事件在 TRAE 里是否需要逐条信任确认（Codex 需要）。
