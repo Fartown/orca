@@ -1,0 +1,362 @@
+---
+title: 'TRAE CLI 按 Codex 家族接入'
+document_type: technical-solution
+status: reviewing
+created: 2026-12-11
+updated: 2026-12-11
+---
+
+# TRAE CLI 按 Codex 家族接入
+
+## 0. 摘要
+
+TRAE CLI 0.221.0 是 Codex CLI 的衍生版，状态事件、会话记录、恢复命令都与 Codex 同形，还自带聊天协议服务。方案是：在 Orca 里把 `trae` 当成「Codex 家族」的一员，凡是读会话记录、解析状态事件的地方都指到 Codex 的现成实现上；聊天走 Orca 已有 22 个 agent 在用的聊天协议接入；只有三样东西新写：状态事件的安装器、聊天的启动配置、TRAE 会话的目录定位。
+
+做完后，需求里的 REQ-1 到 REQ-10 一次交付，本机和 SSH 主机行为一致。
+
+## 1. 状态与结论
+
+- 状态：待评审，未开始实现。
+- 聊天走聊天协议（`traecli acp serve`），不接实验性的 app-server。
+- 上游未合入的 stablyai/orca#63078 作为聊天和 Bots 的底座，stablyai/orca#59294 的会话历史与接管部分移植过来，其余自写。
+- 约 25 处只对 Codex 生效的状态判断本期不动（需求未决问题一，建议不改）。
+- 开工前先验证三件事，见第 10 节的前置验证。
+
+## 2. 输入与范围
+
+- 需求：[TRAE CLI 完整支持](../requirements/trae-cli完整支持.md)，REQ-1 至 REQ-10。
+- 调研：[TRAE CLI 现状与 Codex 能力面](../research/trae-cli现状与codex能力面.md)。
+- 不在范围：账号与用量、app-server 路线、别的 fork 功能里对 TRAE 的适配、仅内部安装版才有的登录方式。
+
+## 3. 设计原则、仓库规范与当前逻辑
+
+原则：
+
+1. **能映射就不新写。** TRAE 与 Codex 同形的地方，登记一行把 `trae` 指到 Codex 的实现，不复制代码。
+2. **上游文件只放登记点。** 每处改动是表里的一行或分支里的一个 case，逻辑放在功能自己的目录里。来源：`AGENTS.md` 的 Fork Maintenance 与 `docs/reference/fork-maintenance.md`。
+3. **执行归主机。** TRAE 的配置、会话记录、聊天服务进程都属于工作区所在的那台机器，客户端只显示和转发。来源：`AGENTS.md` 的 SSH Use Case。
+4. **不自己重连。** 主机失联时不读、不重试，恢复联系后由共享连接层触发下一次读。来源：`AGENTS.md` 的 Remote Host Reads。
+
+当前逻辑：Orca 没有统一的 agent 能力表，每项能力各有名单和分支（调研第 4 节）。已有两个「借用别家实现」的先例可以照做：openclaude 在聊天视图里按 claude 的格式解码；qwen-code 的状态事件调别家的解析后改 agent 类型。
+
+现状与目标：
+
+```mermaid
+flowchart TB
+  subgraph now[现状]
+    direction TB
+    n1[终端启动] --> n2[TRAE CLI]
+  end
+  subgraph target[目标]
+    direction TB
+    t1[终端启动与恢复] --> cli[TRAE CLI 终端界面]
+    t2[聊天界面] --> acp[TRAE CLI 聊天协议服务]
+    cli -- 状态事件 --> t3[Orca 状态服务]
+    cli -- 写 --> rec[(会话记录)]
+    acp -- 写 --> rec
+    rec -- Codex 解码器 --> t4[就地聊天视图]
+    rec -- Codex 解析器 --> t5[会话历史]
+    rec -- 导入 --> t2
+    t3 --> t6[侧栏状态与通知]
+  end
+```
+
+图里的「会话记录」是关键：终端和聊天写同一份，所以接管、切回、就地视图、会话历史都读它，不需要各自的数据通道。
+
+## 4. 复用与扩展策略
+
+| 能力               | 结论             | 复用什么                                                                   | 为什么不能更省                                                                    |
+| ------------------ | ---------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 状态事件解析       | 直接复用         | Codex 的事件解析，返回后改 agent 类型                                      | —                                                                                 |
+| 状态事件安装       | 新写，基于通用件 | hooks.json 读写、脚本写入、上报命令生成等通用安装件；照 Droid 安装器的结构 | Codex 安装器把目录、文件名、脚本名、agent 名写死，还带多账号目录逻辑，无法传参    |
+| 恢复与分叉         | 登记             | 现成的恢复启动链路                                                         | —                                                                                 |
+| 聊天               | 新写启动配置     | 聊天协议客户端、启动契约、方言机制                                         | Codex 的聊天适配器写死了 Codex 的目录和程序，且接的是 app-server                  |
+| 终端会话接管成聊天 | 增量扩展         | 目录型会话记录导入、Codex 的记录定位（传入 TRAE 目录）                     | Codex 的定位函数在压缩文件平局时会回扫 Codex 目录，所以只用它的定位，不用整个函数 |
+| 聊天切回终端       | 登记             | 现成的「在终端中继续」，靠分叉命令                                         | —                                                                                 |
+| 就地聊天视图       | 登记加一处扩展   | Codex 解码器、轮次判断、按键适配，全部靠映射生效                           | 文件定位写死 Codex 目录，要加 TRAE 目录                                           |
+| 会话历史           | 增量扩展         | Codex 的会话文件解析                                                       | 解析结果里 agent 名写死，需要让它可传入                                           |
+| MCP 读取与注入     | 登记             | codex-toml 方言、Codex 的终端适配器                                        | —                                                                                 |
+| 目录信任           | 登记             | 写 Codex 信任的函数，传入 TRAE 的配置文件路径                              | —                                                                                 |
+| 提交信息生成       | 新写一条配置     | Codex 的配置结构                                                           | 命令名和模型来源不同                                                              |
+
+候选代码路径与逐项对比见附录 A。
+
+## 5. 改动范围
+
+分三层：
+
+- **登记层**（上游文件，约 60 处）：agent 名单、穷尽分支、能力表里各加 `trae` 一行。全部登记为接缝。
+- **功能层**（功能自己的目录，新写）：状态事件安装器、聊天启动配置与方言、TRAE 目录定位与会话记录导入、提交信息生成配置。
+- **参数化**（上游文件，2 处小改）：Codex 事件解析和 Codex 会话文件解析各加一个可选的 agent 名参数，默认值仍是 codex，对 Codex 行为无影响。
+
+路径明细见附录 B。
+
+## 6. 系统交互与用户动线
+
+系统交互（终端会话的状态、就地聊天视图、接管成聊天）：
+
+```mermaid
+sequenceDiagram
+  participant UI as Orca 客户端
+  participant Host as 工作区主机上的 Orca
+  participant CLI as TRAE CLI 终端界面
+  participant ACP as TRAE CLI 聊天协议服务
+  participant Rec as 会话记录
+
+  Host->>CLI: 启动（已装好状态上报）
+  CLI->>Rec: 写入对话
+  CLI->>Host: 状态事件（会话编号、记录路径、轮次）
+  Host->>UI: 忙 / 空闲 / 等待输入
+  Note over UI,Host: 主机失联时显示无法确认，不读不重试
+
+  UI->>Host: 切到聊天视图
+  Host->>Rec: 按事件给的路径读，Codex 解码器解码
+  Host-->>UI: 消息、工具调用、提问
+  UI->>Host: 发消息
+  Host->>CLI: 写入终端
+
+  UI->>Host: 在聊天中继续
+  Host->>CLI: 结束终端里的 TRAE
+  Host->>ACP: 启动并加载同一会话编号
+  ACP->>Rec: 续写
+  ACP-->>UI: 历史回放与后续回复
+
+  UI->>Host: 在终端中继续
+  Host->>ACP: 关闭会话
+  Host->>CLI: 以分叉命令启动
+```
+
+读图重点：三条链路都落在同一份会话记录上；接管和切回都是「先停一侧再开另一侧」；所有读写发生在主机上。验收关注：状态事件到达后侧栏状态变化、聊天视图内容与终端一致、接管前后对话连续。
+
+用户动线：
+
+```mermaid
+flowchart TD
+  a[在工作区新建标签] --> b{选哪种}
+  b -- TRAE 终端 --> c[终端里干活]
+  b -- TRAE 聊天 --> d[聊天里干活]
+  c --> e[侧栏看到忙 / 空闲 / 等你]
+  c --> f[切到聊天视图看和回复]
+  f --> c
+  c --> g[在聊天中继续]
+  g --> d
+  d --> h[在终端中继续]
+  h --> c
+  c --> i[关闭或重启 Orca]
+  d --> i
+  i --> j[重新打开，回到原会话]
+  k[会话历史] --> l{在哪继续}
+  l --> c
+  l --> d
+  d --> m{未登录或版本过低}
+  m --> n[看到登录或升级引导]
+```
+
+## 7. 方案设计
+
+### 7.1 终端启动校正（REQ-8）
+
+把现有启动配置按 0.221.0 改对：无界面命令判断从 `-p` 改为 `exec` 子命令；提示词注入、粘贴就绪信号、提交重试沿用 Codex 的取值，前提是前置验证确认两者终端界面一致；权限参数补上 `--permission-mode`、`--sandbox`、`--ask-for-approval` 三组，与 Codex 的设置项一一对应。
+
+### 7.2 状态事件（REQ-1）
+
+安装器负责在 TRAE 配置目录的 `hooks.json` 里增删 Orca 自己的条目，订阅 SessionStart、UserPromptSubmit、PreToolUse、PostToolUse、PermissionRequest、Notification、Stop、SessionEnd。每条执行一个 Orca 写入的上报脚本，脚本把载荷发到主机上 Orca 状态服务的 TRAE 地址。
+
+- 只动 Orca 自己的条目，按脚本路径识别；其余条目原样保留。写入用临时文件加改名。
+- 安装、刷新、卸载、状态查询接进现有的四张表，设置页自动出现 TRAE 一行。
+- 状态服务收到后，调 Codex 的事件解析，把 agent 类型标成 trae，再走现成的状态流。会话编号和记录路径从载荷里取，并进 Codex 的取值分支。
+- 远程安装走现成的远程 hooks.json 写入，目录是主机上的 TRAE 配置目录。
+
+事件信任：TRAE CLI 有 `--dangerously-bypass-hook-trust` 参数，说明它对事件脚本有信任确认。安装器是否需要像 Codex 那样预先写入信任记录，是前置验证的第一项；需要的话照 Codex 信任模块的做法实现在功能目录里。
+
+### 7.3 恢复与分叉（REQ-2）
+
+在恢复名单、恢复命令、分叉命令里登记 `trae`，命令分别是 `traecli resume 编号` 和 `traecli fork 编号`。新增一个主机能力声明，客户端只对声明了它的主机提供 TRAE 恢复；没有声明的旧主机按普通新会话打开并显示原因，走现成的「恢复不可用」提示。
+
+### 7.4 聊天与 Bots（REQ-3、REQ-7）
+
+新增一条聊天启动配置：
+
+- 程序 `traecli`，参数 `acp serve`，最低版本 0.221.0。
+- 登录命令 `traecli login`；未登录时走现成的登录引导。认证方式不在配置里指定，用主机上已有的登录态（实测不需要显式认证）。
+- 模型列表从会话返回值里取；权限模式映射到协议返回的四种模式。
+- 开启压缩、技能目录、agent 自己配置的 MCP、系统提示透传、优先用会话恢复。
+- 会话历史与导入字段见 7.5。
+- 方言先只处理认证错误识别；实测中发现的协议差异再加。
+
+Bots 名单登记 `trae`；旧版本客户端读到不认识的 agent 的处理沿用现成名单。聊天关闭时按进程号结束服务进程（调研实测它不会自行退出）。
+
+### 7.5 终端会话与聊天互切（REQ-4）
+
+接管：在「可接管成聊天」的名单里登记 `trae`，启动配置提供会话记录导入。导入用目录型导入，按会话编号在 TRAE 的会话目录里定位文件。接管前先结束终端里的 TRAE，再让聊天服务加载同一个会话编号。
+
+切回：登记分叉命令后，「在终端中继续」的按钮和菜单自动出现，用分叉命令在新终端标签里打开，聊天侧先关闭会话。
+
+「先停一侧再开另一侧」对应需求重点异常表里的「同一段会话同时在终端和聊天里打开」，该项状态为待确认，评审时请一并确认。
+
+### 7.6 就地聊天视图（REQ-5）
+
+在支持表里加 `trae`，并把它的记录格式映射到 codex。映射后解码、轮次判断、提问逐步选择、审批按键都自动沿用 Codex 的。
+
+文件定位：状态事件给的记录路径优先，这是主路径。只有会话编号没有路径时，在 TRAE 的会话目录下按编号找，不落到 Codex 的目录里。
+
+SSH：读记录的是主机，走与 Codex 相同的主机读取；支持表里不把 trae 列为「只能本机读」。
+
+### 7.7 会话历史（REQ-6）
+
+在会话历史的 agent 名单、来源表、解析分支和 7 张穷尽表里登记 `trae`。来源是 TRAE 的会话目录，文件扩展名与 Codex 相同。解析复用 Codex 的会话文件解析，给它传入 agent 名。继续会话的命令登记为恢复命令。
+
+### 7.8 MCP、目录信任（REQ-8）
+
+- MCP 读取：登记配置位置为 TRAE 的 `traecli.toml`，方言用 codex-toml。
+- MCP 注入终端：用 Codex 的适配器，改程序名，版本门槛换成 0.221.0。
+- 目录信任：登记后调写 Codex 信任的函数，传入 TRAE 的配置文件路径。
+
+### 7.9 交接、编排、提交信息生成（REQ-9）
+
+- 交接：状态事件带了记录路径后，交接内容自动引用路径，不需要改交接代码。
+- 编排：分组寻址名单登记 `trae`。
+- 提交信息生成：新增一条配置，用 `traecli exec`，模型列表来自 `traecli models --json`。
+
+### 7.10 手机（REQ-10）
+
+手机的 agent 列表复用共享表，自动跟随。12 处只对 Codex 生效的判断逐项看：属于「按记录格式」的（发消息、回答提问）改成读映射后的格式；属于 Codex 账号、用量的不动。
+
+## 8. 接口、数据与状态
+
+不新增对外接口。新增的数据只有两项：
+
+- 主机能力声明 `agent-session.trae-resume.v1`，主机在能力列表里发布，客户端据此决定是否提供恢复。
+- 状态服务的 TRAE 上报地址，只在主机本地回环上监听，与其他 agent 的上报地址同一个服务。
+
+归属（「主机」指工作区所在的机器，本机场景下就是本机）：
+
+| 对象                                        | 归属                 | 说明                                     |
+| ------------------------------------------- | -------------------- | ---------------------------------------- |
+| TRAE 配置目录、`hooks.json`、`traecli.toml` | 主机                 | 安装器、MCP 读取、信任写入都在主机上执行 |
+| 上报脚本                                    | 主机                 | Orca 写入主机上的 Orca 数据目录          |
+| 状态服务的回环端口                          | 主机                 | 脚本只连本机回环                         |
+| 会话记录与会话索引                          | 主机                 | 就地视图、会话历史、导入都由主机读       |
+| 聊天协议服务进程                            | 主机                 | 用主机上的登录态和环境变量               |
+| `TRAE_HOME`、`TRAECLI_HOME`                 | 主机                 | 主机上设置了就按它定位配置目录           |
+| 恢复能力声明                                | 主机发布，客户端读取 |                                          |
+| 标题识别、通知                              | 客户端               |                                          |
+
+## 9. 错误、重试、恢复与降级
+
+通用异常（主机失联、请求失败、进程启动失败）沿用现有的统一处理：状态用 live、unverifiable、exited 三种结论，读取跟随共享连接层的可达性判断，功能自己不重试。新代码通过现成的状态服务和聊天运行时接入，不另写错误处理。
+
+重点异常按需求表的场景名：
+
+- **用户的 TRAE 配置里已有自己的状态上报项**：见 7.2 的增删规则。
+- **TRAE CLI 版本低于 0.221.0**：启动配置的最低版本检查，聊天和接管不可用并提示升级；终端启动不受影响。
+- **未登录**：方言识别认证错误，转成现成的登录引导。
+- **同一段会话同时在终端和聊天里打开**：见 7.5。
+- **早期版本写的会话记录缺工具调用**：解码器对不认识的行返回空，不报错；不补解析。
+- **聊天服务进程在连接断开后不退出**：关闭聊天时按进程号结束。
+
+## 10. 监控、风险与测试关联
+
+前置验证（开工第一步，结果会改变实现细节）：
+
+1. 状态事件脚本是否需要信任确认，信任记录存在哪。
+2. 0.221.0 带工具调用、审批、提问的会话，Codex 解码器和聊天协议下是否完整。
+3. TRAE 终端界面的粘贴就绪信号、审批和提问的按键是否与 Codex 一致。
+
+风险：
+
+| 风险                        | 影响                                       | 应对                                                               |
+| --------------------------- | ------------------------------------------ | ------------------------------------------------------------------ |
+| 同步上游时接缝冲突          | 每次同步要手工对 40 到 60 个登记点         | 每处只加一行，冲突易解；接缝全部登记，门禁能发现丢失               |
+| 上游合入某个 TRAE 改动      | 登记重复或语义不一致                       | 新模块目录用 fork 专有名；合入后以上游登记为准，删掉 fork 的重复行 |
+| TRAE CLI 后续版本改记录格式 | 聊天视图缺内容                             | 映射在一处，届时改成独立解码器只动一个文件                         |
+| 不改 25 处 Codex 专属判断   | TRAE 的轮次结束时机等细节可能与 Codex 不同 | 真机验证时逐项对比，有差异的单独提出                               |
+
+监控：沿用现有的 agent 状态遥测和 hook 安装遥测，`trae` 加入枚举后自动带上。
+
+测试：需要提交的单元测试只有三类，都属于「静默回归代价高」的逻辑：安装器对已有 hooks.json 的增删往返；TRAE 会话文件定位不落到 Codex 目录；恢复和分叉命令的生成。其余靠真实应用验证：本机一轮，本机 2222 端口的 SSH 主机一轮，用例在测试阶段写入 `tests/cases/`。
+
+## 11. 开发环境约定
+
+| 项           | 约定                                                                                                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 需求单       | 待建：`Fartown/orca` 上的 issue，方案评审通过后创建，编号回写 Journal                                                                                                               |
+| 分支         | `feat/trae-agent-parity`，从 `fork/integration` 切出，在主工作目录里开发                                                                                                            |
+| 合入         | 向 `fork/integration` 提 PR，描述里写 `Fixes #编号`，标题 `feat(trae-agent-parity): …`                                                                                              |
+| 功能登记     | `config/fork-features.jsonc` 新增 `trae-agent-parity`；`config/architecture-policies.jsonc` 新增它的工作区范围策略并把接缝加入 `fork-integration-scope`                             |
+| 本地检查     | `pnpm check:changed`、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies`（基准用 `Fartown/main`）、三项本地化门禁；推送前按 `pr.yml` 跑静态分析 |
+| 真实应用验证 | 隔离实例，`ORCA_BACKGROUND_LAUNCH=1`，CDP 截图；SSH 用本机 2222 端口的 sshd；TRAE 的配置目录用临时目录隔离，不碰真实配置                                                            |
+| 验证产物     | `.docs/trae-agent-parity-ui-validation/日期/`                                                                                                                                       |
+| 可改的配置   | 仅仓库内文件；不改用户真实的 TRAE 配置                                                                                                                                              |
+| 仓外依赖     | TRAE CLI 0.221.0 及以上，由用户自行安装                                                                                                                                             |
+| 公开仓库约束 | 不提交内部地址、内部登录方式、内部模型名                                                                                                                                            |
+| 回滚         | 回退合入的 PR；已安装的状态上报条目由卸载流程清除                                                                                                                                   |
+
+## 12. 子方案
+
+无。别的 fork 功能里对 TRAE 的适配（Goal、会话命名、聊天视图恢复、手机续聊）各自在本需求合入后单独提需求。
+
+## 13. 变更记录
+
+- 2026-12-11：初稿。
+
+## 附录 A：复用候选
+
+| 候选                           | 路径                                                                         | 结论                                              |
+| ------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------- |
+| Codex 状态事件安装器           | `src/main/codex/hooks/installation/`                                         | 不复用：`~/.codex`、`codex-hook.sh`、agent 名写死 |
+| Droid 状态事件安装器           | `src/main/droid/hook-service.ts`                                             | 作结构参照                                        |
+| 通用安装件                     | `src/main/agent-hooks/installation/`                                         | 直接复用                                          |
+| Claude 式安装器                | `src/main/qoder/hook-service.ts` 的传参用法                                  | 不适用：写的是 Claude 格式的 settings.json        |
+| Codex 事件解析                 | `src/shared/agent-hook-listener/providers/codex/`                            | 复用，加 agent 名参数                             |
+| qwen-code 的借用写法           | `src/shared/agent-hook-listener/provider-dispatch.ts`                        | 先例                                              |
+| Codex 解码器                   | `src/main/native-chat/transcript-decoding/transcript-line-decoders-codex.ts` | 直接复用，靠映射                                  |
+| openclaude 的映射              | `src/shared/native-chat/native-chat-agent-support.ts`                        | 先例                                              |
+| Codex 记录定位                 | `src/main/native-chat/session-file-resolver.ts`                              | 复用按编号定位，传入 TRAE 目录                    |
+| Codex 会话文件解析             | `src/main/ai-vault/parsing/` 下的 Codex 解析                                 | 复用，加 agent 名参数                             |
+| 最简聊天启动配置               | `src/main/qoder-cn/qoder-cn-acp-launch-spec.ts`                              | 结构参照                                          |
+| 带导入和权限模式的聊天启动配置 | Droid、Kimi 的启动配置                                                       | 结构参照                                          |
+| Codex 聊天适配器               | `src/main/runtime/agent-session/installation/`                               | 不复用：接 app-server，写死 Codex 目录            |
+| 上游 TRAE 聊天改动             | stablyai/orca#63078                                                          | 作底座                                            |
+| 上游 TRAE 历史与接管改动       | stablyai/orca#59294                                                          | 移植相关部分                                      |
+| Codex 信任写入                 | `src/main/agent-launch/trust/agent-trust-presets.ts`                         | 直接复用，传配置文件路径                          |
+| Codex 终端 MCP 适配器          | `src/main/mcp-servers/terminal/terminal-mcp-adapters.ts`                     | 复用，改程序名与版本门槛                          |
+
+## 附录 B：仓库改动明细
+
+功能目录（`[新增]`）：
+
+```text
+src/main/trae-agent/
+├── trae-hook-service.ts            状态事件安装器
+├── trae-hook-trust.ts              事件信任（前置验证确认需要时才有）
+├── trae-home-paths.ts              配置目录、会话目录定位
+├── trae-acp-launch-spec.ts         聊天启动配置
+├── trae-acp-dialect.ts             聊天方言
+└── trae-transcript-import.ts       会话记录导入
+src/shared/trae-agent/
+├── trae-resume-capability.ts       恢复能力声明
+└── trae-commit-message-spec.ts     提交信息生成配置
+```
+
+接缝（`[修改]`，每处一行登记，另注明的除外）：
+
+| 能力         | 文件                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 启动         | `src/shared/agent-launch/catalog/tui-agent-config.ts`、`src/shared/agent-status/process/agent-headless-command.ts`、`src/shared/agent-launch/permissions/tui-agent-permissions.ts`、`agent-permission-args.ts`                                                                                                                                                                       |
+| 状态事件     | `src/shared/agent-hook-listener/configuration/agent-hook-types.ts`、`transport/agent-hook-relay.ts`、`source-routing.ts`、`provider-dispatch.ts`、`provider-event-routing.ts`、`src/main/agent-hooks/installation/managed-agent-hook-registry.ts`、`remote-managed-hook-installers.ts`；`providers/codex/` 下两处加 agent 名参数                                                     |
+| 恢复         | `src/shared/agent-session/lifecycle/agent-session-resume.ts`、`src/shared/agent-launch/startup/agent-resume-argv.ts`、`src/renderer/src/runtime/hosted-terminals/creation/agent-launch/agent-resume-host-authority-capability.ts`、`src/shared/agent-session/lifecycle/resume/agent-session-resume-runtime-capabilities.ts`、`src/shared/ai-vault/resume/ai-vault-resume-command.ts` |
+| 聊天         | `src/main/acp/launch/acp-launch-registry.ts`、`src/shared/agent-launch/permissions/agent-chat-permission-support.ts`、`src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts`、`src/shared/native-chat/input/commands/native-chat-agent-profiles.ts`、`src/main/skills/discovery/skill-discovery-sources.ts`                                                     |
+| Bots         | `src/shared/bots/bot-record-schemas.ts`、`bot-skill-projects.ts`、`bot-older-build-support.ts`                                                                                                                                                                                                                                                                                       |
+| 接管         | `src/shared/agent-session/view/structured-agent-cli-conversation-adoption.ts`、`src/main/native-chat/conversation-adoption/structured-agent-cli-conversations.ts`                                                                                                                                                                                                                    |
+| 就地聊天视图 | `src/shared/native-chat/native-chat-agent-support.ts`、`src/main/native-chat/session-file-resolver.ts`、`src/shared/native-chat/input/commands/native-chat-slash-commands.ts`、`src/shared/native-chat/input/composer/agent-image-paste.ts`                                                                                                                                          |
+| 会话历史     | `src/shared/ai-vault/contracts/ai-vault-types.ts`、`src/main/ai-vault/discovery/session-scanner-agent-sources.ts`、`src/main/ai-vault/parsing/session-scanner-agent-parser.ts`（Codex 解析加 agent 名参数）及调研第 4 节列出的 7 张穷尽表                                                                                                                                            |
+| MCP          | `src/shared/mcp-servers/mcp-servers.ts`、`src/main/mcp-servers/agent-configs/agent-mcp-config-locations.ts`、`src/main/mcp-servers/terminal/terminal-mcp-adapters.ts`                                                                                                                                                                                                                |
+| 信任         | `src/shared/agent-launch/catalog/tui-agent-config-types.ts`、`src/main/agent-launch/trust/execution-host-workspace-trust.ts`                                                                                                                                                                                                                                                         |
+| 标题         | `src/shared/agent-status/title/agent-name-token-match.ts`                                                                                                                                                                                                                                                                                                                            |
+| 提交信息     | `src/shared/source-control/ai/generation/commit-message-agent-specs-primary.ts`                                                                                                                                                                                                                                                                                                      |
+| 编排         | `src/main/runtime/orchestration/addressing/groups/group-addressing.ts`                                                                                                                                                                                                                                                                                                               |
+| 手机         | `mobile/src/session/native-chat/` 下按记录格式判断的两处                                                                                                                                                                                                                                                                                                                             |
+| 登记与门禁   | `config/fork-features.jsonc`、`config/architecture-policies.jsonc`、`.gitignore`                                                                                                                                                                                                                                                                                                     |
+
+本地化：新增的界面文案（设置页的 TRAE 状态上报行、登录与升级引导）进中英文两个语言包。
