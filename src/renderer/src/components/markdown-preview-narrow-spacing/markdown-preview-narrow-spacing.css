@@ -23,12 +23,25 @@
     left: auto;
   }
 
+  /* Why: the gap between the block's edge and the button would drop the block's hover and flicker the button. */
+  :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
+      .has-review-notes,
+      .is-adding-note
+    )
+    > .markdown-annotation-controls
+    > .markdown-annotation-add::before {
+    position: absolute;
+    inset: -2px -8px -2px -8px;
+    content: '';
+  }
+
+  /* Why: an empty flex box between two blocks stops their margins from collapsing. */
   :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
       .has-review-notes,
       .is-adding-note
     )
     > .markdown-annotation-controls
     > .markdown-annotation-note-stack {
-    margin-top: 0;
+    display: none;
   }
 }
