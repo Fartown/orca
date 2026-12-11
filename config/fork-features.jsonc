@@ -4553,6 +4553,21 @@
           "why": "Conversations may come from a local source (REQ-3)"
         },
         {
+          "file": "src/shared/rpc-contract/automation-bot-params.ts",
+          "mustContain": "createLocalTriggerSchema()",
+          "why": "automation.create and automation.update take local rules (REQ-2)"
+        },
+        {
+          "file": "src/cli/automations/automation-bot-create.ts",
+          "mustContain": "onlyLocalTriggers(on)",
+          "why": "A local rule answers in its thread without Orca Cloud (REQ-3)"
+        },
+        {
+          "file": "src/renderer/src/components/automations/authoring/AutomationEditorSettingsSidebar.tsx",
+          "mustContain": "onlyLocalTriggers(saved?.on)",
+          "why": "The editor offers a local rule's thread as its results place (REQ-3)"
+        },
+        {
           "file": "src/shared/automation-event-triggers.ts",
           "mustContain": "assertLocalTrigger(",
           "why": "Rules on local sources are validated with the other event rules (REQ-2)"
