@@ -88,7 +88,7 @@ This checkout is the `Fartown/orca` fork of `stablyai/orca` (`origin`). It carri
 
 Every rule below has a gate that turns red when it is broken; the gate, not this text, is what holds.
 
-1. **Register before building.** A new capability starts as an entry in `config/fork-features.jsonc` plus `docs/issue/<feature>/` with a `journal.md` and a `requirements/*.md` that lists its `REQ-<n>` goals (task-leader contract). Gate: `pnpm check:fork-features`, `pnpm check:fork-docs`.
+1. **Register before building.** A new capability starts as an entry in `config/fork-features.jsonc` plus `docs/issue/<feature>/` with a `journal.md` and a `requirements/*.md` that lists its goals as `REQ-<n>` headings or a 功能清单 table (task-leader contract). Gate: `pnpm check:fork-features`, `pnpm check:fork-docs`.
 2. **One feature, one branch, one worktree.** Cut a branch (any name) from `fork/integration`, work in its own worktree, merge back by PR. Gate: the feature's `*-worktree-scope` policy rejects a working tree that edits two features.
 3. **New code lives in feature-owned paths; upstream files change only at registered seams; upstream modules a feature imports are listed in its `dependsOn`.** Gate: `fork-integration-scope` and the `check:fork-features` import audit.
 4. **Definition of done** for any slice: `pnpm tc`, the feature's registered `checks`, the three localization gates, `pnpm check:architecture-policies`, `pnpm check:fork-features`, `pnpm check:fork-docs` are green; the journal gains a development record with 本轮目标 / 完成内容 / 代码或文档变更 / 验证证据 / 未解决问题 / 下一步; real-app evidence sits under `.docs/<topic>-ui-validation/<date>/`. Gate: the same commands run in PR checks and in the weekly sync.
