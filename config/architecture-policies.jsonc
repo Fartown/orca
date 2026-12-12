@@ -7,6 +7,26 @@
   ],
   "policies": [
     {
+      "id": "nested-repo-source-control",
+      "description": "项目内多仓库变更查看，目前只登记需求与调研文档，实施前补充代码归属与接缝。",
+      "rules": [
+        {
+          "id": "nested-repo-source-control-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": ["docs/issue/项目内多仓库变更查看/**"],
+          "allowedPaths": [
+            "docs/issue/项目内多仓库变更查看/**",
+            "docs/issue/README.md",
+            ".gitignore",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc"
+          ],
+          "message": "Change is outside the nested repository source control requirements."
+        }
+      ]
+    },
+    {
       "id": "multihost-skills",
       "description": "Keep host-side skill mutations, workbench UI and their integration seams together.",
       "rules": [

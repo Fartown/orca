@@ -23,6 +23,22 @@
   "dependsOnIgnore": ["src/renderer/src/components/ui/**"],
   "features": [
     {
+      "id": "nested-repo-source-control",
+      "title": "项目内多仓库变更查看",
+      "goal": "在同一项目的右侧 Git 面板列出主仓库和子仓库，点击切换各自的 diff 与 MR/PR 状态",
+      "journal": "docs/issue/项目内多仓库变更查看/journal.md",
+      "dependsOn": [],
+      "policyId": "nested-repo-source-control",
+      "ownedPaths": ["docs/issue/项目内多仓库变更查看/**"],
+      "requiredFiles": [
+        "docs/issue/项目内多仓库变更查看/journal.md",
+        "docs/issue/项目内多仓库变更查看/requirements/项目内多仓库变更查看.md"
+      ],
+      "seams": [],
+      "tests": [],
+      "checks": ["pnpm check:fork-docs"]
+    },
+    {
       "id": "workspace-session-mentions",
       "title": "工作区会话互相提及",
       "goal": "用 `#` 选择同工作区的其他会话并收发消息，`@` 保留原有行为",
