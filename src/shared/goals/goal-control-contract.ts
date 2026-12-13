@@ -256,7 +256,14 @@ export type GoalSpecRevision = {
 export type GoalStatus = {
   status: 'ready' | 'degraded' | 'unavailable'
   reason: string | null
-  supports: { localTerminal: boolean; structured: boolean; ssh: boolean; wsl: boolean }
+  supports: {
+    localTerminal: boolean
+    structured: boolean
+    ssh: boolean
+    wsl: boolean
+    /** Guards this host runs. Optional: hosts from before TRAE omit it and run claude and codex only. */
+    guardAgents?: readonly string[]
+  }
 }
 
 export type GoalRpcResults = {

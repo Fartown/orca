@@ -474,5 +474,10 @@ TRAE CLI（`traecli`，0.221.0 起是 Codex 的分支）已在 `trae-cli完整�
   - 调用 `traecli exec`，参数与 Codex 相同（`--cd`、`--sandbox`、`--json`、`--skip-git-repo-check`、`--output-last-message`）。
   - `orca goal --guard trae`、`orca-goal --guard trae`、`acceptance-judge --agent trae` 都被接受。
 - 本地与 SSH：守卫、裁判、清单生成都在执行主机上跑，用的是那台机器上的 traecli 和 TRAE 会话目录。主机没装 traecli 时，按守卫起不来处理，与 Codex 未安装相同，不静默停摆。
+- 新旧版本混用（2026-12-13 评审补充）：
+  - 新客户端连旧主机：旧主机的 `goals.status` 不列出可用守卫，编辑器只提供 Codex 和 Claude Code；`orca goal draft --guard trae` 在发请求前报这台主机不支持。
+  - 旧客户端连新主机：主机按连接时协商的客户端能力判断。不认识 TRAE 守卫的客户端读草稿列表和定义版本时，主机不下发守卫为 TRAE 的条目，其余条目照常显示。
+  - SSH 工作区的 Goal 走 SSH 主机上的 Orca Server，客户端能力在同一条连接里协商，行为与本机相同。
+  - 已知限制：旧客户端打开一个 TRAE 守卫目标的详情仍读不出，只影响这一个目标。执行主机回滚到旧版后，TRAE 守卫的目标被当作不存在，草稿列表读取中断；文件都在，升级回来即恢复。旧版代码改不了。
 
-当前状态：已实现，待真机验证。关联 TC-390、TC-391。
+当前状态：已实现，待真机验证。关联 TC-390、TC-391、TC-392。

@@ -99,7 +99,9 @@ export class GoalEditorDraftStore {
     return (await readJson(this.tombstone(id))) !== null
   }
 
-  async list(): Promise<{ items: GoalEditorDraftSummary[] }> {
+  async list(
+    admit: (record: GoalEditorDraftRecord, item: GoalEditorDraftSummary) => boolean = () => true
+  ): Promise<{ items: GoalEditorDraftSummary[] }> {
     const names = await readdir(this.directory()).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') {
         return []
@@ -118,7 +120,7 @@ export class GoalEditorDraftStore {
     for (const record of records) {
       const result = record.generation ? await this.attempts.get(record.generation.draftId) : null
       const { document: _document, ...generation } = result ?? { document: null }
-      items.push({
+      const item: GoalEditorDraftSummary = {
         editorDraftId: record.editorDraftId,
         objectivePreview: record.fields.objective.replace(/\s+/g, ' ').slice(0, 160),
         worktreeId: record.target.worktreeId,
@@ -128,7 +130,10 @@ export class GoalEditorDraftStore {
         generation: result
           ? (generation as NonNullable<GoalEditorDraftSummary['generation']>)
           : null
-      })
+      }
+      if (admit(record, item)) {
+        items.push(item)
+      }
     }
     return { items }
   }

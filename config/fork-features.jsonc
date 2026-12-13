@@ -2306,6 +2306,16 @@
           "file": "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
           "mustContain": "goal-driver.js",
           "why": "Goal execution, documents and validation run on their owning SSH or runtime host in the standalone Bun distribution"
+        },
+        {
+          "file": "src/shared/remote-runtime/remote-runtime-client-capabilities.ts",
+          "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
+          "why": "Desktop and CLI clients tell a paired host they parse a TRAE guard; the host leaves TRAE drafts and revisions out for clients that don't"
+        },
+        {
+          "file": "src/shared/remote-runtime/protocol/web-runtime-client-capabilities.ts",
+          "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
+          "why": "The browser client runs the same Goal panel and parses a TRAE guard too"
         }
       ],
       "tests": [

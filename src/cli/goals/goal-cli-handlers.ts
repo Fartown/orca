@@ -6,9 +6,16 @@ import type {
   GoalCreateParams,
   GoalDetail,
   GoalOperation,
+  GoalStatus,
   GoalSummary
 } from '../../shared/goals/goal-control-contract'
-import { isGoalGuardAgent, type GoalGuardAgent } from '../../shared/goals/goal-guard-agents'
+import {
+  GOAL_GUARD_AGENTS,
+  LEGACY_GOAL_GUARD_AGENTS,
+  isGoalGuardAgent,
+  offeredGoalGuardAgents,
+  type GoalGuardAgent
+} from '../../shared/goals/goal-guard-agents'
 import { fingerprintPayload } from '../../shared/goals/goal-payload-fingerprint'
 import { isCodexFamilyAgent } from '../../shared/trae-agent/codex-family'
 import type { RuntimeTerminalSummary } from '../../shared/terminal/runtime/runtime-terminal-contracts'
@@ -59,13 +66,32 @@ function bindingOf(terminal: RuntimeTerminalSummary): GoalCreateParams['binding'
   }
 }
 
-function guardFlag(ctx: HandlerContext, terminal: RuntimeTerminalSummary): GoalGuardAgent {
+async function guardFlag(
+  ctx: HandlerContext,
+  terminal: RuntimeTerminalSummary
+): Promise<GoalGuardAgent> {
   const value = getOptionalStringFlag(ctx.flags, 'guard')
   if (value === undefined) {
     return isCodexFamilyAgent(terminal.agentIdentity) ? 'claude' : 'codex'
   }
   if (!isGoalGuardAgent(value)) {
-    throw new RuntimeClientError('invalid_argument', '--guard must be claude, codex or trae')
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `--guard must be one of ${GOAL_GUARD_AGENTS.join(', ')}`
+    )
+  }
+  if (LEGACY_GOAL_GUARD_AGENTS.includes(value)) {
+    return value
+  }
+  // Why: an older host's contract rejects a guard it does not run; say so before it does.
+  const offered = offeredGoalGuardAgents(
+    (await call<GoalStatus>(ctx.client, 'goals.status', {})).result.supports
+  )
+  if (!offered.includes(value)) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `This Orca host cannot run ${value} as a guard. Update Orca there, or pass --guard ${offered.join(' or ')}.`
+    )
   }
   return value
 }
@@ -104,7 +130,7 @@ export const GOAL_CLI_HANDLERS: Record<string, CommandHandler> = {
       draftId: randomUUID(),
       binding: bindingOf(terminal),
       objective,
-      judge: guardFlag(ctx, terminal)
+      judge: await guardFlag(ctx, terminal)
     })
     printResult(response, ctx.json, formatDraft)
   },

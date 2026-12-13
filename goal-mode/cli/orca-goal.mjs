@@ -219,7 +219,7 @@ async function start(flags, rawArgs) {
     throw new Error('必须给出目标描述(--objective,或配置文件里的 objective)')
   }
   if (!settings.guard) {
-    throw new Error('必须选一个守卫(--guard claude|codex|trae,或配置文件里的 guard)')
+    throw new Error(`必须选一个守卫(--guard ${GOAL_GUARD_AGENTS.join('|')},或配置文件里的 guard)`)
   }
 
   const terminal = settings.terminal
@@ -463,7 +463,7 @@ async function resume(flags, rawArgs = []) {
   // 老记录(守卫接管前起的目标)没有守卫,接回时必须补一个。
   const guardAgent = guardName(flags.guard ?? file.guard) ?? existing.guard?.agent ?? null
   if (!guardAgent) {
-    throw new Error('这个目标没有守卫,接回时必须用 --guard claude|codex|trae 选一个')
+    throw new Error(`这个目标没有守卫,接回时必须用 --guard ${GOAL_GUARD_AGENTS.join('|')} 选一个`)
   }
   const goal = {
     ...existing,

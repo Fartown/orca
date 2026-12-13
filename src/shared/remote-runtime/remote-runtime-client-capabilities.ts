@@ -36,6 +36,7 @@ import {
   COMPRESSED_FRAMES_CLIENT_CAPABILITY,
   compressedFramesDisabled
 } from './e2ee/paired-e2ee-compressed-frame'
+import { GOAL_TRAE_GUARD_CLIENT_CAPABILITY } from '../goals/goal-guard-agents'
 
 // Keep every remote request transport on the same mixed-version capability contract.
 export function remoteRuntimeClientCapabilities(
@@ -68,6 +69,8 @@ export function remoteRuntimeClientCapabilities(
       ITEM_WAIT_ENDED_CAPABILITY,
       // Draws items' reassigned events on paired desktop/CLI; mobile gates separately until supported.
       BOTS_ITEM_REASSIGN_CAPABILITY,
+      // Parses TRAE as a Goal guard; without it the host leaves TRAE drafts and revisions out.
+      GOAL_TRAE_GUARD_CLIENT_CAPABILITY,
       // Switch point: every desktop socket, browser hosting's included, leaves the unread flag to
       // a host that raises it.
       ...(ORCA_SIDEBAR_INPUTS_IS_MAIN ? [WORKSPACE_UNREAD_HOST_RAISES_CAPABILITY] : []),

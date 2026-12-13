@@ -143,6 +143,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 守卫的新旧版本兼容（评审修复）
+
+- 本轮目标：修评审确认的协议兼容问题：新旧客户端与主机混用时，TRAE 守卫不让对方整批读失败；守卫选项与用法从共同名单派生
+- 完成内容：新客户端连旧主机：主机在 goals.status 的 supports.guardAgents 列出可用守卫，旧主机不列，编辑器只给 Codex 和 Claude Code，orca goal draft --guard trae 在发请求前报不支持。旧客户端连新主机：复用连接时协商的客户端能力（与 bots-items-waiting-compat 同一做法），新增能力 goals.trae-guard.v1，桌面、CLI 和浏览器客户端都声明；没声明的客户端读草稿列表和定义版本时，主机不下发守卫为 TRAE 的条目。编辑器选项、orca goal 用法、orca-goal 用法与报错、acceptance-judge 用法都从 GOAL_GUARD_AGENTS 或 provider 表派生
+- 代码或文档变更：分支 feat/goals-trae；需求 REQ-132 补新旧版本混用与已知限制，新增 TC-392；新增上游接缝 remote-runtime-client-capabilities.ts、web-runtime-client-capabilities.ts，已登记到 Goal 的 seams 与 fork-integration-scope
+- 验证证据：goals.test.ts 新增跨版本用例：旧客户端只拿到 Codex 草稿和版本，本机、桌面与浏览器客户端拿到全部，旧主机状态只提供 claude 和 codex；把过滤改成恒放行后该用例失败。Goal 功能 vitest 39 个文件 188 项、goal-mode CLI 146 项、tc:node、tc:web、tc:cli 通过
+- 未解决问题：已知限制：旧客户端打开 TRAE 守卫目标的详情仍读不出，只影响这一个目标（旧 CLI 不做结构校验，读得出，所以主机不裁掉详情）；执行主机回滚到旧版后，TRAE 守卫的目标被当作不存在，草稿列表读取中断，文件都在，旧版代码改不了；混版真机验证（TC-392）待测试代理执行
+- 下一步：测试代理按 TC-392 在本机配对主机与 SSH 主机上做混版验证
+
 ### 2026-12-13 TRAE 当执行 agent 与守卫的真机验证，修确认框识别
 
 - 本轮目标：在本机与 SSH 真机验证 Goal 对 TRAE 的支持（Fartown/orca#263）
