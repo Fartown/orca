@@ -132,6 +132,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 会话命名的真机验证与改名同步复测
+
+- 本轮目标：在本机、SSH 与手机上验证 TRAE 会话命名与身份保护（Fartown/orca#264），并复测改名同步修复
+- 完成内容：首轮桌面步骤通过：原生改名、自动标题、手动名优先、嵌套守卫、会话接管、TRAE 与 Codex 交替接管、SSH 读远端 session_index.jsonl；复测确认本机 /rename 后标签约 2 秒同步，第二、三次同样快，历史列表在不重跑对话时也更新；手机上本机与 SSH 的 TRAE 名字与桌面一致
+- 代码或文档变更：分支 feat/session-names-trae
+- 验证证据：首轮 .docs/trae-agent-parity-ui-validation/2026-12-13/names-mobile/results.md；复测 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/goals-names/results.md（本机 TRAE 2112、1557、1757 ms；SSH 对照 TRAE 1582、1561 ms，Codex 1566、1566 ms，读界面 DOM 文本加截图）；手机 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/mobile/results.md（Honor PPG-AN00，WebView 151）
+- 未解决问题：旧主机兼容（步骤 17）没有旧版主机，未测；重启后标签名是否来自 TRAE 自己的终端标题没能单独证明；本机没跑 Codex 改名对照，因为本机 Codex 无法隔离，改在 SSH 做
+- 下一步：PR 以 feat/trae-agent-parity 为基准等作者评审，#261 合入后改指 fork/integration
+
 ### 2026-12-13 本机改名后标签立即同步
 
 - 本轮目标：真机里本机 TRAE `/rename` 后标签约 30 秒不变，Codex 和 SSH 却很快；查清根因并修复（Fartown/orca#264）
