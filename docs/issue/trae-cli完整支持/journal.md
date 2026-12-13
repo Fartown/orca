@@ -115,6 +115,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 更正：真实 ~/.codex 被测试写入的原因
+
+- 本轮目标：更正上一条记录对 CODEX_HOME 的归因
+- 完成内容：上一条记录说本机 Codex 终端里 Orca 强制 CODEX_HOME 为真实目录，这个说法不对：是作者机器上的 ~/.local/bin/codex 包装脚本写死了 CODEX_HOME，与 Orca 无关；隔离测试要绕过这个包装脚本直接调用 codex 可执行文件
+- 代码或文档变更：无
+- 验证证据：包装脚本第 10 行 export CODEX_HOME 指向真实目录；隔离探测见 .docs/trae-agent-parity-ui-validation/2026-12-13/goals-chatview/empty-session-root-cause.md
+- 未解决问题：无
+- 下一步：无
+
 ### 2026-12-13 状态判断对齐 Codex 的真机验证
 
 - 本轮目标：验证 TRAE 在状态细节上与 Codex 完全一致（用户要求「完全对齐 Codex，改上游逻辑」），本机与 SSH 都测
