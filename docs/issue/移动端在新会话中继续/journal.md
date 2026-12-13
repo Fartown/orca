@@ -172,6 +172,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 续接的云真机验证
+
+- 本轮目标：在云真机上验证手机端「在新会话中继续」支持 TRAE 终端（Fartown/orca#266），本机与 SSH 都测
+- 完成内容：本机与 SSH 的 TRAE 终端都有入口，目标只有 Claude、Codex、Trae；续到新 TRAE 会话约 4 秒开始处理、只有一条用户消息；完整记录模式下 TRAE 到 Codex 读到 TRAE 的 rollout；Codex 到 TRAE 收到交接并答复；SSH 新会话 cwd 正确
+- 代码或文档变更：分支 feat/mobile-continuation-trae
+- 验证证据：.docs/trae-agent-parity-ui-validation/2026-12-13/recheck/mobile/results.md（Honor PPG-AN00，Google WebView 151，网页包 id 与本次构建一致）；首轮两台云真机因网络和 WebView 过旧未测成，见 .docs/trae-agent-parity-ui-validation/2026-12-13/names-mobile/results.md
+- 未解决问题：TC-011 步骤 6、7、10 需要重启主机或改环境未执行；步骤 8（zsh 终端无入口）在手机上被悬浮齿轮挡住未执行
+- 下一步：PR 以 feat/trae-agent-parity 为基准等作者评审，#261 合入后改指 fork/integration
+
 ### 2026-12-13 续接名单加入 TRAE CLI
 
 - 本轮目标：手机上的「在新会话中继续」支持 TRAE 终端，与 codex 同等（Fartown/orca#266）
