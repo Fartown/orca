@@ -115,6 +115,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 状态判断对齐 Codex 的真机验证
+
+- 本轮目标：验证 TRAE 在状态细节上与 Codex 完全一致（用户要求「完全对齐 Codex，改上游逻辑」），本机与 SSH 都测
+- 完成内容：隔离实例上同一操作在 Codex 与 TRAE 面板各做一遍：回合状态、Esc 打断、Ctrl-C 与 /permissions、回合中重启、子代理、嵌套守卫、会话标记环境变量、tmux，没有失败项；补上 Orca 新进程清掉 TRAE 会话标记（TRAECLI_THREAD_ID 等四个变量）
+- 代码或文档变更：分支 feat/trae-agent-parity；parent-agent-session-env.ts 接缝；改动清单 .docs/trae-agent-parity-ui-validation/2026-12-13/codex-family-alignment.md
+- 验证证据：结果表 .docs/trae-agent-parity-ui-validation/2026-12-13/status/results.md；四个功能分支合并后的复测见 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/
+- 未解决问题：异步提问跳过测不了：TRAE 只有同步的 AskUserQuestion；SSH 一侧的子代理、tmux、/compact 没测；WSL 未验证；本机 Codex 终端里 Orca 强制 CODEX_HOME 为真实目录，对照测试会写进真实 ~/.codex
+- 下一步：PR #261 等作者评审合入；四个功能 PR 在 #261 合入后改指 fork/integration
+
 ### 2026-12-11 复测与手机端验收全部通过
 
 - 本轮目标：复测首轮未定论的用例，补齐 SSH 实例与手机端
