@@ -4,7 +4,7 @@
 // 证据 .docs/goal-confirm-box-ui-validation/2026-11-20/):两家的第一项都是「Yes」,按 1 即同意;
 // Esc 都是取消(Claude 回到输入框问「What should Claude do instead?」,codex 回到输入框)。
 // 认不出来、画面变了、按完还在,一律不再按:对着看不清的界面按键比不按更危险。
-import { isCodexFamilyAgent } from '../../src/shared/trae-agent/codex-family.ts'
+// TRAE CLI 0.221.0(2026-12-13 实测)沿用 codex 的问句和选项,只有页脚换成按键标签。
 
 const FAMILIES = {
   claude: {
@@ -14,6 +14,10 @@ const FAMILIES = {
   codex: {
     question: /^\s*Would you like to .+\?\s*$/,
     footer: /Press enter to confirm or esc to cancel/
+  },
+  trae: {
+    question: /^\s*Would you like to .+\?\s*$/,
+    footer: /\benter\s+confirm\s+\|\s+esc\s+cancel\b/
   }
 }
 const OPTION = /^\s*[❯›>]?\s*\d+\.\s/
@@ -32,9 +36,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
  */
 export function findConfirmBox(lines, agentType) {
   const rows = (lines || []).map((line) => String(line).replace(/\s+$/, '')).filter(Boolean)
-  // TRAE CLI 是 codex 的分支,确认框沿用 codex 的界面。
-  const known = isCodexFamilyAgent(agentType) ? 'codex' : agentType
-  const families = FAMILIES[known] ? [known] : Object.keys(FAMILIES)
+  const families = FAMILIES[agentType] ? [agentType] : Object.keys(FAMILIES)
   for (const family of families) {
     const { question, footer } = FAMILIES[family]
     let end = -1
