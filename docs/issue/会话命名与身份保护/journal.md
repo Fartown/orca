@@ -132,6 +132,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 浏览器读名失败时与桌面给出同样的不可用证据
+
+- 本轮目标：修复 #271 复审新发现：旧主机拒绝 TRAE 批或读名失败时，浏览器只返回空 titles，桌面逐会话附带 providerName.kind unavailable
+- 完成内容：把空结果与失败结果的构造抽到 src/shared/session-names/runtime-title-agent-batches.ts：unavailableSessionTitlesResult 和 resolveRuntimeTitlesInAgentBatches（分批后每批失败或回空都按会话记为暂不可用），桌面路由与浏览器入口都改用它；浏览器请求不属于自己配对主机的名字时也与桌面对不可达主机一样返回暂不可用证据。共享文件只依赖共享契约类型，不引用 Electron 或 main 模块
+- 代码或文档变更：分支 feat/session-names-trae；runtime-title-agent-batches.ts、ai-vault-session-title-routing.ts、web-ai-vault-api.ts；两处接缝的 mustContain 改为 resolveRuntimeTitlesInAgentBatches；用例 TRAE会话命名测试.md 的旧配对主机用例改写预期
+- 验证证据：未新增测试：共享逻辑由 host-session-name-unification.test.ts 已有的两个用例经桌面入口覆盖，把共享的不可用构造改成只回空结果时这两个用例失败；浏览器入口只剩调用胶水；tc:node、tc:web、check:fork-features、check:architecture-policies（基准 Fartown/main）通过
+- 未解决问题：浏览器连旧主机的混版真机验收未做；复审提到的嵌套守卫生成器重复、后台分屏重叠读名不在本轮范围
+- 下一步：随 #271 一起等评审
+
 ### 2026-12-13 浏览器客户端的 TRAE 名字分批（评审修复）
 
 - 本轮目标：评审指出 web 客户端 resolveSessionTitles 把 Claude、Codex、TRAE 放在一次请求里，旧配对主机见到 trae 会拒掉整批，连累 Claude、Codex 名字（Fartown/orca#264）

@@ -17,7 +17,10 @@ import type {
   AiVaultSessionTitlesArgs,
   AiVaultSessionTitlesResult
 } from '../../../../../shared/ai-vault/contracts/ai-vault-session-title'
-import { resolveTitlesInAgentBatches } from '../../../../../shared/session-names/runtime-title-agent-batches'
+import {
+  resolveRuntimeTitlesInAgentBatches,
+  unavailableSessionTitlesResult
+} from '../../../../../shared/session-names/runtime-title-agent-batches'
 import type {
   AiVaultListArgs,
   AiVaultListResult
@@ -101,12 +104,12 @@ export function createWebAiVaultApi(): NonNullable<Partial<PreloadApi>['aiVault'
         args.executionHostScope &&
         normalizeExecutionHostScope(args.executionHostScope) !== executionHostId
       ) {
-        return Promise.resolve({ titles: [] })
+        return Promise.resolve(unavailableSessionTitlesResult(args.requests))
       }
-      return resolveTitlesInAgentBatches(args.requests, (requests) =>
+      return resolveRuntimeTitlesInAgentBatches(args.requests, (requests) =>
         callRuntimeResult<AiVaultSessionTitlesResult>('aiVault.resolveSessionTitles', {
           requests
-        }).catch(() => ({ titles: [] }))
+        })
       )
     },
     // No RPC cancel verb; refreshId drops late results, but the unused scan runs until its timeout.
