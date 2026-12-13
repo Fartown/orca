@@ -71,11 +71,19 @@ describe('an item following a session', () => {
     expect(itemsOwedStop([item({ stoppedToldAt: 2_600 })], 9_000)).toHaveLength(1)
   })
 
-  it('keeps a stop the owner has read as news only when an item follows it', () => {
+  it('keeps a stop the owner has read as news only when followed and left an hour', () => {
     const stop = { paneKey: 'p', kind: 'turn-finished' as const, stateStartedAt: 2_000 }
     const read = { stateStartedAt: 2_000, phase: 'done' as const, acknowledgedAt: 2_500 }
-    expect(isSessionStopStillNews(stop, { ...read, excluded: false })).toBe(false)
-    expect(isSessionStopStillNews(stop, { ...read, excluded: false, followed: true })).toBe(true)
-    expect(isSessionStopStillNews(stop, { ...read, excluded: true, followed: true })).toBe(false)
+    const hourOn = 2_000 + 60 * 60_000
+    expect(isSessionStopStillNews(stop, { ...read, excluded: false }, hourOn)).toBe(false)
+    expect(isSessionStopStillNews(stop, { ...read, excluded: false, followed: true }, 3_000)).toBe(
+      false
+    )
+    expect(isSessionStopStillNews(stop, { ...read, excluded: false, followed: true }, hourOn)).toBe(
+      true
+    )
+    expect(isSessionStopStillNews(stop, { ...read, excluded: true, followed: true }, hourOn)).toBe(
+      false
+    )
   })
 })

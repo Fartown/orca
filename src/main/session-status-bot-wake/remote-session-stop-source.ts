@@ -28,6 +28,7 @@ import {
 import type { SessionStop } from '../../shared/session-status-bot-wake/session-stop-notice-rules'
 import type { SessionStopNotice } from '../../shared/session-status-bot-wake/session-stop-notice-text'
 import type { RemoteSessionHosts } from './remote-session-hosts'
+import { readRemoteSessionMark } from './remote-session-read-mark'
 import type { SessionStopReading, SessionStopSourceSink } from './session-stop-watch'
 
 // Row notices arrive in bursts while an agent works; one listing per burst is enough for delays of seconds.
@@ -292,12 +293,15 @@ export function startRemoteSessionStopSource(
       if (!row || !inContact(server)) {
         return null
       }
+      const acknowledgedAt = await readRemoteSessionMark(hosts, server.host, parsed.paneKey)
+      if (!inContact(server)) {
+        return null
+      }
       return {
         facts: {
           stateStartedAt: row.stateStartedAt,
           phase: remoteSessionPhase(row.state),
-          // Read marks live on the server; its listing does not carry them.
-          acknowledgedAt: undefined,
+          acknowledgedAt,
           excluded: row.excluded
         },
         notice: {

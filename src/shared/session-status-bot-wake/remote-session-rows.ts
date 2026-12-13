@@ -166,3 +166,14 @@ export function diffRemoteSessionRows(
   }
   return changes
 }
+
+/** A pane's read mark out of a server's `agentActivity.marks` answer to a read from scratch. */
+export function remoteSessionReadMark(result: unknown, paneKey: string): number | undefined {
+  const marks = (result as { marks?: { acknowledgedAgentsByPaneKey?: unknown } } | null)?.marks
+  const reads = marks?.acknowledgedAgentsByPaneKey
+  if (!reads || typeof reads !== 'object' || !Object.hasOwn(reads, paneKey)) {
+    return undefined
+  }
+  const at = (reads as Record<string, unknown>)[paneKey]
+  return typeof at === 'number' && Number.isFinite(at) && at > 0 ? at : undefined
+}

@@ -111,6 +111,7 @@ function watching(servers: RemoteSessionServers) {
   const told: SessionStopNotice[] = []
   let source: RemoteSessionStopSource | null = null
   const watch = createSessionStopWatch<SessionStopNotice>({
+    now: Date.now,
     setTimer: unrefTimer,
     settings: () => ({
       triggers: ['needs-input', 'turn-finished', 'errored'],

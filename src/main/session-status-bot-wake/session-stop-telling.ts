@@ -163,7 +163,7 @@ export function startTellingSessionStops(
       const current: SessionStopNotice[] = []
       for (const notice of notices) {
         const reading = await read(notice).catch(() => null)
-        if (reading && isSessionStopStillNews(notice, reading.facts)) {
+        if (reading && isSessionStopStillNews(notice, reading.facts, Date.now())) {
           current.push(reading.notice)
         }
       }
@@ -203,6 +203,7 @@ export function startTellingSessionStops(
     }
   })
   const watch = createSessionStopWatch<SessionStopNotice>({
+    now: Date.now,
     setTimer: unrefTimer,
     settings,
     read,

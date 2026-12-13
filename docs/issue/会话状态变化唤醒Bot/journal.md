@@ -7,6 +7,7 @@ updated: 2026-12-13
 external_ids:
   [
     'Fartown/orca#207',
+    'Fartown/orca#274',
     'Fartown/orca#217',
     'Fartown/orca#219',
     'Fartown/orca#221',
@@ -324,3 +325,15 @@ external_ids:
 - 验证证据：隔离实例真实验证 M-1 到 M-10 全部通过（本机、配对服务器、SSH 主机断开重连），见 `.docs/session-status-bot-wake-ui-validation/2026-12-13/README.md`。继续干活通知实测约 40 秒到（30 秒合并窗口加状态探测），验收写法已改为一分钟内；通知里读不到上一答时不再写「（无）」。
 - 未解决问题：会话换了 id 或被关闭后工单跟不上；Orca 不改工单状态，工单的「等你」要等 Bot 处理通知后才变。
 - 下一步：合入后随下一个 integration 构建生效；Bot 的技能补上「收到带工单编号的通知就更新那张单」。
+
+### 2026-12-13 第十四轮：用户看过的会话，停满 1 小时没人回才通知（REQ-14，#274）
+
+- 本轮目标：用户反馈「我正在看的对话」也被列进待办，太重复；要求超过 1 小时没有响应的才列。
+- 完成内容：
+  - 查实来源：远程主机会话的已读标记一直写死为「没看过」（当时主机列表不带标记）；第十三轮让被跟的会话已读也立刻通知。
+  - 已读的停留到延迟时不发，停满 1 小时仍在同一次停留上才发；只对等输入、出错和有工单在跟的会话补发。
+  - 远程主机的已读标记改为到点时向主机读（上游 12 月已提供各设备共用的 `agentActivity.marks`），读不到按没看过。
+- 代码或文档变更：`session-stop-notice-rules.ts`（`SEEN_STOP_DELAY_MS`、到点再看）、`session-stop-watch.ts`（再次计时）、`remote-session-stop-source.ts` 与 `remote-session-rows.ts`（读主机已读标记）、`session-stop-notice-text.ts`（文案）、`session-stop-telling.ts`；`config/fork-features.jsonc` 登记依赖；需求 REQ-14，用例 N-1 到 N-7、M-3 改写。没有改上游文件。
+- 验证证据：见 PR 描述。
+- 未解决问题：旧版主机读不到已读标记，仍按没看过通知；1 小时的等待不跨重启。
+- 下一步：合入后随下一个 integration 构建生效。
