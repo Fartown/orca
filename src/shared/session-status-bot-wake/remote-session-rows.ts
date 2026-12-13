@@ -166,3 +166,18 @@ export function diffRemoteSessionRows(
   }
   return changes
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+/** A pane's read mark out of a server's `agentActivity.marks` answer to a read from scratch. */
+export function remoteSessionReadMark(result: unknown, paneKey: string): number | undefined {
+  const marks = isRecord(result) ? result.marks : undefined
+  const reads = isRecord(marks) ? marks.acknowledgedAgentsByPaneKey : undefined
+  if (!isRecord(reads) || !Object.hasOwn(reads, paneKey)) {
+    return undefined
+  }
+  const at = reads[paneKey]
+  return typeof at === 'number' && Number.isFinite(at) && at > 0 ? at : undefined
+}

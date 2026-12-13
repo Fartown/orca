@@ -33,6 +33,7 @@ export type SessionStopSourceSink = {
 }
 
 export type SessionStopWatchDeps<Notice> = {
+  now: () => number
   setTimer: (run: () => void, delayMs: number) => { cancel: () => void }
   /** Read per change, so saved timing and triggers apply without restarting the watch. */
   settings: () => Pick<
@@ -63,14 +64,34 @@ export function createSessionStopWatch<Notice>(
     timers.delete(paneKey)
   }
 
+  const schedule = (stop: SessionStop, delayMs: number): void => {
+    timers.set(
+      stop.paneKey,
+      deps.setTimer(() => {
+        // A failed read ends this stay unsent; the timer must never throw into the event loop.
+        mature(stop).catch((error: unknown) => {
+          state = matureSessionStop(state, stop, null, deps.now()).state
+          console.warn('[session-status-bot-wake] a stopped session could not be read', error)
+        })
+      }, delayMs)
+    )
+  }
+
   const mature = async (stop: SessionStop): Promise<void> => {
     timers.delete(stop.paneKey)
     const reading = deps.settings().triggers.includes(stop.kind) ? await deps.read(stop) : null
     if (stopped) {
       return
     }
-    const result = matureSessionStop(state, stop, reading?.facts ?? null)
+    const result = matureSessionStop(state, stop, reading?.facts ?? null, deps.now())
     state = result.state
+    if (result.againInMs !== undefined) {
+      // Changes that arrived during the read may have re-armed or ended this stay already.
+      if (state.pending.get(stop.paneKey) === stop && !timers.has(stop.paneKey)) {
+        schedule(stop, result.againInMs)
+      }
+      return
+    }
     if (result.notice && reading) {
       deps.matured(reading.notice)
     }
@@ -87,21 +108,8 @@ export function createSessionStopWatch<Notice>(
       if (result.disarm) {
         disarm(change.paneKey)
       }
-      const { arm } = result
-      if (arm) {
-        timers.set(
-          change.paneKey,
-          deps.setTimer(
-            () => {
-              // A failed read ends this stay unsent; the timer must never throw into the event loop.
-              mature(arm).catch((error: unknown) => {
-                state = matureSessionStop(state, arm, null).state
-                console.warn('[session-status-bot-wake] a stopped session could not be read', error)
-              })
-            },
-            sessionStopDelayMs(settings, arm.kind)
-          )
-        )
+      if (result.arm) {
+        schedule(result.arm, sessionStopDelayMs(settings, result.arm.kind))
       }
     },
     pendingKeys: (accept) => [...state.pending.keys()].filter(accept),
