@@ -5,12 +5,17 @@ import {
 import type { HookCommandConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import { isPlainObject } from '../../agent-hooks/installation/configuration/hooks-json-read'
 import { escapeTomlBasicString } from '../../codex/configuration/toml/config-toml-syntax'
-import { normalizeCodexTrustSourcePath } from '../../codex/trust/identity/codex-trust-identity'
+import {
+  codexTrustSourcePathsEqual,
+  normalizeCodexTrustSourcePath,
+  parseCodexTrustKey
+} from '../../codex/trust/identity/codex-trust-identity'
 import {
   getTrustKeyWriteVariants,
   moveHookTrustContent,
   removeHookTrustContent
 } from '../../codex/trust/toml/config-toml-hook-trust-edit'
+import { readHookTrustContent } from '../../codex/trust/toml/config-toml-hook-trust-read'
 import {
   buildTraeManagedHook,
   computeTraeHookTrustedHash,
@@ -32,6 +37,8 @@ export type TraeHooksPlan = {
   trust: TraeTrustBlock[]
   /** Events Orca could not join because their value is not a list. */
   skippedEvents: string[]
+  /** Orca's hash per event label under this source; a record holding one is Orca's at any slot. */
+  orcaHashes: { sourcePath: string; byLabel: ReadonlyMap<string, string> }
 }
 
 type Position = { group: number; handler: number }
@@ -69,6 +76,7 @@ function editEventDefinitions(
       return
     }
     const hooks: unknown[] = []
+    let heldOrca = false
     definition.hooks.forEach((hook: unknown, handler) => {
       if (!isManagedHook(hook, isManaged)) {
         const to = { group: next.length, handler: hooks.length }
@@ -78,13 +86,17 @@ function editEventDefinitions(
         hooks.push(hook)
         return
       }
+      heldOrca = true
       orcaBefore.push({ group, handler })
       if (desired && !orcaAfter) {
         orcaAfter = { group: next.length, handler: hooks.length }
         hooks.push(desired)
       }
     })
-    if (hooks.length > 0) {
+    // Like removeManagedCommands: a group drops only when Orca's removal empties it.
+    if (!heldOrca) {
+      next.push(definition)
+    } else if (hooks.length > 0) {
       next.push({ ...definition, hooks })
     }
   })
@@ -96,12 +108,13 @@ function editEventDefinitions(
 }
 
 /**
- * Adds (command) or strips (null) Orca's entries; other tools' entries keep their bytes and order.
- * `sourcePath` is the hooks.json path TRAE keys trust by (its home resolved through symlinks).
+ * Adds Orca's entries running `command`, or strips them (`remove`); other tools' entries and groups
+ * keep their content and order. `sourcePath` is the hooks.json path TRAE keys trust by (its home
+ * resolved through symlinks).
  */
 export function planTraeHooks(
   currentHooks: unknown,
-  options: { sourcePath: string; command: string | null; scriptFileName: string }
+  options: { sourcePath: string; command: string; scriptFileName: string; remove?: boolean }
 ): TraeHooksPlan {
   const isManaged = createManagedCommandMatcher(options.scriptFileName)
   const current = isPlainObject(currentHooks) ? currentHooks : {}
@@ -112,16 +125,26 @@ export function planTraeHooks(
     removeKeys: [],
     moves: [],
     trust: [],
-    skippedEvents: []
+    skippedEvents: [],
+    orcaHashes: {
+      sourcePath: options.sourcePath,
+      byLabel: new Map(
+        TRAE_HOOK_EVENTS.map((eventName) => {
+          const label = traeHookEventLabel(eventName)
+          const hook = buildTraeManagedHook(options.command, eventName)
+          return [label, computeTraeHookTrustedHash(label, hook)]
+        })
+      )
+    }
   }
   const eventNames = [
     ...Object.keys(current),
-    ...(options.command ? TRAE_HOOK_EVENTS.filter((name) => !Object.hasOwn(current, name)) : [])
+    ...(options.remove ? [] : TRAE_HOOK_EVENTS.filter((name) => !Object.hasOwn(current, name)))
   ]
   for (const eventName of eventNames) {
     const value = current[eventName]
     const desired =
-      options.command && isTraeHookEvent(eventName)
+      !options.remove && isTraeHookEvent(eventName)
         ? buildTraeManagedHook(options.command, eventName)
         : null
     if (value !== undefined && !Array.isArray(value)) {
@@ -147,7 +170,7 @@ export function planTraeHooks(
       })
     }
     // An event list that held only Orca's entries disappears with them.
-    if (edit.definitions.length === 0 && value !== undefined && value.length > 0) {
+    if (edit.orcaBefore.length > 0 && edit.definitions.length === 0) {
       delete hooks[eventName]
     } else if (edit.definitions.length > 0 || value !== undefined) {
       hooks[eventName] = edit.definitions
@@ -166,22 +189,48 @@ function formatTrustBlock({ key, hash }: TraeTrustBlock): string {
     .join('\n')
 }
 
+// Codex's opt-out matches Orca's records by hash too (codex-hook-trust-cleanup.ts), so a record left
+// behind by an interrupted removal is still found once hooks.json no longer places it.
+function findOrcaRecordKeys(content: string, orcaHashes: TraeHooksPlan['orcaHashes']): string[] {
+  return [...readHookTrustContent(content)].flatMap(([key, state]) => {
+    const parsed = parseCodexTrustKey(key)
+    return parsed &&
+      state.trustedHash !== undefined &&
+      codexTrustSourcePathsEqual(parsed.sourcePath, orcaHashes.sourcePath) &&
+      orcaHashes.byLabel.get(parsed.eventLabel) === state.trustedHash
+      ? [key]
+      : []
+  })
+}
+
+/** One trust edit and every record key it may have touched, for taking it back. */
+export function editTraeTrust(
+  content: string,
+  plan: Pick<TraeHooksPlan, 'removeKeys' | 'moves' | 'trust' | 'orcaHashes'>
+): { content: string; keys: string[] } {
+  const removeKeys = [...plan.removeKeys, ...findOrcaRecordKeys(content, plan.orcaHashes)]
+  const keys = [
+    ...removeKeys,
+    ...plan.moves.flatMap(({ oldKey, newKey }) => [oldKey, newKey]),
+    ...plan.trust.map(({ key }) => key)
+  ]
+  const removed = removeHookTrustContent(content, removeKeys)
+  const moved = plan.moves.length > 0 ? moveHookTrustContent(removed, plan.moves) : removed
+  if (plan.trust.length === 0) {
+    return { content: moved, keys }
+  }
+  const blocks = plan.trust.map(formatTrustBlock).join('\n')
+  const separator = moved.length === 0 || moved.endsWith('\n') ? '' : '\n'
+  return { content: `${moved}${separator}${blocks}`, keys }
+}
+
 /**
  * Drops Orca's records, carries shifted records along, then appends Orca's records with no blank
  * line before them, so removing them later restores the file's bytes exactly.
  */
 export function applyTraeTrustPlan(
   content: string,
-  plan: Pick<TraeHooksPlan, 'removeKeys' | 'moves' | 'trust'>
+  plan: Pick<TraeHooksPlan, 'removeKeys' | 'moves' | 'trust' | 'orcaHashes'>
 ): string {
-  const removed = removeHookTrustContent(content, plan.removeKeys)
-  const moved = plan.moves.length > 0 ? moveHookTrustContent(removed, plan.moves) : removed
-  if (plan.trust.length === 0) {
-    return moved
-  }
-  const blocks = plan.trust.map(formatTrustBlock).join('\n')
-  if (moved.length === 0 || moved.endsWith('\n')) {
-    return `${moved}${blocks}`
-  }
-  return `${moved}\n${blocks}`
+  return editTraeTrust(content, plan).content
 }
