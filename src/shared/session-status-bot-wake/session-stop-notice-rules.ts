@@ -1,5 +1,5 @@
 // One notice per stay: a session that stops is told to the bot only if it is still in that same
-// stay, unread, once its delay ends. Pure; the watcher owns the timers these results ask for.
+// stay, unread or followed by one of the bot's open items, once its delay ends. Pure; the watcher owns the timers these results ask for.
 import type { AgentPhase, AgentTransition } from '../agent-status/lifecycle/agent-transitions'
 import type { SessionStopKind } from './bot-wake-settings'
 
@@ -25,7 +25,12 @@ export type ObservedPaneChange =
   | { kind: 'moved'; paneKey: string; transition: AgentTransition | null; to?: AgentPhase }
 
 /** The pane's status row when the change arrived; null without one. */
-export type SessionStopRowFacts = { stateStartedAt: number; excluded: boolean }
+export type SessionStopRowFacts = {
+  stateStartedAt: number
+  excluded: boolean
+  /** The conversation in the pane, when its host has named it; read to find the items following it. */
+  orcaSessionId?: string | null
+}
 
 export type SessionStopChangeResult = {
   state: SessionStopWatchState
@@ -118,42 +123,86 @@ export type SessionStopMaturityFacts = {
   /** The owner's read mark for the pane; absent when it was never read. */
   acknowledgedAt: number | undefined
   excluded: boolean
+  /** An open item of the bot follows this session and is older than this stay: the bot is owed
+   *  the stop even when the owner has read it. */
+  followed?: boolean
 }
 
 function stillStopped(kind: SessionStopKind, phase: AgentPhase): boolean {
   return kind === 'needs-input' ? phase === 'needs-you' : phase === 'done'
 }
 
-/** Whether a stay is still the owner's unread news; `current` is null when the pane's row is gone
- *  or its host is out of contact, which is never taken as "still stopped". */
-export function isSessionStopStillNews(
-  stop: SessionStop,
-  current: SessionStopMaturityFacts | null
+export function isSessionStopRead(
+  stop: Pick<SessionStop, 'stateStartedAt'>,
+  current: Pick<SessionStopMaturityFacts, 'acknowledgedAt'>
 ): boolean {
+  return current.acknowledgedAt !== undefined && current.acknowledgedAt >= stop.stateStartedAt
+}
+
+/** A stay the owner has read is told only once it has lasted this long unanswered. */
+export const SEEN_STOP_DELAY_MS = 60 * 60_000
+
+function sameStayStillStopped(stop: SessionStop, current: SessionStopMaturityFacts): boolean {
   return (
-    current !== null &&
     !current.excluded &&
-    (current.acknowledgedAt === undefined || current.acknowledgedAt < stop.stateStartedAt) &&
     current.stateStartedAt === stop.stateStartedAt &&
     stillStopped(stop.kind, current.phase)
   )
 }
 
-/** The stay to tell the bot about, or null when it ended, was read, or is no longer the owner's news. */
+/** How long until a stay the owner has read is owed to the bot: 0 when due, null when it never is
+ *  (a finished turn nobody follows asks nothing of the owner). */
+function seenStopWaitMs(
+  stop: SessionStop,
+  current: SessionStopMaturityFacts,
+  now: number
+): number | null {
+  if (current.followed !== true && stop.kind === 'turn-finished') {
+    return null
+  }
+  return Math.max(0, stop.stateStartedAt + SEEN_STOP_DELAY_MS - now)
+}
+
+/** Whether a stay is still news for the bot: unread by the owner, or read but left unanswered for
+ *  `SEEN_STOP_DELAY_MS`; `current` is null when the pane's row is gone or its host is out of
+ *  contact, which is never taken as "still stopped". */
+export function isSessionStopStillNews(
+  stop: SessionStop,
+  current: SessionStopMaturityFacts | null,
+  now: number
+): boolean {
+  if (current === null || !sameStayStillStopped(stop, current)) {
+    return false
+  }
+  return !isSessionStopRead(stop, current) || seenStopWaitMs(stop, current, now) === 0
+}
+
+/** The stay to tell the bot about, or null when it ended or is not the owner's news. `againInMs`
+ *  asks for another look at a stay the owner has read but may still leave unanswered. */
 export function matureSessionStop(
   state: SessionStopWatchState,
   stop: SessionStop,
-  current: SessionStopMaturityFacts | null
-): { state: SessionStopWatchState; notice: SessionStop | null } {
+  current: SessionStopMaturityFacts | null,
+  now: number
+): { state: SessionStopWatchState; notice: SessionStop | null; againInMs?: number } {
   const waiting = state.pending.get(stop.paneKey)
   if (!waiting || sessionStopFence(waiting) !== sessionStopFence(stop)) {
     return { state, notice: null }
   }
-  const cleared = withPending(state, stop.paneKey, null)
+  const told = state.notified.get(stop.paneKey) === waiting.stateStartedAt
   if (
-    !isSessionStopStillNews(waiting, current) ||
-    state.notified.get(stop.paneKey) === waiting.stateStartedAt
+    !told &&
+    current &&
+    sameStayStillStopped(waiting, current) &&
+    isSessionStopRead(waiting, current)
   ) {
+    const wait = seenStopWaitMs(waiting, current, now)
+    if (wait !== null && wait > 0) {
+      return { state, notice: null, againInMs: wait }
+    }
+  }
+  const cleared = withPending(state, stop.paneKey, null)
+  if (!isSessionStopStillNews(waiting, current, now) || told) {
     return { state: cleared, notice: null }
   }
   const notified = new Map(cleared.notified)
