@@ -5858,6 +5858,11 @@
           "why": "Standing instructions are sent as systemPrompt on open and reopen"
         },
         {
+          "file": "src/main/agent-hooks/installation/agent-home-login-shell.ts",
+          "mustContain": "'TRAE_HOME', 'TRAECLI_HOME'",
+          "why": "orcad adopts a TRAE home set only in the SSH host's login shell profile before installing hooks, as it does GROK_HOME and KIRO_HOME"
+        },
+        {
           "file": "src/main/agent-hooks/installation/managed-agent-hook-registry.ts",
           "mustContain": "traeHookService.install()",
           "why": "TRAE CLI status hooks are installed, refreshed, removed and reported through the managed hook registry"
