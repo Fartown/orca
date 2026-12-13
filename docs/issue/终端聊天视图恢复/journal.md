@@ -6,16 +6,14 @@ created: 2026-10-23
 updated: 2026-12-13
 issue: 终端聊天视图恢复
 external_ids:
-  [
-    Fartown/orca#112,
-    Fartown/orca#119,
-    Fartown/orca#118,
-    Fartown/orca#121,
-    Fartown/orca#127,
-    Fartown/orca#194,
-    Fartown/orca#212,
-    Fartown/orca#265
-  ]
+  - 'Fartown/orca#112'
+  - 'Fartown/orca#119'
+  - 'Fartown/orca#118'
+  - 'Fartown/orca#121'
+  - 'Fartown/orca#127'
+  - 'Fartown/orca#194'
+  - 'Fartown/orca#212'
+  - 'Fartown/orca#265'
 ---
 
 # 终端聊天视图恢复
@@ -43,6 +41,15 @@ external_ids:
 - 界面展示由客户端持有，终端和 transcript 继续由本地或 SSH 执行主机持有；不新增协议、主机连接或配置。
 
 ## 3. 开发记录
+
+### 2026-12-13 TRAE 可靠提交按评审补门控测试与接缝
+
+- 本轮目标：按 #273 评审修 journal 头部格式，补 TRAE 门控判断的测试与接缝检查，需求写明用户能看到的行为变化
+- 完成内容：journal 头部的 external_ids 改为块列表，标准 YAML 解析器读出 8 个 issue 号；新增门控测试：Codex 在本机、legacy SSH、新旧配对主机都走可靠提交；TRAE 在本机和声明 terminal.chat-composer.trae.v1 的主机走可靠提交，旧配对主机、没见过的主机和 legacy SSH 终端保留普通发送；接缝补检查 durableChatServesAgent 与 DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY；需求 REQ-1812 补上刚开的 TRAE 会话在聊天视图发第一条会提示会话未就绪（与 Codex 相同）
+- 代码或文档变更：分支 feat/chat-view-recovery-trae：durable-chat-agent-gate.test.ts、config/fork-features.jsonc、需求 持久提交闭环.md、journal 头部
+- 验证证据：durable-chat-agent-gate.test.ts 3 条通过；撤掉旧主机能力判断或 legacy SSH 判断都会失败
+- 未解决问题：旧配对主机退回普通发送没有跨版本真机验证
+- 下一步：#261 合入后改指 fork/integration
 
 ### 2026-12-13 TRAE 在 legacy SSH 终端保留普通发送（评审修复）
 
