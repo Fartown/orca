@@ -132,6 +132,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 会话命名按评审补实时标题层测试
+
+- 本轮目标：按 #271 评审补实时标题层订阅的不变量测试，更正旧记录里过时的两项
+- 完成内容：新增测试：只改文字的实时标题会让名字重读一次；转圈帧不触发；提交层写入清掉实时层后，同样的标题不再重复触发。去掉实时层清理后测试失败。更正：TRAECLI_THREAD_ID 已由 TRAE 主体 PR 加进父会话标记变量（TRAE_SESSION_STAMP_ENV_KEYS），不再是未解决项；上一条记录里的真机步骤「尚未执行」已由其后的真机记录执行完
+- 代码或文档变更：分支 feat/session-names-trae：src/renderer/src/session-names/session-name-tab-title-sync.test.ts
+- 验证证据：pnpm test session-name-tab-title-sync.test.ts 17 条通过
+- 未解决问题：旧配对主机分批只有单测，没有跨版本真机验证；频繁改名的读取开销未实测
+- 下一步：合并顺序放最后：合之前先把 fork/integration 合进本分支，重新生成 docs/issue/README.md
+
 ### 2026-12-13 浏览器读名失败时恢复回空结果
 
 - 本轮目标：处理最后一次复审指出的回归：浏览器改为附带暂不可用证据后，旧格式标题可能在重投影时丢失
