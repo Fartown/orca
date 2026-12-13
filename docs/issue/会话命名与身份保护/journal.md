@@ -132,6 +132,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 浏览器读名失败时恢复回空结果
+
+- 本轮目标：处理最后一次复审指出的回归：浏览器改为附带暂不可用证据后，旧格式标题可能在重投影时丢失
+- 完成内容：浏览器端仍走共享分批，失败批与非本主机请求恢复为回空结果、不附带证据；桌面的暂不可用证据不变
+- 代码或文档变更：src/renderer/src/web/preload-api/agents/web-ai-vault-api.ts、fork-features 接缝 mustContain、TC-270 预期
+- 验证证据：pnpm tc:web、check:changed、三个 fork 门禁通过；host-session-name-unification.test.ts 旧主机用例通过
+- 未解决问题：浏览器与桌面在失败证据上保留已知差异；浏览器连旧主机未做真机验证
+- 下一步：推送分支并更新 PR 说明
+
 ### 2026-12-13 浏览器读名失败时与桌面给出同样的不可用证据
 
 - 本轮目标：修复 #271 复审新发现：旧主机拒绝 TRAE 批或读名失败时，浏览器只返回空 titles，桌面逐会话附带 providerName.kind unavailable

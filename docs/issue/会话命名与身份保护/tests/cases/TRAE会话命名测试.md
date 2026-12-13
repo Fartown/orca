@@ -32,5 +32,5 @@ issue: 会话命名与身份保护
 - 关联需求：REQ-025；优先级：P1；类型：路由回归与真机验收。
 - 前置：手机、桌面或浏览器客户端连到尚未支持 TRAE 的配对主机，同一工作区同时有 Claude、Codex、TRAE 标签。
 - 步骤：触发名字读取。
-- 预期：TRAE 单独一批，旧主机拒绝时只有 TRAE 的名字记为暂不可用；Claude、Codex 的原生名照常显示，TRAE 标签保留已有名字或回退名。浏览器客户端与桌面共用同一分批和失败处理（`src/shared/session-names/runtime-title-agent-batches.ts`）：一批请求失败或回了空结果，这批里的每个会话都附带暂不可用的命名证据，再与其他批合并。
+- 预期：TRAE 单独一批，旧主机拒绝时只有 TRAE 的名字记为暂不可用；Claude、Codex 的原生名照常显示，TRAE 标签保留已有名字或回退名。浏览器客户端与桌面共用同一分批（`src/shared/session-names/runtime-title-agent-batches.ts`）。桌面对失败批逐会话附带暂不可用的命名证据；浏览器的失败批回空结果，不附带证据，避免标签重投影时丢掉旧格式的已有标题。两端都保留已显示的名字。
 - 自动回归：`src/main/session-names/host-session-name-unification.test.ts` 的旧主机用例。

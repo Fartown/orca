@@ -2811,8 +2811,8 @@
         },
         {
           "file": "src/renderer/src/web/preload-api/agents/web-ai-vault-api.ts",
-          "mustContain": "resolveRuntimeTitlesInAgentBatches",
-          "why": "the browser client reads a paired runtime's names through the desktop's batching and unavailable evidence, so an older host's refusal spares Claude and Codex names and marks TRAE's unavailable"
+          "mustContain": "resolveTitlesInAgentBatches",
+          "why": "the browser client reads a paired runtime's names through the desktop's agent batching, so an older host's refusal of TRAE spares Claude and Codex names"
         },
         {
           "file": "src/main/ai-vault/listing/session-list-result-validation.ts",
