@@ -143,6 +143,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 支持按评审补测试与草稿列表容错
+
+- 本轮目标：按 #270 评审补齐：守卫材料的 TRAE 映射测试、主机草稿列表遇到读不懂的条目不整批失败、需求文字与状态对齐
+- 完成内容：主机列草稿改为跳过解析失败的条目，按 ID 读取仍严格，保存不会覆盖读不懂的草稿；新增守卫材料测试，TRAE 执行 agent 的会话目录取 TRAE 自己的、摘要按 codex 解码；需求里确认框写明 TRAE 有自己的页脚规则，状态改为 TC-390、TC-391 真机已过、TC-392 待测；复核旧客户端兼容：草稿列表、定义版本、目标列表按客户端能力过滤，评审说的整表读失败只在没有协商能力的旧客户端上出现，已被过滤覆盖
+- 代码或文档变更：分支 feat/goals-trae：src/main/goals/goal-editor-draft-store.ts、goal-editor-draft-list.test.ts、goal-mode/cli/guard-materials-trae.test.mjs、需求 REQ-132
+- 验证证据：新增两条测试通过，撤掉改动后都会失败；goals 登记检查见 PR
+- 未解决问题：兜底会话目录不认 TRAE_HOME、TRAECLI_HOME，与 Codex 兜底不认 CODEX_HOME 一致；执行 agent 自己的会话目录取自转录路径，不受影响；TC-392 混版真机待测
+- 下一步：#261 合入后改指 fork/integration
+
 ### 2026-12-13 TRAE 守卫：桌面窗口声明能力，按 ID 读目标不再拦截
 
 - 本轮目标：修复第二轮真机复测发现的桌面窗口看不到 TRAE 守卫目标，以及最后一次复审指出的旧版 CLI 停不了 TRAE 守卫目标
