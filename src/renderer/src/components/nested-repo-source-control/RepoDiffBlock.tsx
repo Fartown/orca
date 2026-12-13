@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
-import { diffLineClass } from '@/components/right-sidebar/source-control/panel/TaskFolderRepoCard'
+import { diffLineClass } from './repo-diff-format'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 

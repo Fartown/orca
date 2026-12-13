@@ -3,10 +3,13 @@ import { ChevronDown, ChevronRight, GitPullRequest, LoaderCircle } from 'lucide-
 import type { MultiRepoRepositoryStatus } from '../../../../../../shared/project/source-control/multi-repo-source-control-types'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { RepoBranchCompareSection } from '@/components/nested-repo-source-control/RepoBranchCompareSection'
+import {
+  diffLineClass,
+  statusDecorationColor
+} from '@/components/nested-repo-source-control/repo-diff-format'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { basename, dirname } from '@/lib/path'
-import { STATUS_COLORS } from '@/lib/source-control/paths/git-path-decoration'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -26,35 +29,6 @@ type TaskFolderRepoCardProps = {
   onPushAndPr: () => void
   /** Changes whenever the repository's status was read again, so an open comparison is read again. */
   refreshToken?: number
-}
-
-export function diffLineClass(line: string): string {
-  if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('@@')) {
-    return 'text-muted-foreground/80'
-  }
-  if (line.startsWith('+')) {
-    return 'bg-status-success-background text-status-success'
-  }
-  if (line.startsWith('-')) {
-    return 'bg-destructive/10 text-destructive'
-  }
-  return 'text-muted-foreground'
-}
-
-export function statusDecorationColor(statusChar: string): string {
-  if (statusChar === 'U') {
-    return STATUS_COLORS.untracked
-  }
-  if (statusChar.includes('A')) {
-    return STATUS_COLORS.added
-  }
-  if (statusChar.includes('D')) {
-    return STATUS_COLORS.deleted
-  }
-  if (statusChar.includes('R')) {
-    return STATUS_COLORS.renamed
-  }
-  return STATUS_COLORS.modified
 }
 
 export function TaskFolderRepoCard({

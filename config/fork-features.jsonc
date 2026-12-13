@@ -41,7 +41,6 @@
         "src/main/runtime/workspaces/task-folder/task-folder-symlink.ts",
         "src/renderer/src/components/icons/FileTypeIcon.tsx",
         "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderPrStatusBadge.tsx",
-        "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoCard.tsx",
         "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderStatusError.tsx",
         "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoFilterBar.tsx",
         "src/renderer/src/components/wsl-host-stopped/WslHostStoppedNotice.tsx",
@@ -87,6 +86,7 @@
         "src/renderer/src/components/nested-repo-source-control/WorkspaceNestedReposSourceControl.tsx",
         "src/renderer/src/components/nested-repo-source-control/RepoBranchCompareSection.tsx",
         "src/renderer/src/components/nested-repo-source-control/NestedRepoCard.tsx",
+        "src/renderer/src/components/nested-repo-source-control/repo-diff-format.ts",
         "docs/issue/项目内多仓库变更查看/journal.md",
         "docs/issue/项目内多仓库变更查看/requirements/项目内多仓库变更查看.md"
       ],
