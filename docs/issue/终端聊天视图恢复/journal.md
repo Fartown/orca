@@ -3,9 +3,10 @@ title: 终端聊天视图恢复
 document_type: journal
 status: testing
 created: 2026-10-23
-updated: 2026-12-08
+updated: 2026-12-13
 issue: 终端聊天视图恢复
 external_ids:
+  - 'Fartown/orca#265'
   [
     Fartown/orca#112,
     Fartown/orca#119,
@@ -42,6 +43,15 @@ external_ids:
 - 界面展示由客户端持有，终端和 transcript 继续由本地或 SSH 执行主机持有；不新增协议、主机连接或配置。
 
 ## 3. 开发记录
+
+### 2026-12-13 TRAE 终端 Chat 的可靠提交
+
+- 本轮目标：按用户「主体一个 PR，这四项各开一个 PR」，让 TRAE 终端 Chat 与 Codex 一样走可靠提交（#265）
+- 完成内容：可靠提交链路的 agent 判断改为 Codex 家族判断，主机按 PTY 的真实 agent 解析会话文件、解码 rollout、粘贴图片；会话行只认同一个 agent；新增主机能力 terminal.chat-composer.trae.v1，与 v1 同开同关，旧配对主机上 TRAE 面板保留普通发送。需求 REQ-1812，用例 TC-1831、TC-1832
+- 代码或文档变更：分支 feat/chat-view-recovery-trae（叠在 feat/trae-agent-parity 上）
+- 验证证据：pnpm tc、本功能与输入框发送相关测试、check:fork-features、check:fork-docs、check:architecture-policies 通过；新增一条单测守住 TRAE 面板只认 TRAE 行；真机步骤见 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-native-chat-view-recovery.md
+- 未解决问题：真机未验收：TRAE rollout 的用户行能否被送达对账识别、SSH 送达确认、旧主机降级
+- 下一步：随 TRAE 的合并验证构建做本机、SSH 真机验收；#261 合入后把 PR 目标改为 fork/integration
 
 ### 2026-10-23 登记与实施（implementing）
 

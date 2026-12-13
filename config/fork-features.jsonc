@@ -1260,6 +1260,7 @@
       "goal": "恢复已有终端标签的聊天视图切换和 Activity 内容一致性，保留同一终端与会话绑定",
       "journal": "docs/issue/终端聊天视图恢复/journal.md",
       "dependsOn": [
+        "src/shared/trae-agent/codex-family.ts",
         "src/shared/agent-status/contracts/agent-status-types.ts",
         "src/shared/workspace-layout/terminal-tab-types.ts",
         "src/shared/workspace-layout/stable-pane-id.ts",
