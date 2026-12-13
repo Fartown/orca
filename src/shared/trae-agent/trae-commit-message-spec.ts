@@ -9,7 +9,7 @@ function readText(record: Record<string, unknown>, key: string): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-/** `traecli models --json`: `-m` and ACP take `config_name`; `name` is the picker label. */
+/** `traecli models --json`: `-m` and the chat server take `name`; `config_name` is a per-provider alias. */
 export function parseTraeModels(stdout: string): CommitMessageModel[] {
   let parsed: unknown
   try {
@@ -27,7 +27,7 @@ export function parseTraeModels(stdout: string): CommitMessageModel[] {
       continue
     }
     const record: Record<string, unknown> = { ...entry }
-    const id = readText(record, 'config_name') || readText(record, 'name')
+    const id = readText(record, 'name')
     if (!id || seen.has(id)) {
       continue
     }
@@ -36,7 +36,7 @@ export function parseTraeModels(stdout: string): CommitMessageModel[] {
     const contextWindow = record.context_window
     models.push({
       id,
-      label: readText(record, 'name') || id,
+      label: id,
       ...(description ? { description } : {}),
       ...(typeof contextWindow === 'number' && contextWindow > 0
         ? { contextWindowTokens: contextWindow }

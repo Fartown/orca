@@ -1,5 +1,6 @@
 import { AGENT_PROMPT_EFFECT_TIMEOUT_MS } from '../../../../shared/orchestration/orchestration-timing-budgets'
 import type { TerminalAgent } from '../../../../shared/agent-status/identity/terminal-agent'
+import { isCodexFamilyAgent } from '../../../../shared/trae-agent/codex-family'
 import type {
   RuntimeTerminalPromptDelivery,
   RuntimeTerminalPromptSubmit
@@ -58,10 +59,12 @@ export function resolveAgentPromptEffectTimeoutMs(agent: TerminalAgent | null | 
     : AGENT_PROMPT_EFFECT_TIMEOUT_MS
 }
 
+type TerminalSendSettlementAgent = 'antigravity' | 'claude' | 'codex' | 'trae'
+
 export function isTerminalSendSettlementAgent(
   agent: TerminalAgent | null | undefined
-): agent is 'antigravity' | 'claude' | 'codex' {
-  return agent === 'antigravity' || agent === 'claude' || agent === 'codex'
+): agent is TerminalSendSettlementAgent {
+  return agent === 'antigravity' || agent === 'claude' || isCodexFamilyAgent(agent)
 }
 
 export function buildAcceptedAgentPromptDelivery(args: {
@@ -73,7 +76,7 @@ export function buildAcceptedAgentPromptDelivery(args: {
   baseline: AgentPromptActivity
   submit: RuntimeTerminalPromptSubmit
 }): {
-  settlementAgent: 'antigravity' | 'claude' | 'codex' | null
+  settlementAgent: TerminalSendSettlementAgent | null
   inputAccepted: RuntimeTerminalPromptDelivery
 } {
   const settlementAgent = isTerminalSendSettlementAgent(args.foregroundAgent)
