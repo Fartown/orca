@@ -107,7 +107,10 @@ describe('session stop notice rules', () => {
       { stateStartedAt: STARTED, excluded: false },
       SESSION_STOP_KINDS
     )
-    const stop = asked.arm as SessionStop
+    const stop = asked.arm
+    if (!stop) {
+      throw new Error('the stop did not arm')
+    }
     const read = {
       stateStartedAt: STARTED,
       phase: 'needs-you' as const,
