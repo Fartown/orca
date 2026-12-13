@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useRememberedRepoRoot } from '@/nested-repo-source-control/use-remembered-repo-root'
 import { GitCommitHorizontal, GitPullRequest } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TaskFolderMemberCheckout } from '../../../../../../shared/project/task-folder/task-folder-types'
@@ -34,7 +35,6 @@ export function TaskFolderUnifiedSourceControl({
   anchorContent
 }: TaskFolderUnifiedSourceControlProps): React.JSX.Element {
   const t = useTranslate()
-  const [selectedRepoRoot, setSelectedRepoRoot] = useState<string>('all')
   const [excludedRoots, setExcludedRoots] = useState<Record<string, boolean>>({})
   const [batchMessage, setBatchMessage] = useState('')
   const [commitMessages, setCommitMessages] = useState<Record<string, string>>({})
@@ -45,6 +45,11 @@ export function TaskFolderUnifiedSourceControl({
   const blocked = batchRunning || failure !== null
 
   const repositories = useMemo(() => snapshot?.repositories ?? [], [snapshot])
+  const [selectedRepoRoot, setSelectedRepoRoot] = useRememberedRepoRoot(
+    route.worktreeId,
+    'all',
+    (root) => root === anchorCheckoutPath || repositories.some((repo) => repo.rootPath === root)
+  )
   const totalChanges = useMemo(
     () => repositories.reduce((sum, repo) => sum + repo.changes.length, 0),
     [repositories]

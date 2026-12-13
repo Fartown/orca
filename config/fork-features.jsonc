@@ -25,18 +25,118 @@
     {
       "id": "nested-repo-source-control",
       "title": "项目内多仓库变更查看",
-      "goal": "在同一项目的右侧 Git 面板列出主仓库和子仓库，点击切换各自的 diff 与 MR/PR 状态",
+      "goal": "在现有「多仓库项目」上补齐本机与配对主机：Git 根目录下的子仓库发现、成员仓库分支比较、submodule 显示、发现不完整提示、记住选中的仓库",
       "journal": "docs/issue/项目内多仓库变更查看/journal.md",
-      "dependsOn": [],
+      "dependsOn": [
+        "src/main/filesystem/local-file-io/local-regular-file-read.ts",
+        "src/main/git/source-control/comparisons/branch-compare.ts",
+        "src/main/ipc/filesystem/access/filesystem-allowed-roots.ts",
+        "src/main/persistence/host-qualified-worktree-meta.ts",
+        "src/main/runtime/construction/runtime-store-contract.ts",
+        "src/main/runtime/rpc/core.ts",
+        "src/main/runtime/workspaces/task-folder/task-folder-git.ts",
+        "src/main/runtime/workspaces/task-folder/task-folder-symlink.ts",
+        "src/renderer/src/components/icons/FileTypeIcon.tsx",
+        "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderPrStatusBadge.tsx",
+        "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoFilterBar.tsx",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/class-names.ts",
+        "src/renderer/src/lib/path.ts",
+        "src/renderer/src/lib/source-control/paths/git-path-decoration.ts",
+        "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
+        "src/renderer/src/runtime/source-control/git/runtime-task-folder-client.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/file-preview/binary-buffer.ts",
+        "src/shared/git/diff/git-diff-compare-types.ts",
+        "src/shared/git/refs/git-default-base-ref.ts",
+        "src/shared/project/source-control/multi-repo-source-control-types.ts",
+        "src/shared/project/task-folder/task-folder-types.ts",
+        "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
+        "src/shared/schema/lazy-zod-schema.ts"
+      ],
       "policyId": "nested-repo-source-control",
-      "ownedPaths": ["docs/issue/项目内多仓库变更查看/**"],
+      "ownedPaths": [
+        "src/shared/nested-repo-source-control/**",
+        "src/shared/rpc-contract/nested-repo-source-control-params.ts",
+        "src/main/nested-repo-source-control/**",
+        "src/renderer/src/nested-repo-source-control/**",
+        "src/renderer/src/components/nested-repo-source-control/**",
+        "docs/issue/项目内多仓库变更查看/**"
+      ],
       "requiredFiles": [
+        "src/shared/nested-repo-source-control/types.ts",
+        "src/shared/rpc-contract/nested-repo-source-control-params.ts",
+        "src/main/nested-repo-source-control/nested-repo-source-control-methods.ts",
+        "src/main/nested-repo-source-control/workspace-nested-repos-status.ts",
+        "src/main/nested-repo-source-control/repo-branch-compare.ts",
+        "src/main/nested-repo-source-control/repo-root-authorization.ts",
+        "src/renderer/src/nested-repo-source-control/nested-repo-source-control-client.ts",
+        "src/renderer/src/nested-repo-source-control/use-remembered-repo-root.ts",
+        "src/renderer/src/components/nested-repo-source-control/WorkspaceNestedReposSourceControl.tsx",
+        "src/renderer/src/components/nested-repo-source-control/RepoBranchCompareSection.tsx",
+        "src/renderer/src/components/nested-repo-source-control/NestedRepoCard.tsx",
         "docs/issue/项目内多仓库变更查看/journal.md",
         "docs/issue/项目内多仓库变更查看/requirements/项目内多仓库变更查看.md"
       ],
-      "seams": [],
-      "tests": [],
-      "checks": ["pnpm check:fork-docs"]
+      "seams": [
+        {
+          "file": "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+          "mustContain": "NESTED_REPO_SOURCE_CONTROL_METHODS",
+          "why": "The fork's runtime RPC methods are served from the upstream registry"
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "'git.workspaceNestedRepos',",
+          "why": "The fork's lazy group loader serves the four methods by exact name"
+        },
+        {
+          "file": "src/main/runtime/workspaces/source-control/nested-git-root-discovery.ts",
+          "mustContain": "onIncomplete",
+          "why": "The bounded scan reports the limit it reached and accepts a time budget"
+        },
+        {
+          "file": "src/main/runtime/workspaces/source-control/task-folder-workspace-status.ts",
+          "mustContain": "onIncomplete",
+          "why": "The authorized status read forwards the scan bounds and the incomplete callback"
+        },
+        {
+          "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+          "mustContain": "'git.workspaceNestedRepos': WorkspaceNestedReposParams",
+          "why": "The generated catalog carries the fork methods' parameter schemas"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx",
+          "mustContain": "<WorkspaceNestedReposSourceControl",
+          "why": "A Git workspace without Task Folder members renders the fork's nested-repository section around the existing panel"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoCard.tsx",
+          "mustContain": "<RepoBranchCompareSection",
+          "why": "A Task Folder member card shows the fork's branch comparison"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderUnifiedSourceControl.tsx",
+          "mustContain": "useRememberedRepoRoot(",
+          "why": "The unified panel remembers the selected repository per workspace"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.tsx",
+          "mustContain": "getWorkspaceNestedRepos(",
+          "why": "The plain-folder repository list reads through the fork RPC and shows the incomplete notice"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"nestedRepos\": {",
+          "why": "The English catalog carries the section's strings"
+        }
+      ],
+      "tests": [
+        "src/main/nested-repo-source-control/workspace-nested-repos-status.test.ts",
+        "src/main/nested-repo-source-control/repo-branch-compare.test.ts"
+      ],
+      "checks": [
+        "pnpm test src/main/nested-repo-source-control/workspace-nested-repos-status.test.ts src/main/nested-repo-source-control/repo-branch-compare.test.ts"
+      ]
     },
     {
       "id": "workspace-session-mentions",

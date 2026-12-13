@@ -753,6 +753,12 @@ import {
 } from './mcp-servers-params'
 import { NativeChatSession, NativeChatUnsubscribe } from './native-chat/native-chat-params'
 import {
+  RepoBranchCompareParams,
+  RepoBranchFileDiffParams,
+  RepoFileDiffParams,
+  WorkspaceNestedReposParams
+} from './nested-repo-source-control-params'
+import {
   NotificationGetMissedSinceParams,
   NotificationPushCoverageParams,
   NotificationRegisterPushParams,
@@ -1900,6 +1906,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'git.refs': GitRefs,
   'git.remoteCommitUrl': GitRemoteCommitUrl,
   'git.remoteFileUrl': GitRemoteFileUrl,
+  'git.repoBranchCompare': RepoBranchCompareParams,
+  'git.repoBranchFileDiff': RepoBranchFileDiffParams,
+  'git.repoFileDiff': RepoFileDiffParams,
   'git.resolveConflict': GitResolveConflict,
   'git.revert': GitCommitAction,
   'git.sequencerAbort': GitSequencer,
@@ -1916,6 +1925,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'git.undoLocalBaseBranchSync': GitLocalBaseBranchSyncOperation,
   'git.unstage': GitFilePath,
   'git.upstreamStatus': GitTargetedRemote,
+  'git.workspaceNestedRepos': WorkspaceNestedReposParams,
   'github.addIssueComment': IssueComment,
   'github.addPRReviewComment': PRReviewComment,
   'github.addPRReviewCommentReply': PRReviewCommentReply,

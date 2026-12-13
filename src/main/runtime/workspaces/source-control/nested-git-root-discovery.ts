@@ -13,6 +13,14 @@ export type NestedGitDiscoveryOptions = {
   ignoreRelativePaths?: readonly string[]
   /** Canonical authorized roots that `.git` `gitdir:` pointer files may target (e.g. linked worktrees). */
   authorizedRoots?: readonly string[]
+  /** Wall-clock budget for the whole scan; the scan stops early and reports `time` once it is exceeded. */
+  timeoutMs?: number
+  /**
+   * Called once with the first limit the scan reached: `depth` (a repository was seen below the scan
+   * depth), `repos` (the repository cap was reached with candidates left) or `time`. Never called for
+   * a complete result.
+   */
+  onIncomplete?: (reason: 'depth' | 'repos' | 'time') => void
 }
 
 const DEFAULT_SKIP_DIRS = new Set([
@@ -33,6 +41,59 @@ const DEFAULT_SKIP_DIRS = new Set([
 
 function normalizeRel(raw: string): string {
   return raw.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '')
+}
+
+function isEligibleSubdirectory(
+  entry: Dirent,
+  parentRelPath: string,
+  ignoreSet: ReadonlySet<string>
+): boolean {
+  if (!entry.isDirectory() || entry.isSymbolicLink() || DEFAULT_SKIP_DIRS.has(entry.name)) {
+    return false
+  }
+  const nextRel = parentRelPath === '.' ? entry.name : `${parentRelPath}/${entry.name}`
+  return !ignoreSet.has(nextRel)
+}
+
+async function readDirectoryEntries(dirPath: string): Promise<Dirent[]> {
+  try {
+    return await fs.readdir(dirPath, { withFileTypes: true })
+  } catch {
+    return []
+  }
+}
+
+/** Whether a directory the scan does not expand still holds subdirectories that could be repositories. */
+async function hasEligibleSubdirectory(
+  dirPath: string,
+  relPath: string,
+  ignoreSet: ReadonlySet<string>
+): Promise<boolean> {
+  const entries = await readDirectoryEntries(dirPath)
+  return entries.some((entry) => isEligibleSubdirectory(entry, relPath, ignoreSet))
+}
+
+/**
+ * Whether a repository sits directly below a directory the scan does not expand. Only the `.git`
+ * entry is probed (one lstat per subdirectory), so a deep source tree is not reported as incomplete
+ * unless a repository is actually known to be missing.
+ */
+async function hasGitMarkerBelow(
+  dirPath: string,
+  relPath: string,
+  ignoreSet: ReadonlySet<string>
+): Promise<boolean> {
+  const entries = await readDirectoryEntries(dirPath)
+  for (const entry of entries) {
+    if (!isEligibleSubdirectory(entry, relPath, ignoreSet)) {
+      continue
+    }
+    const marker = await fs.lstat(path.join(dirPath, entry.name, '.git')).catch(() => null)
+    if (marker && !marker.isSymbolicLink()) {
+      return true
+    }
+  }
+  return false
 }
 
 async function probeGitMarker(
@@ -107,8 +168,22 @@ export async function discoverNestedGitRoots(
   const queue: { dirPath: string; relPath: string; depth: number }[] = [
     { dirPath: workspaceRoot, relPath: '.', depth: 0 }
   ]
+  const deadline =
+    options.timeoutMs && options.timeoutMs > 0 ? Date.now() + options.timeoutMs : null
+  let reportedIncomplete = false
+  const reportIncomplete = (reason: 'depth' | 'repos' | 'time'): void => {
+    if (reportedIncomplete) {
+      return
+    }
+    reportedIncomplete = true
+    options.onIncomplete?.(reason)
+  }
 
   while (queue.length > 0 && results.length < maxRepos) {
+    if (deadline !== null && Date.now() >= deadline) {
+      reportIncomplete('time')
+      break
+    }
     const current = queue.shift()!
     if (current.relPath !== '.' && ignoreSet.has(current.relPath)) {
       continue
@@ -127,33 +202,30 @@ export async function discoverNestedGitRoots(
         isWorktreeOrSubmodule: marker === 'file'
       })
       if (results.length >= maxRepos) {
+        if (
+          queue.length > 0 ||
+          (await hasEligibleSubdirectory(current.dirPath, current.relPath, ignoreSet))
+        ) {
+          reportIncomplete('repos')
+        }
         break
       }
     }
 
     if (current.depth >= maxDepth) {
+      if (await hasGitMarkerBelow(current.dirPath, current.relPath, ignoreSet)) {
+        reportIncomplete('depth')
+      }
       continue
     }
 
-    let entries: Dirent[]
-    try {
-      entries = await fs.readdir(current.dirPath, { withFileTypes: true })
-    } catch {
-      continue
-    }
-
+    const entries = await readDirectoryEntries(current.dirPath)
     entries.sort((a, b) => a.name.localeCompare(b.name))
     for (const entry of entries) {
-      if (!entry.isDirectory() || entry.isSymbolicLink()) {
-        continue
-      }
-      if (DEFAULT_SKIP_DIRS.has(entry.name)) {
+      if (!isEligibleSubdirectory(entry, current.relPath, ignoreSet)) {
         continue
       }
       const nextRel = current.relPath === '.' ? entry.name : `${current.relPath}/${entry.name}`
-      if (ignoreSet.has(nextRel)) {
-        continue
-      }
       queue.push({
         dirPath: path.join(current.dirPath, entry.name),
         relPath: nextRel,

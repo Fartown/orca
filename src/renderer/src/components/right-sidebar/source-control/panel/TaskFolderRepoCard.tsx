@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, GitPullRequest, LoaderCircle } from 'lucide-react'
 import type { MultiRepoRepositoryStatus } from '../../../../../../shared/project/source-control/multi-repo-source-control-types'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
+import { RepoBranchCompareSection } from '@/components/nested-repo-source-control/RepoBranchCompareSection'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { basename, dirname } from '@/lib/path'
@@ -239,6 +240,12 @@ export function TaskFolderRepoCard({
               })}
             </ul>
           )}
+          <RepoBranchCompareSection
+            target={route.target}
+            repoRootPath={repo.rootPath}
+            worktreeId={route.worktreeId}
+            memberId={repo.memberId}
+          />
         </div>
       ) : null}
     </section>

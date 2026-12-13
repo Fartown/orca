@@ -2,24 +2,24 @@
 title: 项目内多仓库变更查看
 document_type: journal
 slug: 项目内多仓库变更查看
-status: clarifying
+status: implementing
 created: 2026-10-16
-updated: 2026-12-12
-external_ids: []
+updated: 2026-12-13
+external_ids: ['Fartown/orca#262']
 ---
 
 # 项目内多仓库变更查看
 
 ## 1. 关键文档链接
 
-| 类型     | 文档                                                         | 状态             | 说明                                                                           |
-| -------- | ------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------ |
-| 需求     | [项目内多仓库变更查看](requirements/项目内多仓库变更查看.md) | draft            | REQ-1001～REQ-1007，主仓库、子仓库、diff、MR/PR 与主机边界                     |
-| 调研     | [现有功能覆盖与差距](research/现有功能覆盖与差距.md)         | completed        | 2026-12-12 复核：本地多仓库项目已覆盖核心流程，SSH 与 Git 根目录发现等差距待定 |
-| 交互     | -                                                            | pending-decision | 需求已描述仓库列表和点击切换；具体布局待方案阶段确定                           |
-| 方案     | -                                                            | pending-decision | 先核实扫描、Git 上下文与 review 状态的复用方式                                 |
-| 测试用例 | -                                                            | pending-decision | 方案确定后编写本地、SSH、folder workspace 和混合版本用例                       |
-| 测试执行 | -                                                            | not-required     | 本轮只创建需求，尚无功能实现可供验收                                           |
+| 类型     | 文档                                                         | 状态             | 说明                                                                             |
+| -------- | ------------------------------------------------------------ | ---------------- | -------------------------------------------------------------------------------- |
+| 需求     | [项目内多仓库变更查看](requirements/项目内多仓库变更查看.md) | ready            | REQ-1001～REQ-1007；2026-12-13 收窄为在现有「多仓库项目」上补 5 项，SSH 不在本期 |
+| 调研     | [现有功能覆盖与差距](research/现有功能覆盖与差距.md)         | completed        | 2026-12-12 复核：本地多仓库项目已覆盖核心流程，SSH 与 Git 根目录发现等差距待定   |
+| 交互     | [本机五项补齐方案](solutions/本机五项补齐方案.md)            | ready            | 筛选条、嵌套仓库卡片、分支比较区块、不完整提示和选择记忆的布局与行为             |
+| 方案     | [本机五项补齐方案](solutions/本机五项补齐方案.md)            | ready            | 复用了哪些现有实现、5 项各自的实现方式、接缝与登记                               |
+| 测试用例 | -                                                            | pending-decision | 单元测试随实现提交；真实应用验收用例由验证任务编写                               |
+| 测试执行 | -                                                            | not-required     | 本轮跑单元测试和仓库检查；真实应用界面验证另开任务                               |
 
 ## 2. 决策点记录
 
@@ -53,6 +53,14 @@ external_ids: []
 - 决定：草稿先完整备份到工作区外的临时目录，再把 `feat/nested-repo-source-control` 重建到 `origin/fork/integration` 640ea02553e；功能登记与架构策略按当前格式重新登记。
 - 备份位置：`~/.tmp/nested-repo-source-control-draft-backup-20261212/`。
 
+### D-005 本期补齐本机差的 5 项，不做 SSH
+
+- 日期：2026-12-13。
+- 来源：用户在调研给出的三个范围选项中选「补齐多仓库项目本机差的 5 项，不做 SSH，开 PR」。
+- 决定：在现有「多仓库项目」上补 Git 根目录下的子仓库自动发现、成员仓库的分支比较、已初始化的 submodule 显示、发现不完整提示、记住上次选中的仓库；覆盖本地项目和配对 runtime 主机。
+- 不做 SSH 的原因：主人走配对主机，不走 SSH。SSH 工作区的面板不显示本功能入口。
+- 不改项目成员模型：不在打开项目时静默把子仓库加为成员；发现的嵌套仓库在面板里只读。
+
 ## 3. 开发记录
 
 ### 2026-10-16 创建需求草稿（clarifying）
@@ -72,3 +80,12 @@ external_ids: []
 - 基线：草稿备份到 `~/.tmp/nested-repo-source-control-draft-backup-20261212/` 后，分支重建到 `origin/fork/integration` 640ea02553e；补齐了 `origin/main` 5b9d231e7e0。
 - 验证证据：check:fork-docs、check:fork-features、本需求的架构范围检查和 git diff --check 通过；证据位于 `.docs/nested-repo-source-control-ui-validation/2026-12-12/`。没有运行产品测试或真实 App 验收。
 - 未解决问题：SSH 是否仍属本期范围、Git 根目录下的发现是否要做，取决于用户对差距范围的决定；方案、测试用例和实现都还没有开始。
+
+### 2026-12-13 实现本机五项补齐（implementing）
+
+- 本轮目标：按 D-005 在现有「多仓库项目」上补齐 5 项，提交单元测试并通过仓库检查，不做真实应用界面验证。
+- 完成内容：写方案文档并落到需求目录；实现 fork 自己的主进程模块（工作区嵌套仓库状态、仓库根目录授权、基准解析与分支比较、工作区与分支文件 diff、4 个 RPC 方法）、共享类型与参数、渲染层客户端、hook 和组件；上游文件只改 9 个登记接缝。
+- 代码或文档变更：新增 `src/main/nested-repo-source-control/`、`src/shared/nested-repo-source-control/`、`src/shared/rpc-contract/nested-repo-source-control-params.ts`、`src/renderer/src/nested-repo-source-control/`、`src/renderer/src/components/nested-repo-source-control/`；接缝在 `rpc-method-registry.ts`、`lazy-fork-rpc-method-groups.ts`、`nested-git-root-discovery.ts`、`task-folder-workspace-status.ts`、`rpc-params-catalog.generated.ts`、`panel-ready.tsx`、`TaskFolderRepoCard.tsx`、`TaskFolderUnifiedSourceControl.tsx`、`FolderWorkspaceNestedReposSection.tsx`；功能登记与架构策略补齐代码路径、接缝、测试和依赖；需求文档收窄范围，方案文档与实现对齐。
+- 验证证据：新增 19 个单元测试全部通过，改动涉及的现有测试通过；`pnpm tc:node`、`pnpm tc:web`、`pnpm check:fork-docs`、`pnpm check:fork-features`、`pnpm check:architecture-policies` 通过。`pnpm check:changed` 59 项中 57 项通过，2 项失败且都在本次改动之外：`changed-code quality` 以 `origin/main` 为基准时报 174 条，全部在别的 fork 功能文件里，按 `fork/integration` 基准只查本次改动的 27 个文件时 0 条通过；`unit tests` 里失败的是现有测试 `terminal-agent-prompt-resubmit.test.ts`（`expected 312 to be less than 300`，单独重跑同样失败，与本功能无关）。本机跑该检查需要给 `SWC_NATIVE_BINDING_CACHE` 指一个安全目录，另从上游拉了测试固定的历史标签 `v1.4.199` 并安装了 mobile 依赖。证据位于 `.docs/nested-repo-source-control-ui-validation/2026-12-13/`。
+- 未解决问题：没有做真实应用界面验证（本轮明确不做，留给验证任务）；普通文件夹工作区的嵌套仓库列表改用新 RPC 后，扫描深度由 2 变为 3、数量上限由 32 变为 50；发现的嵌套仓库只读，没有提交和推送入口；现有测试 `terminal-agent-prompt-resubmit.test.ts` 在本机失败，原因不在本功能。
+- 下一步：issue 已开（Fartown/orca#262）；PR 目标 `fork/integration` 并关联 issue；真实应用验证按方案文档第 7 节的界面清单和测试项目造法另开任务。
