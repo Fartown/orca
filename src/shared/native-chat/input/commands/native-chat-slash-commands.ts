@@ -2,6 +2,7 @@
 
 import type { AgentSessionSlashCommand } from '../../../agent-session/agent-session-wire'
 import type { AgentType } from '../../../agent-status/contracts/agent-status-types'
+import { traeSlashCommands } from '../../../trae-agent/trae-slash-commands'
 
 /** Terminal replies: composer answers locally without sending; transcript surfaces an agent-written row; absent means terminal/effect-only feedback. */
 export type NativeChatCommandReply = 'composer' | 'transcript'
@@ -170,6 +171,7 @@ const COMMANDS_BY_AGENT: Partial<Record<AgentType, readonly SlashCommandSuggesti
   ],
   openclaude: OPENCLAUDE_COMMANDS,
   codex: CODEX_COMMANDS,
+  trae: traeSlashCommands(CODEX_COMMANDS),
   omp: OMP_COMMANDS,
   opencode: OPENCODE_COMMANDS,
   opencode2: OPENCODE_COMMANDS

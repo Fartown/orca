@@ -24,6 +24,7 @@ import type { AgentHookEventPayload } from '../../listener-event'
 import type { HookListenerState } from '../../listener-state'
 import { buildCodexChildDrivenStatusPayload } from './codex-events'
 import { getOrCreateCodexSubagentRoster, markCodexLeadTurnInterrupted } from './codex-state'
+import { codexFamilySource, withCodexFamilyAgent } from '../../../trae-agent/codex-family'
 
 export type CodexTranscriptPollReads = {
   /** Holds the read buffers' share of the budget; callers release it once the reads are applied or dropped. */
@@ -76,6 +77,7 @@ export function pollCodexTranscriptStatus(
 ): AgentHookEventPayload | undefined {
   const roster = getOrCreateCodexSubagentRoster(state, original.paneKey)
   const transcript = state.codexSubagentTranscriptByPaneKey.get(original.paneKey)
+  const agent = original.payload.agentType
   const applyIdentities = (): boolean =>
     reads.roster === roster && applyPendingCodexSubagentIdentities(roster, reads.identities)
   if (!transcript?.parent.filePath) {
@@ -85,7 +87,11 @@ export function pollCodexTranscriptStatus(
       ? buildCodexChildDrivenStatusPayload(state, undefined, original.paneKey, {})
       : undefined
     if (payload) {
-      return { ...original, hookEventName: undefined, payload }
+      return {
+        ...original,
+        hookEventName: undefined,
+        payload: withCodexFamilyAgent(payload, agent)
+      }
     }
     return hasPendingCodexSubagentIdentity(roster) ? original : undefined
   }
@@ -118,7 +124,7 @@ export function pollCodexTranscriptStatus(
     // The poll just read this rollout; its replayed Stop must not reopen it on the main thread.
     return (
       withPrefetchedRolloutReads(createPrefetchedRolloutReads(), () =>
-        normalizeHookPayload(state, 'codex', stop, env)
+        normalizeHookPayload(state, codexFamilySource(agent), stop, env)
       ) ?? undefined
     )
   }
@@ -130,5 +136,7 @@ export function pollCodexTranscriptStatus(
   }
   const payload = buildCodexChildDrivenStatusPayload(state, undefined, original.paneKey, {})
   // Why: only a replayed Stop may carry an event name; this row restates the last hook's.
-  return payload ? { ...original, hookEventName: undefined, payload } : undefined
+  return payload
+    ? { ...original, hookEventName: undefined, payload: withCodexFamilyAgent(payload, agent) }
+    : undefined
 }

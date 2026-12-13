@@ -36,6 +36,8 @@ import { normalizeDshEvent } from './providers/dsh/dsh-events'
 import { normalizeZCodeEvent } from './providers/zcode/zcode-events'
 import { normalizeJcodeEvent } from './providers/jcode/jcode-events'
 import { normalizeKiroEvent } from './providers/kiro/kiro-events'
+import { normalizeTraeEvent } from '../trae-agent/trae-hook-events'
+import { isCodexFamilyAgent } from '../trae-agent/codex-family'
 
 export type ProviderDispatchResult = {
   payload: ParsedAgentStatusPayload | null
@@ -67,16 +69,14 @@ export function normalizeProviderEvent(input: {
 }): ProviderDispatchResult {
   const { state, source, promptText, paneKey, hookPayload, envelope, extractedPrompt } = input
   // Ephemeral side chats share the pane but must not replace its recorded main turn.
-  const codexEventName =
-    source === 'codex'
-      ? codexHookEventForEphemeralThread(state, paneKey, input.eventName, hookPayload)
-      : undefined
-  let eventName =
-    source !== 'codex'
-      ? input.eventName
-      : codexEventName === undefined
-        ? undefined
-        : codexHookEventForEndedTurn(state, paneKey, codexEventName, hookPayload)
+  const codexEventName = isCodexFamilyAgent(source)
+    ? codexHookEventForEphemeralThread(state, paneKey, input.eventName, hookPayload, source)
+    : undefined
+  let eventName = !isCodexFamilyAgent(source)
+    ? input.eventName
+    : codexEventName === undefined
+      ? undefined
+      : codexHookEventForEndedTurn(state, paneKey, codexEventName, hookPayload)
   let resolvedPromptText = promptText
   let promptInteractionKey: string | undefined
   let hasTranscriptPromptEvidence = false
@@ -261,6 +261,16 @@ export function normalizeProviderEvent(input: {
     }
     case 'kiro':
       payload = normalizeKiroEvent(state, eventName, promptText, paneKey, hookPayload)
+      break
+    case 'trae':
+      payload = normalizeTraeEvent(
+        state,
+        eventName,
+        promptText,
+        paneKey,
+        hookPayload,
+        input.eventName
+      )
   }
   const replyCandidate = state.eventReplyCandidate
   state.eventReplyCandidate = undefined

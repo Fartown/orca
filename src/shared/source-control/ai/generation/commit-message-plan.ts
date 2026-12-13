@@ -9,6 +9,7 @@ import {
 } from '../../../text-generation/text-generation-failure-copy'
 import { findOptionOccurrence } from '../../../cli/command-option-occurrence'
 import { planAgentBinary } from '../../../agent-launch/startup/agent-command-plan'
+import { isCodexFamilyAgent } from '../../../trae-agent/codex-family'
 
 import type { CommandTemplateBackslash } from './commit-message-prompt'
 import {
@@ -277,7 +278,7 @@ export function planCommitMessageGeneration(
           }
         : {}),
       label: spec.label,
-      ...(input.agentId === 'codex'
+      ...(isCodexFamilyAgent(input.agentId)
         ? {
             policyProbeArgs: [
               ...compactRecipeOptions(merged.prefixArgs.map(generationArgumentText), [

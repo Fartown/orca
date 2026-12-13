@@ -2,6 +2,7 @@ import type { AgentHookEventPayload } from '../../../shared/agent-hook-listener/
 import { rowHoldsOtherCodexThread } from '../../../shared/agent-hook-listener/providers/codex/codex-ephemeral-threads'
 import { isStaleGrokTurnEnd } from './server-grok-status-rules'
 import type { EnrichedAgentHookEventPayload } from './server-types'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 // A restarted relay may forward a Codex /side thread without its lost SessionStart; protect only a running main turn.
 // SessionStart passes because the relay already filters it to new conversations.
@@ -10,15 +11,16 @@ function isRelayedCodexSideThreadHook(
   incoming: AgentHookEventPayload
 ): boolean {
   const sessionId = incoming.providerSession?.id
+  const agent = incoming.payload.agentType
   return Boolean(
     incoming.connectionId &&
-    incoming.payload.agentType === 'codex' &&
+    isCodexFamilyAgent(agent) &&
     !incoming.toolAgentId &&
     incoming.hookEventName !== 'SessionStart' &&
     sessionId &&
     !incoming.providerSession?.transcriptPath &&
     previous.payload.state !== 'done' &&
-    rowHoldsOtherCodexThread(previous, sessionId)
+    rowHoldsOtherCodexThread(previous, sessionId, agent)
   )
 }
 

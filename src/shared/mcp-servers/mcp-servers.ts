@@ -62,7 +62,8 @@ export const MCP_SERVER_AGENTS = [
   'grok',
   'cursor',
   'droid',
-  'antigravity'
+  'antigravity',
+  'trae'
 ] as const
 export type McpServerAgent = (typeof MCP_SERVER_AGENTS)[number]
 

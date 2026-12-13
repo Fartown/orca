@@ -2,6 +2,7 @@ import { generationOptionTokens, type GenerationArgument } from './generation-ar
 import { findOptionOccurrence } from '../../../cli/command-option-occurrence'
 import { stripAntigravityPolicyArgs } from './antigravity-recipe-options'
 import { compactRecipeOptions, findRecipeOption } from './commit-message-generation-options'
+import { stripTraePolicyArgs } from '../../../trae-agent/trae-commit-message-spec'
 
 export function taskPolicyRecipeArgs(
   agent: string,
@@ -18,6 +19,9 @@ export function taskPolicyRecipeArgs(
   }
   if (agent === 'jcode') {
     return compactRecipeOptions(args, ['--tool-profile', '--tools'])
+  }
+  if (agent === 'trae') {
+    return taskPolicyRecipeArgs('codex', stripTraePolicyArgs(args), options)
   }
   if (agent === 'codex') {
     const result = compactRecipeOptions(args, ['--sandbox', '-s']).filter(

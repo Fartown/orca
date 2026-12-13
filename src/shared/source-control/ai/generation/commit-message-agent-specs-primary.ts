@@ -12,6 +12,7 @@ import {
   CLAUDE_MODEL_LIST_ARGS,
   CLAUDE_MODEL_LIST_STDIN
 } from '../../../agent-session/options/model-catalog/claude-model-list-probe'
+import { TRAE_COMMIT_MESSAGE_AGENT_SPEC } from '../../../trae-agent/trae-commit-message-spec'
 
 type PrimaryAgentSpecDeps = {
   CLAUDE_THINKING_LEVELS: ThinkingLevel[]
@@ -155,6 +156,7 @@ export function buildPrimaryCommitMessageAgentSpecs({
       ],
       defaultModelId: 'gpt-5.6-terra'
     },
+    trae: TRAE_COMMIT_MESSAGE_AGENT_SPEC,
     opencode: {
       id: 'opencode',
       modelFlag: [{ aliases: ['--model', '-m'] }],

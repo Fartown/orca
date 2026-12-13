@@ -3,6 +3,7 @@ import type { AgentHookEventPayload } from '../listener-event'
 import type { AgentMainAgentStatus } from '../../agent-status/lifecycle/main-agent-status'
 import { foldMainAgentWithRowChildWork } from './agent-hook-row-child-work-fold'
 import { PI_SUBAGENT_START_EVENT } from '../providers/pi-family/pi-subagent-start-event'
+import { isCodexFamilyAgent } from '../../trae-agent/codex-family'
 
 const INTERRUPTED_DONE_LATE_WORKING_SUPPRESSION_MS = 15_000
 const TOOL_PROGRESS_HOOK_EVENTS = new Set([
@@ -16,7 +17,7 @@ export function isToolProgressWorkingAfterInterrupt(next: AgentHookEventPayload)
   if (next.payload.state !== 'working') {
     return false
   }
-  if (next.payload.agentType !== 'claude' && next.payload.agentType !== 'codex') {
+  if (next.payload.agentType !== 'claude' && !isCodexFamilyAgent(next.payload.agentType)) {
     return false
   }
   // Same-prompt retries submit anew; late Ctrl+C progress arrives as tool lifecycle events.
@@ -123,7 +124,7 @@ export function resolveCancelVerdictLatch(
   // Why: Codex's combine is not this fold; its child events already come reconciled against main's marked record.
   if (
     latched &&
-    incoming.payload.agentType !== 'codex' &&
+    !isCodexFamilyAgent(incoming.payload.agentType) &&
     incoming.payload.state !== 'done' &&
     (isChildAttributed(incoming) || incoming.isReplay === true) &&
     carriesChildWork(incoming)

@@ -35,6 +35,7 @@ import {
 import { parseSshTranscriptPath } from './transcript-filesystem/ssh-transcript-path'
 import { wslTranscriptFsRefusal } from './transcript-filesystem/wsl-transcript-fs-error'
 import type { WslTranscriptFsError } from './transcript-filesystem/wsl-transcript-fs-error'
+import { findTraeSessionFile } from '../trae-agent/trae-session-file-lookup'
 
 // Read shared discovery roots per call; preference order prevents cross-account matches.
 function claudeProjectsDirs(): string[] {
@@ -75,6 +76,8 @@ export type ResolveSessionFileOptions = {
   copilotSessionsDir?: string
   grokSessionsDir?: string
   ompSessionsDir?: string
+  /** TRAE only: defaults to the host's `$TRAECLI_HOME/sessions`; Codex homes are never searched. */
+  traeSessionsDir?: string
   /** Hook paths are authoritative: Claude filenames may differ from its reported session ID. */
   transcriptPath?: string
   /** Restrict exact-path resolution to this attested guest. */
@@ -136,6 +139,20 @@ export async function resolveSessionFilePath(
       throw unavailable
     }
     return null
+  }
+
+  // TRAE shares Codex's rollout format but never its homes.
+  if (agent === 'trae') {
+    const traeHit = await findTraeSessionFile(sessionId, {
+      ...options,
+      sessionsDir: options.traeSessionsDir,
+      includeCompressed: allowCompressedCodex,
+      signal
+    })
+    if (!traeHit && unavailable) {
+      throw unavailable
+    }
+    return traeHit
   }
 
   // Host hook paths prove a host-launched agent, so its transcript cannot be in a guest.

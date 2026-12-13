@@ -160,7 +160,9 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
     expandsSlashCommandsFromText: true
   },
   // Orca knows no Qoder CN skill folders yet; live sessions report their own commands.
-  'qoder-cn': null
+  'qoder-cn': null,
+  // TRAE invokes skills as `/name` (not Codex's `$`) and reports them only once a session starts.
+  trae: { skillPrefix: '/', skillSourceOwner: 'trae' }
 }
 
 /** Whether `skill` under `source` reaches `profile`'s agent: shared roots unless the profile sets

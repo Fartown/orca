@@ -11,6 +11,10 @@ import type {
   AgentStatusPayload,
   AgentStatusTiming
 } from '../contracts/agent-status-contract'
+import {
+  isCodexFamilyAgent,
+  sameCodexFamilyAgent
+} from '../../../../../../shared/trae-agent/codex-family'
 
 function previousLiveTurnContext(
   existing: AgentStatusEntry | undefined,
@@ -19,10 +23,10 @@ function previousLiveTurnContext(
   metadata: AgentStatusMetadata | undefined,
   executionHostId?: ExecutionHostId
 ): AgentStatusEntry | undefined {
-  if (!existing || agentType !== 'codex') {
+  if (!existing || !isCodexFamilyAgent(agentType)) {
     return existing
   }
-  return existing.agentType !== 'codex' ||
+  return !sameCodexFamilyAgent(existing.agentType, agentType) ||
     !sameAgentStatusSessionOwner(
       {
         connectionId: normalizeExecutionHostConnectionId(executionHostId, existing.connectionId),

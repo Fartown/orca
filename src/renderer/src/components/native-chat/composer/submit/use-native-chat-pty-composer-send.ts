@@ -39,6 +39,7 @@ import {
   type NativeChatResolvedTarget
 } from './native-chat-composer-target'
 import { isSlashCommandDraft } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
+import { resolveNativeChatTranscriptAgent } from '../../../../../../shared/native-chat/native-chat-agent-support'
 import type { NativeChatPickerState } from '../pickers/use-native-chat-picker-state'
 import type { NativeChatSendClassification } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
 import type { NativeChatSendLifecycle } from '../../session/terminal/send/use-native-chat-send-lifecycle'
@@ -196,7 +197,7 @@ export function useNativeChatPtyComposerSend(args: {
       // Why: slash-like text must not silently drop its attached images.
       if (route === 'command') {
         pendingHandle =
-          args.agent === 'codex' && isSlashCommandDraft(text)
+          resolveNativeChatTranscriptAgent(args.agent) === 'codex' && isSlashCommandDraft(text)
             ? sendNativeChatTypedCommand(target.ptyId, text, launchSendOptions)
             : sendNativeChatMessage(target.ptyId, text, sendOptions)
       } else if (imagePaths.length > 0) {

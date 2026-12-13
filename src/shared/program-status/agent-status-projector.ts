@@ -31,7 +31,8 @@ const APP_TO_AGENT_TYPE: Readonly<Record<string, string>> = {
   'grok-build': 'grok',
   'kimi-code': 'kimi',
   'kiro-cli': 'kiro',
-  mcode: 'minimax-code'
+  mcode: 'minimax-code',
+  traecli: 'trae'
 }
 
 function agentTypeForProgramStatusApp(app: string | undefined): string | undefined {

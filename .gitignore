@@ -242,6 +242,8 @@ ci-shards/
 !docs/issue/终端头部切到聊天视图/**
 !docs/issue/任务页显示Bot工单/
 !docs/issue/任务页显示Bot工单/**
+!docs/issue/trae-cli完整支持/
+!docs/issue/trae-cli完整支持/**
 !docs/issue/终端对话转聊天退出判定/
 !docs/issue/终端对话转聊天退出判定/**
 

@@ -1,5 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+import { resolveNativeChatTranscriptAgent } from '../../../../../../shared/native-chat/native-chat-agent-support'
 import {
   emitNativeChatMessageSent,
   emitNativeChatPickerItemAccepted
@@ -82,7 +83,7 @@ export function useNativeChatPickerCommandDispatch(args: {
         return
       }
       const delivery =
-        agent === 'codex'
+        resolveNativeChatTranscriptAgent(agent) === 'codex'
           ? sendNativeChatTypedCommand(target.ptyId, text)
           : sendNativeChatMessage(target.ptyId, text)
       trackPendingSend(delivery)
