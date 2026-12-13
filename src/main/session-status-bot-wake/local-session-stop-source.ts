@@ -6,7 +6,6 @@ import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/
 import { structuredAgentSessionIdFromTabId } from '../../shared/agent-session/view/structured-agent-session-tab-id'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import type {
-  ObservedPaneChange,
   SessionStop,
   SessionStopRowFacts
 } from '../../shared/session-status-bot-wake/session-stop-notice-rules'
@@ -18,13 +17,19 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { isHostListAgentPane } from '../runtime/terminal/records/pty-audience'
 import { remoteSessionHosts } from './remote-session-hosts'
 import { isSessionStopExcluded, type SessionStopPlace } from './session-stop-exclusions'
-import type { SessionStopReading } from './session-stop-watch'
+import type { SessionStopReading, SessionStopSourceSink } from './session-stop-watch'
 
 const PLACES_MAX = 5000
 
 export type LocalSessionStopSource = {
   read: (stop: SessionStop) => Promise<SessionStopReading<SessionStopNotice> | null>
   stop: () => void
+}
+
+/** The conversation in a pane: the one its hooks name, else the chat its tab is. */
+function localOrcaSessionId(paneKey: string, row: AgentStatusIpcPayload): string | null {
+  const tabId = row.tabId ?? parsePaneKey(paneKey)?.tabId
+  return row.orcaSessionId ?? (tabId ? structuredAgentSessionIdFromTabId(tabId) : null)
 }
 
 function describeLocalStop(
@@ -34,7 +39,6 @@ function describeLocalStop(
   row: AgentStatusIpcPayload
 ): SessionStopNotice {
   const tabId = row.tabId ?? parsePaneKey(stop.paneKey)?.tabId
-  const chatSessionId = tabId ? structuredAgentSessionIdFromTabId(tabId) : null
   const sessionName = runtime.orchestrationSenderNames.agentRowNamer()({
     paneKey: stop.paneKey,
     tabId,
@@ -61,7 +65,7 @@ function describeLocalStop(
     project: label?.repo ?? null,
     workspace: label?.workspace ?? place.worktreeId,
     sessionName: sessionName ?? row.agentType ?? 'agent',
-    orcaSessionId: row.orcaSessionId ?? chatSessionId,
+    orcaSessionId: localOrcaSessionId(stop.paneKey, row),
     lastPrompt: row.prompt,
     lastReply: row.lastAssistantMessage ?? '',
     question: stop.kind === 'needs-input' ? sessionStopQuestion(row) : ''
@@ -80,10 +84,7 @@ async function sshConnected(connectionId: string): Promise<boolean> {
 
 export function startLocalSessionStopSource(
   runtime: OrcaRuntimeService,
-  watch: {
-    observe: (change: ObservedPaneChange, row: SessionStopRowFacts | null) => void
-    pendingKeys: (accept: (paneKey: string) => boolean) => string[]
-  }
+  watch: SessionStopSourceSink
 ): LocalSessionStopSource {
   const places = new Map<string, SessionStopPlace>()
   const marks = activityMarkRegistryForStore(runtime.requireStore())
@@ -104,27 +105,39 @@ export function startLocalSessionStopSource(
     const { paneKey } = change
     const waiting = watch.pendingKeys((key) => key === paneKey).length > 0
     // Most observations concern no waiting stay: read the row only when one could start or restart.
+    // A move back to work is read too: an item following the session may still say it is awaited.
     const relevant =
-      (change.kind === 'moved' && change.transition !== null) ||
-      (change.kind === 'observed' && waiting)
-    if (change.kind === 'moved') {
+      (change.kind === 'moved' && (change.transition !== null || change.to === 'working')) ||
+      (change.kind === 'observed' && waiting) ||
+      change.kind === 'seeded'
+    if (change.kind === 'moved' || change.kind === 'seeded') {
       places.set(paneKey, change.workspace)
     }
     const place = places.get(paneKey)
     const row = relevant && place ? runtime.agentTransitions.latestRow(paneKey) : null
-    watch.observe(
-      change,
+    const facts: SessionStopRowFacts | null =
       row && place
-        ? { stateStartedAt: row.stateStartedAt, excluded: excluded(paneKey, place) }
+        ? {
+            stateStartedAt: row.stateStartedAt,
+            excluded: excluded(paneKey, place),
+            orcaSessionId: localOrcaSessionId(paneKey, row)
+          }
         : null
-    )
-    // A held notice is checked again before it is sent, so a stopped pane's place is kept until it moves on.
+    watch.observe(change, facts)
+    if (
+      change.kind === 'seeded' &&
+      facts &&
+      (change.phase === 'working' || change.phase === 'done' || change.phase === 'needs-you')
+    ) {
+      watch.baseline({ paneKey, phase: change.phase, row: facts })
+    }
+    // A held notice, and a resume being read, need the pane's place until it leaves its workspace.
     const stoppedNow =
       change.kind === 'moved' &&
       (change.transition === 'needs-input' ||
         change.transition === 'turn-finished' ||
         change.transition === 'errored')
-    if (change.kind === 'moved' && !stoppedNow) {
+    if (change.kind === 'moved' && !stoppedNow && change.to !== 'working') {
       places.delete(paneKey)
     } else if (places.size > PLACES_MAX) {
       const oldest = places.keys().next().value

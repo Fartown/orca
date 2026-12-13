@@ -18,6 +18,20 @@ import {
 /** A session as its host reports it now, with the notice that would name it. */
 export type SessionStopReading<Notice> = { facts: SessionStopMaturityFacts; notice: Notice }
 
+/** A session as a source first sees it after a start or regained contact: no move was observed. */
+export type SessionBaseline = {
+  paneKey: string
+  phase: 'working' | 'done' | 'needs-you'
+  row: SessionStopRowFacts
+}
+
+/** What a source reports into. */
+export type SessionStopSourceSink = {
+  observe: (change: ObservedPaneChange, row: SessionStopRowFacts | null) => void
+  pendingKeys: (accept: (paneKey: string) => boolean) => string[]
+  baseline: (session: SessionBaseline) => void
+}
+
 export type SessionStopWatchDeps<Notice> = {
   setTimer: (run: () => void, delayMs: number) => { cancel: () => void }
   /** Read per change, so saved timing and triggers apply without restarting the watch. */

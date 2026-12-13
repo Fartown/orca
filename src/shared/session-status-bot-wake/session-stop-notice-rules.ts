@@ -1,5 +1,5 @@
 // One notice per stay: a session that stops is told to the bot only if it is still in that same
-// stay, unread, once its delay ends. Pure; the watcher owns the timers these results ask for.
+// stay, unread or followed by one of the bot's open items, once its delay ends. Pure; the watcher owns the timers these results ask for.
 import type { AgentPhase, AgentTransition } from '../agent-status/lifecycle/agent-transitions'
 import type { SessionStopKind } from './bot-wake-settings'
 
@@ -25,7 +25,12 @@ export type ObservedPaneChange =
   | { kind: 'moved'; paneKey: string; transition: AgentTransition | null; to?: AgentPhase }
 
 /** The pane's status row when the change arrived; null without one. */
-export type SessionStopRowFacts = { stateStartedAt: number; excluded: boolean }
+export type SessionStopRowFacts = {
+  stateStartedAt: number
+  excluded: boolean
+  /** The conversation in the pane, when its host has named it; read to find the items following it. */
+  orcaSessionId?: string | null
+}
 
 export type SessionStopChangeResult = {
   state: SessionStopWatchState
@@ -118,13 +123,23 @@ export type SessionStopMaturityFacts = {
   /** The owner's read mark for the pane; absent when it was never read. */
   acknowledgedAt: number | undefined
   excluded: boolean
+  /** An open item of the bot follows this session and is older than this stay: the bot is owed
+   *  the stop even when the owner has read it. */
+  followed?: boolean
 }
 
 function stillStopped(kind: SessionStopKind, phase: AgentPhase): boolean {
   return kind === 'needs-input' ? phase === 'needs-you' : phase === 'done'
 }
 
-/** Whether a stay is still the owner's unread news; `current` is null when the pane's row is gone
+export function isSessionStopRead(
+  stop: Pick<SessionStop, 'stateStartedAt'>,
+  current: Pick<SessionStopMaturityFacts, 'acknowledgedAt'>
+): boolean {
+  return current.acknowledgedAt !== undefined && current.acknowledgedAt >= stop.stateStartedAt
+}
+
+/** Whether a stay is still news for the bot: unread by the owner, or followed by one of its items; `current` is null when the pane's row is gone
  *  or its host is out of contact, which is never taken as "still stopped". */
 export function isSessionStopStillNews(
   stop: SessionStop,
@@ -133,7 +148,7 @@ export function isSessionStopStillNews(
   return (
     current !== null &&
     !current.excluded &&
-    (current.acknowledgedAt === undefined || current.acknowledgedAt < stop.stateStartedAt) &&
+    (current.followed === true || !isSessionStopRead(stop, current)) &&
     current.stateStartedAt === stop.stateStartedAt &&
     stillStopped(stop.kind, current.phase)
   )
