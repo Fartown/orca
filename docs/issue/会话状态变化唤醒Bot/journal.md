@@ -334,6 +334,6 @@ external_ids:
   - 已读的停留到延迟时不发，停满 1 小时仍在同一次停留上才发；只对等输入、出错和有工单在跟的会话补发。
   - 远程主机的已读标记改为到点时向主机读（上游 12 月已提供各设备共用的 `agentActivity.marks`），读不到按没看过。
 - 代码或文档变更：`session-stop-notice-rules.ts`（`SEEN_STOP_DELAY_MS`、到点再看）、`session-stop-watch.ts`（再次计时）、`remote-session-stop-source.ts` 与 `remote-session-rows.ts`（读主机已读标记）、`session-stop-notice-text.ts`（文案）、`session-stop-telling.ts`；`config/fork-features.jsonc` 登记依赖；需求 REQ-14，用例 N-1 到 N-7、M-3 改写。没有改上游文件。
-- 验证证据：见 PR 描述。
+- 验证证据：隔离实例真实验证 N-1 到 N-7、M-3、M-4 全部通过（本机、配对服务器、SSH 主机；等待时长在验证产物里临时改为 120 秒），见 `.docs/session-status-bot-wake-ui-validation/2026-12-13-seen-hour/README.md`。「出错」类停留未单独实测。
 - 未解决问题：旧版主机读不到已读标记，仍按没看过通知；1 小时的等待不跨重启。
 - 下一步：合入后随下一个 integration 构建生效。
