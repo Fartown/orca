@@ -12,6 +12,7 @@ import {
   shouldRejectCodexTitleTask,
   shouldRejectUnbackedCodexSessionEvent
 } from './codex-title-task-admission'
+import { isCodexFamilyAgent } from '../trae-agent/codex-family'
 
 export type SessionHookOptions = {
   /** Provider folds may be isolated; process ownership belongs to the execution host. */
@@ -48,7 +49,10 @@ export function admitSessionHook(
   envelope: Record<string, unknown>,
   options: { claudeSessionOwnerState?: HookListenerState }
 ): boolean {
-  if (source === 'codex' && shouldRejectUnbackedCodexSessionEvent(state, paneKey, session)) {
+  if (
+    isCodexFamilyAgent(source) &&
+    shouldRejectUnbackedCodexSessionEvent(state, paneKey, session, source)
+  ) {
     return false
   }
   if (source === 'claude') {
@@ -75,7 +79,9 @@ export function rejectTitleHook(
   session: AgentProviderSessionMetadata | null,
   prompt: string | undefined
 ): boolean {
-  return source === 'codex' && shouldRejectCodexTitleTask(state, paneKey, session?.id, prompt)
+  return (
+    isCodexFamilyAgent(source) && shouldRejectCodexTitleTask(state, paneKey, session?.id, prompt)
+  )
 }
 
 const PROCESS_EXIT_REASONS = new Set([

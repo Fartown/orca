@@ -20,12 +20,15 @@ import {
   changedPaneTitleRequests,
   changedTitleRefreshHosts,
   isClaudeHarnessTitle,
+  retitledPaneRequests,
   storedAiVaultTitles,
   storedAiVaultTitlesChanged,
   supportsAiVaultTitleRequest,
   titleRefreshInterval,
   supportsSessionTitleRefresh
 } from './ai-vault-tab-title-freshness'
+import type { AiVaultTitleRequest } from './ai-vault-tab-title-requests'
+import type { LivePaneRetitleListener } from '../../../../session-names/live-pane-retitles'
 
 type SyncDependencies = SessionNameTabTitleDependencies & {
   resolveSessionTitles: (args: AiVaultSessionTitlesArgs) => Promise<AiVaultSessionTitlesResult>
@@ -38,6 +41,8 @@ type SyncDependencies = SessionNameTabTitleDependencies & {
     ) => void
   ) => () => void
   readStatuses: () => RuntimeStatuses
+  /** Text-only pane retitles (TRAE `/rename`) stay out of `runtimePaneTitlesByTabId`. */
+  subscribeLivePaneTitles?: (listener: LivePaneRetitleListener) => () => void
   scheduleReconcile?: (callback: () => void) => () => void
   setTimer?: (callback: () => void, delay: number) => ReturnType<typeof setTimeout> | number
   clearTimer?: (timer: ReturnType<typeof setTimeout> | number) => void
@@ -241,6 +246,17 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
     })
   }
 
+  const markRetitled = (state: AppState, requests: AiVaultTitleRequest[]): void => {
+    for (const request of requests) {
+      const key = aiVaultTitleRequestKey(request)
+      const ownsTab = currentRequests(state).byKey.has(key)
+      dependencies.invalidateSessionNames?.([request], !ownsTab)
+      if (ownsTab) {
+        dirty.add(key)
+      }
+    }
+  }
+
   const unsubscribe = dependencies.subscribe((state, previous, statuses, previousStatuses) => {
     if (writing) {
       requestsTracker.sync(state)
@@ -248,14 +264,7 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
     }
     const synced = requestsTracker.sync(state)
     if (state.runtimePaneTitlesByTabId !== previous.runtimePaneTitlesByTabId) {
-      for (const request of changedPaneTitleRequests(state, previous, statuses)) {
-        const key = aiVaultTitleRequestKey(request)
-        const ownsTab = currentRequests(state).byKey.has(key)
-        dependencies.invalidateSessionNames?.([request], !ownsTab)
-        if (ownsTab) {
-          dirty.add(key)
-        }
-      }
+      markRetitled(state, changedPaneTitleRequests(state, previous, statuses))
     }
     const unresolvedLayoutChanged =
       names.hasUnresolved() &&
@@ -290,6 +299,13 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
       schedule()
     }
   })
+  const unsubscribeLiveTitles = dependencies.subscribeLivePaneTitles?.((current, previous) => {
+    const state = dependencies.getState()
+    markRetitled(state, retitledPaneRequests(state, dependencies.readStatuses(), current, previous))
+    if (dirty.size > 0) {
+      schedule()
+    }
+  })
   schedule()
 
   return () => {
@@ -297,6 +313,7 @@ export function startAiVaultTabTitleSync(dependencies: SyncDependencies): () => 
     requestsTracker.clear()
     unsubscribe()
     unsubscribeNames()
+    unsubscribeLiveTitles?.()
     cancelScheduled?.()
     cancelScheduled = null
     if (refreshTimer !== null) {

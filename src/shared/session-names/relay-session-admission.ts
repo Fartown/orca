@@ -4,6 +4,7 @@ import type { AgentStatusPayload } from '../agent-status/contracts/agent-status-
 import type { HookListenerState } from '../agent-hook-listener/listener-state'
 import { shouldRejectClaudeSessionReplacement } from '../claude-session-ownership/claude-session-activity'
 import { isCodexThreadTitleGenerationPrompt } from '../codex-thread-title-generation'
+import { isCodexFamilyAgent, sameCodexFamilyAgent } from '../trae-agent/codex-family'
 import {
   shouldRejectCodexTitleTask,
   shouldRejectUnbackedCodexSessionEvent
@@ -22,8 +23,8 @@ export type RelaySessionAdmission = {
 /** Relay events reach the same session-ownership rules the local ingest path applies. */
 export function shouldRejectRelaySessionEvent(event: RelaySessionAdmission): boolean {
   const { state, paneKey, source, providerSession } = event
-  if (source === 'codex') {
-    return shouldRejectUnbackedCodexSessionEvent(state, paneKey, providerSession)
+  if (isCodexFamilyAgent(source)) {
+    return shouldRejectUnbackedCodexSessionEvent(state, paneKey, providerSession, source)
   }
   if (source === 'claude') {
     return (
@@ -39,7 +40,7 @@ export function shouldRejectRelayCodexTitleTask(
   payload: AgentStatusPayload
 ): boolean {
   return (
-    event.source === 'codex' &&
+    isCodexFamilyAgent(event.source) &&
     shouldRejectCodexTitleTask(
       event.state,
       event.paneKey,
@@ -56,9 +57,9 @@ export function restoreRelayEchoedPrompt<Payload extends AgentStatusPayload>(
 ): Payload {
   const previous = event.state.lastStatusByPaneKey.get(event.paneKey)
   if (
-    event.source !== 'codex' ||
+    !previous ||
+    !sameCodexFamilyAgent(previous.source, event.source) ||
     event.explicitPrompt ||
-    previous?.source !== 'codex' ||
     !event.providerSession?.id ||
     previous.providerSession?.id !== event.providerSession.id ||
     !isCodexThreadTitleGenerationPrompt(payload.prompt)

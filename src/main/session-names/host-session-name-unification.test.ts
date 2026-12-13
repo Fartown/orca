@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveAiVaultSessionTitlesByHost } from '../ipc/ai-vault/ai-vault-session-title-routing'
+import type { AiVaultTitleAgent } from '../../shared/ai-vault/contracts/ai-vault-session-title'
 import { RuntimeOrchestrationSenderNames } from '../runtime/orchestration/mailbox/senders/runtime-orchestration-sender-names'
 import { AgentGeneratedTabTitles } from '../runtime/terminal/layout/agent-generated-tab-titles'
 import { buildHeadlessMobileSessionTerminalTabs } from '../runtime/terminal/surface/mobile-session-terminal-projection'
@@ -354,6 +355,34 @@ describe('host session-name unification across main/headless surfaces', () => {
         }
       ]
     })
+  })
+
+  it('keeps Claude and Codex names when a paired runtime without TRAE support refuses TRAE', async () => {
+    const named = (agent: AiVaultTitleAgent) => ({
+      agent,
+      sessionId: `${agent}-1`,
+      title: `${agent} name`
+    })
+    const result = await resolveAiVaultSessionTitlesByHost(
+      {
+        executionHostScope: 'runtime:mini',
+        requests: (['claude', 'codex', 'trae'] as const).map((agent) => ({
+          agent,
+          sessionId: `${agent}-1`
+        }))
+      },
+      // An older runtime's schema rejects the whole request once any entry names `trae`.
+      async (_environmentId, args) => {
+        if (args.requests.some((request) => request.agent === 'trae')) {
+          throw new Error('invalid params')
+        }
+        return { titles: args.requests.map(({ agent }) => named(agent)) }
+      }
+    )
+    expect(result.titles).toEqual([named('claude'), named('codex')])
+    expect(result.nameEvidence).toEqual([
+      { agent: 'trae', sessionId: 'trae-1', providerName: { kind: 'unavailable' } }
+    ])
   })
 
   it('keeps unverified ID-less headless rows from leaking prior aiVaultTitle while preserving generated-title session boundaries', async () => {
