@@ -8,7 +8,7 @@ import {
   requestedExecutionHostScope
 } from '../../../shared/execution-host/execution-host'
 import { resolveLocalAiVaultSessionTitles } from '../../ai-vault/session-titles/session-title-resolver'
-import { resolveTitlesInAgentBatches } from '../../session-names/runtime-title-agent-batches'
+import { resolveTitlesInAgentBatches } from '../../../shared/session-names/runtime-title-agent-batches'
 
 export type RuntimeAiVaultSessionTitleResolver = (
   environmentId: string,

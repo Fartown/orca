@@ -132,6 +132,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 浏览器客户端的 TRAE 名字分批（评审修复）
+
+- 本轮目标：评审指出 web 客户端 resolveSessionTitles 把 Claude、Codex、TRAE 放在一次请求里，旧配对主机见到 trae 会拒掉整批，连累 Claude、Codex 名字（Fartown/orca#264）
+- 完成内容：把桌面的分批函数 runtime-title-agent-batches 从 src/main/session-names 移到 src/shared/session-names；web-ai-vault-api.ts 的 resolveSessionTitles 改用它，TRAE 单独一批，每批失败各自回 {titles: []} 再合并；桌面路由只改导入路径，行为不变
+- 代码或文档变更：runtime-title-agent-batches.ts 移到 src/shared/session-names/；改 src/main/ipc/ai-vault/ai-vault-session-title-routing.ts 导入、src/renderer/src/web/preload-api/agents/web-ai-vault-api.ts；web-ai-vault-api.ts 登记为接缝并加入 fork-integration-scope 与 session-names-worktree-scope 允许清单；TC-270 补浏览器客户端
+- 验证证据：pnpm tc:web、pnpm tc:node 通过；session-names 三个目录 55 个测试文件 283 项通过（含 host-session-name-unification 旧主机分批用例）；check:fork-features、check:fork-docs、check:architecture-policies --base Fartown/main、check:changed --base=553c80aff0（44 项）全部通过，日志 .docs/work-review/trae-agent-parity/20261213-141439/check-changed-session-names.log
+- 未解决问题：web 端改动是对已测分批函数的接线，按仓库规则不加单测；浏览器连旧主机未真机验证
+- 下一步：由测试代理在浏览器客户端连旧主机时复测 TC-270
+
 ### 2026-12-13 TRAE 会话命名的真机验证与改名同步复测
 
 - 本轮目标：在本机、SSH 与手机上验证 TRAE 会话命名与身份保护（Fartown/orca#264），并复测改名同步修复

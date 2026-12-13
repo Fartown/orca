@@ -2810,6 +2810,11 @@
           "why": "a paired runtime without TRAE support refuses only TRAE's own title batch"
         },
         {
+          "file": "src/renderer/src/web/preload-api/agents/web-ai-vault-api.ts",
+          "mustContain": "resolveTitlesInAgentBatches",
+          "why": "the browser client splits TRAE titles into their own batch like the desktop, so an older host's refusal spares Claude and Codex names"
+        },
+        {
           "file": "src/main/ai-vault/listing/session-list-result-validation.ts",
           "mustContain": "providerName",
           "why": "remote list validation preserves optional evidence"

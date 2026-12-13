@@ -1,7 +1,7 @@
 import type {
   AiVaultSessionTitlesArgs,
   AiVaultSessionTitlesResult
-} from '../../shared/ai-vault/contracts/ai-vault-session-title'
+} from '../ai-vault/contracts/ai-vault-session-title'
 
 type ResolveBatch = (
   requests: AiVaultSessionTitlesArgs['requests']
