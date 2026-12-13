@@ -132,6 +132,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 第二轮评审修复、公开版核对与 SSH 补测
+
+- 本轮目标：按第二轮独立评审修 #261：在公开版 TRAE CLI 上复核实现细节，补齐 SSH 实例，查漏只认 codex 的判断，文档门禁放宽拆成单独 PR
+- 完成内容：公开版核对：公开安装包的 0.221.0 与此前测试用的二进制相同；登录判定正则的各分支、~/.local/bin 安装位置、钩子信任哈希都与公开版一致；提交信息生成的模型 id 由 config_name 改为 name。补齐与 Codex 的对齐：编排派发给 TRAE 的提示词按回合开始钩子确认送达；会话历史对 TRAE 走内存增量续读；手机端命令选择器按 Codex 家族判断；提交信息生成的只读策略（先列 MCP 服务器再全部关掉，并关插件与应用）TRAE 原来漏了，已补。文档门禁放宽拆到 #277，本分支以它为基准。计划模式按用户决定写进非目标。核实后不成立的两条评审意见：SSH 主机的钩子由远端 orcad 本机安装，安装前采纳登录 shell 的 TRAE_HOME、TRAECLI_HOME，SFTP 中继安装只给 WSL 用；公开版会读 ~/.trae-cn/skills，技能目录可用，此前记录里这两项未解决问题作废。SSH 补测 TC-002、003（安装部分）、005、006、007、008、013、014、015、016、019 通过，用例文档补上这些用例的 ssh 实例
+- 代码或文档变更：分支 feat/trae-agent-parity；PR #277（文档门禁）
+- 验证证据：公开版核对 .docs/trae-agent-parity-ui-validation/2026-12-13/public-cli/README.md；SSH 补测 .docs/trae-agent-parity-ui-validation/2026-12-13/ssh-acceptance/results.md；新增测试 trae-commit-message-read-only.test.ts（撤掉修复即失败）、trae-commit-message-spec.test.ts、trae-prompt-settlement.test.ts、trae-session-history-resume.test.ts
+- 未解决问题：TC-017 的 ssh 实例（手机上回复、回答 SSH 工作区的 TRAE 会话）未执行，所以 PR 暂写 Refs #259；SSH 主机没有卸载状态上报的界面入口，所有 agent 都一样；真实 ~/.trae、~/.codex 里有此前测试留下的会话文件，等作者决定是否删除；Windows、Linux、WSL 未实测
+- 下一步：补跑 TC-017 的 ssh 实例后把 PR 改回 Fixes #259；#277 合入后把 PR 基准改回 fork/integration
+
 ### 2026-12-13 安装回滚不撤回并发发布者仍在用的批准
 
 - 本轮目标：修复 #261 复审指出的回滚问题：hooks.json 末次发布冲突后，回滚只比较 TOML 文本，可能删掉另一写入者已在同一槽位发布的同一命令所需的批准

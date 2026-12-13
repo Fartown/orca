@@ -3,7 +3,7 @@ title: 'TRAE CLI 完整支持验收用例'
 document_type: test-case-list
 status: ready
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-13
 ---
 
 # TRAE CLI 完整支持验收用例
@@ -23,6 +23,7 @@ updated: 2026-12-11
 - 未覆盖：
   - 主机 Orca 版本过旧、不声明 TRAE 恢复能力时按新会话打开：需要旧版本主机构建，本轮无法搭建；由能力声明的类型检查与代码评审覆盖，风险是提示文案未经真机确认。
   - Windows 与 WSL 主机：本轮只有 macOS 与本机 SSH 主机。
+  - TC-017 的 `ssh` 实例（手机上查看、回复、回答 SSH 工作区的 TRAE 会话）：截至 2026-12-13 未执行。手机续聊与会话命名的复测里，手机已能打开 SSH 工作区的 TRAE 终端、看到名字和状态，但没有在手机上直接回复和回答提问。
 
 ## 2. 覆盖映射
 
@@ -74,6 +75,7 @@ flowchart LR
 - 优先级：P1。
 - 分级依据：等待输入是多会话并行时最需要的提醒，失败会让会话卡住无人处理。
 - 预期来源：需求第 9 节第 2 行。
+- 参数实例：`local`、`ssh`。
 
 ```mermaid
 flowchart LR
@@ -90,6 +92,7 @@ flowchart LR
 - 优先级：P0。
 - 分级依据：写坏用户的配置文件属于数据丢失。
 - 预期来源：需求第 9 节第 3 行；第 8 节「已有自己的状态上报项」「未被 TRAE 信任」。
+- 参数实例：`local`、`ssh`。`ssh` 实例的前置文件放在远端的 TRAE 目录，步骤 1 改为连接 SSH 主机（远端 orcad 启动时安装），步骤 3 不适用：状态上报开关只在「本机」一节，SSH 主机没有卸载入口，所有 agent 都是如此。卸载逻辑与本机共用，由 `local` 实例覆盖。
 
 ```mermaid
 flowchart LR
@@ -141,6 +144,7 @@ flowchart LR
 - 优先级：P1。
 - 分级依据：选项不生效会让用户以错误权限运行。
 - 预期来源：需求第 9 节第 6 行。
+- 参数实例：`local`、`ssh`。
 
 ```mermaid
 flowchart LR
@@ -157,6 +161,7 @@ flowchart LR
 - 优先级：P1。
 - 分级依据：首次使用必经，失败时用户只看到报错。
 - 预期来源：需求第 8 节「未登录」。
+- 参数实例：`local`、`ssh`。
 
 ```mermaid
 flowchart LR
@@ -172,6 +177,7 @@ flowchart LR
 - 优先级：P2。
 - 分级依据：只影响装了旧版本的用户，且有明确提示即可恢复。
 - 预期来源：需求第 8 节「版本低于 0.221.0」。
+- 参数实例：`local`、`ssh`。`ssh` 实例把假脚本放进远端登录 shell 的 PATH，之后重启远端 orcad 再连接：已在运行的 orcad 沿用启动时检测到的版本。
 
 ```mermaid
 flowchart LR
@@ -258,6 +264,7 @@ flowchart LR
 - 优先级：P1。
 - 分级依据：新入口，失败不影响其他功能。
 - 预期来源：需求第 9 节第 11 行。
+- 参数实例：`local`、`ssh`。`ssh` 实例在新建 Bot 时把运行位置选为 SSH 主机。
 
 ```mermaid
 flowchart LR
@@ -273,6 +280,7 @@ flowchart LR
 - 优先级：P1。
 - 分级依据：被挡住时提示词无法送达，影响首次使用。
 - 预期来源：需求第 9 节第 12 行。
+- 参数实例：`local`、`ssh`。
 
 ```mermaid
 flowchart LR
@@ -288,6 +296,7 @@ flowchart LR
 - 优先级：P2。
 - 分级依据：只影响查看，不影响运行。
 - 预期来源：需求第 9 节第 13 行。
+- 参数实例：`local`、`ssh`。`ssh` 实例在设置页的主机选择器里选 SSH 主机，配置写在远端的 `traecli.toml`。
 
 ```mermaid
 flowchart LR
@@ -302,14 +311,15 @@ flowchart LR
 - 关联需求：交接编排与提交信息。
 - 优先级：P2。
 - 分级依据：辅助能力，失败有替代路径。
-- 预期来源：需求第 9 节第 14、15 行。
+- 预期来源：需求第 9 节第 14、15 行；生成提交信息时与 Codex 一样关掉 MCP 服务器、插件和应用（断言 2.2）。
+- 参数实例：`local`、`ssh`。
 
 ```mermaid
 flowchart LR
   m["交接编排与提交信息"] --- tc["TC-016 · P2<br/>交接与提交信息"]
   tc --- pre["前置：TC-001 的 TRAE 终端仍在，工作区有一处未提交改动"]
   pre --- s1["1. 在该终端选交接给另一个 agent<br/>断言 1.1：交接提示词里是 TRAE 会话记录的路径，不是终端回滚"]
-  s1 --- s2["2. 源代码管理里用 TRAE 生成提交信息<br/>断言 2.1：生成出非空的提交信息"]
+  s1 --- s2["2. traecli.toml 写入一个 command 为 sleep 600 的 MCP 服务器，源代码管理里用 TRAE 生成提交信息<br/>断言 2.1：生成出非空的提交信息<br/>断言 2.2：生成期间 traecli 参数含 features.plugins=false、features.apps=false 和关掉该服务器的 mcp_servers，没有 sleep 600 进程"]
   s2 --- c["清理：关闭交接标签，撤销改动"]
 ```
 
@@ -319,6 +329,7 @@ flowchart LR
 - 优先级：P2。
 - 分级依据：手机是辅助入口。
 - 预期来源：需求第 9 节第 16 行。
+- 参数实例：`local`、`ssh`。
 
 ```mermaid
 flowchart LR
@@ -351,6 +362,7 @@ flowchart LR
 - 优先级：P2。
 - 分级依据：残留进程占资源，不影响功能。
 - 预期来源：需求第 8 节「聊天服务进程在连接断开后不退出」。
+- 参数实例：`local`、`ssh`。
 
 ```mermaid
 flowchart LR
@@ -366,6 +378,7 @@ flowchart LR
 - 优先级：P3。
 - 分级依据：只影响旧会话的工具条目显示。
 - 预期来源：需求第 8 节「早期版本写的会话记录缺工具调用」。
+- 参数实例：`local`、`ssh`。
 
 ```mermaid
 flowchart LR
