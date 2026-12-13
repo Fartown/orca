@@ -1,5 +1,6 @@
 // orca-goal 的命令行帮助文本。
 import { ROOT } from './goal-state.mjs'
+import { GOAL_GUARD_AGENTS } from '../../src/shared/goals/goal-guard-agents.ts'
 
 export const USAGE = `orca-goal —— 目标模式 agent 看门狗
 
@@ -20,7 +21,7 @@ start 选项:
   -f, --file 路径       从 JSON 配置文件读取,命令行参数优先级更高
   -t, --terminal HANDLE 目标终端
   --objective 文本      目标描述
-  --guard 名字          守卫:claude | codex(必填)。它在每轮结束和每 15 分钟看一次进展,
+  --guard 名字          守卫:${GOAL_GUARD_AGENTS.join(' | ')}(必填)。它在每轮结束和每 15 分钟看一次进展,
                         给执行 agent 下一步,确属非人不可才问你,判完成时当场逐条验收
   --check 命令          额外检查命令,可重复。守卫判完成后再跑,全部退出码为 0 才算完成
   --check-timeout 秒    单条检查命令超时,默认 900

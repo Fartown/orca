@@ -1,4 +1,5 @@
 import type { GoalStatus } from '../../shared/goals/goal-control-contract'
+import { GOAL_GUARD_AGENTS } from '../../shared/goals/goal-guard-agents'
 
 export const GOAL_FEATURE_UNAVAILABLE_CODE = 'goal_feature_unavailable'
 
@@ -77,5 +78,6 @@ const SUPPORTS: GoalStatus['supports'] = {
   localTerminal: true,
   structured: false,
   ssh: false,
-  wsl: false
+  wsl: false,
+  guardAgents: GOAL_GUARD_AGENTS
 }

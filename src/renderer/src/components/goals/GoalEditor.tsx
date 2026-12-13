@@ -32,6 +32,7 @@ import { useAcceptanceDraft } from './use-acceptance-draft'
 import { useGoalEditorDraft } from './use-goal-editor-draft'
 import { GoalDraftProgress } from './GoalDraftProgress'
 import { goalDraftContext } from '../../../../shared/goals/goal-editor-draft-contract'
+import { goalGuardOptions } from './goal-guard-options'
 import {
   amendGoal,
   bindingFailureMessage,
@@ -44,12 +45,10 @@ import {
 } from './goal-editor-draft'
 import { GoalTargetPicker } from './GoalTargetPicker'
 
-// Product names of the judge CLIs; not copy, so they stay out of the catalog.
-const JUDGE_CLI_LABELS = { claude: 'Claude Code', codex: 'Codex' } as const
-
 /** The persisted draft and its generation attempt outlive this editor. */
 export function GoalEditor(): React.JSX.Element {
   const editor = useGoalDomainStore((s) => s.editor)
+  const guardOptions = goalGuardOptions(useGoalDomainStore((s) => s.supports))
   const persistence = useGoalEditorDraft(editor)
   const { session, content } = persistence
   const draft = content.fields
@@ -248,8 +247,11 @@ export function GoalEditor(): React.JSX.Element {
                   <SelectValue placeholder={translate('goals.editor.pickGuard', 'Pick a guard')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="codex">{JUDGE_CLI_LABELS.codex}</SelectItem>
-                  <SelectItem value="claude">{JUDGE_CLI_LABELS.claude}</SelectItem>
+                  {guardOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">

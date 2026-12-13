@@ -8,6 +8,17 @@ import {
   goalSessionHistorySources,
   sessionHistoryFromTranscript
 } from '../../src/shared/goals/goal-agent-provider.ts'
+import { isCodexFamilyAgent } from '../../src/shared/trae-agent/codex-family.ts'
+
+/** 读得懂会话的执行 agent 家族;TRAE 是 codex 的分支,会话目录按 trae 记。 */
+function agentFamilyOf(agentType) {
+  return agentType === 'claude' || isCodexFamilyAgent(agentType) ? agentType : null
+}
+
+/** TRAE 写的就是 codex 的 rollout,摘要按 codex 解码。 */
+function transcriptFamilyOf(family) {
+  return isCodexFamilyAgent(family) ? 'codex' : family
+}
 
 export const AUTO_MESSAGE_PREFIX = '【Goal 自动消息】'
 const RECENT_SENT_LIMIT = 5
@@ -50,15 +61,15 @@ export async function guardMaterials(
 ) {
   const goal = run.current
   const row = run.lastRow
-  const family = row?.agentType === 'codex' || row?.agentType === 'claude' ? row.agentType : null
+  const family = agentFamilyOf(row?.agentType)
   const own = sessionHistoryFromTranscript(row?.transcriptPath, family)
   const found = await goalSessionHistorySources(
     goal.worktreePath,
     os.homedir(),
-    family ? [family] : ['claude', 'codex']
+    family ? [family] : undefined
   ).catch(() => [])
   const history = own ? [own, ...found.filter((source) => source.path !== own.path)] : found
-  const digest = await digestFor(goal, row, family, sequence, digestTranscript)
+  const digest = await digestFor(goal, row, transcriptFamilyOf(family), sequence, digestTranscript)
   return {
     cursor: digest.cursor,
     vars: {

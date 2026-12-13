@@ -53,7 +53,8 @@ export const GoalStatusResult = z
         localTerminal: z.boolean(),
         structured: z.boolean(),
         ssh: z.boolean(),
-        wsl: z.boolean()
+        wsl: z.boolean(),
+        guardAgents: z.array(z.string()).optional()
       })
       .passthrough()
   })
