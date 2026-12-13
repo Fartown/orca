@@ -19,7 +19,7 @@ export const CONTINUATION_COPY = {
     `Continue with ${mobileTuiAgentLabel(agent)}`,
   continueWithHint: 'Starts a new session in this workspace',
   detecting: 'Detecting Agents…',
-  noAgents: 'No Claude or Codex detected on this workspace host',
+  noAgents: 'No Claude, Codex or Trae detected on this workspace host',
   detectFailed: 'Could not detect Agents on this workspace host',
   sent: (agent: MobileSessionContinuationAgent): string =>
     `Session context sent to ${mobileTuiAgentLabel(agent)} in a new session.`,
