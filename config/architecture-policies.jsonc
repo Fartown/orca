@@ -35,6 +35,7 @@
             "config/architecture-policies.jsonc",
             "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
             "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+            "src/main/runtime/rpc/callers/teammate-method-classes.json",
             "src/main/runtime/workspaces/source-control/nested-git-root-discovery.ts",
             "src/main/runtime/workspaces/source-control/task-folder-workspace-status.ts",
             "src/shared/rpc-contract/rpc-params-catalog.generated.ts",

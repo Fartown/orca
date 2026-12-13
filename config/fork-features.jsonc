@@ -125,6 +125,11 @@
           "why": "The plain-folder repository list reads through the fork RPC and shows the incomplete notice"
         },
         {
+          "file": "src/main/runtime/rpc/callers/teammate-method-classes.json",
+          "mustContain": "\"git.workspaceNestedRepos\"",
+          "why": "The four methods are classified for teammates like the other Git reads: scoped, with no host-window effect"
+        },
+        {
           "file": "src/renderer/src/i18n/locales/en.json",
           "mustContain": "\"nestedRepos\": {",
           "why": "The English catalog carries the section's strings"
