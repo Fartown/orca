@@ -5795,6 +5795,7 @@
         "src/main/filesystem/concurrent-file-edit-guard.ts",
         "src/main/mcp-servers/terminal/codex-terminal-mcp-args.ts",
         "src/main/mcp-servers/terminal/terminal-mcp-delivery.ts",
+        "src/main/mcp-servers/terminal/terminal-mcp-wsl-servers.ts",
         "src/main/native-chat/conversation-adoption/structured-agent-cli-conversations.ts",
         "src/main/native-chat/transcript-discovery/session-file-host-lookup.ts",
         "src/main/native-chat/transcript-discovery/wsl-session-path-scan.ts",

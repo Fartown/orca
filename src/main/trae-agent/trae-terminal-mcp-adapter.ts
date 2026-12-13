@@ -6,16 +6,17 @@ import {
   withArgs,
   type TerminalMcpAdapter
 } from '../mcp-servers/terminal/terminal-mcp-delivery'
+import { WSL_INTEROP_ENV } from '../mcp-servers/terminal/terminal-mcp-wsl-servers'
 
-// The first TRAE CLI release whose `-c mcp_servers.*` and `bearer_token_env_var` Orca has verified.
+// The first TRAE CLI release whose `-c mcp_servers.*`, `bearer_token_env_var` and stdio `env_vars`
+// Orca has verified.
 export const TRAE_TERMINAL_MCP_MIN_VERSION = '0.221.0'
 
 /** TRAE CLI reads Codex's `-c mcp_servers.<name>.*` overrides from traecli.toml's own schema. */
 export const traeTerminalMcpAdapter: TerminalMcpAdapter = {
   agent: 'trae',
   executables: ['traecli'],
-  // WSL guests need Codex's env_vars interop forwarding, unverified for TRAE CLI.
-  wsl: false,
+  wsl: true,
   async deliver(launch, executable) {
     const refused = await cliRefusal(
       launch,
@@ -27,7 +28,11 @@ export const traeTerminalMcpAdapter: TerminalMcpAdapter = {
       return refused
     }
     const relayed = launch.servers.some((server) => 'url' in server && server.headers)
-    const { args, skipped } = codexTerminalMcpArgs(launch.servers, launch.shell)
+    // Like Codex, TRAE starts a stdio server with a trimmed env; the guest's `orca` needs interop's.
+    const { args, skipped } = codexTerminalMcpArgs(launch.servers, launch.shell, {
+      names: launch.wsl?.interop ?? new Set<string>(),
+      vars: WSL_INTEROP_ENV
+    })
     if (skipped.length > 0) {
       console.warn(
         `[mcp-servers] ${skipped.join(', ')} can’t be passed to TRAE CLI in this terminal; its session starts without them`
