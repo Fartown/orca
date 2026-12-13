@@ -172,6 +172,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 更正 TRAE 云真机验证记录的未执行项（评审修复）
+
+- 本轮目标：上一条「TRAE 续接的云真机验证」里的步骤 6、7、8、10 是外部验证脚本的编号，不是 TC-011 的步骤，读者对不上；补一条更正，并把测试功能清单里只写 Codex、Claude 的目标面板改为含 Trae（Fartown/orca#266）
+- 完成内容：更正：上一条的步骤编号来自 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-mobile-session-continuation.md（步骤 1–10），不是用例文档。按用例对应，未执行的场景是：从未信任过的新目录里 TRAE 续接到 Trae（TC-011 步骤 5，脚本步骤 6）；主机 PATH 去掉 traecli 后选 Trae（TC-011 步骤 6，脚本步骤 7）；没装 traecli 的 SSH 远端打开面板（TC-011 步骤 8，脚本步骤 10）；普通 zsh、aider 等终端长按没有入口（TC-002，脚本步骤 8，被悬浮齿轮挡住）。已执行并通过的是 TC-011 步骤 1–4 与 7，其中步骤 3、4 只在 SSH 工作区做；步骤 7 的远端归属靠新会话 cwd 与 rollout 路径判断，因本机就是 SSH 主机，ps 分不出（见 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/mobile/results.md）。测试功能清单 F-02 改为列出主机检测到的 Claude、Codex、Trae，关联 TC-003、TC-011；TC-003 去掉「仅两个目标」的写法
+- 代码或文档变更：docs/issue/移动端在新会话中继续/tests/cases/移动端续接会话.md（F-02、TC-003）；本条记录。代码不变
+- 验证证据：对照外部脚本 validation-mobile-session-continuation.md 的步骤表与 TC-011 的操作步骤逐条核对编号；check:fork-docs、check:fork-features、check:architecture-policies --base Fartown/main、check:changed --base=b41cbeceb8 全部通过（只改文档，check:changed 跑 2 项）
+- 未解决问题：上面四个场景仍未执行；TC-008 旧主机兼容仍无旧版本主机
+- 下一步：由测试代理补跑 TC-011 步骤 5、6、8 与 TC-002
+
 ### 2026-12-13 TRAE 续接的云真机验证
 
 - 本轮目标：在云真机上验证手机端「在新会话中继续」支持 TRAE 终端（Fartown/orca#266），本机与 SSH 都测
