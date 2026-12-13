@@ -7,7 +7,7 @@ import {
 import { getSharedManagedScriptPath } from '../../agent-hooks/installation/scripts/managed-hook-script-path'
 import { buildCodexHookCommand } from '../../codex/hooks/definitions/codex-hook-command-form'
 
-// The Codex parser Orca reuses reads exactly these events; TRAE CLI 0.221.0 emits all of them.
+// The Codex parser Orca reuses reads exactly these events; TRAE CLI 0.221.0's schema declares them all.
 export const TRAE_HOOK_EVENTS = [
   'SessionStart',
   'UserPromptSubmit',

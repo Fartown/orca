@@ -5524,6 +5524,10 @@
         "src/main/session-status-bot-wake/bot-wake-settings-methods.ts",
         "src/main/session-status-bot-wake/session-status-bot-wake-install.ts",
         "src/main/session-status-bot-wake/antigravity-session-read.ts",
+        "src/main/session-status-bot-wake/item-session-followers.ts",
+        "src/main/session-status-bot-wake/remote-session-read-mark.ts",
+        "src/main/session-status-bot-wake/session-stop-telling.ts",
+        "src/shared/session-status-bot-wake/item-session-follow-rules.ts",
         "src/renderer/src/session-status-bot-wake/SessionStatusBotWakeSettings.tsx",
         "src/renderer/src/session-status-bot-wake/render-bot-wake-settings-section.tsx",
         "src/cli/session-status-bot-wake/bot-wake-cli-handlers.ts",
@@ -5536,6 +5540,8 @@
         "src/main/native-chat/transcript-discovery/transcript-file-presence.ts",
         "src/main/native-chat/transcript-tail-reader.ts",
         "src/main/bots/bot-chat-session.ts",
+        "src/main/bots/bot-items-ops.ts",
+        "src/shared/rpc-contract/agent-activity/agent-activity-marks-params.ts",
         "src/main/runtime/client/activity-marks/activity-mark-registry.ts",
         "src/main/runtime/client/events/keyed-trailing-edge-coalescer.ts",
         "src/main/runtime/mobile-desktop-relay/mobile-desktop-relay-hosts.ts",
@@ -5552,6 +5558,7 @@
         "src/shared/agent-status/contracts/agent-status-ipc-payload.ts",
         "src/shared/agent-status/contracts/agent-status-types.ts",
         "src/shared/agent-status/lifecycle/agent-transitions.ts",
+        "src/shared/bots/bot-items.ts",
         "src/shared/bots/bot-spawned-agent-mute.ts",
         "src/shared/cli/cli-argument-boundary.ts",
         "src/shared/execution-host/execution-host.ts",
@@ -5711,6 +5718,7 @@
       ],
       "tests": [
         "src/shared/session-status-bot-wake/session-stop-notice-rules.test.ts",
+        "src/shared/session-status-bot-wake/item-session-follow-rules.test.ts",
         "src/shared/session-status-bot-wake/session-stop-notice-text.test.ts",
         "src/main/session-status-bot-wake/bot-wake-delivery.test.ts",
         "src/main/session-status-bot-wake/remote-session-stop-source.test.ts",
@@ -5771,8 +5779,9 @@
         "src/main/agent-hooks/installation/configuration/hook-config-schema.ts",
         "src/main/agent-hooks/installation/configuration/hooks-json-read.ts",
         "src/main/agent-hooks/installation/configuration/hooks-json-remote.ts",
-        "src/main/agent-hooks/installation/configuration/hooks-json-write.ts",
+        "src/main/agent-hooks/installation/configuration/hooks-json-write-async.ts",
         "src/main/agent-hooks/installation/remote/hook-text-files-remote.ts",
+        "src/main/agent-hooks/installation/scripts/claude-background-job-guard.ts",
         "src/main/agent-hooks/installation/scripts/hook-post-command.ts",
         "src/main/agent-hooks/installation/scripts/hook-process-capture.ts",
         "src/main/agent-hooks/installation/scripts/hook-stdin-contract.ts",
@@ -5783,15 +5792,20 @@
         "src/main/ai-vault/discovery/session-scanner-roots.ts",
         "src/main/ai-vault/parsing/session-scanner-accumulator.ts",
         "src/main/ai-vault/scanners/codex/session-scanner-codex-parser.ts",
+        "src/main/ai-vault/scanners/codex/session-scanner-codex-resume-restore.ts",
         "src/main/ai-vault/transcripts/session-transcript-consumers.ts",
         "src/main/codex/configuration/toml/config-toml-syntax.ts",
         "src/main/codex/hooks/definitions/codex-hook-command-form.ts",
+        "src/main/codex/trust/hooks/codex-hook-approval-first-write.ts",
         "src/main/codex/trust/identity/codex-trust-identity.ts",
         "src/main/codex/trust/toml/codex-trust-config-mutation-queue.ts",
         "src/main/codex/trust/toml/config-toml-hook-trust-edit.ts",
+        "src/main/codex/trust/toml/config-toml-hook-trust-read.ts",
         "src/main/codex/trust/toml/config-toml-trust.ts",
+        "src/main/filesystem/concurrent-file-edit-guard.ts",
         "src/main/mcp-servers/terminal/codex-terminal-mcp-args.ts",
         "src/main/mcp-servers/terminal/terminal-mcp-delivery.ts",
+        "src/main/mcp-servers/terminal/terminal-mcp-wsl-servers.ts",
         "src/main/native-chat/conversation-adoption/structured-agent-cli-conversations.ts",
         "src/main/native-chat/transcript-discovery/session-file-host-lookup.ts",
         "src/main/native-chat/transcript-discovery/wsl-session-path-scan.ts",
@@ -5852,6 +5866,11 @@
           "file": "src/main/acp/session/start/acp-structured-handshake.ts",
           "mustContain": "launch.systemPrompt ? { systemPrompt: launch.systemPrompt }",
           "why": "Standing instructions are sent as systemPrompt on open and reopen"
+        },
+        {
+          "file": "src/main/agent-hooks/installation/agent-home-login-shell.ts",
+          "mustContain": "'TRAE_HOME', 'TRAECLI_HOME'",
+          "why": "orcad adopts a TRAE home set only in the SSH host's login shell profile before installing hooks, as it does GROK_HOME and KIRO_HOME"
         },
         {
           "file": "src/main/agent-hooks/installation/managed-agent-hook-registry.ts",
@@ -5979,6 +5998,11 @@
           "why": "The exhaustive each-start table covers TRAE"
         },
         {
+          "file": "src/main/codex/trust/hooks/codex-hook-approval-first-write.ts",
+          "mustContain": "export function holdsEntryAtApprovedSlot(",
+          "why": "TRAE's install rollback keeps an approval whose hook a concurrent writer already published at its slot, as Codex's rollback does"
+        },
+        {
           "file": "src/main/mcp-servers/agent-configs/agent-mcp-config-locations.ts",
           "mustContain": "return [traeConfigTomlPath(env, homeDir)]",
           "why": "TRAE CLI's MCP servers are read from traecli.toml in the codex-toml dialect"
@@ -6027,6 +6051,16 @@
           "file": "src/main/runtime/terminal/input/agent-prompt-submission-verification.ts",
           "mustContain": "'trae'",
           "why": "TRAE turn starts are observed through its UserPromptSubmit hook"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-prompt-submission-verification.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "Dispatched prompts to TRAE settle on its turn-start hook, as they do for Codex"
+        },
+        {
+          "file": "src/shared/terminal/runtime/runtime-terminal-send-contract.ts",
+          "mustContain": "'codex' | 'trae'",
+          "why": "Prompt receipts name TRAE as the provider that observed the turn start"
         },
         {
           "file": "src/main/runtime/terminal/input/terminal-agent-status-and-submission.ts",

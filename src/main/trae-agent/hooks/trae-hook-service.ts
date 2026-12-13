@@ -13,7 +13,7 @@ import {
   readHooksJsonRemoteWithRaw,
   writeHooksJsonRemote
 } from '../../agent-hooks/installation/configuration/hooks-json-remote'
-import { writeHooksJson } from '../../agent-hooks/installation/configuration/hooks-json-write'
+import { writeHooksJsonAsync } from '../../agent-hooks/installation/configuration/hooks-json-write-async'
 import {
   readTextFileRemote,
   writeTextFileRemoteAtomic
@@ -25,10 +25,10 @@ import { getExplicitHomeCodexHookSourcePath } from '../../codex/trust/identity/c
 import { runExclusivelyForCodexTrustConfig } from '../../codex/trust/toml/codex-trust-config-mutation-queue'
 import {
   assertLoadableHookTrustConfig,
-  editLoadableHookTrustConfig,
   readHookTrustEntries,
   stripLeadingBom
 } from '../../codex/trust/toml/config-toml-trust'
+import { ConcurrentFileEditError } from '../../filesystem/concurrent-file-edit-guard'
 import { traeConfigTomlPath, traeHooksJsonPath } from '../trae-home-paths'
 import {
   getTraeManagedCommand,
@@ -38,6 +38,7 @@ import {
   TRAE_POSIX_HOOK_SCRIPT_FILE_NAME
 } from './trae-hook-definition'
 import { getTraeManagedScript } from './trae-hook-script'
+import { takeBackTraeTrust, writeTraeTrust } from './trae-hook-trust-write'
 import { applyTraeTrustPlan, planTraeHooks, type TraeHooksPlan } from './trae-hooks-plan'
 
 /** Where one host's TRAE CLI reads hooks and their trust, and the script and command Orca owns. */
@@ -83,30 +84,23 @@ function localHookFiles(): TraeHookFiles {
 }
 
 // TRAE keys trust by its home resolved through symlinks (macOS /var is /private/var).
-function plannedLocalEdit(files: TraeHookFiles, command: string | null) {
-  const snapshot = readHooksJsonWithRaw(files.hooksPath)
-  if (!snapshot.config) {
-    return null
-  }
-  const plan = planTraeHooks(snapshot.config.hooks, {
+function planLocal(files: TraeHookFiles, currentHooks: unknown, remove: boolean): TraeHooksPlan {
+  return planTraeHooks(currentHooks, {
     sourcePath: getExplicitHomeCodexHookSourcePath(files.hooksPath),
-    command,
-    scriptFileName: files.scriptFileName
+    command: files.command,
+    scriptFileName: files.scriptFileName,
+    remove
   })
-  return { config: snapshot.config, plan }
-}
-
-function hasTrustEdit(plan: TraeHooksPlan): boolean {
-  return plan.removeKeys.length > 0 || plan.moves.length > 0 || plan.trust.length > 0
 }
 
 /** Reads whether every Orca entry is present and trusted; untrusted entries never run. */
 export function readTraeHookStatusAt(files: TraeHookFiles): AgentHookInstallStatus {
-  const edit = plannedLocalEdit(files, files.command)
-  if (!edit) {
+  const { config } = readHooksJsonWithRaw(files.hooksPath)
+  if (!config) {
     return hookStatus(files, 'error', false, 'Could not parse TRAE CLI hooks.json')
   }
-  const hooks = isPlainObject(edit.config.hooks) ? edit.config.hooks : {}
+  const plan = planLocal(files, config.hooks, false)
+  const hooks = isPlainObject(config.hooks) ? config.hooks : {}
   const isManaged = createManagedCommandMatcher(files.scriptFileName)
   const handlers = (eventName: string): unknown[] => {
     const definitions = hooks[eventName]
@@ -128,7 +122,7 @@ export function readTraeHookStatusAt(files: TraeHookFiles): AgentHookInstallStat
   let untrustedCount: number
   try {
     const trust = readHookTrustEntries(files.tomlPath)
-    untrustedCount = edit.plan.trust.filter(({ eventName, key, hash }) => {
+    untrustedCount = plan.trust.filter(({ eventName, key, hash }) => {
       const state = trust.get(key)
       return (
         !missingEvents.includes(eventName) &&
@@ -152,58 +146,82 @@ export function readTraeHookStatusAt(files: TraeHookFiles): AgentHookInstallStat
     : hookStatus(files, 'partial', true, problems.join('; '))
 }
 
-async function editLocalTrust(tomlPath: string, plan: TraeHooksPlan): Promise<void> {
-  if (!hasTrustEdit(plan)) {
-    return
-  }
+/**
+ * Installs as Codex does: trust before hooks.json, so a published hook is already trusted and a
+ * hooks.json that fails to publish takes its trust back. Removes in Codex's opt-out order: hooks.json
+ * first, since a record without its hook is inert while a hook without trust blocks TRAE's input.
+ * A save landing between Orca's read and its write is kept and the edit is redone on it.
+ */
+async function editLocalHooks(files: TraeHookFiles, script: string | null): Promise<boolean> {
   // Same queue as workspace-trust grants, which also rewrite traecli.toml.
-  await runExclusivelyForCodexTrustConfig(tomlPath, async () => {
-    editLoadableHookTrustConfig(tomlPath, plan.trust.length > 0 ? 'seed' : 'skip', (existing) =>
-      applyTraeTrustPlan(existing, plan)
-    )
+  return runExclusivelyForCodexTrustConfig(files.tomlPath, async () => {
+    for (let attempt = 1; ; attempt++) {
+      const { raw, config } = readHooksJsonWithRaw(files.hooksPath)
+      if (!config) {
+        return false
+      }
+      const plan = planLocal(files, config.hooks, script === null)
+      const writeHooks = async (): Promise<void> => {
+        if (plan.hooksChanged) {
+          await writeHooksJsonAsync(
+            files.hooksPath,
+            { ...config, hooks: plan.hooks },
+            { expectedRaw: raw }
+          )
+        }
+      }
+      try {
+        if (script === null) {
+          await writeHooks()
+          writeTraeTrust(files.tomlPath, plan)
+          return true
+        }
+        if (attempt === 1) {
+          writeManagedScript(files.scriptPath, script)
+        }
+        const written = writeTraeTrust(files.tomlPath, plan)
+        try {
+          await writeHooks()
+        } catch (error) {
+          if (written) {
+            takeBackTraeTrust(files.tomlPath, files.hooksPath, written)
+          }
+          throw error
+        }
+        return true
+      } catch (error) {
+        if (!(error instanceof ConcurrentFileEditError) || attempt >= PUBLISH_ATTEMPTS) {
+          throw error
+        }
+      }
+    }
   })
 }
 
-/** Script first, then hooks.json, then trust, so no step approves a hook whose script is missing. */
-export async function installTraeHooksAt(
+async function publishLocal(
   files: TraeHookFiles,
-  script: string
+  script: string | null
 ): Promise<AgentHookInstallStatus> {
-  const edit = plannedLocalEdit(files, files.command)
-  if (!edit) {
-    return hookStatus(files, 'error', false, 'Could not parse TRAE CLI hooks.json')
-  }
-  writeManagedScript(files.scriptPath, script)
-  if (edit.plan.hooksChanged) {
-    writeHooksJson(files.hooksPath, { ...edit.config, hooks: edit.plan.hooks })
-  }
   try {
-    await editLocalTrust(files.tomlPath, edit.plan)
+    if (!(await editLocalHooks(files, script))) {
+      return hookStatus(files, 'error', false, 'Could not parse TRAE CLI hooks.json')
+    }
   } catch (error) {
-    return hookStatus(
-      files,
-      'error',
-      true,
-      `Hooks installed but TRAE CLI trust entries could not be written: ${errorMessage(error)}`
-    )
+    const present = readTraeHookStatusAt(files).managedHooksPresent
+    return hookStatus(files, 'error', present, errorMessage(error))
   }
   return readTraeHookStatusAt(files)
 }
 
-export async function removeTraeHooksAt(files: TraeHookFiles): Promise<AgentHookInstallStatus> {
-  const edit = plannedLocalEdit(files, null)
-  if (!edit) {
-    return hookStatus(files, 'error', false, 'Could not parse TRAE CLI hooks.json')
-  }
-  if (edit.plan.hooksChanged) {
-    writeHooksJson(files.hooksPath, { ...edit.config, hooks: edit.plan.hooks })
-  }
-  try {
-    await editLocalTrust(files.tomlPath, edit.plan)
-  } catch (error) {
-    return hookStatus(files, 'error', false, errorMessage(error))
-  }
-  return readTraeHookStatusAt(files)
+export function installTraeHooksAt(
+  files: TraeHookFiles,
+  script: string
+): Promise<AgentHookInstallStatus> {
+  return publishLocal(files, script)
+}
+
+export function removeTraeHooksAt(files: TraeHookFiles): Promise<AgentHookInstallStatus> {
+  return publishLocal(files, null)
 }
 
 /** SSH hosts run the POSIX script from the remote home; every write is redone on a concurrent save. */
