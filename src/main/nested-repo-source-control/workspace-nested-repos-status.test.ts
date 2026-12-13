@@ -4,7 +4,6 @@ import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
-import { discoverNestedGitRoots } from '../runtime/workspaces/source-control/nested-git-root-discovery'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { readWorkspaceNestedReposStatus } from './workspace-nested-repos-status'
 
@@ -35,9 +34,10 @@ async function initRepo(dir: string, branch: string, fileName: string): Promise<
 function storeWithRepos(...repoPaths: string[]): RuntimeStore {
   const store = {
     getRepos: () => repoPaths.map((repoPath, index) => ({ id: `repo-${index}`, path: repoPath })),
+    getProjects: () => [],
     getSettings: () => ({})
   }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the authorization code under test reads only getRepos and getSettings from the store.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the authorization code under test reads only getRepos, getProjects and getSettings from the store.
   return store as unknown as RuntimeStore
 }
 
@@ -48,7 +48,7 @@ afterEach(async () => {
 })
 
 describe('workspace nested repositories status', () => {
-  it('lists the root repository and nested repositories with their own working-tree changes', async () => {
+  it('lists the nested repositories with their own working-tree changes and leaves the root out', async () => {
     const root = await makeTempDir('orca-nested-repos-')
     await initRepo(root, 'main', 'root.txt')
     await fs.writeFile(path.join(root, '.gitignore'), 'api/\nservices/\n', 'utf8')
@@ -71,26 +71,46 @@ describe('workspace nested repositories status', () => {
         repo.changes.length
       ])
     ).toEqual([
-      ['.', 'main', 0],
       ['api', 'feature-api', 1],
       ['services/web', 'main', 1]
     ])
-    expect(status.snapshot.repositories[1]?.changes[0]?.path).toBe('api.ts')
-    expect(status.snapshot.repositories[2]?.changes[0]?.untracked).toBe(true)
+    expect(status.snapshot.repositories[0]?.changes[0]?.path).toBe('api.ts')
+    expect(status.snapshot.repositories[1]?.changes[0]?.untracked).toBe(true)
+  })
+
+  it('reads the root repository only when the caller asks for it', async () => {
+    const root = await makeTempDir('orca-nested-repos-')
+    await initRepo(root, 'main', 'root.txt')
+    await fs.writeFile(path.join(root, '.gitignore'), 'api/\n', 'utf8')
+    await git(root, ['add', '.gitignore'])
+    await git(root, ['commit', '-m', 'ignore nested repository'])
+    await initRepo(path.join(root, 'api'), 'main', 'api.ts')
+    await fs.writeFile(path.join(root, 'root.txt'), 'changed\n', 'utf8')
+
+    const status = await readWorkspaceNestedReposStatus(storeWithRepos(root), {
+      workspaceRoot: root,
+      includeRoot: true
+    })
+
+    expect(
+      status.snapshot.repositories.map((repo) => [repo.relativePath, repo.changes.length])
+    ).toEqual([
+      ['.', 1],
+      ['api', 0]
+    ])
   })
 
   it('reports depth only when a repository sits below the scan depth', async () => {
     const root = await makeTempDir('orca-nested-repos-')
     await initRepo(root, 'main', 'root.txt')
     await initRepo(path.join(root, 'a', 'b', 'c', 'd'), 'main', 'deep.txt')
-    await fs.mkdir(path.join(root, 'src', 'components', 'ui', 'icons'), { recursive: true })
 
     const status = await readWorkspaceNestedReposStatus(storeWithRepos(root), {
       workspaceRoot: root
     })
 
     expect(status.incomplete).toBe('depth')
-    expect(status.snapshot.repositories.map((repo) => repo.relativePath)).toEqual(['.'])
+    expect(status.snapshot.repositories).toEqual([])
   })
 
   it('reports a complete scan for a deep tree without repositories', async () => {
@@ -103,7 +123,7 @@ describe('workspace nested repositories status', () => {
     })
 
     expect(status.incomplete).toBeNull()
-    expect(status.snapshot.repositories.map((repo) => repo.relativePath)).toEqual(['.'])
+    expect(status.snapshot.repositories).toEqual([])
   })
 
   it('lists an initialized submodule and omits an uninitialized one', async () => {
@@ -120,10 +140,7 @@ describe('workspace nested repositories status', () => {
     })
 
     expect(status.incomplete).toBeNull()
-    expect(status.snapshot.repositories.map((repo) => repo.relativePath)).toEqual([
-      '.',
-      'vendor/lib'
-    ])
+    expect(status.snapshot.repositories.map((repo) => repo.relativePath)).toEqual(['vendor/lib'])
   })
 
   it('does not follow a symlinked directory out of the workspace root', async () => {
@@ -137,10 +154,54 @@ describe('workspace nested repositories status', () => {
       workspaceRoot: root
     })
 
-    expect(status.snapshot.repositories.map((repo) => repo.relativePath)).toEqual(['.'])
+    expect(status.snapshot.repositories).toEqual([])
   })
 
-  it('refuses a workspace root outside the authorized roots', async () => {
+  it('reads explicit members inside the authorized roots and skips the others', async () => {
+    const root = await makeTempDir('orca-nested-repos-')
+    const outside = await makeTempDir('orca-nested-repos-outside-')
+    await initRepo(root, 'main', 'root.txt')
+    await initRepo(path.join(root, 'api'), 'main', 'api.ts')
+    await initRepo(outside, 'main', 'outside.txt')
+    await fs.writeFile(path.join(root, 'api', 'api.ts'), 'changed\n', 'utf8')
+
+    const status = await readWorkspaceNestedReposStatus(storeWithRepos(root), {
+      workspaceRoot: root,
+      discoverNested: false,
+      explicitMembers: [
+        {
+          memberId: 'm1',
+          kind: 'git',
+          displayName: 'api',
+          sourcePath: path.join(root, 'api'),
+          checkoutPath: path.join(root, 'api'),
+          relativePath: 'api'
+        },
+        {
+          memberId: 'm2',
+          kind: 'git',
+          displayName: 'outside',
+          sourcePath: outside,
+          checkoutPath: outside,
+          relativePath: 'outside'
+        },
+        {
+          memberId: 'm3',
+          kind: 'folder',
+          displayName: 'notes',
+          sourcePath: path.join(root, 'notes'),
+          checkoutPath: path.join(root, 'notes'),
+          relativePath: 'notes'
+        }
+      ]
+    })
+
+    expect(status.snapshot.repositories.map((repo) => [repo.memberId, repo.relativePath])).toEqual([
+      ['m1', 'api']
+    ])
+  })
+
+  it('refuses a workspace root that is neither inside an authorized root nor a registered worktree', async () => {
     const root = await makeTempDir('orca-nested-repos-')
     const outside = await makeTempDir('orca-nested-repos-outside-')
     await initRepo(root, 'main', 'root.txt')
@@ -151,36 +212,18 @@ describe('workspace nested repositories status', () => {
     ).rejects.toThrow(/Access denied/)
   })
 
-  it('reports the repository cap when candidates remain', async () => {
+  it('reads a linked worktree of a registered repository that sits outside the authorized roots', async () => {
     const root = await makeTempDir('orca-nested-repos-')
+    const parent = await makeTempDir('orca-nested-repos-parent-')
+    const linked = path.join(parent, 'linked')
     await initRepo(root, 'main', 'root.txt')
-    await initRepo(path.join(root, 'one'), 'main', 'one.txt')
-    await initRepo(path.join(root, 'two'), 'main', 'two.txt')
-    const reasons: string[] = []
+    await git(root, ['worktree', 'add', '-b', 'linked', linked])
+    await initRepo(path.join(linked, 'api'), 'main', 'api.ts')
 
-    const discovered = await discoverNestedGitRoots(root, {
-      maxDepth: 2,
-      maxRepos: 2,
-      onIncomplete: (reason) => reasons.push(reason)
+    const status = await readWorkspaceNestedReposStatus(storeWithRepos(root), {
+      workspaceRoot: linked
     })
 
-    expect(discovered.map((entry) => entry.relativePath)).toEqual(['.', 'one'])
-    expect(reasons).toEqual(['repos'])
-  })
-
-  it('reports no limit for a scan that fits', async () => {
-    const root = await makeTempDir('orca-nested-repos-')
-    await initRepo(root, 'main', 'root.txt')
-    await initRepo(path.join(root, 'one'), 'main', 'one.txt')
-    const reasons: string[] = []
-
-    const discovered = await discoverNestedGitRoots(root, {
-      maxDepth: 2,
-      maxRepos: 2,
-      onIncomplete: (reason) => reasons.push(reason)
-    })
-
-    expect(discovered.map((entry) => entry.relativePath)).toEqual(['.', 'one'])
-    expect(reasons).toEqual([])
+    expect(status.snapshot.repositories.map((repo) => repo.relativePath)).toEqual(['api'])
   })
 })

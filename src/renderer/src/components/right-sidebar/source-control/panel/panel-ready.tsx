@@ -219,6 +219,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
             />
           ) : (
             <WorkspaceNestedReposSourceControl
+              key={props.activeWorktree.id}
               hostId={props.activeWorktree.hostId}
               worktreeId={props.activeWorktree.id}
               workspaceRoot={worktreePath}

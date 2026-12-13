@@ -2,38 +2,24 @@ import { useMemo, useRef, useState } from 'react'
 import type { MultiRepoRepositoryStatus } from '../../../../shared/project/source-control/multi-repo-source-control-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { getRepoWorkingTreeFileDiff } from '@/nested-repo-source-control/nested-repo-source-control-client'
+import { statusDecorationColor } from '@/components/right-sidebar/source-control/panel/TaskFolderRepoCard'
 import { TaskFolderPrStatusBadge } from '@/components/right-sidebar/source-control/panel/TaskFolderPrStatusBadge'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { basename, dirname } from '@/lib/path'
-import { STATUS_COLORS } from '@/lib/source-control/paths/git-path-decoration'
 import { RepoBranchCompareSection } from './RepoBranchCompareSection'
 import { RepoDiffBlock } from './RepoDiffBlock'
-
-function statusDecorationColor(statusChar: string): string {
-  if (statusChar === 'U') {
-    return STATUS_COLORS.untracked
-  }
-  if (statusChar.includes('A')) {
-    return STATUS_COLORS.added
-  }
-  if (statusChar.includes('D')) {
-    return STATUS_COLORS.deleted
-  }
-  if (statusChar.includes('R')) {
-    return STATUS_COLORS.renamed
-  }
-  return STATUS_COLORS.modified
-}
 
 /** A repository discovered inside the project, read-only: status, diffs, branch comparison, PR status. */
 export function NestedRepoCard({
   target,
-  repo
+  repo,
+  refreshToken
 }: {
   target: RuntimeClientTarget
   repo: MultiRepoRepositoryStatus
+  refreshToken: number
 }): React.JSX.Element {
   const t = useTranslate()
   const [openFilePath, setOpenFilePath] = useState<string | null>(null)
@@ -91,7 +77,10 @@ export function NestedRepoCard({
             <span className="truncate font-mono text-2xs text-muted-foreground">{repo.branch}</span>
           ) : null}
         </div>
-        <TaskFolderPrStatusBadge repositories={prRepositories} members={[]} />
+        {/* A discovered repository is not registered, so only this computer can look up its review. */}
+        {target.kind === 'local' ? (
+          <TaskFolderPrStatusBadge repositories={prRepositories} members={[]} />
+        ) : null}
         <span className="min-w-4 shrink-0 text-right text-2xs font-medium tabular-nums text-muted-foreground">
           {repo.changes.length}
         </span>
@@ -163,7 +152,12 @@ export function NestedRepoCard({
         )}
       </div>
 
-      <RepoBranchCompareSection target={target} repoRootPath={repo.rootPath} />
+      <RepoBranchCompareSection
+        target={target}
+        repoRootPath={repo.rootPath}
+        defaultOpen
+        refreshToken={refreshToken}
+      />
     </section>
   )
 }

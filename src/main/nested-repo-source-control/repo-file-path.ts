@@ -1,6 +1,6 @@
 /**
- * A repository-relative file path safe to hand to Git or to join onto a repository root: no
- * absolute path, no drive letter, no traversal, no `.git` segment and no option-like leading dash.
+ * A repository-relative file path safe to join onto a repository root or to hand to Git after
+ * `--`: no absolute path, no drive letter, no traversal and no `.git` segment.
  */
 export function assertRepoRelativeFilePath(filePath: string): string {
   const normalized = filePath.replaceAll('\\', '/').replace(/^\.\//, '')
@@ -8,7 +8,6 @@ export function assertRepoRelativeFilePath(filePath: string): string {
   if (
     !normalized ||
     normalized.startsWith('/') ||
-    normalized.startsWith('-') ||
     segments.some(
       (segment) =>
         segment === '' ||

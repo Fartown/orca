@@ -45,7 +45,12 @@ const FORK_REFUSED_METHODS = [
   'workspaceMentions.history',
   'workspaceMentions.list',
   'workspaceMentions.openView',
-  'workspaceMentions.submit'
+  'workspaceMentions.submit',
+  // nested-repo-source-control
+  'nestedRepos.repoBranchCompare',
+  'nestedRepos.repoBranchFileDiff',
+  'nestedRepos.repoFileDiff',
+  'nestedRepos.workspaceStatus'
 ]
 
 /** Upstream's teammate method table as is, with the fork's methods appended to `refused`. */

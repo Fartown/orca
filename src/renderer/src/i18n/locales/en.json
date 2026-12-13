@@ -26774,7 +26774,8 @@
       "branchCompareSummary": "{{base}} ← {{head}} · {{ahead}} ahead, {{behind}} behind",
       "noBranchChanges": "No committed changes on this branch.",
       "loadFailed": "Could not read the repositories in this project: {{reason}}",
-      "heading": "Repositories in this project ({{count}})"
+      "heading": "Repositories in this project ({{count}})",
+      "outOfContact": "The host is out of contact. Showing the last repositories read from it."
     }
   },
   "agentsSidebarIntro": {

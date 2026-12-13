@@ -42,7 +42,6 @@ export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         .HOST_PATH_GRANT_METHODS,
     { exactNames: ['files.grantHostPath'] }
   ),
-  // Exact names only: the upstream `git.` group must keep serving every other Git method.
   prefixRpcMethodGroup(
     [],
     async () =>
@@ -50,10 +49,10 @@ export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         .NESTED_REPO_SOURCE_CONTROL_METHODS,
     {
       exactNames: [
-        'git.workspaceNestedRepos',
-        'git.repoFileDiff',
-        'git.repoBranchCompare',
-        'git.repoBranchFileDiff'
+        'nestedRepos.workspaceStatus',
+        'nestedRepos.repoFileDiff',
+        'nestedRepos.repoBranchCompare',
+        'nestedRepos.repoBranchFileDiff'
       ]
     }
   )

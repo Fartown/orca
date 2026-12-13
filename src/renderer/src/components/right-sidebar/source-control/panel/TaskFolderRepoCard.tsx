@@ -24,9 +24,11 @@ type TaskFolderRepoCardProps = {
   defaultExpanded: boolean
   pushDisabled: boolean
   onPushAndPr: () => void
+  /** Changes whenever the repository's status was read again, so an open comparison is read again. */
+  refreshToken?: number
 }
 
-function diffLineClass(line: string): string {
+export function diffLineClass(line: string): string {
   if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('@@')) {
     return 'text-muted-foreground/80'
   }
@@ -39,7 +41,7 @@ function diffLineClass(line: string): string {
   return 'text-muted-foreground'
 }
 
-function statusDecorationColor(statusChar: string): string {
+export function statusDecorationColor(statusChar: string): string {
   if (statusChar === 'U') {
     return STATUS_COLORS.untracked
   }
@@ -63,7 +65,8 @@ export function TaskFolderRepoCard({
   onToggleInclude,
   defaultExpanded,
   pushDisabled,
-  onPushAndPr
+  onPushAndPr,
+  refreshToken
 }: TaskFolderRepoCardProps): React.JSX.Element {
   const t = useTranslate()
   const [expandedOverride, setExpandedOverride] = useState<boolean | null>(null)
@@ -245,6 +248,8 @@ export function TaskFolderRepoCard({
             repoRootPath={repo.rootPath}
             worktreeId={route.worktreeId}
             memberId={repo.memberId}
+            defaultOpen={!showIncludeToggle}
+            refreshToken={refreshToken}
           />
         </div>
       ) : null}

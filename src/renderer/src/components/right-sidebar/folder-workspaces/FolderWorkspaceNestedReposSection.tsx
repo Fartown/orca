@@ -39,7 +39,8 @@ export function FolderWorkspaceNestedReposSection({
           ...(folderWorkspace.taskFolderMembers
             ? { explicitMembers: folderWorkspace.taskFolderMembers }
             : {}),
-          discoverNested: true
+          discoverNested: true,
+          includeRoot: true
         }
       )
       setStatus(next)

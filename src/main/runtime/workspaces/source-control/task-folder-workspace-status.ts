@@ -14,11 +14,6 @@ export type MultiRepoStatusRequest = {
   explicitMembers?: TaskFolderMemberCheckout[]
   discoverNested?: boolean
   maxDepth?: number
-  maxRepos?: number
-  /** Wall-clock budget for the nested-repository scan. */
-  timeoutMs?: number
-  /** Notified once when the nested-repository scan stopped at a limit; see `NestedGitDiscoveryOptions`. */
-  onIncomplete?: (reason: 'depth' | 'repos' | 'time') => void
   ignoreRelativePaths?: string[]
 }
 
@@ -89,9 +84,6 @@ export async function collectAuthorizedMultiRepoStatus(
   const discoveryOptions = {
     authorizedRoots: canonicalRoots,
     ...(args.maxDepth !== undefined ? { maxDepth: args.maxDepth } : {}),
-    ...(args.maxRepos !== undefined ? { maxRepos: args.maxRepos } : {}),
-    ...(args.timeoutMs !== undefined ? { timeoutMs: args.timeoutMs } : {}),
-    ...(args.onIncomplete ? { onIncomplete: args.onIncomplete } : {}),
     ...(args.ignoreRelativePaths ? { ignoreRelativePaths: args.ignoreRelativePaths } : {})
   }
 

@@ -4,11 +4,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 // Paths are only ever read inside the host's authorized roots, never run as given.
 const repoRootPath = () => z.string().min(1, 'Missing repository root path')
 
-const filePath = () =>
-  z
-    .string()
-    .min(1, 'Missing file path')
-    .refine((value) => !value.startsWith('-'), 'File path must not start with -')
+const filePath = () => z.string().min(1, 'Missing file path')
 
 const commitOid = () => z.string().regex(/^[0-9a-f]{40,64}$/i, 'Expected a commit oid')
 
@@ -28,7 +24,8 @@ export const WorkspaceNestedReposParams = lazyZodSchema(() =>
   z.object({
     workspaceRoot: z.string().min(1, 'Missing workspace root path'),
     explicitMembers: z.array(memberCheckout()).optional(),
-    discoverNested: z.boolean().optional()
+    discoverNested: z.boolean().optional(),
+    includeRoot: z.boolean().optional()
   })
 )
 
@@ -53,7 +50,6 @@ export const RepoBranchFileDiffParams = lazyZodSchema(() =>
     repoRootPath: repoRootPath(),
     mergeBase: commitOid(),
     headOid: commitOid(),
-    filePath: filePath(),
-    oldPath: filePath().optional()
+    filePath: filePath()
   })
 )

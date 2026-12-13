@@ -58,8 +58,39 @@ external_ids: ['Fartown/orca#262']
 - 日期：2026-12-13。
 - 来源：用户在调研给出的三个范围选项中选「补齐多仓库项目本机差的 5 项，不做 SSH，开 PR」。
 - 决定：在现有「多仓库项目」上补 Git 根目录下的子仓库自动发现、成员仓库的分支比较、已初始化的 submodule 显示、发现不完整提示、记住上次选中的仓库；覆盖本地项目和配对 runtime 主机。
-- 不做 SSH 的原因：主人走配对主机，不走 SSH。SSH 工作区的面板不显示本功能入口。
+- 不做 SSH 的原因：用户走配对主机，不走 SSH。SSH 工作区的面板不显示本功能入口。
 - 不改项目成员模型：不在打开项目时静默把子仓库加为成员；发现的嵌套仓库在面板里只读。
+
+### D-006 按独立评审意见修复（PR #267 第 1 次打回）
+
+- 日期：2026-12-13。
+- 来源：PR #267 的独立评审，逐条给出必须改 1～5、应该改 7～9 和低优先级 10～17。
+- 决定：成立的条目全部改掉；修法优先照上游现成做法（成员卡片的 `key`、旧版本主机的提示、远端主机恢复联系后重读、worktree 鉴权、fork 自己的队友方法表）。
+- 取舍：嵌套仓库的 PR 状态只在本地项目上显示。配对主机上的嵌套仓库没有在主机登记，按仓库登记查询的现有 PR 接口查不到；评审要求不能读客户端同名路径，所以不显示。
+- 取舍：主仓库自己的状态不在本功能里读。面板已经读过主仓库，重复跑 `git status` 的结果会被丢弃。
+
+### 2026-12-13 按评审意见修复（implementing）
+
+- 本轮目标：按 D-006 修 PR #267 的评审意见，追加提交并保持 CI 全绿，不合并。
+- 逐条结论：
+  - 1 成立，已改：读取状态按「主机 + 工作区」隔离，组件按工作区 id 设 `key`，记忆的选择带自己的键，另一个工作区的值不会出现在当前工作区。
+  - 2 成立，已改：嵌套仓库卡片按仓库根目录设 `key`。
+  - 3 成立，已改：读取失败保留同一工作区的旧列表并标明原因，带刷新按钮；旧版本主机用 `TaskFolderStatusError` 提示更新；WSL 主机已停止用现有提示；配对主机只在可达时读，恢复联系后重读；允许根之外的路径按 `resolveRegisteredWorktreePath` 放行 git 登记的 worktree。成员卡片里的分支比较在旧版本主机上不显示。
+  - 4 成立，已改：配对主机上的嵌套仓库不显示 PR 状态，本机项目照常显示。
+  - 5 成立，已改：扫描和 `git status` 只对发现的嵌套仓库执行，主仓库自己不再读。
+  - 7 成立，已改：仓库状态重读后，已展开的分支比较重读。
+  - 8 成立，已改：「全部」列表里的成员卡片默认收起，展开才读分支比较；PR 描述里「只在选中仓库时读取」的说法已改。
+  - 9 成立，已改：扫描循环移到 fork 模块，上游发现文件只加两个 `export`；`teammate-method-classes.json` 恢复原样，4 个方法改由 `fork-teammate-method-classes.ts` 登记；方法名从 `git.` 改为 `nestedRepos.`。
+  - 10 已改：深度只在上限之下 2 层内确实有仓库时提示，时间预算只在队列里还有仓库时提示。
+  - 11 已改：去掉包裹的 `div`，原有面板内容保持为滚动容器的第一个子节点。
+  - 12 部分改：筛选条和列表显示相对路径；「全部」仍只统计嵌套仓库，因为这个区块不读主仓库状态。
+  - 13 部分改：记忆键加上主机；localStorage 旧键不回收，保留。
+  - 14 部分改：diff 行样式和状态颜色改为复用成员卡片导出的符号；`repo-working-tree-diff.ts` 与上游 `getCompanionFileDiff` 的差异是按文件路径取 diff 并截断，保留。
+  - 15 已改：文件路径不再拒绝以 `-` 开头的名字（Git 调用在 `--` 之后）；未使用的 `oldPath` 参数删除。
+  - 16 已改：方案文档的测试文件名、复用清单和接缝清单已更正；文档里的称呼改为中性说法。
+  - 17 不改：普通文件夹区块只在本机，是上游现状。
+- 代码或文档变更：见本轮提交。
+- 验证证据：见本轮提交后的检查输出与 PR #267 的 CI。
 
 ## 3. 开发记录
 
@@ -89,3 +120,10 @@ external_ids: ['Fartown/orca#262']
 - 验证证据：新增 19 个单元测试全部通过，改动涉及的现有测试通过；`pnpm tc:node`、`pnpm tc:web`、`pnpm check:fork-docs`、`pnpm check:fork-features`、`pnpm check:architecture-policies` 通过。`pnpm check:changed` 59 项中 57 项通过，2 项失败且都在本次改动之外：`changed-code quality` 以 `origin/main` 为基准时报 174 条，全部在别的 fork 功能文件里，按 `fork/integration` 基准只查本次改动的 27 个文件时 0 条通过；`unit tests` 里失败的是现有测试 `terminal-agent-prompt-resubmit.test.ts`（`expected 312 to be less than 300`，单独重跑同样失败，与本功能无关）。本机跑该检查需要给 `SWC_NATIVE_BINDING_CACHE` 指一个安全目录，另从上游拉了测试固定的历史标签 `v1.4.199` 并安装了 mobile 依赖。证据位于 `.docs/nested-repo-source-control-ui-validation/2026-12-13/`。
 - 未解决问题：没有做真实应用界面验证（本轮明确不做，留给验证任务）；普通文件夹工作区的嵌套仓库列表改用新 RPC 后，扫描深度由 2 变为 3、数量上限由 32 变为 50；发现的嵌套仓库只读，没有提交和推送入口；现有测试 `terminal-agent-prompt-resubmit.test.ts` 在本机失败，原因不在本功能。
 - 下一步：issue 已开（Fartown/orca#262）；PR 目标 `fork/integration` 并关联 issue；真实应用验证按方案文档第 7 节的界面清单和测试项目造法另开任务。
+
+### 2026-12-13 按评审意见修复（implementing）
+
+- 本轮目标：按 D-006 修 PR #267 的评审意见，追加提交并保持 CI 全绿，不合并。
+- 完成内容：见 D-006 的逐条结论；扫描循环移到 fork 模块，方法名改为 `nestedRepos.*`，读取状态按主机和工作区隔离，旧版本主机与失联主机各有提示，配对主机上的嵌套仓库不显示 PR 状态，主仓库状态不再重复读取。
+- 代码或文档变更：见本轮提交。
+- 验证证据：本功能 5 个测试文件 36 个用例全部通过；改动涉及的现有测试（队友方法普查、RPC 注册、lazy 分组等 286 个文件）通过；`pnpm tc:node`、`pnpm tc:web`、`pnpm check:fork-docs`、`pnpm check:fork-features`、`pnpm check:architecture-policies`（工作区和 `origin/fork/integration` 基准）通过；按 `fork/integration` 基准的改动代码质量 0 条。`pnpm check:changed` 59 项中 56 项通过，3 项失败都在本次改动之外：`format` 报的两个文件已格式化（复跑通过）；`changed-code quality` 以 `origin/main` 为基准时报 176 条，全部在别的 fork 功能文件里；`unit tests` 失败的 4 个文件（5 个用例）在不含本轮改动的 44861a27bf 上同样失败。证据位于 `.docs/nested-repo-source-control-ui-validation/2026-12-13/`。

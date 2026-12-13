@@ -46,14 +46,14 @@ function readMemberBaseRefConfig(
 
 export const NESTED_REPO_SOURCE_CONTROL_METHODS = [
   defineMethod({
-    name: 'git.workspaceNestedRepos',
+    name: 'nestedRepos.workspaceStatus',
     permission: 'workspace',
     share: 'not-shared',
     params: WorkspaceNestedReposParams,
     handler: (params, { runtime }) => readWorkspaceNestedReposStatus(runtime.requireStore(), params)
   }),
   defineMethod({
-    name: 'git.repoFileDiff',
+    name: 'nestedRepos.repoFileDiff',
     permission: 'workspace',
     share: 'not-shared',
     params: RepoFileDiffParams,
@@ -67,7 +67,7 @@ export const NESTED_REPO_SOURCE_CONTROL_METHODS = [
       )
   }),
   defineMethod({
-    name: 'git.repoBranchCompare',
+    name: 'nestedRepos.repoBranchCompare',
     permission: 'workspace',
     share: 'not-shared',
     params: RepoBranchCompareParams,
@@ -92,7 +92,7 @@ export const NESTED_REPO_SOURCE_CONTROL_METHODS = [
     }
   }),
   defineMethod({
-    name: 'git.repoBranchFileDiff',
+    name: 'nestedRepos.repoBranchFileDiff',
     permission: 'workspace',
     share: 'not-shared',
     params: RepoBranchFileDiffParams,

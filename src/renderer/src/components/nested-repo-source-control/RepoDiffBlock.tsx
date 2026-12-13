@@ -1,19 +1,7 @@
 import { LoaderCircle } from 'lucide-react'
+import { diffLineClass } from '@/components/right-sidebar/source-control/panel/TaskFolderRepoCard'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-
-function diffLineClass(line: string): string {
-  if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('@@')) {
-    return 'text-muted-foreground/80'
-  }
-  if (line.startsWith('+')) {
-    return 'bg-status-success-background text-status-success'
-  }
-  if (line.startsWith('-')) {
-    return 'bg-destructive/10 text-destructive'
-  }
-  return 'text-muted-foreground'
-}
 
 /** A unified diff rendered inline under the file it belongs to. */
 export function RepoDiffBlock({
