@@ -5792,6 +5792,7 @@
         "src/main/ai-vault/discovery/session-scanner-roots.ts",
         "src/main/ai-vault/parsing/session-scanner-accumulator.ts",
         "src/main/ai-vault/scanners/codex/session-scanner-codex-parser.ts",
+        "src/main/ai-vault/scanners/codex/session-scanner-codex-resume-restore.ts",
         "src/main/ai-vault/transcripts/session-transcript-consumers.ts",
         "src/main/codex/configuration/toml/config-toml-syntax.ts",
         "src/main/codex/hooks/definitions/codex-hook-command-form.ts",
@@ -6050,6 +6051,16 @@
           "file": "src/main/runtime/terminal/input/agent-prompt-submission-verification.ts",
           "mustContain": "'trae'",
           "why": "TRAE turn starts are observed through its UserPromptSubmit hook"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-prompt-submission-verification.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "Dispatched prompts to TRAE settle on its turn-start hook, as they do for Codex"
+        },
+        {
+          "file": "src/shared/terminal/runtime/runtime-terminal-send-contract.ts",
+          "mustContain": "'codex' | 'trae'",
+          "why": "Prompt receipts name TRAE as the provider that observed the turn start"
         },
         {
           "file": "src/main/runtime/terminal/input/terminal-agent-status-and-submission.ts",

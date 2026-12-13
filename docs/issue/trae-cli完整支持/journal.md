@@ -200,6 +200,6 @@ external_ids:
 - 本轮目标：摸清 TRAE CLI 与 Orca 现状，写出需求、调研、技术方案，交用户评审
 - 完成内容：三份文档已写完；实测确认 TRAE CLI 0.221.0 与 Codex 同形，终端与聊天会话共用一份记录
 - 代码或文档变更：docs/issue/trae-cli完整支持/ 下的需求、调研、方案；分支 feat/trae-agent-parity
-- 验证证据：TRAE CLI 行为为本机实测，脚本与原始输出在未入库的 .docs/traex-support-research/2026-12-11/；代码未改动
+- 验证证据：TRAE CLI 行为为本机实测，脚本与原始输出在未入库的 .docs/trae-cli-support-research/2026-12-11/；代码未改动
 - 未解决问题：需求未决问题四项与重点异常两项待用户确认；GitHub issue 未建
 - 下一步：用户评审方案；通过后建 issue、登记功能、做三项前置验证再开始实现

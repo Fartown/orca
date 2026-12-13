@@ -3019,6 +3019,7 @@
             "src/shared/program-status/agent-status-projector.ts",
             "src/shared/source-control/ai/generation/commit-message-agent-specs-primary.ts",
             "src/shared/source-control/ai/generation/commit-message-recipe-options.ts",
+            "src/shared/terminal/runtime/runtime-terminal-send-contract.ts",
             "src/wsl-guest/agent-hooks/results/agent-hook-result-retry-scheduler.ts",
             "src/wsl-guest/agent-hooks/status/agent-hook-provider-normalization.ts",
             "config/main-blocking-helper-baseline.txt",

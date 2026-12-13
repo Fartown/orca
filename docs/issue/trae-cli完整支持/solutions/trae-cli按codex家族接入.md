@@ -26,7 +26,7 @@ TRAE CLI 0.221.0 是 Codex CLI 的衍生版，状态事件、会话记录、恢�
 
 - 需求：[TRAE CLI 完整支持](../requirements/trae-cli完整支持.md)，功能清单全部十项。
 - 调研：[TRAE CLI 现状与 Codex 能力面](../research/trae-cli现状与codex能力面.md)。
-- 不在范围：账号与用量、app-server 路线、别的 fork 功能里对 TRAE 的适配、仅内部安装版才有的登录方式。
+- 不在范围：账号与用量、app-server 路线、别的 fork 功能里对 TRAE 的适配、特定账号体系的登录方式。
 
 ## 3. 设计原则、仓库规范与当前逻辑
 
@@ -283,7 +283,7 @@ SSH：读记录的是主机，走与 Codex 相同的主机读取；支持表里�
 
 | 项           | 约定                                                                                                                                                                                |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 需求单       | 待建：`Fartown/orca` 上的 issue，方案评审通过后创建，编号回写 Journal                                                                                                               |
+| 需求单       | Fartown/orca#259                                                                                                                                                                    |
 | 分支         | `feat/trae-agent-parity`，从 `fork/integration` 切出，在主工作目录里开发                                                                                                            |
 | 合入         | 向 `fork/integration` 提 PR，描述里写 `Fixes #编号`，标题 `feat(trae-agent-parity): …`                                                                                              |
 | 功能登记     | `config/fork-features.jsonc` 新增 `trae-agent-parity`；`config/architecture-policies.jsonc` 新增它的工作区范围策略并把接缝加入 `fork-integration-scope`                             |
@@ -292,7 +292,7 @@ SSH：读记录的是主机，走与 Codex 相同的主机读取；支持表里�
 | 验证产物     | `.docs/trae-agent-parity-ui-validation/日期/`                                                                                                                                       |
 | 可改的配置   | 仅仓库内文件；不改用户真实的 TRAE 配置                                                                                                                                              |
 | 仓外依赖     | TRAE CLI 0.221.0 及以上，由用户自行安装                                                                                                                                             |
-| 公开仓库约束 | 不提交内部地址、内部登录方式、内部模型名                                                                                                                                            |
+| 公开仓库约束 | 只按公开发行的 TRAE CLI 行为实现；不提交非公开的地址、登录方式和模型名                                                                                                              |
 | 回滚         | 回退合入的 PR；已安装的状态上报条目由卸载流程清除                                                                                                                                   |
 
 ## 12. 子方案
@@ -334,14 +334,33 @@ SSH：读记录的是主机，走与 Codex 相同的主机读取；支持表里�
 
 ```text
 src/main/trae-agent/
-├── trae-hook-service.ts            状态事件安装器
-├── trae-hook-trust.ts              事件信任（前置验证确认需要时才有）
-├── trae-home-paths.ts              配置目录、会话目录定位
-├── trae-acp-launch-spec.ts         聊天启动配置
-├── trae-acp-dialect.ts             聊天方言
-└── trae-transcript-import.ts       会话记录导入
+├── trae-home-paths.ts              配置目录、会话目录定位（TRAE_HOME、TRAECLI_HOME）
+├── hooks/
+│   ├── trae-hook-service.ts        状态事件安装器（本机与 WSL 走 SFTP 适配的远端写入）
+│   ├── trae-hooks-plan.ts          hooks.json 增删计划，保留用户条目和空组
+│   ├── trae-hook-definition.ts     事件清单与命令形式
+│   ├── trae-hook-script.ts         上报脚本（tmux 捕获、Claude 后台任务守卫）
+│   ├── trae-nested-hook-guard.ts   嵌套运行时不顶替外层面板
+│   └── trae-hook-trust-write.ts    traecli.toml 信任写入与回滚
+├── acp/
+│   ├── trae-acp-launch-spec.ts     聊天启动配置、模型发现、权限模式
+│   └── trae-acp-dialect.ts         聊天方言（未登录识别）
+├── trae-session-file-lookup.ts     按会话编号定位记录文件
+├── trae-session-history-source.ts  会话历史扫描来源
+├── trae-session-history-parser.ts  复用 Codex 解析并标成 TRAE，含增量续读
+├── trae-transcript-import.ts       聊天接管时导入记录
+└── trae-terminal-mcp-adapter.ts    终端 MCP 注入
 src/shared/trae-agent/
+├── codex-family.ts                 Codex 家族判断（codex 或 trae）与同 agent 连续性
+├── codex-family-pane-owner.ts      server-cleanup 的包装
+├── trae-tui-agent-config.ts        启动目录登记
+├── trae-headless-command.ts        无界面命令
+├── trae-launch-option-names.ts     启动参数名
 ├── trae-resume-capability.ts       恢复能力声明
+├── trae-session-stamp-env.ts       会话标记环境变量
+├── trae-hook-events.ts             事件归一化（委托 Codex）
+├── trae-slash-commands.ts          斜杠命令
+├── trae-composer-ready-scanner.ts  输入框就绪判断（OSC 7501）
 └── trae-commit-message-spec.ts     提交信息生成配置
 ```
 
@@ -353,16 +372,87 @@ src/shared/trae-agent/
 | 状态事件     | `src/shared/agent-hook-listener/configuration/agent-hook-types.ts`、`transport/agent-hook-relay.ts`、`source-routing.ts`、`provider-dispatch.ts`、`provider-event-routing.ts`、`src/main/agent-hooks/installation/managed-agent-hook-registry.ts`、`remote-managed-hook-installers.ts`；`providers/codex/` 下两处加 agent 名参数                                                     |
 | 恢复         | `src/shared/agent-session/lifecycle/agent-session-resume.ts`、`src/shared/agent-launch/startup/agent-resume-argv.ts`、`src/renderer/src/runtime/hosted-terminals/creation/agent-launch/agent-resume-host-authority-capability.ts`、`src/shared/agent-session/lifecycle/resume/agent-session-resume-runtime-capabilities.ts`、`src/shared/ai-vault/resume/ai-vault-resume-command.ts` |
 | 聊天         | `src/main/acp/launch/acp-launch-registry.ts`、`src/shared/agent-launch/permissions/agent-chat-permission-support.ts`、`src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts`、`src/shared/native-chat/input/commands/native-chat-agent-profiles.ts`、`src/main/skills/discovery/skill-discovery-sources.ts`                                                     |
-| Bots         | `src/shared/bots/bot-record-schemas.ts`、`bot-skill-projects.ts`、`bot-older-build-support.ts`                                                                                                                                                                                                                                                                                       |
+| Bots         | `src/shared/bots/bot-record-schemas.ts`、`bot-skill-projects.ts`                                                                                                                                                                                                                                                                                                                     |
 | 接管         | `src/shared/agent-session/view/structured-agent-cli-conversation-adoption.ts`、`src/main/native-chat/conversation-adoption/structured-agent-cli-conversations.ts`                                                                                                                                                                                                                    |
 | 就地聊天视图 | `src/shared/native-chat/native-chat-agent-support.ts`、`src/main/native-chat/session-file-resolver.ts`、`src/shared/native-chat/input/commands/native-chat-slash-commands.ts`、`src/shared/native-chat/input/composer/agent-image-paste.ts`                                                                                                                                          |
 | 会话历史     | `src/shared/ai-vault/contracts/ai-vault-types.ts`、`src/main/ai-vault/discovery/session-scanner-agent-sources.ts`、`src/main/ai-vault/parsing/session-scanner-agent-parser.ts`（Codex 解析加 agent 名参数）及调研第 4 节列出的 7 张穷尽表                                                                                                                                            |
 | MCP          | `src/shared/mcp-servers/mcp-servers.ts`、`src/main/mcp-servers/agent-configs/agent-mcp-config-locations.ts`、`src/main/mcp-servers/terminal/terminal-mcp-adapters.ts`                                                                                                                                                                                                                |
 | 信任         | `src/shared/agent-launch/catalog/tui-agent-config-types.ts`、`src/main/agent-launch/trust/execution-host-workspace-trust.ts`                                                                                                                                                                                                                                                         |
-| 标题         | `src/shared/agent-status/title/agent-name-token-match.ts`                                                                                                                                                                                                                                                                                                                            |
 | 提交信息     | `src/shared/source-control/ai/generation/commit-message-agent-specs-primary.ts`                                                                                                                                                                                                                                                                                                      |
 | 编排         | `src/main/runtime/orchestration/addressing/groups/group-addressing.ts`                                                                                                                                                                                                                                                                                                               |
 | 手机         | `mobile/src/session/native-chat/` 下按记录格式判断的两处                                                                                                                                                                                                                                                                                                                             |
 | 登记与门禁   | `config/fork-features.jsonc`、`config/architecture-policies.jsonc`、`.gitignore`                                                                                                                                                                                                                                                                                                     |
 
-本地化：新增的界面文案（设置页的 TRAE 状态上报行、登录与升级引导）进中英文两个语言包。
+本地化：没有新增界面文案。设置页的状态上报行、登录与升级引导沿用各 agent 共用的文案，TRAE 只提供名称。
+
+状态判断对齐 Codex 改动的上游文件逐个列在附录 C；这些文件也都登记为接缝。另有几处同类改动：发送确认（`agent-prompt-submission-verification.ts` 与 `runtime-terminal-send-contract.ts`，编排派发给 TRAE 的提示词按回合开始的钩子确认送达）、会话历史增量续读（`session-resume-state-factories.ts`）、手机端选择器命令（`use-mobile-native-chat-message-send.ts`）。
+
+## 附录 C：状态判断对齐 Codex 的改动
+
+做法：新增 `src/shared/trae-agent/codex-family.ts`，`isCodexFamilyAgent` 对 codex 和 trae 为真；跨行连续性用 `sameCodexFamilyAgent`，codex 行和 trae 行永远不当成同一会话；共享的 Codex 构造函数产出的行一律标 codex，到达 TRAE 面板的路径都在调用方改回 trae。读 rollout 只用钩子载荷里的 `transcript_path` 及其同级文件，不新增 `CODEX_HOME` 或 `~/.codex` 的路径假设。
+
+本机、SSH、WSL：本机是桌面主进程的钩子服务加共享 listener；SSH 主机上 orcad 跑同一份代码，在执行主机上判状态，桌面只收结果；WSL 的 guest relay 用同一份共享 listener。
+
+「观察方法」一列给真机验收用：同一操作在 Codex 面板和 TRAE 面板各做一遍，两边表现应一致。
+
+### 共享 hook listener（本机、SSH 主机、WSL guest）
+
+| 位置                                                                             | 原来只认 codex 的行为                                                                       | TRAE 现在怎么走                                                                   | 观察方法                                                        |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `src/shared/agent-hook-listener/provider-dispatch.ts`                            | 只有 codex 识别并丢弃 `/side` 侧线程、隐藏线程的钩子，只有 codex 把已结束回合的迟到事件改名 | TRAE 同样，只和 trae 行比对；`case 'trae'` 把原始事件名传给 `normalizeCodexEvent` | 回合结束后 TRAE 面板不被迟到的工具钩子拉回「工作中」            |
+| `providers/codex/codex-ephemeral-threads.ts`                                     | 判断面板里是不是另一个线程只看 codex 行                                                     | 只看同一 agent 的行                                                               | 同一面板先跑 Codex 退出再跑 TRAE，TRAE 的 SessionStart 正常接管 |
+| `normalization/normalize-hook-payload.ts`、`state/agent-hook-turn-end-timing.ts` | 只有 codex 行带原生 `turn_id`、按它认回合结束                                               | TRAE 同样                                                                         | 完成通知在 TRAE 上只出一次                                      |
+| `state/agent-hook-cancel-verdict-latch.ts`                                       | 取消判定只锁 claude 和 codex                                                                | TRAE 也锁                                                                         | TRAE 回合中按 Esc 打断，状态不被后续钩子翻回                    |
+| `transcript-poll-policy.ts`                                                      | 只有 codex 在 Stop 后轮询、监视 rollout                                                     | TRAE 同样                                                                         | TRAE 子代理结束后面板才变完成                                   |
+| `pane-provider-session.ts`                                                       | 只有 codex 子代理钩子不覆盖根会话、保留根 cwd 和模型                                        | TRAE 同样                                                                         | TRAE 子代理工作期间，面板会话 id、cwd、模型不跳                 |
+| `providers/codex/codex-session-start.ts`                                         | 只有 codex 做会话开始对账，产出行写死 codex                                                 | TRAE 同样，只和 trae 行比，产出行保持 trae                                        | TRAE `/compact` 后面板不变成新会话                              |
+| `providers/codex/codex-state.ts`                                                 | 远端行只和 codex 前一行续接                                                                 | 只和同一 agent 的前一行续接                                                       | SSH 主机上的 TRAE 面板子代理名单稳定                            |
+| `providers/codex/codex-transcript-poll.ts`、`codex-question-skip.ts`             | 轮询和跳过问题后产出的行标 codex                                                            | 按原行的 agent 标注                                                               | TRAE 面板图标和恢复命令始终是 TRAE                              |
+
+### 主进程钩子服务（本机桌面与 SSH 主机的 orcad）
+
+| 位置                                                                   | 原来只认 codex 的行为                               | TRAE 现在怎么走           | 观察方法                                                     |
+| ---------------------------------------------------------------------- | --------------------------------------------------- | ------------------------- | ------------------------------------------------------------ |
+| `src/main/agent-hooks/server/server-codex-question-skip.ts`            | 只有 codex 能用跳过键跳过异步问题                   | TRAE 同样                 | 本机和 SSH 各测一次：跳过后面板回到「工作中」，图标仍是 TRAE |
+| `server-foreign-turn-hook.ts`                                          | 只有 codex 的侧线程钩子被当外来回合                 | TRAE 同样，只和 trae 行比 | 同 `/side`                                                   |
+| `server-hook-transcript-prefetch.ts`、`server-ingest-normalization.ts` | 只有 codex 在主线程外预读 rollout、补投后重新挂轮询 | TRAE 同样                 | 长 TRAE 会话界面不卡；Orca 关闭期间的钩子补投后面板能变完成  |
+| `server-hydration.ts`                                                  | 重启后只为 codex 行重建状态                         | TRAE 同样                 | TRAE 回合中重启 Orca，子代理名单还在                         |
+| `server-relay-sessions.ts`                                             | 只有 codex 中继行带子代理名单归属                   | TRAE 同样                 | SSH 断开重连后 TRAE 面板没有幽灵子代理                       |
+| `server-row-ownership.ts`                                              | 只有 codex 的「等待」行续期新鲜度                   | TRAE 同样                 | TRAE 异步问题挂起很久，手机端仍显示「等待」                  |
+| `server-status-application.ts`                                         | 只有 codex 的无提示 SessionStart 不开新回合         | TRAE 同样                 | 启动或恢复后回合计时不从启动算                               |
+| `server-status-retries.ts`                                             | rollout 轮询一律按 codex 安排                       | 按原行的 agent 安排       | 同轮询                                                       |
+| `server-status-update.ts`                                              | 取消锁住的行只对 codex 标记主回合已中断             | TRAE 同样                 | 同 Esc 打断                                                  |
+| `server-cleanup.ts`（经 `codex-family-pane-owner.ts`）                 | 清理主机的行时只清 codex 的状态                     | TRAE 同样                 | SSH 主机断开清理后再连，不残留子代理                         |
+
+### 状态生命周期、运行时与渲染进程
+
+| 位置                                                                                                          | 原来只认 codex 的行为                         | TRAE 现在怎么走           | 观察方法                                                  |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------- | --------------------------------------------------------- |
+| `src/shared/agent-status/lifecycle/agent-stop-hook-continuation.ts`                                           | 只有 claude、codex 认 `stop_hook_active` 续跑 | TRAE 同样                 | 让 TRAE 续跑的 Stop 钩子不会在中间闪「完成」              |
+| `agent-interrupt-intent.ts`                                                                                   | Ctrl-C、Esc 只对 codex 等不算中断             | TRAE 同 Codex             | 选中文本按 Ctrl-C 复制、`/permissions` 后按 Esc，不判中断 |
+| `src/main/runtime/session-lifecycle/projection/runtime-mobile-agent-status-evidence.ts`                       | 只有 codex 的钩子压过标题的「空闲」           | TRAE 同样                 | 手机端在 TRAE 回合中始终显示「工作中」                    |
+| `src/main/runtime/terminal/input/terminal-agent-status-and-submission.ts`                                     | 标题清回目录名时前台是 codex 才判空闲         | traecli 同样              | 回合结束后不被误判成 agent 已退出                         |
+| `src/renderer/src/components/terminal-pane/agent-status/input-inference/agent-question-answered-inference.ts` | 只有 codex 的跳过键被识别                     | TRAE 同样                 | 同跳过异步问题                                            |
+| `src/renderer/src/store/slices/agent-status/live-status/agent-status-live-entry-timing.ts`                    | 只有 codex 行沿用上一行的回合计时             | TRAE 同样，只沿用 trae 行 | 回合计时不在每个钩子后归零                                |
+
+### WSL guest relay
+
+| 位置                                                                     | 原来只认 codex 的行为                   | TRAE 现在怎么走 |
+| ------------------------------------------------------------------------ | --------------------------------------- | --------------- |
+| `src/wsl-guest/agent-hooks/status/agent-hook-provider-normalization.ts`  | 只有 codex 子代理钩子保留根上下文       | TRAE 同样       |
+| `src/wsl-guest/agent-hooks/results/agent-hook-result-retry-scheduler.ts` | 只有 codex 在 guest 里安排 rollout 轮询 | TRAE 同样       |
+
+### 刻意保留只认 codex 的地方
+
+| 位置                                                                                    | 为什么不改                                                                                               |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `codex-turn-transcript.ts` 的 `limit_id !== 'codex'`                                    | rollout 里用量额度的 id，不是 agent 类型                                                                 |
+| `codex-events.ts` 传给 `extractToolFields`、`isNewTurnEvent` 的 `'codex'`               | 这两个函数对 trae 的分支和 codex 相同                                                                    |
+| `codex-events.ts` 的 `agentType: 'codex'`                                               | 共享构造函数的默认标注，到达 TRAE 面板的路径都在调用方改回 trae                                          |
+| `wsl-hook-fs-adapter.ts` 排除 codex                                                     | Codex 重定向的 `CODEX_HOME` 走它自己的写入器；TRAE 走注册的远端安装器                                    |
+| `hook-post-command.ts` 的 tmux 标记                                                     | 只加在 curl 命令上；TRAE 的 tmux 捕获在自己的脚本里                                                      |
+| `codex-notice-terminal-status.ts`                                                       | 匹配 Codex 后端的提示文本，TRAE 后端报错文本未核实                                                       |
+| `trust-dialog-status-observer.ts`                                                       | TRAE 的目录信任由 Orca 预先写入 `traecli.toml`，不出信任弹窗                                             |
+| `synthetic-agent-title.ts`                                                              | 终端标题展示，不是状态判断                                                                               |
+| Codex 账号切换、用量额度、结构化会话、编排 worker                                       | TRAE 没有对应能力，聊天走 ACP 不走 Codex app-server                                                      |
+| 设置页 MCP 问题检查（桌面 `mcp-servers-client.ts`、手机 `MobileNativeChatMcpTray.tsx`） | 主机只实现了 Claude Code 和 Codex 两种检查，其余 agent（含 TRAE）都用 Claude Code 的结果，桌面和手机一致 |
