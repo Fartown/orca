@@ -5787,6 +5787,7 @@
         "src/main/ai-vault/transcripts/session-transcript-consumers.ts",
         "src/main/codex/configuration/toml/config-toml-syntax.ts",
         "src/main/codex/hooks/definitions/codex-hook-command-form.ts",
+        "src/main/codex/trust/hooks/codex-hook-approval-first-write.ts",
         "src/main/codex/trust/identity/codex-trust-identity.ts",
         "src/main/codex/trust/toml/codex-trust-config-mutation-queue.ts",
         "src/main/codex/trust/toml/config-toml-hook-trust-edit.ts",
@@ -5986,6 +5987,11 @@
           "file": "src/main/bots/bot-session-instructions-each-start.test.ts",
           "mustContain": "trae: true",
           "why": "The exhaustive each-start table covers TRAE"
+        },
+        {
+          "file": "src/main/codex/trust/hooks/codex-hook-approval-first-write.ts",
+          "mustContain": "export function holdsEntryAtApprovedSlot(",
+          "why": "TRAE's install rollback keeps an approval whose hook a concurrent writer already published at its slot, as Codex's rollback does"
         },
         {
           "file": "src/main/mcp-servers/agent-configs/agent-mcp-config-locations.ts",

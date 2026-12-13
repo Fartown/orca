@@ -24,7 +24,7 @@ import {
   type TraeHookEvent
 } from './trae-hook-definition'
 
-export type TraeTrustBlock = { eventName: string; key: string; hash: string }
+export type TraeTrustBlock = { eventName: string; key: string; hash: string; command: string }
 
 /** One edit of hooks.json plus the matching edit of traecli.toml's position-keyed trust records. */
 export type TraeHooksPlan = {
@@ -166,7 +166,8 @@ export function planTraeHooks(
       plan.trust.push({
         eventName,
         key: key(edit.orcaAfter),
-        hash: computeTraeHookTrustedHash(traeHookEventLabel(eventName), desired)
+        hash: computeTraeHookTrustedHash(traeHookEventLabel(eventName), desired),
+        command: options.command
       })
     }
     // An event list that held only Orca's entries disappears with them.

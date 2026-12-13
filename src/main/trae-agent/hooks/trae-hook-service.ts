@@ -184,7 +184,7 @@ async function editLocalHooks(files: TraeHookFiles, script: string | null): Prom
           await writeHooks()
         } catch (error) {
           if (written) {
-            takeBackTraeTrust(files.tomlPath, written)
+            takeBackTraeTrust(files.tomlPath, files.hooksPath, written)
           }
           throw error
         }

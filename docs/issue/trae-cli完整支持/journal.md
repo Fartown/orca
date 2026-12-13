@@ -132,6 +132,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 安装回滚不撤回并发发布者仍在用的批准
+
+- 本轮目标：修复 #261 复审指出的回滚问题：hooks.json 末次发布冲突后，回滚只比较 TOML 文本，可能删掉另一写入者已在同一槽位发布的同一命令所需的批准
+- 完成内容：回滚前先判断批准对应的钩子是否已在 hooks.json 的槽位里，在就保留该批准、跳过整文件回退，其余记录照旧按「仍是 Orca 写入的样子才回退」处理；判断直接复用 Codex 的 holdsEntryAtApprovedSlot
+- 代码或文档变更：分支 feat/trae-agent-parity；trae-hook-trust-write.ts、trae-hooks-plan.ts（批准带上命令）、trae-hook-service.ts；上游 codex-hook-approval-first-write.ts 仅把 holdsEntryAtApprovedSlot 导出，登记为接缝并进 dependsOn 与两处允许清单
+- 验证证据：trae-hook-service.test.ts 新增一条：另一写入者把同一命令发布到 SessionStart 1:0 并改了无关钩子后回滚，该批准保留、其余槽位的批准撤回；去掉判断后该用例失败；tc:node、check:fork-features、check:architecture-policies（基准 Fartown/main）、阻塞调用基线通过
+- 未解决问题：同一轮复审的卸载重试漏迁移移位用户钩子的信任、WSL relay 先发布钩子、共用写入器比对与 rename 之间的覆盖窗口、登录 shell 探测的并发与 sh/dash profile，不在本轮范围
+- 下一步：随 #261 一起等评审
+
 ### 2026-12-13 按 #261 独立评审对齐 Codex 的钩子安装与 WSL 注入
 
 - 本轮目标：修复独立评审确认的 #261 问题：钩子守卫、安装顺序、卸载残留信任、空组、并发校验、WSL 的 MCP 注入、SSH 登录 shell 里的 TRAE 目录，并改正 R3 验收文字

@@ -13,6 +13,8 @@ import {
   removeTraeHooksAt,
   type TraeHookFiles
 } from './trae-hook-service'
+import { takeBackTraeTrust, writeTraeTrust } from './trae-hook-trust-write'
+import { planTraeHooks } from './trae-hooks-plan'
 
 const roots: string[] = []
 
@@ -177,6 +179,35 @@ describe('TRAE hook installer', () => {
       expect(readFileSync(files.tomlPath, 'utf8')).toBe(THIRD_PARTY_TOML)
     }
   )
+
+  it('keeps an approval whose hook another writer published at its slot when the last publish conflicts', () => {
+    const files = hookFiles(THIRD_PARTY_HOOKS, THIRD_PARTY_TOML)
+    const source = getExplicitHomeCodexHookSourcePath(files.hooksPath)
+    const config = JSON.parse(readFileSync(files.hooksPath, 'utf8'))
+    const plan = planTraeHooks(config.hooks, {
+      sourcePath: source,
+      command: files.command,
+      scriptFileName: files.scriptFileName
+    })
+    const written = writeTraeTrust(files.tomlPath, plan)
+    // Between Orca's read and its publish, another writer put the same command at SessionStart 1:0
+    // and changed an unrelated hook, so Orca's hooks.json write conflicts and takes its trust back.
+    config.hooks.SessionStart.push({
+      hooks: [{ type: 'command', command: files.command, timeout: 10 }]
+    })
+    config.hooks.Notification[0].hooks.push({ type: 'command', command: 'echo other' })
+    writeFileSync(files.hooksPath, `${JSON.stringify(config, null, 2)}\n`)
+
+    takeBackTraeTrust(files.tomlPath, files.hooksPath, written!)
+
+    const trust = readHookTrustEntries(files.tomlPath)
+    expect(trust.get(`${source}:session_start:1:0`)?.trustedHash).toBe(
+      computeTraeHookTrustedHash('session_start', { command: files.command, timeout: 10 })
+    )
+    // Approvals for slots no published hook holds still go back.
+    expect(trust.has(`${source}:stop:0:0`)).toBe(false)
+    expect(readFileSync(files.tomlPath, 'utf8').startsWith(THIRD_PARTY_TOML)).toBe(true)
+  })
 
   it('clears its trust records on a removal retried after hooks.json already lost its entries', async () => {
     const files = hookFiles(THIRD_PARTY_HOOKS, THIRD_PARTY_TOML)
