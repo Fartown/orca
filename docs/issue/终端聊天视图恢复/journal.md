@@ -44,6 +44,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 可靠提交的真机验证
+
+- 本轮目标：在本机与 SSH 真机验证 TRAE 终端聊天走可靠提交，与 Codex 一致（Fartown/orca#265）
+- 完成内容：本机：正文和图片发送都经过 dispatching、input_accepted 后确认，记录的转录路径是隔离的 TRAE 目录；重启后聊天视图和历史保留；同一终端先 Codex 后 TRAE 时，不会被 Codex 的旧行确认。SSH：远端 TRAE 发送确认，转录路径在远端。新开、还没发过消息的 TRAE 会话里发送会提示会话未就绪并保留输入，查明与 Codex 一致：两者都要等第一条提示后才触发 SessionStart、建 rollout
+- 代码或文档变更：分支 feat/chat-view-recovery-trae
+- 验证证据：.docs/trae-agent-parity-ui-validation/2026-12-13/goals-chatview/results.md；空会话对照 .docs/trae-agent-parity-ui-validation/2026-12-13/goals-chatview/empty-session-root-cause.md（隔离环境实测 Codex 0.174.0 与 TRAE 0.221.0，启动后空闲时都没有钩子事件和 rollout）
+- 未解决问题：发送后立即杀掉 traecli：记录为未确认且没有重发，但标签回落成终端，没看到聊天视图里的未送达提示；配对旧主机降级没有旧主机环境未测；空会话首条消息能否退回普通发送是产品取舍，Codex 会一起变，需单独提需求
+- 下一步：PR 以 feat/trae-agent-parity 为基准等作者评审，#261 合入后改指 fork/integration
+
 ### 2026-12-13 TRAE 终端 Chat 的可靠提交
 
 - 本轮目标：按用户「主体一个 PR，这四项各开一个 PR」，让 TRAE 终端 Chat 与 Codex 一样走可靠提交（#265）
