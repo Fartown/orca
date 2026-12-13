@@ -5944,6 +5944,11 @@
           "why": "The scanner child keeps a relocated TRAE home, as it does CODEX_HOME"
         },
         {
+          "file": "src/shared/agent-launch/startup/parent-agent-session-env.ts",
+          "mustContain": "...TRAE_SESSION_STAMP_ENV_KEYS",
+          "why": "Processes Orca starts drop a calling TRAE task's stamps, as they drop Codex's"
+        },
+        {
           "file": "src/main/ai-vault/parse-cache/session-resume-state-factories.ts",
           "mustContain": "case 'trae':",
           "why": "TRAE rows keep their agent through incremental parsing"
