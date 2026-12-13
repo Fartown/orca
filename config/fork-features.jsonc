@@ -6063,6 +6063,21 @@
           "why": "Prompt receipts name TRAE as the provider that observed the turn start"
         },
         {
+          "file": "src/shared/source-control/ai/generation/commit-message-plan.ts",
+          "mustContain": "isCodexFamilyAgent(input.agentId)",
+          "why": "TRAE commit message generation probes its MCP servers with the same recipe options as Codex"
+        },
+        {
+          "file": "src/main/text-generation/policies/source-control-read-only-policy.ts",
+          "mustContain": "isCodexFamilyAgent(input.agentId)",
+          "why": "TRAE text tasks turn off MCP servers, plugins and apps like Codex's read-only policy"
+        },
+        {
+          "file": "src/main/text-generation/execution/source-control-local-generation.ts",
+          "mustContain": "'codex', 'trae'",
+          "why": "TRAE text tasks go through the read-only policy step before traecli exec"
+        },
+        {
           "file": "src/main/runtime/terminal/input/terminal-agent-status-and-submission.ts",
           "mustContain": "isCodexFamilyAgent(recognizeAgentProcess(result.process)?.agent)",
           "why": "A finished TRAE hook recovers submission like Codex's"
