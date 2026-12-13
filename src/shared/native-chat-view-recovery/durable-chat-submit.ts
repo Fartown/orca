@@ -2,6 +2,8 @@ import * as z from 'zod'
 import type { NativeChatPendingSend } from '../native-chat/transcript/pending-sends/native-chat-pending-sends'
 
 export const DURABLE_CHAT_COMPOSER_CAPABILITY = 'terminal.chat-composer.v1' as const
+// Why: a v1 host predating TRAE rejects a TRAE pane's durable submit as stale, so clients keep plain send there.
+export const DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY = 'terminal.chat-composer.trae.v1' as const
 
 export const DurableChatTranscriptBoundary = z.object({
   sessionId: z.string().min(1),

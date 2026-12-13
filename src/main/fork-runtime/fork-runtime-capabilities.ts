@@ -1,6 +1,9 @@
 import type { RuntimeCapability } from '../../shared/remote-runtime/protocol/protocol-version'
 import { WORKSPACE_SESSION_MENTIONS_CAPABILITY } from '../../shared/workspace-session-mentions/contracts'
-import { DURABLE_CHAT_COMPOSER_CAPABILITY } from '../../shared/native-chat-view-recovery/durable-chat-submit'
+import {
+  DURABLE_CHAT_COMPOSER_CAPABILITY,
+  DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY
+} from '../../shared/native-chat-view-recovery/durable-chat-submit'
 
 type ForkCapabilities = {
   durablePromptDelivery: boolean
@@ -19,7 +22,10 @@ export function withForkRuntimeCapabilities(
     return cached.capabilities
   }
   const capabilities = base.filter(
-    (capability) => capability !== DURABLE_CHAT_COMPOSER_CAPABILITY || durablePromptDelivery
+    (capability) =>
+      (capability !== DURABLE_CHAT_COMPOSER_CAPABILITY &&
+        capability !== DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY) ||
+      durablePromptDelivery
   )
   capabilities.push(WORKSPACE_SESSION_MENTIONS_CAPABILITY)
   Object.freeze(capabilities)
