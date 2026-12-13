@@ -281,7 +281,7 @@ export function useMobileNativeChatMessageSend(args: {
         return 'rejected'
       }
       try {
-        if (agentRef.current === 'codex') {
+        if (resolveNativeChatTranscriptAgent(agentRef.current) === 'codex') {
           if (!client || !terminal || !enabled) {
             return 'rejected'
           }

@@ -22,6 +22,23 @@ external_ids:
 
 ## 2. 决策点记录
 
+### D-006 TRAE 聊天先不提供计划模式
+
+- 日期：2026-12-13
+- 背景：TRAE CLI 的计划和权限共用同一个 mode 开关，切出计划会把自动或完全放行冲成默认；Codex 的计划是独立开关
+- 最终决定：先不支持计划模式，权限模式只提供默认、自动、完全放行（用户原话：可以先不支持。）
+- 原因：共用开关的 agent 在 Orca 里都不提供计划模式，协调要改上游共享的 ACP 选项代码
+- 影响范围：需求 6.3 TRAE 聊天的权限模式规则
+
+#### 备选项
+
+- 改 ACP 选项层做协调，离开计划时恢复所选权限
+- 按 Qwen、Devin、CodeBuddy、Antigravity 的前例不提供
+
+#### 关联文档与需求点
+
+- 无
+
 ### D-005 开工前四个确认点按用户逐条答复执行
 
 - 日期：2026-12-13
@@ -115,6 +132,42 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 安装回滚不撤回并发发布者仍在用的批准
+
+- 本轮目标：修复 #261 复审指出的回滚问题：hooks.json 末次发布冲突后，回滚只比较 TOML 文本，可能删掉另一写入者已在同一槽位发布的同一命令所需的批准
+- 完成内容：回滚前先判断批准对应的钩子是否已在 hooks.json 的槽位里，在就保留该批准、跳过整文件回退，其余记录照旧按「仍是 Orca 写入的样子才回退」处理；判断直接复用 Codex 的 holdsEntryAtApprovedSlot
+- 代码或文档变更：分支 feat/trae-agent-parity；trae-hook-trust-write.ts、trae-hooks-plan.ts（批准带上命令）、trae-hook-service.ts；上游 codex-hook-approval-first-write.ts 仅把 holdsEntryAtApprovedSlot 导出，登记为接缝并进 dependsOn 与两处允许清单
+- 验证证据：trae-hook-service.test.ts 新增一条：另一写入者把同一命令发布到 SessionStart 1:0 并改了无关钩子后回滚，该批准保留、其余槽位的批准撤回；去掉判断后该用例失败；tc:node、check:fork-features、check:architecture-policies（基准 Fartown/main）、阻塞调用基线通过
+- 未解决问题：同一轮复审的卸载重试漏迁移移位用户钩子的信任、WSL relay 先发布钩子、共用写入器比对与 rename 之间的覆盖窗口、登录 shell 探测的并发与 sh/dash profile，不在本轮范围
+- 下一步：随 #261 一起等评审
+
+### 2026-12-13 按 #261 独立评审对齐 Codex 的钩子安装与 WSL 注入
+
+- 本轮目标：修复独立评审确认的 #261 问题：钩子守卫、安装顺序、卸载残留信任、空组、并发校验、WSL 的 MCP 注入、SSH 登录 shell 里的 TRAE 目录，并改正 R3 验收文字
+- 完成内容：钩子脚本两种平台都接入 Codex 的 Claude 后台任务守卫；本机安装改为先写信任再写 hooks.json，hooks.json 写失败收回信任，信任写不进去（如内联 hooks.state）不发布钩子；卸载先写 hooks.json 再删信任，Orca 的信任记录按命令哈希认领，中途失败后重试能清掉，用户记录不动；只含用户命令的组（含空组）原样保留；本机写 hooks.json 带读到的原文校验，被改过就重算，最多三次；TRAE 终端在 WSL 下也注入 MCP，用 env_vars 转发 WSL_INTEROP 与 WSL_DISTRO_NAME；orcad 装钩子前采纳登录 shell 里的 TRAE_HOME、TRAECLI_HOME；R3 验收与 TC-003 改为内容保留、格式与 Codex 一致
+- 代码或文档变更：分支 feat/trae-agent-parity；trae-hook-service、trae-hooks-plan、新增 trae-hook-trust-write、trae-hook-script、trae-terminal-mcp-adapter；上游 agent-home-login-shell.ts 登记为新接缝；需求第 9 节、TC-003、方案 7.2/7.8/8/13
+- 验证证据：功能测试 5 个文件 16 条通过，新加的 6 条断言在旧实现上全部失败；pnpm tc:node、check:fork-features、check:fork-docs、check:architecture-policies（基准 Fartown/main）通过；TRAE CLI 0.221.0 在临时目录只读解析 stdio 的 env_vars 成功，证据见 .docs/trae-agent-parity-ui-validation/2026-12-13/review-fixes/README.md；真机验证另由测试代理执行
+- 未解决问题：计划模式待用户决定；WSL 下的 MCP 注入未实测（本机没有 WSL）；SSH 主机只在登录 shell profile 里设置 TRAE_HOME/TRAECLI_HOME 的场景待真机验证
+- 下一步：测试代理真机验证内联 hooks.state 安装不留钩子、卸载重试、SSH 自定义目录；用户决定计划模式后再接
+
+### 2026-12-13 更正：真实 ~/.codex 被测试写入的原因
+
+- 本轮目标：更正上一条记录对 CODEX_HOME 的归因
+- 完成内容：上一条记录说本机 Codex 终端里 Orca 强制 CODEX_HOME 为真实目录，这个说法不对：是作者机器上的 ~/.local/bin/codex 包装脚本写死了 CODEX_HOME，与 Orca 无关；隔离测试要绕过这个包装脚本直接调用 codex 可执行文件
+- 代码或文档变更：无
+- 验证证据：包装脚本第 10 行 export CODEX_HOME 指向真实目录；隔离探测见 .docs/trae-agent-parity-ui-validation/2026-12-13/goals-chatview/empty-session-root-cause.md
+- 未解决问题：无
+- 下一步：无
+
+### 2026-12-13 状态判断对齐 Codex 的真机验证
+
+- 本轮目标：验证 TRAE 在状态细节上与 Codex 完全一致（用户要求「完全对齐 Codex，改上游逻辑」），本机与 SSH 都测
+- 完成内容：隔离实例上同一操作在 Codex 与 TRAE 面板各做一遍：回合状态、Esc 打断、Ctrl-C 与 /permissions、回合中重启、子代理、嵌套守卫、会话标记环境变量、tmux，没有失败项；补上 Orca 新进程清掉 TRAE 会话标记（TRAECLI_THREAD_ID 等四个变量）
+- 代码或文档变更：分支 feat/trae-agent-parity；parent-agent-session-env.ts 接缝；改动清单 .docs/trae-agent-parity-ui-validation/2026-12-13/codex-family-alignment.md
+- 验证证据：结果表 .docs/trae-agent-parity-ui-validation/2026-12-13/status/results.md；四个功能分支合并后的复测见 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/
+- 未解决问题：异步提问跳过测不了：TRAE 只有同步的 AskUserQuestion；SSH 一侧的子代理、tmux、/compact 没测；WSL 未验证；本机 Codex 终端里 Orca 强制 CODEX_HOME 为真实目录，对照测试会写进真实 ~/.codex
+- 下一步：PR #261 等作者评审合入；四个功能 PR 在 #261 合入后改指 fork/integration
+
 ### 2026-12-11 复测与手机端验收全部通过
 
 - 本轮目标：复测首轮未定论的用例，补齐 SSH 实例与手机端
@@ -147,6 +200,6 @@ external_ids:
 - 本轮目标：摸清 TRAE CLI 与 Orca 现状，写出需求、调研、技术方案，交用户评审
 - 完成内容：三份文档已写完；实测确认 TRAE CLI 0.221.0 与 Codex 同形，终端与聊天会话共用一份记录
 - 代码或文档变更：docs/issue/trae-cli完整支持/ 下的需求、调研、方案；分支 feat/trae-agent-parity
-- 验证证据：TRAE CLI 行为为本机实测，脚本与原始输出在未入库的 .docs/traex-support-research/2026-12-11/；代码未改动
+- 验证证据：TRAE CLI 行为为本机实测，脚本与原始输出在未入库的 .docs/trae-cli-support-research/2026-12-11/；代码未改动
 - 未解决问题：需求未决问题四项与重点异常两项待用户确认；GitHub issue 未建
 - 下一步：用户评审方案；通过后建 issue、登记功能、做三项前置验证再开始实现

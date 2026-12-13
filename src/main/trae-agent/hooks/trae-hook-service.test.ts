@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -13,6 +13,8 @@ import {
   removeTraeHooksAt,
   type TraeHookFiles
 } from './trae-hook-service'
+import { takeBackTraeTrust, writeTraeTrust } from './trae-hook-trust-write'
+import { planTraeHooks } from './trae-hooks-plan'
 
 const roots: string[] = []
 
@@ -44,6 +46,8 @@ const THIRD_PARTY_HOOKS = {
     SessionStart: [
       { hooks: [{ type: 'command', command: '/bin/sh /opt/other-tool/relay.sh', timeout: 30 }] }
     ],
+    // A group the user keeps empty for later.
+    PreToolUse: [{ matcher: 'Bash', hooks: [] }],
     Notification: [{ matcher: '', hooks: [{ type: 'command', command: 'exit 0' }] }]
   }
 }
@@ -75,7 +79,7 @@ describe('TRAE hook installer', () => {
     )
   })
 
-  it('trusts its own entries and restores other tools’ hooks.json and traecli.toml byte for byte', async () => {
+  it('trusts its own entries and keeps other tools’ entries, empty groups and trust records', async () => {
     const files = hookFiles(THIRD_PARTY_HOOKS, THIRD_PARTY_TOML)
     const originalHooks = readFileSync(files.hooksPath, 'utf8')
 
@@ -85,6 +89,10 @@ describe('TRAE hook installer', () => {
     const hooks = JSON.parse(readFileSync(files.hooksPath, 'utf8')).hooks
     expect(hooks.SessionStart).toEqual([
       THIRD_PARTY_HOOKS.hooks.SessionStart[0],
+      { hooks: [{ type: 'command', command: files.command, timeout: 10 }] }
+    ])
+    expect(hooks.PreToolUse).toEqual([
+      THIRD_PARTY_HOOKS.hooks.PreToolUse[0],
       { hooks: [{ type: 'command', command: files.command, timeout: 10 }] }
     ])
     expect(hooks.Interrupt).toEqual([
@@ -142,5 +150,81 @@ describe('TRAE hook installer', () => {
     const trust = readHookTrustEntries(files.tomlPath)
     expect(trust.get(`${source}:session_start:1:0`)?.trustedHash).toBe('sha256:later')
     expect(trust.has(`${source}:session_start:2:0`)).toBe(false)
+  })
+
+  it('publishes no hook when traecli.toml refuses its trust records', async () => {
+    // Inline hooks.state cannot take an appended [hooks.state."…"] table without breaking the file.
+    const toml = `${THIRD_PARTY_TOML}[hooks]\nstate = { "/srv/other.json:stop:0:0" = { trusted_hash = "sha256:x" } }\n`
+    const files = hookFiles(THIRD_PARTY_HOOKS, toml)
+    const originalHooks = readFileSync(files.hooksPath, 'utf8')
+
+    const status = await installTraeHooksAt(files, getTraeManagedScript('posix'))
+
+    expect(status).toMatchObject({ state: 'error', managedHooksPresent: false })
+    expect(readFileSync(files.hooksPath, 'utf8')).toBe(originalHooks)
+    expect(readFileSync(files.tomlPath, 'utf8')).toBe(toml)
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'takes its trust records back when hooks.json fails to publish',
+    async () => {
+      const files = hookFiles(THIRD_PARTY_HOOKS, THIRD_PARTY_TOML)
+      // A dangling link reads as absent but cannot be published through.
+      rmSync(files.hooksPath)
+      symlinkSync(`${files.hooksPath}.missing`, files.hooksPath)
+
+      const status = await installTraeHooksAt(files, getTraeManagedScript('posix'))
+
+      expect(status.state).toBe('error')
+      expect(readFileSync(files.tomlPath, 'utf8')).toBe(THIRD_PARTY_TOML)
+    }
+  )
+
+  it('keeps an approval whose hook another writer published at its slot when the last publish conflicts', () => {
+    const files = hookFiles(THIRD_PARTY_HOOKS, THIRD_PARTY_TOML)
+    const source = getExplicitHomeCodexHookSourcePath(files.hooksPath)
+    const config = JSON.parse(readFileSync(files.hooksPath, 'utf8'))
+    const plan = planTraeHooks(config.hooks, {
+      sourcePath: source,
+      command: files.command,
+      scriptFileName: files.scriptFileName
+    })
+    const written = writeTraeTrust(files.tomlPath, plan)
+    // Between Orca's read and its publish, another writer put the same command at SessionStart 1:0
+    // and changed an unrelated hook, so Orca's hooks.json write conflicts and takes its trust back.
+    config.hooks.SessionStart.push({
+      hooks: [{ type: 'command', command: files.command, timeout: 10 }]
+    })
+    config.hooks.Notification[0].hooks.push({ type: 'command', command: 'echo other' })
+    writeFileSync(files.hooksPath, `${JSON.stringify(config, null, 2)}\n`)
+
+    takeBackTraeTrust(files.tomlPath, files.hooksPath, written!)
+
+    const trust = readHookTrustEntries(files.tomlPath)
+    expect(trust.get(`${source}:session_start:1:0`)?.trustedHash).toBe(
+      computeTraeHookTrustedHash('session_start', { command: files.command, timeout: 10 })
+    )
+    // Approvals for slots no published hook holds still go back.
+    expect(trust.has(`${source}:stop:0:0`)).toBe(false)
+    expect(readFileSync(files.tomlPath, 'utf8').startsWith(THIRD_PARTY_TOML)).toBe(true)
+  })
+
+  it('clears its trust records on a removal retried after hooks.json already lost its entries', async () => {
+    const files = hookFiles(THIRD_PARTY_HOOKS, THIRD_PARTY_TOML)
+    const source = getExplicitHomeCodexHookSourcePath(files.hooksPath)
+    // The user's own record for the third-party SessionStart hook must survive.
+    writeFileSync(
+      files.tomlPath,
+      `${THIRD_PARTY_TOML}\n[hooks.state."${source}:session_start:0:0"]\nenabled = true\ntrusted_hash = "sha256:user"\n`
+    )
+    const originalHooks = readFileSync(files.hooksPath, 'utf8')
+    const originalToml = readFileSync(files.tomlPath, 'utf8')
+    await installTraeHooksAt(files, getTraeManagedScript('posix'))
+    // An earlier removal published hooks.json, then failed to write traecli.toml.
+    writeFileSync(files.hooksPath, originalHooks)
+
+    await removeTraeHooksAt(files)
+
+    expect(readFileSync(files.tomlPath, 'utf8')).toBe(originalToml)
   })
 })

@@ -3,16 +3,18 @@ title: '会话状态变化唤醒 Bot'
 slug: '会话状态变化唤醒Bot'
 status: testing
 created: 2026-12-08
-updated: 2026-12-11
+updated: 2026-12-13
 external_ids:
   [
     'Fartown/orca#207',
+    'Fartown/orca#274',
     'Fartown/orca#217',
     'Fartown/orca#219',
     'Fartown/orca#221',
     'Fartown/orca#222',
     'Fartown/orca#234',
-    'Fartown/orca#251'
+    'Fartown/orca#251',
+    'Fartown/orca#268'
   ]
 ---
 
@@ -22,7 +24,7 @@ external_ids:
 
 | 类型     | 文档                                                                                 | 状态             | 说明                                |
 | -------- | ------------------------------------------------------------------------------------ | ---------------- | ----------------------------------- |
-| 需求     | [requirements/会话状态变化唤醒Bot.md](requirements/会话状态变化唤醒Bot.md)           | ready            | REQ-1～REQ-12，含机器归属与已知边界 |
+| 需求     | [requirements/会话状态变化唤醒Bot.md](requirements/会话状态变化唤醒Bot.md)           | ready            | REQ-1～REQ-13，含机器归属与已知边界 |
 | 交互     | -                                                                                    | not-required     | 设置页小节沿用现有设置行组件        |
 | 调研     | -                                                                                    | not-required     | 会话状态来源的代码实证见方案第 1 节 |
 | 方案     | [solutions/会话状态变化唤醒Bot技术方案.md](solutions/会话状态变化唤醒Bot技术方案.md) | approved         | 来源、状态机、远程观察、投递、接缝  |
@@ -311,3 +313,27 @@ external_ids:
 - 验证证据：见 PR 描述。
 - 未解决问题：只存分片记录的会话和 WSL 里的会话读不了；读取结果不带状态。配对服务器要升级后才生效。这条放行同时让协调者读 Antigravity worker 的输出走同一条路径。
 - 下一步：合入后随下一个 integration 构建生效；配对服务器升级到同一版本。
+
+### 2026-12-13 第十三轮：有未关工单在跟的会话，状态变了就告诉 Bot（REQ-13，#268）
+
+- 本轮目标：用户反馈 Bot 列的待办很多已经过期、状态总是不对。查实不是偶发：90 张工单里未关的 23 张，过期的集中在没有任何触发条件的「普通」状态；工单是 Bot 被通知时的快照，会话之后的变化有三种不通知（做完后在会话里答复、已读后的停下、重启或失联期间的变化）。
+- 完成内容：
+  - 工单文字里的会话链接即绑定。被跟的会话回到干活或再次停下，只要状态比工单最后一次写入新，就通知 Bot 并在工单上留一行；停下不再看已读。
+  - 启动时恢复的会话行、重连后首次列表里的行按同一规则补一次；去重记在工单的 Orca 留言时间上，重启后仍有效。
+  - 通知正文加「工单：#编号」和「用户已看过」。
+- 代码或文档变更：新增 `src/shared/session-status-bot-wake/item-session-follow-rules.ts` 及测试、`src/main/session-status-bot-wake/item-session-followers.ts`；`session-stop-telling.ts`（从 `bot-wake-controller.ts` 拆出观察与投递）；改 `local-session-stop-source.ts`、`remote-session-stop-source.ts`、`session-stop-watch.ts`、`session-stop-notice-rules.ts`、`session-stop-notice-text.ts`、`remote-session-rows.ts`；`config/fork-features.jsonc` 登记文件与依赖；需求 REQ-13、方案第 10 节、用例 M-1 到 M-10。没有改上游文件。
+- 验证证据：隔离实例真实验证 M-1 到 M-10 全部通过（本机、配对服务器、SSH 主机断开重连），见 `.docs/session-status-bot-wake-ui-validation/2026-12-13/README.md`。继续干活通知实测约 40 秒到（30 秒合并窗口加状态探测），验收写法已改为一分钟内；通知里读不到上一答时不再写「（无）」。
+- 未解决问题：会话换了 id 或被关闭后工单跟不上；Orca 不改工单状态，工单的「等你」要等 Bot 处理通知后才变。
+- 下一步：合入后随下一个 integration 构建生效；Bot 的技能补上「收到带工单编号的通知就更新那张单」。
+
+### 2026-12-13 第十四轮：用户看过的会话，停满 1 小时没人回才通知（REQ-14，#274）
+
+- 本轮目标：用户反馈「我正在看的对话」也被列进待办，太重复；要求超过 1 小时没有响应的才列。
+- 完成内容：
+  - 查实来源：远程主机会话的已读标记一直写死为「没看过」（当时主机列表不带标记）；第十三轮让被跟的会话已读也立刻通知。
+  - 已读的停留到延迟时不发，停满 1 小时仍在同一次停留上才发；只对等输入、出错和有工单在跟的会话补发。
+  - 远程主机的已读标记改为到点时向主机读（上游 12 月已提供各设备共用的 `agentActivity.marks`），读不到按没看过。
+- 代码或文档变更：`session-stop-notice-rules.ts`（`SEEN_STOP_DELAY_MS`、到点再看）、`session-stop-watch.ts`（再次计时）、`remote-session-stop-source.ts` 与 `remote-session-rows.ts`（读主机已读标记）、`session-stop-notice-text.ts`（文案）、`session-stop-telling.ts`；`config/fork-features.jsonc` 登记依赖；需求 REQ-14，用例 N-1 到 N-7、M-3 改写。没有改上游文件。
+- 验证证据：隔离实例真实验证 N-1 到 N-7、M-3、M-4 全部通过（本机、配对服务器、SSH 主机；等待时长在验证产物里临时改为 120 秒），见 `.docs/session-status-bot-wake-ui-validation/2026-12-13-seen-hour/README.md`。「出错」类停留未单独实测。
+- 未解决问题：旧版主机读不到已读标记，仍按没看过通知；1 小时的等待不跨重启。
+- 下一步：合入后随下一个 integration 构建生效。
