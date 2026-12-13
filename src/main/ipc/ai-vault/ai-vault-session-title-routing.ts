@@ -8,6 +8,7 @@ import {
   requestedExecutionHostScope
 } from '../../../shared/execution-host/execution-host'
 import { resolveLocalAiVaultSessionTitles } from '../../ai-vault/session-titles/session-title-resolver'
+import { resolveTitlesInAgentBatches } from '../../session-names/runtime-title-agent-batches'
 
 export type RuntimeAiVaultSessionTitleResolver = (
   environmentId: string,
@@ -40,13 +41,15 @@ export async function resolveAiVaultSessionTitlesByHost(
   }
   const parsed = parseRoutableExecutionHostId(executionHostScope)
   if (parsed?.kind === 'runtime' && resolveRuntime) {
-    return resolveRuntime(parsed.environmentId, args)
-      .then((result) =>
-        result.titles.length === 0 && !result.nameEvidence?.length && args.requests.length > 0
-          ? unavailableSessionTitlesResult(args.requests)
-          : result
-      )
-      .catch(() => unavailableSessionTitlesResult(args.requests))
+    return resolveTitlesInAgentBatches(args.requests, (requests) =>
+      resolveRuntime(parsed.environmentId, { ...args, requests })
+        .then((result) =>
+          result.titles.length === 0 && !result.nameEvidence?.length && requests.length > 0
+            ? unavailableSessionTitlesResult(requests)
+            : result
+        )
+        .catch(() => unavailableSessionTitlesResult(requests))
+    )
   }
   return unavailableSessionTitlesResult(args.requests)
 }

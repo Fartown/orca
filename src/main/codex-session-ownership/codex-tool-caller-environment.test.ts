@@ -22,11 +22,13 @@ describe('new pane Codex caller boundary', () => {
       const env = {
         CODEX_THREAD_ID: 'outer',
         codex_thread_id: 'lower',
+        TRAECLI_THREAD_ID: 'outer-trae',
         CODEX_HOME: '/provider',
         ORCA_PANE_KEY: 'new-pane'
       }
       removeCodexToolCallerIdentity(env)
       expect(env).not.toHaveProperty('CODEX_THREAD_ID')
+      expect(env).not.toHaveProperty('TRAECLI_THREAD_ID')
       expect(env.codex_thread_id).toBe(platform === 'win32' ? undefined : 'lower')
       expect(env.CODEX_HOME).toBe('/provider')
       expect(env.ORCA_PANE_KEY).toBe('new-pane')

@@ -8,6 +8,7 @@ import {
   parseProviderNameEvidence,
   type SessionNameEvidence
 } from '../../../shared/session-names/session-name-contract'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 export function parseAiVaultSessionTitlesResult(value: unknown): AiVaultSessionTitlesResult {
   if (!value || typeof value !== 'object') {
@@ -32,9 +33,11 @@ export function parseAiVaultSessionTitlesResult(value: unknown): AiVaultSessionT
 
 function parseEvidence(value: unknown): SessionNameEvidence {
   const record = value as Record<string, unknown> | null
+  const agent = record?.agent
   if (
     !record ||
-    (record.agent !== 'claude' && record.agent !== 'codex') ||
+    typeof agent !== 'string' ||
+    (agent !== 'claude' && !isCodexFamilyAgent(agent)) ||
     typeof record.sessionId !== 'string' ||
     !record.sessionId.trim() ||
     record.sessionId.length > 512
@@ -42,7 +45,7 @@ function parseEvidence(value: unknown): SessionNameEvidence {
     throw new Error('invalid session name identity')
   }
   return {
-    agent: record.agent,
+    agent,
     sessionId: record.sessionId,
     providerName: parseProviderNameEvidence(record.providerName) ?? { kind: 'unavailable' },
     ...(record.generatedTitle === null ||

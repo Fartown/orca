@@ -2438,7 +2438,8 @@
         "src/renderer/src/lib/bot-group-catalog-snapshot.ts",
         "src/renderer/src/runtime/native-chat/naming/structured-chat-name-observation.ts",
         "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
-        "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts"
+        "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts",
+        "src/shared/trae-agent/codex-family.ts"
       ],
       "policyId": "session-names-native-feature",
       "ownedPaths": [
@@ -2766,6 +2767,26 @@
           "file": "src/main/ai-vault/session-titles/session-title-result-validation.ts",
           "mustContain": "nameEvidence",
           "why": "paired hosts preserve and validate optional evidence"
+        },
+        {
+          "file": "src/shared/ai-vault/contracts/ai-vault-session-title.ts",
+          "mustContain": "agent === 'trae'",
+          "why": "TRAE sessions carry provider names like Codex, so titles accept TRAE"
+        },
+        {
+          "file": "src/main/ai-vault/session-titles/session-title-file-reader.ts",
+          "mustContain": "isCodexFamilyAgent(request.agent)",
+          "why": "TRAE keeps Codex's session_index.jsonl beside its own sessions directory"
+        },
+        {
+          "file": "src/main/ai-vault/session-titles/session-title-result-validation.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "paired hosts return TRAE name evidence as they do Codex's"
+        },
+        {
+          "file": "src/main/ipc/ai-vault/ai-vault-session-title-routing.ts",
+          "mustContain": "resolveTitlesInAgentBatches",
+          "why": "a paired runtime without TRAE support refuses only TRAE's own title batch"
         },
         {
           "file": "src/main/ai-vault/listing/session-list-result-validation.ts",

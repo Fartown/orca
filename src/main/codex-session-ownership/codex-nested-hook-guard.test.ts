@@ -41,7 +41,8 @@ describe.skipIf(process.platform === 'win32')('Codex nested hook delivery', () =
     caller = '',
     extra: Record<string, unknown> = {},
     offline = false,
-    strippedPath = false
+    strippedPath = false,
+    traeCaller = ''
   ) {
     const env = Object.fromEntries(
       Object.entries(process.env).filter(([key]) => !key.startsWith('ORCA_'))
@@ -54,6 +55,7 @@ describe.skipIf(process.platform === 'win32')('Codex nested hook delivery', () =
         ...env,
         ...(strippedPath ? { PATH: '' } : {}),
         CODEX_THREAD_ID: caller,
+        TRAECLI_THREAD_ID: traeCaller,
         ORCA_PANE_KEY: 'tab:11111111-1111-4111-8111-111111111111',
         ORCA_AGENT_HOOK_PORT: offline ? '' : String(port),
         ORCA_AGENT_HOOK_TOKEN: 'test',
@@ -67,6 +69,13 @@ describe.skipIf(process.platform === 'win32')('Codex nested hook delivery', () =
     for (const event of ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop']) {
       expect(await send(event, 'A')).toMatchObject({ code: 0, stderr: '', timedOut: false })
     }
+    expect(delivered.length).toBe(0)
+    expect(readdirSync(dir).sort()).toEqual(['endpoint.env', 'hook.sh'])
+  })
+
+  it('drops a codex run from a TRAE shell tool before HTTP and spooling', async () => {
+    await send('SessionStart', '', {}, false, false, 'A')
+    await send('Stop', '', {}, true, false, 'A')
     expect(delivered.length).toBe(0)
     expect(readdirSync(dir).sort()).toEqual(['endpoint.env', 'hook.sh'])
   })
@@ -108,9 +117,13 @@ it('skips Windows nested hooks before posting without parking in a stdin drain',
   vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
   try {
     const script = getManagedScript('local')
-    const guard = 'if defined CODEX_THREAD_ID exit /b 0'
-    expect(script).toContain(guard)
-    expect(script.indexOf(guard)).toBeLessThan(script.indexOf('curl.exe'))
+    for (const guard of [
+      'if defined CODEX_THREAD_ID exit /b 0',
+      'if defined TRAECLI_THREAD_ID exit /b 0'
+    ]) {
+      expect(script).toContain(guard)
+      expect(script.indexOf(guard)).toBeLessThan(script.indexOf('curl.exe'))
+    }
     expect(script).not.toContain('orca_agent_hook_drain_stdin')
   } finally {
     vi.restoreAllMocks()

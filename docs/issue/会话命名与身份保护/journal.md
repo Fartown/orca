@@ -3,8 +3,15 @@ title: 会话命名与身份保护
 slug: 会话命名与身份保护
 status: implementing
 created: 2026-09-08
-updated: 2026-12-10
-external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190', 'Fartown/orca#233']
+updated: 2026-12-13
+external_ids:
+  [
+    'Fartown/orca#158',
+    'Fartown/orca#163',
+    'Fartown/orca#190',
+    'Fartown/orca#233',
+    'Fartown/orca#264'
+  ]
 ---
 
 # 会话命名与身份保护 Journal
@@ -25,6 +32,7 @@ external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190', 'Fart
 | Claude测试     | [Claude活跃窗口保护测试](tests/cases/Claude活跃窗口保护测试.md)               | ready      | TC-255～260                                                         |
 | Codex测试      | [Codex嵌套调用保护测试](tests/cases/Codex嵌套调用保护测试.md)                 | ready      | 嵌套调用及内部标题任务准入                                          |
 | 顶部测试       | [顶部名称投影测试](tests/cases/顶部名称投影测试.md)                           | ready      | 原有投影测试迁入                                                    |
+| TRAE测试       | [TRAE会话命名测试](tests/cases/TRAE会话命名测试.md)                           | ready      | TC-268～270，TRAE 原生改名、嵌套调用与旧主机兼容                    |
 | 首期执行       | [Claude窗口保护](tests/runs/2026-09-08-Claude活跃窗口保护.md)                 | completed  | 原规则级及后台 App 结果                                             |
 | Claude真实执行 | [真实Claude](tests/runs/2026-09-09-真实Claude活跃窗口保护.md)                 | completed  | 保留原测试版本与未覆盖项                                            |
 | Codex失败证据  | [真实Codex身份与名称](tests/runs/2026-09-09-真实Codex身份与名称验证.md)       | completed  | 修复前失败仍保留                                                    |
@@ -123,6 +131,15 @@ external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190', 'Fart
 - 影响范围：REQ-028、Codex managed脚本的local/posix模板与feature-owned小模块及测试；同时清理local/daemon/relay新PTY继承的外层CODEX_THREAD_ID，避免由Codex启动Orca时误拦正常新pane。未知旧版本无标识、外部手工污染环境等仍需披露。既有失败记录保持原样。
 
 ## 3. 开发记录
+
+### 2026-12-13 TRAE 会话命名与 Codex 同等
+
+- 本轮目标：让 TRAE 会话在本地、SSH 与手机各入口的命名和身份保护与 Codex 完全一致（Fartown/orca#264）
+- 完成内容：TRAE 原生改名从其 home 下的 session_index.jsonl 读取，和 Codex 走同一读取、证据校验与名字存储；Hook 准入按同一 Agent 判断，Codex 与 TRAE 互不顶替；嵌套守卫同时认 TRAECLI_THREAD_ID，Orca 新开 PTY 一并清掉它；配对主机上 TRAE 名字单独一批，旧主机拒绝时不连累 Claude、Codex
+- 代码或文档变更：分支 feat/session-names-trae；需求第 2 节增加 TRAE 范围，新增 TRAE会话命名测试（TC-268～270）
+- 验证证据：相关单测全绿（含 TRAE 读取链路、旧主机分批、嵌套守卫 posix 与 Windows 脚本）；真机步骤见 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-session-names.md，尚未执行
+- 未解决问题：TRAE 0.221 的 /rename 是否仍写 session_index.jsonl 需真机确认（本机数据显示 0.211 写此文件，0.221 二进制仍引用它）；PARENT_AGENT_SESSION_STAMP_ENV_KEYS 未含 TRAECLI_THREAD_ID，属上游文件，留给 TRAE 主体 PR
+- 下一步：按验证步骤在本地、SSH 与手机上实测 TC-268～270
 
 ### 2026-11-21 上游同步到 fa60d0a566（implementing）
 
