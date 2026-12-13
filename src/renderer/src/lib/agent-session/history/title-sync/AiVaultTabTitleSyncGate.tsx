@@ -12,6 +12,8 @@ import {
   subscribeAppStoreWithStatuses
 } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { sessionNameStore } from '@/session-names/session-name-store'
+import { subscribeLivePaneRetitles } from '@/session-names/live-pane-retitles'
+import { liveTabTitleStoreFor } from '@/store/keyed-subscriptions/live-tab-title-store'
 
 const TITLE_SYNC_DELAY_MS = 1_000
 const TITLE_SYNC_QUIET_MS = 1_500
@@ -24,6 +26,12 @@ export function AiVaultTabTitleSyncGate(): null {
         getState: useAppStore.getState,
         subscribe: subscribeAppStoreWithStatuses,
         readStatuses: readRuntimeStatuses,
+        subscribeLivePaneTitles: (listener) =>
+          subscribeLivePaneRetitles(
+            liveTabTitleStoreFor(useAppStore),
+            () => useAppStore.getState().runtimePaneTitlesByTabId,
+            listener
+          ),
         resolveSessionTitles: sessionNameStore.resolveSessionTitles,
         subscribeSessionNames: sessionNameStore.subscribe,
         getSessionName: (request) =>

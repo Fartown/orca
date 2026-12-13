@@ -155,10 +155,22 @@ describe('file to parser to transport to shared presentation', () => {
       jsonl([{ id: 'session', thread_name: 'TRAE native' }])
     )
     const request = { agent: 'trae' as const, sessionId: 'session', transcriptPath }
+    const first = parseAiVaultSessionTitlesResult(
+      await readAiVaultSessionTitlesFromFiles([request])
+    )
+    expect(first.nameEvidence?.[0]).toMatchObject({
+      agent: 'trae',
+      providerName: { kind: 'named', title: 'TRAE native' }
+    })
+    // `/rename` touches only the index, so the cached transcript parse must not hide it.
+    await appendFile(
+      join(traeHome, 'session_index.jsonl'),
+      jsonl([{ id: 'session', thread_name: 'TRAE native renamed' }])
+    )
     const read = parseAiVaultSessionTitlesResult(await readAiVaultSessionTitlesFromFiles([request]))
     expect(read.nameEvidence?.[0]).toMatchObject({
       agent: 'trae',
-      providerName: { kind: 'named', title: 'TRAE native' }
+      providerName: { kind: 'named', title: 'TRAE native renamed' }
     })
     const slot = projectSessionNameSlot({
       ...request,
@@ -168,6 +180,6 @@ describe('file to parser to transport to shared presentation', () => {
     })!
     expect(
       resolveTerminalTabTitle({ title: 'Live title', customTitle: null, aiVaultTitle: slot }, false)
-    ).toBe('TRAE native')
+    ).toBe('TRAE native renamed')
   })
 })

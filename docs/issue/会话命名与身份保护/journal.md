@@ -132,6 +132,25 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 本机改名后标签立即同步
+
+- 本轮目标：真机里本机 TRAE `/rename` 后标签约 30 秒不变，Codex 和 SSH 却很快；查清根因并修复（Fartown/orca#264）
+- 完成内容：
+  - 根因：TRAE 改名后立即发出新的终端标题，但这次标题只改了文字，语义签名没变，所以只写进 live 标题层，不进 `runtimePaneTitlesByTabId`。名称同步只监听后者，于是只能等 20 秒轮询。
+  - Codex 显得快，是因为测试名里含 "Codex"，标题分类因此变了；SSH 快，是因为标签文字由主机快照直接写入。
+  - 修复：名称同步改为同时订阅 live 层，只改文字的标题也会立即触发重读。
+  - 另修一处只认 Codex 的判断：解析缓存复用时只给 Codex 重读 `session_index.jsonl`，TRAE 在转录不变时，历史列表会一直显示旧名。
+- 代码或文档变更：
+  - 改动 `ai-vault-tab-title-sync.ts`、`ai-vault-tab-title-freshness.ts`、`AiVaultTabTitleSyncGate.tsx`、`session-scanner-parse-cache.ts`。
+  - 新增 `session-names/live-pane-retitles.ts`。
+  - 登记接缝和 dependsOn。
+- 验证证据：
+  - 根因文档 `.docs/trae-agent-parity-ui-validation/2026-12-13/names-mobile/rename-latency-root-cause.md`，含 pty 实测的 OSC 标题和签名对照。
+  - 同步链路临时单测：修复前 3 秒内不重读，修复后 55 ms 完成重读。
+  - `provider-name-file-chain.test.ts` 的 TRAE 用例增加「只改索引」一步，修复前失败、修复后通过。
+- 未解决问题：真实页面尚未复测。复测要读界面上的标签文字，不要读 `tabsByWorktree[].title`；改名用不含代理名的名字。
+- 下一步：重建合并验证包，由测试代理在本地和 SSH 下对照 Codex 与 TRAE 复测。
+
 ### 2026-12-13 TRAE 会话命名与 Codex 同等
 
 - 本轮目标：让 TRAE 会话在本地、SSH 与手机各入口的命名和身份保护与 Codex 完全一致（Fartown/orca#264）

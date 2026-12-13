@@ -249,10 +249,24 @@ export function changedPaneTitleRequests(
   previous: AppState,
   statuses: RuntimeStatuses
 ): AiVaultTitleRequest[] {
-  const currentTitles = state.runtimePaneTitlesByTabId ?? {}
-  const previousTitles = previous.runtimePaneTitlesByTabId ?? {}
+  return retitledPaneRequests(
+    state,
+    statuses,
+    state.runtimePaneTitlesByTabId ?? {},
+    previous.runtimePaneTitlesByTabId ?? {},
+    changedPaneTitleTabIds(state, previous)
+  )
+}
+
+export function retitledPaneRequests(
+  state: AppState,
+  statuses: RuntimeStatuses,
+  currentTitles: AppState['runtimePaneTitlesByTabId'],
+  previousTitles: AppState['runtimePaneTitlesByTabId'],
+  tabIds: Iterable<string> = Object.keys(currentTitles)
+): AiVaultTitleRequest[] {
   const changed: AiVaultTitleRequest[] = []
-  for (const tabId of changedPaneTitleTabIds(state, previous)) {
+  for (const tabId of tabIds) {
     const titles = currentTitles[tabId]
     const prior = previousTitles[tabId]
     for (const rawId of new Set([...Object.keys(titles ?? {}), ...Object.keys(prior ?? {})])) {
