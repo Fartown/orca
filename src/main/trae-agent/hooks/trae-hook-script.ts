@@ -1,11 +1,13 @@
 import { buildWindowsAgentHookPostCommand } from '../../agent-hooks/installation/commands/windows-agent-hook-post-command'
 import { buildPosixFormHookPostCommand } from '../../agent-hooks/installation/scripts/hook-post-command'
+import { buildHookTmuxPaneCapture } from '../../agent-hooks/installation/scripts/hook-process-capture'
 import {
   WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
   buildPosixHookPayloadCapture,
   buildPosixHookSpoolLines,
   buildWindowsHookEnvironmentGuardLines
 } from '../../agent-hooks/installation/scripts/hook-stdin-contract'
+import { buildTraeNestedHookGuard } from './trae-nested-hook-guard'
 
 /** The script every TRAE hook entry runs; it posts the Codex-shaped payload to `/hook/trae`. */
 export function getTraeManagedScript(target: 'local' | 'posix' = 'local'): string {
@@ -16,6 +18,7 @@ export function getTraeManagedScript(target: 'local' | 'posix' = 'local'): strin
       // Refresh endpoint credentials for PTYs that outlive an Orca restart.
       WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
       ...buildWindowsHookEnvironmentGuardLines(),
+      ...buildTraeNestedHookGuard('win32'),
       buildWindowsAgentHookPostCommand('trae'),
       'exit /b 0',
       ''
@@ -25,6 +28,9 @@ export function getTraeManagedScript(target: 'local' | 'posix' = 'local'): strin
   return [
     '#!/bin/sh',
     ...buildPosixHookPayloadCapture(),
+    ...buildTraeNestedHookGuard('posix'),
+    // Like Codex's script: a hook from inside tmux names the server that keeps the conversation alive.
+    ...buildHookTmuxPaneCapture(),
     ...buildPosixHookSpoolLines('trae'),
     // Refresh endpoint credentials for PTYs that outlive an Orca restart.
     'if [ -n "$ORCA_AGENT_HOOK_ENDPOINT" ] && [ -r "$ORCA_AGENT_HOOK_ENDPOINT" ]; then',
@@ -43,7 +49,8 @@ export function getTraeManagedScript(target: 'local' | 'posix' = 'local'): strin
         'tabId=${ORCA_TAB_ID}',
         'worktreeId=${ORCA_WORKTREE_ID}',
         'env=${ORCA_AGENT_HOOK_ENV}',
-        'version=${ORCA_AGENT_HOOK_VERSION}'
+        'version=${ORCA_AGENT_HOOK_VERSION}',
+        'tmuxPane=${orca_tmux_pane:-}'
       ],
       suffix: ' >/dev/null 2>&1 || spool_hook_event'
     }),

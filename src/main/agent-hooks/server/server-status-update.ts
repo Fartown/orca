@@ -26,6 +26,7 @@ import { resolveCancelVerdictLatch } from '../../../shared/agent-hook-listener/s
 
 import { claimsPaneAfterExit } from './agent-exit-evidence'
 import { resolvedHookAgentType } from './pane-agent-turn-continuity'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 export abstract class AgentHookServerStatusUpdate extends AgentHookServerSessionActivity {
   protected applyNormalizedStatus(
@@ -230,7 +231,7 @@ export abstract class AgentHookServerStatusUpdate extends AgentHookServerSession
         setClaudeMainAgentTurnState(this.state, attachedPayload.paneKey, previous.payload.mainAgent)
       }
       if (
-        attachedPayload.payload.agentType === 'codex' &&
+        isCodexFamilyAgent(attachedPayload.payload.agentType) &&
         attachedPayload.payload.state === 'working'
       ) {
         markCodexLeadTurnInterrupted(this.state, attachedPayload.paneKey)

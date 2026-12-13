@@ -25,6 +25,7 @@ import {
 import { AgentTranscriptPollScheduler } from '../../../shared/agent-hook-listener/transcripts/agent-transcript-poll-scheduler'
 import { RelayStatusExpiryTimers } from './agent-hook-expiry-timers'
 import { AgentHookStopTranscriptReads } from './agent-hook-stop-transcript-reads'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 const ASSISTANT_MESSAGE_RETRY_ATTEMPTS = 5
 const ASSISTANT_MESSAGE_RETRY_MS = 50
@@ -127,7 +128,7 @@ export class AgentHookResultRetryScheduler {
       return
     }
     // Why: a nested CLI of another kind inherits ORCA_PANE_KEY, so clearing here would silently end a live poll.
-    if (source !== 'codex' && source !== 'muse') {
+    if (!isCodexFamilyAgent(source) && source !== 'muse') {
       return
     }
     if (!shouldPollHookTranscript(this.host.state, source, original)) {
@@ -169,7 +170,7 @@ export class AgentHookResultRetryScheduler {
     if (!this.ownsTranscriptPoll(paneKey, poll)) {
       return
     }
-    if (poll.source !== 'codex') {
+    if (!isCodexFamilyAgent(poll.source)) {
       this.applyTranscriptPoll(paneKey, poll, undefined)
       return
     }
@@ -179,7 +180,7 @@ export class AgentHookResultRetryScheduler {
       const current = this.transcriptPollScheduler.peek(paneKey)
       const owner = this.ownsTranscriptPoll(paneKey, poll)
         ? poll
-        : current?.source === 'codex' && this.ownsTranscriptPoll(paneKey, current)
+        : current && isCodexFamilyAgent(current.source) && this.ownsTranscriptPoll(paneKey, current)
           ? current
           : undefined
       try {
