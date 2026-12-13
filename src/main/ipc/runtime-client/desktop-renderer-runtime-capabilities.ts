@@ -38,5 +38,8 @@ export const DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES: readonly RuntimeCapab
   // Without it the host shows Waiting items to this window as In progress.
   BOTS_ITEM_WAITING_CAPABILITY,
   // Without it the host leaves out items' wait_ended events.
-  ITEM_WAIT_ENDED_CAPABILITY
+  ITEM_WAIT_ENDED_CAPABILITY,
+  // GOAL_TRAE_GUARD_CLIENT_CAPABILITY, spelled out: native main modules may not import the Goal
+  // domain. Without it the host hides goals and drafts guarded by TRAE from this window.
+  'goals.trae-guard.v1'
 ] as const

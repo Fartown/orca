@@ -143,6 +143,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 守卫：桌面窗口声明能力，按 ID 读目标不再拦截
+
+- 本轮目标：修复第二轮真机复测发现的桌面窗口看不到 TRAE 守卫目标，以及最后一次复审指出的旧版 CLI 停不了 TRAE 守卫目标
+- 完成内容：桌面窗口经 runtime 客户端连本机主机时用的能力表补上 goals.trae-guard.v1；goals.get 按 ID 读目标不再对旧客户端报升级错误，列表过滤和按 ID 读草稿的拦截保留
+- 代码或文档变更：src/main/ipc/runtime-client/desktop-renderer-runtime-capabilities.ts（登记为接缝）、src/main/goals/goal-guard-client-compat.ts、src/main/runtime/rpc/methods/goals.ts、goals.test.ts；需求已知限制与 TC-392
+- 验证证据：goals.test.ts 加入桌面窗口能力表的组合，去掉能力表改动后该用例失败；真机复测见 .docs/trae-agent-parity-ui-validation/2026-12-13/review-fixes/results-r2.md 用例 3（修复前 FAIL）
+- 未解决问题：新旧版本混用未做真机验证；主机回滚到旧版的两种后果仍为已知限制
+- 下一步：重建 validate/trae-all 后真机复测桌面窗口打开 TRAE 守卫目标
+
 ### 2026-12-13 旧客户端看不到也打不开 TRAE 守卫的目标
 
 - 本轮目标：修复 #270 复审新发现：旧桌面仍在目标列表里看到 TRAE 守卫的目标，点开时详情解析失败；已知 ID 的草稿读取也绕过了过滤

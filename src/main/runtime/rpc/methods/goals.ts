@@ -4,7 +4,6 @@ import { GoalFeatureReadinessRegistry } from '../../../goals/goal-feature-readin
 import { defineMethod } from '../core'
 import { routeGoalRequest } from '../../../goals/goal-ssh-routing'
 import {
-  goalDetailForClient,
   goalEditorDraftAdmissionFor,
   goalEditorDraftForClient,
   goalRecordAdmissionFor,
@@ -112,9 +111,7 @@ export const GOAL_METHODS = [
     name: 'goals.get',
     params: GoalRpcParams['goals.get'],
     handler: (params, context) =>
-      routeGoalRequest('goals.get', params, context, async () =>
-        goalDetailForClient(await service().get(params.goalId), context)
-      )
+      routeGoalRequest('goals.get', params, context, () => service().get(params.goalId))
   }),
   defineMethod({
     permission: 'workspace',

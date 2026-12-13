@@ -1,8 +1,9 @@
 // Remove when every supported client reads a TRAE guard (GOAL_TRAE_GUARD_CLIENT_CAPABILITY).
 // An older client parses guard names against claude|codex, so one TRAE draft or revision fails its
 // whole draft list or version history, and a TRAE goal or draft it opens fails to parse. Such a
-// client is not sent the records that name one; asked for one by id, it gets an upgrade notice.
-import type { GoalDetail, GoalRpcResults } from '../../shared/goals/goal-control-contract'
+// client is not listed the records that name one; a draft asked for by id gets an upgrade notice.
+// A goal by id stays readable: an older paired CLI reads it raw to stop it.
+import type { GoalRpcResults } from '../../shared/goals/goal-control-contract'
 import type {
   GoalEditorDraftRecord,
   GoalEditorDraftSummary
@@ -51,16 +52,6 @@ export function goalRecordAdmissionFor(
   ctx: GoalReader
 ): ((record: GoalRecord) => boolean) | undefined {
   return readsEveryGuard(ctx) ? undefined : (record) => legacyReadable(record.spec.judge)
-}
-
-export function goalDetailForClient(
-  detail: GoalRpcResults['goals.get'],
-  ctx: GoalReader
-): GoalDetail | null {
-  if (detail && !readsEveryGuard(ctx) && !legacyReadable(detail.spec.judge)) {
-    throw new InvalidArgumentError(TRAE_GUARD_UPGRADE_NOTICE)
-  }
-  return detail
 }
 
 export function goalEditorDraftForClient(

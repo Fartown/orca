@@ -2316,6 +2316,11 @@
           "file": "src/shared/remote-runtime/protocol/web-runtime-client-capabilities.ts",
           "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
           "why": "The browser client runs the same Goal panel and parses a TRAE guard too"
+        },
+        {
+          "file": "src/main/ipc/runtime-client/desktop-renderer-runtime-capabilities.ts",
+          "mustContain": "'goals.trae-guard.v1'",
+          "why": "The desktop window reaches its own host as a runtime client with this curated list; without it the host hides TRAE-guarded goals from it"
         }
       ],
       "tests": [

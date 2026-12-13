@@ -15,6 +15,7 @@ import { WEB_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runti
 import { remoteRuntimeClientCapabilities } from '../../../../shared/remote-runtime/remote-runtime-client-capabilities'
 import type { GoalRecord } from '../../../../shared/goals/goal-store-records'
 import { GoalControlService } from '../../../goals/goal-control-service'
+import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../../ipc/runtime-client/desktop-renderer-runtime-capabilities'
 import { GoalStore } from '../../../goals/goal-store'
 import type { RpcContext, RpcMethod } from '../core'
 import { GOAL_METHODS, goalFeatureReadinessRegistry } from './goals'
@@ -163,7 +164,8 @@ describe('a TRAE guard across versions', () => {
         goals: [codexGoal],
         drafts: [codexDraft],
         revisions: [1],
-        opened: ['opened', 'opened', upgrade, upgrade]
+        // An older paired CLI reads a goal raw to stop it, so a goal by id stays readable.
+        opened: ['opened', 'opened', 'opened', upgrade]
       })
       const everything = {
         goals: [codexGoal, traeGoal].sort(),
@@ -179,6 +181,12 @@ describe('a TRAE guard across versions', () => {
         await read({
           clientKind: 'runtime',
           clientCapabilities: [...WEB_RUNTIME_CLIENT_CAPABILITIES]
+        })
+      ).toEqual(everything)
+      expect(
+        await read({
+          clientKind: 'runtime',
+          clientCapabilities: [...DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES]
         })
       ).toEqual(everything)
 
