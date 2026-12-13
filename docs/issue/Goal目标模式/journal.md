@@ -143,6 +143,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 旧客户端看不到也打不开 TRAE 守卫的目标
+
+- 本轮目标：修复 #270 复审新发现：旧桌面仍在目标列表里看到 TRAE 守卫的目标，点开时详情解析失败；已知 ID 的草稿读取也绕过了过滤
+- 完成内容：复用上一轮的客户端能力 goals.trae-guard.v1：没声明该能力的客户端，goals.list 在主机按每个目标的记录查守卫，不返回 TRAE 守卫的目标；goals.get、goals.getEditorDraft 对 TRAE 守卫的目标或草稿返回 InvalidArgumentError，说明需要升级 Orca，沿用 goals 路由现有的错误方式；本机进程内调用和声明了能力的客户端不受影响。需求的已知限制改写为主机回滚后的两种后果，测试用例 TC-392 补上目标列表与按 ID 读取
+- 代码或文档变更：分支 feat/goals-trae；goal-guard-client-compat.ts、goal-control-service.ts（list 接收准入函数）、runtime/rpc/methods/goals.ts、goals.test.ts；需求 Goal目标模式.md 与用例 Goal功能测试.md
+- 验证证据：goals.test.ts 的四种客户端组合改用真实 GoalControlService 与 GoalStore，同时覆盖目标列表、目标详情、草稿读取：旧客户端只看到 Codex 目标与草稿，按 ID 读 TRAE 目标和草稿得到升级说明；本机、桌面配对、浏览器三种都能读全；撤掉 goals.ts 的改动后该用例失败；goal-control-service.test.ts 通过；tc:node、check:fork-features、check:architecture-policies（基准 Fartown/main）通过
+- 未解决问题：经配对连接的旧版 CLI 也拿不到 TRAE 守卫目标的详情，goal status --goal 与 goal stop 对这类目标会报需要升级；主机回滚到旧版后的两种后果改不了，已写进已知限制；混版真机验收未做
+- 下一步：随 #270 一起等评审，真机验收按 TC-392
+
 ### 2026-12-13 TRAE 守卫的新旧版本兼容（评审修复）
 
 - 本轮目标：修评审确认的协议兼容问题：新旧客户端与主机混用时，TRAE 守卫不让对方整批读失败；守卫选项与用法从共同名单派生

@@ -13,8 +13,9 @@ import { offeredGoalGuardAgents } from '../../../../shared/goals/goal-guard-agen
 import { GoalStatusResult } from '../../../../shared/goals/goal-rpc-results'
 import { WEB_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runtime/protocol/web-runtime-client-capabilities'
 import { remoteRuntimeClientCapabilities } from '../../../../shared/remote-runtime/remote-runtime-client-capabilities'
-import type { GoalControlService } from '../../../goals/goal-control-service'
-import { GoalEditorDraftStore } from '../../../goals/goal-editor-draft-store'
+import type { GoalRecord } from '../../../../shared/goals/goal-store-records'
+import { GoalControlService } from '../../../goals/goal-control-service'
+import { GoalStore } from '../../../goals/goal-store'
 import type { RpcContext, RpcMethod } from '../core'
 import { GOAL_METHODS, goalFeatureReadinessRegistry } from './goals'
 import { ALL_RPC_METHODS } from './rpc-method-registry'
@@ -84,41 +85,92 @@ describe('Goal runtime RPC manifest', () => {
 })
 
 describe('a TRAE guard across versions', () => {
-  it('offers TRAE only where the host runs it, and hides TRAE records from a client that cannot parse them', async () => {
+  it('offers TRAE only where the host runs it, and keeps TRAE goals and drafts from a client that cannot parse them', async () => {
     const home = await mkdtemp(join(tmpdir(), 'goal-guard-compat-'))
     try {
-      const store = new GoalEditorDraftStore(home, {
-        get: async () => null,
-        cancel: async () => null
+      const store = new GoalStore(home)
+      const service = new GoalControlService({
+        store,
+        terminals: {
+          showTerminal: async () => {
+            throw new Error('no terminal in this test')
+          }
+        },
+        hooks: { getStatusSnapshotForPane: () => [] },
+        launcher: {
+          entryPath: join(home, 'goal-driver.js'),
+          launch: async () => {
+            throw new Error('no driver in this test')
+          }
+        },
+        userDataPath: home,
+        inspectDriver: async () => ({ status: 'exited' })
       })
+      const codexGoal = randomUUID()
+      const traeGoal = randomUUID()
+      await store.writeRecord(goalRecord(codexGoal, 'codex', 1))
+      // TRAE became this goal's guard in its second definition.
+      await store.appendVersion(traeGoal, { specRevision: 1, savedAt: 1, spec: spec('codex') })
+      await store.writeRecord(goalRecord(traeGoal, 'trae', 2))
       const codexDraft = randomUUID()
       const traeDraft = randomUUID()
-      await store.save({ editorDraftId: codexDraft, expectedRevision: 0, content: draft('codex') })
-      await store.save({ editorDraftId: traeDraft, expectedRevision: 0, content: draft('trae') })
-      const revisions = [
-        { specRevision: 1, savedAt: 1, spec: { judge: 'codex' } },
-        { specRevision: 2, savedAt: 2, spec: { judge: 'trae' } }
-      ]
-      const service = { editorDrafts: store, versions: async () => ({ items: revisions }) }
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these two methods read only editorDrafts and versions.
-      goalFeatureReadinessRegistry.register(service as unknown as GoalControlService, {
+      await service.editorDrafts.save({
+        editorDraftId: codexDraft,
+        expectedRevision: 0,
+        content: draft('codex')
+      })
+      await service.editorDrafts.save({
+        editorDraftId: traeDraft,
+        expectedRevision: 0,
+        content: draft('trae')
+      })
+      goalFeatureReadinessRegistry.register(service, {
         driverEntry: 'ready',
         hookEvidence: 'ready'
       })
       const host = { authorityExecutionHostId: 'local' }
+      const ids = z.object({ items: z.array(z.object({ goalId: z.string() })) })
       const revisionList = z.object({ items: z.array(z.object({ specRevision: z.number() })) })
+      const open = (name: string, params: object, context: Partial<RpcContext>) =>
+        Promise.resolve()
+          .then(() => call(name, { ...host, ...params }, context))
+          .then(
+            (result) => (result === null ? 'missing' : 'opened'),
+            (error: Error) => error.message
+          )
       const read = async (context: Partial<RpcContext>) => ({
+        goals: ids
+          .parse(await call('goals.list', { ...host, filter: 'all' }, context))
+          .items.map((item) => item.goalId)
+          .sort(),
         drafts: GoalEditorDraftListSchema.parse(await call('goals.listEditorDrafts', host, context))
           .items.map((item) => item.editorDraftId)
           .sort(),
         revisions: revisionList
-          .parse(await call('goals.versions', { ...host, goalId: randomUUID() }, context))
-          .items.map((item) => item.specRevision)
+          .parse(await call('goals.versions', { ...host, goalId: traeGoal }, context))
+          .items.map((item) => item.specRevision),
+        opened: [
+          await open('goals.get', { goalId: codexGoal }, context),
+          await open('goals.getEditorDraft', { editorDraftId: codexDraft }, context),
+          await open('goals.get', { goalId: traeGoal }, context),
+          await open('goals.getEditorDraft', { editorDraftId: traeDraft }, context)
+        ]
       })
 
       const older = { clientKind: 'runtime' as const, clientCapabilities: [] }
-      expect(await read(older)).toEqual({ drafts: [codexDraft], revisions: [1] })
-      const everything = { drafts: [codexDraft, traeDraft].sort(), revisions: [1, 2] }
+      const upgrade = 'Update Orca to view goals guarded by TRAE.'
+      expect(await read(older)).toEqual({
+        goals: [codexGoal],
+        drafts: [codexDraft],
+        revisions: [1],
+        opened: ['opened', 'opened', upgrade, upgrade]
+      })
+      const everything = {
+        goals: [codexGoal, traeGoal].sort(),
+        drafts: [codexDraft, traeDraft].sort(),
+        revisions: [1, 2],
+        opened: ['opened', 'opened', 'opened', 'opened']
+      }
       expect(await read({})).toEqual(everything)
       expect(
         await read({ clientKind: 'runtime', clientCapabilities: remoteRuntimeClientCapabilities() })
@@ -144,6 +196,44 @@ describe('a TRAE guard across versions', () => {
     }
   })
 })
+
+function spec(judge: GoalRecord['spec']['judge']): GoalRecord['spec'] {
+  return {
+    objective: `guarded by ${judge}`,
+    criteria: [],
+    acceptanceText: '',
+    extraChecks: [],
+    checkAll: false,
+    onBlocked: 'ask',
+    judge
+  }
+}
+
+function goalRecord(
+  goalId: string,
+  judge: GoalRecord['spec']['judge'],
+  specRevision: number
+): GoalRecord {
+  const worktree = '/tmp/goal-guard-compat'
+  return {
+    version: 1,
+    goalId,
+    authorityExecutionHostId: 'local',
+    createdAt: 1,
+    updatedAt: 2,
+    binding: { worktree, terminal: 'term', expectedIncarnationId: 'inc' },
+    workspace: { selector: worktree, path: worktree, worktreeId: null },
+    spec: spec(judge),
+    budget: { maxTurns: 5, maxMinutes: 30, checkTimeoutSeconds: 60 },
+    specRevision,
+    runtimeFence: 0,
+    continuation: 'paused',
+    archived: false,
+    legacyKey: null,
+    currentRun: null,
+    lastOperationId: null
+  }
+}
 
 function draft(judge: GoalEditorDraftContent['fields']['judge']): GoalEditorDraftContent {
   return {

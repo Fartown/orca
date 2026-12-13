@@ -4,7 +4,10 @@ import { GoalFeatureReadinessRegistry } from '../../../goals/goal-feature-readin
 import { defineMethod } from '../core'
 import { routeGoalRequest } from '../../../goals/goal-ssh-routing'
 import {
+  goalDetailForClient,
   goalEditorDraftAdmissionFor,
+  goalEditorDraftForClient,
+  goalRecordAdmissionFor,
   goalVersionsForClient
 } from '../../../goals/goal-guard-client-compat'
 
@@ -69,8 +72,8 @@ export const GOAL_METHODS = [
     name: 'goals.getEditorDraft',
     params: GoalRpcParams['goals.getEditorDraft'],
     handler: (params, context) =>
-      routeGoalRequest('goals.getEditorDraft', params, context, () =>
-        service().editorDrafts.get(params.editorDraftId)
+      routeGoalRequest('goals.getEditorDraft', params, context, async () =>
+        goalEditorDraftForClient(await service().editorDrafts.get(params.editorDraftId), context)
       )
   }),
   defineMethod({
@@ -99,7 +102,9 @@ export const GOAL_METHODS = [
     name: 'goals.list',
     params: GoalRpcParams['goals.list'],
     handler: (params, context) =>
-      routeGoalRequest('goals.list', params, context, () => service().list(params))
+      routeGoalRequest('goals.list', params, context, () =>
+        service().list(params, goalRecordAdmissionFor(context))
+      )
   }),
   defineMethod({
     permission: 'workspace',
@@ -107,7 +112,9 @@ export const GOAL_METHODS = [
     name: 'goals.get',
     params: GoalRpcParams['goals.get'],
     handler: (params, context) =>
-      routeGoalRequest('goals.get', params, context, () => service().get(params.goalId))
+      routeGoalRequest('goals.get', params, context, async () =>
+        goalDetailForClient(await service().get(params.goalId), context)
+      )
   }),
   defineMethod({
     permission: 'workspace',
