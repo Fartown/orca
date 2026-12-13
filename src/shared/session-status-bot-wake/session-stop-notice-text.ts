@@ -126,7 +126,10 @@ function answeredBlock(notice: SessionStopNotice, index: number): string {
     ...itemsLine(notice),
     ...(notice.resumedForItems
       ? [
-          `   它之前的最后一答：${quoteSessionText(notice.lastReply) || '（无）'}`,
+          // A host clears the last reply once the session is back at work; the read command has it.
+          ...(notice.lastReply
+            ? [`   它之前的最后一答：${quoteSessionText(notice.lastReply)}`]
+            : []),
           `   这次收到的输入：${quoteSessionText(notice.lastPrompt) || '（无）'}`
         ]
       : [

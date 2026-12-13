@@ -321,6 +321,6 @@ external_ids:
   - 启动时恢复的会话行、重连后首次列表里的行按同一规则补一次；去重记在工单的 Orca 留言时间上，重启后仍有效。
   - 通知正文加「工单：#编号」和「用户已看过」。
 - 代码或文档变更：新增 `src/shared/session-status-bot-wake/item-session-follow-rules.ts` 及测试、`src/main/session-status-bot-wake/item-session-followers.ts`；`session-stop-telling.ts`（从 `bot-wake-controller.ts` 拆出观察与投递）；改 `local-session-stop-source.ts`、`remote-session-stop-source.ts`、`session-stop-watch.ts`、`session-stop-notice-rules.ts`、`session-stop-notice-text.ts`、`remote-session-rows.ts`；`config/fork-features.jsonc` 登记文件与依赖；需求 REQ-13、方案第 10 节、用例 M-1 到 M-10。没有改上游文件。
-- 验证证据：见 PR 描述。
+- 验证证据：隔离实例真实验证 M-1 到 M-10 全部通过（本机、配对服务器、SSH 主机断开重连），见 `.docs/session-status-bot-wake-ui-validation/2026-12-13/README.md`。继续干活通知实测约 40 秒到（30 秒合并窗口加状态探测），验收写法已改为一分钟内；通知里读不到上一答时不再写「（无）」。
 - 未解决问题：会话换了 id 或被关闭后工单跟不上；Orca 不改工单状态，工单的「等你」要等 Bot 处理通知后才变。
 - 下一步：合入后随下一个 integration 构建生效；Bot 的技能补上「收到带工单编号的通知就更新那张单」。
