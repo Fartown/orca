@@ -115,6 +115,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 按 #261 独立评审对齐 Codex 的钩子安装与 WSL 注入
+
+- 本轮目标：修复独立评审确认的 #261 问题：钩子守卫、安装顺序、卸载残留信任、空组、并发校验、WSL 的 MCP 注入、SSH 登录 shell 里的 TRAE 目录，并改正 R3 验收文字
+- 完成内容：钩子脚本两种平台都接入 Codex 的 Claude 后台任务守卫；本机安装改为先写信任再写 hooks.json，hooks.json 写失败收回信任，信任写不进去（如内联 hooks.state）不发布钩子；卸载先写 hooks.json 再删信任，Orca 的信任记录按命令哈希认领，中途失败后重试能清掉，用户记录不动；只含用户命令的组（含空组）原样保留；本机写 hooks.json 带读到的原文校验，被改过就重算，最多三次；TRAE 终端在 WSL 下也注入 MCP，用 env_vars 转发 WSL_INTEROP 与 WSL_DISTRO_NAME；orcad 装钩子前采纳登录 shell 里的 TRAE_HOME、TRAECLI_HOME；R3 验收与 TC-003 改为内容保留、格式与 Codex 一致
+- 代码或文档变更：分支 feat/trae-agent-parity；trae-hook-service、trae-hooks-plan、新增 trae-hook-trust-write、trae-hook-script、trae-terminal-mcp-adapter；上游 agent-home-login-shell.ts 登记为新接缝；需求第 9 节、TC-003、方案 7.2/7.8/8/13
+- 验证证据：功能测试 5 个文件 16 条通过，新加的 6 条断言在旧实现上全部失败；pnpm tc:node、check:fork-features、check:fork-docs、check:architecture-policies（基准 Fartown/main）通过；TRAE CLI 0.221.0 在临时目录只读解析 stdio 的 env_vars 成功，证据见 .docs/trae-agent-parity-ui-validation/2026-12-13/review-fixes/README.md；真机验证另由测试代理执行
+- 未解决问题：计划模式待用户决定；WSL 下的 MCP 注入未实测（本机没有 WSL）；SSH 主机只在登录 shell profile 里设置 TRAE_HOME/TRAECLI_HOME 的场景待真机验证
+- 下一步：测试代理真机验证内联 hooks.state 安装不留钩子、卸载重试、SSH 自定义目录；用户决定计划模式后再接
+
 ### 2026-12-13 更正：真实 ~/.codex 被测试写入的原因
 
 - 本轮目标：更正上一条记录对 CODEX_HOME 的归因
