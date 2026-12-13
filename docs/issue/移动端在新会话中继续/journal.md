@@ -172,6 +172,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 续接按评审补测试与文档
+
+- 本轮目标：按 #272 评审补行为测试，需求状态与真机结果对齐，清掉文档里的内部平台名和内网地址
+- 完成内容：新增测试：实时状态是 trae 且带 rollout 路径时可续接、源 agent 为 trae，没有路径时按 no-transcript 拒绝；名单去掉 trae 后测试失败。需求 REQ-006 状态改为 trae 主流程已验收，变更记录按时间排序；2026-09 两份运行记录与 journal 里的云真机平台名、内网地址删掉
+- 代码或文档变更：分支 feat/mobile-continuation-trae：mobile/src/session-continuation/continuation-source.test.ts、需求、tests/runs 两份记录
+- 验证证据：continuation-source.test.ts 8 条通过
+- 未解决问题：TC-011 需要改主机环境的几步仍未执行；TC-008 旧主机兼容仍无旧版本主机
+- 下一步：#261 合入后改指 fork/integration
+
 ### 2026-12-13 更正 TRAE 云真机验证记录的未执行项（评审修复）
 
 - 本轮目标：上一条「TRAE 续接的云真机验证」里的步骤 6、7、8、10 是外部验证脚本的编号，不是 TC-011 的步骤，读者对不上；补一条更正，并把测试功能清单里只写 Codex、Claude 的目标面板改为含 Trae（Fartown/orca#266）
@@ -319,7 +328,7 @@ external_ids:
 ### 2026-09-13 云真机真机验收：入口、两种模式与投递参数全部通过
 
 - 本轮目标：在真机上跑通移动端「在新会话中继续」的完整用户路径，并核对投递出去的 prompt 与桌面端是否逐字一致
-- 完成内容：BITS 云真机小米 15 装 arm64 debug 包 + 本机 Metro 加载本分支代码，连 mock host（PORT=6769，避开用户在跑的 Orca 占用的 6768）；验证长按入口只在 agent 终端出现、面板三行、模式双向切换且每次重开回到 focused、两种模式 prompt 与共享内核输出逐字一致、投递后自动切到新会话 tab；抓到 createTerminal / wait / send 三组真实入参；临时 fixture 已还原
+- 完成内容：云真机小米 15 装 arm64 debug 包 + 本机 Metro 加载本分支代码，连 mock host（PORT=6769，避开用户在跑的 Orca 占用的 6768）；验证长按入口只在 agent 终端出现、面板三行、模式双向切换且每次重开回到 focused、两种模式 prompt 与共享内核输出逐字一致、投递后自动切到新会话 tab；抓到 createTerminal / wait / send 三组真实入参；临时 fixture 已还原
 - 代码或文档变更：docs/issue/移动端在新会话中继续/requirements/移动端在新会话中继续.md（六条 REQ 状态按真机结果分级更新）；.docs/mobile-session-continuation-ui-validation/2026-09-13/README.md 与 evidence/device、evidence/prompts、scripts/build-expected-prompt.ts；.docs/mobile-real-device-testing/云真机真机测试流程.md（补续期弹窗坑与 mock host 验证章节）
 - 验证证据：full 模式 prompt 1140/1140 字节逐字一致、focused 模式 1252/1252 逐字一致；wait 入参 for=tui-idle timeoutMs=60000；createTerminal 带 cwd=/Users/dev/app/packages/api、clientMutationId=mobile-continuation:surface-claude:*；zsh 终端长按无该入口；截图 evidence/device/13~21；git status 干净
 - 未解决问题：桌面端 UI 回归与旧版本主机兼容未实测（REQ-003 / REQ-004 仍为「已实现」）；失败分支（create-failed / not-ready / send-rejected）仅单测覆盖；本轮主机为 mock，主机侧建终端与 tui-idle 真实行为由 2026-09-13 早些时候的 orca CLI 真机探针覆盖
