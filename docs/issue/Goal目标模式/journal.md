@@ -143,6 +143,15 @@ external_ids:
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 当执行 agent 与守卫的真机验证，修确认框识别
+
+- 本轮目标：在本机与 SSH 真机验证 Goal 对 TRAE 的支持（Fartown/orca#263）
+- 完成内容：TRAE 当执行 agent、守卫、清单生成器和验收裁判都跑通；首轮验证发现驱动认不出 TRAE 的确认框（页脚是 enter confirm | esc cancel，与 Codex 不同），已新增 TRAE 一组匹配规则并复测通过
+- 代码或文档变更：分支 feat/goals-trae；goal-mode/cli/confirm-box.mjs 及其测试，样例取自 TRAE 0.221.0 实测画面
+- 验证证据：首轮 .docs/trae-agent-parity-ui-validation/2026-12-13/goals-chatview/results.md（12 项通过，确认框 1 项失败）；复测 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/goals-names/results.md：本机与 SSH 各做同意和拒绝一次，四次全部通过，按 1 在 TRAE 里确实是同意；goal-mode CLI 146 项测试通过
+- 未解决问题：隔离 HOME 下 Claude 无法登录，守卫选 Claude Code 的实际运行未测，只验了默认值；目标记录 judge 为 trae 时旧版桌面客户端读取会校验失败
+- 下一步：PR 以 feat/trae-agent-parity 为基准等作者评审，#261 合入后改指 fork/integration
+
 ### 2026-12-13 TRAE CLI 支持（REQ-132）
 
 - 本轮目标：TRAE 在 Goal 里与 Codex 同等：可作执行 agent，也可作守卫、验收裁判、清单生成器
