@@ -28,7 +28,7 @@ export async function runGoalAgent(
   const outFile = join(scratch, 'verdict.md')
   try {
     const output = await run({
-      program: input.agent,
+      program: provider.command,
       args: provider.args(input.prompt, {
         cwd: input.cwd,
         outFile,

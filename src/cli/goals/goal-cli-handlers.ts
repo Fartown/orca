@@ -8,7 +8,9 @@ import type {
   GoalOperation,
   GoalSummary
 } from '../../shared/goals/goal-control-contract'
+import { isGoalGuardAgent, type GoalGuardAgent } from '../../shared/goals/goal-guard-agents'
 import { fingerprintPayload } from '../../shared/goals/goal-payload-fingerprint'
+import { isCodexFamilyAgent } from '../../shared/trae-agent/codex-family'
 import type { RuntimeTerminalSummary } from '../../shared/terminal/runtime/runtime-terminal-contracts'
 import { readTextOrFileFlag } from '../arguments/command-body-input'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
@@ -57,13 +59,13 @@ function bindingOf(terminal: RuntimeTerminalSummary): GoalCreateParams['binding'
   }
 }
 
-function guardFlag(ctx: HandlerContext, terminal: RuntimeTerminalSummary): 'claude' | 'codex' {
+function guardFlag(ctx: HandlerContext, terminal: RuntimeTerminalSummary): GoalGuardAgent {
   const value = getOptionalStringFlag(ctx.flags, 'guard')
   if (value === undefined) {
-    return terminal.agentIdentity === 'codex' ? 'claude' : 'codex'
+    return isCodexFamilyAgent(terminal.agentIdentity) ? 'claude' : 'codex'
   }
-  if (value !== 'claude' && value !== 'codex') {
-    throw new RuntimeClientError('invalid_argument', '--guard must be claude or codex')
+  if (!isGoalGuardAgent(value)) {
+    throw new RuntimeClientError('invalid_argument', '--guard must be claude, codex or trae')
   }
   return value
 }

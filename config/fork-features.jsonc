@@ -2051,7 +2051,8 @@
         "src/cli/arguments/flags.ts",
         "src/cli/output/command-result-output.ts",
         "src/cli/dispatch/handler-group-manifest.ts",
-        "src/shared/runtime/bun-compiled-executable.ts"
+        "src/shared/runtime/bun-compiled-executable.ts",
+        "src/shared/trae-agent/codex-family.ts"
       ],
       "policyId": "goals-native-feature",
       "ownedPaths": [

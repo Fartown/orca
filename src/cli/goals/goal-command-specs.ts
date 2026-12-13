@@ -9,12 +9,12 @@ export const GOAL_COMMAND_SPECS: CommandSpec[] = [
     path: ['goal', 'draft'],
     summary: 'Draft the acceptance checklist for a goal; does not start it',
     usage:
-      'orca goal draft --terminal <handle> (--objective <text> | --objective-file <path|->) [--guard claude|codex] [--json]',
+      'orca goal draft --terminal <handle> (--objective <text> | --objective-file <path|->) [--guard claude|codex|trae] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'terminal', 'objective', 'objective-file', 'guard'],
     notes: [
       'Pass the user’s words verbatim as the objective. --terminal is the agent session that will do the work.',
       'The guard writes the checklist in the background; read it with `orca goal checklist <draft-id> --wait`, show it to the user, and start only after they confirm.',
-      'Default guard: the other model family than the working agent (claude for Codex, codex otherwise).',
+      'Default guard: the other model family than the working agent (claude for Codex and Trae, codex otherwise).',
       HOST_NOTE
     ],
     examples: ['orca goal draft --terminal term_abc --objective "把 PC 端界面按 Figma 还原"']

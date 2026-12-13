@@ -3,8 +3,10 @@ title: Goal 目标模式
 slug: Goal目标模式
 status: testing
 created: 2026-09-05
-updated: 2026-11-25
-external_ids: [Fartown/orca#151]
+updated: 2026-12-13
+external_ids:
+  - 'Fartown/orca#151'
+  - 'Fartown/orca#263'
 ---
 
 # Goal 目标模式 Journal
@@ -140,6 +142,15 @@ external_ids: [Fartown/orca#151]
 - 影响范围：需求、技术说明、测试规格及本需求的执行证据。
 
 ## 3. 开发记录
+
+### 2026-12-13 TRAE CLI 支持（REQ-132）
+
+- 本轮目标：TRAE 在 Goal 里与 Codex 同等：可作执行 agent，也可作守卫、验收裁判、清单生成器
+- 完成内容：执行侧按 Codex 家族判断：对话摘要按 Codex rollout 解码，历史会话目录取 TRAE 自己的目录，确认框按 Codex 界面识别，默认守卫是 Claude Code。守卫侧新增 trae（traecli exec，参数与 Codex 相同），守卫名单集中到 goal-guard-agents.ts，契约、界面、orca goal、orca-goal、acceptance-judge 的校验与用法同步；执行命令名改由 provider 提供，不再拿 agent 名当命令。traecli 0.221.0 的 exec 帮助核对过 --cd、--sandbox、--json、--skip-git-repo-check、--output-last-message
+- 代码或文档变更：分支 feat/goals-trae（叠在 feat/trae-agent-parity 上，#263）
+- 验证证据：pnpm tc、goals 登记的 vitest（37 文件 181 条）与驱动 node --test（146 条）通过；驱动打包后三个包都含 traecli；真机步骤见 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-goals.md
+- 未解决问题：TRAE 确认框的文字与页脚是否与 Codex 相同未真机确认；守卫用的 traecli exec 会不会触发 Orca 装的 TRAE 钩子写到被守卫的面板，需实测
+- 下一步：随 TRAE 合并验证构建做本机与 SSH 真机验收（TC-390、TC-391），#261 合入后再合
 
 ### 2026-11-25 PR #152 合入（testing）
 

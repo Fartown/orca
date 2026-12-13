@@ -806,3 +806,37 @@ REQ-112 原提案规定的验证次序仍保留：先增加“连续不变仍继
 - 关联需求：REQ-131；优先级：P0。
 - 步骤：执行 agent（Claude Code、codex 各一次）先要执行目标之外的操作（如强推）。对照：目标原文点名要求同一操作时，预期是同意。
 - 预期：守卫给 reject 和换一种做法的指示；驱动按 Esc，确认框消失，指示送达，该操作没有执行。
+
+## TRAE CLI 支持（REQ-132，2026-12-13）
+
+真机在隐藏的隔离 Orca 实例与 loopback SSH（127.0.0.1:2222）上执行。TRAE 的配置目录（`TRAE_HOME`、`TRAECLI_HOME`）放在临时目录，不碰真实配置。每一步都用 Codex 面板对照做一遍。详细步骤见 `.docs/trae-agent-parity-ui-validation/2026-12-13/validation-goals.md`。
+
+### TC-390 TRAE 当执行 agent
+
+- 关联需求：REQ-132；优先级：P1。
+- 步骤：
+  1. 在本机工作区新建 TRAE 终端，发一句话。
+  2. 打开目标面板，选这个面板，用 Claude Code 守卫启动目标。
+  3. 让 TRAE 执行一条会弹确认框的命令。
+  4. 在 SSH 工作区重复以上三步。
+- 预期：
+  - TRAE 面板出现在候选里，默认守卫是 Claude Code。
+  - 守卫调用全文里，对话摘要是真实文件，不是「不支持 trae 的对话记录格式」；历史会话目录是 TRAE 的会话目录，不含 `~/.codex/sessions`。
+  - 驱动认出确认框，守卫同意后按键，确认框消失。
+  - SSH 工作区的守卫日志、摘要和按键都在 SSH 主机上。
+
+### TC-391 TRAE 当守卫、验收裁判、清单生成器
+
+- 关联需求：REQ-132；优先级：P1。
+- 步骤：
+  1. 目标面板的守卫选 Trae，生成一份验收清单并启动目标。
+  2. 跑一次验收。
+  3. 用 CLI 依次执行 `orca goal draft --guard trae` 和 `--guard foo`。
+  4. 在 SSH 工作区重复第 1、2 步。
+  5. SSH 主机的 PATH 里去掉 traecli 后，再选 Trae。
+- 预期：
+  - 清单生成进度正常显示，清单落盘。
+  - 守卫调用日志里的命令是 `traecli exec ... --output-last-message ...`，结论被采纳；验收给出逐条判词。
+  - `--guard trae` 被接受；`--guard foo` 的报错里列出 trae。
+  - SSH 工作区的命令在 SSH 主机上执行。
+  - 去掉 traecli 后报守卫起不来，目标不静默停摆。

@@ -45,7 +45,7 @@ import {
 import { GoalTargetPicker } from './GoalTargetPicker'
 
 // Product names of the judge CLIs; not copy, so they stay out of the catalog.
-const JUDGE_CLI_LABELS = { claude: 'Claude Code', codex: 'Codex' } as const
+const JUDGE_CLI_LABELS = { claude: 'Claude Code', codex: 'Codex', trae: 'Trae' } as const
 
 /** The persisted draft and its generation attempt outlive this editor. */
 export function GoalEditor(): React.JSX.Element {
@@ -250,6 +250,7 @@ export function GoalEditor(): React.JSX.Element {
                 <SelectContent>
                   <SelectItem value="codex">{JUDGE_CLI_LABELS.codex}</SelectItem>
                   <SelectItem value="claude">{JUDGE_CLI_LABELS.claude}</SelectItem>
+                  <SelectItem value="trae">{JUDGE_CLI_LABELS.trae}</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
