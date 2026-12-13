@@ -6,6 +6,7 @@ import {
 } from '../agent-status/contracts/agent-status-types'
 import type { AgentPhase } from '../agent-status/lifecycle/agent-transitions'
 import type { SessionStopKind } from './bot-wake-settings'
+import type { SessionStopRowFacts } from './session-stop-notice-rules'
 import { sessionStopQuestion } from './session-stop-question'
 
 export type RemoteSessionRow = {
@@ -46,11 +47,24 @@ export function parseRemoteSessionKey(
   }
 }
 
-export function remoteSessionPhase(state: AgentStatusState): AgentPhase {
+export function remoteSessionStopPhase(state: AgentStatusState): 'working' | 'done' | 'needs-you' {
   if (state === 'working') {
     return 'working'
   }
   return state === 'done' ? 'done' : 'needs-you'
+}
+
+export function remoteSessionPhase(state: AgentStatusState): AgentPhase {
+  return remoteSessionStopPhase(state)
+}
+
+/** The row as the stop rules read it. */
+export function remoteSessionRowFacts(row: RemoteSessionRow): SessionStopRowFacts {
+  return {
+    stateStartedAt: row.stateStartedAt,
+    excluded: row.excluded,
+    orcaSessionId: row.orcaSessionId
+  }
 }
 
 /** A listing tells a finished turn from a waiting one, not a failed turn from a finished one. */

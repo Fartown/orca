@@ -123,7 +123,8 @@ function watching(servers: RemoteSessionServers) {
   source = startRemoteSessionStopSource({
     hosts: servers,
     observe: watch.observe,
-    pendingKeys: watch.pendingKeys
+    pendingKeys: watch.pendingKeys,
+    baseline: () => {}
   })
   return { told }
 }
