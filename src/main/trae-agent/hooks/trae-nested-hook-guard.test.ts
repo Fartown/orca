@@ -38,7 +38,7 @@ describe.skipIf(process.platform === 'win32')('TRAE nested hook delivery', () =>
   })
 
   function send(
-    callers: { TRAECLI_THREAD_ID?: string; CODEX_THREAD_ID?: string },
+    callers: { TRAECLI_THREAD_ID?: string; CODEX_THREAD_ID?: string; CLAUDE_JOB_DIR?: string },
     offline = false
   ) {
     const env = Object.fromEntries(
@@ -52,6 +52,7 @@ describe.skipIf(process.platform === 'win32')('TRAE nested hook delivery', () =>
         ...env,
         TRAECLI_THREAD_ID: '',
         CODEX_THREAD_ID: '',
+        CLAUDE_JOB_DIR: '',
         ...callers,
         ORCA_PANE_KEY: 'tab:11111111-1111-4111-8111-111111111111',
         ORCA_AGENT_HOOK_PORT: offline ? '' : String(port),
@@ -62,8 +63,9 @@ describe.skipIf(process.platform === 'win32')('TRAE nested hook delivery', () =>
     })
   }
 
-  // A traecli run from a TRAE or Codex shell tool must not take over the pane it was typed in.
-  it.each([{ TRAECLI_THREAD_ID: 'A' }, { CODEX_THREAD_ID: 'A' }])(
+  // A traecli run from a TRAE or Codex shell tool, or a Claude background job that inherited the
+  // pane's env, must not take over the pane.
+  it.each([{ TRAECLI_THREAD_ID: 'A' }, { CODEX_THREAD_ID: 'A' }, { CLAUDE_JOB_DIR: '/tmp/job' }])(
     'drops a hook nested under %o before HTTP and spooling',
     async (caller) => {
       expect(await send(caller)).toMatchObject({ code: 0, stderr: '', timedOut: false })
@@ -85,7 +87,8 @@ it('skips Windows nested hooks before posting', () => {
     const script = getTraeManagedScript('local')
     for (const guard of [
       'if defined TRAECLI_THREAD_ID exit /b 0',
-      'if defined CODEX_THREAD_ID exit /b 0'
+      'if defined CODEX_THREAD_ID exit /b 0',
+      'if not "%CLAUDE_JOB_DIR%"=="" exit /b 0'
     ]) {
       expect(script.indexOf(guard)).toBeGreaterThan(-1)
       expect(script.indexOf(guard)).toBeLessThan(script.indexOf('curl.exe'))

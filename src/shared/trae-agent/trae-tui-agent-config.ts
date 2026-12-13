@@ -2,7 +2,7 @@ import type { TuiAgentConfigSource } from '../agent-launch/catalog/tui-agent-con
 
 /** TRAE CLI 0.221.0 is a Codex derivative, so its terminal launch mirrors Codex's. */
 export const TRAE_TUI_AGENT_CONFIG: TuiAgentConfigSource = {
-  // Use TRAE CN’s unique traecli alias; unrelated bytedance/trae-agent also installs trae-cli.
+  // Use the unique traecli alias; an unrelated open-source trae-agent project also installs trae-cli.
   detectCmd: 'traecli',
   promptInjectionMode: 'argv',
   // clap reads `exec`/`help` as subcommands and `-…` as flags unless -- ends the options.

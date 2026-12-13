@@ -10,7 +10,7 @@ updated: 2026-12-11
 
 调研目的：弄清 Orca 里 `trae` 现在有什么、`codex` 的各项能力登记在哪、TRAE CLI 本身提供了什么，作为技术方案的输入。本文只写事实、推断和未知，不给方案。
 
-代码基准：`fork/integration`（2026-12-11）。TRAE CLI 基准：0.221.0，macOS 本机实测。探测脚本和原始输出在本机未入库的 `.docs/traex-support-research/2026-12-11/`。
+代码基准：`fork/integration`（2026-12-11）。TRAE CLI 基准：0.221.0，macOS 本机实测。探测脚本和原始输出在本机未入库的 `.docs/trae-cli-support-research/2026-12-11/`。
 
 ## 1. 结论摘要
 

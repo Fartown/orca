@@ -1,4 +1,8 @@
 import { buildWindowsAgentHookPostCommand } from '../../agent-hooks/installation/commands/windows-agent-hook-post-command'
+import {
+  WINDOWS_CLAUDE_BACKGROUND_JOB_GUARD,
+  buildPosixClaudeBackgroundJobGuardLines
+} from '../../agent-hooks/installation/scripts/claude-background-job-guard'
 import { buildPosixFormHookPostCommand } from '../../agent-hooks/installation/scripts/hook-post-command'
 import { buildHookTmuxPaneCapture } from '../../agent-hooks/installation/scripts/hook-process-capture'
 import {
@@ -19,6 +23,7 @@ export function getTraeManagedScript(target: 'local' | 'posix' = 'local'): strin
       WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
       ...buildWindowsHookEnvironmentGuardLines(),
       ...buildTraeNestedHookGuard('win32'),
+      WINDOWS_CLAUDE_BACKGROUND_JOB_GUARD,
       buildWindowsAgentHookPostCommand('trae'),
       'exit /b 0',
       ''
@@ -32,6 +37,7 @@ export function getTraeManagedScript(target: 'local' | 'posix' = 'local'): strin
     // Like Codex's script: a hook from inside tmux names the server that keeps the conversation alive.
     ...buildHookTmuxPaneCapture(),
     ...buildPosixHookSpoolLines('trae'),
+    ...buildPosixClaudeBackgroundJobGuardLines(),
     // Refresh endpoint credentials for PTYs that outlive an Orca restart.
     'if [ -n "$ORCA_AGENT_HOOK_ENDPOINT" ] && [ -r "$ORCA_AGENT_HOOK_ENDPOINT" ]; then',
     '  . "$ORCA_AGENT_HOOK_ENDPOINT" 2>/dev/null || :',

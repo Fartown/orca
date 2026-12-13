@@ -94,10 +94,10 @@ flowchart LR
 ```mermaid
 flowchart LR
   m["实时状态"] --- tc["TC-003 · P0<br/>安装卸载保留第三方条目"]
-  tc --- pre["前置<br/>隔离 TRAE_HOME 的 cli/hooks.json 含一条第三方 Stop 钩子<br/>traecli.toml 含该钩子的信任记录和一个 projects 段<br/>记下两个文件的 sha256"]
-  pre --- s1["1. 在设置里安装 TRAE 状态上报<br/>断言 1.1：hooks.json 中第三方条目原样保留<br/>断言 1.2：用 TRAE 的钩子列表查询（app-server hooks/list）看到 Orca 条目为 trusted，第三方条目状态不变"]
+  tc --- pre["前置<br/>隔离 TRAE_HOME 的 cli/hooks.json 含一条第三方 Stop 钩子和一个用户预留的空组（带 matcher、hooks 为空）<br/>traecli.toml 含该钩子的信任记录和一个 projects 段<br/>记下两个文件的内容"]
+  pre --- s1["1. 在设置里安装 TRAE 状态上报<br/>断言 1.1：hooks.json 中第三方条目和空组内容原样保留<br/>断言 1.2：用 TRAE 的钩子列表查询（app-server hooks/list）看到 Orca 条目为 trusted，第三方条目状态不变"]
   s1 --- s2["2. 交互式启动 traecli<br/>断言 2.1：不出现 Hooks need review"]
-  s2 --- s3["3. 在设置里卸载<br/>断言 3.1：两个文件的 sha256 与前置记录一致"]
+  s2 --- s3["3. 在设置里卸载<br/>断言 3.1：用户自己的条目和信任记录内容与前置一致（含空组）；hooks.json 按统一缩进重写，与 Codex 一致"]
   s3 --- c["清理：删除隔离目录"]
 ```
 
