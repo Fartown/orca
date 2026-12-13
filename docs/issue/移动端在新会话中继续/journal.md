@@ -3,8 +3,9 @@ title: '移动端在新会话中继续'
 slug: '移动端在新会话中继续'
 status: testing
 created: 2026-09-13
-updated: 2026-10-22
-external_ids: []
+updated: 2026-12-13
+external_ids:
+  - 'Fartown/orca#266'
 ---
 
 # 移动端在新会话中继续 开发 Journal
@@ -170,6 +171,15 @@ external_ids: []
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-13 续接名单加入 TRAE CLI
+
+- 本轮目标：手机上的「在新会话中继续」支持 TRAE 终端，与 codex 同等（Fartown/orca#266）
+- 完成内容：源会话与目标候选名单加入 trae，判断改为按名单；无可用 agent 的提示列出三者；需求 REQ-006、用例 TC-011 与功能登记的标题同步更新。交付流程、prompt 构建与 RPC 调用不变
+- 代码或文档变更：分支 feat/mobile-continuation-trae，叠在 feat/trae-agent-parity（PR #261）上
+- 验证证据：功能自带的两组测试通过；真机验证待做，步骤见 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-mobile-session-continuation.md
+- 未解决问题：新 TRAE 终端在 terminal.wait tui-idle 下的就绪耗时未实测；运行时依赖 #261 的状态上报与目录预信任
+- 下一步：与 #261 合在同一构建里做本机、SSH、手机真机验证，通过后开 PR 关联 #266
 
 ### 2026-11-21：上游同步到 fa60d0a566（testing）
 
