@@ -4716,7 +4716,10 @@
       ],
       "tests": [
         "src/main/local-event-sources/local-event-sources.test.ts",
-        "src/main/local-event-sources/local-source-conversations.test.ts"
+        "src/main/local-event-sources/local-source-conversations.test.ts",
+        "src/main/local-event-sources/local-rules-at-save.test.ts",
+        "src/cli/local-event-sources/local-event-trigger-spec.test.ts",
+        "src/cli/local-event-sources/local-rule-results-to.test.ts"
       ],
       "checks": []
     },
