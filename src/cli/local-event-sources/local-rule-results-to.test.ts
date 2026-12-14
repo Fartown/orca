@@ -13,9 +13,10 @@ const LOCAL = parseLocalTrigger(
   { provider: 'tracker', kind: 'mentioned' },
   []
 )
-const SLACK = { id: 'on-2', source: 'slack', event: 'mentioned' } as AutomationEventTrigger
+const SLACK: AutomationEventTrigger = { id: 'on-2', source: 'slack', event: 'mentioned' }
 
 // A host without Orca Cloud: it binds no Slack or GitHub thread.
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: findBot only calls bots.list.
 const client = {
   call: async () => ({
     result: { bots: [{ id: 'bot-1', name: 'Helper' }], threadReplies: false }

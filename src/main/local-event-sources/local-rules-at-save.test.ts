@@ -18,16 +18,19 @@ const RULE: AutomationLocalTrigger = {
   provider: 'tracker',
   kind: 'mentioned'
 }
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the save path reads only these bot fields.
 const BOT = { id: 'bot-1', name: 'Helper', agent: 'claude', folderWorkspaceId: 'folder-1' } as Bot
 const THREAD: AutomationBotTarget = { botId: 'bot-1', runsIn: 'new', resultsTo: 'thread' }
 
 // A host without Orca Cloud, whose store keeps what the controller writes.
 function host(saved: Automation[]) {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a bot save reads and writes only these store methods.
   const store = {
     getSettings: () => ({}),
     getBots: () => [BOT],
     listAutomations: () => saved,
     createAutomation: (input: Partial<Automation>) => {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the controller reads back only what it wrote plus the id.
       const made = { ...input, id: `auto-${saved.length + 1}` } as Automation
       saved.push(made)
       return made
@@ -38,18 +41,22 @@ function host(saved: Automation[]) {
       return saved[at]
     }
   } as unknown as RuntimeStore
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a bot's target never consults the project resolvers.
   return new RuntimeAutomationController(store, {} as RuntimeAutomationTargetResolvers)
 }
 
 function create(controller: RuntimeAutomationController, on = [RULE], bot = THREAD) {
-  return controller.create({
-    name: 'On mentions',
-    prompt: 'Answer it',
-    bot,
-    on,
-    rrule: 'FREQ=YEARLY',
-    dtstart: 0
-  } as unknown as RuntimeAutomationCreateInput)
+  return controller.create(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a bot automation's create reads only these fields.
+    {
+      name: 'On mentions',
+      prompt: 'Answer it',
+      bot,
+      on,
+      rrule: 'FREQ=YEARLY',
+      dtstart: 0
+    } as unknown as RuntimeAutomationCreateInput
+  )
 }
 
 afterEach(() => markLocalEventSourcePlugins(false))
