@@ -13,6 +13,8 @@ import type {
 import { OrcaRuntimeWithTerminalDrivers } from '../terminal/driver/terminal-driver-resources'
 
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
+import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
+import { windowStatusReplicaPool } from '../session-graph/window-status-replica-pool'
 
 export abstract class RuntimeAgentStatusSources extends OrcaRuntimeWithTerminalDrivers {
   protected readHookReplyCredentialFn: HostBindings['readHookReplyCredential'] | null = null
@@ -40,6 +42,24 @@ export abstract class RuntimeAgentStatusSources extends OrcaRuntimeWithTerminalD
           savedRecord: savedRecord ?? undefined,
           worktreeId: savedRecord?.worktreeId
         })
+  }
+
+  /** Hook rows own the live switch command; a Done row the renderer keeps after its agent exited cannot switch (#26191). */
+  protected mobileRendererStatus(
+    paneKey: string
+  ): { row: AgentStatusEntry | undefined } | undefined {
+    const status = this.authoritativeWindowId
+      ? windowStatusReplicaPool(this).get(paneKey)
+      : undefined
+    const row = status?.row
+    if (!row?.modelSwitchCommand) {
+      return status
+    }
+    const rows = this.getAgentProviderSessionRowsForPaneFn?.(paneKey)
+    // A resume-only row outlives the agent, so only a status row proves it can still switch.
+    return rows && !rows.some((hookRow) => hookRow.providerSessionOnly !== true)
+      ? { row: { ...row, modelSwitchCommand: undefined } }
+      : status
   }
 
   protected paneAgentStatuses(

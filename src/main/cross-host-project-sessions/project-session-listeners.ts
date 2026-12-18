@@ -242,3 +242,38 @@ export async function acceptProjectClientPull(
     return rejected
   }
 }
+
+/** Project mail rides only an accepted pull that asked for it; its reader loads on first use. */
+export async function projectMailItemsForPull(
+  ctx: RpcContext,
+  params: {
+    projectMail?: unknown
+    projectSessions?: unknown
+    holdBack?: readonly string[]
+    projectMailScope?: unknown
+  },
+  reply: ProjectClientPullReply | undefined,
+  waitMs: number
+) {
+  if (!params.projectMail || reply?.kind !== 'accepted') {
+    return {}
+  }
+  const { projectMailPullItems } = await import('./project-client-mail-pull')
+  return projectMailPullItems(ctx, params, reply, waitMs)
+}
+
+/** An ack without a project part keeps the reply older clients expect. */
+export async function withProjectMailAcknowledgments(
+  ctx: RpcContext,
+  projectMail: unknown,
+  acknowledged: number
+) {
+  if (projectMail === undefined) {
+    return { acknowledged }
+  }
+  const { acceptProjectMailAcknowledgments } = await import('./project-client-mail-ack-rpc')
+  return {
+    acknowledged,
+    projectMailAcknowledgments: acceptProjectMailAcknowledgments(ctx, projectMail)
+  }
+}

@@ -80,14 +80,16 @@ export function WorkspaceMailbox({
   )
 }
 
+type RoomProps = ComponentProps<typeof NativeChatComposerRoomProvider>
+
 export function WorkspaceMailRoom({
-  mail,
   disabled,
   ...room
-}: ComponentProps<typeof NativeChatComposerRoomProvider> & {
-  mail: ReturnType<typeof useWorkspaceMail>
+}: Omit<RoomProps, 'mentions'> & {
+  mentions: RoomProps['mentions'] & { mail: ReturnType<typeof useWorkspaceMail> }
   disabled: boolean
 }) {
+  const { mail } = room.mentions
   return (
     <WorkspaceSendLabel.Provider value={mail.recipient?.label}>
       <WorkspaceMailbox

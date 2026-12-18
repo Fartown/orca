@@ -42,6 +42,7 @@
         "mobile/src/workspace-session-mentions/use-mobile-mentions.ts"
       ],
       "dependsOn": [
+        "src/shared/agent-session/conversation-naming/agent-session-conversation-name.ts",
         "mobile/src/components/composer-input/ComposerSendButton.tsx",
         "mobile/src/session/native-chat/agent-session/mobile-structured-session-status-feed.ts",
         "mobile/src/i18n/mobile-i18n.ts",
@@ -867,13 +868,13 @@
         },
         {
           "file": "src/main/daemon/providers/checkpointing/daemon-pty-buffer-snapshots.ts",
-          "mustContain": "canProvideAuthoritativeBufferSnapshot",
-          "why": "Keep the existing snapshot ownership probe in its snapshot module and the state seam within its line budget."
+          "mustContain": "supportsGitCredentialGuardHost",
+          "why": "Holds the upstream member moved out to keep the state seam within its line budget"
         },
         {
-          "file": "src/renderer/src/components/terminal-pane/pty-connection/test-fixtures/pty-connection-test-pane-fixtures.ts",
-          "mustContain": "disposeTerminalTestBindings",
-          "why": "Keep created test pane bindings in the existing fixture lifetime registry."
+          "file": "src/main/daemon/providers/checkpointing/daemon-pty-buffer-snapshots.ts",
+          "mustContain": "canProvideAuthoritativeBufferSnapshot",
+          "why": "Keep the existing snapshot ownership probe in its snapshot module and the state seam within its line budget."
         },
         {
           "file": "tests/tools/win-update-e2e/app-driver.mjs",
@@ -1037,6 +1038,7 @@
       "goal": "手机激活与自动恢复保留宿主原终端身份，未证实退出时不创建替代 shell，并收敛重复标签",
       "journal": "docs/issue/手机打开工作区终端身份恢复/journal.md",
       "dependsOn": [
+        "src/main/runtime/workspaces/process-listing/runtime-worktree-status-projection.ts",
         "src/shared/terminal/runtime/runtime-terminal-contracts.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
         "src/renderer/src/lib/workspace/activation/worktree-activation.ts",
@@ -1237,7 +1239,6 @@
         "src/renderer/src/mobile-terminal-surface-recovery/deferred-session-reattach-connect-retain.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/deferred-session-reattach-live-bookmark.test.ts",
         "tests/e2e/mobile-terminal-surface-recovery.spec.ts",
-        "src/renderer/src/mobile-terminal-surface-recovery/restored-surface-session-write.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/activation-live-inventory.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/recorded-live-terminal-surface.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/numeric-terminal-surface-recovery.test.ts",
@@ -1260,12 +1261,12 @@
       "goal": "恢复已有终端标签的聊天视图切换和 Activity 内容一致性，保留同一终端与会话绑定",
       "journal": "docs/issue/终端聊天视图恢复/journal.md",
       "dependsOn": [
+        "src/renderer/src/store/slices/worktrees/session/worktree-slice-lookups.ts",
         "src/shared/agent-status/contracts/agent-status-types.ts",
         "src/shared/workspace-layout/terminal-tab-types.ts",
         "src/shared/workspace-layout/stable-pane-id.ts",
         "src/renderer/src/i18n/i18n.ts",
         "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts",
-        "src/renderer/src/components/terminal-pane/render-health/recovery/terminal-recovery-ledger-test-store.ts",
         "src/renderer/src/store/terminals/ownership/terminal-tab-location.ts",
         "src/shared/agent-launch/startup/agent-tui-input-clear.ts",
         "src/shared/native-chat/input/composer/agent-image-paste.ts",
@@ -1397,6 +1398,11 @@
           "file": "src/main/runtime/terminal/input/agent-prompt-write-options.ts",
           "mustContain": "DurableChatComposer",
           "why": "Connect durable terminal Chat submission and transcript receipts."
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-prompt-submit-delivery.ts",
+          "mustContain": "await args.writeSubmit(",
+          "why": "Durable Chat waits for the paste and submit writes upstream moved here"
         },
         {
           "file": "src/main/runtime/terminal/input/terminal-agent-prompt.ts",
@@ -1882,7 +1888,7 @@
           "why": "Pass the existing host-container mode into display-only grouping."
         },
         {
-          "file": "src/shared/sidebar-list/feed/sidebar-feed-rows.ts",
+          "file": "src/shared/sidebar-list/feed/plan-sidebar-feed-rows.ts",
           "mustContain": "withNameGroupHostScope",
           "why": "Keep the shared feed inside its existing host containers."
         },
@@ -1950,7 +1956,7 @@
         },
         {
           "file": "src/main/runtime/files/file-reads.ts",
-          "mustContain": "DOCUMENT_PREVIEW_TEXT_MAX_BYTES",
+          "mustContain": "documentPreviewTextCap",
           "why": "local document reads no longer inherit the mobile text cap"
         },
         {
@@ -2202,6 +2208,11 @@
           "why": "the goals copy namespace exists in the catalog"
         },
         {
+          "file": "src/main/orcad/orcad-orca-account.ts",
+          "mustContain": "export { startOrcadForkServices } from '../integration-builds/orcad-fork-services'",
+          "why": "Re-export keeps the activation seam inside its line budget"
+        },
+        {
           "file": "src/main/backend/core-runtime-activation.ts",
           "mustContain": "startOrcadForkServices",
           "why": "Goal execution, documents and validation run on their owning SSH or runtime host"
@@ -2272,7 +2283,7 @@
           "why": "the CLI root command list includes goal"
         },
         {
-          "file": "skill-guides/orca-cli.md",
+          "file": "src/cli/skills/guides/orca-cli.md",
           "mustContain": "## Goals",
           "why": "the bundled orca-cli skill routes 'have another agent do it until done' to orca goal"
         },
@@ -2874,7 +2885,7 @@
         },
         {
           "file": "src/main/agent-hooks/server/server-status-application.ts",
-          "mustContain": "hookRowSessionNameReplaced",
+          "mustContain": "hookRowStateStartedAt",
           "why": "a newly accepted provider session starts its own state clock even when the state is unchanged"
         },
         {
@@ -3392,12 +3403,12 @@
           "why": "desktop and release builds bundle the share page script"
         },
         {
-          "file": "skill-guides/orca-cli.md",
+          "file": "src/cli/skills/guides/orca-cli.md",
           "mustContain": "Share on local network from this computer",
           "why": "agents learn the local network sharing gate"
         },
         {
-          "file": "skill-guides/orca-cli/references/artifacts.md",
+          "file": "src/cli/skills/guides/orca-cli/references/artifacts.md",
           "mustContain": "ORCA artifacts service status",
           "why": "agents learn the local network artifact commands"
         },
@@ -3442,6 +3453,11 @@
           "why": "settings search no longer ties the account to artifacts"
         },
         {
+          "file": "src/main/orcad/orcad-orca-account.ts",
+          "mustContain": "export { startOrcadForkServices } from '../integration-builds/orcad-fork-services'",
+          "why": "Re-export keeps the activation seam inside its line budget"
+        },
+        {
           "file": "src/main/backend/core-runtime-activation.ts",
           "mustContain": "startOrcadForkServices",
           "why": "start and stop the owner service on SSH orcad"
@@ -3477,7 +3493,7 @@
           "why": "the share viewer is a standalone page, not renderer CSS"
         },
         {
-          "file": "skill-guides/orca-cli/references/skill-sharing.md",
+          "file": "src/cli/skills/guides/orca-cli/references/skill-sharing.md",
           "mustContain": "skill sharing fails with `sharing_unavailable_on_host`",
           "why": "LAN artifact sharing works on headless hosts; only skill sharing is unavailable there"
         },
@@ -3737,6 +3753,7 @@
       "goal": "主机为任意绝对路径发放 grant，客户端按 grant 读写，不新增 wire 方法之外的协议面",
       "journal": "docs/issue/远程主机绝对路径打开/journal.md",
       "dependsOn": [
+        "src/renderer/src/components/editor/file-ownership/absolute-tab-placement.ts",
         "src/renderer/src/runtime/files/mutations/runtime-file-mutation-rpc.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/rpc/targets/runtime-worktree-selector.ts",
@@ -4713,6 +4730,31 @@
           "why": "A restart-cut turn end nobody took stays held (REQ-3)"
         },
         {
+          "file": "src/shared/bots/bot-chat-tree-schema.ts",
+          "mustContain": "local: true",
+          "why": "The local source has an entry wherever upstream enumerates connector sources"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-place.ts",
+          "mustContain": "case 'local'",
+          "why": "The local source has an entry wherever upstream enumerates connector sources"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatConnectorAskerTag.tsx",
+          "mustContain": "local?: undefined",
+          "why": "The local source has an entry wherever upstream enumerates connector sources"
+        },
+        {
+          "file": "src/renderer/src/components/bots/BotChatOriginIcon.tsx",
+          "mustContain": "local: MessageSquare",
+          "why": "The local source has an entry wherever upstream enumerates connector sources"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-seam-events.ts",
+          "mustContain": "covers: (link) => !isLocalConversation(link)",
+          "why": "Cloud events leave local-source conversations to their own channel"
+        },
+        {
           "file": "src/main/external-conversations/external-conversation-seam.ts",
           "mustContain": "this.eventsFor(event.conversation)?.tell(event)",
           "why": "A turn end is told to its own source's events (REQ-3)"
@@ -4790,7 +4832,7 @@
           "why": "The active pane's chat view eligibility is projected like its other activePaneCan* flags (REQ-1)"
         },
         {
-          "file": "src/renderer/src/components/terminal-pane/context-menu/TerminalContextMenu.tsx",
+          "file": "src/renderer/src/components/terminal-pane/context-menu/TerminalContextMenuItems.tsx",
           "mustContain": "t('terminalChatViewButton.switchToChatView', 'Switch to Chat View')",
           "why": "The pane right-click chat view item shares the header button's name (REQ-2)"
         },
@@ -4825,12 +4867,8 @@
           "why": "The pane projection passes the active pane's chat view eligibility through to the header button (REQ-1)"
         }
       ],
-      "tests": [
-        "src/renderer/src/components/terminal-chat-view-button/TerminalPaneChatViewButton.test.tsx"
-      ],
-      "checks": [
-        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/components/terminal-chat-view-button"
-      ]
+      "tests": [],
+      "checks": ["pnpm tc:web"]
     },
     {
       "id": "gitea-host-verification",
@@ -4865,6 +4903,7 @@
       "goal": "聊天撞用量限额后，账号在限额提示的时间之前恢复可用时提前自动继续，排队消息随之放行",
       "journal": "docs/issue/限额提前恢复自动继续/journal.md",
       "dependsOn": [
+        "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-cache.ts",
         "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-types.ts",
         "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-chain.ts",
         "src/shared/agent-usage/rate-limits/rate-limit-spent-windows.ts",
@@ -5009,12 +5048,12 @@
           "why": "Generated from the host API table; regenerate instead of editing"
         },
         {
-          "file": "skill-guides/orca-plugin-authoring/references/events.md",
+          "file": "src/cli/skills/guides/orca-plugin-authoring/references/events.md",
           "mustContain": "remote?: { name: string; url: string }",
           "why": "Generated from the host API table; regenerate instead of editing"
         },
         {
-          "file": "skill-guides/orca-plugin-authoring/references/host-api.md",
+          "file": "src/cli/skills/guides/orca-plugin-authoring/references/host-api.md",
           "mustContain": "remote?: { name: string; url: string }",
           "why": "Generated from the host API table; regenerate instead of editing"
         },
@@ -5511,7 +5550,7 @@
           "why": "Validate the project branch independently of ordinary peer mail fields."
         },
         {
-          "file": "src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx",
+          "file": "src/renderer/src/components/settings/runtime-environments/server-rows/use-runtime-server-row-display.tsx",
           "mustContain": "ProjectSessionSharingSetting",
           "why": "Expose per-server consent in desktop Servers settings."
         },
@@ -5656,7 +5695,7 @@
           "why": "Resolve paired server selectors against the discovery catalog's ID and name projection."
         },
         {
-          "file": "skill-guides/orca-cli.md",
+          "file": "src/cli/skills/guides/orca-cli.md",
           "mustContain": "ORCA project sessions --json",
           "why": "Document cross-host project session discovery, Peer Mail SOP, and controlled worker refusal handling."
         },

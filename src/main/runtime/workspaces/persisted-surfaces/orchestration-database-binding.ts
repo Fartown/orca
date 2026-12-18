@@ -1,6 +1,7 @@
 import type { OrchestrationCompatibilityTerminalAuthority } from '../../orchestration/terminal-authority/orchestration-compatibility-authority'
 import { bindMentionMailbox } from '../../../workspace-session-mentions/mention-delivery'
 import { orchestrationDbFile } from '../../orchestration/db/orchestration-db-file'
+import { whenOrchestrationDbClassLoads } from '../../orchestration/db/orchestration-db-class'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { OrcaRuntimeWithPtyForegroundProcessReads } from '../../client/runtime-client-state'
 import { getWorkerTerminalAutoReleaseScheduler } from '../../orchestration/terminal-authority/release/worker-terminal-auto-release-scheduler'
@@ -24,6 +25,11 @@ export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRu
 
   protected orchestrationDbPath(): string {
     return orchestrationDbFile(getAppEnvironment().getPath('userData'))
+  }
+
+  /** For sync hooks that may create the database: writes now, or once its code has loaded. */
+  withOrchestrationDb(write: (db: OrchestrationDb) => void): void {
+    whenOrchestrationDbClassLoads(() => write(this.getOrchestrationDb()))
   }
 
   /** A paired computer handed back replies to asks: the asking chats' cards read them again. */

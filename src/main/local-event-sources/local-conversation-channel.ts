@@ -29,15 +29,17 @@ export class LocalConversationChannel {
   events: ConversationEvents | null = null
 
   readonly covers = isLocalConversation
+  private readonly signal: AbortSignal
 
+  // Built in the seam's field initializers, before its deps are set: deps are read when first needed.
   constructor(
-    private readonly deps: Deps,
-    private readonly signal: AbortSignal,
-    linkChat: ConstructorParameters<typeof ChatDeliveries>[0]
+    private readonly deps: () => Deps,
+    seam: { signal: AbortSignal; linkChat: ConstructorParameters<typeof ChatDeliveries>[0] }
   ) {
-    this.deliveries = new ChatDeliveries(linkChat)
+    this.signal = seam.signal
+    this.deliveries = new ChatDeliveries((...link) => seam.linkChat(...link))
     // The seam's period ended: nothing is told from here on.
-    signal.addEventListener(
+    this.signal.addEventListener(
       'abort',
       () => {
         this.events?.reset()
@@ -71,11 +73,12 @@ export class LocalConversationChannel {
       throw new Error('connectors_disabled')
     }
     const { deliveries } = this
-    const facts = chatTurnFacts(host.chat, this.deps.store, (id) => deliveries.pending(id))
+    const deps = this.deps()
+    const facts = chatTurnFacts(host.chat, deps.store, (id) => deliveries.pending(id))
     this.events ??= new ConversationEvents({
-      store: this.deps.store,
-      readHookRow: this.deps.readHookRow,
-      onAgentPaneChange: this.deps.onAgentPaneChange,
+      store: deps.store,
+      readHookRow: deps.readHookRow,
+      onAgentPaneChange: deps.onAgentPaneChange,
       ...chatPromptReads(host.chat),
       onChatNews: (heard) =>
         host.chat ? watchChatNews(host.chat, heard, LOCAL_CHAT_NEWS_SUBSCRIBER) : () => {},
@@ -92,7 +95,7 @@ export class LocalConversationChannel {
       covers: isLocalConversation
     })
     const release = this.events.watch(listener)
-    this.deps.watchedLocal?.()
+    deps.watchedLocal?.()
     return release
   }
 }

@@ -1,8 +1,34 @@
 import { useSyncExternalStore } from 'react'
 import { saveMobileNativeChatDraft } from '../session/native-chat/composer/drafts/mobile-native-chat-draft-persistence'
-import { samePendingMention, type MobileMentionDraft, type PendingMention } from './mention-draft'
+import {
+  restoredMentionFields,
+  samePendingMention,
+  type MobileMentionDraft,
+  type PendingMention
+} from './mention-draft'
 
-type Draft = { text: string; editGeneration: number; mention?: MobileMentionDraft }
+export { savedMentionFields } from './mention-draft'
+
+export type MentionDraftField = { mention?: MobileMentionDraft }
+
+type Draft = { text: string; editGeneration: number } & MentionDraftField
+
+/** The draft a saved one restores to: its own text and skill origin, its mention aged to this edit. */
+export function restoredDraft(
+  saved: {
+    text: string
+    skillOrigin?: string
+    mention?: MobileMentionDraft
+    editGeneration?: number
+  },
+  currentGeneration: number | undefined
+) {
+  return {
+    text: saved.text,
+    ...restoredMentionFields(saved, currentGeneration),
+    skillOrigin: saved.skillOrigin
+  }
+}
 
 export function bindMentionDrafts(
   drafts: Map<string, Draft>,

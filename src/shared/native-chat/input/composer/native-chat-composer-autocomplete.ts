@@ -1,4 +1,7 @@
-import { AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH } from '../../../agent-session/conversation-naming/agent-session-conversation-name'
+import {
+  matchMemberOrSessionTrigger,
+  type MentionTriggerMatch
+} from '../../../workspace-session-mentions/session-mention-trigger'
 import type { DiscoveredSkill } from '../../../skills/discovery/skills'
 import { formatNativeChatFileReference } from './agent-image-paste'
 import { skillDirectoryName } from './native-chat-reported-skill'
@@ -240,55 +243,66 @@ export function editReplacesTriggerToken(
   return commonPrefix < tokenEnd && previous.length - commonSuffix > triggerPosition
 }
 
-// A long run after a mention reads as prose.
-const MAX_SPACED_MEMBER_NAME = 64
+// CJK prose often has no spaces. Keep word-internal @ in emails, package versions and paths literal.
+const MENTION_TRIGGER =
+  /(?<![^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー，。！？、：；（）【】《》「」『』“”‘’…—])@/gu
+const MENTION_TRIGGER_AT = new RegExp(MENTION_TRIGGER.source, 'uy')
 
-/** A spaced name stays in its own menu while a known candidate matches. */
+export function isMentionTriggerAt(value: string, at: number): boolean {
+  MENTION_TRIGGER_AT.lastIndex = at
+  // A sticky regex reads a negative or NaN lastIndex as 0.
+  return value[at] === '@' && MENTION_TRIGGER_AT.test(value)
+}
+
+const LAST_WHITESPACE = /\s\S*$/
+const RUN_SCAN_CHUNK = 256
+
+// Scans back in chunks so a keystroke reads only the trailing whitespace-free run, not the draft.
+function runStartBefore(text: string, end: number): number {
+  for (let to = end; to > 0; to -= RUN_SCAN_CHUNK) {
+    const from = Math.max(0, to - RUN_SCAN_CHUNK)
+    const space = LAST_WHITESPACE.exec(text.slice(from, to))
+    if (space) {
+      return from + space.index + 1
+    }
+  }
+  return 0
+}
+
+// Later `@`s in the same unspaced run belong to the first one's query, e.g. @assets/图标@2x.
+function firstMentionTriggerInRun(text: string, end: number): number {
+  MENTION_TRIGGER.lastIndex = runStartBefore(text, end)
+  const trigger = MENTION_TRIGGER.exec(text)
+  return trigger && trigger.index < end ? trigger.index : -1
+}
+
+const MENTION_TRIGGER_SCAN = { isMentionTriggerAt, runStartBefore, firstMentionTriggerInRun }
+
+/** The `@` token before the caret, or the fork's session-only `#` one (`sessionOnly`): one word, or
+ *  several while a known candidate's name still matches them (`@eng n`). */
 export function matchMentionTrigger(
   before: string,
   nameMatches?: (query: string) => boolean,
   sessionNameMatches?: (query: string) => boolean
-): { query: string; start: number; sessionOnly?: true } | null {
-  const spacedName = (sigil: '@' | '#') => {
-    const matches = sigil === '@' ? nameMatches : sessionNameMatches
-    if (!matches) {
-      return null
-    }
-    const limit =
-      sigil === '#' ? AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH : MAX_SPACED_MEMBER_NAME
-    let start = before.lastIndexOf(sigil)
-    while (start > 0 && before.length - start - 1 <= limit && !/\s/.test(before[start - 1])) {
-      start = before.lastIndexOf(sigil, start - 1)
-    }
-    if (
-      start < 0 ||
-      before.length - start - 1 > limit ||
-      (sigil === '#' && before[start + 1] === '#')
-    ) {
-      return null
-    }
-    const query = before.slice(start + 1)
-    return /^[^\s][^\n]*$/.test(query) && matches(query)
-      ? { query, start, ...(sigil === '#' && { sessionOnly: true as const }) }
-      : null
-  }
-  const single = before.match(/(?:^|\s)(@|#(?!#))(\S*)$/)
-  if (single) {
-    const [, sigil, query] = single
-    // A known multiword name can contain the other sigil, as in `@Ops #1`.
-    const enclosing = spacedName(sigil === '#' ? '@' : '#')
-    if (enclosing && enclosing.start < before.length - query.length - 1) {
-      return enclosing
-    }
-    return {
-      query,
-      start: before.length - query.length - 1,
-      ...(sigil === '#' && { sessionOnly: true })
-    }
-  }
-  const member = spacedName('@')
-  const session = spacedName('#')
-  return member ?? session
+): MentionTriggerMatch | null {
+  return matchMemberOrSessionTrigger(before, MENTION_TRIGGER_SCAN, nameMatches, sessionNameMatches)
+}
+
+/** Agents only read `@path` after whitespace, so a reference picked right after a word (unspaced
+ *  CJK prose) gets a space before it. */
+export function mentionLead(draft: string, from: number): string {
+  return from > 0 && !/\s/.test(draft[from - 1]) ? ' ' : ''
+}
+
+/** Puts a picked reference over `draft[from, to)`, after its `mentionLead`. */
+export function replaceMentionRange(
+  draft: string,
+  from: number,
+  to: number,
+  token: string
+): { draft: string; caret: number } {
+  const before = `${draft.slice(0, from)}${mentionLead(draft, from)}${token} `
+  return { draft: before + draft.slice(to).replace(/^ /, ''), caret: before.length }
 }
 
 export function applyMentionSuggestion(
@@ -298,13 +312,8 @@ export function applyMentionSuggestion(
   token = formatNativeChatFileReference(path),
   mentionNameMatches?: (query: string) => boolean
 ): { draft: string; caret: number } {
-  const before = draft.slice(0, caret)
-  const after = draft.slice(caret)
-  const match = matchMentionTrigger(before, mentionNameMatches)
-  if (!match || match.sessionOnly) {
-    return { draft, caret }
-  }
-  const tokenStart = match.start
-  const nextBefore = `${before.slice(0, tokenStart)}${token} `
-  return { draft: nextBefore + after.replace(/^ /, ''), caret: nextBefore.length }
+  const match = matchMentionTrigger(draft.slice(0, caret), mentionNameMatches)
+  return match && !match.sessionOnly
+    ? replaceMentionRange(draft, match.start, caret, token)
+    : { draft, caret }
 }

@@ -6,6 +6,7 @@ import {
 import { toWorktreeRelativePath } from '../../../../../shared/terminal/links/terminal-links'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { resolveAbsoluteTabEntryReach } from '../../../runtime-host-path/host-path-grant-seams'
+import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import { isUncHostAccessCancelledError } from '../../../../../shared/file-access/local-file-access'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import {
@@ -38,7 +39,9 @@ export async function openAbsoluteTabEntryFile(args: {
 }): Promise<void> {
   const filePath = validateNewTabEntryAbsolutePath(args.filePath, args.localPlatform)
   args.operations.assertAbsolutePathAllowed()
-  const worktreeRelativePath = toWorktreeRelativePath(filePath, args.worktreePath)
+  const worktreeRelativePath = toWorktreeRelativePath(filePath, args.worktreePath, {
+    foldUnicode: worktreeHostFoldsUnicodeSpellings(args.worktreeId, args.worktreePath)
+  })
   let escapesWorktree = false
   let uncHostAccessCancelled = false
   let reach: Awaited<ReturnType<typeof resolveAbsoluteTabEntryReach>>

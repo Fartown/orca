@@ -1,5 +1,6 @@
 import { warnIfZCodeCannotOpenSession } from '@/components/terminal-pane/provider-notices/zcode-capability/zcode-missing-tui-notice'
 import { recordCreatedTerminalTab } from '@/terminal-launch-diagnostics/created-tab-origin'
+import { trackMenuTerminalSelection } from '@/components/terminal-pane/input/focus/terminal-menu-selection'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { clearWorktreeSleepIntent } from '@/lib/workspace/sleep/worktree-sleep-intent'
 import { singlePaneLayoutSnapshot } from '../../layout/terminal-single-pane-layout'
@@ -14,12 +15,12 @@ import { dedupeTabOrder } from '../../../../../../shared/workspace-layout/tab-gr
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { emptySplitGroup, splitGroupEntries } from '../../../slices/tabs/tabs-group-actions'
 import { ownsGlobalSelection } from '../../../workspaces/selection/global-selection-owner'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import {
-  createSplitTerminalTabInLayoutOwner,
   recordCreatedTerminalTabInLayoutOwner,
   terminalTabCreateCommand
 } from './terminal-tab-create-through-layout-owner'
+import { tryCreateTerminalTabMainFirst } from './terminal-tab-main-first-create'
 import { normalizeTabStartupCommand } from './terminal-startup-queues'
 import {
   replaceRecordEntries,
@@ -27,11 +28,8 @@ import {
 } from '../../../record-transitions/keyed-record-transitions'
 import { applyRecordOperations } from './terminal-companion-record-operations'
 import {
-  buildSplitTerminalTabCreateCommand,
   buildTerminalTabDraft,
   buildUnifiedTerminalTab,
-  canCreateSplitTabMainFirst,
-  focusedSelectionKey,
   pruneOrphanTerminalGroups,
   resolveAnchoredTabOrder,
   type ReservedTerminalTabIds
@@ -60,13 +58,26 @@ export function createTerminalTabCreationActions(
         }
       }
       const focusIfActive = (tabId: string): void => {
+        if (shouldActivate && options?.autoFocus === false) {
+          trackMenuTerminalSelection(worktreeId, tabId)
+          return
+        }
         if (
           shouldActivate &&
-          ownsGlobalSelection(get(), worktreeId) &&
+          (ownsGlobalSelection(get(), worktreeId) ||
+            worktreeId === FLOATING_TERMINAL_WORKTREE_ID) &&
           typeof window !== 'undefined' &&
           typeof requestAnimationFrame === 'function'
         ) {
           focusTerminalTabSurface(tabId)
+        }
+      }
+      let createdTabRecorded = false
+      // Once: a main-first create that main refuses draws here later.
+      const recordCreatedTabOnce = (created: TerminalTab): void => {
+        if (!createdTabRecorded) {
+          createdTabRecorded = true
+          recordCreatedTerminalTab(created, worktreeId, options, get())
         }
       }
       const drawHere = (recordInMain: boolean, reserved?: ReservedTerminalTabIds): TerminalTab => {
@@ -237,8 +248,8 @@ export function createTerminalTabCreationActions(
             ])
           }
         })
-        // Switch point: main writes the tab under these ids before any later command names it.
-        if (ORCA_LAYOUT_OWNER_IS_MAIN && recordInMain) {
+        // Main writes the tab under these ids before any later command names it.
+        if (recordInMain) {
           recordCreatedTerminalTabInLayoutOwner(
             get(),
             terminalTabCreateCommand(get(), tab, resolvedAnchorId),
@@ -253,53 +264,25 @@ export function createTerminalTabCreationActions(
           clearWorktreeSleepIntent(worktreeId)
         }
         recordInteractions()
-        recordCreatedTerminalTab(tab, worktreeId, options, get())
+        recordCreatedTabOnce(tab)
         return tab
       }
-      // Switch point: split-with-new-terminal waits for main's frame instead of drawing ahead.
-      if (
-        ORCA_LAYOUT_OWNER_IS_MAIN &&
-        split &&
-        splitGroupId &&
-        canCreateSplitTabMainFirst(options)
-      ) {
-        const state = get()
-        const draft = buildTerminalTabDraft(state, worktreeId, shellOverride, options)
-        const command = buildSplitTerminalTabCreateCommand(
-          state,
-          worktreeId,
-          split,
-          splitGroupId,
-          draft,
-          options?.viewMode
-        )
-        if (command) {
-          if (options?.launchAgent === 'zcode') {
-            void warnIfZCodeCannotOpenSession()
-          }
-          const reserved = { id: draft.tab.id, initialLeafId: draft.initialLeafId }
-          const selectionAtSend = focusedSelectionKey(state, worktreeId)
-          if (
-            createSplitTerminalTabInLayoutOwner(state, command, {
-              tab: draft.tab,
-              store: { getState: get },
-              onShown: () => {
-                if (shouldActivate && focusedSelectionKey(get(), worktreeId) === selectionAtSend) {
-                  get().setActiveTab(draft.tab.id)
-                  focusIfActive(draft.tab.id)
-                }
-                recordInteractions()
-              },
-              drawHere: () => {
-                drawHere(false, reserved)
-                focusIfActive(draft.tab.id)
-              }
-            })
-          ) {
-            return draft.tab
-          }
-          return drawHere(true, reserved)
-        }
+      // Wait for main's frame instead of drawing ahead so new tab and split-new-tab commit once.
+      const mainFirstTab = tryCreateTerminalTabMainFirst({
+        get,
+        worktreeId,
+        targetGroupId,
+        shellOverride,
+        options,
+        splitGroupId,
+        shouldActivate,
+        focusIfActive,
+        recordInteractions,
+        drawHere
+      })
+      if (mainFirstTab) {
+        recordCreatedTabOnce(mainFirstTab)
+        return mainFirstTab
       }
       return drawHere(true)
     }

@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { isMentionTriggerAt } from '../../../../../../shared/native-chat/input/composer/native-chat-composer-autocomplete'
 import type { NativeChatComposerInput } from '../editor/native-chat-composer-input'
 
-function isMentionTriggerAt(value: string, at: number, sigil: string): boolean {
-  return value[at] === sigil && (at === 0 || /\s/.test(value[at - 1]))
+// `#` opens only after whitespace; `@` follows the shared trigger rule.
+function isTriggerAt(value: string, at: number, sigil: string): boolean {
+  return sigil === '@'
+    ? isMentionTriggerAt(value, at)
+    : value[at] === sigil && (at === 0 || /\s/.test(value[at - 1]))
 }
 
 export function useNativeChatPickerDismissal(
@@ -33,7 +37,7 @@ export function useNativeChatPickerDismissal(
         const sigil = triggerKey.charAt(0)
         release.current =
           input.trackTextPosition?.(Number(triggerKey.slice(2)), (at) => {
-            if (at === null || !isMentionTriggerAt(input.value, at, sigil)) {
+            if (at === null || !isTriggerAt(input.value, at, sigil)) {
               clear()
             } else {
               setDismissed({ context, triggerKey: `${sigil}:${at}` })
@@ -51,7 +55,7 @@ export function useNativeChatPickerDismissal(
       // The editor owns occurrence identity, independently of query text and caret moves.
       if (
         !release.current &&
-        !isMentionTriggerAt(value, Number(triggerKey.slice(2)), triggerKey.charAt(0))
+        !isTriggerAt(value, Number(triggerKey.slice(2)), triggerKey.charAt(0))
       ) {
         clear()
       }

@@ -23,6 +23,7 @@ function richModel(content: string, overridden: boolean) {
     markdownViewMode: { [README.id]: 'rich' },
     markdownRichModeSizeOverridden: overridden,
     isChangesMode: false,
+    hasGitBaseline: true,
     canOpenWorkspaceFileBrowser: true
   }).inlineMarkdownRenderState
 }

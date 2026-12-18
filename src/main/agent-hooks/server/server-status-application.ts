@@ -19,7 +19,7 @@ import { admitLegacyAgentStatus } from '../../../shared/agent-hook-listener/list
 import type { EnrichedAgentHookEventPayload } from './server-types'
 import { agentTypeToPromptSentAgentKind } from './server-status-identity'
 import { AgentHookServerStatusDisposition } from './server-status-disposition'
-import { hookRowSessionNameReplaced } from '../../../shared/session-names/session-name-history'
+import { hookRowStateStartedAt } from '../../../shared/session-names/session-name-history'
 
 // Evicting remembered evidence makes later replay fall back to its arrival time.
 const MAX_REMEMBERED_EVIDENCE_OBSERVATIONS = 1024
@@ -59,9 +59,10 @@ export abstract class AgentHookServerStatusApplication extends AgentHookServerSt
   protected refreshTerminalStatusEvidence(
     previous: EnrichedAgentHookEventPayload,
     mutationBefore?: EnrichedAgentHookEventPayload,
-    emitEnrichedStatus = false,
-    newRun = false
+    /** restatesHookRow: a program lease renews and republishes only a hook row's evidence clock; receivedAt stays the last hook's time for precedence. */
+    options: { emitEnrichedStatus?: boolean; newRun?: boolean; restatesHookRow?: boolean } = {}
   ): void {
+    const { emitEnrichedStatus = false, newRun = false, restatesHookRow = false } = options
     if (!this.canWriteLegacyStatusRow(previous)) {
       return
     }
@@ -84,14 +85,16 @@ export abstract class AgentHookServerStatusApplication extends AgentHookServerSt
     const refreshed = deriveCliWriterTopology(
       {
         ...payload,
-        receivedAt: now,
+        receivedAt: restatesHookRow ? previous.receivedAt : now,
         evidenceObservedAt: now,
         stateStartedAt,
-        observation: this.stampObservation(
-          payload,
-          previous.observation?.origin === 'launch' && !newRun ? 'launch' : 'osc',
-          now
-        )
+        observation: restatesHookRow
+          ? this.stampObservation({ ...payload, isReplay: true }, 'hook', now)
+          : this.stampObservation(
+              payload,
+              previous.observation?.origin === 'launch' && !newRun ? 'launch' : 'osc',
+              now
+            )
       },
       mutationBefore ?? previous,
       this.cliWriterExecutionMatches,
@@ -114,12 +117,12 @@ export abstract class AgentHookServerStatusApplication extends AgentHookServerSt
     this.emitStatusFreshnessObservation({
       paneKey: refreshed.paneKey,
       state: refreshed.payload.state,
-      receivedAt: refreshed.receivedAt,
+      receivedAt: now,
       observedInCurrentRuntime: true,
       ...(refreshed.worktreeId ? { worktreeId: refreshed.worktreeId } : {}),
       ...(refreshed.terminalHandle ? { terminalHandle: refreshed.terminalHandle } : {})
     })
-    if (emitEnrichedStatus) {
+    if (emitEnrichedStatus || restatesHookRow) {
       this.emitEnrichedStatus(refreshed)
     }
   }
@@ -136,7 +139,9 @@ export abstract class AgentHookServerStatusApplication extends AgentHookServerSt
   protected attachStatusTiming(
     payload: AgentHookEventPayload,
     now = Date.now(),
-    observedAt?: number
+    observedAt?: number,
+    /** The stored row is an ended agent's: its timing is not this run's. */
+    freshRun = false
   ): EnrichedAgentHookEventPayload {
     // Only live submissions open a new turn; cached starts restate historical context.
     if (
@@ -147,9 +152,11 @@ export abstract class AgentHookServerStatusApplication extends AgentHookServerSt
     ) {
       this.activeHookTurnCompletedAtByPaneKey.delete(payload.paneKey)
     }
-    const previous = this.state.lastStatusByPaneKey.get(payload.paneKey) as
-      | EnrichedAgentHookEventPayload
-      | undefined
+    const previous = freshRun
+      ? undefined
+      : (this.state.lastStatusByPaneKey.get(payload.paneKey) as
+          | EnrichedAgentHookEventPayload
+          | undefined)
     const previousTurn = previousCodexTurnContext(previous, payload)
     const commandCodeNewTurn =
       previous !== undefined &&
@@ -163,12 +170,8 @@ export abstract class AgentHookServerStatusApplication extends AgentHookServerSt
         previousPromptInteractionKey: previous.promptInteractionKey,
         incomingPromptInteractionKey: payload.promptInteractionKey
       })
-    const sessionReplaced = hookRowSessionNameReplaced(previous, payload)
     const stateStartedAt =
-      previousTurn &&
-      previousTurn.payload.state === payload.payload.state &&
-      !commandCodeNewTurn &&
-      !sessionReplaced
+      previousTurn && previousTurn.payload.state === payload.payload.state && !commandCodeNewTurn
         ? previousTurn.stateStartedAt
         : (observedAt ?? now)
     const turnStartedAt = resolveTurnStartedAt(previousTurn, payload, observedAt ?? now)
@@ -194,7 +197,7 @@ export abstract class AgentHookServerStatusApplication extends AgentHookServerSt
         ...event,
         receivedAt: now,
         evidenceObservedAt: observedAt ?? this.resolveEvidenceObservedAt(payload, previous, now),
-        stateStartedAt,
+        stateStartedAt: hookRowStateStartedAt(previous, payload, stateStartedAt, observedAt ?? now),
         // Producers cannot declare a main-agent turn start.
         turnStartedAt,
         ...turnEnd,

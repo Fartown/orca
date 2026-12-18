@@ -197,13 +197,15 @@ export function AiVaultSessionVirtualList({
     getItemKey: useCallback(
       (index: number) => {
         const row = vaultRows[index]
-        if (!row) {
-          return `missing:${index}`
-        }
-        return row.type === 'group' ? `group:${row.group.key}` : `session:${row.session.id}`
+        return !row
+          ? `missing:${index}`
+          : row.type === 'group'
+            ? `group:${row.group.key}`
+            : `session:${row.session.id}`
       },
       [vaultRows]
-    )
+    ),
+    useFlushSync: false
   })
 
   const toggleSessionDetails = useCallback((sessionId: string) => {

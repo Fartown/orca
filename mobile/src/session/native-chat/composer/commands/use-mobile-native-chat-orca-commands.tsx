@@ -6,6 +6,7 @@ import {
 import type { SessionOptionDescriptor } from '../../../../../../src/shared/native-chat/input/native-chat-session-options'
 import { useContext, useMemo, useState, useSyncExternalStore } from 'react'
 import { tuiAgentDisplayName } from '../../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
+import { nativeChatSideChatCommandToken } from '../../../../../../src/shared/native-chat/input/commands/native-chat-side-chat-command'
 import { translate } from '../../../../i18n/mobile-i18n'
 import { MobileNativeChatForkContext } from '../../history/use-mobile-native-chat-fork'
 import { MobileNativeChatAccountUsageSheet } from '../../usage/MobileNativeChatAccountUsageSheet'
@@ -76,9 +77,24 @@ export function useMobileNativeChatOrcaCommands(input: {
   const isPickedSkill = (token: string): boolean =>
     readMobileNativeChatSkillOrigin(sendSurfaceId) === token
 
+  /** The Orca command the draft is, as what running it does; the draft clears only when it ran. */
   const matchDraft = (draft: string): (() => true) | null => {
+    if (editing || !catalog) {
+      return null
+    }
     const match = /^(\/\S+)(?:\s+([\s\S]*))?$/.exec(draft.trim())
-    if (!match || editing || !catalog || isPickedSkill(match[1]!)) {
+    if (!match) {
+      const sideToken = nativeChatSideChatCommandToken(draft)
+      if (
+        sideToken !== null &&
+        !isPickedSkill(sideToken) &&
+        isMobileDesktopOnlyCommand(name(sideToken), catalog)
+      ) {
+        return () => notice(mobileDesktopOnlyCommandNotice(translate))
+      }
+      return null
+    }
+    if (isPickedSkill(match[1]!)) {
       return null
     }
     const command = name(match[1]!)
@@ -144,6 +160,7 @@ export function useMobileNativeChatOrcaCommands(input: {
       notice(mobileDesktopOnlyCommandNotice(translate)),
     usageSheet: accountUsage ? (
       <MobileNativeChatAccountUsageSheet
+        agent={agent}
         usage={usageOpenFor ?? accountUsage}
         open={usageOpenFor === accountUsage}
         onClose={() => setUsageOpenFor(null)}

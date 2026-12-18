@@ -1,6 +1,9 @@
 import { quoteWindowsCmdArgument } from '@orca/process-host/windows-command-line'
 import type { AgentStartupShell } from '../../shared/agent-launch/startup/tui-agent-startup-shell'
-import { quotePowerShellLiteral } from '../../shared/shell/launch/powershell-native-argument'
+import {
+  quotePowerShellEscapedDoubleQuotedLiteral,
+  quotePowerShellLiteral
+} from '../../shared/shell/launch/powershell-native-argument'
 import { quotePosixShell } from '../../shared/shell/launch/shell-argument-quoting'
 import { resolveWindowsShellStartupFamily } from '../../shared/shell/launch/windows-terminal-shell'
 
@@ -42,7 +45,8 @@ export function quoteCliCommandArgumentForTarget(
   value: string,
   target?: CliCommandQuoteTarget
 ): string {
-  if (/^[a-zA-Z0-9._:/@-]+$/.test(value)) {
+  // Why: a leading `@` is PowerShell splatting, so it never stays bare.
+  if (/^[a-zA-Z0-9._:/-][a-zA-Z0-9._:/@+-]*$/.test(value)) {
     return value
   }
   const platform = target?.platform ?? process.platform
@@ -54,11 +58,11 @@ export function quoteCliCommandArgumentForTarget(
     if (shell === 'posix') {
       return quotePosixShell(value)
     }
-    // Why: single quotes keep `$`, backticks and `"` literal in PowerShell,
-    // while values with cmd operators keep double quotes.
+    // Why: single quotes keep `$`, backticks and `"` literal in PowerShell, but a cmd.exe misread
+    // as PowerShell would run an operator outside them, so those values keep cmd-safe double quotes.
     return /[$`"\u201C-\u201E]/.test(value) && !/[&|<>^\r\n]/.test(value)
       ? quotePowerShellLiteral(value)
-      : `"${value.replace(/"/g, '\\"')}"`
+      : quotePowerShellEscapedDoubleQuotedLiteral(value)
   }
   return quotePosixShell(value)
 }

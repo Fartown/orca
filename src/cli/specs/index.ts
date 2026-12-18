@@ -23,6 +23,7 @@ import { GOOGLE_READ_COMMAND_SPECS } from './google-read'
 import { GOOGLE_FILES_COMMAND_SPECS } from './google-files'
 import { GOOGLE_WRITE_COMMAND_SPECS } from './google-write'
 import { BOT_COMMAND_SPECS } from './bot'
+import { BOT_POST_COMMAND_SPECS } from './bot-post'
 import { BOT_ITEM_COMMAND_SPECS } from './bot-items'
 import { BOT_GOOGLE_SETUP_COMMAND_SPECS } from './bot-google-setup'
 import { BOT_COMPOSIO_COMMAND_SPECS } from './bot-composio'
@@ -49,6 +50,7 @@ import { PLUGIN_VIEW_COMMAND_SPECS } from './plugin-view'
 import { PLUGIN_INSTALL_COMMAND_SPECS } from './plugin-install'
 import { WORKSPACE_CLEANUP_COMMAND_SPECS } from './workspace-cleanup'
 import { MCP_COMMAND_SPECS } from './mcp'
+import { WINDOW_COMMAND_SPECS } from './window'
 
 import { GOAL_COMMAND_SPECS } from '../goals/goal-command-specs'
 import { PROJECT_SESSIONS_COMMAND_SPECS } from '../cross-host-project-sessions/project-sessions-command-spec'
@@ -81,6 +83,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...GOOGLE_FILES_COMMAND_SPECS,
   ...GOOGLE_WRITE_COMMAND_SPECS,
   ...BOT_COMMAND_SPECS,
+  ...BOT_POST_COMMAND_SPECS,
   ...BOT_ITEM_COMMAND_SPECS,
   ...BOT_GOOGLE_SETUP_COMMAND_SPECS,
   ...BOT_COMPOSIO_COMMAND_SPECS,
@@ -106,6 +109,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...GOAL_COMMAND_SPECS,
   ...PLUGIN_INSTALL_COMMAND_SPECS,
   ...PAIR_COMMAND_SPECS,
+  ...WINDOW_COMMAND_SPECS,
   ...PROJECT_SESSIONS_COMMAND_SPECS,
   ...SESSION_STATUS_BOT_WAKE_COMMAND_SPECS
 ]

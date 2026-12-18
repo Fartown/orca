@@ -9,6 +9,7 @@ import {
 import { settleProjectPeerRepliesWithoutRoots } from '../../../../cross-host-project-sessions/project-peer-reply-queue'
 import { bindProjectReturnReceiptsBeforeReset } from '../../../../cross-host-project-sessions/project-peer-reply-return'
 import type { OrchestrationDb } from '../orchestration-db'
+import { clearWorkerMailCutoffs } from '../messages/worker-mail-cutoff'
 import { notifyPeerMailQueued } from '../../federation/peer-mail/peer-mail-waiters'
 import type { ResetRemovedWork } from '../../../../../shared/orchestration/orchestration-removed-work'
 import {
@@ -53,6 +54,9 @@ export function runResetTransaction(
     this.db.exec(statements)
     afterStatements?.()
     this.db.exec('COMMIT')
+    if (removesDispatches) {
+      clearWorkerMailCutoffs(this.db)
+    }
     notifyPeerMailQueued(this.db)
     return watermark
   } catch (error) {

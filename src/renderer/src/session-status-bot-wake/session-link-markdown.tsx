@@ -135,11 +135,14 @@ function wordsOf(children: ReactNode): string {
 
 type MarkProps = ComponentPropsWithoutRef<'var'> & ExtraProps
 
-/** Session links. They ride a `var` element: word fade replaces every `span` renderer of a reply. */
-export function createSessionLinkExtension(): Pick<
-  CommentMarkdownExtension,
-  'remarkPlugins' | 'sanitizeAttributes' | 'components'
-> {
+/**
+ * `base` with session links, marked after its own plugins and before `after`. They ride a `var`
+ * element: word fade replaces every `span` renderer of a reply.
+ */
+export function createSessionLinkExtension(
+  after: CommentMarkdownExtension['remarkPlugins'],
+  base: CommentMarkdownExtension
+): CommentMarkdownExtension {
   function SessionLinkMark({
     'data-orca-session-link': target,
     node: _node,
@@ -167,8 +170,9 @@ export function createSessionLinkExtension(): Pick<
     )
   }
   return {
-    remarkPlugins: [() => markSessionLinks],
-    sanitizeAttributes: { var: [SESSION_PROPERTY] },
-    components: { var: SessionLinkMark }
+    ...base,
+    remarkPlugins: [...base.remarkPlugins, () => markSessionLinks, ...after],
+    sanitizeAttributes: { ...base.sanitizeAttributes, var: [SESSION_PROPERTY] },
+    components: { ...base.components, var: SessionLinkMark }
   }
 }

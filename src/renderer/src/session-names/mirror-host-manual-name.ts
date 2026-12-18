@@ -123,6 +123,38 @@ export function hostAgentStatusSupersedesClientSession(
   )
 }
 
+/** The same test for a mirrored patch, which holds the pane's conversation in its map. */
+export function hostSwitchedClientSession(
+  existing: Parameters<typeof hostAgentStatusSupersedesClientSession>[0],
+  hostEntry: AgentStatusEntry,
+  conversations: Readonly<
+    Record<string, Parameters<typeof hostAgentStatusSupersedesClientSession>[2]>
+  >
+): boolean {
+  return hostAgentStatusSupersedesClientSession(
+    existing,
+    hostEntry,
+    conversations[hostEntry.paneKey]
+  )
+}
+
+/** The client's previous status for a pane, hidden once its leaf rebound to a new PTY. */
+export function statusUnlessReplaced<Status>(
+  statuses: { get: (paneKey: string) => Status | undefined },
+  replacedPaneKeys: ReadonlySet<string>
+): (paneKey: string) => Status | undefined {
+  return (paneKey) => (replacedPaneKeys.has(paneKey) ? undefined : statuses.get(paneKey))
+}
+
+/** A rebound leaf's previous conversation identity is retired before the host rows are read. */
+export function retireReplacedConversations<View>(
+  draft: { delete: (paneKey: string) => unknown; view: () => View },
+  replacedPaneKeys: ReadonlySet<string>
+): View {
+  replacedPaneKeys.forEach((paneKey) => draft.delete(paneKey))
+  return draft.view()
+}
+
 type MirrorSlot = AiVaultSessionTitle | null | undefined
 
 export function mirroredSessionNameOwnership(
