@@ -11,16 +11,21 @@ type Harness = {
 }
 const harness = vi.hoisted((): Harness => ({ ssh: 'disconnected', calls: [], demand: null }))
 
-vi.mock('../store', () => ({
-  useAppStore: (select: (state: unknown) => unknown) =>
-    select({
-      activeWorkspaceKey: null,
-      activeWorktreeId: 'worktree-1',
-      rightSidebarOpen: true,
-      rightSidebarTab: 'goals',
-      sshConnectionStates: new Map([['box', { status: harness.ssh }]])
+vi.mock('../store', () => {
+  const getState = () => ({
+    activeWorkspaceKey: null,
+    activeWorktreeId: 'worktree-1',
+    rightSidebarOpen: true,
+    rightSidebarTab: 'goals',
+    sshConnectionStates: new Map([['box', { status: harness.ssh }]])
+  })
+  return {
+    useAppStore: Object.assign((select: (state: unknown) => unknown) => select(getState()), {
+      getState,
+      subscribe: () => () => {}
     })
-}))
+  }
+})
 vi.mock('../lib/workspace/ownership/worktree-runtime-owner', () => ({
   getExecutionHostIdForWorktree: () => 'ssh:box'
 }))

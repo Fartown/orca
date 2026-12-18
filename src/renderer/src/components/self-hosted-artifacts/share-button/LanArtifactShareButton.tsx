@@ -15,7 +15,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import {
   lanArtifactShareErrorCode,
   lanArtifactShareErrorMessage,
@@ -224,8 +224,8 @@ function LanArtifactSharePopoverBody({
   onClose: () => void
 }): React.JSX.Element {
   const confirmStop = useConfirmStopSharing()
-  const openSettingsTarget = useAppStore((store) => store.openSettingsTarget)
-  const openSettingsPage = useAppStore((store) => store.openSettingsPage)
+  const openSettingsTarget = appStoreActions.openSettingsTarget
+  const openSettingsPage = appStoreActions.openSettingsPage
   const view = state.view
   const serving = view.kind === 'shared' ? new URL(view.url) : null
 

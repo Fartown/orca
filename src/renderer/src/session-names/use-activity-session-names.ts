@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
-import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '../store'
+import { useShallow } from '../store/shallow'
+import { useAppStoreFields } from '../store/use-app-store-keys'
 import type {
   ActivityEvent,
   ActivityLiveAgentSnapshot
@@ -29,7 +30,16 @@ export function useActivitySessionNames(
   events: ActivityEvent[],
   live: Record<string, ActivityLiveAgentSnapshot>
 ) {
-  const state = useAppStore(
+  const state = useAppStoreFields(
+    [
+      'terminalLayoutsByTabId',
+      'runtimePaneTitlesByTabId',
+      'unifiedTabsByWorktree',
+      'agentStatusByPaneKey',
+      'agentConversationsByPaneKey',
+      'sleepingAgentSessionsByPaneKey',
+      'settings'
+    ],
     useShallow((s) => ({
       layouts: s.terminalLayoutsByTabId,
       paneTitles: s.runtimePaneTitlesByTabId,

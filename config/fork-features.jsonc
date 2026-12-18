@@ -521,6 +521,8 @@
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/store/folder-workspaces/folder-workspace-record-index.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/shallow.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
         "src/renderer/src/store/slices/runtime-status/views/use-runtime-status-view.ts",
         "src/renderer/src/store/types.ts",
@@ -944,6 +946,11 @@
         "src/renderer/src/store/terminals/hydration/workspace-terminal-placeholders.ts"
       ],
       "seams": [
+        {
+          "file": "src/renderer/src/store/terminals/hydration/workspace-terminal-hydration-active-selection.test.ts",
+          "mustContain": "pairedPlaceholderTabs",
+          "why": "the upstream case gives the paired workspace restorable content, since history-only owners get no placeholder"
+        },
         {
           "file": "src/renderer/src/store/terminals/hydration/workspace-terminal-hydration.ts",
           "mustContain": "restorableRuntimeSessionOwners",
@@ -1800,6 +1807,11 @@
           "why": "Add display-name section composition while retaining native identity and action targets."
         },
         {
+          "file": "src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts",
+          "mustContain": "withNameGroupHostScope",
+          "why": "the unmounted row order scopes same-name merging to a host, matching the mounted list"
+        },
+        {
           "file": "src/renderer/src/components/sidebar/worktree-list/rows/project-header-host-context.ts",
           "mustContain": "getDisplayedProjectGroupingForRepo",
           "why": "Add display-name section composition while retaining native identity and action targets."
@@ -1962,6 +1974,7 @@
         "src/renderer/src/lib/workspace/activation/worktree-activation.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/slices/worktrees/listing/use-worktree-catalog.ts",
         "src/renderer/src/store/types.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
@@ -2113,6 +2126,16 @@
           "file": "src/renderer/src/components/right-sidebar/right-sidebar-panel-content.tsx",
           "mustContain": "GoalsPanel",
           "why": "the goals tab renders the panel"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/RightSidebarPanelLoadingState.tsx",
+          "mustContain": "case 'goals':",
+          "why": "upstream's tab-label switch must stay exhaustive; the Goals label comes from its activity item"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/right-sidebar-panel-loaders.ts",
+          "mustContain": "case 'goals':",
+          "why": "upstream's panel-preload switch must stay exhaustive; the Goals chunk loads from the panel content seam"
         },
         {
           "file": "src/renderer/src/app-shell/AppBackgroundServices.tsx",
@@ -2338,6 +2361,8 @@
         "src/renderer/src/lib/canonical-session-titles.ts",
         "src/renderer/src/lib/workspace/ownership/worktree-runtime-owner.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/shallow.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/types.ts",
         "src/shared/agent-hook-listener/listener-event.ts",
         "src/shared/agent-session-fallback-title.ts",
@@ -3170,6 +3195,8 @@
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-result.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/actions.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/slices/editor/types/open-file.ts",
         "src/shared/artifacts/artifact-cli-bridge.ts",
         "src/shared/artifacts/artifact-sharing-gate.ts",
@@ -5974,6 +6001,7 @@
         "src/shared/plugin-workspace-remote/plugin-workspace-remote.ts",
         "src/shared/worktree/id.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/plugins/catalog/plugin-contribution-catalog.ts"
       ],
       "policyId": "plugin-review-panel",

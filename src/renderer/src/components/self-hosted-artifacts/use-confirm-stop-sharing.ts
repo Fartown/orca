@@ -1,12 +1,15 @@
 import { useCallback } from 'react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 /** Asks before a workspace stops being shared, unless General → "Ask Before Deleting Artifacts" is off. */
 export function useConfirmStopSharing(): (workspaceLabel: string) => Promise<boolean> {
   const confirm = useConfirmationDialog()
-  const skip = useAppStore((state) => state.settings?.skipDeleteArtifactConfirm === true)
+  const skip = useAppStoreKey(
+    'settings',
+    (settings) => settings?.skipDeleteArtifactConfirm === true
+  )
   return useCallback(
     (workspaceLabel: string) =>
       skip

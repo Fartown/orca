@@ -4,7 +4,7 @@ import { Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { GoalListFilter } from '../../../../shared/goals/goal-control-contract'
 import { goalDomainStore, type GoalScope } from '@/goals/goals-domain-store'
 import { goalRouteStatusMessage } from '@/goals/goal-status-copy'
@@ -23,7 +23,7 @@ export default function GoalsPanel(): React.JSX.Element {
   const scope = useGoalDomainStore((s) => s.scope)
   const filter = useGoalDomainStore((s) => s.filter)
   const query = useGoalDomainStore((s) => s.query)
-  const activeWorktreeId = useAppStore((s) =>
+  const activeWorktreeId = useAppStoreFields(['activeWorkspaceKey', 'activeWorktreeId'], (s) =>
     getActiveSidebarWorkspaceId(s.activeWorkspaceKey, s.activeWorktreeId)
   )
   const statusMessage = goalRouteStatusMessage(status, statusReason)

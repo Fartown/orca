@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
@@ -54,7 +55,9 @@ export function GoalTargetPicker({
         .sort((a, b) => a.path.localeCompare(b.path)),
     [worktrees, folderWorkspaces, route]
   )
-  const candidates = useAppStore((s) => selectCandidates(s.agentStatusByPaneKey, value.worktreeId))
+  const candidates = useAppStoreKey('agentStatusByPaneKey', (statuses) =>
+    selectCandidates(statuses, value.worktreeId)
+  )
   const lockedCandidate = locked
     ? candidates.find((candidate) => candidate.paneKey === value.paneKey)
     : undefined

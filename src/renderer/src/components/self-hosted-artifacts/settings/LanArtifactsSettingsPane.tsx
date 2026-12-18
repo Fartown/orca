@@ -7,7 +7,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { LanArtifactLocalServiceSettings } from './LanArtifactLocalServiceSettings'
 
 import type { SettingsHostScope } from '@/components/settings/host-scope/settings-host-scope'
@@ -28,7 +28,7 @@ export function LanArtifactsSettingsPane({
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void>
 }): React.JSX.Element {
-  const openArtifactsPage = useAppStore((state) => state.openArtifactsPage)
+  const openArtifactsPage = appStoreActions.openArtifactsPage
   // Why: the capability lives in the host's settings store and is not remotely grantable, so a
   // web client can only mirror it.
   const isWebClient = isWebClientLocation()

@@ -271,7 +271,7 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
           })),
           ...seenAs,
           ...(projectSessions && { projectSessions }),
-          ...(await projectMailItemsForPull(ctx, params, projectSessions, 0))
+          ...(projectSessions && (await projectMailItemsForPull(ctx, params, projectSessions, 0)))
         }
       } finally {
         if (listening) {

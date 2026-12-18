@@ -13,7 +13,7 @@ import { revealMarkdownNavigationDetails } from '@/components/editor/markdown/na
 import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
 import { exceedsMarkdownRichModeSizeLimit } from '@/components/editor/markdown/render-mode/markdown-rich-size-limit'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { ShareCommentInlineContext } from './ShareCommentBlock'
 import { ShareCommentHighlights, ShareSelectionCommentButton } from './ShareCommentHighlights'
 import { ShareCommentPlacementsProvider } from './ShareCommentPlacements'
@@ -112,7 +112,7 @@ export function ShareViewerPage({
   document: ShareDocument
 }): React.JSX.Element {
   const isDark = usePrefersDark()
-  const diagramOpen = useAppStore((state) => state.activeModal === 'diagram-viewer')
+  const diagramOpen = useAppStoreKey('activeModal') === 'diagram-viewer'
   return (
     <ShareCommentsProvider>
       <ShareImageViewerProvider>

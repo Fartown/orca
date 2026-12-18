@@ -63,6 +63,7 @@ export function preloadRightSidebarPanel(
       void rightSidebarPanelLoaders.botPeople().catch(ignore)
       break
     case 'bot-automations':
+    case 'goals':
     default:
       break
   }

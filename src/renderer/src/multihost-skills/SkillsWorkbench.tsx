@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useTranslate } from '@/i18n/use-translate'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { WorkbenchScope } from '../../../shared/multihost-skills/workbench-contract'
 import { callSkillHost, useSkillHosts } from './skill-host-client'
 import {
@@ -40,7 +40,7 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
   const inventoryFor = useInventoryLookup()
   const t = useTranslate(),
     hosts = useSkillHosts(),
-    activeWorkspace = useAppStore((s) => s.activeWorktreeId)
+    activeWorkspace = useAppStoreKey('activeWorktreeId')
   const [scope, setScope] = useWorkbenchState<WorkbenchScope>('scope', 'global')
   const [baseId, setBaseId] = useWorkbenchState('base', 'local')
   const [workspaces, setWorkspaces] = useWorkbenchState<Record<string, string>>('workspaces', {})

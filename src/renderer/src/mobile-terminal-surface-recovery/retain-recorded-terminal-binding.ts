@@ -10,6 +10,6 @@ export function retainRecordedTerminalBinding(
   retry: () => Promise<HeldPaneReopenOutcome>
 ): HeldPaneReopenOutcome {
   armPaneOwnerRetry(session, generation, () => retry().then(({ reopened }) => reopened))
-  session.settlePaneAttachAttempt('failed')
+  session.settlePaneAttachAttempt?.('failed')
   return NOT_REOPENED
 }

@@ -10,6 +10,7 @@ import {
   worktreeMatchesPrior,
   type MembershipRewrites
 } from './workspace-session-membership-rewrites'
+// oxlint-disable-next-line import/no-duplicates -- fork: one-line imports keep this upstream file within max-lines
 import { restoreRetainedTerminalTabsInGroups } from '../../../mobile-terminal-surface-recovery/rebase-retained-tab-groups'
 import { retainedActiveGroupIds } from '../../../mobile-terminal-surface-recovery/rebase-retained-tab-groups'
 

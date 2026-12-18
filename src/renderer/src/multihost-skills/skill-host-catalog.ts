@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { shallow } from 'zustand/shallow'
-import { useShallow } from 'zustand/react/shallow'
+import { shallow, useShallow } from '../store/shallow'
 import { useAppStore } from '../store'
 import { useTranslate } from '../i18n/use-translate'
 import {
