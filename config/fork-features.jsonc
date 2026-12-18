@@ -653,11 +653,6 @@
           "why": "工作台界面文案"
         },
         {
-          "file": "src/renderer/src/i18n/en-runtime-required.json",
-          "mustContain": "\"multihostSkills\"",
-          "why": "工作台界面文案"
-        },
-        {
           "file": "src/renderer/src/lib/agent-session/messaging/terminal/active-agent-note-send.ts",
           "mustContain": "beforeTerminalSend",
           "why": "skill note delivery can refuse a terminal send right before paste or submit"
@@ -3579,6 +3574,11 @@
           "file": "src/renderer/src/components/tab-bar/create-entry/tab-create-entry-action.ts",
           "mustContain": "resolveTabEntryAbsolutePathHostPolicy",
           "why": "the tab create entry resolves the owning host instead of the local-only guard (REQ-302, REQ-305)"
+        },
+        {
+          "file": "src/renderer/src/components/tab-bar/create-entry/tab-create-entry-classifier.test.ts",
+          "mustContain": "unavailable until the workspace host is ready",
+          "why": "The upstream classifier test expects the fork's blocked-path copy"
         },
         {
           "file": "src/renderer/src/components/tab-bar/create-entry/tab-create-entry-classifier.ts",

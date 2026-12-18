@@ -150,7 +150,7 @@ describe('tab create entry file:// classification', () => {
       })
     ).toEqual({
       kind: 'blocked',
-      message: 'Absolute paths require a local workspace.'
+      message: 'Absolute paths are unavailable until the workspace host is ready.'
     })
     expect(
       classifyTabEntryQuery('C:\\Users\\example\\report.pdf', EMPTY_FILES, {
