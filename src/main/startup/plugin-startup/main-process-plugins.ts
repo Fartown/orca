@@ -1,4 +1,3 @@
-import { setLocalEventSourcePluginHost } from '../../local-event-sources/local-event-sources-runtime'
 import { localEventSourcePluginHost } from '../../local-event-sources/local-event-source-plugin-host'
 import { join } from 'node:path'
 import { PluginImageCache } from '../../plugins/media/plugin-image-cache'
@@ -139,6 +138,9 @@ export async function initializeMainProcessPlugins(
       (cleanup) => rollbacks.push(cleanup)
     )
     rollbacks.push(watchPluginEditorTypography({ store, events: () => core.pluginService }))
+    // Dynamic: the slot is shared with the automation runtime, which must not sit in the plugin startup chunk.
+    const { setLocalEventSourcePluginHost } =
+      await import('../../local-event-sources/local-event-source-plugin-slot')
     setLocalEventSourcePluginHost(localEventSourcePluginHost(() => core.pluginService))
     rollbacks.push(() => setLocalEventSourcePluginHost(null))
     core.pluginService = new PluginService({

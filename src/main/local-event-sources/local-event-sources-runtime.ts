@@ -7,28 +7,11 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { isLocalTrigger } from '../../shared/local-event-sources/automation-local-triggers'
 import { parseLocalConversationId } from '../../shared/local-event-sources/local-conversation'
 import { LocalEventChecker } from './local-event-checker'
-import { markLocalEventSourcePlugins } from './local-event-sources-here'
-import {
-  pluginLocalEventSourceProviders,
-  type LocalEventSourcePluginHost,
-  type LocalEventSourceProvider
-} from './local-event-source-provider'
+import { localEventSourceProviders as providers } from './local-event-source-plugin-slot'
 import { LocalSourceStateFile } from './local-source-state'
 import { LocalTurnPosts } from './local-turn-posts'
 
-let pluginHost: LocalEventSourcePluginHost | null = null
-let providersOf: (() => Promise<LocalEventSourceProvider[]>) | null = null
 let current: { checker: LocalEventChecker; posts: LocalTurnPosts } | null = null
-
-/** The plugins that may provide local event sources; null where plugins do not run. */
-export function setLocalEventSourcePluginHost(host: LocalEventSourcePluginHost | null): void {
-  pluginHost = host
-  markLocalEventSourcePlugins(host !== null)
-  providersOf = host ? pluginLocalEventSourceProviders(host) : null
-}
-
-const providers = async (): Promise<LocalEventSourceProvider[]> =>
-  providersOf && pluginHost ? providersOf() : []
 
 /** What posts to local sources' threads on this runtime; null before automations are bound. */
 export function localTurnPosts(): LocalTurnPosts | null {
