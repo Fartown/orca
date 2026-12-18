@@ -55,10 +55,10 @@ vi.mock('@/i18n/i18n', () => ({
   translate: (_key: string, fallback: string) => fallback
 }))
 
-vi.mock('@/store', () => ({
-  useAppStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ openSettingsTarget: vi.fn(), openSettingsPage: vi.fn() })
-}))
+vi.mock('@/store', () => {
+  const state = { openSettingsTarget: vi.fn(), openSettingsPage: vi.fn() }
+  return { useAppStore: { getState: () => state, subscribe: () => () => {} } }
+})
 
 vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => vi.fn()
