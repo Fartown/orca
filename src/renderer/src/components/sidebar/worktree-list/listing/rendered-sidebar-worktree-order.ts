@@ -26,6 +26,7 @@ import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import { getIndexedWorktreeMap } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
+import { withNameGroupHostScope } from '../../../../../../shared/sidebar-project-merge/sidebar-project-name-groups'
 import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
 import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
@@ -197,11 +198,14 @@ export function computeRenderedSidebarRows(
     pendingCreations: toPendingCreationRefs(
       selectPendingWorktreeCreationKeys(state.pendingWorktreeCreations)
     ),
-    projectGrouping: {
-      projects: projection.projects,
-      projectHostSetups: projection.setups,
-      groupingSettings: getProjectGroupingSettings(state.settings)
-    },
+    projectGrouping: withNameGroupHostScope(
+      {
+        projects: projection.projects,
+        projectHostSetups: projection.setups,
+        groupingSettings: getProjectGroupingSettings(state.settings)
+      },
+      state
+    ),
     folderWorkspaces,
     // Why no hostLabelById: it only feeds display-only host context labels, never row order.
     defaultHostId,
