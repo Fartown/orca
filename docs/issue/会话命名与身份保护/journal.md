@@ -3,8 +3,15 @@ title: 会话命名与身份保护
 slug: 会话命名与身份保护
 status: implementing
 created: 2026-09-08
-updated: 2026-12-10
-external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190', 'Fartown/orca#233']
+updated: 2026-12-19
+external_ids:
+  [
+    'Fartown/orca#158',
+    'Fartown/orca#163',
+    'Fartown/orca#190',
+    'Fartown/orca#233',
+    'Fartown/orca#280'
+  ]
 ---
 
 # 会话命名与身份保护 Journal
@@ -123,6 +130,18 @@ external_ids: ['Fartown/orca#158', 'Fartown/orca#163', 'Fartown/orca#190', 'Fart
 - 影响范围：REQ-028、Codex managed脚本的local/posix模板与feature-owned小模块及测试；同时清理local/daemon/relay新PTY继承的外层CODEX_THREAD_ID，避免由Codex启动Orca时误拦正常新pane。未知旧版本无标识、外部手工污染环境等仍需披露。既有失败记录保持原样。
 
 ## 3. 开发记录
+
+### 2026-12-19 没有原生名的 Antigravity 历史会话改用提示词派生名（implementing）
+
+- 本轮目标：Antigravity 会话首条消息以长链接开头时，历史扫描把链接当成标题，手机会话页标题栏看起来像乱码（Fartown/orca#280）。让它和 Claude、Codex 一样按提示词派生名显示，原生名仍优先。
+- 完成内容：
+  - 扫描器对 Antigravity 的首条用户消息生成派生名，沿用 `deriveGeneratedTabTitle`（去链接、取第一句、约 40 字符）。
+  - 行带 `titleKind: named` 时标题按原生名处理，排在派生名之前：扫描行显示名和名称缓存种子两条路径都补了，只对 Antigravity 生效。SSH 主机无法确认名称（名称证据为 unavailable）时客户端只剩种子，原先种子不带 kind，原生名会被派生名顶掉。
+  - 旧解析缓存里没有派生名的 Antigravity 行按上游 `ROWS_REPAIR_ENTRIES` 机制重解析一次，升级后不用等新消息。
+- 代码或文档变更：上游接缝 3 处（`session-scanner-antigravity-parser.ts`、`session-parse-cache-schema.ts`、上游测试 `session-title-antigravity.test.ts` 的一行期望）已登记；fork 文件 `scanned-session-display-name.ts`、`scanned-session-name-seeds.ts`、`mobile-session-names.ts`；新增测试 `src/main/session-names/antigravity-scanned-generated-title.test.ts`、`src/renderer/src/session-names/antigravity-named-seed.test.ts`；用例见 `tests/cases/Provider优先命名验收.md`「Antigravity 历史会话的派生名」。
+- 验证证据：命名相关单测 57 文件 284 项通过，两条新测试撤掉修复即失败；真实应用四轮验证见 `/Users/bytedance/dev/orca/.docs/antigravity-session-title-ui-validation/2026-12-19/README.md`：「链接 + 文字」的会话在本机桌面历史与标签、SSH 主机历史、手机历史列表与标题栏都显示文字部分；有原生名的会话各处保持原生名（SSH 首次连接、等待后刷新均是）；旧数据目录换新构建后自动刷新；Claude、Codex 夹具的显示名与修复前逐字一致。
+- 未解决问题：首条消息只有链接的会话仍显示链接；普通长句的显示名从 96 字符变为约 40 字符的派生名；SSH 主机上从历史恢复到新标签的按钮对所有会话都是禁用状态，SSH 下的标签标题与仪表盘行没有验证到；手机端用的是无头浏览器加载手机页面包，不是真机。
+- 下一步：合入后在真实的 mbp5 → dbox 环境确认原会话标题。
 
 ### 2026-11-21 上游同步到 fa60d0a566（implementing）
 
