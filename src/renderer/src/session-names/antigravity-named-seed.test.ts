@@ -8,7 +8,7 @@ import {
 import { collectScannedSessionNameSeeds } from './scanned-session-name-seeds'
 
 it('a host that cannot confirm the name still shows a scanned Antigravity native title', () => {
-  const session = {
+  const session: AiVaultSession = {
     id: 'row',
     executionHostId: 'ssh:host',
     agent: 'antigravity',
@@ -16,8 +16,22 @@ it('a host that cannot confirm the name still shows a scanned Antigravity native
     title: 'Native title',
     titleKind: 'named',
     generatedTitle: '查一下这个问题',
-    filePath: '/home/ada/transcript_full.jsonl'
-  } as AiVaultSession
+    cwd: null,
+    branch: null,
+    model: null,
+    filePath: '/home/ada/transcript_full.jsonl',
+    codexHome: null,
+    createdAt: null,
+    updatedAt: null,
+    modifiedAt: '2026-12-01T10:05:00.000Z',
+    messageCount: 1,
+    totalTokens: 0,
+    previewMessages: [],
+    queuedMessageCount: 0,
+    subagentTranscriptCount: 0,
+    resumeCommand: '',
+    subagent: null
+  }
   const [seed] = [...collectScannedSessionNameSeeds([session], new Map()).byHost.values()][0]!
   const slot = projectSessionNameSlot({
     agent: seed.agent,
