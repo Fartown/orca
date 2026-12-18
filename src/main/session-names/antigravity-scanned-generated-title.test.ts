@@ -26,15 +26,19 @@ it('names an Antigravity session after the words that follow an opening link', a
   expect(await scannedName(LINK)).toBe(`${LINK.slice(0, 93)}...`)
 })
 
-it('keeps a native title ahead of the derived name when a row has no name evidence', () => {
+it('keeps a native title ahead of the derived name when a row has no usable name evidence', () => {
+  const row = {
+    id: 'row',
+    agent: 'antigravity' as const,
+    sessionId: SESSION_ID,
+    title: 'Native title',
+    titleKind: 'named' as const,
+    generatedTitle: '查一下这个问题'
+  }
+  expect(resolveScannedSessionDisplayName(row)).toBe('Native title')
   expect(
-    resolveScannedSessionDisplayName({
-      id: 'row',
-      agent: 'antigravity',
-      sessionId: SESSION_ID,
-      title: 'Native title',
-      titleKind: 'named',
-      generatedTitle: '查一下这个问题'
+    resolveScannedSessionDisplayName(row, {
+      cached: { providerName: { kind: 'unavailable' }, generatedTitle: '查一下这个问题' }
     })
   ).toBe('Native title')
 })

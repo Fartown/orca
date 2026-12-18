@@ -32,8 +32,9 @@ export function resolveScannedSessionDisplayName(
     (independentIdentity ? options.cached?.providerName : undefined) ?? session.providerName
   const cachedGenerated = independentIdentity ? options.cached?.generatedTitle : undefined
   const fallbackId = (independentIdentity ? session.sessionId : session.id) ?? session.id ?? ''
-  // A row can carry the provider's own title without name evidence; it still outranks a derived name.
-  const namedTitle = !providerName && session.titleKind === 'named' ? session.title : null
+  // Antigravity names come from its own metadata file, never from mixed-provenance scans, so a named row is native even without evidence.
+  const namedTitle =
+    session.agent === 'antigravity' && session.titleKind === 'named' ? session.title : null
   return (
     resolveSessionDisplayTitle({
       providerTitle: providerName?.kind === 'named' ? providerName.title : namedTitle,
