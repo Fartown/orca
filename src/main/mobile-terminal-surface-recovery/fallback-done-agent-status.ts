@@ -43,8 +43,15 @@ export function resolveFallbackDoneAgentStatusFields(
     hasRestatedDone: restatedDone !== null,
     shellTitleBlocksAgent: terminalTitleBlocksExplicitAgentStatus(ptyTitle)
   }
+  const sessionOnly =
+    input.shownSegment !== null &&
+    'providerSessionOnly' in input.shownSegment &&
+    input.shownSegment.providerSessionOnly === true
+  // Why: a shell title or a session-only row means the agent ended; naming it would claim it still runs.
+  const agentEnded = input.shellTitleBlocksAgent || sessionOnly
   const agentType =
-    input.ownerAgent ?? input.hookAgentType ?? input.providerSessionAgentType ?? undefined
+    input.ownerAgent ??
+    (agentEnded ? undefined : (input.hookAgentType ?? input.providerSessionAgentType ?? undefined))
   if (!input.hasRestatedDone || input.shellTitleBlocksAgent || !input.shownSegment) {
     return {
       prompt: '',
@@ -52,8 +59,7 @@ export function resolveFallbackDoneAgentStatusFields(
     }
   }
   const isUnconfirmedOrIdentityOnly =
-    ('providerSessionOnly' in input.shownSegment &&
-      input.shownSegment.providerSessionOnly === true) ||
+    sessionOnly ||
     ('restoredUnconfirmed' in input.shownSegment && input.shownSegment.restoredUnconfirmed === true)
   if (isUnconfirmedOrIdentityOnly) {
     return {

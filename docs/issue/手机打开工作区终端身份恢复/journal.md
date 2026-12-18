@@ -109,6 +109,7 @@ external_ids: ['STA-3859', 'Fartown/orca#92', 'Fartown/orca#148', 'Fartown/orca#
 - 验证证据：登记 checks 17 文件 47 项通过；`/Users/bytedance/dev/orca/.docs/upstream-sync-ui-validation/2026-12-18/README.md`「第一条」4 个用例标签绑定的 ptyId 等于原终端、进程号不变；「第三轮」4 条 e2e 通过；SSH 工作区休眠与唤醒成功（同文件 SSH 两项）。
 - 未解决问题：休眠前落盘在本机与 SSH 上已是空操作，窗口侧 `restoreRecordedLiveTerminalSurface` 可能不可达，SSH 无主终端只剩警告没人显示；是重做还是下线待决定。e2e 第 363 行用例合并前就失败（提示条拦截点击）。
 - 下一步：决定后改接缝说明与需求里对应条目。
+- 同步后补记（2026-12-19）：PR CI 的全量测试指出两处 fork 接缝让上游用例变红，已修到上游用例原样通过。其一，智能体已退出（只剩会话记录的段、shell 标题下，或用户 Ctrl+D 结束）时，完成态回落不再报智能体类型，跟上游 #71577 的规定一致，活着的智能体仍保留身份与完成信息；`fallback-done-agent-status.test.ts` 两条期望随之改为不报。其二，接回返回空且未证明终端退出时保留绑定的分支，对会话对象上可能不存在的 `settlePaneAttachAttempt` 改为可选调用。验证：上游 `runtime-mobile-agent-status-restated-agent.test.ts`、`server-user-quit-frame-mark.test.ts`、`main-pane-attach-lifecycle.test.ts` 通过，日志 `/Users/bytedance/dev/orca/tmp/tasks/2026-12-18-upstream-sync/six-local-after.log`；没有在真机上看智能体退出后手机卡片的显示。
 
 ### 2026-12-01 修复瞬态缺席重入导致 `RendererStatusReplica` 永久锁死与超龄 `done` 兜底退化
 

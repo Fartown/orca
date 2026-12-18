@@ -17,6 +17,7 @@ import {
   resolveRuntimeHookLiveAgentRow,
   selectRuntimeHookAgentRowForPane
 } from './runtime-mobile-agent-status-projection'
+// oxlint-disable-next-line import/no-duplicates -- fork: one-line imports keep this upstream file within max-lines
 import type { RuntimeLeafRecord } from '../../terminal/records/runtime-terminal-state-records'
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
 import type { RuntimeAgentRowSnapshot } from '../../workspaces/process-listing/runtime-hook-agent-row-selection'
