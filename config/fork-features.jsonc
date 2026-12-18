@@ -5066,6 +5066,11 @@
           "file": "resources/plugins/declarative/orca-testing.mjs",
           "mustContain": ",remote:",
           "why": "The plugin testing kit bundles the host API schemas; regenerate with pnpm generate:plugin-declarative-runtime"
+        },
+        {
+          "file": "resources/plugins/declarative/orca-test-hooks.mjs",
+          "mustContain": "reexport-star",
+          "why": "The test hooks bundle is generated from fork sources; regenerate with pnpm generate:plugin-declarative-runtime"
         }
       ],
       "tests": [
