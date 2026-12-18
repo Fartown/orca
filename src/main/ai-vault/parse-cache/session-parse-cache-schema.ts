@@ -83,6 +83,11 @@ const ROWS_REPAIR_ENTRIES: readonly [versionKey: string, rowFilter: string][] = 
   [
     'antigravity_invented_user_turn_rows_version',
     `instr(rows.session, '"agent":"antigravity"') > 0`
+  ],
+  [
+    // Untitled Antigravity rows cached before the scanner carried a prompt-derived name.
+    'antigravity_generated_title_rows_version',
+    `instr(rows.session, '"agent":"antigravity"') > 0 AND instr(rows.session, '"titleKind":"fallback"') > 0 AND instr(rows.session, '"generatedTitle"') = 0`
   ]
 ]
 

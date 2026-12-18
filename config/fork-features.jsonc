@@ -2701,6 +2701,11 @@
           "why": "A persisted Codex resume point keeps the provider name evidence and generated title"
         },
         {
+          "file": "src/main/ai-vault/parse-cache/session-parse-cache-schema.ts",
+          "mustContain": "antigravity_generated_title_rows_version",
+          "why": "untitled Antigravity rows cached before the derived name are reparsed once (Fartown/orca#280)"
+        },
+        {
           "file": "src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-parser.ts",
           "mustContain": "accumulator.generatedTitle ??= deriveGeneratedTabTitle(text)",
           "why": "an Antigravity session without a native title is named by the prompt-derived rule, not its raw opening text (Fartown/orca#280)"

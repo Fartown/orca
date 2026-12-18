@@ -25,3 +25,16 @@ it('names an Antigravity session after the words that follow an opening link', a
   expect(await scannedName(`${LINK} 查一下这个问题`)).toBe('查一下这个问题')
   expect(await scannedName(LINK)).toBe(`${LINK.slice(0, 93)}...`)
 })
+
+it('keeps a native title ahead of the derived name when a row has no name evidence', () => {
+  expect(
+    resolveScannedSessionDisplayName({
+      id: 'row',
+      agent: 'antigravity',
+      sessionId: SESSION_ID,
+      title: 'Native title',
+      titleKind: 'named',
+      generatedTitle: '查一下这个问题'
+    })
+  ).toBe('Native title')
+})
