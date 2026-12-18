@@ -117,3 +117,12 @@ external_ids: ['Fartown/orca#177', 'Fartown/orca#278']
 - 验证证据：`pnpm tc`、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies -- --base Fartown/main` 通过；手机端 `typecheck` 与测试类型检查通过；引用文本与触发符测试 11 项通过。
 - 未解决问题：主机侧 `workspaceMentions.submit`、`workspaceMentions.history`、邮箱存储和终端回信凭据的接缝仍在，新客户端不再调用。
 - 下一步：旧客户端淘汰后单独下线主机侧代码。
+
+### 2026-12-18 真实页面验证
+
+- 本轮目标：在隔离实例里按测试用例验证桌面、手机和 SSH。
+- 完成内容：本地 Git、普通文件夹、SSH 工作区的桌面输入框，以及 390×844 手机网页端，均完成选择、引用和发送；当前会话收到带会话名和会话 ID 的正文，被引用会话无新增消息，编排邮箱无新增提及信件。断开 SSH 后候选显示主机已断线，草稿里的引用保留。`@` 候选、粘贴 `#名称` 和 Markdown 标题行为不变。
+- 代码或文档变更：需求状态改为已实现。
+- 验证证据：`.docs/workspace-session-mentions-ui-validation/2026-12-18/README.md` 及同目录 `evidence/{desktop,ssh,mobile}/checks.json` 和截图。
+- 未解决问题：测试用例 TC-003 中「旧版本留下的带收件人草稿升级后打开」未做真实页面验证；手机端用无头 Chromium 加载页面包验证，不是真机。
+- 下一步：推送并开 PR 关联 Fartown/orca#278。
