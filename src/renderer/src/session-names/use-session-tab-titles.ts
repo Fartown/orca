@@ -1,4 +1,4 @@
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-config'
 import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-types'
@@ -22,8 +22,9 @@ export function useSessionTabTitles(
   tab: Pick<TerminalTab, 'title' | 'customTitle' | 'launchAgent' | 'aiVaultTitle'>,
   agent: AgentType | null | undefined
 ): { tabTitle: string; displayTitle: string } {
-  const generatedTitlesEnabled = useAppStore(
-    (state) => state.settings?.tabAutoGenerateTitle === true
+  const generatedTitlesEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.tabAutoGenerateTitle === true
   )
   const tabTitle = resolveTerminalTabTitle(
     { ...tab, launchAgent: tab.launchAgent ?? (isTuiAgent(agent) ? agent : undefined) },
