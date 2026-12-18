@@ -26761,6 +26761,21 @@
       "failedTitle": "{{count}} required secret(s) failed to resolve",
       "attentionTitle": "{{count}} required secret(s) need attention",
       "configure": "Configure"
+    },
+    "nestedRepos": {
+      "readOnly": "Read-only. Add this repository as a project member to commit and push.",
+      "incompleteDepth": "Repositories below the scan depth are not listed.",
+      "incompleteRepos": "Only the first repositories found are listed.",
+      "incompleteTime": "The scan ran out of time; some repositories may be missing.",
+      "branchChanges": "Branch changes",
+      "loadingBranchChanges": "Loading branch changes...",
+      "noBaseBranch": "No base branch to compare with.",
+      "branchCompareUnavailable": "Comparison is unavailable.",
+      "branchCompareSummary": "{{base}} ← {{head}} · {{ahead}} ahead, {{behind}} behind",
+      "noBranchChanges": "No committed changes on this branch.",
+      "loadFailed": "Could not read the repositories in this project: {{reason}}",
+      "heading": "Repositories in this project ({{count}})",
+      "outOfContact": "The host is out of contact. Showing the last repositories read from it."
     }
   },
   "agentsSidebarIntro": {

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight, GitBranch } from 'lucide-react'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { MultiRepoWorkspaceStatusSnapshot } from '../../../../../shared/project/source-control/multi-repo-source-control-types'
+import type { WorkspaceNestedReposStatus } from '../../../../../shared/nested-repo-source-control/types'
+import { getWorkspaceNestedRepos } from '@/nested-repo-source-control/nested-repo-source-control-client'
+import { NestedReposIncompleteNotice } from '@/components/nested-repo-source-control/NestedReposIncompleteNotice'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 
@@ -16,7 +18,7 @@ export function FolderWorkspaceNestedReposSection({
   refreshTick
 }: FolderWorkspaceNestedReposSectionProps): React.JSX.Element | null {
   const t = useTranslate()
-  const [snapshot, setSnapshot] = useState<MultiRepoWorkspaceStatusSnapshot | null>(null)
+  const [status, setStatus] = useState<WorkspaceNestedReposStatus | null>(null)
   const [collapsedByRoot, setCollapsedByRoot] = useState<Record<string, boolean>>({})
 
   const isLocalFolder =
@@ -26,18 +28,24 @@ export function FolderWorkspaceNestedReposSection({
 
   const loadStatus = useCallback(async (): Promise<void> => {
     if (!isLocalFolder) {
-      setSnapshot(null)
+      setStatus(null)
       return
     }
     try {
-      const next = await window.api.projects.getMultiRepoStatus({
-        workspaceRoot: folderWorkspace.folderPath,
-        explicitMembers: folderWorkspace.taskFolderMembers,
-        discoverNested: true
-      })
-      setSnapshot(next)
+      const next = await getWorkspaceNestedRepos(
+        { kind: 'local' },
+        {
+          workspaceRoot: folderWorkspace.folderPath,
+          ...(folderWorkspace.taskFolderMembers
+            ? { explicitMembers: folderWorkspace.taskFolderMembers }
+            : {}),
+          discoverNested: true,
+          includeRoot: true
+        }
+      )
+      setStatus(next)
     } catch {
-      setSnapshot(null)
+      setStatus(null)
     }
   }, [isLocalFolder, folderWorkspace.folderPath, folderWorkspace.taskFolderMembers])
 
@@ -45,12 +53,21 @@ export function FolderWorkspaceNestedReposSection({
     void loadStatus()
   }, [loadStatus, refreshTick])
 
+  const snapshot = status?.snapshot
   if (!snapshot || snapshot.repositories.length === 0) {
-    return null
+    return status?.incomplete ? (
+      <NestedReposIncompleteNotice reason={status.incomplete} onRefresh={() => void loadStatus()} />
+    ) : null
   }
 
   return (
     <div className="space-y-2">
+      {status.incomplete ? (
+        <NestedReposIncompleteNotice
+          reason={status.incomplete}
+          onRefresh={() => void loadStatus()}
+        />
+      ) : null}
       <div className="px-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
         {t('sourceControl.multiRepo.heading', 'Workspace repositories ({{count}})', {
           count: snapshot.repositories.length

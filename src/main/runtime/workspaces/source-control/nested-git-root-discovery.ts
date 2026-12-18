@@ -15,7 +15,7 @@ export type NestedGitDiscoveryOptions = {
   authorizedRoots?: readonly string[]
 }
 
-const DEFAULT_SKIP_DIRS = new Set([
+export const DEFAULT_SKIP_DIRS = new Set([
   '.git',
   '.orca',
   '.next',
@@ -35,7 +35,7 @@ function normalizeRel(raw: string): string {
   return raw.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '')
 }
 
-async function probeGitMarker(
+export async function probeGitMarker(
   dirPath: string,
   canonicalRoot: string,
   authorizedRoots?: readonly string[]

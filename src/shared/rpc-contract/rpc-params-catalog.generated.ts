@@ -753,6 +753,12 @@ import {
 } from './mcp-servers-params'
 import { NativeChatSession, NativeChatUnsubscribe } from './native-chat/native-chat-params'
 import {
+  RepoBranchCompareParams,
+  RepoBranchFileDiffParams,
+  RepoFileDiffParams,
+  WorkspaceNestedReposParams
+} from './nested-repo-source-control-params'
+import {
   NotificationGetMissedSinceParams,
   NotificationPushCoverageParams,
   NotificationRegisterPushParams,
@@ -2178,6 +2184,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'nativeChat.readSession': NativeChatSession,
   'nativeChat.subscribe': NativeChatSession,
   'nativeChat.unsubscribe': NativeChatUnsubscribe,
+  'nestedRepos.repoBranchCompare': RepoBranchCompareParams,
+  'nestedRepos.repoBranchFileDiff': RepoBranchFileDiffParams,
+  'nestedRepos.repoFileDiff': RepoFileDiffParams,
+  'nestedRepos.workspaceStatus': WorkspaceNestedReposParams,
   'network.browserTunnel': BrowserNetworkTunnelAttachParams,
   'network.portForward': NetworkPortForwardAttachParams,
   'notifications.getMissedSince': NotificationGetMissedSinceParams,

@@ -1,4 +1,8 @@
 import { useMemo, useState } from 'react'
+import {
+  rememberedRepoRootKey,
+  useRememberedRepoRoot
+} from '@/nested-repo-source-control/use-remembered-repo-root'
 import { GitCommitHorizontal, GitPullRequest } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TaskFolderMemberCheckout } from '../../../../../../shared/project/task-folder/task-folder-types'
@@ -34,7 +38,6 @@ export function TaskFolderUnifiedSourceControl({
   anchorContent
 }: TaskFolderUnifiedSourceControlProps): React.JSX.Element {
   const t = useTranslate()
-  const [selectedRepoRoot, setSelectedRepoRoot] = useState<string>('all')
   const [excludedRoots, setExcludedRoots] = useState<Record<string, boolean>>({})
   const [batchMessage, setBatchMessage] = useState('')
   const [commitMessages, setCommitMessages] = useState<Record<string, string>>({})
@@ -45,6 +48,11 @@ export function TaskFolderUnifiedSourceControl({
   const blocked = batchRunning || failure !== null
 
   const repositories = useMemo(() => snapshot?.repositories ?? [], [snapshot])
+  const [selectedRepoRoot, setSelectedRepoRoot] = useRememberedRepoRoot(
+    rememberedRepoRootKey(route.hostId, route.worktreeId),
+    'all',
+    (root) => root === anchorCheckoutPath || repositories.some((repo) => repo.rootPath === root)
+  )
   const totalChanges = useMemo(
     () => repositories.reduce((sum, repo) => sum + repo.changes.length, 0),
     [repositories]
@@ -377,6 +385,7 @@ export function TaskFolderUnifiedSourceControl({
               onPushAndPr={() =>
                 void handleSinglePushAndPr(focusedRepo.rootPath, focusedRepo.displayName)
               }
+              refreshToken={snapshot?.scannedAt ?? 0}
             />
           ) : (
             <div className="divide-y divide-border/50">
@@ -391,6 +400,7 @@ export function TaskFolderUnifiedSourceControl({
                   defaultExpanded={repo.changes.length > 0}
                   pushDisabled={blocked || pushingRoot === repo.rootPath}
                   onPushAndPr={() => void handleSinglePushAndPr(repo.rootPath, repo.displayName)}
+                  refreshToken={snapshot?.scannedAt ?? 0}
                 />
               ))}
             </div>
