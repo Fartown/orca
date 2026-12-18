@@ -52,6 +52,7 @@ import { requireSwitchedOn } from './construction/require-sidebar-inputs-enabled
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { getHostDisplayLabelOverrides } from '../../shared/execution-host/host-setting-overrides'
 import type { OrchestrationDb } from './orchestration/db/orchestration-db'
+// oxlint-disable-next-line import/no-duplicates -- fork: one-line imports keep this upstream file within max-lines
 import { notifyAgentQuestionLazy } from './orchestration/restored-worker-mail-startup'
 import { startRestoredWorkerMailLazy } from './orchestration/restored-worker-mail-startup'
 import type { Bot, BotAgent } from '../../shared/bot-types'
