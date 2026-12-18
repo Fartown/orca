@@ -104,7 +104,7 @@
 1 src/renderer/src/components/cmd-j/palette-live-status.tsx:wildcard
 2 src/renderer/src/components/dashboard/AgentDashboardDrawer.tsx:wildcard
 1 src/renderer/src/components/dashboard/popout-bridge/useDashboardPopoutBridge.ts:wildcard
-5 src/renderer/src/components/dashboard/rows/use-agent-row-conversation-name.ts:wildcard
+7 src/renderer/src/components/dashboard/rows/use-agent-row-conversation-name.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 1 src/renderer/src/components/dashboard/rows/use-claude-agent-row-view.ts:wildcard
 1 src/renderer/src/components/dashboard/snapshot/useLiveDashboardSnapshot.ts:acknowledgedAgentsByPaneKey
 1 src/renderer/src/components/dashboard/snapshot/useLiveDashboardSnapshot.ts:paneForegroundAgentByPaneKey
@@ -166,6 +166,9 @@
 1 src/renderer/src/components/github-project/cells/ProjectCellIssueType.tsx:wildcard
 1 src/renderer/src/components/github/PRAssigneesPanel.tsx:wildcard
 1 src/renderer/src/components/github/github-duplicate-issue-candidates.ts:wildcard
+2 src/renderer/src/components/goals/GoalTargetPicker.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/components/goals/GoalsPanel.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/components/goals/use-acceptance-draft.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 1 src/renderer/src/components/integrations/source-control/source-control-preflight-card-status.ts:wildcard
 1 src/renderer/src/components/languages/use-ui-language-selection.ts:wildcard
 1 src/renderer/src/components/managed-runtime/ManagedRuntimeRemoveDialog.tsx:wildcard
@@ -276,6 +279,11 @@
 1 src/renderer/src/components/right-sidebar/source-control/sync/use-status-refresh.ts:wildcard
 4 src/renderer/src/components/right-sidebar/source-control/sync/use-worktree-git-status-observation.ts:wildcard
 1 src/renderer/src/components/right-sidebar/source-control/sync/worktree-git-owner-target.ts:wildcard
+3 src/renderer/src/components/self-hosted-artifacts/page/LanArtifactsPage.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/components/self-hosted-artifacts/settings/LanArtifactsSettingsPane.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+2 src/renderer/src/components/self-hosted-artifacts/share-button/LanArtifactShareButton.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareViewerPage.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/components/self-hosted-artifacts/use-confirm-stop-sharing.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 2 src/renderer/src/components/settings/agents/behavior/DeleteAgentHistoryWithWorkspaceSetting.tsx:wildcard
 2 src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx:wildcard
 1 src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsSection.tsx:wildcard
@@ -405,7 +413,6 @@
 2 src/renderer/src/components/status-bar/workspace-storage/manager/use-workspace-space-manager-bindings.ts:wildcard
 1 src/renderer/src/components/status-bar/workspace-storage/manager/use-workspace-space-manager-projection.ts:lastVisitedAtByWorktreeId
 1 src/renderer/src/components/tab-bar/browser-tabs/browser-tab-open-externally-item.tsx:wildcard
-1 src/renderer/src/components/tab-bar/create-entry/TabBarCreateEntry.tsx:wildcard
 1 src/renderer/src/components/tab-bar/create-entry/use-open-tab-search.ts:wildcard
 1 src/renderer/src/components/tab-bar/editor-tabs/EditorFileTabContextMenu.tsx:wildcard
 1 src/renderer/src/components/tab-bar/model/TabBarItemRow.tsx:wildcard
@@ -414,6 +421,7 @@
 1 src/renderer/src/components/tab-bar/session-actions/cli-chat-resume-run.ts:wildcard
 1 src/renderer/src/components/tab-bar/session-actions/cli-chat-resume-source.ts:wildcard
 2 src/renderer/src/components/tab-bar/session-actions/native-chat-cli-fork-run.ts:wildcard
+1 src/renderer/src/components/tab-entry-remote-path/use-tab-entry-absolute-path-context.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 1 src/renderer/src/components/tab-group/TabGroupPanel.tsx:wildcard
 1 src/renderer/src/components/tab-group/landing/SplitPaneLanding.tsx:wildcard
 1 src/renderer/src/components/tab-group/landing/split-pane-landing-agents.tsx:wildcard
@@ -482,10 +490,6 @@
 1 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-store-state.ts:lastVisitedAtByWorktreeId
 1 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-store-state.ts:paneForegroundAgentByPaneKey
 1 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-store-state.ts:unifiedTabsByWorktree
-1 src/renderer/src/session-names/use-activity-session-names.ts:agentStatusByPaneKey
-1 src/renderer/src/session-names/use-activity-session-names.ts:runtimePaneTitlesByTabId
-1 src/renderer/src/session-names/use-activity-session-names.ts:terminalLayoutsByTabId
-1 src/renderer/src/session-names/use-activity-session-names.ts:unifiedTabsByWorktree
 5 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-store-state.ts:wildcard
 1 src/renderer/src/components/worktree-jump/tabs/use-palette-live-title-updates.ts:wildcard
 1 src/renderer/src/components/worktree-jump/tasks/use-worktree-jump-palette-task-url.ts:wildcard
@@ -506,6 +510,8 @@
 2 src/renderer/src/components/wsl-move/use-wsl-bridge-offline-distro.ts:wildcard
 1 src/renderer/src/components/wsl-move/wsl-move-entry.ts:wildcard
 1 src/renderer/src/components/wsl-move/wsl-move-orchestrator-status.ts:wildcard
+5 src/renderer/src/goals/GoalDomainSyncGate.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/goals/GoalNoticeWatcher.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
 1 src/renderer/src/hooks/app-commands/agent-dashboard-command.ts:wildcard
 1 src/renderer/src/hooks/app-commands/settings-sidebar-ipc-bridge.ts:wildcard
 1 src/renderer/src/hooks/app-commands/use-global-keybindings.ts:wildcard
@@ -567,6 +573,11 @@
 1 src/renderer/src/lib/workspace/creation/worktree-creation-structured-session.ts:wildcard
 1 src/renderer/src/lib/workspace/ownership/worktree-git-copy.ts:wildcard
 1 src/renderer/src/lib/workspace/ownership/worktree-host-connection-phase.ts:wildcard
+1 src/renderer/src/multihost-skills/SkillsWorkbench.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/multihost-skills/SkillsWorkbenchEntry.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+4 src/renderer/src/multihost-skills/skill-host-catalog.ts:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/native-chat-view-recovery/use-durable-chat-delivery.ts:wildcard # fork: upstream wildcard rule hit existing fork code
+3 src/renderer/src/plugin-review-panel/use-review-panel-tab.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 1 src/renderer/src/runtime/activity-marks/activity-mark-host-sync.ts:wildcard
 1 src/renderer/src/runtime/agent-orchestration/remote-agent-orchestration.ts:wildcard
 1 src/renderer/src/runtime/agent-orchestration/worker-auto-close.ts:wildcard
@@ -587,6 +598,7 @@
 3 src/renderer/src/runtime/native-chat/naming/structured-conversation-name.ts:wildcard
 1 src/renderer/src/runtime/provider-accounts/ownership/use-active-account-owner.ts:wildcard
 3 src/renderer/src/runtime/rpc/targets/use-worktree-runtime-target.ts:wildcard
+1 src/renderer/src/runtime/runtime-terminal-inspection-contact.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 3 src/renderer/src/runtime/sync-runtime-graph/use-runtime-graph-sync.ts:wildcard
 1 src/renderer/src/runtime/web-session-tabs-sync/navigation/web-session-visible-tab-pick-report.ts:wildcard
 1 src/renderer/src/runtime/web-session-tabs-sync/subscriptions/use-runtime-session-mirror-environment-key.ts:runtimeStatusByEnvironmentId
@@ -600,6 +612,13 @@
 1 src/renderer/src/runtime/workspace-layout/frames/workspace-layout-frame-sync.ts:wildcard
 1 src/renderer/src/runtime/workspace-layout/server/server-layout-frames.ts:wildcard
 1 src/renderer/src/runtime/workspace-layout/sleep-records/sleeping-records-to-layout-owner.ts:wildcard
+2 src/renderer/src/session-names/terminal-manual-session-names.ts:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/session-names/use-activity-session-names.ts:agentStatusByPaneKey
+1 src/renderer/src/session-names/use-activity-session-names.ts:runtimePaneTitlesByTabId
+1 src/renderer/src/session-names/use-activity-session-names.ts:terminalLayoutsByTabId
+1 src/renderer/src/session-names/use-activity-session-names.ts:unifiedTabsByWorktree
+1 src/renderer/src/session-names/use-activity-session-names.ts:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/session-names/use-session-tab-titles.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 2 src/renderer/src/store/actions.ts:wildcard
 1 src/renderer/src/store/github/refresh/use-remote-host-pr-auto-refresh-cadence.ts:wildcard
 1 src/renderer/src/store/projects/use-project-host-setup-projection.ts:wildcard
@@ -611,3 +630,5 @@
 3 src/renderer/src/store/slices/worktrees/listing/use-worktree-catalog.ts:wildcard
 3 src/renderer/src/store/use-app-store-keys.ts:wildcard
 3 src/renderer/src/store/workspaces/selection/use-selected-worktree.ts:wildcard
+3 src/renderer/src/workspace-session-mentions/mention-host.ts:wildcard # fork: upstream wildcard rule hit existing fork code
+2 src/renderer/src/workspace-session-mentions/workspace-menu.tsx:wildcard # fork: upstream wildcard rule hit existing fork code

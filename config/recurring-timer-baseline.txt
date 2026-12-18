@@ -80,7 +80,6 @@
 1 src/renderer/src/components/feature-tips/FeatureTipRotatingSlot.tsx
 1 src/renderer/src/components/goals/GoalDraftProgress.tsx
 1 src/renderer/src/components/goals/use-acceptance-draft.ts
-1 src/renderer/src/components/maintenance/terminal-daemon/SeveredTerminalDaemonBanner.tsx
 1 src/renderer/src/components/maintenance/terminal-daemon/StalledTerminalDaemonBanner.tsx
 1 src/renderer/src/components/right-sidebar/plugin-panels/health/plugin-panel-watchdog.ts
 1 src/renderer/src/components/sidebar/workspace-card/activity/prompt-cache-countdown-clock.ts
@@ -94,7 +93,6 @@
 3 src/renderer/src/goals/GoalDomainSyncGate.tsx
 1 src/renderer/src/goals/GoalNoticeWatcher.tsx
 1 src/renderer/src/goals/goal-editor-drafts-sync.ts
-1 src/renderer/src/lib/agent-session/hibernation/agent-hibernation-coordinator.ts
 1 src/renderer/src/lib/agent-session/hibernation/agent-hibernation-schedule.ts
 1 src/renderer/src/lib/window-activity/use-now.ts
 1 src/renderer/src/lib/window-activity/window-visibility-interval.ts
