@@ -4,10 +4,16 @@ import { describe, expect, it, vi } from 'vitest'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { EditorPanelHeader } from '@/components/editor/panel/header/EditorPanelHeader'
 
-vi.mock('@/store/index', () => ({
-  useAppStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ activeGroupIdByWorktree: {}, settings: {}, updateSettings: vi.fn() })
-}))
+vi.mock('@/store/index', () => {
+  const state = { activeGroupIdByWorktree: {}, settings: {}, updateSettings: vi.fn() }
+  const getState = (): Record<string, unknown> => state
+  return {
+    useAppStore: Object.assign(
+      (selector: (state: Record<string, unknown>) => unknown) => selector(getState()),
+      { getState, subscribe: () => () => {} }
+    )
+  }
+})
 
 vi.mock('@/components/diff-comments/use-visible-worktree-diff-comments', () => ({
   useVisibleWorktreeDiffComments: () => ({ owner: null, comments: [] })
