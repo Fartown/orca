@@ -1,4 +1,3 @@
-import { Plugin } from '@tiptap/pm/state'
 import { Node, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
 import { Hash, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -36,42 +35,12 @@ export const WorkspaceRecipientPill = Node.create({
   inline: true,
   atom: true,
   selectable: true,
+  // Earlier drafts also carried delivery attributes; unknown ones are dropped on load.
   addAttributes: () => ({
     kind: { default: 'workspaceSession' },
     token: { default: '' },
-    label: { default: '' },
-    nonce: { default: '' },
-    deliveryNonce: { default: '' },
-    requestId: { default: '' },
-    submitted: { default: false },
-    recipientRef: { default: '' },
-    replyTo: { default: '' }
+    label: { default: '' }
   }),
-  // Editing, including undo or a same-text rewrite, makes the saved submit snapshot obsolete.
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        appendTransaction(transactions, _previous, state) {
-          if (
-            !transactions.some(
-              (tr) => tr.docChanged && !tr.getMeta(RECIPIENT_NODE) && !tr.getMeta('preventUpdate')
-            )
-          ) {
-            return null
-          }
-          const tr = state.tr
-          state.doc.descendants((node, at) => {
-            if (node.type.name === RECIPIENT_NODE && node.attrs.submitted === true) {
-              tr.setNodeAttribute(at, 'submitted', false)
-            }
-          })
-          return tr.docChanged
-            ? tr.setMeta(RECIPIENT_NODE, true).setMeta('addToHistory', false)
-            : null
-        }
-      })
-    ]
-  },
   addNodeView: () => ReactNodeViewRenderer(RecipientPill),
   renderText: ({ node }) => String(node.attrs.token),
   renderHTML: ({ node }) => ['span', {}, String(node.attrs.token)]
