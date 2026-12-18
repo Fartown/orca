@@ -1,8 +1,3 @@
-import {
-  parseMentionDraft,
-  savedMentionDraft,
-  type MobileMentionDraft
-} from '../../../../workspace-session-mentions/mention-draft'
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 
 // The saved shape of a workspace's chat drafts, `{chatDrafts: {[tabId]: draft}}`, in either store.
@@ -44,8 +39,6 @@ export type MobileNativeChatSavedQueuedSend = {
 }
 
 export type MobileNativeChatSavedDraft = {
-  mention?: MobileMentionDraft
-  editGeneration?: number
   text: string
   skills: readonly AgentJournalSkillRef[]
   skillOrigin?: string
@@ -137,13 +130,6 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
     }
     const parsed: MobileNativeChatSavedDraft = {
       text: draft.text,
-      mention: parseMentionDraft(draft.mention, draft.text),
-      editGeneration:
-        typeof draft.editGeneration === 'number' &&
-        Number.isSafeInteger(draft.editGeneration) &&
-        draft.editGeneration >= 0
-          ? draft.editGeneration
-          : undefined,
       skills: parseList(draft.skills, parseSkill),
       skillOrigin: typeof draft.skillOrigin === 'string' ? draft.skillOrigin : undefined,
       images: parseList(draft.images, parseImage),
@@ -160,7 +146,6 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
 
 export function isSavedDraftKept(draft: MobileNativeChatSavedDraft): boolean {
   return (
-    draft.mention !== undefined ||
     draft.text !== '' ||
     draft.images.length > 0 ||
     draft.files.length > 0 ||
@@ -170,19 +155,7 @@ export function isSavedDraftKept(draft: MobileNativeChatSavedDraft): boolean {
 }
 
 export function savedDraftsValue(drafts: ReadonlyMap<string, MobileNativeChatSavedDraft>): unknown {
-  if (!drafts.size) {
-    return null
-  }
-  return {
-    chatDrafts: Object.fromEntries(
-      Array.from(drafts, ([id, draft]) => [
-        id,
-        draft.mention?.pending
-          ? { ...draft, mention: savedMentionDraft(draft.mention, draft.editGeneration) }
-          : draft
-      ])
-    )
-  }
+  return drafts.size === 0 ? null : { chatDrafts: Object.fromEntries(drafts) }
 }
 
 // Drafts that would push the value past its cap stay in memory, so a refused write never leaves sent text stored.

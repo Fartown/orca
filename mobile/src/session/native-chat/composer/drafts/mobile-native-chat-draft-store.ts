@@ -1,9 +1,3 @@
-import { bindMentionDrafts } from '../../../../workspace-session-mentions/mention-draft-store'
-import {
-  restoredMentionFields,
-  savedMentionFields,
-  type MobileMentionDraft
-} from '../../../../workspace-session-mentions/mention-draft'
 import { useSyncExternalStore, type SetStateAction } from 'react'
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 import { appendReturnedDraftText } from '../../../../../../src/shared/native-chat/input/drafts/returned-draft-text'
@@ -49,7 +43,6 @@ import {
 // Text and its edit revision outlive the screen while its tab remains open.
 // Picks behave like desktop chips: user edits drop skills the text stops naming and an origin that stops leading.
 type Draft = {
-  mention?: MobileMentionDraft
   text: string
   editGeneration: number
   skillOrigin?: string
@@ -146,7 +139,6 @@ function writeDraft(
   const skillOrigin =
     userEdit && current?.skillOrigin !== next.split(/\s/, 1)[0] ? undefined : current?.skillOrigin
   drafts.set(draftKey, {
-    ...current,
     text: next,
     editGeneration: (current?.editGeneration ?? 0) + 1,
     skillOrigin
@@ -276,7 +268,6 @@ setMobileNativeChatDraftSource({
       const text = userText(scope)
       const draft: MobileNativeChatSavedDraft = {
         text,
-        ...savedMentionFields(drafts.get(scope)),
         skills: text === '' ? [] : inputs.skills,
         skillOrigin: text === '' ? undefined : drafts.get(scope)?.skillOrigin,
         // A photo still uploading (no path yet) is saved once it lands.
@@ -310,10 +301,10 @@ setMobileNativeChatDraftSource({
       images: restoredImages(saved.images),
       files: restoredFiles(saved.files)
     }))
-    if (saved.text !== '' || saved.mention) {
+    if (saved.text !== '') {
       drafts.set(scope, {
         text: saved.text,
-        ...restoredMentionFields(saved, current?.editGeneration),
+        editGeneration: (current?.editGeneration ?? 0) + 1,
         skillOrigin: saved.skillOrigin
       })
       notifyDrafts()
@@ -334,5 +325,3 @@ export function useMobileNativeChatDraftHasText(draftKey: string | null): boolea
 export type MobileComposerWriter = ((text: string) => boolean) & {
   captureOrigin?: () => (text: string) => boolean
 }
-
-export const mobileMentionDrafts = bindMentionDrafts(drafts, subscribe, notifyDrafts)

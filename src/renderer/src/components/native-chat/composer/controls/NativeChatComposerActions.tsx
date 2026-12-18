@@ -1,4 +1,3 @@
-import { WorkspaceSendLabel } from '@/workspace-session-mentions/WorkspaceMailbox'
 import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import { memo, useContext } from 'react'
@@ -118,10 +117,6 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const saveReason =
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const roomReplies = useContext(NativeChatRoomContext)?.replies
-  const recipientName = useContext(WorkspaceSendLabel)
-  const recipientLabel = recipientName
-    ? t('workspaceMentions.sendTo', 'Send to {{name}}', { name: recipientName })
-    : null
   const mode = useNativeChatPlanMode({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
@@ -188,17 +183,6 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       <span data-composer-primary-icon aria-hidden="true" className="hidden">
         <Save className="size-4" />
       </span>
-    </Button>
-  ) : recipientLabel ? (
-    <Button
-      type="button"
-      size="sm"
-      disabled={sendDisabled}
-      onClick={handleCriticalAction}
-      onMouseDown={(event) => event.preventDefault()}
-    >
-      <ArrowUp className="size-4" />
-      <span className="max-w-36 truncate">{recipientLabel}</span>
     </Button>
   ) : (
     <NativeChatComposerPrimaryButton

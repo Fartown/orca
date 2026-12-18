@@ -22,7 +22,7 @@ import {
 import type { MentionHost } from './mention-host'
 import { onWorkspaceMentionChange } from './mention-events'
 
-const keyOf = (candidate: MentionCandidate) => `\0workspace-session:${candidate.recipientRef}`
+const keyOf = (candidate: MentionCandidate) => `\0workspace-session:${candidate.paneKey}`
 const EMPTY: MentionCandidate[] = []
 export type WorkspaceMenu = {
   candidates: MentionCandidate[]
@@ -216,7 +216,7 @@ function WorkspaceMenuGroup({
       {hint && <PickerStatus busy={menu.state === 'loading'}>{hint}</PickerStatus>}
       {menu.candidates.map((row, i) => (
         <PickerOptionButton
-          key={row.recipientRef}
+          key={row.paneKey}
           id={`${listboxId}-option-${i}`}
           selected={activeIndex === i}
           activeItemRef={activeItemRef}

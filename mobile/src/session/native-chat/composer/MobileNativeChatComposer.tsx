@@ -1,8 +1,4 @@
 import { useComposerFileSearch } from '../../../workspace-session-mentions/use-composer-file-search'
-import {
-  MobileMentionPanel,
-  mentionSendButton
-} from '../../../workspace-session-mentions/MobileMentionPanel'
 import { useMobileMentions } from '../../../workspace-session-mentions/use-mobile-mentions'
 import { MobileSlackMirrorItem } from '../slack-mirror/MobileSlackMirrorItem'
 import { getNativeChatAgentProfile } from '../../../../../src/shared/native-chat/input/commands/native-chat-agent-profiles'
@@ -16,7 +12,6 @@ import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComp
 import { useRef } from 'react'
 import { Keyboard, View, type HostInstance, type TextInputInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { MobileNativeChatComposerSuggestions } from './menus/MobileNativeChatComposerMenu'
 import { MobileNativeChatComposerPromptSuggestionSurface } from './field/MobileNativeChatComposerPromptSuggestionSurface'
 import { MobileNativeChatComposerModeRow } from './field/MobileNativeChatComposerModeRow'
@@ -94,7 +89,6 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
   } = props
   const inputStyles = useThemedStyles(inputStylesSheet)
   const styles = useThemedStyles(stylesSheet)
-  const t = useMobileTranslation()
   const fallbackInputRef = useRef<TextInputInstance>(null)
   const fieldRef = props.inputRef ?? fallbackInputRef
   const groupRef = useRef<HostInstance>(null)
@@ -148,14 +142,13 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
     refuseCommand: editSession?.refuseCommand ?? orca.refusesPick,
     onPickOrcaCommand: editSession ? undefined : orca.onPickCommand,
     editing: editSession !== undefined,
-    goalMode: mentions.draft ? undefined : goal.menu,
+    goalMode: goal.menu,
     agent,
     structuredCatalog: orca.catalog,
     interactionModeSupported:
       editSession?.interactionModeSupported ??
       sessionOptions?.controller.snapshot.some((entry) => entry.id === 'interactionMode'),
     admitsInteractionMode: (mode) =>
-      !mentions.draft &&
       sessionOptions?.controller.optionSurface?.admits?.('interactionMode', mode) === true,
     onPickInteractionMode: (mode) => sessionOptions?.controller.setOption('interactionMode', mode),
     ...search,
@@ -198,23 +191,15 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
       !canSend ||
       delivery.inFlight() ||
       // Before goal mode too, so an Orca command never becomes an objective.
-      (!mentions.draft &&
-        (orca.consume(value) || goal.consumeBareGoal(value, () => onChangeText(''))))
+      orca.consume(value) ||
+      goal.consumeBareGoal(value, () => onChangeText(''))
     ) {
       return
     }
     // Raw, not trimmed: the send seam owns the wire trim, and a rejection has
     // to hand the user back exactly what they typed (#14819).
     await delivery.send(
-      () =>
-        mentions.draft
-          ? mentions.send(
-              value,
-              attachmentCount,
-              !!(goal.chip || menu.skillToken) ||
-                orca.matchesCommand(value, menu.commands, sessionOptions?.controller.snapshot)
-            )
-          : goal.send(onSend, value, intent),
+      () => goal.send(onSend, value, intent),
       () => {
         menu.resetCursor()
         // Why: the turn is now the agent's — the keyboard would cover the reply.
@@ -250,7 +235,6 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
   const dictationFailed = useMobileNativeChatDictationFailed()
   const composerIdle =
     !editSession &&
-    !mentions.draft &&
     value === '' &&
     attachmentCount === 0 &&
     !isAttaching &&
@@ -285,7 +269,6 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
         {editSession ? null : <MobileNativeChatMcpTray panel={structured?.mcpPanel} />}
         {orca.usageSheet}
         {goal.strip}
-        <MobileMentionPanel key={sendSurfaceId} mentions={mentions} fieldRef={fieldRef} />
         <MobileNativeChatEdgeTabs {...{ value, onChangeText, fieldRef, hidden, editSession }} />
         <Animated.View style={[styles.bar, collapse.frame]} testID="native-chat-composer">
           <View
@@ -313,7 +296,7 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
                   if (menu.submit()) {
                     return
                   }
-                  if (mentions.draft || editSession || value.trim() !== '' || attachmentCount > 0) {
+                  if (editSession || value.trim() !== '' || attachmentCount > 0) {
                     void handleSend(editSession ? undefined : { alternate: true }, true)
                   } else {
                     // Nothing of its own to send, so the head card goes; the queue decides whether it may.
@@ -372,8 +355,6 @@ export function MobileNativeChatComposer(props: Props): React.JSX.Element {
                   onCancel={editSession.cancel}
                   onSave={() => void handleSend()}
                 />
-              ) : mentions.draft ? (
-                mentionSendButton(mentions.draft, t, canSend, sending, handleSend)
               ) : (
                 <MobileNativeChatComposerSendSlot
                   {...{

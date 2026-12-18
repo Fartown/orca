@@ -1,4 +1,3 @@
-import { withWorkspaceMentionInput } from '@/workspace-session-mentions/recipient-document'
 import { nativeChatCaretOnVisualEdge } from './native-chat-prompt-caret-edge'
 import { insertAgentReferences } from './native-chat-agent-reference'
 import {
@@ -263,7 +262,7 @@ function NativePromptEditor({
   const input = useMemo<NativeChatComposerInput | null>(
     () =>
       editor
-        ? withWorkspaceMentionInput(editor, {
+        ? {
             trackTextPosition: (offset, changed) =>
               textPositions.track(editor.state.doc, offset, changed),
             insertAgentReferences: (references) => insertAgentReferences(editor, references),
@@ -396,7 +395,7 @@ function NativePromptEditor({
                 paths.flatMap((path) => [fileReferenceContent(path), { type: 'text', text: ' ' }])
               )
             }
-          })
+          }
         : null,
     [editor, scopeKey, applyPosition, textPositions]
   )
