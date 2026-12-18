@@ -8,15 +8,15 @@ import { findByHostType } from '../fork-test-support/test-support/react-test-ren
 import { MobileSessionFileAttachmentsScope } from './MobileSessionFileAttachmentsScope'
 import type { MobileFileAttachments } from './use-mobile-file-attachments'
 
-vi.mock('../session/native-chat/transcript/notices/MobileAntigravityChatAccountSheet', () => ({
-  useMobileAntigravityChatAccountSheet: () => ({ sheet: null })
+vi.mock('../session/native-chat/transcript/notices/MobileChatProviderAccountSheet', () => ({
+  useMobileChatAccountSheets: () => ({ links: {}, sheets: null })
 }))
 vi.mock('react-native', () => ({
   StyleSheet: { create: (styles: unknown) => styles, absoluteFill: {}, absoluteFillObject: {} },
   View: 'View'
 }))
 vi.mock('../platform/accessibility/use-reduced-motion', () => ({
-  useReducedMotionEnabled: () => null
+  useReduceMotion: () => true
 }))
 vi.mock('../session/native-chat/MobileNativeChatView', () => ({ MobileNativeChatView: 'ChatView' }))
 vi.mock('./MobileAttachmentSourceSheet', () => ({ MobileAttachmentSourceSheet: 'SourceSheet' }))
@@ -29,8 +29,8 @@ vi.mock(
     MobileNativeChatRowOverlaysHost: 'View'
   })
 )
-vi.mock('../session/native-chat/composer/menus/use-mobile-native-chat-composer-tray', () => ({
-  useMobileNativeChatComposerTray: () => null
+vi.mock('../session/native-chat/composer/menus/use-mobile-native-chat-controller-tray', () => ({
+  useMobileNativeChatControllerTray: () => null
 }))
 vi.mock('../session/native-chat/links/use-mobile-native-chat-markdown-links', () => ({
   useMobileNativeChatMarkdownLinks: () => null
