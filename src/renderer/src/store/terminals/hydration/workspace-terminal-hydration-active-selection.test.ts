@@ -758,15 +758,22 @@ describe('workspace terminal hydration active workspace selection', () => {
       { hostId: LOCAL_EXECUTION_HOST_ID, workspaceKey: WS_1 },
       { hostId: PAIRED_HOST, workspaceKey: WS_2 }
     ])
+    const offlinePairedStored = makeStoredSession([WS_1, WS_2])
+    const offlinePairedRead = projectWindowSessionForRead(
+      offlinePairedStored,
+      LOCAL_EXECUTION_HOST_ID,
+      offlinePairedWin,
+      (ws) => offlinePairedOwners[ws] ?? MAIN_WINDOW_KEY,
+      true,
+      { activeWorkspace: { hostId: PAIRED_HOST, workspaceKey: WS_2 }, activeRepoId: REPO_ID }
+    )
+    // Fork (workspace-session-recovery): a paired placeholder needs restorable content, not a selection alone.
+    const pairedPlaceholderTabs = { [WS_2]: offlinePairedStored.tabsByWorktree[WS_2] }
     hydrateAndSync(
-      projectWindowSessionForRead(
-        makeStoredSession([WS_1, WS_2]),
-        LOCAL_EXECUTION_HOST_ID,
-        offlinePairedWin,
-        (ws) => offlinePairedOwners[ws] ?? MAIN_WINDOW_KEY,
-        true,
-        { activeWorkspace: { hostId: PAIRED_HOST, workspaceKey: WS_2 }, activeRepoId: REPO_ID }
-      ),
+      {
+        ...offlinePairedRead,
+        tabsByWorktree: { ...offlinePairedRead.tabsByWorktree, ...pairedPlaceholderTabs }
+      },
       unsubs,
       { runtimeHostIdByWorkspaceSessionKey: { [WS_2]: PAIRED_HOST } }
     )
