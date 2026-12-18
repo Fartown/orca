@@ -78,6 +78,7 @@ describe('Antigravity session title resolution and persistence', () => {
         agent: 'antigravity',
         sessionId: SESSION_ID,
         title: 'Investigate login timeout on remote hosts',
+        generatedTitle: 'Investigate login timeout on remote',
         kind: 'fallback'
       }
     ])
