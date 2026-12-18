@@ -9,9 +9,9 @@ import {
   type AiVaultServiceRequest
 } from '../ai-vault/scan-service/session-scanner-service-protocol'
 
-const scanAiVaultSessions = vi.hoisted(() => vi.fn())
+const scanAiVaultSessionsPaged = vi.hoisted(() => vi.fn())
 
-vi.mock('../ai-vault/session-scanner', () => ({ scanAiVaultSessions }))
+vi.mock('../ai-vault/session-scanner', () => ({ scanAiVaultSessionsPaged }))
 vi.mock('../ai-vault/parse-cache/session-parse-cache-persistence', () => ({
   flushSessionParseCachePersist: vi.fn(() => Promise.resolve()),
   initSessionParseCachePersistence: vi.fn()
@@ -56,18 +56,20 @@ beforeAll(async () => {
 
 it('keeps scanned native name evidence in the service title cache', async () => {
   const providerName = { kind: 'named', title: 'Native name', field: 'custom-title' }
-  scanAiVaultSessions.mockResolvedValue({
-    sessions: [
-      {
-        agent: 'claude',
-        sessionId: SESSION_ID,
-        title: 'Prompt fallback',
-        providerName,
-        generatedTitle: 'Generated'
-      }
-    ],
-    issues: [],
-    scannedAt: '2026-10-05'
+  scanAiVaultSessionsPaged.mockResolvedValue({
+    result: {
+      sessions: [
+        {
+          agent: 'claude',
+          sessionId: SESSION_ID,
+          title: 'Prompt fallback',
+          providerName,
+          generatedTitle: 'Generated'
+        }
+      ],
+      issues: [],
+      scannedAt: '2026-10-05'
+    }
   })
   const scan = await request({ type: 'request', id: 1, operation: 'scan', options: {} })
   expect(scan).toMatchObject({ type: 'result', operation: 'scan' })

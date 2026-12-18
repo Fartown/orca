@@ -13,7 +13,10 @@ const state = vi.hoisted(() => ({
   runtimePaneTitlesByTabId: {}
 }))
 vi.mock('@/store', () => ({
-  useAppStore: (selector: (value: typeof state) => unknown) => selector(state)
+  useAppStore: Object.assign((selector: (value: typeof state) => unknown) => selector(state), {
+    getState: () => state,
+    subscribe: () => () => {}
+  })
 }))
 const row = (id: string, extra: Partial<DashboardAgentRow> = {}): DashboardAgentRow => {
   const partial = {
