@@ -141,6 +141,7 @@ export function installExternalConversations(
         // Lines a quit or a reset cut short; a turn still running posts its own as it ends.
         lines.resume((link) => seam?.replyTarget(link.paneKey)?.turnId ?? null)
       },
+      watchedLocal: () => restartCuts.flush(),
       replyFill: () => replyOutbox?.fill ?? null,
       replyAdmitted: (sessionId) => replyOutbox?.admitted(sessionId),
       store,

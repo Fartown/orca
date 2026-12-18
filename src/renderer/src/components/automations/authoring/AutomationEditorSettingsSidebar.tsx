@@ -27,6 +27,7 @@ import { AutomationBotEventsField } from './AutomationBotEventsField'
 import { openBotHomeTab, useBotThreadReplies } from '@/lib/bot-catalog'
 import { isSameBot, type BotRef } from '@/lib/bot-hosts'
 import { botEventsHaveThreads } from '../../../../../shared/automations/bot-automation-target-edit'
+import { onlyLocalTriggers } from '../../../../../shared/local-event-sources/automation-local-trigger-schema'
 
 const SETTINGS_SIDEBAR_CLASS =
   'flex w-[320px] shrink-0 flex-col overflow-auto border-l border-border/50 bg-muted/20 px-5 py-5 scrollbar-sleek @max-[35rem]:w-full @max-[35rem]:overflow-visible @max-[35rem]:border-t @max-[35rem]:border-l-0'
@@ -220,8 +221,11 @@ export function AutomationEditorSettingsSidebar({
               />
             ) : null
           }
-          threadReplies={threadReplies}
-          hasEventThread={botEventsHaveThreads(draft.eventsOnly === true, saved?.on ?? [])}
+          threadReplies={threadReplies || onlyLocalTriggers(saved?.on)}
+          hasEventThread={
+            botEventsHaveThreads(draft.eventsOnly === true, saved?.on ?? []) ||
+            (draft.eventsOnly === true && onlyLocalTriggers(saved?.on))
+          }
           onChange={(bot) => onDraftChange((current) => ({ ...current, bot }))}
         />
       </aside>

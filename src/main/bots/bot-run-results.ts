@@ -1,4 +1,5 @@
 // A bot automation run's result: when its turn ends, its last message goes to the bot's Chat, a channel, a Linear issue, or nowhere.
+import { replyRunResultInThread } from '../local-event-sources/local-run-result-replies'
 import type { AgentMessageSource } from '../../shared/agent-session/journal/agent-session-message-source'
 import type {
   Automation,
@@ -313,10 +314,8 @@ export function runtimeBotRunResults(runtime: OrcaRuntimeService): BotRunResults
               noteId,
               { kind: 'status', text }
             ),
-          replyInThread: (conversation, replyId, text, turnFor) =>
-            runtime
-              .getConnectorCloud()
-              ?.reply({ replyId, conversation, turnId: Date.now(), text, turnFor }) ?? null,
+          replyInThread: (...reply) =>
+            replyRunResultInThread(runtime.getConnectorCloud(), ...reply),
           // The host delivers the run's own result: no request to verify.
           turnForOf: (sessionId) => botTurnFor(runtime, sessionId, 'host'),
           ...runtimeBotOwnerNotice(runtime)

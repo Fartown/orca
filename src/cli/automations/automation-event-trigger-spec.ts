@@ -1,5 +1,12 @@
 // `--on "<source>.<event> in=... contains=... subject=..."`: one event trigger, written by a bot or a person.
 import { createHash } from 'node:crypto'
+import { isLocalTrigger } from '../../shared/local-event-sources/automation-local-triggers'
+import {
+  describeLocalTrigger,
+  formatLocalTrigger,
+  localEventHead,
+  parseLocalTrigger
+} from '../local-event-sources/local-event-trigger-spec'
 import {
   AUTOMATION_EVENT_KINDS,
   isWebhookTrigger,
@@ -107,6 +114,9 @@ export function formatAutomationEventTrigger(trigger: AutomationEventTrigger): s
   if (isGoogleTrigger(trigger)) {
     return formatGoogleTrigger(trigger)
   }
+  if (isLocalTrigger(trigger)) {
+    return formatLocalTrigger(trigger, quoteValue)
+  }
   return [
     `${trigger.source}.${trigger.event}`,
     ...(trigger.in?.length ? [`in=${quoteValue(trigger.in.join(','))}`] : []),
@@ -130,6 +140,10 @@ export function parseAutomationEventTrigger(spec: string): AutomationEventTrigge
   }
   if (head[3] === 'gmail.new_email' || head[3] === 'calendar.starting_soon') {
     return parseGoogleTrigger(spec, head[3], entriesOf(spec, rest))
+  }
+  const local = localEventHead(head[3])
+  if (local) {
+    return parseLocalTrigger(spec, local, entriesOf(spec, rest))
   }
   const filters = filtersOf(spec, rest)
   const sourceEvent = eventOf(head[3])
@@ -231,6 +245,9 @@ export function describeAutomationEventTrigger(trigger: AutomationEventTrigger):
   }
   if (isGoogleTrigger(trigger)) {
     return describeGoogleTrigger(trigger)
+  }
+  if (isLocalTrigger(trigger)) {
+    return describeLocalTrigger(trigger)
   }
   const words: Record<string, string> = EVENT_WORDS[trigger.source]
   return [

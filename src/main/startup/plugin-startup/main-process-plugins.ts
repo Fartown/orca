@@ -1,3 +1,5 @@
+import { setLocalEventSourcePluginHost } from '../../local-event-sources/local-event-sources-runtime'
+import { localEventSourcePluginHost } from '../../local-event-sources/local-event-source-plugin-host'
 import { join } from 'node:path'
 import { PluginImageCache } from '../../plugins/media/plugin-image-cache'
 import { PLUGIN_IMAGE_SCHEME } from '../../../shared/plugins/images/plugin-image-url'
@@ -115,6 +117,7 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
       )
   }
   const bundledPluginRoot = bundledPluginRootForApp(app)
+  setLocalEventSourcePluginHost(localEventSourcePluginHost(() => core.pluginService))
   core.pluginService = new PluginService({
     userDataPath: app.getPath('userData'),
     hostVersion: pluginHostVersion(app.getVersion()),

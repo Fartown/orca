@@ -30,6 +30,7 @@ import { callerChat } from './automation-caller-chat'
 import { automationItemFlag, linkAutomationToItem } from './automation-item-link'
 import { BOT_CHAT_ID_PREFIX } from '../../shared/bots/bot-chat-row'
 import type { AutomationOnce } from '../../shared/automation-once'
+import { onlyLocalTriggers } from '../../shared/local-event-sources/automation-local-trigger-schema'
 
 export { applyBotAgentSetupEdit, type BotAgentSetupEdit } from '../bots/bot-agent-setup-edit'
 
@@ -150,9 +151,8 @@ function defaultResultsTo(
   threadReplies: boolean
 ): AutomationBotResultsTo {
   const eventsOnly = schedule.dtstart === EVENT_ONLY_SCHEDULE.dtstart && Boolean(on?.length)
-  return threadReplies && eventsOnly && runsIn === 'new' && (on ?? []).every(isConnectorTrigger)
-    ? 'thread'
-    : 'chat'
+  const threaded = onlyLocalTriggers(on) || (threadReplies && (on ?? []).every(isConnectorTrigger))
+  return eventsOnly && runsIn === 'new' && threaded ? 'thread' : 'chat'
 }
 
 /** The bot target named by --bot, or null when the automation targets a project. A wait answers
@@ -203,7 +203,8 @@ export async function getBotTargetFlags(
   const asked = parseResultsTo(getOptionalStringFlag(flags, 'results-to'))
   // Listing first also refuses a host without bots, which would drop the bot and target cwd.
   const bot = await findBot(client, selector)
-  if (asked === 'thread' && !bot.threadReplies) {
+  // A local source's provider posts to its own threads, without Orca Cloud.
+  if (asked === 'thread' && !bot.threadReplies && !onlyLocalTriggers(on)) {
     throw new RuntimeClientError('invalid_argument', THREAD_REPLIES_UNSUPPORTED)
   }
   const resultsTo =
