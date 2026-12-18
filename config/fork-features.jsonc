@@ -2701,6 +2701,16 @@
           "why": "A persisted Codex resume point keeps the provider name evidence and generated title"
         },
         {
+          "file": "src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-parser.ts",
+          "mustContain": "accumulator.generatedTitle ??= deriveGeneratedTabTitle(text)",
+          "why": "an Antigravity session without a native title is named by the prompt-derived rule, not its raw opening text (Fartown/orca#280)"
+        },
+        {
+          "file": "src/main/ai-vault/session-titles/session-title-antigravity.test.ts",
+          "mustContain": "generatedTitle: 'Investigate login timeout on remote'",
+          "why": "the upstream title test sees the prompt-derived name the Antigravity scanner now carries"
+        },
+        {
           "file": "src/main/ai-vault/scanners/codex/session-scanner-codex-message-records.ts",
           "mustContain": "generatedTitle",
           "why": "all Codex transcript forms seed the same stable eligible task"

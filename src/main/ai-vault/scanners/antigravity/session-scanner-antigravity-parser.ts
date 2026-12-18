@@ -37,6 +37,7 @@ import { stripAntigravityOrcaContextPrefix } from '../../../../shared/agent-sess
 import { unwrapAntigravityAssistantEchoText } from '../../../../shared/agent-session/view/messages/antigravity-task-notice-echo-display-text'
 import { parseJsonObject } from '../../parsing/session-json-object'
 import { normalizeTitleText } from '../../parsing/session-scanner-text-normalization'
+import { deriveGeneratedTabTitle } from '../../../../shared/agent-status/presentation/agent-tab-title'
 
 type ParserSessionOptions = {
   executionHostId?: ExecutionHostId
@@ -159,6 +160,7 @@ function consumeAntigravityRecordLine(accumulator: SessionAccumulator, line: str
     }
     accumulator.messageCount++
     accumulator.title ??= normalizeTitleText(text)
+    accumulator.generatedTitle ??= deriveGeneratedTabTitle(text)
     addSessionText(accumulator, { role: 'user', text, timestamp: record.created_at })
     return
   }
