@@ -43,7 +43,7 @@ vi.mock('@/i18n/use-translate', () => ({
 vi.mock('@/store/index', () => ({
   useAppStore: Object.assign(
     (selector: (state: Record<string, unknown>) => unknown) => selector(storeState),
-    { getState: () => storeState }
+    { getState: () => storeState, subscribe: () => () => {} }
   )
 }))
 
