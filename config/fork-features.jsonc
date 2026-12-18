@@ -42,6 +42,7 @@
         "mobile/src/workspace-session-mentions/use-mobile-mentions.ts"
       ],
       "dependsOn": [
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/shared/agent-session/conversation-naming/agent-session-conversation-name.ts",
         "mobile/src/session/native-chat/agent-session/mobile-structured-session-status-feed.ts",
         "mobile/src/i18n/mobile-i18n.ts",
