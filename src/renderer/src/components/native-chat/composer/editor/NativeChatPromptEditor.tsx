@@ -1,4 +1,3 @@
-import { withWorkspaceMentionInput } from '@/workspace-session-mentions/recipient-document'
 import {
   nativeChatDraftPositions,
   hasUnsavedNativeChatComposerDraftChange
@@ -258,10 +257,7 @@ function NativePromptEditor({
   const input = useMemo<NativeChatComposerInput | null>(
     () =>
       editor
-        ? withWorkspaceMentionInput(
-            editor,
-            createNativeChatPromptInput({ editor, scopeKey, adopted, applyPosition, textPositions })
-          )
+        ? createNativeChatPromptInput({ editor, scopeKey, adopted, applyPosition, textPositions })
         : null,
     [editor, scopeKey, applyPosition, textPositions]
   )

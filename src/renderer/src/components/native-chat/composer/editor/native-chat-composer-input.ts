@@ -1,4 +1,3 @@
-import type { JSONContent } from '@tiptap/react'
 import type { WorkspaceRecipient } from '@/workspace-session-mentions/recipient-document'
 import type { AttachmentPoint } from './native-chat-prompt-text-position'
 import { formatNativeChatFileReference } from '../../../../../../shared/native-chat/input/composer/agent-image-paste'
@@ -38,8 +37,6 @@ export type NativeChatComposerInput = Pick<
   | 'select'
   | 'setSelectionRange'
 > & {
-  readDocument?: () => JSONContent
-  updateMentionRequest?: (nonce: string, requestId: string | null, submitted: boolean) => boolean
   /** Follows a surviving character through edits; null means it was replaced or deleted. */
   captureInsertion?: () => AttachmentInsertion | undefined
   trackTextPosition?: (offset: number, onChange: (offset: number | null) => void) => () => void

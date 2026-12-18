@@ -8,6 +8,7 @@ import {
   onLegacyRelayBridgedPanesChanged
 } from '@/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
   PickerListbox,
@@ -22,7 +23,7 @@ import {
 import type { MentionHost } from './mention-host'
 import { onWorkspaceMentionChange } from './mention-events'
 
-const keyOf = (candidate: MentionCandidate) => `\0workspace-session:${candidate.recipientRef}`
+const keyOf = (candidate: MentionCandidate) => `\0workspace-session:${candidate.paneKey}`
 const EMPTY: MentionCandidate[] = []
 export type WorkspaceMenu = {
   candidates: MentionCandidate[]
@@ -36,8 +37,8 @@ export function useWorkspaceMenu(
   query: string | null
 ): WorkspaceMenu | undefined {
   const open = query !== null && host !== null
-  const workspaceTabs = useAppStore((s) =>
-    open && host ? s.tabsByWorktree[host.source.worktreeId] : undefined
+  const workspaceTabs = useAppStoreKey('tabsByWorktree', (tabs) =>
+    open && host ? tabs[host.source.worktreeId] : undefined
   )
   const hasLegacyPeers = useSyncExternalStore(
     onLegacyRelayBridgedPanesChanged,
@@ -216,7 +217,7 @@ function WorkspaceMenuGroup({
       {hint && <PickerStatus busy={menu.state === 'loading'}>{hint}</PickerStatus>}
       {menu.candidates.map((row, i) => (
         <PickerOptionButton
-          key={row.recipientRef}
+          key={row.paneKey}
           id={`${listboxId}-option-${i}`}
           selected={activeIndex === i}
           activeItemRef={activeItemRef}

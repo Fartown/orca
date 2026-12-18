@@ -631,4 +631,4 @@
 3 src/renderer/src/store/use-app-store-keys.ts:wildcard
 3 src/renderer/src/store/workspaces/selection/use-selected-worktree.ts:wildcard
 3 src/renderer/src/workspace-session-mentions/mention-host.ts:wildcard # fork: upstream wildcard rule hit existing fork code
-2 src/renderer/src/workspace-session-mentions/workspace-menu.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/workspace-session-mentions/workspace-menu.tsx:wildcard # fork: upstream wildcard rule hit existing fork code
