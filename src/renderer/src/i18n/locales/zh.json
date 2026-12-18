@@ -6002,7 +6002,6 @@
             "operationTimeout": "粘贴已取消：终端未在安全超时前接收粘贴内容。",
             "payloadTooLarge": "粘贴失败：剪贴板文本过大，无法安全粘贴到终端。",
             "ptyWriterUnavailable": "粘贴失败：终端尚未准备好接收大段粘贴内容。",
-            "staleTarget": "粘贴已取消：开始粘贴前终端焦点已切换。",
             "targetDisconnected": "粘贴已取消：粘贴完成前终端已断开连接。"
           },
           "startFailedWithReason": "终端无法启动：{{reason}}",
@@ -14453,7 +14452,6 @@
           "connected": "已连接",
           "reconnectRequired": "会话已过期，请重新登录以使用云功能",
           "unavailable": "此构建不支持 Orca 登录",
-          "signedOut": "登录以使用产物、Orca Relay 和其他云功能。",
           "checking": "正在检查账户状态…",
           "account": "Orca 账户",
           "signOut": "退出登录",

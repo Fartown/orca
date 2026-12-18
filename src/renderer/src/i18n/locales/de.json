@@ -7071,7 +7071,6 @@
             "operationTimeout": "Einfügen abgebrochen: Das Terminal hat den Inhalt nicht vor dem Sicherheits-Timeout angenommen.",
             "payloadTooLarge": "Einfügen fehlgeschlagen: Der Text in der Zwischenablage ist für ein sicheres Einfügen ins Terminal zu groß.",
             "ptyWriterUnavailable": "Einfügen fehlgeschlagen: Das Terminal ist für große Einfügevorgänge nicht bereit.",
-            "staleTarget": "Einfügen abgebrochen: Der Terminalfokus hat sich vor Beginn des Einfügens geändert.",
             "targetDisconnected": "Einfügen abgebrochen: Die Terminalverbindung wurde vor Abschluss des Einfügens getrennt."
           },
           "startFailedWithReason": "Das Terminal konnte nicht gestartet werden: {{reason}}",
@@ -15432,7 +15431,6 @@
           "connected": "Verbunden",
           "reconnectRequired": "Die Sitzung ist abgelaufen. Erneut anmelden, um Cloud-Funktionen zu nutzen.",
           "unavailable": "Die Orca-Anmeldung ist in diesem Build nicht verfügbar.",
-          "signedOut": "Anmelden, um Artefakte, Orca Relay und andere Cloud-Funktionen zu verwenden.",
           "checking": "Kontostatus wird geprüft…",
           "account": "Orca-Konto",
           "signOut": "Abmelden",

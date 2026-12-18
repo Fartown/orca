@@ -7072,7 +7072,6 @@
             "operationTimeout": "已取消貼上：終端機在安全逾時前未接受貼上內容。",
             "payloadTooLarge": "貼上失敗：剪貼簿文字的資料量過大，無法安全貼到終端機。",
             "ptyWriterUnavailable": "貼上失敗：終端機尚未就緒，無法進行大量貼上。",
-            "staleTarget": "已取消貼上：開始貼上前，終端機焦點已變更。",
             "targetDisconnected": "已取消貼上：完成貼上前終端機已中斷連線。"
           },
           "startFailedWithReason": "終端機無法啟動：{{reason}}",
@@ -15435,7 +15434,6 @@
           "connected": "已連線",
           "reconnectRequired": "你的工作階段已過期。重新登入即可使用雲端功能。",
           "unavailable": "Orca 登入在此版本中不可用。",
-          "signedOut": "登入以使用成品、Orca Relay 與其他雲端功能。",
           "checking": "檢查帳戶狀態…",
           "account": "Orca 帳戶",
           "signOut": "登出",

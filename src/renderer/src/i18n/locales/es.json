@@ -6106,7 +6106,6 @@
             "operationTimeout": "Pegado cancelado: la terminal no aceptó el pegado antes del tiempo de espera de seguridad.",
             "payloadTooLarge": "Error al pegar: el texto del portapapeles es demasiado grande para pegarlo de forma segura en la terminal.",
             "ptyWriterUnavailable": "Error al pegar: la terminal no está lista para un pegado grande.",
-            "staleTarget": "Pegado cancelado: el foco de la terminal cambió antes de iniciar el pegado.",
             "targetDisconnected": "Pegado cancelado: la terminal se desconectó antes de completar el pegado."
           },
           "startFailedWithReason": "No se pudo iniciar la terminal: {{reason}}",
@@ -14699,7 +14698,6 @@
           "signIn": "Iniciar sesión en Orca",
           "reconnectRequired": "Tu sesión expiró. Inicie sesión nuevamente para utilizar las funciones de la nube.",
           "unavailable": "El inicio de sesión de Orca no está disponible en esta compilación.",
-          "signedOut": "Inicia sesión para usar Artifacts, Orca Relay y otras funciones en la nube.",
           "checking": "Comprobando el estado de la cuenta...",
           "signOut": "desconectar",
           "title": "Cuenta Orca",

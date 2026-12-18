@@ -7088,7 +7088,6 @@
             "operationTimeout": "Paste cancelled: terminal did not accept paste before the safety timeout.",
             "payloadTooLarge": "Paste failed: clipboard text is too large for a safe terminal paste.",
             "ptyWriterUnavailable": "Paste failed: terminal is not ready for large paste.",
-            "staleTarget": "Paste cancelled: terminal focus changed before paste started.",
             "targetDisconnected": "Paste cancelled: terminal disconnected before paste completed."
           },
           "startFailedWithReason": "The terminal could not start: {{reason}}",
@@ -15454,7 +15453,6 @@
           "connected": "Connected",
           "reconnectRequired": "Your session expired. Sign in again to use cloud features.",
           "unavailable": "Orca sign-in is unavailable in this build.",
-          "signedOut": "Sign in to use Artifacts, Orca Relay and other cloud features.",
           "checking": "Checking account status…",
           "account": "Orca account",
           "signOut": "Sign out",

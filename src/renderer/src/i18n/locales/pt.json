@@ -10347,7 +10347,6 @@
           "connected": "Conectado",
           "reconnectRequired": "Sua sessão expirou. Entre novamente para usar os recursos na nuvem.",
           "unavailable": "O login do Orca não está disponível nesta versão.",
-          "signedOut": "Entre para usar Artefatos, Orca Relay e outros recursos na nuvem.",
           "checking": "Verificando o status da conta…",
           "account": "Conta do Orca",
           "signOut": "Sair",
@@ -20640,7 +20639,6 @@
             "operationTimeout": "Colagem cancelada: o terminal não aceitou a colagem antes do tempo limite de segurança.",
             "payloadTooLarge": "Falha ao colar: o texto da área de transferência é grande demais para uma colagem segura no terminal.",
             "ptyWriterUnavailable": "Falha ao colar: o terminal não está pronto para colagem grande.",
-            "staleTarget": "Colagem cancelada: o foco do terminal mudou antes de a colagem começar.",
             "targetDisconnected": "Colagem cancelada: o terminal foi desconectado antes de a colagem concluir."
           },
           "startFailedWithReason": "Não foi possível iniciar o terminal: {{reason}}",

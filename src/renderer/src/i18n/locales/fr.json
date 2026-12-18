@@ -6735,7 +6735,6 @@
             "operationTimeout": "Collage annulé : le terminal n'a pas accepté le collage avant l'expiration du délai de sécurité.",
             "payloadTooLarge": "Échec du collage : le texte du presse-papiers est trop volumineux pour un collage sécurisé dans le terminal.",
             "ptyWriterUnavailable": "Échec du collage : le terminal n'est pas prêt pour un collage volumineux.",
-            "staleTarget": "Collage annulé : le focus du terminal a changé avant le début du collage.",
             "targetDisconnected": "Collage annulé : le terminal s'est déconnecté avant la fin du collage."
           },
           "startFailedWithReason": "Impossible de démarrer le terminal : {{reason}}",
@@ -15267,7 +15266,6 @@
           "connected": "Connecté",
           "reconnectRequired": "Votre session a expiré. Reconnectez-vous pour utiliser les fonctions cloud.",
           "unavailable": "La connexion Orca n'est pas disponible dans ce build.",
-          "signedOut": "Connectez-vous pour utiliser Artifacts, Orca Relay et les autres fonctionnalités cloud.",
           "checking": "Vérification de l'état du compte…",
           "account": "Compte Orca",
           "signOut": "Se déconnecter",

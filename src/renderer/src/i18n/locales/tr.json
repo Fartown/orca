@@ -7071,7 +7071,6 @@
             "operationTimeout": "Yapıştırma iptal edildi: terminal, güvenlik zaman aşımı dolmadan yapıştırmayı kabul etmedi.",
             "payloadTooLarge": "Yapıştırma başarısız oldu: pano metni güvenli bir terminal yapıştırması için fazla büyük.",
             "ptyWriterUnavailable": "Yapıştırma başarısız oldu: terminal büyük yapıştırma için hazır değil.",
-            "staleTarget": "Yapıştırma iptal edildi: yapıştırma başlamadan önce terminal odağı değişti.",
             "targetDisconnected": "Yapıştırma iptal edildi: yapıştırma tamamlanmadan terminal bağlantısı kesildi."
           },
           "startFailedWithReason": "Terminal başlatılamadı: {{reason}}",
@@ -15438,7 +15437,6 @@
           "connected": "Bağlı",
           "reconnectRequired": "Oturumunuzun süresi doldu. Bulut özelliklerini kullanmak için tekrar oturum açın.",
           "unavailable": "Orca oturum açma bu sürümde kullanılamıyor.",
-          "signedOut": "Artifacts, Orca Relay ve diğer bulut özelliklerini kullanmak için oturum açın.",
           "checking": "Hesap durumu kontrol ediliyor…",
           "account": "Orca hesabı",
           "signOut": "Oturumu kapat",
