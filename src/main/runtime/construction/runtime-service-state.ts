@@ -238,6 +238,7 @@ export abstract class OrcaRuntimeWithStopRequestedPtyIds extends OrcaRuntimeWith
     isAgentSettledForDelivery: this.checkDeliverySettledAndArmRecheck.bind(this),
     isPtyAwaitingUserInput: (ptyId) => this.isPtyAwaitingUserInput(ptyId),
     getMessageWaiters: (mailboxHandle) => this.messageWaiters.get(mailboxHandle),
+    mailPreviewSender: (address) => this.orchestrationSenderNames.sender(address).name,
     getCliCommand: (terminalHandle) =>
       this.getTerminalOrchestrationCliTarget(terminalHandle).cliCommand,
     resolveSubmitTarget: (ptyId) => this.resolveOrchestrationPointerSubmitTarget(ptyId),

@@ -284,9 +284,8 @@ export abstract class OrcaRuntimeWithResubmitHeldAgentPrompt extends OrcaRuntime
     const draft = readRecognizedAgentComposerDraftFromContext(context, agent, isAntigravity)
     if (draft === null) {
       // Unrecognised composers (cursor/droid/amp, or focus-out frames) keep pre-fix Enter instead
-      // of releasing into a blind redrive that would double-stage over the first pointer. OMP hides
-      // its caret under a selector, which an Enter would answer.
-      return isAntigravity || (agent === 'omp' && context?.cursorHidden) ? 'unreadable' : 'matched'
+      // of releasing into a blind redrive. OMP can hide the caret or scroll the draft offscreen.
+      return isAntigravity || agent === 'omp' ? 'unreadable' : 'matched'
     }
     return isHeldAgentPromptDraft(draft || undefined, pointer, 0) ? 'matched' : 'missing'
   }

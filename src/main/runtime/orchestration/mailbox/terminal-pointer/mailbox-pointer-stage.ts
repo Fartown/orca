@@ -1,8 +1,7 @@
 import { formatMessagePointer } from '../formatting/message-formatting'
-import type {
-  OrchestrationMailboxPointerMessage,
-  PointerDeliveryDependencies
-} from './mailbox-pointer-delivery-contract'
+import { withTerminalMailPreview } from '../../../../agent-mail-preview/terminal-mail-preview'
+import type { MessageRow } from '../../db/orchestration-records'
+import type { PointerDeliveryDependencies } from './mailbox-pointer-delivery-contract'
 import {
   shouldReleaseOrchestrationPointer,
   type OrchestrationMessageWaiter
@@ -36,7 +35,7 @@ type StagePointerArgs<TWaiter extends OrchestrationMessageWaiter> = {
   state: OrchestrationMailboxPointerState
   terminal: OrchestrationMailboxTerminal
   mailboxHandle: string
-  messages: readonly OrchestrationMailboxPointerMessage[]
+  messages: readonly MessageRow[]
   heldDeliveryId?: string
   newestSequence: number
   settle: (
@@ -92,13 +91,14 @@ export function stageOrchestrationMailboxPointer<TWaiter extends OrchestrationMe
   }
   // The watermark must not outlive its DB reservation or concurrent delivery stays parked.
   args.state.setWatermark(args.mailboxHandle, args.newestSequence, ptyId, flight)
-  const pointer = formatMessagePointer(
+  const notice = formatMessagePointer(
     args.messages.length,
     args.mailboxHandle,
     args.deps.getCliCommand(expectedTarget.terminal.handle),
     args.heldDeliveryId,
     expectedTarget.terminal.handle
   )
+  const pointer = withTerminalMailPreview(notice, args.messages, args.deps.mailPreviewSender)
   // Only `refused` proves no bytes left, so only `refused` may release the reservation.
   const settlePointerWrite = (settlement: WriteSettlement): void => {
     if (settlement.outcome === 'unverifiable') {

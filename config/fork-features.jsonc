@@ -23,6 +23,76 @@
   "dependsOnIgnore": ["src/renderer/src/components/ui/**"],
   "features": [
     {
+      "id": "agent-mail-preview",
+      "title": "终端来信预览",
+      "goal": "终端收到 Agent 来信时先显示发件人和正文，保留取信和回信流程",
+      "journal": "docs/issue/终端来信预览/journal.md",
+      "policyId": "agent-mail-preview",
+      "ownedPaths": [
+        "src/main/agent-mail-preview/**",
+        "src/shared/agent-mail-preview/**",
+        "docs/issue/终端来信预览/**"
+      ],
+      "requiredFiles": [
+        "src/main/agent-mail-preview/terminal-mail-preview.ts",
+        "src/shared/agent-mail-preview/wrapped-omp-mail.ts"
+      ],
+      "dependsOn": [
+        "src/shared/terminal/input/terminal-composer-draft.ts",
+        "src/shared/terminal/input/omp-composer.ts",
+        "src/shared/orchestration/mailbox/sender-address-name.ts",
+        "src/shared/terminal/protocol/escape/ansi-escape-sequences.ts",
+        "src/shared/agent-session/journal/answer-sender-snapshot.ts",
+        "src/main/runtime/orchestration/db/orchestration-records.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/main/runtime/terminal/input/terminal-agent-prompt-resubmit.ts",
+          "mustContain": "isAntigravity || agent === 'omp' ? 'unreadable'",
+          "why": "Never resume a mail Enter when the OMP draft cannot be read."
+        },
+        {
+          "file": "src/shared/terminal/input/omp-composer.ts",
+          "mustContain": "restoreOmpMailRows(",
+          "why": "Recover a soft-wrapped mail draft before resuming a deferred Enter in OMP."
+        },
+        {
+          "file": "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-stage.ts",
+          "mustContain": "withTerminalMailPreview(",
+          "why": "Quote the selected mail only on the terminal delivery path."
+        },
+        {
+          "file": "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-delivery-contract.ts",
+          "mustContain": "mailPreviewSender",
+          "why": "Use the host’s sender resolver for the terminal notice."
+        },
+        {
+          "file": "src/main/runtime/construction/runtime-service-state.ts",
+          "mustContain": "mailPreviewSender:",
+          "why": "Reuse the host’s sender names without another host request."
+        },
+        {
+          "file": "docs/site/content/docs/cli/orchestration.mdx",
+          "mustContain": "quoted preview",
+          "why": "Explain what appears before the terminal check command."
+        },
+        {
+          "file": "src/cli/skills/guides/orca-cli.md",
+          "mustContain": "quoted preview",
+          "why": "Tell agents to read the full message before acting."
+        },
+        {
+          "file": "src/cli/skills/bundled-skill-guides.ts",
+          "mustContain": "quoted preview",
+          "why": "Keep the generated CLI reference in sync."
+        }
+      ],
+      "tests": ["src/main/agent-mail-preview/terminal-mail-preview.test.ts"],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/agent-mail-preview/terminal-mail-preview.test.ts --maxWorkers=2"
+      ]
+    },
+    {
       "id": "workspace-session-mentions",
       "title": "工作区会话互相提及",
       "goal": "用 `#` 选择同工作区的其他会话，把它的名字和会话 ID 告诉当前 Agent，`@` 保留原有行为",
