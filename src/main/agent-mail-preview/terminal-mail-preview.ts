@@ -1,4 +1,3 @@
-import { MAIL_PREVIEW_PREFIX } from '../../shared/agent-mail-preview/wrapped-omp-mail'
 import { readAnswerSenderSnapshot } from '../../shared/agent-session/journal/answer-sender-snapshot'
 import {
   pairedLabelParts,
@@ -57,7 +56,7 @@ export function withTerminalMailPreview(
       return `【${senderLabel(message, resolve)}】「${body}」`
     })
     const more = messages.length > MAX_PREVIEWS ? ` +${messages.length - MAX_PREVIEWS}` : ''
-    return `\n${MAIL_PREVIEW_PREFIX}${previews.join(' ')}${more} · ${notice.trimStart()}`
+    return `\n✉ ${previews.join(' ')}${more} · ${notice.trimStart()}`
   } catch {
     // A malformed preview must never strand a reserved delivery.
     return notice

@@ -1,4 +1,4 @@
-import { readWrappedOmpMail } from '../../agent-mail-preview/wrapped-omp-mail'
+import { restoreOmpMailRows } from '../../agent-mail-preview/wrapped-omp-mail'
 import type { TerminalCursorContext } from './terminal-composer-draft'
 
 // Why: OMP draws its composer in a `composer.shape`, both of these with text from column 3. The
@@ -57,7 +57,7 @@ function boxRowText(row: string): string {
 
 /** The composer's rows around the cursor's: box rows carry their right border, band rows none. */
 function ompComposerRows(
-  context: TerminalCursorContext
+  context: Pick<TerminalCursorContext, 'rows' | 'rowsBelow'>
 ): { above: string[]; below: string[]; rowText: (row: string) => string } | null {
   const { rows, rowsBelow } = context
   const cursorIndex = rows.length - 1
@@ -123,16 +123,20 @@ export function readOmpComposerDraft(
   if (!context || context.cursorHidden) {
     return null
   }
-  const composer = ompComposerRows(context)
-  if (!composer) {
-    return readWrappedOmpMail(context)
+  const wrapped = restoreOmpMailRows(context)
+  if (typeof wrapped === 'string') {
+    return wrapped
   }
-  const throughCaret = [...composer.above, context.beforeCursor]
+  const composer = ompComposerRows(wrapped ?? context)
+  if (!composer) {
+    return null
+  }
+  const throughCaret = [...composer.above, wrapped?.rows.at(-1) ?? context.beforeCursor]
   throughCaret[0] = withoutPendingCompactionChip(throughCaret[0])
   const caretIndex = throughCaret.length - 1
   return [
     ...throughCaret.map((row, index) =>
-      index === caretIndex ? row.slice(TEXT_COLUMN).trim() : composer.rowText(row)
+      !wrapped && index === caretIndex ? row.slice(TEXT_COLUMN).trim() : composer.rowText(row)
     ),
     ...composer.below.map(composer.rowText)
   ]

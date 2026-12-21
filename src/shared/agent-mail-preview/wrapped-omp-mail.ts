@@ -1,32 +1,76 @@
 import type { TerminalCursorContext } from '../terminal/input/terminal-composer-draft'
 
-export const MAIL_PREVIEW_PREFIX = '✉ '
+const RAIL = '▎ '
 
-// Wide text can wrap again inside an OMP band row and leave the caret above the final draft row.
-export function readWrappedOmpMail(context: TerminalCursorContext): string | null {
+function inComposer(row: string): boolean {
+  return (
+    !row ||
+    row.startsWith('   ') ||
+    row.startsWith(RAIL) ||
+    row.startsWith('│') ||
+    row.startsWith('╰─ ')
+  )
+}
+
+// Ignore soft wraps in the transcript above the editor.
+function hasWrappedOmpRows(context: TerminalCursorContext): boolean {
   const { rows, rowsWrapped, rowsBelow, rowsBelowWrapped } = context
-  if (!rowsWrapped?.includes(true)) {
-    return null
+  if (!rowsWrapped?.includes(true) && !rowsBelowWrapped?.includes(true)) {
+    return false
   }
-  const start = rows.findLastIndex((line) => line.startsWith('╰─ '))
-  if (start === -1 || !rowsWrapped.includes(true, start + 1)) {
-    return null
-  }
-  const lines = [rows[start]!.slice(3)]
-  for (let i = start + 1; i < rows.length + rowsBelow.length; i++) {
-    const below = i - rows.length
-    const line = below < 0 ? rows[i]! : rowsBelow[below]!
-    const wrapped = below < 0 ? rowsWrapped[i] : rowsBelowWrapped?.[below]
-    if (wrapped) {
-      lines[lines.length - 1] += line
-    } else if (line === '' || line.startsWith('   ')) {
-      lines.push(line.slice(3))
-    } else if (below < 0) {
-      return null
-    } else {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (rowsWrapped?.[i]) {
+      return true
+    }
+    if (!inComposer(rows[i]!)) {
       break
     }
   }
-  const draft = lines.join('\n').trim()
-  return draft.startsWith(`${MAIL_PREVIEW_PREFIX}【`) ? draft : null
+  for (let i = 0; i < rowsBelow.length; i++) {
+    if (rowsBelowWrapped?.[i]) {
+      return true
+    }
+    if (!inComposer(rowsBelow[i]!)) {
+      break
+    }
+  }
+  return false
+}
+
+// Wide text can wrap again inside an OMP row and leave the caret above the final draft row.
+export function restoreOmpMailRows(context: TerminalCursorContext) {
+  const { rows, rowsWrapped, rowsBelow, rowsBelowWrapped } = context
+  const wrapped = hasWrappedOmpRows(context)
+  if (!wrapped && !rows.at(-1)?.startsWith(RAIL)) {
+    return null
+  }
+  const above: string[] = []
+  const below: string[] = []
+  let current = above
+  for (let i = 0; i < rows.length + rowsBelow.length; i++) {
+    const next = i - rows.length
+    const line = next < 0 ? rows[i]! : rowsBelow[next]!
+    const continuation = next < 0 ? rowsWrapped?.[i] : rowsBelowWrapped?.[next]
+    if (continuation && current.length) {
+      current[current.length - 1] += line
+    } else {
+      current = next < 0 ? above : below
+      current.push(line)
+    }
+  }
+  const cursor = above.at(-1) ?? ''
+  if (cursor.startsWith(RAIL)) {
+    const first = above.findLastIndex((line) => !line.startsWith(RAIL)) + 1
+    const end = below.findIndex((line) => !line.startsWith(RAIL))
+    const lines = above.slice(first).concat(below.slice(0, end === -1 ? below.length : end))
+    // The idle rail paints its suggestion to the right of the caret.
+    if (lines.length === 1 && !wrapped) {
+      return context.beforeCursor.slice(RAIL.length).trim()
+    }
+    return lines
+      .map((line) => line.slice(RAIL.length).trim())
+      .join('\n')
+      .trim()
+  }
+  return { rows: above, rowsBelow: below }
 }

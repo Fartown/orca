@@ -39,6 +39,7 @@
       ],
       "dependsOn": [
         "src/shared/terminal/input/terminal-composer-draft.ts",
+        "src/shared/terminal/input/omp-composer.ts",
         "src/shared/orchestration/mailbox/sender-address-name.ts",
         "src/shared/terminal/protocol/escape/ansi-escape-sequences.ts",
         "src/shared/agent-session/journal/answer-sender-snapshot.ts",
@@ -46,8 +47,13 @@
       ],
       "seams": [
         {
+          "file": "src/main/runtime/terminal/input/terminal-agent-prompt-resubmit.ts",
+          "mustContain": "isAntigravity || agent === 'omp' ? 'unreadable'",
+          "why": "Never resume a mail Enter when the OMP draft cannot be read."
+        },
+        {
           "file": "src/shared/terminal/input/omp-composer.ts",
-          "mustContain": "readWrappedOmpMail(",
+          "mustContain": "restoreOmpMailRows(",
           "why": "Recover a soft-wrapped mail draft before resuming a deferred Enter in OMP."
         },
         {

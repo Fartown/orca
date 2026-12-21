@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { readOmpComposerDraft } from '../../shared/terminal/input/omp-composer'
 import { withTerminalMailPreview } from './terminal-mail-preview'
 
 it('confines sender and mail text to one inert quotation before the trusted notice', () => {
@@ -12,4 +13,29 @@ it('confines sender and mail text to one inert quotation before the trusted noti
   expect(text).toBe(
     '\n✉ 【前端】「确认 发布 ｀id｀ ＆＆ ＄（echo ok） ＞ x」 · Run `orca orchestration check --terminal term_test`.\n'
   )
+})
+
+it('keeps user edits on both sides of wrapped mail behind an OMP compaction chip', () => {
+  const rows = [
+    '╰─ Shake [cold] draft',
+    '                ✉ 【前端】「完',
+    '成」',
+    '                run'
+  ]
+  const rowsBelow = ['                more']
+  expect(
+    readOmpComposerDraft({
+      rows,
+      rowsBelow,
+      rowsWrapped: [false, false, true, false],
+      typedRows: rows,
+      typedRowsBelow: rowsBelow,
+      promptGlyphBoldRows: [],
+      beforeCursor: '                r',
+      afterCursor: 'un',
+      rawAfterCursor: 'un',
+      cursorHidden: false,
+      cursorViewportRow: 3
+    })
+  ).toBe('draft\n✉ 【前端】「完成」\nrun\nmore')
 })
