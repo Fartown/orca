@@ -7,6 +7,39 @@
   ],
   "policies": [
     {
+      "id": "agent-mail-preview",
+      "description": "Keep terminal mail previews in the execution host and its CLI references.",
+      "rules": [
+        {
+          "id": "agent-mail-preview-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/main/agent-mail-preview/**",
+            "src/shared/agent-mail-preview/**",
+            "docs/issue/终端来信预览/**"
+          ],
+          "allowedPaths": [
+            "src/main/agent-mail-preview/**",
+            "src/shared/agent-mail-preview/**",
+            "docs/issue/终端来信预览/**",
+            "src/shared/terminal/input/omp-composer.ts",
+            "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-stage.ts",
+            "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-delivery-contract.ts",
+            "src/main/runtime/construction/runtime-service-state.ts",
+            "docs/site/content/docs/cli/orchestration.mdx",
+            "src/cli/skills/guides/orca-cli.md",
+            "src/cli/skills/bundled-skill-guides.ts",
+            ".gitignore",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "docs/issue/README.md"
+          ],
+          "message": "Change is outside terminal mail previews."
+        }
+      ]
+    },
+    {
       "id": "multihost-skills",
       "description": "Keep host-side skill mutations, workbench UI and their integration seams together.",
       "rules": [
@@ -474,6 +507,14 @@
           "baseRef": "$base",
           "requireBaseAncestor": false,
           "allowedPaths": [
+            "src/main/agent-mail-preview/**",
+            "src/shared/agent-mail-preview/**",
+            "docs/issue/终端来信预览/**",
+            "src/shared/terminal/input/omp-composer.ts",
+            "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-stage.ts",
+            "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-delivery-contract.ts",
+            "src/main/runtime/construction/runtime-service-state.ts",
+            "docs/site/content/docs/cli/orchestration.mdx",
             "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
             "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
             "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",

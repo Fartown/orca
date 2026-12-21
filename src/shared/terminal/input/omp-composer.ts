@@ -1,3 +1,4 @@
+import { readWrappedOmpMail } from '../../agent-mail-preview/wrapped-omp-mail'
 import type { TerminalCursorContext } from './terminal-composer-draft'
 
 // Why: OMP draws its composer in a `composer.shape`, both of these with text from column 3. The
@@ -124,7 +125,7 @@ export function readOmpComposerDraft(
   }
   const composer = ompComposerRows(context)
   if (!composer) {
-    return null
+    return readWrappedOmpMail(context)
   }
   const throughCaret = [...composer.above, context.beforeCursor]
   throughCaret[0] = withoutPendingCompactionChip(throughCaret[0])

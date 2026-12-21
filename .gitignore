@@ -307,3 +307,6 @@ ci-shards/
 
 !docs/issue/会话状态变化唤醒Bot/
 !docs/issue/会话状态变化唤醒Bot/**
+
+!docs/issue/终端来信预览/
+!docs/issue/终端来信预览/**
