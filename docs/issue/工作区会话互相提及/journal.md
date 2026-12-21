@@ -3,8 +3,8 @@ title: 工作区会话互相提及
 slug: 工作区会话互相提及
 status: testing
 created: 2026-12-03
-updated: 2026-12-18
-external_ids: ['Fartown/orca#177', 'Fartown/orca#278']
+updated: 2026-12-21
+external_ids: ['Fartown/orca#177', 'Fartown/orca#278', 'Fartown/orca#284']
 ---
 
 # 工作区会话互相提及
@@ -126,3 +126,12 @@ external_ids: ['Fartown/orca#177', 'Fartown/orca#278']
 - 验证证据：`.docs/workspace-session-mentions-ui-validation/2026-12-18/README.md` 及同目录 `evidence/{desktop,ssh,mobile}/checks.json` 和截图。
 - 未解决问题：测试用例 TC-003 中「旧版本留下的带收件人草稿升级后打开」未做真实页面验证；手机端用无头 Chromium 加载页面包验证，不是真机。
 - 下一步：推送并开 PR 关联 Fartown/orca#278。
+
+### 2026-12-21 候选改用 agent.list，去掉收信资格要求
+
+- 本轮目标：修复配对的远端电脑上输入 `#` 显示「无法读取工作区会话」。
+- 完成内容：用户在配对的远端电脑上，以终端中运行的 Codex 为当前会话输入 `#` 时报错。候选仍走首版直投留下的 `workspaceMentions.openView` 与 `list`，主机要求当前会话和候选都能收信，过不了就拒绝。改为引用后这些要求已无必要：桌面和手机的候选改调上游 `agent.list`，按工作区列出带 Orca 会话 ID 的会话并排除当前会话，删除两端的视图授权代码。
+- 代码或文档变更：`src/shared/workspace-session-mentions/session-candidates.ts` 新增；桌面 `workspace-menu.tsx`、`mention-host.ts`，手机 `use-mobile-mentions.ts`、`mention-rpc.ts`、`mention-menu.ts` 改为新来源；删除 `use-mention-view.ts` 与 `use-mobile-mention-view.ts`。方案的候选一节和测试用例 TC-005 随之更新。
+- 验证证据：`pnpm tc:web`、手机 `typecheck`、`pnpm check:fork-features` 通过；改动文件 oxlint、oxfmt 通过。
+- 未解决问题：真实页面验证待做，需覆盖配对的远端电脑与终端来源。
+- 下一步：隔离实例按 TC-001、TC-005 验证后开 PR 关联 Fartown/orca#284。
