@@ -72,8 +72,7 @@ const sender = lazyZodSchema(() =>
   z.object({
     party: z
       .object({ address: salvaged, terminalHandle: salvaged, orcaSessionId: salvaged })
-      .nullable()
-      .optional(),
+      .nullish(),
     name: salvaged,
     agent: salvaged,
     relation: salvaged,
@@ -84,6 +83,8 @@ const sender = lazyZodSchema(() =>
     botAvatar: salvaged,
     botId: salvaged,
     botHostId: salvaged,
+    peerMail: salvaged,
+    peerHostId: salvaged,
     teammate: salvaged
   })
 )

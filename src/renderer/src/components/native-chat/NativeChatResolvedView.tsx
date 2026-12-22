@@ -1,4 +1,8 @@
 import { useDurableChatHistory } from '@/native-chat-view-recovery/durable-chat-history'
+import {
+  TerminalMailOwnerContext,
+  useTerminalMailOwner
+} from '@/agent-mail-preview/peer-mail-sender'
 import { useAgentStatus } from '@/runtime/agent-status/use-agent-status'
 import { useNativeChatDeliveryProjection } from './session/terminal/delivery/use-native-chat-delivery-projection'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -72,6 +76,7 @@ export function NativeChatResolvedView({
   // Route reads/subscriptions through the pane’s runtime owner; null retains local routing.
   const selectOwner = useMemo(() => createNativeChatRuntimeSelector(terminalTabId), [terminalTabId])
   const runtimeEnvironmentId = useAppStore(selectOwner)
+  const mailOwner = useTerminalMailOwner(terminalTabId, runtimeEnvironmentId)
   const imageRuntimeContext = useNativeChatImageRuntimeContext(terminalTabId)
   const session = useNativeChatRetainedSession({
     paneKey,
@@ -307,20 +312,22 @@ export function NativeChatResolvedView({
           ) : viewState.kind === 'empty' ? (
             <NativeChatEmptyState kind="empty" agent={agent} />
           ) : (
-            <NativeChatSubagentTranscripts
-              find={surface.find}
-              paneKey={paneKey}
-              ref={messageListRef}
-              session={sessionWithPending}
-              isVisible={isVisible}
-              isWorking={turnActive}
-              expandSignal={false}
-              {...turnTiming}
-              awaitingInput={awaitingInput}
-              deliveryNotices={deliveryNotices}
-              timedRows={timedRows}
-              runtimeContext={imageRuntimeContext}
-            />
+            <TerminalMailOwnerContext.Provider value={mailOwner}>
+              <NativeChatSubagentTranscripts
+                find={surface.find}
+                paneKey={paneKey}
+                ref={messageListRef}
+                session={sessionWithPending}
+                isVisible={isVisible}
+                isWorking={turnActive}
+                expandSignal={false}
+                {...turnTiming}
+                awaitingInput={awaitingInput}
+                deliveryNotices={deliveryNotices}
+                timedRows={timedRows}
+                runtimeContext={imageRuntimeContext}
+              />
+            </TerminalMailOwnerContext.Provider>
           )}
         </NativeChatDockTranscript>
         <NativeChatDock active={isVisible}>

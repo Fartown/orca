@@ -272,7 +272,7 @@ function RowSenderName({
         name: name ?? unnamedSenderLabel(t)
       })}
       title={title}
-      className={`${NATIVE_CHAT_READABLE_SHARE} rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+      className={`${NATIVE_CHAT_READABLE_SHARE} cursor-pointer rounded-sm underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
       onClick={() =>
         void openAgentMessageSender(from, sender, chatWorktreeId, target, dispatchId, name)
       }

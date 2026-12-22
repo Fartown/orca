@@ -9,6 +9,11 @@ import {
   type StructuredSessionOpenFailure
 } from '../../../src/shared/agent-session/view/open-structured-agent-session'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
+import { useRpcClientContext } from '../transport/connection/client-context'
+import {
+  mobileMailSenderRoute,
+  type MobileMailSenderRoute
+} from '../agent-mail-preview/mobile-mail-sender-route'
 import { mobileStructuredSessionOpenMessage } from './native-chat/agent-session/mobile-structured-session-open-message'
 import { openMobileStructuredSession } from './native-chat/agent-session/open-mobile-structured-session'
 import { openMobileAgentMessageTerminal } from './tabs/mobile-agent-message-terminal'
@@ -17,7 +22,7 @@ import { chatPaneKey } from '../../../src/shared/agent-session/view/structured-a
 
 export function useMobileAgentMessageNavigation(
   client: RpcClient | null,
-  navigate: (worktreeId: string, paneKey: string) => void,
+  navigate: (worktreeId: string, paneKey: string, route?: MobileMailSenderRoute) => void,
   sourceKey: string,
   showToast: (toast: string | ToastContent, duration?: number) => void,
   {
@@ -37,6 +42,7 @@ export function useMobileAgentMessageNavigation(
 ) {
   // A chat only a newer Orca on this computer reopens says so as the shared update line.
   const hostUpdate = useHostUpdateToast()
+  const { getAllClients } = useRpcClientContext()
   const scope = useRef<{ active: boolean; attempt?: { key: string } }>({ active: false })
   useFocusEffect(
     useMemo(
@@ -64,7 +70,7 @@ export function useMobileAgentMessageNavigation(
               .filter((message) => message.from === sender.party.address)
               .map((message) => message.messageId)
           : []
-      const key = JSON.stringify([generation, sender.party, messageIds])
+      const key = JSON.stringify([generation, sender.party, sender.peerHostId, messageIds])
       if (visit.attempt?.key === key) {
         return
       }
@@ -96,10 +102,11 @@ export function useMobileAgentMessageNavigation(
                 sender.name ?? '',
                 outcome.surface,
                 outcome.workspaceKind,
-                hostUpdate.message
+                sender.peerMail ? undefined : hostUpdate.message
               ),
               // Only an update reopens it: the shared notice's Update.
-              action: outcome.reason === 'unsupported' ? hostUpdate.action : null
+              action:
+                !sender.peerMail && outcome.reason === 'unsupported' ? hostUpdate.action : null
             },
             3000
           )
@@ -111,18 +118,29 @@ export function useMobileAgentMessageNavigation(
           failure({ reason: 'unreachable', beforeEffects: false })
           return
         }
-        const known = sessionTabsRef.current.find(
-          (tab) => tab.type === 'agent-session' && tab.sessionId === sender.party.orcaSessionId
-        )
+        const peer = sender.peerMail
+          ? mobileMailSenderRoute(sender, client, getAllClients)
+          : undefined
+        if (peer === null) {
+          failure({ reason: 'unreachable', beforeEffects: true })
+          return
+        }
+        const destinationClient = peer?.client ?? client
+        const stillHere = () => current() && (!peer || peer.current())
+        const known =
+          !peer &&
+          sessionTabsRef.current.find(
+            (tab) => tab.type === 'agent-session' && tab.sessionId === sender.party.orcaSessionId
+          )
         const result = await openMobileStructuredSession({
-          client,
-          current: () => current() && Date.now() < deadline,
+          client: destinationClient,
+          current: () => stillHere() && Date.now() < deadline,
           source: {
             kind: 'sender',
-            party: sender.party,
+            party: peer?.party ?? sender.party,
             displayName: sender.name ?? undefined,
-            messageIds,
-            ...(known?.type === 'agent-session'
+            messageIds: peer ? [] : messageIds,
+            ...(known && known.type === 'agent-session'
               ? {
                   fallback: { sessionId: known.sessionId, worktreeId, agent: known.agent }
                 }
@@ -132,23 +150,23 @@ export function useMobileAgentMessageNavigation(
         if (!current()) {
           return
         }
-        if (Date.now() >= deadline) {
+        if (Date.now() >= deadline || !stillHere()) {
           failure({ reason: 'unreachable', beforeEffects: false })
           return
         }
         if (result.kind === 'opened') {
-          navigate(result.target.worktreeId, chatPaneKey(result.target.sessionId))
+          navigate(result.target.worktreeId, chatPaneKey(result.target.sessionId), peer)
         } else if (result.kind === 'terminal') {
           const destination = await openMobileAgentMessageTerminal(
-            client,
+            destinationClient,
             result.handle,
-            current,
+            stillHere,
             deadline
           )
           if ('failure' in destination) {
             failure(destination.failure)
-          } else if (current()) {
-            navigate(destination.worktreeId, destination.paneKey)
+          } else if (stillHere()) {
+            navigate(destination.worktreeId, destination.paneKey, peer)
           }
         } else if (result.kind === 'failed') {
           failure(result.failure)
@@ -163,6 +181,7 @@ export function useMobileAgentMessageNavigation(
     },
     [
       client,
+      getAllClients,
       hostUpdate,
       navigate,
       showToast,

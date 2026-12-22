@@ -1,4 +1,5 @@
 import { useContext, useMemo } from 'react'
+import { TerminalMailOwnerContext } from '@/agent-mail-preview/peer-mail-sender'
 import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-chat-find-query'
 import { ListTodo, SquareTerminal } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
@@ -93,7 +94,8 @@ type AgentMessageCardProps = {
  *  with its worker's state, its name and the message's first line, with the whole message opening below. */
 export function NativeChatAgentMessageCard(props: AgentMessageCardProps): React.JSX.Element {
   const { message, from, runtimeContext, onRefolded } = props
-  const owner = useNativeChatVisualOwner()
+  const terminalOwner = useContext(TerminalMailOwnerContext)
+  const owner = useNativeChatVisualOwner() ?? terminalOwner
   const worktreeId = owner?.worktreeId ?? runtimeContext?.worktreeId ?? null
   const target = owner?.target ?? runtimeContext?.target
   const unfoldedForFind = useContext(NativeChatBotFindUnfoldedContext)

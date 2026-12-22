@@ -17,6 +17,7 @@ import { useMobileSessionNativeChatHostOutage } from './native-chat/status/mobil
 import { MobileAgentMessageProvider } from './native-chat/transcript/agent-messages/MobileAgentMessageProvider'
 import { MobileNativeChatForkProvider } from './MobileNativeChatForkProvider'
 import { useMobileAgentMessageNavigation } from './use-mobile-agent-message-navigation'
+import type { MobileMailSenderRoute } from '../agent-mail-preview/mobile-mail-sender-route'
 import { MobileNativeChatDictationPreviewContext } from './native-chat/composer/dictation/mobile-native-chat-dictation-preview-context'
 import { resolveMobileNativeChatSessionId } from './native-chat/conversation/mobile-native-chat-eligibility'
 import { useThemedStyles } from '../theme/themed-styles'
@@ -140,10 +141,13 @@ export function MobileSessionActiveContent(props: {
     openAccounts: openNativeChatAccounts
   })
   const navigateToSender = useCallback(
-    (senderWorktreeId: string, paneKey: string) => {
-      const execution = executionHost ? `&executionHost=${encodeURIComponent(executionHost)}` : ''
+    (senderWorktreeId: string, paneKey: string, route?: MobileMailSenderRoute) => {
+      const target = route ?? { hostId, executionHost }
+      const execution = target.executionHost
+        ? `&executionHost=${encodeURIComponent(target.executionHost)}`
+        : ''
       controller.router.push(
-        `/h/${encodeURIComponent(hostId)}/session/${encodeURIComponent(senderWorktreeId)}?paneKey=${encodeURIComponent(paneKey)}${execution}&${BRIDGE_OPEN_INTENT_ROUTE_PARAM}=1`
+        `/h/${encodeURIComponent(target.hostId)}/session/${encodeURIComponent(senderWorktreeId)}?paneKey=${encodeURIComponent(paneKey)}${execution}&${BRIDGE_OPEN_INTENT_ROUTE_PARAM}=1`
       )
     },
     [controller.router, hostId, executionHost]

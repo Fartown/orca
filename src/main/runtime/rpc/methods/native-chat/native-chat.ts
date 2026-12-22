@@ -11,6 +11,7 @@ import {
 import { MOBILE_BRIDGE_STREAM_EVENT_PAYLOAD_BUDGET_BYTES } from '../../../../../shared/mobile-bridge/mobile-bridge-frame-bytes'
 import { subscribeNativeChatTranscript } from '../../../../native-chat/transcript-watch'
 import { readNativeChatTranscriptTail } from '../../../../native-chat/transcript-tail-reader'
+import { projectTerminalMail } from '../../../../agent-mail-preview/terminal-mail-transcript'
 import type {
   NativeChatTranscriptSubscription,
   SubscribeNativeChatTranscriptArgs
@@ -103,7 +104,7 @@ export const NATIVE_CHAT_METHODS = [
       return 'messages' in result
         ? {
             ...pageForClient(
-              result.messages,
+              projectTerminalMail(result.messages, runtime, params),
               result.hasMore,
               result.beforeOffset,
               clientKind,
@@ -126,6 +127,8 @@ export const NATIVE_CHAT_METHODS = [
       { runtime, connectionId, clientKind, pairedDeviceId, signal },
       emitAny
     ) => {
+      const project = (messages: readonly NativeChatMessage[]) =>
+        projectTerminalMail(messages, runtime, params)
       const emit = (frame: NativeChatTranscriptFrame): void => emitAny(frame)
       if (signal?.aborted) {
         return
@@ -185,7 +188,7 @@ export const NATIVE_CHAT_METHODS = [
           }
           const resumeAt = resumeIndex(messages, params.resumeAfter, agent)
           const resumed = resumeAt !== -1
-          const replay = resumed ? messages.slice(resumeAt) : messages
+          const replay = project(resumed ? messages.slice(resumeAt) : messages)
           const pageHasMore = resumeAt > 0 || hasMore
           const pageOffset = resumed ? messages[resumeAt].transcriptOrder! : beforeOffset
           // A resumed replay merges only while it starts at the client's row, so it goes oldest-first and newer rows follow as appends.
@@ -223,7 +226,15 @@ export const NATIVE_CHAT_METHODS = [
           }
           emit({
             type: 'replacement',
-            ...pageForClient(messages, hasMore, beforeOffset, clientKind, limit, agent, pageBudget),
+            ...pageForClient(
+              project(messages),
+              hasMore,
+              beforeOffset,
+              clientKind,
+              limit,
+              agent,
+              pageBudget
+            ),
             ...(lifecycle ? { lifecycle } : {})
           })
         },
@@ -231,7 +242,7 @@ export const NATIVE_CHAT_METHODS = [
           if (closed) {
             return
           }
-          const sanitized = sanitizeForClient(messages, clientKind)
+          const sanitized = sanitizeForClient(project(messages), clientKind)
           const batches =
             sanitized.length > 0 && appendBudget !== undefined
               ? nativeChatRpcAppendBatches(sanitized, appendBudget)

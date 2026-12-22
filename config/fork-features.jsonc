@@ -31,21 +31,131 @@
       "ownedPaths": [
         "src/main/agent-mail-preview/**",
         "src/shared/agent-mail-preview/**",
+        "src/renderer/src/agent-mail-preview/**",
+        "mobile/src/agent-mail-preview/**",
         "docs/issue/终端来信预览/**"
       ],
       "requiredFiles": [
         "src/main/agent-mail-preview/terminal-mail-preview.ts",
+        "src/main/agent-mail-preview/terminal-mail-transcript.ts",
+        "src/main/agent-mail-preview/terminal-mail-receipt.ts",
+        "src/renderer/src/agent-mail-preview/peer-mail-sender.ts",
+        "src/shared/agent-mail-preview/peer-mail-sender.ts",
+        "mobile/src/agent-mail-preview/mobile-mail-sender-route.ts",
         "src/shared/agent-mail-preview/wrapped-omp-mail.ts"
       ],
       "dependsOn": [
-        "src/shared/terminal/input/terminal-composer-draft.ts",
-        "src/shared/terminal/input/omp-composer.ts",
-        "src/shared/orchestration/mailbox/sender-address-name.ts",
-        "src/shared/terminal/protocol/escape/ansi-escape-sequences.ts",
+        "mobile/src/transport/connection/runtime-status-probe.ts",
+        "mobile/src/transport/rpc/rpc-client-contract.ts",
+        "mobile/src/worktree/execution-hosts/execution-host-scoped-rpc-client.ts",
+        "mobile/src/worktree/execution-hosts/relay-hosts-feed.ts",
+        "mobile/src/worktree/execution-hosts/server-route-rpc-client.ts",
+        "src/main/runtime/orca-runtime.ts",
+        "src/main/runtime/orchestration/db/generated-id.ts",
+        "src/main/runtime/orchestration/db/messages/mailbox-routing-page.ts",
+        "src/main/runtime/orchestration/db/messages/messages-by-id.ts",
+        "src/main/runtime/orchestration/db/orchestration-db.ts",
+        "src/main/runtime/orchestration/db/orchestration-records.ts",
+        "src/main/runtime/orchestration/federation/client-asks/client-ask-listeners.ts",
+        "src/main/runtime/orchestration/mailbox/formatting/message-formatting.ts",
+        "src/main/runtime/orchestration/mailbox/structured-mail/structured-mail-sender-source.ts",
+        "src/renderer/src/components/native-chat/messages/agent-senders/native-chat-agent-message-sender-label.ts",
+        "src/renderer/src/components/native-chat/pane/ownership/use-native-chat-tab-owner.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/lib/workspace/ownership/resolved-worktree-execution-host.ts",
+        "src/renderer/src/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog.ts",
+        "src/renderer/src/runtime/native-chat/agent-senders/agent-sender-index.ts",
+        "src/renderer/src/runtime/native-chat/session-ownership/structured-agent-session-owner.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
+        "src/renderer/src/store/slices/ssh/runtime-environment-ssh-selectors.ts",
+        "src/renderer/src/store/types.ts",
+        "src/shared/agent-session/identity/orca-session-address.ts",
         "src/shared/agent-session/journal/answer-sender-snapshot.ts",
-        "src/main/runtime/orchestration/db/orchestration-records.ts"
+        "src/shared/agent-session/view/messages/folded-mail-card.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/native-chat/native-chat-types.ts",
+        "src/shared/orchestration/mailbox/sender-address-name.ts",
+        "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
+        "src/shared/terminal/input/terminal-composer-draft.ts",
+        "src/shared/terminal/protocol/escape/ansi-escape-sequences.ts"
       ],
       "seams": [
+        {
+          "file": "src/renderer/src/components/native-chat/messages/agent-senders/NativeChatAgentMessageSenders.tsx",
+          "mustContain": "focus-visible:underline",
+          "why": "Make linked sender titles distinguishable on hover and keyboard focus."
+        },
+        {
+          "file": "src/main/native-chat/agent-session-journal/durable-rows/journal-storage-schema.ts",
+          "mustContain": "peerHostId: salvaged",
+          "why": "保留跨主机来信的来源标记与发件设备身份。"
+        },
+        {
+          "file": "mobile/src/session/use-mobile-agent-message-navigation.ts",
+          "mustContain": "mobile-mail-sender-route",
+          "why": "Use the verified sender host for mobile mail navigation."
+        },
+        {
+          "file": "mobile/src/session/MobileSessionActiveContent.tsx",
+          "mustContain": "mobile-mail-sender-route",
+          "why": "Associate a mobile session jump with its source host."
+        },
+        {
+          "file": "src/main/ipc/register-core-handlers/register-core-handlers.ts",
+          "mustContain": "registerTerminalMailHost(",
+          "why": "Bind local transcript reads to the receiving runtime."
+        },
+        {
+          "file": "src/main/ipc/native-chat.ts",
+          "mustContain": "projectDesktopTerminalMail(",
+          "why": "Resolve terminal notices for desktop history and live frames."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/native-chat/native-chat.ts",
+          "mustContain": "projectTerminalMail(",
+          "why": "Resolve notices on the execution host before mobile and paired-client sanitization."
+        },
+        {
+          "file": "src/shared/agent-session/journal/agent-session-message-source.ts",
+          "mustContain": "peerHostId",
+          "why": "Carry the paired sender installation hint on projected mail."
+        },
+        {
+          "file": "src/main/runtime/orchestration/federation/peer-mail/peer-mail-sender-snapshot.ts",
+          "mustContain": "peerHostId",
+          "why": "Preserve the sending installation for paired mail."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/agent-senders/use-cross-host-sender-bot.ts",
+          "mustContain": "export function readCachedCrossHostIndex(",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/agent-senders/native-chat-agent-message-sender-view.ts",
+          "mustContain": "usePeerMailSender(",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/agent-senders/native-chat-agent-message-sender-target.ts",
+          "mustContain": "resolvePeerMailSender(",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatResolvedView.tsx",
+          "mustContain": "TerminalMailOwnerContext",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/rows/NativeChatAgentMessageCard.tsx",
+          "mustContain": "TerminalMailOwnerContext",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/rows/NativeChatFoldedMailCard.tsx",
+          "mustContain": "@/agent-mail-preview/FoldedMailSenderText",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
         {
           "file": "src/main/runtime/terminal/input/terminal-agent-prompt-resubmit.ts",
           "mustContain": "isAntigravity || agent === 'omp' ? 'unreadable'",
