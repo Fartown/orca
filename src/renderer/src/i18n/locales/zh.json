@@ -2,7 +2,7 @@
   "sessionNotes": {
     "title": "笔记",
     "changed": "这条笔记已更新。可以先复制草稿，再点取消查看新内容。",
-    "placeholder": "粘贴验收链接、MR 地址，或记下关键信息…",
+    "placeholder": "写笔记或粘贴链接…",
     "add": "添加笔记",
     "edit": "编辑笔记",
     "addSelection": "加入笔记",

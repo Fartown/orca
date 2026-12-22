@@ -1,5 +1,6 @@
 import { readCallerPaneKey } from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { hasStructuredSessionMarker } from '../../shared/agent-launch/environment/structured-session-marker'
+import { ORCA_SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { SessionNotesRequest, type SessionNotesResult } from '../../shared/session-notes/contract'
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
@@ -17,7 +18,7 @@ async function callerSessionId(client: HandlerContext['client']): Promise<string
   }
   const sessionId = readInjectedAgentSessionId()
   if (sessionId || hasStructuredSessionMarker()) {
-    return sessionId ?? null
+    return sessionId ? ORCA_SESSION_ADDRESS_PREFIX + sessionId : null
   }
 
   let paneKey = readCallerPaneKey(process.env)

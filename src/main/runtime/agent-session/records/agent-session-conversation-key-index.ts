@@ -23,7 +23,7 @@ export type AgentSessionConversationKeys = (
   inputs: AgentSessionConversationKeyInputs
 ) => readonly string[]
 
-const nativeIdKeys: AgentSessionConversationKeys = (view) =>
+export const nativeIdKeys: AgentSessionConversationKeys = (view) =>
   view.providerHandleChain.map(({ handle }) => handle.nativeId)
 
 const scopeKeys: AgentSessionConversationKeys = (view) => [agentSessionScopeKey(view.location)]

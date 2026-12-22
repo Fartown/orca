@@ -12,7 +12,7 @@ function note(
   return {
     path: ['note', op],
     summary,
-    usage: `${command} [--session <orca-session-id>] [--json]`,
+    usage: `${command} [--session <session-id>] [--json]`,
     allowedFlags: [...CLI_GLOBAL_FLAGS, 'session', ...args],
     positionalArgs: args,
     destructive: op === 'delete',
@@ -41,7 +41,9 @@ export const SESSION_NOTE_FLAG_HELP = Object.fromEntries(
     key,
     {
       session:
-        '--session <id>         Orca session ID, with or without the orca_session_id: prefix',
+        key === 'note list' || key === 'note get'
+          ? '--session <id>         Orca session ID or a provider conversation ID unique on this host'
+          : '--session <id>         Orca session ID, with or without the orca_session_id: prefix',
       id: '--id <id>              Note ID from `orca note list`',
       text: '--text <text>          Note text or link'
     }

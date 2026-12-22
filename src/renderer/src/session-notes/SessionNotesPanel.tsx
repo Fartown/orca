@@ -129,7 +129,7 @@ function Notes({ location }: { location: NoteLocation }) {
   }
   return (
     <>
-      <div className="border-b px-3 py-2">
+      <div className="px-3 pt-2 pb-1.5">
         <NoteForm session={session} />
       </div>
       {result.notes.length === 0 ? (
@@ -137,7 +137,7 @@ function Notes({ location }: { location: NoteLocation }) {
           {t('sessionNotes.empty', 'You can also select text in chat and choose “Add to notes”.')}
         </p>
       ) : (
-        <ul className="scrollbar-sleek min-h-0 flex-1 divide-y overflow-y-auto">
+        <ul className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
           {result.notes.map((note) => (
             <NoteRow key={note.id} session={session} note={note} />
           ))}

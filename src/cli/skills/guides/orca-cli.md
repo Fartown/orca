@@ -102,12 +102,15 @@ Use `ORCA note` when the user wants to save a link or text in the session’s No
 ```text
 ORCA note add "Review https://example.com/design" --json
 ORCA note list --json
-ORCA note get <id> --json
+ORCA note list --session <conversation-id> --json
+ORCA note get <id> --session <conversation-id> --json
 ORCA note update <id> "Review complete" --json
 ORCA note delete <id> --json
 ```
 
-Get the note ID from `result.notes[].id`. Commands default to the calling chat or terminal agent. To target another session or when the caller is unknown, pass `--session <id>` with its Orca session ID from `ORCA agent list --json`. For a paired host, add `--environment <host>` to both commands and always pass `--session <id>` to `ORCA note`.
+Commands default to the calling chat or terminal agent. To read another conversation’s notes, pass its Orca session ID or the provider ID from Copy Session ID to `list` or `get`. A provider ID must identify exactly one conversation on the target host.
+
+Get the note ID from `result.notes[].id`. For `add`, `update` and `delete`, use the Orca session ID from `result.sessionId` or `ORCA agent list --json` when passing `--session`. For a paired host, add `--environment <host>` to both commands and always pass `--session <id>` to `ORCA note`.
 
 ## Messaging agents
 

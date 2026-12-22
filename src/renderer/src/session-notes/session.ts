@@ -24,7 +24,12 @@ import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/view
 import { selectRuntimeAwareSshStatus } from '@/store/slices/ssh/runtime-environment-ssh-selectors'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import type { AppState } from '@/store/types'
-import { parseOrcaSessionAddress } from '../../../shared/agent-session/identity/orca-session-address'
+import {
+  formatOrcaSessionAddress,
+  isOrcaSessionId,
+  parseOrcaSessionAddress,
+  type OrcaSessionId
+} from '../../../shared/agent-session/identity/orca-session-address'
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type {
   SessionNotesRequest,
@@ -169,7 +174,7 @@ export function selectionLocation(source: NoteSource) {
 }
 
 export type NoteSession = {
-  sessionId: string
+  sessionId: OrcaSessionId
   target: RuntimeRpcTarget
   isCurrent: () => boolean
   refresh?: () => void
@@ -196,18 +201,19 @@ export async function resolveNoteSession(location: NoteLocation): Promise<NoteSe
   if (location.paneKey && location.orcaId && location.orcaId !== sessionId) {
     return null
   }
-  return sessionId && isCurrent() ? { sessionId, target, isCurrent } : null
+  return sessionId && isOrcaSessionId(sessionId) && isCurrent()
+    ? { sessionId, target, isCurrent }
+    : null
 }
 
 export async function runNotes(session: NoteSession, request: SessionNotesRequest) {
   if (!session.isCurrent() || request.sessionId !== session.sessionId) {
     throw new Error('Session changed')
   }
-  const result = await callRuntimeRpc<SessionNotesResult>(
-    session.target,
-    'sessionNotes.run',
-    request
-  )
+  const result = await callRuntimeRpc<SessionNotesResult>(session.target, 'sessionNotes.run', {
+    ...request,
+    sessionId: formatOrcaSessionAddress(session.sessionId)
+  })
   if (request.op !== 'list' && request.op !== 'get') {
     session.refresh?.()
   }
