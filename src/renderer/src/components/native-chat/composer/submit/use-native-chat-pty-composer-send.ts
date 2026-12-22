@@ -40,11 +40,11 @@ import {
 } from './native-chat-composer-target'
 import { isSlashCommandDraft } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
 import { resolveNativeChatTranscriptAgent } from '../../../../../../shared/native-chat/native-chat-agent-support'
-import { isCodexFamilyAgent } from '../../../../../../shared/trae-agent/codex-family'
-import { durableChatServesAgent } from '@/native-chat-view-recovery/durable-chat-agent-gate'
 import type { NativeChatPickerState } from '../pickers/use-native-chat-picker-state'
 import type { NativeChatSendClassification } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
 import type { NativeChatSendLifecycle } from '../../session/terminal/send/use-native-chat-send-lifecycle'
+import { isCodexFamilyAgent } from '../../../../../../shared/trae-agent/codex-family'
+import { durableChatServesAgent } from '@/native-chat-view-recovery/durable-chat-agent-gate'
 import type { NativeChatPtySessionOptionsSurface } from '../../../../../../shared/native-chat/input/session-options/native-chat-pty-session-options'
 import type { NativeChatOptimisticSendOutcome } from '../../session/terminal/delivery/native-chat-optimistic-send-outcome'
 import {
