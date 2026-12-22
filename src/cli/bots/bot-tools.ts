@@ -34,7 +34,8 @@ const INHERITED_CONFIG_AGENTS: ReadonlySet<string> = new Set([
   'cursor',
   'droid',
   'amp',
-  'antigravity'
+  'antigravity',
+  'trae'
 ])
 
 async function target(context: Pick<HandlerContext, 'flags' | 'client'>) {

@@ -6975,6 +6975,11 @@
           "why": "The log viewer opens TRAE's jsonl"
         },
         {
+          "file": "src/cli/bots/bot-tools.ts",
+          "mustContain": "'trae'",
+          "why": "`orca bot tools` names the servers a TRAE bot inherits from its owner's config"
+        },
+        {
           "file": "src/shared/bots/bot-agents.ts",
           "mustContain": "'trae'",
           "why": "Bots can run on TRAE"

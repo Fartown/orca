@@ -3,7 +3,7 @@ title: 'TRAE CLI完整支持'
 slug: 'trae-cli完整支持'
 status: testing
 created: 2026-12-11
-updated: 2026-12-13
+updated: 2026-12-23
 external_ids:
   - 'Fartown/orca#259'
 ---
@@ -131,6 +131,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-23 同步上游大版本后把 TRAE 接到新位置
+
+- 本轮目标：把 fork/integration 上的上游大版本合进本分支，解掉冲突，并让 TRAE 的支持在新代码上继续成立；不加新功能
+- 完成内容：十个冲突文件两边的意图都保留。上游把开会话的参数统一收进 acpSessionOpenFields，TRAE 的常驻指令改从这里带上，新开和重开会话都会发；上游把聊天插话改成 steering 契约，TRAE 与 OMP 宣告和调用的是同一个协议，直接共用 OMP 的实现；可运行 Bot 的 agent 名单、不自动命名的名单搬了文件，TRAE 跟着登记到新文件；上游新增的 Bot 继承工具名单补上 TRAE。上游新增的其余只认 codex 的地方逐处看过，不补的写进方案「刻意保留只认 codex 的地方」
+- 代码或文档变更：分支 feat/trae-agent-parity；方案的 Bots 接入点和保留清单按新文件更新；接缝登记随文件搬动更新
+- 验证证据：新增测试 trae-session-open-instructions.test.ts（去掉常驻指令那一行即失败）；类型检查、相关单测与仓库门禁通过
+- 未解决问题：空闲的 TRAE 终端收不到「有新编排消息」的主动提醒：上游新增的无状态就绪判断靠读屏幕，只给 Codex 和 Antigravity 写了屏幕规则，TRAE 要先补屏幕规则并在真机上核对；同步后没有重新做真机验收
+- 下一步：六个 PR 按顺序合入后做一轮真机回归；补跑 TC-017 的 ssh 实例后把 PR 改回 Fixes #259
 
 ### 2026-12-13 第二轮评审修复、公开版核对与 SSH 补测
 
