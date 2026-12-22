@@ -10,6 +10,7 @@ external_ids:
     'Fartown/orca#163',
     'Fartown/orca#190',
     'Fartown/orca#233',
+    'Fartown/orca#264',
     'Fartown/orca#280'
   ]
 ---
@@ -32,6 +33,7 @@ external_ids:
 | Claude测试     | [Claude活跃窗口保护测试](tests/cases/Claude活跃窗口保护测试.md)               | ready      | TC-255～260                                                         |
 | Codex测试      | [Codex嵌套调用保护测试](tests/cases/Codex嵌套调用保护测试.md)                 | ready      | 嵌套调用及内部标题任务准入                                          |
 | 顶部测试       | [顶部名称投影测试](tests/cases/顶部名称投影测试.md)                           | ready      | 原有投影测试迁入                                                    |
+| TRAE测试       | [TRAE会话命名测试](tests/cases/TRAE会话命名测试.md)                           | ready      | TC-268～270，TRAE 原生改名、嵌套调用与旧主机兼容                    |
 | 首期执行       | [Claude窗口保护](tests/runs/2026-09-08-Claude活跃窗口保护.md)                 | completed  | 原规则级及后台 App 结果                                             |
 | Claude真实执行 | [真实Claude](tests/runs/2026-09-09-真实Claude活跃窗口保护.md)                 | completed  | 保留原测试版本与未覆盖项                                            |
 | Codex失败证据  | [真实Codex身份与名称](tests/runs/2026-09-09-真实Codex身份与名称验证.md)       | completed  | 修复前失败仍保留                                                    |
@@ -142,6 +144,79 @@ external_ids:
 - 验证证据：命名相关单测 57 文件 284 项通过，两条新测试撤掉修复即失败；真实应用四轮验证见 `/Users/bytedance/dev/orca/.docs/antigravity-session-title-ui-validation/2026-12-19/README.md`：「链接 + 文字」的会话在本机桌面历史与标签、SSH 主机历史、手机历史列表与标题栏都显示文字部分；有原生名的会话各处保持原生名（SSH 首次连接、等待后刷新均是）；旧数据目录换新构建后自动刷新；Claude、Codex 夹具的显示名与修复前逐字一致。
 - 未解决问题：首条消息只有链接的会话仍显示链接；普通长句的显示名从 96 字符变为约 40 字符的派生名；SSH 主机上从历史恢复到新标签的按钮对所有会话都是禁用状态，SSH 下的标签标题与仪表盘行没有验证到；手机端用的是无头浏览器加载手机页面包，不是真机。
 - 下一步：合入后在真实的 mbp5 → dbox 环境确认原会话标题。
+
+### 2026-12-13 TRAE 会话命名按评审补实时标题层测试
+
+- 本轮目标：按 #271 评审补实时标题层订阅的不变量测试，更正旧记录里过时的两项
+- 完成内容：新增测试：只改文字的实时标题会让名字重读一次；转圈帧不触发；提交层写入清掉实时层后，同样的标题不再重复触发。去掉实时层清理后测试失败。更正：TRAECLI_THREAD_ID 已由 TRAE 主体 PR 加进父会话标记变量（TRAE_SESSION_STAMP_ENV_KEYS），不再是未解决项；上一条记录里的真机步骤「尚未执行」已由其后的真机记录执行完
+- 代码或文档变更：分支 feat/session-names-trae：src/renderer/src/session-names/session-name-tab-title-sync.test.ts
+- 验证证据：pnpm test session-name-tab-title-sync.test.ts 17 条通过
+- 未解决问题：旧配对主机分批只有单测，没有跨版本真机验证；频繁改名的读取开销未实测
+- 下一步：合并顺序放最后：合之前先把 fork/integration 合进本分支，重新生成 docs/issue/README.md
+
+### 2026-12-13 浏览器读名失败时恢复回空结果
+
+- 本轮目标：处理最后一次复审指出的回归：浏览器改为附带暂不可用证据后，旧格式标题可能在重投影时丢失
+- 完成内容：浏览器端仍走共享分批，失败批与非本主机请求恢复为回空结果、不附带证据；桌面的暂不可用证据不变
+- 代码或文档变更：src/renderer/src/web/preload-api/agents/web-ai-vault-api.ts、fork-features 接缝 mustContain、TC-270 预期
+- 验证证据：pnpm tc:web、check:changed、三个 fork 门禁通过；host-session-name-unification.test.ts 旧主机用例通过
+- 未解决问题：浏览器与桌面在失败证据上保留已知差异；浏览器连旧主机未做真机验证
+- 下一步：推送分支并更新 PR 说明
+
+### 2026-12-13 浏览器读名失败时与桌面给出同样的不可用证据
+
+- 本轮目标：修复 #271 复审新发现：旧主机拒绝 TRAE 批或读名失败时，浏览器只返回空 titles，桌面逐会话附带 providerName.kind unavailable
+- 完成内容：把空结果与失败结果的构造抽到 src/shared/session-names/runtime-title-agent-batches.ts：unavailableSessionTitlesResult 和 resolveRuntimeTitlesInAgentBatches（分批后每批失败或回空都按会话记为暂不可用），桌面路由与浏览器入口都改用它；浏览器请求不属于自己配对主机的名字时也与桌面对不可达主机一样返回暂不可用证据。共享文件只依赖共享契约类型，不引用 Electron 或 main 模块
+- 代码或文档变更：分支 feat/session-names-trae；runtime-title-agent-batches.ts、ai-vault-session-title-routing.ts、web-ai-vault-api.ts；两处接缝的 mustContain 改为 resolveRuntimeTitlesInAgentBatches；用例 TRAE会话命名测试.md 的旧配对主机用例改写预期
+- 验证证据：未新增测试：共享逻辑由 host-session-name-unification.test.ts 已有的两个用例经桌面入口覆盖，把共享的不可用构造改成只回空结果时这两个用例失败；浏览器入口只剩调用胶水；tc:node、tc:web、check:fork-features、check:architecture-policies（基准 Fartown/main）通过
+- 未解决问题：浏览器连旧主机的混版真机验收未做；复审提到的嵌套守卫生成器重复、后台分屏重叠读名不在本轮范围
+- 下一步：随 #271 一起等评审
+
+### 2026-12-13 浏览器客户端的 TRAE 名字分批（评审修复）
+
+- 本轮目标：评审指出 web 客户端 resolveSessionTitles 把 Claude、Codex、TRAE 放在一次请求里，旧配对主机见到 trae 会拒掉整批，连累 Claude、Codex 名字（Fartown/orca#264）
+- 完成内容：把桌面的分批函数 runtime-title-agent-batches 从 src/main/session-names 移到 src/shared/session-names；web-ai-vault-api.ts 的 resolveSessionTitles 改用它，TRAE 单独一批，每批失败各自回 {titles: []} 再合并；桌面路由只改导入路径，行为不变
+- 代码或文档变更：runtime-title-agent-batches.ts 移到 src/shared/session-names/；改 src/main/ipc/ai-vault/ai-vault-session-title-routing.ts 导入、src/renderer/src/web/preload-api/agents/web-ai-vault-api.ts；web-ai-vault-api.ts 登记为接缝并加入 fork-integration-scope 与 session-names-worktree-scope 允许清单；TC-270 补浏览器客户端
+- 验证证据：pnpm tc:web、pnpm tc:node 通过；session-names 三个目录 55 个测试文件 283 项通过（含 host-session-name-unification 旧主机分批用例）；check:fork-features、check:fork-docs、check:architecture-policies --base Fartown/main、check:changed --base=553c80aff0（44 项）全部通过，日志 .docs/work-review/trae-agent-parity/20261213-141439/check-changed-session-names.log
+- 未解决问题：web 端改动是对已测分批函数的接线，按仓库规则不加单测；浏览器连旧主机未真机验证
+- 下一步：由测试代理在浏览器客户端连旧主机时复测 TC-270
+
+### 2026-12-13 TRAE 会话命名的真机验证与改名同步复测
+
+- 本轮目标：在本机、SSH 与手机上验证 TRAE 会话命名与身份保护（Fartown/orca#264），并复测改名同步修复
+- 完成内容：首轮桌面步骤通过：原生改名、自动标题、手动名优先、嵌套守卫、会话接管、TRAE 与 Codex 交替接管、SSH 读远端 session_index.jsonl；复测确认本机 /rename 后标签约 2 秒同步，第二、三次同样快，历史列表在不重跑对话时也更新；手机上本机与 SSH 的 TRAE 名字与桌面一致
+- 代码或文档变更：分支 feat/session-names-trae
+- 验证证据：首轮 .docs/trae-agent-parity-ui-validation/2026-12-13/names-mobile/results.md；复测 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/goals-names/results.md（本机 TRAE 2112、1557、1757 ms；SSH 对照 TRAE 1582、1561 ms，Codex 1566、1566 ms，读界面 DOM 文本加截图）；手机 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/mobile/results.md（Honor PPG-AN00，WebView 151）
+- 未解决问题：旧主机兼容（步骤 17）没有旧版主机，未测；重启后标签名是否来自 TRAE 自己的终端标题没能单独证明；本机没跑 Codex 改名对照，因为本机 Codex 无法隔离，改在 SSH 做
+- 下一步：PR 以 feat/trae-agent-parity 为基准等作者评审，#261 合入后改指 fork/integration
+
+### 2026-12-13 本机改名后标签立即同步
+
+- 本轮目标：真机里本机 TRAE `/rename` 后标签约 30 秒不变，Codex 和 SSH 却很快；查清根因并修复（Fartown/orca#264）
+- 完成内容：
+  - 根因：TRAE 改名后立即发出新的终端标题，但这次标题只改了文字，语义签名没变，所以只写进 live 标题层，不进 `runtimePaneTitlesByTabId`。名称同步只监听后者，于是只能等 20 秒轮询。
+  - Codex 显得快，是因为测试名里含 "Codex"，标题分类因此变了；SSH 快，是因为标签文字由主机快照直接写入。
+  - 修复：名称同步改为同时订阅 live 层，只改文字的标题也会立即触发重读。
+  - 另修一处只认 Codex 的判断：解析缓存复用时只给 Codex 重读 `session_index.jsonl`，TRAE 在转录不变时，历史列表会一直显示旧名。
+- 代码或文档变更：
+  - 改动 `ai-vault-tab-title-sync.ts`、`ai-vault-tab-title-freshness.ts`、`AiVaultTabTitleSyncGate.tsx`、`session-scanner-parse-cache.ts`。
+  - 新增 `session-names/live-pane-retitles.ts`。
+  - 登记接缝和 dependsOn。
+- 验证证据：
+  - 根因文档 `.docs/trae-agent-parity-ui-validation/2026-12-13/names-mobile/rename-latency-root-cause.md`，含 pty 实测的 OSC 标题和签名对照。
+  - 同步链路临时单测：修复前 3 秒内不重读，修复后 55 ms 完成重读。
+  - `provider-name-file-chain.test.ts` 的 TRAE 用例增加「只改索引」一步，修复前失败、修复后通过。
+- 未解决问题：真实页面尚未复测。复测要读界面上的标签文字，不要读 `tabsByWorktree[].title`；改名用不含代理名的名字。
+- 下一步：重建合并验证包，由测试代理在本地和 SSH 下对照 Codex 与 TRAE 复测。
+
+### 2026-12-13 TRAE 会话命名与 Codex 同等
+
+- 本轮目标：让 TRAE 会话在本地、SSH 与手机各入口的命名和身份保护与 Codex 完全一致（Fartown/orca#264）
+- 完成内容：TRAE 原生改名从其 home 下的 session_index.jsonl 读取，和 Codex 走同一读取、证据校验与名字存储；Hook 准入按同一 Agent 判断，Codex 与 TRAE 互不顶替；嵌套守卫同时认 TRAECLI_THREAD_ID，Orca 新开 PTY 一并清掉它；配对主机上 TRAE 名字单独一批，旧主机拒绝时不连累 Claude、Codex
+- 代码或文档变更：分支 feat/session-names-trae；需求第 2 节增加 TRAE 范围，新增 TRAE会话命名测试（TC-268～270）
+- 验证证据：相关单测全绿（含 TRAE 读取链路、旧主机分批、嵌套守卫 posix 与 Windows 脚本）；真机步骤见 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-session-names.md，尚未执行
+- 未解决问题：TRAE 0.221 的 /rename 是否仍写 session_index.jsonl 需真机确认（本机数据显示 0.211 写此文件，0.221 二进制仍引用它）；PARENT_AGENT_SESSION_STAMP_ENV_KEYS 未含 TRAECLI_THREAD_ID，属上游文件，留给 TRAE 主体 PR
+- 下一步：按验证步骤在本地、SSH 与手机上实测 TC-268～270
 
 ### 2026-11-21 上游同步到 fa60d0a566（implementing）
 

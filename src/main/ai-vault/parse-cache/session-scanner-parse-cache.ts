@@ -15,6 +15,7 @@ import { fileVersionStamp, type SessionFileCandidate } from '../session-scanner-
 import { resumableStateFactoryFor } from './session-resume-state-factories'
 import { persistResumePoint, restoreResumePoint } from './session-resume-points'
 import { refreshCachedCodexTitle } from '../scanners/codex/session-scanner-codex-cached-title'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 import {
   getSessionParseCacheEntry,
   noteSessionParseCacheListed,
@@ -295,8 +296,8 @@ async function reuseCachedSession(
       session = { ...session, subagentTranscriptCount }
     }
   }
-  // Index titles can change independently of the transcript signature.
-  if (session && candidate.agent === 'codex' && !isJournal) {
+  // Index titles can change independently of the transcript signature; TRAE's `/rename` too.
+  if (session && isCodexFamilyAgent(candidate.agent) && !isJournal) {
     session = await waitForAiVaultScan(refreshCachedCodexTitle(candidate, session), signal)
   }
   throwIfAiVaultScanCancelled(signal)
