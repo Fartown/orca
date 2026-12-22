@@ -1,3 +1,4 @@
+import { publishSessionNotesChanged } from '@/session-notes/changes'
 import { publishWorkspaceMentionChange } from '@/workspace-session-mentions/mention-events'
 import { emitAutomationsChangedWindowEvent } from '@/components/automations/events/automations-changed-window-event'
 import { emitWorkspaceCleanupRunFinishedWindowEvent } from '@/components/workspace-cleanup/events/workspace-cleanup-run-finished-window-event'
@@ -27,6 +28,10 @@ export function emitRuntimeClientWindowEvent(
   }
   if (event.type === 'agentListChanged') {
     publishWorkspaceMentionChange(environmentId, null, 'directory')
+    return true
+  }
+  if (event.type === 'sessionNotesChanged') {
+    publishSessionNotesChanged(environmentId, event.sessionId)
     return true
   }
   if (event.type === 'workspaceMentionsChanged') {

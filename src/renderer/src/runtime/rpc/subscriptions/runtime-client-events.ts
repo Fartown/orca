@@ -1,3 +1,4 @@
+import { publishSessionNotesChanged } from '@/session-notes/changes'
 import type {
   RuntimeClientEvent,
   RuntimeClientEventStreamMessage
@@ -106,6 +107,7 @@ function handleRuntimeClientEventResponse(
   if (message.type === 'ready') {
     flushSleepDrops()
     onReady?.()
+    publishSessionNotesChanged(environmentId, null)
     const hostId = toRuntimeExecutionHostId(environmentId)
     automaticAccountSwitchChanged.emit(hostId)
     emitMcpServersChangedWindowEvent(hostId)
@@ -186,6 +188,7 @@ function isRuntimeClientEvent(
     message.type === 'activityMarksChanged' ||
     message.type === 'peerMailReturned' ||
     message.type === 'agentListChanged' ||
+    message.type === 'sessionNotesChanged' ||
     message.type === 'workspaceMentionsChanged' ||
     message.type === 'mcpServersChanged' ||
     message.type === 'workspaceCleanupRunFinished' ||

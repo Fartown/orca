@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useRef,
-  useState,
-  type MouseEventHandler,
-  type PointerEventHandler,
-  type RefObject
-} from 'react'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import {
   formatNativeChatQuote,
@@ -80,6 +73,7 @@ export type UseNativeChatContextMenuArgs = {
   splitShortcutLabels?: { right: string; down: string }
   chatPane?: { tabId: string; worktreeId: string; groupId: string; sessionId: string }
   chatSession?: NativeChatSessionMenuSource
+  noteSource?: { paneKey: string; sessionId: string }
   /** A structured chat tab's Orca session ID; a chat in a terminal pane is that terminal's agent. */
   resolveOrcaSessionId?: () => Promise<string | null>
 } & NativeChatContextMenuTargetArgs
@@ -151,14 +145,15 @@ export function useNativeChatContextMenu({
   splitShortcutLabels,
   chatPane,
   chatSession,
+  noteSource,
   resolveOrcaSessionId,
   messageListRef,
   fileLinkContext = null,
   rewind,
   onFind
 }: UseNativeChatContextMenuArgs): {
-  onContextMenuCapture: MouseEventHandler<HTMLElement>
-  onPointerDownCapture: PointerEventHandler<HTMLElement>
+  onContextMenuCapture: React.MouseEventHandler<HTMLElement>
+  onPointerDownCapture: React.PointerEventHandler<HTMLElement>
   menu: React.JSX.Element
 } {
   const t = useTranslate()
@@ -253,6 +248,7 @@ export function useNativeChatContextMenu({
           rootRef={rootRef}
           composerRef={composerRef}
           enabled={enabled && !(state.open && hasItems)}
+          noteSource={chatPane ?? noteSource}
         />
         {/* Portal to body so viewport-relative clientX/clientY coordinates are unaffected by container-type:size on NativeChatSurface. */}
         {createPortal(

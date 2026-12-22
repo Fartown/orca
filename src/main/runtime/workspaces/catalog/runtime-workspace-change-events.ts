@@ -18,6 +18,10 @@ type CatalogDesktopSink = Pick<
 export abstract class RuntimeWorkspaceChangeEvents extends NativeChatLaunchDraftOwner {
   protected abstract pruneUnregisteredWorktreeScans(): void
 
+  notifySessionNotesChanged(sessionId: string): void {
+    this.emitClientEvent({ type: 'sessionNotesChanged', sessionId })
+  }
+
   notifyWorktreesChanged(
     repoId: string,
     options?: {

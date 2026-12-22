@@ -1293,6 +1293,7 @@ import {
   ArtifactShareListRequest,
   ArtifactShareStopWorkspaceRequest
 } from '../self-hosted-artifacts/artifact-share-contract'
+import { SessionNotesRequest } from '../session-notes/contract'
 import { RepoIconDataUrlsParams } from '../sidebar-list/catalog/repo-icon-data-urls-contract'
 import { SidebarInputsReadParams } from '../sidebar-list/feed/sidebar-inputs-feed-contract'
 import {
@@ -2512,6 +2513,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'session.tabs.unsubscribe': SessionTabsUnsubscribe,
   'session.tabs.unsubscribeAll': SessionTabsUnsubscribeAllParams,
   'session.tabs.updatePaneLayout': UpdatePaneLayout,
+  'sessionNotes.run': SessionNotesRequest,
   'sessionStatusBotWake.get': null,
   'sessionStatusBotWake.set': SessionStatusBotWakeSetParams,
   'settings.get': null,

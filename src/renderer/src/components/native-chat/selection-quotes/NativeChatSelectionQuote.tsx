@@ -1,4 +1,6 @@
 import type { RefObject } from 'react'
+import { withNoteSelection } from '@/session-notes/selection'
+import type { NoteSource } from '@/session-notes/session'
 import { copySelectedTextFromUserInput } from '@/lib/clipboard/copy-selected-text-from-user-input'
 import { useAppStore } from '../../../store/index'
 import type { NativeChatComposerHandle } from '../composer/native-chat-composer-types'
@@ -36,19 +38,24 @@ export function composerQuoteTarget(
 export function NativeChatSelectionQuote({
   rootRef,
   composerRef,
+  noteSource,
   enabled
 }: {
   rootRef: RefObject<HTMLElement | null>
   composerRef: RefObject<NativeChatQuoteTarget | null>
+  noteSource?: NoteSource
   enabled: boolean
 }): React.JSX.Element {
   return (
     <SelectionAddToChatPopover
       rootRef={rootRef}
       enabled={enabled}
-      readQuotable={(root) =>
-        composerRef.current?.acceptsText() ? readNativeChatQuotableSelection(root) : null
-      }
+      readQuotable={(root) => {
+        const quote = composerRef.current?.acceptsText()
+          ? readNativeChatQuotableSelection(root)
+          : null
+        return noteSource ? withNoteSelection(root, noteSource, quote) : quote
+      }}
       onSelectionSettled={copyTranscriptSelectionOnSelect}
       onAdd={(text) => composerRef.current?.appendText(formatNativeChatQuote(text))}
     />
