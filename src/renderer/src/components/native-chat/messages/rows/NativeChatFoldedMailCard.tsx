@@ -7,10 +7,7 @@ import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-clie
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { botItemMailOwner, isBotItemMailSource } from '../../../../../../shared/bots/bot-item-owner'
-import type {
-  AgentMessageSender,
-  AgentMessageSource
-} from '../../../../../../shared/agent-session/journal/agent-session-message-source'
+import type { AgentMessageSource } from '../../../../../../shared/agent-session/journal/agent-session-message-source'
 import {
   foldedMailSenderLabel,
   type FoldedMailCardModel,
@@ -28,6 +25,8 @@ import {
   type WorkerActivityBadge
 } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
 import { useAgentMessageSenderName } from '../agent-senders/native-chat-agent-message-sender-label'
+import { FoldedMailSenderText } from '@/agent-mail-preview/FoldedMailSenderText'
+import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
 import { useBotItemOwnerName } from '@/lib/bot-item-owner-name'
 import {
   useAgentMessageSenderOpens,
@@ -178,15 +177,17 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
             </span>
           )
         ) : (
-          <span
-            aria-hidden={!spoken || undefined}
-            className="min-w-0 truncate"
-            data-testid="folded-mail-names"
-          >
+          <span className="flex min-w-0 items-center" data-testid="folded-mail-names">
             {folded.shownSenders.map((shown, index) => (
               <Fragment key={shown.party.address}>
-                {index > 0 ? ', ' : null}
+                {index > 0 ? (
+                  <span aria-hidden className="me-1">
+                    ,
+                  </span>
+                ) : null}
                 <FoldedMailSenderText
+                  from={from}
+                  spoken={spoken}
                   sender={shown}
                   worktreeId={worktreeId}
                   target={target}
@@ -195,7 +196,7 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
               </Fragment>
             ))}
             {folded.overflowSenderCount > 0 ? (
-              <span className="font-normal text-chat-foreground-faint">
+              <span className="ms-1 shrink-0 font-normal text-chat-foreground-faint">
                 {` +${folded.overflowSenderCount}`}
               </span>
             ) : null}
@@ -252,21 +253,6 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
     />
   )
 })
-
-function FoldedMailSenderText({
-  sender,
-  worktreeId,
-  target,
-  fallback
-}: {
-  sender: AgentMessageSender
-  worktreeId: string | null
-  target?: RuntimeClientTarget
-  fallback: string
-}): React.JSX.Element {
-  const resolved = useAgentMessageSenderName(sender, worktreeId, target)
-  return <>{foldedMailSenderLabel(sender, resolved, fallback)}</>
-}
 
 function FoldedMailMessageRow({
   from,
@@ -339,7 +325,7 @@ function FoldedMailMessageRow({
               name: label
             })}
             title={label}
-            className="relative shrink-0 rounded-sm font-medium whitespace-nowrap text-chat-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="relative min-w-0 max-w-1/2 cursor-pointer truncate rounded-sm font-medium text-chat-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() =>
               void openAgentMessageSender(
                 from,
@@ -356,13 +342,19 @@ function FoldedMailMessageRow({
         ) : (
           <span
             className={cn(
-              'relative shrink-0 font-medium whitespace-nowrap text-chat-foreground',
+              'relative min-w-0 max-w-1/2 truncate font-medium text-chat-foreground',
               hasBody && 'pointer-events-none'
             )}
           >
             {label}
           </span>
         )}
+        {!isItemMail && item.sender.host ? (
+          <WorktreeHostContextBadge
+            label={item.sender.host}
+            className="pointer-events-none max-w-[min(7rem,25%)]"
+          />
+        ) : null}
         {item.typeLabel ? (
           <span
             className={cn(
@@ -377,7 +369,7 @@ function FoldedMailMessageRow({
           <span
             title={item.subject}
             className={cn(
-              'relative min-w-0 flex-1 truncate text-chat-foreground-faint',
+              'relative min-w-1/4 flex-1 truncate text-chat-foreground-faint',
               hasBody && 'pointer-events-none'
             )}
           >

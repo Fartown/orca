@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { usePeerMailSender } from '@/agent-mail-preview/peer-mail-sender'
 import {
   useAgentMessageSenderSource,
   useAgentMessageSenderSources,
@@ -45,7 +46,7 @@ function useSenderLocation(
   const handle = sender?.party.terminalHandle
   const savedAgent = agentMessageSavedKind(sender)
   const stableTarget = useStableSenderTarget(target)
-  const identity = useMemo<AgentMessageSender | undefined>(
+  const ordinary = useMemo<AgentMessageSender | undefined>(
     () =>
       address
         ? {
@@ -56,6 +57,7 @@ function useSenderLocation(
         : undefined,
     [address, sessionId, handle, savedAgent]
   )
+  const identity = usePeerMailSender(sender, ordinary, stableTarget)
   const resolve = useCallback(
     (state: AppState) =>
       identity

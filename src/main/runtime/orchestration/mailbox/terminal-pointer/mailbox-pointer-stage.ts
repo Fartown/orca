@@ -1,5 +1,8 @@
 import { formatMessagePointer } from '../formatting/message-formatting'
-import { withTerminalMailPreview } from '../../../../agent-mail-preview/terminal-mail-preview'
+import {
+  terminalMailPointerIds,
+  withTerminalMailPreview
+} from '../../../../agent-mail-preview/terminal-mail-preview'
 import type { MessageRow } from '../../db/orchestration-records'
 import type { PointerDeliveryDependencies } from './mailbox-pointer-delivery-contract'
 import {
@@ -96,7 +99,8 @@ export function stageOrchestrationMailboxPointer<TWaiter extends OrchestrationMe
     args.mailboxHandle,
     args.deps.getCliCommand(expectedTarget.terminal.handle),
     args.heldDeliveryId,
-    expectedTarget.terminal.handle
+    expectedTarget.terminal.handle,
+    terminalMailPointerIds(flight.stagedMessageIds)
   )
   const pointer = withTerminalMailPreview(notice, args.messages, args.deps.mailPreviewSender)
   // Only `refused` proves no bytes left, so only `refused` may release the reservation.

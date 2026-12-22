@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { resolvePeerMailSender } from '@/agent-mail-preview/peer-mail-sender'
 import type { AppState } from '@/store/types'
 import {
   resolveAgentMessageSender,
@@ -83,6 +84,10 @@ function senderCandidate(
   dispatchId: string | undefined
 ): AgentMessageSenderTarget {
   const owner = agentMessageSenderOwner(state, chatWorktreeId, target)
+  const peer = resolvePeerMailSender(state, sender, owner)
+  if (peer !== undefined) {
+    return peer ? { kind: 'located', location: peer } : { kind: 'ambiguous' }
+  }
   if (!owner) {
     return NONE
   }

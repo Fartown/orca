@@ -33,7 +33,7 @@ let cachedIndex: {
   index: CrossHostIndex
 } | null = null
 
-function readCachedCrossHostIndex(): CrossHostIndex {
+export function readCachedCrossHostIndex(): CrossHostIndex {
   const state = useAppStore.getState()
   const ownInstallationId = state.ownLineageInstallationId
   const statusByEnvironmentId = readRuntimeStatuses()

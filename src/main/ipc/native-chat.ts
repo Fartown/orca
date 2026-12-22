@@ -8,6 +8,7 @@ import type {
 
 import { subscribeNativeChatTranscript } from '../native-chat/transcript-watch'
 import { readNativeChatTranscriptTail } from '../native-chat/transcript-tail-reader'
+import { projectDesktopTerminalMail } from '../agent-mail-preview/terminal-mail-transcript'
 import type {
   NativeChatTranscriptSubscription,
   SubscribeNativeChatTranscriptArgs
@@ -42,7 +43,7 @@ async function readSession(args: NativeChatReadSessionArgs) {
   const wake = args.wakeWslDistro === true
   const { transcriptPath, waking } = openNativeChatTranscript(sessionId, args.transcriptPath, wake)
   await waking
-  return readNativeChatTranscriptTail({
+  const result = await readNativeChatTranscriptTail({
     agent,
     sessionId,
     transcriptPath,
@@ -50,6 +51,7 @@ async function readSession(args: NativeChatReadSessionArgs) {
     beforeOffset: isTranscriptCursor(args.beforeOffset) ? args.beforeOffset : undefined,
     sourceOrder: true
   })
+  return 'messages' in result ? projectDesktopTerminalMail(result, args) : result
 }
 
 export type NativeChatSubscribeArgs = {
@@ -198,7 +200,10 @@ async function handleSubscribe(event: IpcMainEvent, args: NativeChatSubscribeArg
     !sender.isDestroyed() && !rendererSignal.aborted && !pending.controller.signal.aborted
   const publish = (frame: NativeChatAppendedPayload['frame']): void => {
     if (canPublish()) {
-      const payload: NativeChatAppendedPayload = { subscriptionId, frame }
+      const payload: NativeChatAppendedPayload = {
+        subscriptionId,
+        frame: projectDesktopTerminalMail(frame, args)
+      }
       sender.send('nativeChat:appended', payload)
     }
   }
