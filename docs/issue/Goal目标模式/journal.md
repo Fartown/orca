@@ -3,8 +3,10 @@ title: Goal 目标模式
 slug: Goal目标模式
 status: testing
 created: 2026-09-05
-updated: 2026-11-25
-external_ids: [Fartown/orca#151]
+updated: 2026-12-13
+external_ids:
+  - 'Fartown/orca#151'
+  - 'Fartown/orca#263'
 ---
 
 # Goal 目标模式 Journal
@@ -140,6 +142,60 @@ external_ids: [Fartown/orca#151]
 - 影响范围：需求、技术说明、测试规格及本需求的执行证据。
 
 ## 3. 开发记录
+
+### 2026-12-13 TRAE 支持按评审补测试与草稿列表容错
+
+- 本轮目标：按 #270 评审补齐：守卫材料的 TRAE 映射测试、主机草稿列表遇到读不懂的条目不整批失败、需求文字与状态对齐
+- 完成内容：主机列草稿改为跳过解析失败的条目，按 ID 读取仍严格，保存不会覆盖读不懂的草稿；新增守卫材料测试，TRAE 执行 agent 的会话目录取 TRAE 自己的、摘要按 codex 解码；需求里确认框写明 TRAE 有自己的页脚规则，状态改为 TC-390、TC-391 真机已过、TC-392 待测；复核旧客户端兼容：草稿列表、定义版本、目标列表按客户端能力过滤，评审说的整表读失败只在没有协商能力的旧客户端上出现，已被过滤覆盖
+- 代码或文档变更：分支 feat/goals-trae：src/main/goals/goal-editor-draft-store.ts、goal-editor-draft-list.test.ts、goal-mode/cli/guard-materials-trae.test.mjs、需求 REQ-132
+- 验证证据：新增两条测试通过，撤掉改动后都会失败；goals 登记检查见 PR
+- 未解决问题：兜底会话目录不认 TRAE_HOME、TRAECLI_HOME，与 Codex 兜底不认 CODEX_HOME 一致；执行 agent 自己的会话目录取自转录路径，不受影响；TC-392 混版真机待测
+- 下一步：#261 合入后改指 fork/integration
+
+### 2026-12-13 TRAE 守卫：桌面窗口声明能力，按 ID 读目标不再拦截
+
+- 本轮目标：修复第二轮真机复测发现的桌面窗口看不到 TRAE 守卫目标，以及最后一次复审指出的旧版 CLI 停不了 TRAE 守卫目标
+- 完成内容：桌面窗口经 runtime 客户端连本机主机时用的能力表补上 goals.trae-guard.v1；goals.get 按 ID 读目标不再对旧客户端报升级错误，列表过滤和按 ID 读草稿的拦截保留
+- 代码或文档变更：src/main/ipc/runtime-client/desktop-renderer-runtime-capabilities.ts（登记为接缝）、src/main/goals/goal-guard-client-compat.ts、src/main/runtime/rpc/methods/goals.ts、goals.test.ts；需求已知限制与 TC-392
+- 验证证据：goals.test.ts 加入桌面窗口能力表的组合，去掉能力表改动后该用例失败；真机复测见 .docs/trae-agent-parity-ui-validation/2026-12-13/review-fixes/results-r2.md 用例 3（修复前 FAIL）
+- 未解决问题：新旧版本混用未做真机验证；主机回滚到旧版的两种后果仍为已知限制
+- 下一步：重建 validate/trae-all 后真机复测桌面窗口打开 TRAE 守卫目标
+
+### 2026-12-13 旧客户端看不到也打不开 TRAE 守卫的目标
+
+- 本轮目标：修复 #270 复审新发现：旧桌面仍在目标列表里看到 TRAE 守卫的目标，点开时详情解析失败；已知 ID 的草稿读取也绕过了过滤
+- 完成内容：复用上一轮的客户端能力 goals.trae-guard.v1：没声明该能力的客户端，goals.list 在主机按每个目标的记录查守卫，不返回 TRAE 守卫的目标；goals.get、goals.getEditorDraft 对 TRAE 守卫的目标或草稿返回 InvalidArgumentError，说明需要升级 Orca，沿用 goals 路由现有的错误方式；本机进程内调用和声明了能力的客户端不受影响。需求的已知限制改写为主机回滚后的两种后果，测试用例 TC-392 补上目标列表与按 ID 读取
+- 代码或文档变更：分支 feat/goals-trae；goal-guard-client-compat.ts、goal-control-service.ts（list 接收准入函数）、runtime/rpc/methods/goals.ts、goals.test.ts；需求 Goal目标模式.md 与用例 Goal功能测试.md
+- 验证证据：goals.test.ts 的四种客户端组合改用真实 GoalControlService 与 GoalStore，同时覆盖目标列表、目标详情、草稿读取：旧客户端只看到 Codex 目标与草稿，按 ID 读 TRAE 目标和草稿得到升级说明；本机、桌面配对、浏览器三种都能读全；撤掉 goals.ts 的改动后该用例失败；goal-control-service.test.ts 通过；tc:node、check:fork-features、check:architecture-policies（基准 Fartown/main）通过
+- 未解决问题：经配对连接的旧版 CLI 也拿不到 TRAE 守卫目标的详情，goal status --goal 与 goal stop 对这类目标会报需要升级；主机回滚到旧版后的两种后果改不了，已写进已知限制；混版真机验收未做
+- 下一步：随 #270 一起等评审，真机验收按 TC-392
+
+### 2026-12-13 TRAE 守卫的新旧版本兼容（评审修复）
+
+- 本轮目标：修评审确认的协议兼容问题：新旧客户端与主机混用时，TRAE 守卫不让对方整批读失败；守卫选项与用法从共同名单派生
+- 完成内容：新客户端连旧主机：主机在 goals.status 的 supports.guardAgents 列出可用守卫，旧主机不列，编辑器只给 Codex 和 Claude Code，orca goal draft --guard trae 在发请求前报不支持。旧客户端连新主机：复用连接时协商的客户端能力（与 bots-items-waiting-compat 同一做法），新增能力 goals.trae-guard.v1，桌面、CLI 和浏览器客户端都声明；没声明的客户端读草稿列表和定义版本时，主机不下发守卫为 TRAE 的条目。编辑器选项、orca goal 用法、orca-goal 用法与报错、acceptance-judge 用法都从 GOAL_GUARD_AGENTS 或 provider 表派生
+- 代码或文档变更：分支 feat/goals-trae；需求 REQ-132 补新旧版本混用与已知限制，新增 TC-392；新增上游接缝 remote-runtime-client-capabilities.ts、web-runtime-client-capabilities.ts，已登记到 Goal 的 seams 与 fork-integration-scope
+- 验证证据：goals.test.ts 新增跨版本用例：旧客户端只拿到 Codex 草稿和版本，本机、桌面与浏览器客户端拿到全部，旧主机状态只提供 claude 和 codex；把过滤改成恒放行后该用例失败。Goal 功能 vitest 39 个文件 188 项、goal-mode CLI 146 项、tc:node、tc:web、tc:cli 通过
+- 未解决问题：已知限制：旧客户端打开 TRAE 守卫目标的详情仍读不出，只影响这一个目标（旧 CLI 不做结构校验，读得出，所以主机不裁掉详情）；执行主机回滚到旧版后，TRAE 守卫的目标被当作不存在，草稿列表读取中断，文件都在，旧版代码改不了；混版真机验证（TC-392）待测试代理执行
+- 下一步：测试代理按 TC-392 在本机配对主机与 SSH 主机上做混版验证
+
+### 2026-12-13 TRAE 当执行 agent 与守卫的真机验证，修确认框识别
+
+- 本轮目标：在本机与 SSH 真机验证 Goal 对 TRAE 的支持（Fartown/orca#263）
+- 完成内容：TRAE 当执行 agent、守卫、清单生成器和验收裁判都跑通；首轮验证发现驱动认不出 TRAE 的确认框（页脚是 enter confirm | esc cancel，与 Codex 不同），已新增 TRAE 一组匹配规则并复测通过
+- 代码或文档变更：分支 feat/goals-trae；goal-mode/cli/confirm-box.mjs 及其测试，样例取自 TRAE 0.221.0 实测画面
+- 验证证据：首轮 .docs/trae-agent-parity-ui-validation/2026-12-13/goals-chatview/results.md（12 项通过，确认框 1 项失败）；复测 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/goals-names/results.md：本机与 SSH 各做同意和拒绝一次，四次全部通过，按 1 在 TRAE 里确实是同意；goal-mode CLI 146 项测试通过
+- 未解决问题：隔离 HOME 下 Claude 无法登录，守卫选 Claude Code 的实际运行未测，只验了默认值；目标记录 judge 为 trae 时旧版桌面客户端读取会校验失败
+- 下一步：PR 以 feat/trae-agent-parity 为基准等作者评审，#261 合入后改指 fork/integration
+
+### 2026-12-13 TRAE CLI 支持（REQ-132）
+
+- 本轮目标：TRAE 在 Goal 里与 Codex 同等：可作执行 agent，也可作守卫、验收裁判、清单生成器
+- 完成内容：执行侧按 Codex 家族判断：对话摘要按 Codex rollout 解码，历史会话目录取 TRAE 自己的目录，确认框按 Codex 界面识别，默认守卫是 Claude Code。守卫侧新增 trae（traecli exec，参数与 Codex 相同），守卫名单集中到 goal-guard-agents.ts，契约、界面、orca goal、orca-goal、acceptance-judge 的校验与用法同步；执行命令名改由 provider 提供，不再拿 agent 名当命令。traecli 0.221.0 的 exec 帮助核对过 --cd、--sandbox、--json、--skip-git-repo-check、--output-last-message
+- 代码或文档变更：分支 feat/goals-trae（叠在 feat/trae-agent-parity 上，#263）
+- 验证证据：pnpm tc、goals 登记的 vitest（37 文件 181 条）与驱动 node --test（146 条）通过；驱动打包后三个包都含 traecli；真机步骤见 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-goals.md
+- 未解决问题：TRAE 确认框的文字与页脚是否与 Codex 相同未真机确认；守卫用的 traecli exec 会不会触发 Orca 装的 TRAE 钩子写到被守卫的面板，需实测
+- 下一步：随 TRAE 合并验证构建做本机与 SSH 真机验收（TC-390、TC-391），#261 合入后再合
 
 ### 2026-11-25 PR #152 合入（testing）
 

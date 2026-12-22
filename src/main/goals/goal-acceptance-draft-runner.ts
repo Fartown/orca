@@ -106,7 +106,7 @@ export async function runAcceptanceDraft(
       await goalSessionHistorySources(input.workspace, homedir())
     )
     const output = await (dependencies.run ?? runProcess)({
-      program: input.judge,
+      program: agent.command,
       args: agent.args(acceptanceDraftPrompt(input.objective, input.acceptanceContext, history), {
         outFile,
         cwd: input.workspace,

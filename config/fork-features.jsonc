@@ -2419,7 +2419,8 @@
         "src/cli/arguments/flags.ts",
         "src/cli/output/command-result-output.ts",
         "src/cli/dispatch/handler-group-manifest.ts",
-        "src/shared/runtime/bun-compiled-executable.ts"
+        "src/shared/runtime/bun-compiled-executable.ts",
+        "src/shared/trae-agent/codex-family.ts"
       ],
       "policyId": "goals-native-feature",
       "ownedPaths": [
@@ -2688,6 +2689,21 @@
           "file": "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
           "mustContain": "goal-driver.js",
           "why": "Goal execution, documents and validation run on their owning SSH or runtime host in the standalone Bun distribution"
+        },
+        {
+          "file": "src/shared/remote-runtime/remote-runtime-client-capabilities.ts",
+          "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
+          "why": "Desktop and CLI clients tell a paired host they parse a TRAE guard; the host leaves TRAE drafts and revisions out for clients that don't"
+        },
+        {
+          "file": "src/shared/remote-runtime/protocol/web-runtime-client-capabilities.ts",
+          "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
+          "why": "The browser client runs the same Goal panel and parses a TRAE guard too"
+        },
+        {
+          "file": "src/main/ipc/runtime-client/desktop-renderer-runtime-capabilities.ts",
+          "mustContain": "'goals.trae-guard.v1'",
+          "why": "The desktop window reaches its own host as a runtime client with this curated list; without it the host hides TRAE-guarded goals from it"
         }
       ],
       "tests": [
