@@ -5,6 +5,23 @@ export function isCodexFamilyAgent(agent: string | null | undefined): agent is C
   return agent === 'codex' || agent === 'trae'
 }
 
+/** A SessionStart carrying no typed prompt opens no turn. */
+export function isPromptlessCodexFamilyStart(event: {
+  source?: string
+  hookEventName?: string
+  hasExplicitPrompt?: boolean
+}): boolean {
+  return (
+    isCodexFamilyAgent(event.source) &&
+    event.hookEventName === 'SessionStart' &&
+    !event.hasExplicitPrompt
+  )
+}
+
+export function isWorkingCodexFamilyRow(row: { agentType?: string; state: string }): boolean {
+  return isCodexFamilyAgent(row.agentType) && row.state === 'working'
+}
+
 /** Continuity across rows needs the same agent: a Codex row never carries a TRAE session's turn, nor the reverse. */
 export function sameCodexFamilyAgent(
   previous: string | null | undefined,

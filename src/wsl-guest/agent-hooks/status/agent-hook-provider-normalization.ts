@@ -56,7 +56,7 @@ export class RelayProviderHookNormalization {
     }
     const previous = normalized ? state.lastStatusByPaneKey.get(normalized.paneKey) : undefined
     const event =
-      normalized && isCodexFamilyAgent(source)
+      normalized && (isCodexFamilyAgent(source) || source === 'antigravity')
         ? retainHookRootContext(
             normalized,
             previous && sameAgentStatusTerminalOwner(previous, normalized) ? previous : undefined,

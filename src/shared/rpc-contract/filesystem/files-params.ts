@@ -1,4 +1,7 @@
-import { PATH_EXISTENCE_BATCH_MAX } from '../../file-access/path-existence-batch'
+import {
+  HOST_PATH_EXISTENCE_MAX_LENGTH,
+  PATH_EXISTENCE_BATCH_MAX
+} from '../../file-access/path-existence-batch'
 import { FILE_READ_DIR_MAX_PAGE_ENTRIES } from '../../file-listing/file-dir-page'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -10,6 +13,13 @@ import { DocumentPreviewChunkRequest } from '../../document-preview-size/documen
 export const FilePathsExist = lazyZodSchema(() =>
   WorktreeSelector.extend({
     relativePaths: z.array(z.string()).max(PATH_EXISTENCE_BATCH_MAX)
+  })
+)
+
+export const HostPathsExist = lazyZodSchema(() =>
+  WorktreeSelector.extend({
+    paths: z.array(z.string().max(HOST_PATH_EXISTENCE_MAX_LENGTH)).max(PATH_EXISTENCE_BATCH_MAX),
+    filesOnly: z.boolean().optional()
   })
 )
 
@@ -49,6 +59,11 @@ export const ResolveTerminalPath = lazyZodSchema(() =>
       .unknown()
       .transform((v) => v === true)
       .optional(),
+    // Older hosts strip it and fall back to minting a grant, which callers still accept for existence checks.
+    existenceOnly: z
+      .unknown()
+      .transform((v) => v === true)
+      .optional(),
     nativeChatContext: z
       .object({
         tabId: z.string().min(1),
@@ -68,6 +83,7 @@ export const HostPathGrant = WorktreeSelector.extend({
 // Why: only 'host'/'all' move the desktop; absent `navigation` (phones, older CLIs) opens like 'caller' (#33052).
 const FileOpenTarget = lazyZodSchema(() =>
   FileOpen.extend({
+    allowTaskFolderMembers: z.boolean().optional(),
     navigation: z.enum(RUNTIME_NAVIGATION_TARGETS).optional()
   })
 )
@@ -141,7 +157,8 @@ export const FileReadChunk = lazyZodSchema(() => FileOpen.extend(FileChunkRange)
 export const DocPreviewFileReadChunk = lazyZodSchema(() =>
   DocPreviewFileRead.extend(FileChunkRange).extend({
     /** Streams audio/video past the whole-read caps; older hosts drop it and keep refusing media. */
-    media: z.boolean().optional()
+    media: z.boolean().optional(),
+    streamHtml: z.boolean().optional()
   })
 )
 

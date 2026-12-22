@@ -38,7 +38,7 @@ export function createElectronModuleMock(): Record<string, unknown> {
       remove: vi.fn(),
       removeGroup: vi.fn()
     }),
-    BrowserWindow: { getAllWindows: getAllWindowsMock },
+    BrowserWindow: { getAllWindows: getAllWindowsMock, getFocusedWindow: () => null },
     app: { focus: vi.fn() },
     powerMonitor: { getSystemIdleState: vi.fn(() => 'active'), on: vi.fn() },
     shell: { openExternal: vi.fn() }

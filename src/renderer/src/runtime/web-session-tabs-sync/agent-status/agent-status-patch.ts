@@ -35,15 +35,13 @@ import {
   retirePaneLaunchNote,
   retiresLaunch
 } from '../../../store/slices/agent-status/launch-config/agent-status-launch-config'
+import { withoutRetiredResumeRecords } from './retired-resume-records'
 import {
   agentStatusEntryEqual,
   isAgentStatusFresh,
   isMirroredCommandCodeTurnBump
 } from '../snapshots/state-equality-core'
-import {
-  collectReplacedMirroredTerminalPaneKeys,
-  hostAgentStatusSupersedesClientSession
-} from '../../../session-names/mirror-host-manual-name'
+import * as mirror from '../../../session-names/mirror-host-manual-name'
 
 type MirroredAgentStatusPatch = Pick<
   WebSessionTabsSyncState,
@@ -100,15 +98,15 @@ export function buildMirroredAgentStatusPatch(
       )
     }
   }
-  const replacedPaneKeys = collectReplacedMirroredTerminalPaneKeys(
+  const replacedPaneKeys = mirror.collectReplacedMirroredTerminalPaneKeys(
     currentTerminalTabs,
     state.terminalLayoutsByTabId,
     mirroredTerminalTabs
   )
   const originalConversations = state.agentConversationsByPaneKey ?? {}
   const conversationDraft = recordDraft(originalConversations)
-  replacedPaneKeys.forEach((paneKey) => conversationDraft.delete(paneKey))
-  let nextConversations = conversationDraft.view()
+  let nextConversations = mirror.retireReplacedConversations(conversationDraft, replacedPaneKeys)
+  const priorStatus = mirror.statusUnlessReplaced(state.agentStatusByPaneKey, replacedPaneKeys)
   const nextByPaneKey = new Map<string, AgentStatusEntry>()
   for (const surface of terminalSurfaceTabs) {
     const retainedSurface = retainedSurfaceByHostTabAndPrunedLeafId
@@ -119,9 +117,7 @@ export function buildMirroredAgentStatusPatch(
       continue
     }
     const terminalReplaced = replacedPaneKeys.has(hostEntry.paneKey)
-    const existing =
-      nextByPaneKey.get(hostEntry.paneKey) ??
-      (terminalReplaced ? undefined : state.agentStatusByPaneKey.get(hostEntry.paneKey))
+    const existing = nextByPaneKey.get(hostEntry.paneKey) ?? priorStatus(hostEntry.paneKey)
     const entry = withMirroredEvidenceReceipt(
       hostEntry.connectionId === undefined
         ? { ...hostEntry, connectionId: environmentId }
@@ -136,11 +132,10 @@ export function buildMirroredAgentStatusPatch(
       existing.state !== 'done' &&
       existing.stateStartedAt > entry.stateStartedAt
     // Cross-machine clocks cannot arbitrate live byte ownership; keep client state except host-only classes or host-proven session switches.
-    const hostPiercesAuthority =
-      hostAgentStatusPiercesClientAuthority(entry) ||
-      hostAgentStatusSupersedesClientSession(existing, entry, nextConversations[entry.paneKey])
+    const hostSwitched = mirror.hostSwitchedClientSession(existing, entry, nextConversations)
+    const hostPiercesAuthority = hostSwitched || hostAgentStatusPiercesClientAuthority(entry)
     const clientOwnsEntry =
-      !hostPiercesAuthority && clientAgentStatusFencesHost(entry.paneKey, existing, entry, now)
+      !hostSwitched && clientAgentStatusFencesHost(entry.paneKey, existing, entry, now)
     const nextEntry =
       existing &&
       (clientOwnsEntry ||
@@ -171,7 +166,7 @@ export function buildMirroredAgentStatusPatch(
                 : entry.lastAssistantMessageIsToolOutput
           }
         : entry
-    // The host owns the launch fact whichever writer wins presentation.
+    // The host owns the launch fact and the user-end mark whichever writer wins presentation.
     const accepted =
       nextEntry === entry
         ? entry
@@ -180,7 +175,8 @@ export function buildMirroredAgentStatusPatch(
               ...withHostProgramStatus(nextEntry, entry.programStatus),
               ...(entry.launchAttested !== undefined
                 ? { launchAttested: entry.launchAttested }
-                : {})
+                : {}),
+              resumeRetired: entry.resumeRetired
             },
             entry
           )
@@ -218,11 +214,10 @@ export function buildMirroredAgentStatusPatch(
       continue
     }
     // Retain sleeping or OSC-owned rows through omission unless the leaf rebound to a new PTY (STA-3107).
-    if (
-      !replacedPaneKeys.has(paneKey) &&
-      ((existing.paneSleep && survivingSleepingPaneKeys.has(paneKey)) ||
-        isClientOwnedAgentStatus(paneKey, existing))
-    ) {
+    const retained =
+      (existing.paneSleep && survivingSleepingPaneKeys.has(paneKey)) ||
+      isClientOwnedAgentStatus(paneKey, existing)
+    if (retained && !replacedPaneKeys.has(paneKey)) {
       continue
     }
     nextAgentStatusByPaneKey = nextAgentStatusByPaneKey.replace([[paneKey, null]])
@@ -285,7 +280,12 @@ export function buildMirroredAgentStatusPatch(
   }
 
   nextConversations = conversationDraft.finish()
-  if (!changed && nextConversations === originalConversations) {
+  // From retirement's copy: a launch note retired in this frame must not come back.
+  const sleepingAgentSessionsByPaneKey = withoutRetiredResumeRecords(
+    retirement.sleepingAgentSessionsByPaneKey ?? state.sleepingAgentSessionsByPaneKey,
+    nextByPaneKey
+  )
+  if (!changed && nextConversations === originalConversations && !sleepingAgentSessionsByPaneKey) {
     return null
   }
 
@@ -296,7 +296,8 @@ export function buildMirroredAgentStatusPatch(
     ...(nextConversations !== originalConversations
       ? { agentConversationsByPaneKey: nextConversations }
       : {}),
-    ...retirement
+    ...retirement,
+    ...(sleepingAgentSessionsByPaneKey ? { sleepingAgentSessionsByPaneKey } : {})
   }
 }
 

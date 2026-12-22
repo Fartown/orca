@@ -13,7 +13,8 @@ export const AUTOMATION_EVENT_SOURCE_NAMES: Record<AutomationRunEvent['source'],
   linear: 'Linear',
   webhook: 'Webhook',
   gmail: 'Gmail',
-  calendar: 'Google Calendar'
+  calendar: 'Google Calendar',
+  local: 'A local source'
 }
 
 /** The Google account and Orca's ref for the mail or event, so the run reads it as the owner. */
@@ -21,6 +22,16 @@ function googleLines(event: AutomationRunEvent): string[] {
   const google = event.google
   if (!google) {
     return []
+  }
+  if (event.source === 'gmail') {
+    const prefix = `gmail:${google.account}:`
+    const messageId = event.key.startsWith(prefix) ? event.key.slice(prefix.length) : ''
+    if (/^[A-Za-z0-9]+$/.test(messageId)) {
+      return [
+        `\`orca gmail read gmail:msg:${messageId} --account ${google.account}\` reads just this email.`,
+        `\`orca gmail read ${google.ref} --account ${google.account}\` reads the full conversation.`
+      ]
+    }
   }
   const read = event.source === 'gmail' ? 'orca gmail read' : 'orca calendar get'
   return [

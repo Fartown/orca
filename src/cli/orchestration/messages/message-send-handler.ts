@@ -8,12 +8,14 @@ import { withResolvedNextCommands } from '../recovery/orchestration-mutation-rec
 import {
   getOptionalStringFlag,
   getOptionalStringFlagAllowingEmpty,
-  getRepeatedStringFlag,
+  getPresentNonBlankRepeatedStringFlag,
+  getPresentStringFlag,
   getRequiredStringFlag
 } from '../../arguments/flags'
 import { RuntimeClientError } from '../../runtime/connection/types'
 import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { readInjectedAgentSessionId } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { readCallerPaneKey } from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import {
   INTERRUPT_UNAVAILABLE,
   SEND_FOR_QUESTION_EMPTY_ERROR,
@@ -40,6 +42,7 @@ import {
   resolveSendDeliveryOptions,
   type OrchestrationSendResult
 } from './send-interrupt-options'
+import * as queuedMail from '../../../shared/cross-host-project-sessions/project-mail-receipt'
 
 const WORKER_DONE_RETRY_MS = 120_000
 
@@ -56,7 +59,16 @@ function rejectLifecycleGroupRecipient(type: string | undefined, to: string): vo
 export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
   'orchestration send': async (ctx) => {
     const { flags, client, cwd, json } = ctx
-    const type = getOptionalStringFlag(flags, 'type')
+    // An empty --type/--to/--chat/--item/--run/--thread-id/--on/--on-client must fail, not fall back to the host default: status, the caller's own Run, the Home Chat, this Orca.
+    const type = getPresentStringFlag(flags, 'type')
+    const toFlag = getPresentStringFlag(flags, 'to')
+    const chat = getPresentStringFlag(flags, 'chat')
+    const item = getPresentStringFlag(flags, 'item')
+    const run = getPresentStringFlag(flags, 'run')
+    const threadId = getPresentStringFlag(flags, 'thread-id')
+    const on = getPresentStringFlag(flags, 'on')
+    const onClient = getPresentStringFlag(flags, 'on-client')
+    const files = attachedFiles(flags, cwd)
     const body = await readTextOrFileFlag(flags, cwd, 'body', false)
     // Older runtimes read '' as no body and complete the Task without its report.
     if (type === 'worker_done' && body?.trim() === '') {
@@ -67,24 +79,25 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
     if (rawForQuestion !== undefined && forQuestion === '') {
       throw new RuntimeClientError('invalid_argument', SEND_FOR_QUESTION_EMPTY_ERROR)
     }
-    await refuseAgentServerRoute('send', ctx)
-    await requirePeerMailCarrier(ctx)
-    const toFlag = getOptionalStringFlag(flags, 'to')
-    // With --on the recipient lives on that server, so this Orca's tabs cannot name it.
-    const to = toFlag
-      ? await resolveRecipientReference(client, toFlag, {
-          remote: Boolean(getOptionalStringFlag(flags, 'on'))
-        })
-      : toFlag
-    if (to) {
-      rejectLifecycleGroupRecipient(type, to)
-    }
     const outcome = getOptionalStringFlag(flags, 'outcome')
     if (type !== 'worker_done' && outcome !== undefined) {
       throw new RuntimeClientError(
         'invalid_argument',
         '--outcome is only valid with --type worker_done.'
       )
+    }
+    // Read before any runtime call so a blank or shell-mangled --payload fails without touching the host.
+    const payload = getOptionalStructuredMessagePayload(flags)
+    await refuseAgentServerRoute('send', ctx)
+    await requirePeerMailCarrier(ctx)
+    // With --on the recipient lives on that server, so this Orca's tabs cannot name it.
+    const to = toFlag
+      ? await resolveRecipientReference(client, toFlag, {
+          remote: Boolean(on)
+        })
+      : toFlag
+    if (to) {
+      rejectLifecycleGroupRecipient(type, to)
     }
     if (
       (type === 'worker_done' || type === 'heartbeat') &&
@@ -111,24 +124,24 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
     const sendParams = {
       from,
       to,
-      chat: getOptionalStringFlag(flags, 'chat'),
-      item: getOptionalStringFlag(flags, 'item'),
+      chat,
+      item,
       ...(forQuestion !== undefined ? { forQuestion } : {}),
-      ...attachedFiles(flags, cwd),
-      run: getOptionalStringFlag(flags, 'run'),
-      on: getOptionalStringFlag(flags, 'on'),
-      onClient: getOptionalStringFlag(flags, 'on-client'),
+      ...files,
+      run,
+      on,
+      onClient,
       subject: getRequiredStringFlag(flags, 'subject'),
       body,
       type,
       priority: getOptionalStringFlag(flags, 'priority'),
-      threadId: getOptionalStringFlag(flags, 'thread-id'),
-      payload: getOptionalStructuredMessagePayload(flags),
+      threadId,
+      payload,
       // Pane keys survive remints; sessions instead authenticate by injected id, never inherited pane keys.
       senderPaneKey:
         from === undefined || readInjectedAgentSessionId()
           ? undefined
-          : process.env.ORCA_PANE_KEY || undefined,
+          : readCallerPaneKey(process.env),
       waitForLifecycleSettlement: type === 'worker_done' ? true : undefined,
       ...(interrupt ? { interrupt: true } : {}),
       ...(delivery ? { delivery } : {}),
@@ -210,16 +223,13 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
           ].join('\n'),
           value
         )
-      if ('conversationId' in value) {
-        return withWarnings(`Queued ${value.message.id} in ${value.conversationId}`)
-      }
       if ('message' in value) {
         const lifecycle = 'lifecycle' in value ? value.lifecycle : undefined
         const autoRelease =
           lifecycle && 'autoReleaseAt' in lifecycle && lifecycle.autoReleaseAt
             ? ` (terminal auto-release at ${lifecycle.autoReleaseAt})`
             : ''
-        return withWarnings(`Sent ${value.message.id}${autoRelease}`)
+        return withWarnings(queuedMail.text(value) ?? `Sent ${value.message.id}${autoRelease}`)
       }
       if ('followUpOf' in value) {
         return withWarnings(
@@ -284,16 +294,8 @@ function sendFields(value: Exclude<OrchestrationSendResult, { followUpOf: string
     interrupt: value.interrupt,
     next: value.next
   }
-  if ('conversationId' in value) {
-    return {
-      messageId: value.message.id,
-      delivery: value.delivery,
-      conversationId: value.conversationId,
-      ...common
-    }
-  }
   if ('message' in value) {
-    return { messageId: value.message.id, ...common }
+    return { messageId: value.message.id, ...queuedMail.fields(value), ...common }
   }
   if ('recorded' in value) {
     return 'item' in value.recorded
@@ -317,6 +319,8 @@ function sendFields(value: Exclude<OrchestrationSendResult, { followUpOf: string
 
 /** `--file`, each by its full path from the caller's folder. */
 function attachedFiles(flags: Map<string, string | boolean>, cwd: string): { files?: string[] } {
-  const files = getRepeatedStringFlag(flags, 'file').map((path) => resolveCallerFilePath(path, cwd))
+  const files = getPresentNonBlankRepeatedStringFlag(flags, 'file').map((path) =>
+    resolveCallerFilePath(path, cwd)
+  )
   return files.length > 0 ? { files } : {}
 }

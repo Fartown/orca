@@ -8,6 +8,7 @@ import {
   onLegacyRelayBridgedPanesChanged
 } from '@/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
   PickerListbox,
@@ -16,16 +17,17 @@ import {
 } from '@/components/native-chat/composer/pickers/NativeChatPickerParts'
 import { PickerGroupHeading } from '@/components/native-chat/NativeChatPickerGroupHeading'
 import {
-  mentionListResultSchema,
-  type MentionCandidate
-} from '../../../shared/workspace-session-mentions/contracts'
+  SESSION_CANDIDATES_METHOD,
+  sessionCandidates,
+  type SessionCandidate
+} from '../../../shared/workspace-session-mentions/session-candidates'
 import type { MentionHost } from './mention-host'
 import { onWorkspaceMentionChange } from './mention-events'
 
-const keyOf = (candidate: MentionCandidate) => `\0workspace-session:${candidate.recipientRef}`
-const EMPTY: MentionCandidate[] = []
+const keyOf = (candidate: SessionCandidate) => `\0workspace-session:${candidate.paneKey}`
+const EMPTY: SessionCandidate[] = []
 export type WorkspaceMenu = {
-  candidates: MentionCandidate[]
+  candidates: SessionCandidate[]
   state: MentionHost['state']
   hasLegacyPeers: boolean
   duplicates: ReadonlySet<string>
@@ -36,8 +38,8 @@ export function useWorkspaceMenu(
   query: string | null
 ): WorkspaceMenu | undefined {
   const open = query !== null && host !== null
-  const workspaceTabs = useAppStore((s) =>
-    open && host ? s.tabsByWorktree[host.source.worktreeId] : undefined
+  const workspaceTabs = useAppStoreKey('tabsByWorktree', (tabs) =>
+    open && host ? tabs[host.source.worktreeId] : undefined
   )
   const hasLegacyPeers = useSyncExternalStore(
     onLegacyRelayBridgedPanesChanged,
@@ -45,7 +47,7 @@ export function useWorkspaceMenu(
   )
   const [listed, setListed] = useState<{
     host: MentionHost
-    rows: MentionCandidate[]
+    rows: SessionCandidate[]
     failed: boolean
   } | null>(null)
   useEffect(() => {
@@ -60,13 +62,13 @@ export function useWorkspaceMenu(
       const attempt = refresh.revision
       void callRuntimeRpc(
         host.target,
-        'workspaceMentions.list',
-        { source: host.source },
+        SESSION_CANDIDATES_METHOD,
+        { worktreeId: host.source.worktreeId },
         { wake: false, beforeSend: host.beforeSend }
       )
-        .then((result) => mentionListResultSchema.parse(result))
+        .then((result) => sessionCandidates(result, host.source))
         .then(
-          ({ candidates }) => {
+          (candidates) => {
             if (refresh.live && refresh.revision === attempt) {
               setListed({ host, rows: candidates, failed: false })
             }
@@ -115,7 +117,7 @@ export function useWorkspaceMenu(
     }
     const filter = query?.toLocaleLowerCase() ?? ''
     const titleOnly = /\s/.test(filter)
-    const rank = (row: MentionCandidate) => {
+    const rank = (row: SessionCandidate) => {
       const title = row.title.toLocaleLowerCase()
       if (title === filter) {
         return 0
@@ -216,7 +218,7 @@ function WorkspaceMenuGroup({
       {hint && <PickerStatus busy={menu.state === 'loading'}>{hint}</PickerStatus>}
       {menu.candidates.map((row, i) => (
         <PickerOptionButton
-          key={row.recipientRef}
+          key={row.paneKey}
           id={`${listboxId}-option-${i}`}
           selected={activeIndex === i}
           activeItemRef={activeItemRef}

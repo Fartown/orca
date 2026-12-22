@@ -5,6 +5,7 @@ import { DaemonPtySessionControl } from '../adapter/daemon-pty-session-control'
 import { isUnknownRequestTypeError } from '../../endpoint/identity/daemon-endpoint-errors'
 import {
   focusLossReportSupport,
+  GIT_CREDENTIAL_GUARD_HOST_PROTOCOL_VERSION,
   REPAINT_REQUEST_PROTOCOL_VERSION
 } from '../../protocol/daemon-protocol-version'
 import { DAEMON_SESSION_SCROLLBACK_ROWS } from '../../sessions/daemon-session-scrollback-window'
@@ -25,6 +26,10 @@ export abstract class DaemonPtyBufferSnapshots extends DaemonPtySessionControl {
   canProvideAuthoritativeBufferSnapshot(id: string): boolean {
     return this.supportsAuthoritativeBufferSnapshots && this.activeSessionIds.has(id)
   }
+
+  // Moved here unchanged from the runtime state, which sits at its line budget.
+  supportsGitCredentialGuardHost = (): boolean =>
+    this.protocolVersion >= GIT_CREDENTIAL_GUARD_HOST_PROTOCOL_VERSION
 
   supportsVisibleProjectionSnapshot(): boolean {
     return this.client.supportsVisibleProjectionSnapshot()
@@ -105,7 +110,7 @@ export abstract class DaemonPtyBufferSnapshots extends DaemonPtySessionControl {
     liveSnapshot: NonNullable<GetSnapshotResult['snapshot']>,
     scrollbackRows?: number
   ): Promise<NonNullable<GetSnapshotResult['snapshot']>> {
-    if (!this.historyManager || !this.historyReader) {
+    if (!this.historyManager?.hasWriter(sessionId) || !this.historyReader) {
       return liveSnapshot
     }
     // Reject redundant compaction work rather than growing a queue behind stalled history I/O.
@@ -179,7 +184,8 @@ export abstract class DaemonPtyBufferSnapshots extends DaemonPtySessionControl {
     liveSnapshot: NonNullable<GetSnapshotResult['snapshot']>,
     scrollbackRows?: number
   ): Promise<NonNullable<GetSnapshotResult['snapshot']>> {
-    if (!this.historyReader) {
+    // A writer can disappear while queued. Leave pending output for the next successful attach or Sleep.
+    if (!this.historyManager?.hasWriter(sessionId) || !this.historyReader) {
       return liveSnapshot
     }
     try {

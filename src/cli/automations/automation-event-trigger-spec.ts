@@ -1,5 +1,12 @@
 // `--on "<source>.<event> in=... contains=... subject=..."`: one event trigger, written by a bot or a person.
 import { createHash } from 'node:crypto'
+import { isLocalTrigger } from '../../shared/local-event-sources/automation-local-triggers'
+import {
+  describeLocalTrigger,
+  formatLocalTrigger,
+  localEventHead,
+  parseLocalTrigger
+} from '../local-event-sources/local-event-trigger-spec'
 import {
   AUTOMATION_EVENT_KINDS,
   isWebhookTrigger,
@@ -44,6 +51,20 @@ const TOKEN = /([a-z-]+)="((?:[^"\\]|\\.)*)"|(\S+)/g
 
 function invalid(message: string): RuntimeClientError {
   return new RuntimeClientError('invalid_argument', message)
+}
+
+function tokensOf(spec: string): RegExpMatchArray[] {
+  const tokens = [...spec.matchAll(TOKEN)]
+  for (const token of tokens) {
+    if (token.index > 0 && !/\s/.test(spec[token.index - 1])) {
+      throw invalid(`--on "${spec}" needs whitespace between filters.`)
+    }
+    // An unfinished quoted value must not fall through to the bare-word alternative.
+    if (token[3] && /^[a-z-]+="/.test(token[3])) {
+      throw invalid(`--on "${spec}" needs a closing double quote for its filter value.`)
+    }
+  }
+  return tokens
 }
 
 const EVENTS: Pick<AutomationConnectorEventTrigger, 'source' | 'event'>[] = [
@@ -107,6 +128,9 @@ export function formatAutomationEventTrigger(trigger: AutomationEventTrigger): s
   if (isGoogleTrigger(trigger)) {
     return formatGoogleTrigger(trigger)
   }
+  if (isLocalTrigger(trigger)) {
+    return formatLocalTrigger(trigger, quoteValue)
+  }
   return [
     `${trigger.source}.${trigger.event}`,
     ...(trigger.in?.length ? [`in=${quoteValue(trigger.in.join(','))}`] : []),
@@ -121,7 +145,7 @@ export function formatAutomationEventTrigger(trigger: AutomationEventTrigger): s
 }
 
 export function parseAutomationEventTrigger(spec: string): AutomationEventTrigger {
-  const [head, ...rest] = [...spec.matchAll(TOKEN)]
+  const [head, ...rest] = tokensOf(spec)
   if (!head || head[3] === undefined) {
     throw invalid(`--on needs an event such as slack.mentioned, not "${spec}".`)
   }
@@ -130,6 +154,10 @@ export function parseAutomationEventTrigger(spec: string): AutomationEventTrigge
   }
   if (head[3] === 'gmail.new_email' || head[3] === 'calendar.starting_soon') {
     return parseGoogleTrigger(spec, head[3], entriesOf(spec, rest))
+  }
+  const local = localEventHead(head[3])
+  if (local) {
+    return parseLocalTrigger(spec, local, entriesOf(spec, rest))
   }
   const filters = filtersOf(spec, rest)
   const sourceEvent = eventOf(head[3])
@@ -231,6 +259,9 @@ export function describeAutomationEventTrigger(trigger: AutomationEventTrigger):
   }
   if (isGoogleTrigger(trigger)) {
     return describeGoogleTrigger(trigger)
+  }
+  if (isLocalTrigger(trigger)) {
+    return describeLocalTrigger(trigger)
   }
   const words: Record<string, string> = EVENT_WORDS[trigger.source]
   return [

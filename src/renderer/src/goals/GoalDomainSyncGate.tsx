@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import { useStore } from 'zustand'
 import { isLegacyGoalId } from '../../../shared/goals/goal-control-contract'
 import { useAppStore } from '../store'
+import { useAppStoreFields, useAppStoreKey } from '../store/use-app-store-keys'
 import {
   getGoalRuntimeClient,
   GoalRuntimeClient,
@@ -24,7 +25,7 @@ const PENDING_OPERATION_POLL_MS = 1_000
  * slowly so the pane header can tell a bound session from an unbound one.
  */
 export function GoalDomainSyncGate(): React.JSX.Element {
-  const workspaceId = useAppStore((s) =>
+  const workspaceId = useAppStoreFields(['activeWorkspaceKey', 'activeWorktreeId'], (s) =>
     getActiveSidebarWorkspaceId(s.activeWorkspaceKey, s.activeWorktreeId)
   )
   const route = useAppStore((s) => getExecutionHostIdForWorktree(s, workspaceId))
@@ -32,8 +33,8 @@ export function GoalDomainSyncGate(): React.JSX.Element {
   useEffect(() => goalDomainStore.getState().setRoute(route), [route])
   // Why: the shared connection layer owns reconnecting; Goals only reads a host in contact.
   const inContact = useAppStore((s) => isGoalHostInContact(s, route))
-  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
-  const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
+  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const rightSidebarTab = useAppStoreKey('rightSidebarTab')
   const scope = useStore(goalDomainStore, (s) => s.scope)
   const filter = useStore(goalDomainStore, (s) => s.filter)
   const query = useStore(goalDomainStore, (s) => s.query)

@@ -4,7 +4,7 @@ import { RailPageRefreshButton } from '@/components/rail-page/RailPageHeader'
 import { ArtifactsPageSkeleton } from '@/components/artifacts/ArtifactsPageSkeleton'
 import { ArtifactsPageErrorBanner } from '@/components/artifacts/ArtifactsPageStates'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { LanArtifactHostSection } from './LanArtifactHostSection'
 import { useLanArtifactHosts } from './use-lan-artifact-hosts'
 import { useConfirmStopSharing } from '../use-confirm-stop-sharing'
@@ -17,9 +17,9 @@ import { noHostsMatchLabel } from '@/components/host-picker/host-picker-copy'
 export default function LanArtifactsPage(): React.JSX.Element {
   const t = useTranslate()
   const searchRef = useRef<HTMLInputElement>(null)
-  const closePage = useAppStore((state) => state.closeArtifactsPage)
-  const openSettingsPage = useAppStore((state) => state.openSettingsPage)
-  const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
+  const closePage = appStoreActions.closeArtifactsPage
+  const openSettingsPage = appStoreActions.openSettingsPage
+  const openSettingsTarget = appStoreActions.openSettingsTarget
   const confirmStop = useConfirmStopSharing()
   const { hosts, loading, error, stoppingToken, reload, stopWorkspace } = useLanArtifactHosts()
   const [query, setQuery] = useState('')

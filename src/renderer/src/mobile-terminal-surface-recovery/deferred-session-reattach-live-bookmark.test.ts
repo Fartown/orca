@@ -33,6 +33,7 @@ function setStore(): void {
     tabsByWorktree: { [WORKTREE_ID]: [{ id: TAB_ID, ptyId: REMOTE_PTY_ID }] },
     ptyIdsByTabId: { [TAB_ID]: [REMOTE_PTY_ID] },
     sleepingAgentSessionsByPaneKey: {},
+    terminalPaneStartsByPaneKey: {},
     runtimeStatusByEnvironmentId: new Map()
   }
 }
@@ -46,7 +47,7 @@ function buildSession(): ConnectPanePtySession {
     getPtyId: () => null
   }
   const session = {
-    pane: { id: 1, leafId: LEAF_ID },
+    pane: { id: 1, leafId: LEAF_ID, terminal: { cols: 80, rows: 24 } },
     cacheKey: paneKey,
     pendingSpawnKey: paneKey,
     tabGeneration: 0,

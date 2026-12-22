@@ -23,10 +23,16 @@ export type AgentSessionConversationKeys = (
   inputs: AgentSessionConversationKeyInputs
 ) => readonly string[]
 
-const nativeIdKeys: AgentSessionConversationKeys = (view) =>
+export const nativeIdKeys: AgentSessionConversationKeys = (view) =>
   view.providerHandleChain.map(({ handle }) => handle.nativeId)
 
 const scopeKeys: AgentSessionConversationKeys = (view) => [agentSessionScopeKey(view.location)]
+
+/** A chat's workspace id: the one key function every per-workspace read shares, so the store keeps one
+ *  workspace index. */
+export const workspaceConversationKeys: AgentSessionConversationKeys = (view) => [
+  view.location.workspaceId
+]
 
 const clearedIntoKeys: AgentSessionConversationKeys = (view) => {
   const successor = clearSuccessor(view)

@@ -33,7 +33,12 @@ vi.mock('../components/native-chat/drafts/native-chat-composer-draft-store', () 
 
 const message = 'delivery probe'
 // An unreadable input line is cleared by its own acknowledged write before the body.
-const clearCall = (ptyId: string) => [ptyId, AGENT_TUI_CLEAR_INPUT_MAX, 'driving']
+const clearCall = (ptyId: string) => [ptyId, AGENT_TUI_CLEAR_INPUT_MAX, 'driving', undefined]
+// Every write carries queue-ownership options; only the settlement policy is under test.
+const settlementOf = (call: unknown[] | undefined) =>
+  (call?.[3] as { requireWriteSettlement?: boolean } | undefined)?.requireWriteSettlement
+const writeCalls = () =>
+  writes.verified.mock.calls.map((call) => [call[0], call[1], call[2], settlementOf(call)])
 const noMessages: NativeChatMessage[] = []
 // The pending-echo cache and the per-PTY send queue are module state, so each case owns its pane and PTY.
 let caseNumber = 0
@@ -93,10 +98,7 @@ describe('Codex terminal chat delivery truth', () => {
     const { result } = renderSend(ptyId, 'claude')
     await act(async () => result.current.send())
     await act(() => vi.advanceTimersByTimeAsync(140))
-    expect(writes.verified.mock.calls).toEqual([
-      clearCall(ptyId),
-      [ptyId, message, 'driving', undefined]
-    ])
+    expect(writeCalls()).toEqual([clearCall(ptyId), [ptyId, message, 'driving', undefined]])
   })
 
   it.each(['local@@pty', 'ssh:host@@pty', 'remote:host@@terminal'])(
@@ -107,10 +109,7 @@ describe('Codex terminal chat delivery truth', () => {
       const { result } = renderSend(ptyId)
       await act(async () => result.current.send())
       await act(() => vi.advanceTimersByTimeAsync(140))
-      expect(writes.verified.mock.calls).toEqual([
-        clearCall(ptyId),
-        [ptyId, message, 'driving', { requireWriteSettlement: true }]
-      ])
+      expect(writeCalls()).toEqual([clearCall(ptyId), [ptyId, message, 'driving', true]])
       expect(result.current.delivery.pending[0]).toMatchObject({
         text: message,
         delivery: 'rejected'
@@ -147,7 +146,7 @@ describe('Codex terminal chat delivery truth', () => {
     await act(async () => result.current.send())
     await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(writes.verified).toHaveBeenCalledTimes(2)
-    expect(writes.verified.mock.calls[1]?.[3]).toEqual({ requireWriteSettlement: true })
+    expect(settlementOf(writes.verified.mock.calls[1])).toBe(true)
     expect(result.current.delivery.pending[0]).toMatchObject({
       text: message,
       imagePaths: ['/tmp/delivery-fixture.png'],

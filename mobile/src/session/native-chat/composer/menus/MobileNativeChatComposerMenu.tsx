@@ -1,8 +1,17 @@
 import type { WorkspaceMentionRow } from '../../../../workspace-session-mentions/mention-menu'
 import { MobileNativeChatComposerMenuReservation } from '../field/MobileNativeChatComposerAllocation'
-import type { RefObject } from 'react'
+import { useCallback, useMemo, type RefObject } from 'react'
 import { MobileNativeChatComposerMenuLayer } from './MobileNativeChatComposerMenuLayer'
-import { Pressable, ScrollView, StyleSheet, Text, View, type HostInstance } from 'react-native'
+import {
+  FlatList,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type HostInstance
+} from 'react-native'
 import { AtSign, FileText, Folder, Package, Terminal } from 'lucide-react-native'
 import type { NativeChatPickerItem } from '../../../../../../src/shared/native-chat/input/composer/native-chat-picker-items'
 import { localizeSkillUnavailableReason } from '../../../../../../src/shared/native-chat/input/composer/native-chat-reported-skill'
@@ -12,6 +21,7 @@ import { radii, spacing, type, typography } from '../../../../theme/mobile-theme
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { COMPOSER_MENU_MAX_HEIGHT } from './mobile-native-chat-composer-menu-size'
+import { MENU_ROWS_PER_GROUP } from './mobile-native-chat-composer-menu'
 import type { BotChatRow } from '../../../../../../src/shared/bots/bot-chat-row'
 import type { MentionBot } from './use-mobile-native-chat-mention-bots'
 import { MobileNativeChatComposerBotRow } from './MobileNativeChatComposerBotRows'
@@ -28,7 +38,7 @@ export type ComposerMenuRow =
 
 /** The chat's host's bots under `@`, and one level down a bot's chats. */
 export type MentionBotRow =
-  | { kind: 'bot'; id: string; bot: MentionBot; chats: boolean }
+  | { kind: 'bot'; id: string; bot: MentionBot; chats: boolean; section: 'recent' | 'bots' }
   | { kind: 'bot-back'; id: string; bot: MentionBot }
   | { kind: 'bot-chat'; id: string; bot: MentionBot; chat: BotChatRow }
   | {
@@ -47,12 +57,50 @@ export function isMentionBotRow(row: ComposerMenuRow): row is MentionBotRow {
   )
 }
 
-const HEADINGS: Partial<Record<ComposerMenuRow['kind'], string>> = {
-  command: 'Commands',
-  skill: 'Skills',
-  file: 'Files',
-  member: 'Agents',
-  bot: 'Agents'
+type HeadingGroup =
+  | 'command'
+  | 'skill'
+  | 'file'
+  | 'member'
+  | 'recent'
+  | 'bots'
+  | 'workspace-session'
+
+function headingGroupOf(row: ComposerMenuRow | undefined): HeadingGroup | null {
+  if (!row) {
+    return null
+  }
+  switch (row.kind) {
+    case 'command':
+    case 'skill':
+    case 'file':
+    case 'member':
+    case 'workspace-session':
+      return row.kind
+    case 'bot':
+      return row.section
+    default:
+      return null
+  }
+}
+
+function headingLabel(group: HeadingGroup, t: ReturnType<typeof useMobileTranslation>): string {
+  switch (group) {
+    case 'command':
+      return t('components.native-chat.composer.commands', 'Commands')
+    case 'skill':
+      return t('components.native-chat.composer.skills', 'Skills')
+    case 'file':
+      return t('components.native-chat.composer.files', 'Files')
+    case 'member':
+      return t('components.native-chat.composer.agents', 'Agents')
+    case 'recent':
+      return t('components.native-chat.composer.recent', 'Recent')
+    case 'bots':
+      return t('components.native-chat.composer.bots', 'Bots')
+    case 'workspace-session':
+      return t('workspaceMentions.group', 'Workspace sessions')
+  }
 }
 
 export function MobileNativeChatComposerSuggestions({
@@ -77,6 +125,21 @@ export function MobileNativeChatComposerSuggestions({
   )
 }
 
+type MenuListItem = { row: ComposerMenuRow; heading?: string }
+
+const keyOfMenuListItem = (item: MenuListItem): string => item.row.id
+
+function boundNestedMenuItems(items: readonly MenuListItem[]): MenuListItem[] {
+  let bots = 0
+  return items.filter(({ row }) => {
+    if (row.kind !== 'bot' || row.section !== 'bots') {
+      return true
+    }
+    bots += 1
+    return bots <= MENU_ROWS_PER_GROUP
+  })
+}
+
 export function MobileNativeChatComposerMenu({
   rows,
   onPick,
@@ -90,49 +153,85 @@ export function MobileNativeChatComposerMenu({
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const items = useMemo<MenuListItem[]>(
+    () =>
+      rows.map((row, index) => {
+        const group = headingGroupOf(row)
+        const heading =
+          group !== null && headingGroupOf(rows[index - 1]) !== group
+            ? headingLabel(group, t)
+            : undefined
+        return { row, heading }
+      }),
+    [rows, t]
+  )
+  const renderMenuItem = useCallback(
+    (item: MenuListItem) => (
+      <View key={item.row.id}>
+        {item.heading ? <Text style={styles.heading}>{item.heading}</Text> : null}
+        {item.row.kind === 'workspace-session' ? (
+          <WorkspaceSessionRow row={item.row} onPick={onPick} />
+        ) : isMentionBotRow(item.row) ? (
+          <MobileNativeChatComposerBotRow
+            row={item.row}
+            onPick={onPick}
+            onOpenChats={onOpenBotChats}
+          />
+        ) : (
+          <MenuRow row={item.row} onPick={onPick} />
+        )}
+      </View>
+    ),
+    [onOpenBotChats, onPick, styles.heading]
+  )
+  const renderItem = useCallback(
+    ({ item }: { item: MenuListItem }) => renderMenuItem(item),
+    [renderMenuItem]
+  )
   return (
     <View testID="native-chat-composer-menu-card" style={styles.card}>
-      <ScrollView
-        keyboardShouldPersistTaps="always"
-        nestedScrollEnabled={nestedScrollEnabled}
-        style={styles.scroll}
-      >
-        {rows.map((row, index) => {
-          const heading =
-            rows[index - 1]?.kind !== row.kind
-              ? row.kind === 'workspace-session'
-                ? t('workspaceMentions.group', 'Workspace sessions')
-                : HEADINGS[row.kind]
-              : undefined
-          return (
-            <View key={row.id}>
-              {heading ? <Text style={styles.heading}>{heading}</Text> : null}
-              {row.kind === 'workspace-session' ? (
-                <Pressable
-                  accessibilityRole={row.candidate ? 'button' : 'text'}
-                  disabled={!row.candidate}
-                  onPress={() => onPick(row)}
-                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-                >
-                  <View style={styles.body}>
-                    <Text style={[styles.name, styles.memberName]}>{row.name}</Text>
-                    {row.detail && <Text style={styles.description}>{row.detail}</Text>}
-                  </View>
-                </Pressable>
-              ) : isMentionBotRow(row) ? (
-                <MobileNativeChatComposerBotRow
-                  row={row}
-                  onPick={onPick}
-                  onOpenChats={onOpenBotChats}
-                />
-              ) : (
-                <MenuRow row={row} onPick={onPick} />
-              )}
-            </View>
-          )
-        })}
-      </ScrollView>
+      {nestedScrollEnabled ? (
+        // Inside a vertical ScrollView (queued-message editor), keep a bounded plain ScrollView so RN never nests a VirtualizedList.
+        <ScrollView keyboardShouldPersistTaps="always" nestedScrollEnabled style={styles.scroll}>
+          {boundNestedMenuItems(items).map(renderMenuItem)}
+        </ScrollView>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={keyOfMenuListItem}
+          renderItem={renderItem}
+          keyboardShouldPersistTaps="always"
+          style={styles.scroll}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={5}
+          removeClippedSubviews={Platform.OS !== 'web'}
+        />
+      )}
     </View>
+  )
+}
+
+function WorkspaceSessionRow({
+  row,
+  onPick
+}: {
+  row: WorkspaceMentionRow
+  onPick: (row: ComposerMenuRow) => void
+}): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
+  return (
+    <Pressable
+      accessibilityRole={row.candidate ? 'button' : 'text'}
+      disabled={!row.candidate}
+      onPress={() => onPick(row)}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <View style={styles.body}>
+        <Text style={[styles.name, styles.memberName]}>{row.name}</Text>
+        {row.detail && <Text style={styles.description}>{row.detail}</Text>}
+      </View>
+    </Pressable>
   )
 }
 
@@ -179,7 +278,7 @@ function MenuRow({
       }
       style={({ pressed }) => [
         styles.row,
-        member && styles.memberRow,
+        (member || row.kind === 'file') && styles.memberRow,
         unavailable && styles.rowUnavailable,
         pressed && !unavailable && styles.rowPressed
       ]}
@@ -188,7 +287,12 @@ function MenuRow({
       {row.kind === 'member' && row.icon ? (
         row.icon
       ) : (
-        <Icon size={16} color={colors.textSecondary} strokeWidth={2} style={styles.icon} />
+        <Icon
+          size={16}
+          color={colors.textSecondary}
+          strokeWidth={2}
+          style={row.kind === 'file' ? undefined : styles.icon}
+        />
       )}
       <View style={styles.body}>
         <View style={styles.nameLine}>

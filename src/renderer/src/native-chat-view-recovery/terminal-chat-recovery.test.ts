@@ -7,11 +7,11 @@ import {
   recoveryLedgerMocks as mocks,
   resetRecoveryLedgerStore,
   setTerminalTabs
-} from '../components/terminal-pane/render-health/recovery/terminal-recovery-ledger-test-store'
+} from '../../../fork-test-support/renderer/src/components/terminal-pane/render-health/recovery/terminal-recovery-ledger-test-store'
 
 vi.mock('@/store', async () => {
   const store =
-    await import('../components/terminal-pane/render-health/recovery/terminal-recovery-ledger-test-store')
+    await import('../../../fork-test-support/renderer/src/components/terminal-pane/render-health/recovery/terminal-recovery-ledger-test-store')
   return { useAppStore: { getState: () => store.recoveryLedgerStoreState() } }
 })
 

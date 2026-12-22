@@ -97,7 +97,7 @@ export function SkillNoteDelivery({
       if (terminal) {
         delivered =
           (
-            await sendPromptWithGuardedPasteAndEnter(target, terminal.handle, prompt, {
+            await sendPromptWithGuardedPasteAndEnter(target, terminal, prompt, {
               allowLegacyFallback: false,
               submit: true,
               beforeTerminalSend: stillReachable

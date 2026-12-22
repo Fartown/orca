@@ -11,6 +11,8 @@ import type { BackendServiceCleanup } from '../backend/service-composition'
 import { orcadServedProfileId } from './orcad-served-profile'
 import type * as OrcadConnector from './orcad-connector'
 import { scheduleTeamPolicyRefresh } from '../orca-profiles/cloud-auth/team-policy-refresh'
+// Re-exported so backend activation, at its line budget, starts the fork services without a new import.
+export { startOrcadForkServices } from '../integration-builds/orcad-fork-services'
 
 /** The daemon's relay host and its Orca account, which signs the relay in and out. */
 export async function installOrcadRelayAndAccount(

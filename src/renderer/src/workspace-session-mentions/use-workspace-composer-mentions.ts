@@ -1,10 +1,7 @@
-import { isStructuredAgentSessionHostCommand } from '../../../shared/agent-session/view/structured-agent-session-composer'
 import { useTranslate } from '@/i18n/use-translate'
 import { useNativeChatComposerCommandPicker } from '@/components/native-chat/composer/pickers/use-native-chat-composer-command-picker'
 import { useNativeChatComposerMentions } from '@/components/native-chat/native-chat-composer-room'
-import type { NativeChatComposerSendIntent } from '@/components/native-chat/composer/submit/native-chat-composer-send-intent'
 import { useWorkspaceMentionHost, type MentionChat } from './mention-host'
-import { useWorkspaceMail } from './use-workspace-mail'
 import { useWorkspaceMenu, workspaceMenuOptions, workspaceMenuPick } from './workspace-menu'
 import { newWorkspaceRecipient } from './recipient-document'
 
@@ -14,7 +11,6 @@ type PickerArgs = Parameters<typeof useNativeChatComposerCommandPicker>[0]
 export function useWorkspaceComposerPicker(
   args: PickerArgs & {
     workspaceMentionChat?: MentionChat | boolean
-    conversationScope: string
     notices: Parameters<typeof useNativeChatComposerMentions>[3]['notices']
   }
 ) {
@@ -42,26 +38,8 @@ export function useWorkspaceComposerPicker(
     caret: args.caret,
     notices: args.notices
   })
-  const mail = useWorkspaceMail(
-    host,
-    args.conversationScope,
-    args.editor.textareaRef,
-    args.setNotice,
-    (body) =>
-      controls.orcaCommands.matchesDraft(body) ||
-      (transport &&
-        isStructuredAgentSessionHostCommand(
-          body,
-          transport.threadGoal !== undefined,
-          args.agent,
-          transport.optionSnapshot,
-          transport.mcpPanel !== undefined
-        ))
-        ? 'command'
-        : picker.classifySend(body)
-  )
   const trigger =
-    picker.autocomplete.mode === 'mention' && picker.autocomplete.sessionOnly && !mail.recipient
+    picker.autocomplete.mode === 'mention' && picker.autocomplete.sessionOnly
       ? picker.autocomplete
       : null
   const directory = useWorkspaceMenu(host, trigger?.query ?? null)
@@ -86,26 +64,18 @@ export function useWorkspaceComposerPicker(
               'Ask anything, @ for files or bots, # for sessions, / for commands'
             )
           : mentions.hint,
-      autocomplete:
-        mail.recipient && autocomplete.mode === 'slash' ? { mode: 'none' as const } : autocomplete,
-      mail,
+      autocomplete,
       listed: options ?? mentions.listed,
       mentionFiles: options ?? mentions.mentionFiles,
-      sendButton: mail.recipient
-        ? { sendButtonDisabled: args.disabled || mail.sending, alternateSend: undefined }
-        : {},
       chooseMention(value: string) {
         if (args.isComposing()) {
           return
         }
         if (menu && trigger) {
           const row = workspaceMenuPick(menu, value)
-          if (row) {
-            picker.completeMention(
-              value,
-              newWorkspaceRecipient(row.title, row.recipientRef),
-              args.caret - trigger.query.length - 1
-            )
+          const picked = row && newWorkspaceRecipient(row.title, row.sessionId)
+          if (picked) {
+            picker.completeMention(value, picked, args.caret - trigger.query.length - 1)
           }
         } else {
           mentions.chooseMention(value)
@@ -113,29 +83,6 @@ export function useWorkspaceComposerPicker(
       },
       handleKey(event: Parameters<typeof mentions.handleKey>[0], index: number) {
         return !menu && mentions.handleKey(event, index)
-      },
-      /** Enter's submission, where mail to a picked recipient takes the draft before the chat does. */
-      submission<S extends { send: (intent?: NativeChatComposerSendIntent) => void }>(
-        base: S,
-        attachments: { imageAttachments: readonly unknown[]; pastedTextSaving: boolean },
-        goalActive: boolean
-      ): S & { goalActive: boolean } {
-        return {
-          ...base,
-          goalActive,
-          send: (intent?: NativeChatComposerSendIntent) => {
-            if (
-              !mail.submit(
-                args.disabled,
-                attachments.imageAttachments.length > 0 ||
-                  attachments.pastedTextSaving ||
-                  goalActive
-              )
-            ) {
-              base.send(intent)
-            }
-          }
-        }
       }
     }
   }

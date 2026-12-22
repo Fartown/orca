@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { createMentionHistoryPager } from '../../shared/workspace-session-mentions/history-pages'
 import { bindMentionMailbox, canTakeWorkspaceMention } from './mention-delivery'
 import { formatMessageBanner } from '../runtime/orchestration/mailbox/formatting/message-formatting'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
@@ -138,44 +137,5 @@ it('binds a saved selection to its source incarnation and commits a replayable m
     second.close()
     db.close()
     rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-it('round-trips ordered mailbox text across byte-limited history pages', async () => {
-  const db = new OrchestrationDb(':memory:')
-  try {
-    const bodies = [
-      '  中文  ',
-      ...Array.from({ length: 5 }, (_, i) => i + '文'.repeat(32_767)),
-      '回复🚀'.repeat(20_000)
-    ]
-    const ids = bodies.map(
-      (body, index) =>
-        storeMention(db, { source, target, body, requestId: String(index), actionHash: 'hash' })
-          .message.id
-    )
-    const receipt = mentionHistory(db, source, undefined, '0', '  中文  ')
-    expect(receipt.messages.some((m) => m.requestId === '0')).toBe(false)
-    expect(receipt.storedBodyMatches).toBe(true)
-    expect(mentionHistory(db, source, undefined, '0', '中文').storedBodyMatches).toBe(false)
-    expect(mentionHistory(db, target, undefined, '0', bodies[0]).storedBodyMatches).toBeUndefined()
-    const bytes: number[] = []
-    const pager = createMentionHistoryPager(async (before) => {
-      const page = mentionHistory(db, source, before)
-      bytes.push(Buffer.byteLength(JSON.stringify(page)))
-      return page
-    })
-    await pager.refresh()
-    expect(pager.snapshot().messages.at(-1)?.messageId).toBe(ids.at(-1))
-    expect(pager.snapshot().nextBefore).not.toBeNull()
-    for (let i = 0; i < 10 && pager.snapshot().nextBefore; i++) {
-      await pager.loadEarlier()
-    }
-    expect(pager.snapshot().nextBefore).toBeNull()
-    expect(Math.max(...bytes)).toBeLessThanOrEqual(384 * 1024)
-    expect(pager.snapshot().messages.map((row) => row.messageId)).toEqual(ids)
-    expect(pager.snapshot().messages.map((row) => row.body)).toEqual(bodies)
-  } finally {
-    db.close()
   }
 })

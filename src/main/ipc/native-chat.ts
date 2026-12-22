@@ -8,6 +8,7 @@ import type {
 
 import { subscribeNativeChatTranscript } from '../native-chat/transcript-watch'
 import { readNativeChatTranscriptTail } from '../native-chat/transcript-tail-reader'
+import { projectDesktopTerminalMail } from '../agent-mail-preview/terminal-mail-transcript'
 import type {
   NativeChatTranscriptSubscription,
   SubscribeNativeChatTranscriptArgs
@@ -16,6 +17,9 @@ import { abortWhenRendererGone } from './renderer-requests/renderer-lifetime-abo
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { openNativeChatTranscript } from '../native-chat/transcript-discovery/native-chat-open-wake'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
+import { resolveSessionFilePath } from '../native-chat/session-file-resolver'
+import type { GrokTranscriptLookup } from '../../shared/native-chat/grok-transcript-lookup'
+import { HOST_COPY } from '../../shared/host-copy/host-copy'
 
 export type NativeChatReadSessionArgs = {
   agent: AgentType
@@ -39,7 +43,7 @@ async function readSession(args: NativeChatReadSessionArgs) {
   const wake = args.wakeWslDistro === true
   const { transcriptPath, waking } = openNativeChatTranscript(sessionId, args.transcriptPath, wake)
   await waking
-  return readNativeChatTranscriptTail({
+  const result = await readNativeChatTranscriptTail({
     agent,
     sessionId,
     transcriptPath,
@@ -47,6 +51,7 @@ async function readSession(args: NativeChatReadSessionArgs) {
     beforeOffset: isTranscriptCursor(args.beforeOffset) ? args.beforeOffset : undefined,
     sourceOrder: true
   })
+  return 'messages' in result ? projectDesktopTerminalMail(result, args) : result
 }
 
 export type NativeChatSubscribeArgs = {
@@ -195,7 +200,10 @@ async function handleSubscribe(event: IpcMainEvent, args: NativeChatSubscribeArg
     !sender.isDestroyed() && !rendererSignal.aborted && !pending.controller.signal.aborted
   const publish = (frame: NativeChatAppendedPayload['frame']): void => {
     if (canPublish()) {
-      const payload: NativeChatAppendedPayload = { subscriptionId, frame }
+      const payload: NativeChatAppendedPayload = {
+        subscriptionId,
+        frame: projectDesktopTerminalMail(frame, args)
+      }
       sender.send('nativeChat:appended', payload)
     }
   }
@@ -257,7 +265,7 @@ async function handleSubscribe(event: IpcMainEvent, args: NativeChatSubscribeArg
         type: 'snapshot',
         messages: [],
         hasMore: false,
-        error: 'Transcript unavailable'
+        error: HOST_COPY.transcriptUnavailable
       }
     }
     sender.send('nativeChat:appended', payload)
@@ -280,6 +288,9 @@ export function clearNativeChatSubscriptions(): void {
 export function registerNativeChatHandleChannels(ipc: IpcHandleRegistrar = ipcMain): void {
   ipc.handle('nativeChat:readSession', (_event, args: NativeChatReadSessionArgs) =>
     readSession(args)
+  )
+  ipc.handle('nativeChat:resolveGrokTranscriptPath', (_event, lookup: GrokTranscriptLookup) =>
+    resolveSessionFilePath('grok', lookup.sessionId, { cwd: lookup.cwd, hostOnly: true })
   )
   // Failure output is local-only because paired hosts do not transmit agent output.
   ipc.handle('nativeChat:conversationNameFailureOutput', (_event, sessionId: unknown) => {

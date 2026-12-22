@@ -3,7 +3,7 @@ title: 工作区恢复占位收敛
 document_type: journal
 status: testing
 created: 2026-10-30
-updated: 2026-12-10
+updated: 2026-12-18
 external_ids: ['Fartown/orca#239']
 ---
 
@@ -34,6 +34,15 @@ external_ids: ['Fartown/orca#239']
 - 机器归属：客户端只读写自身会话和恢复容器；执行主机继续拥有项目目录、工作区文件及进程。无新端口、环境变量、配置、服务或协议；沿用连接层可达结论和既有 RPC。
 
 ## 3. 开发记录
+
+### 2026-12-18 上游同步到 2a1cb763a8（testing）
+
+- 本轮目标：`fork/integration` 从 `175ea8ca75f` 合入上游到 `2a1cb763a8`，确认恢复占位仍只按实际内容创建、按在线主机目录收敛。
+- 完成内容：接缝 `runtime-repo-catalog-actions.ts`、`all-host-repo-catalog-actions.ts` 合并前后一致，登记的 2 个单测文件 7 项通过。上游 `b7c176b0faf`（#63447）让布局一律由主进程持有后，配对主机删除项目会把该工作区的标签、打开的文件和未保存草稿从主机会话移除并通知客户端清空；本功能随后看到没有可恢复内容，项目行不再保留。设计文档「会话、草稿、恢复容器在客户端」的前提对新版配对主机不再成立。
+- 代码或文档变更：本功能没有代码改动。
+- 验证证据：`/Users/bytedance/dev/orca/.docs/upstream-sync-ui-validation/2026-12-18/README.md`「第二条」：删除前标签 1、打开文件 1、草稿保留；`projectHostSetup.delete` 返回后三者为 0，清空发生在主机的 removed 布局帧上；合并前提交同一探针全部保留。
+- 未解决问题：e2e `tests/e2e/workspace-session-recovery.spec.ts` 用例「retains a named remote editor through catalog removal and client restart」合并后失败。待决定：接受主机删除即权威删除（改用例与需求适用范围），或在主机侧保留带未保存草稿的会话。
+- 下一步：按决定改用例与需求，或另开 issue 做主机侧保留。
 
 ### 2026-12-10 已迁移的 WSL 项目按实时目录清理（testing）
 
