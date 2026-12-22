@@ -16,6 +16,7 @@ import {
 import { restoredTerminalAuthorityMatches } from './restored-terminal-authority'
 import { writeDurableChatComposerPrefix } from './durable-chat-composer-input'
 import { durableChatSend } from './durable-chat-send-options'
+import { isCodexFamilyAgent } from '../../shared/trae-agent/codex-family'
 
 export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAgentPromptWriteGuards {
   /** terminal.send branches on the returned `usesAgentPrompt`, so its durable chat check costs that method no import or statement. */
@@ -175,10 +176,12 @@ export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAg
       return
     }
     const { permissionBaseline, signal: deliverySignal, beforeWrite } = write
-    if (this.getPtyAgent(ptyId) !== 'codex') {
+    const agent = this.getPtyAgent(ptyId)
+    if (!isCodexFamilyAgent(agent)) {
       throw new Error('terminal_handle_stale')
     }
     await writeDurableChatComposerPrefix({
+      agent,
       composer: options.chatComposer,
       text: options.promptForSchedule ?? '',
       write: async (data) => {
