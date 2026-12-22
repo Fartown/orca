@@ -2,6 +2,7 @@ import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 
 export const rightSidebarPanelLoaders = {
+  sessionNotes: () => import('@/session-notes/SessionNotesPanel'),
   explorer: () => import('./file-explorer/panel/FileExplorer'),
   folderSourceControl: () => import('./folder-workspaces/FolderWorkspaceSourceControlPanel'),
   sourceControl: () => import('./source-control/panel/SourceControl'),
@@ -61,6 +62,9 @@ export function preloadRightSidebarPanel(
       break
     case 'bot-people':
       void rightSidebarPanelLoaders.botPeople().catch(ignore)
+      break
+    case 'session-notes':
+      void rightSidebarPanelLoaders.sessionNotes().catch(ignore)
       break
     case 'bot-automations':
     case 'goals':

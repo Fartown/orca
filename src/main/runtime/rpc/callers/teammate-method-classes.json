@@ -1263,6 +1263,7 @@
     "runtime.clientEvents.claimLegacyJournalRetirement",
     "runtimeEnvironment.wakeRecipeVm",
     "session.tabs.reopenClosed",
+    "sessionNotes.run",
     "sessionStatusBotWake.get",
     "sessionStatusBotWake.set",
     "settings.get",

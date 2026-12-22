@@ -1,4 +1,22 @@
 {
+  "sessionNotes": {
+    "title": "笔记",
+    "changed": "这条笔记已更新。可以先复制草稿，再点取消查看新内容。",
+    "placeholder": "写笔记或粘贴链接…",
+    "add": "添加笔记",
+    "edit": "编辑笔记",
+    "addSelection": "加入笔记",
+    "empty": "也可以在聊天中选中文字，点击「加入笔记」。",
+    "unavailable": "打开智能体会话后即可记录笔记。",
+    "offline": "主机已断开，重新连接后即可使用笔记。",
+    "added": "已加入笔记",
+    "copied": "已复制笔记",
+    "copyFailed": "无法复制笔记。",
+    "loadFailed": "无法加载笔记。",
+    "saveFailed": "无法保存笔记。",
+    "deleteFailed": "无法删除笔记。",
+    "tooLong": "每条笔记最多 {{limit}} 个字符。"
+  },
   "agentLaunch": {
     "connectSsh": "连接到此工作区的 SSH 主机，然后重试",
     "sshUnavailable": "此 SSH 主机无法启动终端会话。请在工作区中打开终端，并在那里启动智能体",

@@ -101,6 +101,7 @@ export const TEAMMATE_CLIENT_EVENT_DECISIONS: { [T in RuntimeClientEvent['type']
   browserProfilesChanged: 'drop',
   workspaceCleanupRunFinished: 'drop',
   peerMailReturned: 'drop',
+  sessionNotesChanged: 'drop',
   workspaceMentionsChanged: 'drop',
   sidebarInputsChanged: 'drop',
   notificationAttentionAcknowledged: 'drop',

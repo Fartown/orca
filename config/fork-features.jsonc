@@ -23,6 +23,233 @@
   "dependsOnIgnore": ["src/renderer/src/components/ui/**"],
   "features": [
     {
+      "id": "session-notes",
+      "title": "会话笔记",
+      "goal": "在右侧栏随手记录当前会话的链接和文字，支持保存消息选区与 CLI 操作",
+      "journal": "docs/issue/会话笔记/journal.md",
+      "policyId": "session-notes",
+      "ownedPaths": [
+        "src/main/session-notes/**",
+        "src/main/runtime/rpc/methods/session-notes.ts",
+        "src/shared/session-notes/**",
+        "src/renderer/src/session-notes/**",
+        "src/cli/session-notes/**",
+        "docs/issue/会话笔记/**"
+      ],
+      "requiredFiles": [
+        "src/shared/session-notes/contract.ts",
+        "src/main/session-notes/session-notes.ts",
+        "src/renderer/src/session-notes/SessionNotesPanel.tsx"
+      ],
+      "dependsOn": [
+        "src/cli/arguments/flags.ts",
+        "src/cli/discovery/command-spec.ts",
+        "src/cli/dispatch/dispatch.ts",
+        "src/cli/output/command-result-output.ts",
+        "src/cli/runtime/connection/runtime-source-fence.ts",
+        "src/cli/runtime/connection/types.ts",
+        "src/main/agent-hooks/server/agent-hook-server.ts",
+        "src/main/filesystem/durable-file-write.ts",
+        "src/main/filesystem/file-transaction-lock.ts",
+        "src/main/runtime/agent-conversations/agent-conversation-address.ts",
+        "src/main/runtime/orchestration/addressing/session-lineage/canonical-orca-session-id.ts",
+        "src/main/runtime/orchestration/addressing/session-lineage/structured-session-lineage.ts",
+        "src/main/runtime/rpc/core.ts",
+        "src/renderer/src/components/native-chat/selection-quotes/native-chat-transcript-selection.ts",
+        "src/renderer/src/components/right-sidebar/source-control/listing/action-button.tsx",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/i18n/i18n.ts",
+        "src/renderer/src/i18n/ui-intl-formatters.ts",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/agent-session/identity/pane-agent-session-id.ts",
+        "src/renderer/src/lib/browser/navigation/app-http-link-open.ts",
+        "src/renderer/src/lib/clipboard/copy-clipboard-text.ts",
+        "src/renderer/src/lib/window-activity/use-now.ts",
+        "src/renderer/src/lib/workspace/ownership/resolve-owner.ts",
+        "src/renderer/src/lib/workspace/ownership/worktree-runtime-owner-state.ts",
+        "src/renderer/src/runtime/agent-status/use-agent-status.ts",
+        "src/renderer/src/runtime/native-chat/session-ownership/structured-agent-session-owner.ts",
+        "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
+        "src/renderer/src/runtime/rpc/environment-revisions/runtime-target-pairing.ts",
+        "src/renderer/src/runtime/rpc/subscriptions/runtime-rpc-subscribe.ts",
+        "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/shallow.ts",
+        "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
+        "src/renderer/src/store/slices/runtime-status/views/use-runtime-status-view.ts",
+        "src/renderer/src/store/slices/ssh/runtime-environment-ssh-selectors.ts",
+        "src/renderer/src/store/slices/tabs/active-tab-selection.ts",
+        "src/renderer/src/store/types.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
+        "src/shared/agent-hook-listener/transport/agent-hook-scrub-safe-env.ts",
+        "src/shared/agent-launch/environment/structured-session-marker.ts",
+        "src/shared/agent-session/identity/orca-session-address-prefix.ts",
+        "src/shared/agent-session/identity/orca-session-address.ts",
+        "src/shared/agent-session/lifecycle/launch/agent-session-caller-env.ts",
+        "src/shared/app-lifecycle/app-environment.ts",
+        "src/shared/cli/cli-argument-boundary.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/terminal/terminal-handle-prefix.ts",
+        "src/shared/terminal/links/terminal-http-url-extraction.ts",
+        "src/shared/terminal/output/terminal-control-character-escape.ts",
+        "src/shared/terminal/runtime/runtime-terminal-contracts.ts",
+        "src/shared/workspace-layout/stable-pane-id.ts",
+        "src/shared/workspace-layout/terminal-surface-id.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/cli/discovery/command-scoped-flag-help.ts",
+          "mustContain": "SESSION_NOTE_FLAG_HELP",
+          "why": "在命令行注册笔记操作及帮助。"
+        },
+        {
+          "file": "src/cli/discovery/root-help-text-primary.ts",
+          "mustContain": "  note                      ",
+          "why": "在命令行注册笔记操作及帮助。"
+        },
+        {
+          "file": "src/cli/dispatch/handler-group-manifest.ts",
+          "mustContain": "SESSION_NOTE_HANDLER_GROUP",
+          "why": "在命令行注册笔记操作及帮助。"
+        },
+        {
+          "file": "src/cli/skills/bundled-skill-guides.ts",
+          "mustContain": "ORCA note add",
+          "why": "在随附技能中说明笔记命令。"
+        },
+        {
+          "file": "src/cli/skills/guides/orca-cli.md",
+          "mustContain": "ORCA note add",
+          "why": "在随附技能中说明笔记命令。"
+        },
+        {
+          "file": "src/cli/specs/index.ts",
+          "mustContain": "SESSION_NOTE_COMMAND_SPECS",
+          "why": "在命令行注册笔记操作及帮助。"
+        },
+        {
+          "file": "src/main/bots/team-share/teammate-client-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "禁止团队共享访问私人笔记及其变更通知。"
+        },
+        {
+          "file": "src/main/bots/team-share/teammate-rules.test.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "禁止团队共享访问私人笔记及其变更通知。"
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "SESSION_NOTE_METHODS",
+          "why": "注册会话笔记请求及参数。"
+        },
+        {
+          "file": "src/main/runtime/agent-session/records/agent-session-conversation-key-index.ts",
+          "mustContain": "export const nativeIdKeys",
+          "why": "复用聊天的提供方对话 ID 索引，读取笔记前检查所有匹配项。"
+        },
+        {
+          "file": "src/main/runtime/rpc/callers/teammate-method-classes.json",
+          "mustContain": "sessionNotes.run",
+          "why": "禁止团队共享访问私人笔记及其变更通知。"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+          "mustContain": "SESSION_NOTE_METHODS",
+          "why": "注册会话笔记请求及参数。"
+        },
+        {
+          "file": "src/main/runtime/workspaces/catalog/runtime-workspace-change-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "通过现有运行时事件通知会话笔记变更。"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatResolvedView.tsx",
+          "mustContain": "noteSource",
+          "why": "在消息选区中提供加入当前会话笔记的入口。"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/pane/actions/use-native-chat-context-menu.tsx",
+          "mustContain": "noteSource",
+          "why": "在消息选区中提供加入当前会话笔记的入口。"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/selection-quotes/NativeChatSelectionQuote.tsx",
+          "mustContain": "noteSource",
+          "why": "在消息选区中提供加入当前会话笔记的入口。"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/selection-quotes/SelectionAddToChatPopover.tsx",
+          "mustContain": "noteSource",
+          "why": "在消息选区中提供加入当前会话笔记的入口。"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/RightSidebarPanelLoadingState.tsx",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/activity-bar/use-right-sidebar-activity-items.ts",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/right-sidebar-panel-content.tsx",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/right-sidebar-panel-loaders.ts",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-window-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "通过现有运行时事件通知会话笔记变更。"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "sessionNotes",
+          "why": "提供笔记文案。"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "sessionNotes",
+          "why": "提供笔记文案。"
+        },
+        {
+          "file": "src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "通过现有运行时事件通知会话笔记变更。"
+        },
+        {
+          "file": "src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/shared/remote-runtime/session-graph/runtime-client-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "通过现有运行时事件通知会话笔记变更。"
+        },
+        {
+          "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+          "mustContain": "sessionNotes.run",
+          "why": "注册会话笔记请求及参数。"
+        },
+        {
+          "file": "src/shared/ui-chrome/ui-chrome-types.ts",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        }
+      ],
+      "tests": ["src/main/session-notes/session-notes.test.ts"],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/session-notes/session-notes.test.ts --maxWorkers=2"
+      ]
+    },
+    {
       "id": "agent-mail-preview",
       "title": "终端来信预览",
       "goal": "终端收到 Agent 来信时先显示发件人和正文，保留取信和回信流程",

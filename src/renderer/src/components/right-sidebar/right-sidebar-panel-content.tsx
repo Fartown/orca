@@ -18,6 +18,7 @@ const BotActivityPanel = lazy(rightSidebarPanelLoaders.botActivity)
 const BotConnectorsPanel = lazy(rightSidebarPanelLoaders.botConnectors)
 const BotChatsPanel = lazy(rightSidebarPanelLoaders.botChats)
 const BotPeoplePanel = lazy(rightSidebarPanelLoaders.botPeople)
+const SessionNotesPanel = lazy(rightSidebarPanelLoaders.sessionNotes)
 const GoalsPanel = lazy(() => import('../goals/GoalsPanel'))
 
 function ExplorerPanel({
@@ -93,6 +94,9 @@ export function RightSidebarPanelContent({
         />
       )}
       {effectiveTab === 'goals' && <GoalsPanel.WithFallback {...loading} />}
+      {effectiveTab === 'session-notes' && rightSidebarOpen && (
+        <SessionNotesPanel.WithFallback {...loading} />
+      )}
       {effectiveTab === 'workspaces' && <FolderWorkspaceWorktreesPanel.WithFallback {...loading} />}
       {effectiveTab === 'pr-checks' && (
         <FolderWorkspacePrChecksPanel.WithFallback

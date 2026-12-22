@@ -21,6 +21,7 @@ export type RuntimeClientEvent =
       type: 'notificationAttentionAcknowledged'
       acknowledgement: NotificationAttentionAcknowledgement
     }
+  | { type: 'sessionNotesChanged'; sessionId: string }
   | { type: 'workspaceMentionsChanged'; worktreeId: string }
   | { type: 'reposChanged' }
   | { type: 'botQueueFollowUpsChanged'; queueFollowUps: boolean }

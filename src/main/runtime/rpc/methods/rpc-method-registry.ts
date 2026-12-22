@@ -1,3 +1,4 @@
+import { SESSION_NOTE_METHODS } from './session-notes'
 import { WORKSPACE_MENTION_METHODS } from '../../../workspace-session-mentions/workspace-mention-methods'
 import { PROJECT_SESSION_CATALOG_METHODS } from '../../../cross-host-project-sessions/project-session-catalog-methods'
 import { PROJECT_SESSION_GRANT_METHODS } from '../../../cross-host-project-sessions/project-session-grant-methods'
@@ -109,6 +110,7 @@ const CORE_RPC_METHODS = [
   ...ARTIFACT_SHARE_METHODS,
   ...GOAL_METHODS,
   ...FILE_ATTACHMENT_UPLOAD_METHODS,
+  ...SESSION_NOTE_METHODS,
   ...WORKSPACE_MENTION_METHODS,
   ...PROJECT_SESSION_CATALOG_METHODS,
   ...PROJECT_SESSION_GRANT_METHODS,

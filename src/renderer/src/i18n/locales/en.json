@@ -1,4 +1,22 @@
 {
+  "sessionNotes": {
+    "title": "Notes",
+    "changed": "This note changed. Copy your draft and cancel to see the latest text.",
+    "placeholder": "Write a note or paste a link…",
+    "add": "Add note",
+    "edit": "Edit note",
+    "addSelection": "Add to notes",
+    "empty": "You can also select text in chat and choose “Add to notes”.",
+    "unavailable": "Open an agent session to use notes.",
+    "offline": "Reconnect to the host to use notes.",
+    "added": "Added to notes",
+    "copied": "Note copied",
+    "copyFailed": "Could not copy note.",
+    "loadFailed": "Could not load notes.",
+    "saveFailed": "Could not save note.",
+    "deleteFailed": "Could not delete note.",
+    "tooLong": "Notes can contain up to {{limit}} characters."
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

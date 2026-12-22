@@ -95,6 +95,23 @@ Every agent, chat or terminal, has an Orca session ID (`orca_session_id:<id>`; w
 
 A chat keeps its ID across `/clear`; a terminal agent gets a new one, and its old ID stops finding it. Find the current ID with `ORCA agent list --json`; the agent's terminal handle doesn't change with `/clear`. A provider's own conversation id or a `term_…` handle is refused with the ID to use. To message a chat and follow its turn, use `agent send` and `agent wait`; for mail, use `orchestration send` (see Messaging agents). A sleeping terminal agent can't be messaged, so reopen its workspace first.
 
+## Session notes
+
+Use `ORCA note` when the user wants to save a link or text in the session’s Notes panel. Quote the text as one argument.
+
+```text
+ORCA note add "Review https://example.com/design" --json
+ORCA note list --json
+ORCA note list --session <conversation-id> --json
+ORCA note get <id> --session <conversation-id> --json
+ORCA note update <id> "Review complete" --json
+ORCA note delete <id> --json
+```
+
+Commands default to the calling chat or terminal agent. To read another conversation’s notes, pass its Orca session ID or the provider ID from Copy Session ID to `list` or `get`. A provider ID must identify exactly one conversation on the target host.
+
+Get the note ID from `result.notes[].id`. For `add`, `update` and `delete`, use the Orca session ID from `result.sessionId` or `ORCA agent list --json` when passing `--session`. For a paired host, add `--environment <host>` to both commands and always pass `--session <id>` to `ORCA note`.
+
 ## Messaging agents
 
 Send another agent a message with Orca mail, never by typing into its terminal:

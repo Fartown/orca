@@ -1,6 +1,6 @@
 import { useOriginalFolderProject } from '../folder-workspaces/use-original-folder-project'
 import { useMemo } from 'react'
-import { Target } from 'lucide-react'
+import { NotebookPen, Target } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
@@ -171,6 +171,14 @@ export function useRightSidebarActivityItems({
         icon: Target,
         title: t('goals.panel.title', 'Goals'),
         shortcut: ''
+      },
+      {
+        id: 'session-notes',
+        icon: NotebookPen,
+        title: t('sessionNotes.title', 'Notes'),
+        shortcut: '',
+        onBotPage: true,
+        labeledTab: isBot
       }
     ]
     return [

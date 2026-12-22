@@ -158,6 +158,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  agent send                Send a message to a chat agent, by its Orca session ID',
   '  agent wait                Wait for the turn that took an agent send to end',
   '  agent hooks               Inspect and toggle Orca agent lifecycle hooks',
+  '  note                      Add, list, get, update or delete session notes',
   '  claude-teams              Start Claude Code Agent Teams in the current Orca terminal',
   '',
   'Chats:',

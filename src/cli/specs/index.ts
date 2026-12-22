@@ -54,6 +54,7 @@ import { WINDOW_COMMAND_SPECS } from './window'
 
 import { GOAL_COMMAND_SPECS } from '../goals/goal-command-specs'
 import { PROJECT_SESSIONS_COMMAND_SPECS } from '../cross-host-project-sessions/project-sessions-command-spec'
+import { SESSION_NOTE_COMMAND_SPECS } from '../session-notes/note-commands'
 import { SESSION_STATUS_BOT_WAKE_COMMAND_SPECS } from '../session-status-bot-wake/bot-wake-command-specs'
 
 export const COMMAND_SPECS: CommandSpec[] = [
@@ -77,6 +78,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...AGENT_LAUNCH_COMMAND_SPECS,
   ...AGENT_CONVERSATION_COMMAND_SPECS,
   ...CHAT_COMMAND_SPECS,
+  ...SESSION_NOTE_COMMAND_SPECS,
   ...SLACK_COMMAND_SPECS,
   ...GOOGLE_COMMAND_SPECS,
   ...GOOGLE_READ_COMMAND_SPECS,

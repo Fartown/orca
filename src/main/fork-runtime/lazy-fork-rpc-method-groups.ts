@@ -1,6 +1,10 @@
 import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../runtime/rpc/lazy-rpc-method-group'
 
 export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
+  prefixRpcMethodGroup(
+    ['sessionNotes.'],
+    async () => (await import('../runtime/rpc/methods/session-notes')).SESSION_NOTE_METHODS
+  ),
   prefixRpcMethodGroup(['projectSessions.'], async () => {
     const [{ PROJECT_SESSION_CATALOG_METHODS }, { PROJECT_SESSION_GRANT_METHODS }] =
       await Promise.all([
