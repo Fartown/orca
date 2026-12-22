@@ -31,6 +31,8 @@ native/windows-agent-hook/target/
 # node-gyp output for the Windows native addons; generated per host and ABI.
 native/windows-notifications/build/
 native/windows-notifications/bin/
+native/windows-power/build/
+native/windows-power/bin/
 native/windows-registry/build/
 native/windows-registry/bin/
 native/windows-security/build/
@@ -63,6 +65,7 @@ desktop.ini
 /.cache/vite/
 /.cache/vite.lock/
 /.cache/typecheck/
+/cloud/.cache/typecheck/
 /.cache/fixtures/
 /.cache/check-changed.json
 
@@ -107,6 +110,8 @@ docs/**
 !docs/agents-md-refs/
 !docs/agents-md-refs/**
 !docs/mobile-terminal-shortcut-bar.md
+!docs/connectors/
+!docs/connectors/**
 !docs/reference/
 !docs/reference/agent-pty-transcript-capture.md
 !docs/reference/agent-session-search-query-tuning.md
@@ -242,6 +247,8 @@ ci-shards/
 !docs/issue/终端头部切到聊天视图/**
 !docs/issue/任务页显示Bot工单/
 !docs/issue/任务页显示Bot工单/**
+!docs/issue/本机事件源/
+!docs/issue/本机事件源/**
 !docs/issue/终端对话转聊天退出判定/
 !docs/issue/终端对话转聊天退出判定/**
 
@@ -300,3 +307,6 @@ ci-shards/
 
 !docs/issue/会话状态变化唤醒Bot/
 !docs/issue/会话状态变化唤醒Bot/**
+
+!docs/issue/终端来信预览/
+!docs/issue/终端来信预览/**

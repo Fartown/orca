@@ -1,4 +1,7 @@
-import { getProjectIdentityKey } from '../host-setup/project-host-setup-projection'
+import {
+  getProjectIdentityKey,
+  isRepoKeyedProjectId
+} from '../host-setup/project-host-setup-projection'
 import type { Repo } from '../../repository/repo-types'
 
 /** Fetched repos that name no group take the group another host's copy of the same project has. */
@@ -6,13 +9,22 @@ export function applyInheritedProjectGroups(
   previous: readonly Repo[],
   fetched: readonly Repo[]
 ): Repo[] {
-  return inheritProjectGroupsByIdentity(previous, fetched, getProjectIdentityKey)
+  return inheritProjectGroupsByIdentity(
+    previous,
+    fetched,
+    getProjectIdentityKey,
+    (repo, projectId) =>
+      isRepoKeyedProjectId(projectId) && repo.kind !== 'folder' && !repo.linkedFolderProjectId
+  )
 }
 
 export function inheritProjectGroupsByIdentity<T extends Pick<Repo, 'projectGroupId'>>(
   previous: readonly T[],
   fetched: readonly T[],
-  getIdentityKey: (item: T) => string | null
+  getIdentityKey: (item: T) => string | null,
+  // A repo-keyed identity names one host's copy, so its group is not shared.
+  isHostLocalIdentity: (item: T, projectId: string) => boolean = (_item, projectId) =>
+    isRepoKeyedProjectId(projectId)
 ): T[] {
   const projectGroupIdByProject = new Map<string, string | null>()
   for (const repo of previous) {
@@ -22,7 +34,7 @@ export function inheritProjectGroupsByIdentity<T extends Pick<Repo, 'projectGrou
       continue
     }
     const projectId = getIdentityKey(repo)
-    if (!projectId || projectId.startsWith('repo:')) {
+    if (!projectId || isHostLocalIdentity(repo, projectId)) {
       continue
     }
     if (!projectGroupIdByProject.has(projectId)) {

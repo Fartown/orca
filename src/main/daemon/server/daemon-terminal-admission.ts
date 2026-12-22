@@ -135,6 +135,7 @@ export class DaemonTerminalAdmission {
         sessionId: payload.sessionId,
         cols: payload.cols,
         rows: payload.rows,
+        cell: payload.cell,
         cwd: payload.cwd,
         env: payload.env,
         envToDelete: payload.envToDelete,
@@ -213,6 +214,7 @@ export class DaemonTerminalAdmission {
     const rustPtyHostLaunch = getLastRustPtyHostLaunchStatus()
     return {
       isNew: result.isNew,
+      appliedCell: result.appliedCell,
       snapshot: result.snapshot,
       pid: result.pid,
       shellState: result.shellState,

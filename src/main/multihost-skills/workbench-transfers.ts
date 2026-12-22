@@ -37,6 +37,12 @@ export function workbenchTransfers(ctx: TransferContext, access: Session['access
     registries.set(ctx.runtime, registry)
   }
   const sessions = registry
+  function create(session: Session): string {
+    const { uploadId } = sessions.createWorking(() => session)
+    // In-memory transfers do no staging I/O, so the idle expiry starts at once.
+    sessions.settle(uploadId, 'idle')
+    return uploadId
+  }
   function get(id: string) {
     const session = sessions.require(id)
     if (session.owner !== owner || session.access !== access) {
@@ -59,7 +65,7 @@ export function workbenchTransfers(ctx: TransferContext, access: Session['access
     }
   }
   return {
-    reserve: (upload?: Upload) => sessions.create(() => ({ owner, access, upload })),
+    reserve: (upload?: Upload) => create({ owner, access, upload }),
     release: (id: string) => {
       get(id)
       sessions.delete(id)
@@ -95,7 +101,7 @@ export function workbenchTransfers(ctx: TransferContext, access: Session['access
         }
         return { chunk: packet, length: packet.length }
       }
-      const transferId = id ?? sessions.create(() => ({ owner, access }))
+      const transferId = id ?? create({ owner, access })
       get(transferId).packet = packet
       return page(transferId, 0)
     },

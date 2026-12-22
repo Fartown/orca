@@ -2,6 +2,7 @@ import type { MentionBots } from '../session/native-chat/composer/menus/use-mobi
 import { rankNativeChatRoomMembers } from '../../../src/shared/native-chat/input/native-chat-room-mentions'
 import { MENU_ROWS_PER_GROUP } from '../session/native-chat/composer/menus/mobile-native-chat-composer-menu'
 import type { ComposerRoomMention } from '../session/native-chat/composer/menus/MobileNativeChatComposerMenu'
+import { sessionReferenceToken } from '../../../src/shared/workspace-session-mentions/session-reference-token'
 import { useCallback, useEffect } from 'react'
 import type { ComposerAutocomplete } from '../../../src/shared/native-chat/input/composer/native-chat-composer-autocomplete'
 import { useMobileNativeChatMentionBotMenu } from '../session/native-chat/composer/menus/use-mobile-native-chat-mention-bot-menu'
@@ -58,16 +59,15 @@ export function useWorkspaceMentionMenu(
     value: string,
     cursor: number
   ) => {
-    if (!row.candidate || !mention?.sessionOnly || !mentions) {
+    const token =
+      row.candidate && sessionReferenceToken(row.candidate.title, row.candidate.sessionId)
+    if (!token || !mention?.sessionOnly) {
       return
     }
     const start = cursor - mention.query.length - 1
-    mentions.select({
-      title: row.candidate.title,
-      target: { kind: 'send', recipientRef: row.candidate.recipientRef }
-    })
-    change(value.slice(0, start) + value.slice(cursor))
-    place(start)
+    const before = `${value.slice(0, start)}${token} `
+    change(before + value.slice(cursor))
+    place(before.length)
     focus()
   }
   return { bots, sessionNameMatches, rows, pick }

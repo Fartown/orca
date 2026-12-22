@@ -14,7 +14,6 @@ describe('Artifacts settings navigation', () => {
         optInOnlyExperiments: getOptInOnlyExperimentVisibility(null),
         isWindows: false,
         isLocalWindowsHost: false,
-        isWindowsTerminalHost: false,
         isWebClient: false,
         botsEnabled: false,
         hostQueuesMessages: false,

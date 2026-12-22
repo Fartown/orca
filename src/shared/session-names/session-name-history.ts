@@ -49,6 +49,16 @@ export function hookRowSessionNameReplaced(
   )
 }
 
+/** The state clock a hook row keeps, unless its provider session was replaced. */
+export function hookRowStateStartedAt(
+  previous: HookRowSessionName | undefined,
+  incoming: HookRowSessionName,
+  kept: number,
+  restarted: number
+): number {
+  return hookRowSessionNameReplaced(previous, incoming) ? restarted : kept
+}
+
 export function sessionNameStateStartedAt(
   previous: AgentStatusEntry | undefined,
   agent: AgentStatusEntry['agentType'],

@@ -89,10 +89,11 @@ describe('Claude window across the real relay HTTP transport', () => {
       })}\n`
     )
     await relay.start()
-    expect(forward).toHaveBeenCalledTimes(1)
+    // The relay holds drained spool records until the app attaches and asks for a replay.
+    relay.replayCachedPayloadsForPanes()
+    expect(main._getStateForTests().lastStatusByPaneKey.get(PANE)?.providerSession?.id).toBe(A)
     expect(main._getStateForTests().claudeSessionActivityByPaneKey.size).toBe(0)
     await post(B, 'SessionStart')
-    expect(forward).toHaveBeenCalledTimes(2)
     expect(main._getStateForTests().lastStatusByPaneKey.get(PANE)?.providerSession?.id).toBe(B)
   })
 })

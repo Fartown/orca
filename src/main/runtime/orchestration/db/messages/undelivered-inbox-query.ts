@@ -51,3 +51,15 @@ export function undeliveredInboxQuery(
     params
   }
 }
+
+/** Selects only deliverable message IDs, avoiding body/payload hydration on boolean wake checks. */
+export function selectUndeliveredUnreadMessageIds(
+  db: OrchestrationDb,
+  toHandle: string,
+  options?: UndeliveredInboxOptions
+): string[] {
+  const query = undeliveredInboxQuery(db, toHandle, undefined, options)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: selects only the messages.id TEXT column.
+  const rows = db.db.prepare(`SELECT id ${query.sql}`).all(...query.params) as { id: string }[]
+  return rows.map((row) => row.id)
+}

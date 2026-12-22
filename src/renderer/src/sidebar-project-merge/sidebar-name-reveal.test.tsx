@@ -23,7 +23,8 @@ const state = vi.hoisted(() => ({
 }))
 vi.mock('@/store', () => ({
   useAppStore: Object.assign((selector: (value: typeof state) => unknown) => selector(state), {
-    getState: () => state
+    getState: () => state,
+    subscribe: () => () => {}
   })
 }))
 vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({

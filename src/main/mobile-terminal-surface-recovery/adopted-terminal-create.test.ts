@@ -5,13 +5,15 @@ import { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { electronMocks } from '../../fork-test-support/main/runtime/orca-runtime-test-mocks/setup.spec'
 import {
   TEST_WORKTREE_ID,
-  store
+  makeRuntimeStoreWithWorkspaceSession
 } from '../../fork-test-support/main/runtime/construction/test-context/orca-runtime-test-fixtures.spec'
+import { getDefaultWorkspaceSession } from '../../shared/orca-profiles/constants'
 
 it.each(['background', 'adopted', 'replaced'] as const)(
   'publishes only the created incarnation after reveal: %s',
   async (timing) => {
-    const runtime = new OrcaRuntimeService(store)
+    const { runtimeStore } = makeRuntimeStoreWithWorkspaceSession(getDefaultWorkspaceSession())
+    const runtime = new OrcaRuntimeService(runtimeStore)
     const tabId = '78118dfd-fbc3-40ef-80f3-7db5f04ef380'
     const leafId = '542613c1-68f2-4536-b459-6a1f7df209fd'
     const ptyId = `${TEST_WORKTREE_ID}@@adopt`

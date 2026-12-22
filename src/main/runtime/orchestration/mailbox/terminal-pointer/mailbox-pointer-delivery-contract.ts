@@ -37,6 +37,7 @@ export type PointerDeliveryDependencies<TWaiter extends OrchestrationMessageWait
   ) => boolean | 'stopping'
   isPtyAwaitingUserInput: (ptyId: string) => boolean
   getMessageWaiters: (mailboxHandle: string) => ReadonlySet<TWaiter> | undefined
+  mailPreviewSender: (address: string) => string | null
   getCliCommand: (terminalHandle: string) => OrchestrationCliCommand
   resolveSubmitTarget: (ptyId: string) => OrchestrationMailboxPointerSubmitTarget | null
   isLeafPtyProvenAbsent: (ptyId: string) => Promise<boolean>

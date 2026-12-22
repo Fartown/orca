@@ -9,6 +9,7 @@ import {
   type NativeChatLineDecoder
 } from '../../../../native-chat/transcript-tail-reader'
 import { decodeClaudeTranscriptLine } from '../../../../native-chat/transcript-decoding/transcript-line-decoders-claude'
+import { decodeOmpTranscriptLine } from '../../../../native-chat/transcript-decoding/transcript-line-decoders-omp'
 import {
   boundWorkerTranscriptMessages,
   boundWorkerTranscriptNewest,
@@ -19,6 +20,7 @@ import {
   readInitialLocalWorkerTranscriptPage
 } from './worker-transcript-local-read'
 import { readInitialWorkerTranscriptReusing } from './worker-transcript-initial-read-cache'
+import { canReadWorkerTranscript as canReadDecodedWorkerTranscript } from './worker-transcript-capability'
 import {
   nativeChatTurnEvidenceObserverForAgent,
   type NativeChatTurnEvidence
@@ -49,10 +51,7 @@ export type WorkerTranscriptReadResult = WorkerTranscriptReadFailure | WorkerTra
 
 /** Whether readWorkerTranscript can read this agent's transcript at all. */
 export function canReadWorkerTranscript(agent: AgentType): boolean {
-  return (
-    antigravitySessionRead(agent) !== null ||
-    Boolean(resolveNativeChatTranscriptAgent(agent) && nativeChatLineDecoderForAgent(agent))
-  )
+  return antigravitySessionRead(agent) !== null || canReadDecodedWorkerTranscript(agent)
 }
 
 export async function readWorkerTranscript(args: {
@@ -78,7 +77,9 @@ export async function readWorkerTranscript(args: {
     antigravity?.decode ??
     (transcriptAgent === 'claude'
       ? decodeClaudeTranscriptLine
-      : nativeChatLineDecoderForAgent(args.agent))
+      : transcriptAgent === 'omp'
+        ? decodeOmpTranscriptLine
+        : nativeChatLineDecoderForAgent(args.agent))
   if (!decode) {
     return { ok: false, reason: 'provider_unsupported', warnings: [] }
   }

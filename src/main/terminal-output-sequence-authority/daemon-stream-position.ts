@@ -83,6 +83,26 @@ export class DaemonStreamPosition {
     state.incarnationId = incarnationId
   }
 
+  /** Attach from a createOrAttach reply: an ensured owner names the stream, a new one starts at zero. */
+  attachCreated(
+    requestedId: string,
+    created: {
+      isNew: boolean
+      snapshot?: { outputSequence?: number } | null
+      incarnationId?: string
+      agentSessionEnsure?: { owner: { ptyId: string } }
+    },
+    observation: StreamObservation
+  ): void {
+    this.attach(
+      created.agentSessionEnsure?.owner.ptyId ?? requestedId,
+      created.isNew ? 0 : created.snapshot?.outputSequence,
+      created.isNew,
+      observation,
+      created.incarnationId
+    )
+  }
+
   position(id: string): number | undefined {
     return this.sessions.get(id)?.position
   }

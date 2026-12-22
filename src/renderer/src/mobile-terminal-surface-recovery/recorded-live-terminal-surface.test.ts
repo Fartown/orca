@@ -5,16 +5,18 @@ import { createTestStore } from '../store/testing/app-store-test-fixture'
 import { adoptLiveWorkspacePtySurfaces } from '../lib/workspace/activation/worktree-agent-live-surface-adoption'
 import {
   LIVE_LEAF_ID,
-  listed,
   seedExistingSurface,
   SIBLING_LEAF_ID,
   testDeps,
   UNOWNED,
   WORKTREE_ID
 } from './activation-gate.test-fixture'
+import type * as ResolveOwner from '@/lib/workspace/ownership/resolve-owner'
 
-vi.mock('../../../shared/workspace-layout/layout-owner-switch', () => ({
-  ORCA_LAYOUT_OWNER_IS_MAIN: false
+// Main places a local workspace's terminals itself; the window still places a paired server's.
+vi.mock('@/lib/workspace/ownership/resolve-owner', async (importOriginal) => ({
+  ...(await importOriginal<typeof ResolveOwner>()),
+  runtimeEnvironmentIdUnlessTwin: () => 'paired-server'
 }))
 
 const ptyId = `${WORKTREE_ID}@@recorded-live`
@@ -25,29 +27,6 @@ afterEach(() => {
 })
 
 describe('recorded live terminal surface recovery', () => {
-  it('restores the host-recorded tab and leaf once across three sweeps', async () => {
-    const { deps, createTab } = testDeps({
-      sessions: [listed(ptyId)],
-      surfaceOwners: new Map([[ptyId, { unowned: true, recorded }]])
-    })
-    for (let sweep = 0; sweep < 3; sweep += 1) {
-      await expect(
-        adoptLiveWorkspacePtySurfaces(deps.getState, WORKTREE_ID, [ptyId], deps.listSurfaceOwners)
-      ).resolves.toEqual({ surfaced: true, declinedPtyIds: [] })
-    }
-    expect(createTab).toHaveBeenCalledOnce()
-    expect(createTab).toHaveBeenCalledWith(WORKTREE_ID, undefined, undefined, {
-      id: 'tab-recorded',
-      initialLeafId: LIVE_LEAF_ID,
-      initialPtyId: ptyId,
-      activate: false,
-      recordInteraction: false
-    })
-    expect(deps.getState().tabsByWorktree[WORKTREE_ID]?.map((tab) => tab.id)).toEqual([
-      'tab-recorded'
-    ])
-  })
-
   it('keeps the upstream fallback for an unrecorded PTY', async () => {
     const { deps, createTab } = testDeps({
       surfaceOwners: new Map([[ptyId, UNOWNED]])
@@ -193,36 +172,6 @@ describe('recorded live terminal surface recovery', () => {
     expect(store.terminalLayoutsByTabId['tab-recorded'].ptyIdsByLeafId).toEqual({
       [LIVE_LEAF_ID]: ptyId,
       [SIBLING_LEAF_ID]: `${WORKTREE_ID}@@sibling`
-    })
-  })
-
-  // Upstream #33978 now binds a later recorded leaf into the restored tab, closing the old multi-leaf residual.
-  it('restores another recorded leaf into the same tab after the tab was restored', async () => {
-    const siblingPtyId = `${WORKTREE_ID}@@recorded-sibling`
-    const sibling = {
-      paneKey: `tab-recorded:${SIBLING_LEAF_ID}`,
-      ptyId: siblingPtyId,
-      tabId: 'tab-recorded'
-    }
-    const { deps, createTab } = testDeps({
-      surfaceOwners: new Map([
-        [ptyId, { unowned: true, recorded }],
-        [siblingPtyId, { unowned: true, recorded: sibling }]
-      ])
-    })
-    await expect(
-      adoptLiveWorkspacePtySurfaces(
-        deps.getState,
-        WORKTREE_ID,
-        [ptyId, siblingPtyId],
-        deps.listSurfaceOwners
-      )
-    ).resolves.toEqual({ surfaced: true, declinedPtyIds: [] })
-    expect(createTab).toHaveBeenCalledTimes(1)
-    expect(Object.keys(deps.getState().terminalLayoutsByTabId)).toEqual(['tab-recorded'])
-    expect(deps.getState().terminalLayoutsByTabId['tab-recorded'].ptyIdsByLeafId).toEqual({
-      [LIVE_LEAF_ID]: ptyId,
-      [SIBLING_LEAF_ID]: siblingPtyId
     })
   })
 })

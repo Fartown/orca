@@ -35,7 +35,8 @@ vi.mock('electron', () => ({
   net: { fetch: vi.fn() }
 }))
 vi.mock('../updater/linux-package/appimage-runtime-identity', () => ({
-  resolveAppImageRuntimeIdentity: fixture.identity
+  resolveAppImageRuntimeIdentity: fixture.identity,
+  hasAppImagePathEnvironment: () => fixture.identity() !== null
 }))
 vi.mock('../updater/electron-updater-loader', () => ({
   loadElectronAutoUpdater: () => autoUpdater

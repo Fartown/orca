@@ -1,4 +1,7 @@
 import type { RefObject } from 'react'
+import { withNoteSelection } from '@/session-notes/selection'
+import type { NoteSource } from '@/session-notes/session'
+import { copySelectedTextFromUserInput } from '@/lib/clipboard/copy-selected-text-from-user-input'
 import { useAppStore } from '../../../store/index'
 import type { NativeChatComposerHandle } from '../composer/native-chat-composer-types'
 import {
@@ -12,11 +15,11 @@ function copyTranscriptSelectionOnSelect(root: HTMLElement): void {
   if (!useAppStore.getState().settings?.terminalClipboardOnSelect) {
     return
   }
-  const text = readNativeChatTranscriptSelection(root)
-  if (text) {
-    // Swallowed like the terminal's copy on select: a failed copy leaves the selection to retry.
-    void window.api.ui.writeClipboardText(text).catch(() => {})
-  }
+  // Swallowed like the terminal's copy on select: a failed copy leaves the selection to retry.
+  void copySelectedTextFromUserInput({
+    text: readNativeChatTranscriptSelection(root),
+    writeClipboardText: window.api.ui.writeClipboardText
+  }).catch(() => {})
 }
 
 /** A box a selection is quoted into: chat's composer, or an item's comment box. */
@@ -35,19 +38,24 @@ export function composerQuoteTarget(
 export function NativeChatSelectionQuote({
   rootRef,
   composerRef,
+  noteSource,
   enabled
 }: {
   rootRef: RefObject<HTMLElement | null>
   composerRef: RefObject<NativeChatQuoteTarget | null>
+  noteSource?: NoteSource
   enabled: boolean
 }): React.JSX.Element {
   return (
     <SelectionAddToChatPopover
       rootRef={rootRef}
       enabled={enabled}
-      readQuotable={(root) =>
-        composerRef.current?.acceptsText() ? readNativeChatQuotableSelection(root) : null
-      }
+      readQuotable={(root) => {
+        const quote = composerRef.current?.acceptsText()
+          ? readNativeChatQuotableSelection(root)
+          : null
+        return noteSource ? withNoteSelection(root, noteSource, quote) : quote
+      }}
       onSelectionSettled={copyTranscriptSelectionOnSelect}
       onAdd={(text) => composerRef.current?.appendText(formatNativeChatQuote(text))}
     />

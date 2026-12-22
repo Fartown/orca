@@ -1,6 +1,5 @@
 import { recordRecentTerminalImage } from '../recent-terminal-images'
 import { useAppStore } from '../../../../store/index'
-import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import type { TerminalPasteSource, TerminalPasteTextOptions } from './terminal-paste-model'
@@ -11,10 +10,15 @@ import {
 import { captureTerminalPasteOwnership } from '@/terminal-paste-ownership/terminal-paste-ownership'
 import { formatTerminalPasteOwnershipFailure } from '@/terminal-paste-ownership/terminal-paste-failure'
 import { createTerminalPasteFeedback } from '@/terminal-paste-ownership/terminal-paste-feedback'
-import { pasteTextIntoTerminalPane } from './terminal-pane-paste-dispatch'
-import { formatTerminalPasteExecutionError } from './terminal-paste-errors'
+import {
+  pasteTextIntoTerminalPane,
+  protectedPanePasteOptions
+} from './terminal-pane-paste-dispatch'
+import {
+  formatClipboardImagePasteError,
+  formatTerminalPasteExecutionError
+} from './terminal-paste-errors'
 import { recordTerminalUserInputForLeaf } from '../terminal-input-activity'
-import { scheduleImagePasteWebglAtlasRecovery } from '../../render-health/terminal-webgl-atlas-recovery'
 import { pasteTerminalClipboard } from '../../clipboard/terminal-clipboard-paste'
 import { createTerminalClipboardCopiedFiles } from '../../clipboard/terminal-clipboard-copied-files'
 import type {
@@ -22,19 +26,12 @@ import type {
   ReadClipboardPasteContentOptions
 } from '../../../../../../shared/clipboard/clipboard-paste-content'
 import type { TerminalPaneCloseController } from '../../layout/close/use-terminal-pane-close-actions'
-import { resolveProtectedMultilinePasteOptionsForPane } from './terminal-agent-paste-bracketing'
-import { resolveTerminalInputHostPlatform } from '../terminal-input-host-platform'
 import {
   reportUnpastedClipboardEventFiles,
   requestNativePasteForUnreadWindowsClipboard
 } from './terminal-unread-clipboard-native-paste'
 
 export type TerminalPanePasteExecution = ReturnType<typeof createTerminalPanePasteExecution>
-
-export function formatClipboardImagePasteError(error: unknown): string {
-  const detail = error instanceof Error ? error.message : String(error)
-  return `Image paste failed: ${detail}`
-}
 
 export function createTerminalPanePasteExecution(
   controller: TerminalPaneCloseController,
@@ -106,9 +103,6 @@ export function createTerminalPanePasteExecution(
     if (text) {
       recordTerminalUserInputForLeaf(tabId, pane.leafId)
     }
-    if (options?.recoverImagePasteWebglAtlas) {
-      scheduleImagePasteWebglAtlasRecovery()
-    }
     return true
   }
 
@@ -116,25 +110,14 @@ export function createTerminalPanePasteExecution(
   const resolvePaneProtectedMultilinePasteOptions = (
     pane: ManagedPane
   ): TerminalPasteTextOptions | undefined => {
-    const state = useAppStore.getState()
-    const options = resolveProtectedMultilinePasteOptionsForPane({
+    return protectedPanePasteOptions({
+      platform: shortcutPlatform,
       isWindowsClient: forceBracketedMultilineTextPaste,
-      hostPlatform: resolveTerminalInputHostPlatform({
-        clientPlatform: shortcutPlatform,
-        state,
-        statuses: readRuntimeStatuses(),
-        worktreeId,
-        transport: paneTransportsRef.current.get(pane.id) ?? null
-      }),
-      agentStatusByPaneKey: state.agentStatusByPaneKey,
-      paneForegroundAgentByPaneKey: state.paneForegroundAgentByPaneKey,
+      worktreeId,
       tabId,
-      leafId: pane.leafId
+      leafId: pane.leafId,
+      transport: paneTransportsRef.current.get(pane.id)
     })
-    // Why: non-Windows clients keep xterm's own bracketing; only the Windows input-record contract is added.
-    return forceBracketedMultilineTextPaste || options?.windowsInputRecordNewline
-      ? options
-      : undefined
   }
 
   const createPaneClipboardCopiedFiles = (pane: ManagedPane) =>
@@ -182,9 +165,7 @@ export function createTerminalPanePasteExecution(
       protectedMultilineTextPasteOptions: resolvePaneProtectedMultilinePasteOptions(pane),
       pasteText: (text, options) => executePanePasteText(pane, source, ownership, text, options),
       onTextPasteError: () =>
-        ownership.feedback.fail(
-          'Paste failed: clipboard text is too large for a safe terminal paste.'
-        ),
+        ownership.feedback.fail(formatTerminalPasteExecutionError('payload-too-large')),
       onImagePasteError: (error) => ownership.feedback.fail(formatClipboardImagePasteError(error))
     })
       .then((result) => {
@@ -200,7 +181,7 @@ export function createTerminalPanePasteExecution(
         }
       })
       .catch(() => {
-        ownership.feedback.fail('Paste failed.')
+        ownership.feedback.fail(formatTerminalPasteExecutionError(undefined))
       })
   }
 

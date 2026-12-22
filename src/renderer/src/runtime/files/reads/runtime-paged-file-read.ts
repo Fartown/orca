@@ -216,7 +216,7 @@ function readFileBytesOnce(
 /** `files.readPreview`, falling back to a chunked read when the file is too large for one reply. */
 export async function readRemoteFilePreview(
   address: RuntimeRemoteFileAddress,
-  options: { pageOversized: boolean; preferBinaryBytes?: boolean }
+  options: { pageOversized: boolean; preferBinaryBytes?: boolean; maxPagedBytes?: number }
 ): Promise<RendererRuntimeFilePreviewResult> {
   const remote = pinRemoteFileAddress(address)
   try {
@@ -232,7 +232,7 @@ export async function readRemoteFilePreview(
     ) {
       throw error
     }
-    const paged = await readRemoteFileInChunks(remote)
+    const paged = await readRemoteFileInChunks(remote, options.maxPagedBytes)
     // Why: an older host that cannot page, or a file past the shared cap, keeps its size error.
     if (paged.kind !== 'ok') {
       throw error

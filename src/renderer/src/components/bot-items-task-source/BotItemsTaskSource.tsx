@@ -138,7 +138,7 @@ export function BotItemsTaskSource(): React.JSX.Element {
                   onFilter={setFilter}
                   group={{
                     bots: bots.map((bot) => ({ bot, count: merged.openCounts.get(bot.id) ?? 0 })),
-                    cleared: CLEARED,
+                    onClear: () => setFilter(CLEARED),
                     named: named || null
                   }}
                 />

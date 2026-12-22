@@ -1,4 +1,5 @@
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
+import { lineRevealNeedsSourceView } from '@/components/editor/view-mode/markdown-preview-controls'
 import { useAppStore } from '@/store/index'
 import { scheduleEditorLineReveal } from '@/store/slices/editor/focus/editor-focus-reveal'
 import '@/store/slices/editor/tabs/editor-open-target-group'
@@ -44,7 +45,7 @@ export function openLinkedFileInEditor(
   intent: EditorOpenLinkIntent | null,
   position: { line: number | null; column: number | null },
   isCurrentRequest: () => boolean
-): EditorOpenResult | null {
+) {
   const language = detectLanguage(file.filePath)
   const existingViews = useAppStore.getState().unifiedTabsByWorktree?.[file.worktreeId] ?? []
   // Why on shown: a layout-owner build draws a new view only with main's frame.
@@ -59,15 +60,16 @@ export function openLinkedFileInEditor(
     ) {
       flashRevealedEditorView(shown.viewStateId)
     }
-    if (position.line === null) {
+    if (position.line === null || !isCurrentRequest()) {
       return
     }
     // Why: rich Markdown has no line-based reveal consumer, and a link keeps the reader rather than forcing source.
-    if (
-      language === 'markdown' &&
-      !revealsLinkedMarkdownLine(useAppStore.getState(), shown.fileId)
-    ) {
-      return
+    if (language === 'markdown') {
+      if (!revealsLinkedMarkdownLine(useAppStore.getState(), shown.fileId)) {
+        return
+      }
+    } else if (lineRevealNeedsSourceView(file.filePath, language)) {
+      useAppStore.getState().setMarkdownViewMode(shown.fileId, 'source')
     }
     // Reveal only in this view; other document views keep their cursors, and later clicks supersede this request.
     scheduleEditorLineReveal(
@@ -88,27 +90,7 @@ export function openLinkedFileInEditor(
       { ...file, language, mode: 'edit' },
       { forceContentReload: true },
       intent,
-      reveal
+      reveal,
+      isCurrentRequest
     )
-}
-
-/** Opens a resolved target; an explicit preview open renders Markdown, and any other file opens as source. */
-export function openLinkedFile(
-  file: Omit<OpenFile, 'id' | 'isDirty' | 'language' | 'mode'>,
-  intent: EditorOpenLinkIntent | null,
-  position: { line: number | null; column: number | null },
-  isCurrentRequest: () => boolean,
-  markdownPreview: boolean
-): boolean {
-  if (markdownPreview && detectLanguage(file.filePath) === 'markdown') {
-    // A newer click owns the open; the router's refusal path stays silent for a stale request.
-    if (!isCurrentRequest()) {
-      return false
-    }
-    // Reuses the file's open preview tab, placed by the captured intent like an editor open.
-    return useAppStore
-      .getState()
-      .openMarkdownPreview({ ...file, language: 'markdown' }, { linkIntent: intent })
-  }
-  return openLinkedFileInEditor(file, intent, position, isCurrentRequest) !== null
 }

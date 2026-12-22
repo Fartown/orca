@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createDocumentPreviewFileReads } from './document-preview-runtime-file-reads.test-fixture'
@@ -12,6 +12,7 @@ import { FILE_METHODS } from '../runtime/rpc/methods/files/files'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { serializeRemoteRuntimePayload } from '../../shared/remote-runtime/remote-runtime-memory-limits'
 import {
+  authorizeDocPreviewDirectory,
   mintDocPreviewGrant,
   revokeAllDocPreviewGrants
 } from '../browser/document-preview/doc-preview-grant-registry'
@@ -87,7 +88,13 @@ describe('document preview text size', () => {
   it.each([512 * 1024 + 1, TEXT_CAP, TEXT_CAP + 1])(
     'routes %i bytes from a runtime-owned preview through bounded RPC replies',
     async (size) => {
-      const { root, content } = await fixture(size)
+      const { root, entryPath, content } = await fixture(size)
+      // An entry HTML document over the cap is streamed, so the cap is checked on a linked text file.
+      const target = size > TEXT_CAP ? 'data.json' : 'index.html'
+      if (target !== 'index.html') {
+        await rename(entryPath, join(root, target))
+        await writeFile(entryPath, '<!doctype html><p>entry</p>')
+      }
       const { commands } = createDocumentPreviewFileReads({ path: root })
       const dispatcher = new RpcDispatcher({
         runtime: {
@@ -129,7 +136,8 @@ describe('document preview text size', () => {
         entryRelativePath: 'index.html',
         browserPageId: 'runtime-preview-size'
       })
-      const result = await readDocPreviewFile(grant, 'index.html')
+      authorizeDocPreviewDirectory(grant.id, target)
+      const result = await readDocPreviewFile(grant, target)
       if (size > TEXT_CAP) {
         expect(result).toMatchObject({ ok: false, status: 413, reason: 'too-large' })
         // The chunked read refuses, then the ranged fallback for hosts without it refuses too.

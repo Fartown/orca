@@ -11,6 +11,7 @@ import {
   extractContentText,
   extractPreviewContentText
 } from '../../parsing/session-scanner-text-normalization'
+import { codexUserRequestContent } from './session-scanner-codex-request-text'
 
 export function consumeCodexResponseMessage(
   accumulator: SessionAccumulator,
@@ -28,10 +29,11 @@ export function consumeCodexResponseMessage(
   if (role === 'user' && !accumulator.generatedTitle) {
     accumulator.generatedTitle = deriveGeneratedTabTitle(extractContentText(payload.content) ?? '')
   }
+  const request = role === 'user' ? codexUserRequestContent(payload.content) : payload.content
   if (setTitle) {
-    accumulator.title = extractContentText(payload.content)
+    accumulator.title = extractContentText(request)
   }
-  addSessionContent(accumulator, role, payload.content, timestamp)
+  addSessionContent(accumulator, role, payload.content, timestamp, { displayContent: request })
   return setTitle && Boolean(accumulator.title)
 }
 
@@ -52,17 +54,20 @@ export function consumeCodexCompletedMessage(
   }
   accumulator.messageCount++
   const setTitle = isUser && !accumulator.title
+  const request = isUser ? codexUserRequestContent(item.content) : item.content
   if (isUser) {
     accumulator.generatedTitle ??= deriveGeneratedTabTitle(extractContentText(item.content) ?? '')
-    const prompt = normalizePromptField(extractPreviewContentText(item.content))
+    const prompt = normalizePromptField(extractPreviewContentText(request))
     if (prompt) {
       accumulator.lastUserPrompt = prompt
     }
     if (setTitle) {
-      accumulator.title = extractContentText(item.content)
+      accumulator.title = extractContentText(request)
     }
   }
-  addSessionContent(accumulator, isUser ? 'user' : 'assistant', item.content, timestamp)
+  addSessionContent(accumulator, isUser ? 'user' : 'assistant', item.content, timestamp, {
+    displayContent: request
+  })
   return setTitle && Boolean(accumulator.title)
 }
 
@@ -74,18 +79,21 @@ export function consumeCodexLegacyEventMessage(
   const isUser = payload.type === 'user_message'
   accumulator.messageCount++
   const setTitle = isUser && !accumulator.title
+  const request = isUser ? codexUserRequestContent(payload.message) : payload.message
   if (isUser) {
     accumulator.generatedTitle ??= deriveGeneratedTabTitle(
       extractContentText(payload.message) ?? ''
     )
-    const prompt = normalizePromptField(payload.message)
+    const prompt = normalizePromptField(request)
     if (prompt) {
       accumulator.lastUserPrompt = prompt
     }
     if (setTitle) {
-      accumulator.title = extractContentText(payload.message)
+      accumulator.title = extractContentText(request)
     }
   }
-  addSessionContent(accumulator, isUser ? 'user' : 'assistant', payload.message, timestamp)
+  addSessionContent(accumulator, isUser ? 'user' : 'assistant', payload.message, timestamp, {
+    displayContent: request
+  })
   return setTitle && Boolean(accumulator.title)
 }

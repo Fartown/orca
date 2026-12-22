@@ -1,10 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { runWorktreeAgentActivationGate } from '../lib/workspace/activation/worktree-agent-activation-gate'
 import { listed, testDeps, WORKTREE_ID } from './activation-gate.test-fixture'
-
-vi.mock('../../../shared/workspace-layout/layout-owner-switch', () => ({
-  ORCA_LAYOUT_OWNER_IS_MAIN: false
-}))
 
 describe('activation with unresolved live terminals', () => {
   it.each([

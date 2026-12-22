@@ -11,7 +11,10 @@ export function resolveMobileWorktreeAgentRowName(row: RuntimeWorktreeAgentRow):
 export function resolveMobileHistorySessionTitle(
   session: Pick<AiVaultSession, 'id' | 'agent'> &
     Partial<
-      Pick<AiVaultSession, 'sessionId' | 'title' | 'providerName' | 'generatedTitle' | 'subagent'>
+      Pick<
+        AiVaultSession,
+        'sessionId' | 'title' | 'titleKind' | 'providerName' | 'generatedTitle' | 'subagent'
+      >
     >
 ): string {
   if (

@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { REVIEW_PANEL_CLAIM_COMMAND_ID } from '../../../shared/plugin-review-panel/review-panel-claim'
 import { projectPluginWorkspaceRemote } from '../../../shared/plugin-workspace-remote/plugin-workspace-remote'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   isLivePlugin,
   usePluginPanelsStore
@@ -20,8 +20,11 @@ const CHECKS_TAB = 'checks'
  * claimed the active worktree's review, `tab` itself otherwise.
  */
 export function useReviewPanelTab(tab: string): string {
-  const worktreeId = useAppStore((s) => s.activeWorktreeId)
-  const pluginSystemEnabled = useAppStore((s) => s.settings?.pluginSystemEnabled === true)
+  const worktreeId = useAppStoreKey('activeWorktreeId')
+  const pluginSystemEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.pluginSystemEnabled === true
+  )
   // Why the store, not usePluginPanels: this must not start a plugin-list load on its own.
   const plugins = usePluginPanelsStore((s) => s.plugins)
   const claimers = useMemo<ReviewPanelClaimer[]>(
@@ -46,8 +49,8 @@ export function useReviewPanelTab(tab: string): string {
   // Why the recorded identity: selectors run on every store update, so the credential-stripping
   // projection waits for the memo and reruns only when the record itself changes.
   const repoId = worktreeId ? getRepoIdFromWorktreeId(worktreeId) : null
-  const identity = useAppStore((s) =>
-    repoId ? s.repos.find((repo) => repo.id === repoId)?.gitRemoteIdentity : undefined
+  const identity = useAppStoreKey('repos', (repos) =>
+    repoId ? repos.find((repo) => repo.id === repoId)?.gitRemoteIdentity : undefined
   )
   const remote = useMemo(() => projectPluginWorkspaceRemote(identity), [identity])
   const remoteName = remote?.name

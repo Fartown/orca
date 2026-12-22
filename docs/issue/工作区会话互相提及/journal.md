@@ -3,8 +3,8 @@ title: 工作区会话互相提及
 slug: 工作区会话互相提及
 status: testing
 created: 2026-12-03
-updated: 2026-12-04
-external_ids: ['Fartown/orca#177']
+updated: 2026-12-21
+external_ids: ['Fartown/orca#177', 'Fartown/orca#278', 'Fartown/orca#284']
 ---
 
 # 工作区会话互相提及
@@ -13,15 +13,15 @@ external_ids: ['Fartown/orca#177']
 
 | 类型     | 文档                                                      | 状态         | 说明                             |
 | -------- | --------------------------------------------------------- | ------------ | -------------------------------- |
-| 需求     | [工作区会话互相提及](requirements/工作区会话互相提及.md)  | ready        | 本次对话明确的目标               |
+| 需求     | [工作区会话互相提及](requirements/工作区会话互相提及.md)  | ready        | 2026-12-18 按用户纠正重写        |
 | 交互     | -                                                         | not-required | 选中、发送与回复交互随主方案确认 |
 | 调研     | -                                                         | not-required | 实现依据和仓库链接已集中在主方案 |
 | 方案     | [工作区会话提及与回信](solutions/工作区会话提及与回信.md) | approved     | 产品行为、实现和验收建议         |
-| 测试用例 | [会话互通验收](tests/cases/会话互通验收.md)               | ready        | 工作区、发信与回信               |
+| 测试用例 | [会话互通验收](tests/cases/会话互通验收.md)               | ready        | 选择会话并告诉当前 Agent         |
 
 ## 2. 决策点记录
 
-当前交互按用户最新确认执行：`@` 保留各场景的原有行为；`#` 只用于选择当前工作区的其他会话，选中或回复原信后才可定向投递。`# 标题` 继续用于 Markdown。当前桌面、手机及 managed SSH 的原生会话链路已验收。v1.4.214 独立 relay 保留的历史终端缺少可信回信凭据，用户可以从当前运行时的 Chat 发起互通。按本轮授权，完成代码复核和门禁后，通过原 PR 合入。
+2026-12-18 用户纠正产品语义：`#` 选会话是把这个会话告诉当前 Agent，消息仍发给当前 Agent；首版把它做成了向对方直接投信，当前 Agent 收不到。用户选择把直接投递、「发送给 X」按钮、「会话往来」面板和「回复 X」入口全部去掉，引用里只带会话名和会话 ID，不附命令。`@` 保留各场景的原有行为，`# 标题` 继续用于 Markdown，这两点不变。主机侧的投递与历史接口为新旧版本互通暂时保留。
 
 ## 3. 开发记录
 
@@ -108,3 +108,30 @@ external_ids: ['Fartown/orca#177']
 - 验证证据：合入前从两个旧版手机实际发信并丢弃应答，本机和 SSH 均复现保留原文后普通重发会再次入箱。记录见 `.docs/work-review/workspace-session-mentions/2026-12-03-mobile-upgrade-probe/`。修后在本机和 SSH 的两版旧手机、两种编辑经历共八组恢复场景中，刷新均未自动投递，只有选择另发才新增一封。完整 200 单元标题和词内井号在两地的原生桌面输入器均能选中。合入前独立审查见 `.docs/work-review/workspace-session-mentions/pre-merge-4ad61be/`。
 - 未解决问题：v1.4.214 独立 relay 的历史普通终端仍沿用已说明的兼容范围。
 - 下一步：核对最终源码和 PR 检查，再合入 `fork/integration`。
+
+### 2026-12-18 改为引用：选中的会话告诉当前 Agent
+
+- 本轮目标：`#` 选中会话后消息照常发给当前 Agent 并带上该会话的名字和 ID；去掉直接投递和「会话往来」面板。
+- 完成内容：桌面选中后插入引用标签，手机插入同一段文本，内容为 `#会话名 (Orca session orca_session_id:会话ID)`，两端共用一个生成函数。发送不再拦截，走上游原有路径。删除两端的直投、回执核对、收件人草稿状态、「发送给 X」按钮、面板和回复入口及对应文案。
+- 代码或文档变更：功能目录下的 renderer、mobile、shared 代码；七个只为直投服务的上游接缝文件还原为上游内容并从功能清单移除；需求、方案、测试用例按新语义重写。
+- 验证证据：`pnpm tc`、`pnpm check:fork-features`、`pnpm check:fork-docs`、`pnpm check:architecture-policies -- --base Fartown/main` 通过；手机端 `typecheck` 与测试类型检查通过；引用文本与触发符测试 11 项通过。
+- 未解决问题：主机侧 `workspaceMentions.submit`、`workspaceMentions.history`、邮箱存储和终端回信凭据的接缝仍在，新客户端不再调用。
+- 下一步：旧客户端淘汰后单独下线主机侧代码。
+
+### 2026-12-18 真实页面验证
+
+- 本轮目标：在隔离实例里按测试用例验证桌面、手机和 SSH。
+- 完成内容：本地 Git、普通文件夹、SSH 工作区的桌面输入框，以及 390×844 手机网页端，均完成选择、引用和发送；当前会话收到带会话名和会话 ID 的正文，被引用会话无新增消息，编排邮箱无新增提及信件。断开 SSH 后候选显示主机已断线，草稿里的引用保留。`@` 候选、粘贴 `#名称` 和 Markdown 标题行为不变。
+- 代码或文档变更：需求状态改为已实现。
+- 验证证据：`.docs/workspace-session-mentions-ui-validation/2026-12-18/README.md` 及同目录 `evidence/{desktop,ssh,mobile}/checks.json` 和截图。
+- 未解决问题：测试用例 TC-003 中「旧版本留下的带收件人草稿升级后打开」未做真实页面验证；手机端用无头 Chromium 加载页面包验证，不是真机。
+- 下一步：推送并开 PR 关联 Fartown/orca#278。
+
+### 2026-12-21 候选改用 agent.list，去掉收信资格要求
+
+- 本轮目标：修复配对的远端电脑上输入 `#` 显示「无法读取工作区会话」。
+- 完成内容：用户在配对的远端电脑上，以终端中运行的 Codex 为当前会话输入 `#` 时报错。候选仍走首版直投留下的 `workspaceMentions.openView` 与 `list`，主机要求当前会话和候选都能收信，过不了就拒绝。改为引用后这些要求已无必要：桌面和手机的候选改调上游 `agent.list`，按工作区列出带 Orca 会话 ID 的会话并排除当前会话，删除两端的视图授权代码。
+- 代码或文档变更：`src/shared/workspace-session-mentions/session-candidates.ts` 新增；桌面 `workspace-menu.tsx`、`mention-host.ts`，手机 `use-mobile-mentions.ts`、`mention-rpc.ts`、`mention-menu.ts` 改为新来源；删除 `use-mention-view.ts` 与 `use-mobile-mention-view.ts`。方案的候选一节和测试用例 TC-005 随之更新。
+- 验证证据：`pnpm tc:web`、手机 `typecheck`、`pnpm check:fork-features` 通过；改动文件 oxlint、oxfmt 通过。
+- 未解决问题：真实页面验证待做，需覆盖配对的远端电脑与终端来源。
+- 下一步：隔离实例按 TC-001、TC-005 验证后开 PR 关联 Fartown/orca#284。

@@ -169,7 +169,7 @@ describe('fileAttachment upload on the owning orcad', () => {
     async (worktree) => {
       const bytes = Buffer.from('remote owner bytes')
       const result = await upload(worktree, 'remote.pdf', bytes)
-      expect(await readFile(result.path)).toEqual(bytes)
+      expect(Buffer.compare(await readFile(result.path), bytes)).toBe(0)
       expect(result.path.startsWith(tempRoot + path.sep)).toBe(true)
       expect((await stat(path.dirname(result.path))).mode & 0o077).toBe(0)
     }

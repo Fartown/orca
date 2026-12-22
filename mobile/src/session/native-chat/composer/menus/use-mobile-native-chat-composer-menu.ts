@@ -12,6 +12,7 @@ import {
   isSkillPickerTriggered
 } from '../../../../../../src/shared/native-chat/input/composer/native-chat-composer-autocomplete'
 import { applyPickerSuggestion } from '../../../../../../src/shared/native-chat/input/composer/native-chat-picker-triggers'
+import { isNativeChatCommandPosition } from '../../../../../../src/shared/native-chat/input/commands/native-chat-side-chat-command'
 import { markdownReturnEdit } from '../../../../../../src/shared/native-chat/input/composer/native-chat-markdown-line-edits'
 import {
   structuredAgentSessionModePickDraft,
@@ -66,7 +67,7 @@ export function useMobileNativeChatComposerMenu(input: {
   onSlashMenuOpen?: () => void
   onSlashMenuDemand?: (open: boolean) => void
   /** A picked skill; a send carries its file while its token stays, and treats a leading one as chat. */
-  onPickSkill?: (skill: Extract<ComposerMenuRow, { kind: 'skill' }>) => void
+  onPickSkill?: (skill: Extract<ComposerMenuRow, { kind: 'skill' }>, atCommand: boolean) => void
   /** An Orca command row was picked; it outranks an earlier skill pick of the same token. */
   onPickOrcaCommand?: (token: string) => void
   editing?: boolean
@@ -162,7 +163,7 @@ export function useMobileNativeChatComposerMenu(input: {
     return narrowedMenuItems(boundedMenuItems(autocomplete.items), menuKind)
   }, [autocomplete, filePaths, menuKind, roomMentions, waitingForFiles, workspaceMenu.rows])
 
-  const { onNeedSkills, onSlashMenuOpen } = input
+  const { onNeedSkills, onSlashMenuOpen, onSlashMenuDemand } = input
   // Scan disk skills only once a token needs them, as desktop does.
   const skillsTriggered = isSkillPickerTriggered(beforeCaret, catalog.profile)
   // A restored draft's leading skill was never typed here, yet its chip needs the catalog too.
@@ -171,18 +172,12 @@ export function useMobileNativeChatComposerMenu(input: {
     catalog.profile
   )
   // Each caret trigger still re-asks, so reopening the menu retries a failed scan.
-  useEffect(() => {
-    if (skillsTriggered || leadingSkillTriggered) {
-      onNeedSkills?.()
-    }
-  }, [onNeedSkills, skillsTriggered, leadingSkillTriggered])
-  const { onSlashMenuDemand } = input
+  useEffect(
+    () => void ((skillsTriggered || leadingSkillTriggered) && onNeedSkills?.()),
+    [onNeedSkills, skillsTriggered, leadingSkillTriggered]
+  )
   const slashOpen = autocomplete.mode === 'slash'
-  useEffect(() => {
-    if (slashOpen) {
-      onSlashMenuOpen?.()
-    }
-  }, [onSlashMenuOpen, slashOpen])
+  useEffect(() => void (slashOpen && onSlashMenuOpen?.()), [onSlashMenuOpen, slashOpen])
 
   useEffect(() => {
     onSlashMenuDemand?.(slashOpen)
@@ -265,8 +260,9 @@ export function useMobileNativeChatComposerMenu(input: {
     const leadingSkill =
       row.kind === 'skill' && next.insertedToken && next.caret === row.token.length + 1
     setDraft(leadingSkill ? `${row.token} ${next.draft.slice(next.caret).trimStart()}` : next.draft)
-    if (row.kind === 'skill') {
-      input.onPickSkill?.(row)
+    if (row.kind === 'skill' && next.insertedToken) {
+      const at = isNativeChatCommandPosition(next.draft, next.caret - next.insertedToken.length - 1)
+      input.onPickSkill?.(row, at)
     }
     placeCaret(next.caret)
   }
@@ -296,10 +292,14 @@ export function useMobileNativeChatComposerMenu(input: {
     input.focusField()
   }
 
-  // An unavailable skill is never picked, yet its menu still owns Enter; so does a pending file search.
+  // An unavailable skill or paused bot is never picked, yet its menu still owns Enter; so does a pending file search.
   const submit = (): boolean =>
     confirmComposerSuggestion(
-      rows.filter((item) => !(item.kind === 'skill' && item.unavailableReason)),
+      rows.filter(
+        (item) =>
+          !(item.kind === 'skill' && item.unavailableReason) &&
+          !(item.kind === 'bot' && item.bot.paused)
+      ),
       waitingForFiles || rows.length > 0,
       pick
     )

@@ -4,6 +4,7 @@ import type {
   AutomationWorkspaceMode
 } from '../../../../shared/automations/automation-definition'
 import type { Bot } from '../../../../shared/bot-types'
+import { quotePosixDoubleQuotedUnlessPlain } from '../../../../shared/shell/launch/shell-argument-quoting'
 import { assertHostBotsEnabled } from '../../../bots/bot-team-policy'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -24,6 +25,8 @@ import type {
   RuntimeAutomationTargetInput,
   RuntimeAutomationTargetResolvers
 } from './runtime-automation-run-context'
+import { localEventSourcesRefusal } from '../../../local-event-sources/local-event-sources-here'
+import { threadsFor } from '../../../../shared/local-event-sources/automation-local-trigger-schema'
 
 export type { RuntimeAutomationTargetResolvers }
 
@@ -175,7 +178,7 @@ export function assertBotHearsEventTriggers(
   bot: Bot,
   on: readonly AutomationEventTrigger[] | undefined
 ): void {
-  const refusal = botEventTriggerRefusal(bot, on ?? [])
+  const refusal = botEventTriggerRefusal(bot, on ?? []) ?? localEventSourcesRefusal(on)
   if (refusal) {
     throw new Error(refusal)
   }
@@ -185,12 +188,13 @@ export function assertBotHearsEventTriggers(
 export function assertThreadReplies(
   takesThreadReplies: () => boolean,
   next: AutomationBotTarget | undefined,
-  current?: Pick<Automation, 'bot'>
+  current?: Pick<Automation, 'bot' | 'on'>,
+  on?: readonly AutomationEventTrigger[]
 ): void {
   if (
     next?.resultsTo === 'thread' &&
     current?.bot?.resultsTo !== 'thread' &&
-    !takesThreadReplies()
+    !threadsFor(takesThreadReplies, on ?? current?.on)()
   ) {
     throw new Error(THREAD_REPLIES_UNSUPPORTED)
   }
@@ -217,7 +221,7 @@ export function requireCreatableAutomationBot(
 export type BotChatLookup = (bot: Bot, id: string) => Promise<{ title: string | null } | null>
 
 export function botChatGone(botName: string, id: string): string {
-  return `${botName} has no chat chat:${id} that takes mail, so pick one that \`orca bot chats --bot "${botName}"\` lists.`
+  return `${botName} has no chat chat:${id} that takes mail, so pick one that \`orca bot chats --bot ${quotePosixDoubleQuotedUnlessPlain(botName)}\` lists.`
 }
 
 /** A target that runs in a chosen chat, once that is one of the bot's chats that takes mail; saved

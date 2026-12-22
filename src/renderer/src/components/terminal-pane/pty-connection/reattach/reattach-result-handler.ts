@@ -19,6 +19,7 @@ import { mainStartsPane } from '../spawn/main-starts-pane'
 import * as mainPaneResume from '../spawn/main-pane-resume-banner'
 import type { ColdRestoreAgentResumeStartup } from '../startup/fresh-spawn-types'
 
+import { runStructuralReattachAfterWebgl } from '../deferred-webgl-connect-wait'
 import type { ConnectPanePtySession } from '../connect-pane-pty-session'
 
 import type { ReattachPayloadContext } from './reattach-payload-context'
@@ -83,10 +84,7 @@ export function bindHandleReattachResult(sessionBag: ConnectPanePtySession): voi
       coldRestoreStartup ?? sessionBag.paneStartup
     )
   ): Promise<boolean> => {
-    if (session.disposed) {
-      return false
-    }
-    if (attemptGeneration !== session.transportStreamGeneration) {
+    if (session.disposed || attemptGeneration !== session.transportStreamGeneration) {
       return false
     }
     const isCurrentReattachTransport = (): boolean =>
@@ -142,11 +140,9 @@ export function bindHandleReattachResult(sessionBag: ConnectPanePtySession): voi
     if (connectResult?.sessionExpired) {
       if (staleSessionId) {
         session.clearExitedPanePtyLayoutBinding(staleSessionId)
+        session.deps.clearTabPtyId(session.deps.tabId, staleSessionId)
       } else {
         session.syncPanePtyLayoutBinding(null)
-      }
-      if (staleSessionId) {
-        session.deps.clearTabPtyId(session.deps.tabId, staleSessionId)
       }
       // Why: a host can invalidate the PTY while the tab stays mounted; replace it in place, not with a stale overlay.
       session.startFreshColdRestoreAgentResume(startup, {
@@ -297,10 +293,12 @@ export function bindHandleReattachResult(sessionBag: ConnectPanePtySession): voi
       reattachPayload
     )
     if (shouldApplyStructuralPayload) {
-      await session.structuralReplayCoordinator.run(applyReattachPayload, {
-        shouldRestore: isCurrentReattachPayload,
-        afterRestore: fitAfterReattachRestore
-      })
+      await runStructuralReattachAfterWebgl(
+        sessionBag,
+        reattachPayload,
+        applyReattachPayload,
+        fitAfterReattachRestore
+      )
     } else {
       await applyReattachPayload()
       await fitAfterReattachRestore()

@@ -58,6 +58,7 @@ export type MobileSessionTab =
           | 'startupCwd'
           | 'launchDraft'
           | 'launchDraftCreatedAt'
+          | 'appliedSessionOptions'
           | 'terminalTheme'
           | 'unread'
           | 'unreadAt'

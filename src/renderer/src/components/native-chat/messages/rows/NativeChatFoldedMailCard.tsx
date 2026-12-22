@@ -1,15 +1,13 @@
 import { Fragment, memo, useContext, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, ListTodo } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { openAgentMessageSender } from '@/lib/agent-session/open/open-agent-message-sender'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
-import type {
-  AgentMessageSender,
-  AgentMessageSource
-} from '../../../../../../shared/agent-session/journal/agent-session-message-source'
+import { botItemMailOwner, isBotItemMailSource } from '../../../../../../shared/bots/bot-item-owner'
+import type { AgentMessageSource } from '../../../../../../shared/agent-session/journal/agent-session-message-source'
 import {
   foldedMailSenderLabel,
   type FoldedMailCardModel,
@@ -27,6 +25,9 @@ import {
   type WorkerActivityBadge
 } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
 import { useAgentMessageSenderName } from '../agent-senders/native-chat-agent-message-sender-label'
+import { FoldedMailSenderText } from '@/agent-mail-preview/FoldedMailSenderText'
+import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
+import { useBotItemOwnerName } from '@/lib/bot-item-owner-name'
 import {
   useAgentMessageSenderOpens,
   useAgentMessageSenderView
@@ -95,6 +96,9 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
   const waiting = message.queued === true
   const waitingId = agentMessageWaitingQueuedId(message)
   const sender = folded.shownSenders[0]
+  const isItemMail = isBotItemMailSource(from)
+  const itemOwnerName = useBotItemOwnerName(botItemMailOwner(from), target)
+  const itemUpdateLabel = t('bots.items.chat.itemUpdate', 'Item update')
   const countLabel = t('components.native-chat.agentMessage.foldedCount', '{{count}} messages', {
     count: folded.messageCount
   })
@@ -117,10 +121,12 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
   return (
     <NativeChatAgentMessageRow
       className={waiting ? 'w-full opacity-70' : 'w-full'}
-      iconStack={!badge}
-      badge={badge}
+      iconStack={!badge && !isItemMail}
+      badge={isItemMail ? null : badge}
       icon={
-        badge && sender ? (
+        isItemMail ? (
+          <ListTodo className="size-3.5 text-chat-foreground-faint" aria-hidden />
+        ) : badge && sender ? (
           <FoldedMailSenderGlyph
             sender={sender}
             worktreeId={worktreeId}
@@ -138,33 +144,65 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
         )
       }
       kind={null}
-      lead={lead}
-      spokenNames={spokenNames}
+      lead={
+        isItemMail
+          ? itemOwnerName
+            ? t('bots.items.chat.itemUpdateForBot', 'Item update, for {{name}}', {
+                name: itemOwnerName
+              })
+            : itemUpdateLabel
+          : lead
+      }
+      spokenNames={isItemMail ? '' : spokenNames}
       wideNames={!folded.singleSender}
-      names={(spoken) => (
-        <span
-          aria-hidden={!spoken || undefined}
-          className="min-w-0 truncate"
-          data-testid="folded-mail-names"
-        >
-          {folded.shownSenders.map((shown, index) => (
-            <Fragment key={shown.party.address}>
-              {index > 0 ? ', ' : null}
-              <FoldedMailSenderText
-                sender={shown}
-                worktreeId={worktreeId}
-                target={target}
-                fallback={fallback}
-              />
-            </Fragment>
-          ))}
-          {folded.overflowSenderCount > 0 ? (
-            <span className="font-normal text-chat-foreground-faint">
-              {` +${folded.overflowSenderCount}`}
+      names={(spoken) =>
+        isItemMail ? (
+          itemOwnerName ? (
+            <>
+              <span aria-hidden="true" className="shrink-0 font-normal text-chat-foreground-faint">
+                {t('bots.items.chat.forBotLead', 'For')}
+              </span>
+              <span
+                aria-hidden="true"
+                className="min-w-0 truncate"
+                data-testid="folded-mail-names"
+                title={itemOwnerName}
+              >
+                {itemOwnerName}
+              </span>
+            </>
+          ) : (
+            <span aria-hidden="true" className="min-w-0 truncate" data-testid="folded-mail-names">
+              {itemUpdateLabel}
             </span>
-          ) : null}
-        </span>
-      )}
+          )
+        ) : (
+          <span className="flex min-w-0 items-center" data-testid="folded-mail-names">
+            {folded.shownSenders.map((shown, index) => (
+              <Fragment key={shown.party.address}>
+                {index > 0 ? (
+                  <span aria-hidden className="me-1">
+                    ,
+                  </span>
+                ) : null}
+                <FoldedMailSenderText
+                  from={from}
+                  spoken={spoken}
+                  sender={shown}
+                  worktreeId={worktreeId}
+                  target={target}
+                  fallback={fallback}
+                />
+              </Fragment>
+            ))}
+            {folded.overflowSenderCount > 0 ? (
+              <span className="ms-1 shrink-0 font-normal text-chat-foreground-faint">
+                {` +${folded.overflowSenderCount}`}
+              </span>
+            ) : null}
+          </span>
+        )
+      }
       preview={singleSenderPreview}
       countLabel={countLabel}
       more
@@ -195,6 +233,8 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
               worktreeId={worktreeId}
               target={target}
               fallback={fallback}
+              isItemMail={isItemMail}
+              itemLabel={itemOwnerName ?? itemUpdateLabel}
             />
           ))}
           {!folded.hasSubjects ? (
@@ -214,40 +254,30 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
   )
 })
 
-function FoldedMailSenderText({
-  sender,
-  worktreeId,
-  target,
-  fallback
-}: {
-  sender: AgentMessageSender
-  worktreeId: string | null
-  target?: RuntimeClientTarget
-  fallback: string
-}): React.JSX.Element {
-  const resolved = useAgentMessageSenderName(sender, worktreeId, target)
-  return <>{foldedMailSenderLabel(sender, resolved, fallback)}</>
-}
-
 function FoldedMailMessageRow({
   from,
   item,
   worktreeId,
   target,
-  fallback
+  fallback,
+  isItemMail,
+  itemLabel
 }: {
   from: AgentMessageSource
   item: FoldedMailItem
   worktreeId: string | null
   target?: RuntimeClientTarget
   fallback: string
+  isItemMail: boolean
+  itemLabel: string
 }): React.JSX.Element {
   const t = useTranslate()
   const { findActive } = useContext(NativeChatToolRunWindowContext)
   const [open, setOpen] = useState(false)
   const resolvedName = useAgentMessageSenderName(item.sender, worktreeId, target)
-  const label = foldedMailSenderLabel(item.sender, resolvedName, fallback)
-  const opens = useAgentMessageSenderOpens(item.sender, worktreeId, target)
+  const label = isItemMail ? itemLabel : foldedMailSenderLabel(item.sender, resolvedName, fallback)
+  const senderOpens = useAgentMessageSenderOpens(item.sender, worktreeId, target)
+  const opens = !isItemMail && senderOpens
   const hasBody = item.body.length > 0
   const bodyShown = hasBody && (open || findActive)
   return (
@@ -276,13 +306,17 @@ function FoldedMailMessageRow({
             hasBody && 'pointer-events-none'
           )}
         >
-          <FoldedMailSenderGlyph
-            sender={item.sender}
-            worktreeId={worktreeId}
-            target={target}
-            size={14}
-            botTileClassName={BOT_ROW_TILE}
-          />
+          {isItemMail ? (
+            <ListTodo className="size-3.5 text-chat-foreground-faint" aria-hidden />
+          ) : (
+            <FoldedMailSenderGlyph
+              sender={item.sender}
+              worktreeId={worktreeId}
+              target={target}
+              size={14}
+              botTileClassName={BOT_ROW_TILE}
+            />
+          )}
         </span>
         {opens && worktreeId ? (
           <button
@@ -291,7 +325,7 @@ function FoldedMailMessageRow({
               name: label
             })}
             title={label}
-            className="relative shrink-0 rounded-sm font-medium whitespace-nowrap text-chat-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="relative min-w-0 max-w-1/2 cursor-pointer truncate rounded-sm font-medium text-chat-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() =>
               void openAgentMessageSender(
                 from,
@@ -308,13 +342,19 @@ function FoldedMailMessageRow({
         ) : (
           <span
             className={cn(
-              'relative shrink-0 font-medium whitespace-nowrap text-chat-foreground',
+              'relative min-w-0 max-w-1/2 truncate font-medium text-chat-foreground',
               hasBody && 'pointer-events-none'
             )}
           >
             {label}
           </span>
         )}
+        {!isItemMail && item.sender.host ? (
+          <WorktreeHostContextBadge
+            label={item.sender.host}
+            className="pointer-events-none max-w-[min(7rem,25%)]"
+          />
+        ) : null}
         {item.typeLabel ? (
           <span
             className={cn(
@@ -329,7 +369,7 @@ function FoldedMailMessageRow({
           <span
             title={item.subject}
             className={cn(
-              'relative min-w-0 flex-1 truncate text-chat-foreground-faint',
+              'relative min-w-1/4 flex-1 truncate text-chat-foreground-faint',
               hasBody && 'pointer-events-none'
             )}
           >
