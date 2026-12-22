@@ -28,7 +28,7 @@ export function AiVaultTabTitleSyncGate(): null {
         readStatuses: readRuntimeStatuses,
         subscribeLivePaneTitles: (listener) =>
           subscribeLivePaneRetitles(
-            liveTabTitleStoreFor(useAppStore),
+            liveTabTitleStoreFor({ getState: useAppStore.getState }),
             () => useAppStore.getState().runtimePaneTitlesByTabId,
             listener
           ),
