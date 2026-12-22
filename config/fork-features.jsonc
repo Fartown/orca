@@ -1733,10 +1733,7 @@
       "requiredFiles": [
         "src/cli/integration-builds/linux-desktop-launch.ts",
         "src/main/integration-builds/linux-appimage-update-availability.ts",
-        "src/main/integration-builds/serve-update-handoff-path.ts",
         "config/scripts/integration-builds/verify-linux-service.mjs",
-        "src/cli/integration-builds/linux-serve-update.ts",
-        "src/main/integration-builds/linux-serve-update-support.ts",
         "src/renderer/src/integration-builds/web-server-update.ts",
         ".github/workflows/fork-integration-build.yml",
         "config/scripts/integration-builds/electron-builder.cjs",
@@ -1800,24 +1797,9 @@
           "why": "Report unavailable AppImage updates truthfully to local and paired clients."
         },
         {
-          "file": "src/main/updater/serve-update-handoff.ts",
-          "mustContain": "hasLinuxServeUpdateSupervisor",
-          "why": "Reuse the existing updater and service supervisor for Linux AppImage services."
-        },
-        {
           "file": "src/cli/runtime/launch.ts",
-          "mustContain": "serveUpdateHandoff(executable, args, userDataPath)",
-          "why": "Reuse the existing updater and service supervisor for Linux AppImage services."
-        },
-        {
-          "file": "src/cli/runtime/serve/startup/serve-orcad-launch.ts",
-          "mustContain": "usesLinuxUpdateHandoff",
-          "why": "Reuse the existing updater and service supervisor for Linux AppImage services."
-        },
-        {
-          "file": "src/cli/runtime/serve/updates/serve-update-supervisor.ts",
-          "mustContain": "awaitServeUpdateHandoff",
-          "why": "Reuse the existing updater and service supervisor for Linux AppImage services."
+          "mustContain": "linuxDesktopAppImageLaunch(process.execPath, launchEnv)",
+          "why": "Launch the desktop AppImage through the source-aware launcher so `orca open` survives an in-place update."
         },
         {
           "file": "src/renderer/src/web/preload-api/app/web-updater-api.ts",
@@ -1904,11 +1886,8 @@
         "src/cli/integration-builds/linux-desktop-launch.test.ts",
         "src/main/integration-builds/linux-appimage-update-availability.test.ts",
         "src/main/integration-builds/linux-desktop-updater.test.ts",
-        "src/main/integration-builds/serve-update-handoff-path.test.ts",
         "config/scripts/integration-builds/verify-linux-service.test.mjs",
         "config/scripts/integration-builds/pr-linked-issue.test.mjs",
-        "src/cli/integration-builds/linux-serve-update.test.ts",
-        "src/main/integration-builds/linux-serve-update-support.test.ts",
         "src/renderer/src/integration-builds/web-server-update.test.ts",
         "config/scripts/integration-builds/pr-runner-portability.test.mjs",
         "config/scripts/integration-builds/integration-builds.test.mjs",

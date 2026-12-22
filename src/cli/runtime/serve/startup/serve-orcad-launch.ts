@@ -55,16 +55,9 @@ export async function resolveLocalServeRuntime(
     userDataPath: string
     usesMacUpdateHandoff: boolean
     env?: NodeJS.ProcessEnv
-    usesLinuxUpdateHandoff?: boolean
   },
   run: typeof runProcess = runProcess
 ): Promise<ServeRuntimeSelection> {
-  if (options.usesLinuxUpdateHandoff) {
-    return {
-      kind: 'electron',
-      reason: 'AppImage serve uses the Electron updater and CLI update supervisor'
-    }
-  }
   // orcad has no updater; keep Electron for packaged macOS update handoffs unless orcad is asked for,
   // e.g. over SSH with no desktop login, where Electron cannot start.
   if (options.usesMacUpdateHandoff && (options.env ?? process.env)[SERVE_RUNTIME_ENV] !== 'orcad') {
@@ -224,7 +217,6 @@ export async function serveSelectedOrcadRuntime(options: {
   userDataPath: string
   ownedBy?: { onChild: (child: ChildProcess) => void }
   selectedSlot?: Extract<ServeRuntimeSelection, { kind: 'orcad' }>
-  usesLinuxUpdateHandoff?: boolean
   serveElectron: () => Promise<number>
 }): Promise<number> {
   const selection =
@@ -234,8 +226,7 @@ export async function serveSelectedOrcadRuntime(options: {
       appRoot: options.appRoot,
       userDataPath: options.userDataPath,
       usesMacUpdateHandoff:
-        options.args.recipeJson !== true && getMacAppBundlePath(options.executable) !== null,
-      usesLinuxUpdateHandoff: options.usesLinuxUpdateHandoff
+        options.args.recipeJson !== true && getMacAppBundlePath(options.executable) !== null
     }))
   if (selection.kind === 'orcad') {
     // Exit 3 waits for the profile owner; orcad’s exit 78 would count against the crash brake.

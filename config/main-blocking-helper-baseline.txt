@@ -519,9 +519,7 @@
 11 src/main/index.ts # fork goals 接缝 +1：startGoalFeatureForMainProcess
 5 src/main/integration-builds/integration-update-feed.ts
 2 src/main/integration-builds/linux-appimage-update-availability.ts
-1 src/main/integration-builds/linux-serve-update-support.ts
 2 src/main/integration-builds/orcad-fork-services.ts
-1 src/main/integration-builds/serve-update-handoff-path.ts
 2 src/main/ipc/accounts/codex-accounts.ts
 1 src/main/ipc/accounts/codex-config-sync.ts
 1 src/main/ipc/accounts/grok-accounts.ts
@@ -1350,7 +1348,7 @@
 1 src/main/updater/linux-package/updater-package-recovery.ts
 1 src/main/updater/nudges/updater-nudge.ts # fork integration-builds 接缝：isIntegrationBuild
 1 src/main/updater/releases/updater-changelog.ts # fork integration-builds 接缝：isIntegrationBuild
-9 src/main/updater/serve-update-handoff.ts # fork integration-builds 接缝 +1：hasLinuxServeUpdateSupervisor
+8 src/main/updater/serve-update-handoff.ts
 1 src/main/updater/update-install-exit-watchdog.ts
 4 src/main/updater/updater-events.ts # fork integration-builds 传递 +1：本文件未改，fetchChangelog 因 fork 接缝 isIntegrationBuild 变为阻塞
 2 src/main/updater/windows-bridge-onehop/startup.ts # one-shot Windows signing-bridge startup/shutdown reusing resolveWindowsUpdateInstallDirectory and armUpdateInstallExitWatchdog (#66318)

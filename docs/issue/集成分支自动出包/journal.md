@@ -3,14 +3,15 @@ title: 集成分支自动出包
 slug: 集成分支自动出包
 status: testing
 created: 2026-09-12
-updated: 2026-12-10
+updated: 2026-12-20
 external_ids:
   [
     'Fartown/orca#85',
     'Fartown/orca#131',
     'Fartown/orca#169',
     'Fartown/orca#235',
-    'Fartown/orca#240'
+    'Fartown/orca#240',
+    'Fartown/orca#282'
   ]
 ---
 
@@ -714,3 +715,12 @@ external_ids:
 - 验证证据：`node_modules/.bin/oxlint -c config/oxlint-code-quality-casting.json` 对这 10 个文件零报错；`pnpm tc`、手机端类型检查通过；涉及的桌面端测试 29 项、手机端测试 5 项通过。
 - 未解决问题：同一规则在 fork 其他测试支持文件里还有历史报错，不在本次改动文件范围内。
 - 下一步：合入。
+
+## 2026-12-20：下线被上游取代的 Linux 服务更新交接（Fartown/orca#282）
+
+- 本轮目标：REQ-414 改用上游 #64656 的实现，去掉 fork 自己的 Linux AppImage 服务更新交接。
+- 完成内容：先在一台运行集成构建的 Linux AppImage 机器上实测上游机制，通过后下线 fork 代码。实测经配对连接调用该机的 `updater.download`、`updater.install`，桌面应用从 preview.139 升到 preview.142 并自行重启，服务中断约 8 秒；待命的 `orca serve --supervise` 一分钟内由上游监视逻辑重启到新包。原有 60 个终端守护进程全部保留，各工作区的存活会话数量前后一致。
+- 代码或文档变更：删除 `src/cli/integration-builds/linux-serve-update.ts`、`src/main/integration-builds/linux-serve-update-support.ts`、已无引用的 `src/main/integration-builds/serve-update-handoff-path.ts` 及三者的测试；`serve-orcad-launch.ts`、`serve-update-supervisor.ts`、`src/main/updater/serve-update-handoff.ts` 还原为上游内容并退役接缝；`src/cli/runtime/launch.ts` 只保留桌面 AppImage 启动接缝；登记表、白名单和主进程阻塞基线同步清理。
+- 验证证据：实测记录、时间线和更新前后快照在本机 `tmp/tasks/2026-12-18-upstream-sync/dbox-update/README.md`。
+- 未解决问题：AppImage 服务不再被强制走 Electron，运行时由上游规则选择；免 FUSE 解包运行的受监督服务，上游不标记为可自动更新。实测机器对外服务的是桌面应用，无界面服务自己完成一次更新没有实测。待命服务约每分钟检查一次，桌面应用重启的空档若落在检查点上，它可能先接管成无界面服务，这次实测避开了检查点。
+- 下一步：合入后观察下一次集成构建更新。
