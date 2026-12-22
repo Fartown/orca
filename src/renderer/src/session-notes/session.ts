@@ -5,7 +5,10 @@ import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-o
 import { useAgentStatusSelector } from '@/runtime/agent-status/use-agent-status'
 import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
-import { captureRuntimeTargetPairing } from '@/runtime/rpc/environment-revisions/runtime-target-pairing'
+import {
+  captureRuntimeTargetPairing,
+  type RuntimeRpcTarget
+} from '@/runtime/rpc/environment-revisions/runtime-target-pairing'
 import {
   hostRouteForAuthority,
   runtimeTargetForOwnerEnvironment
@@ -165,7 +168,14 @@ export function selectionLocation(source: NoteSource) {
     : null
 }
 
-export async function resolveNoteSession(location: NoteLocation) {
+export type NoteSession = {
+  sessionId: string
+  target: RuntimeRpcTarget
+  isCurrent: () => boolean
+  refresh?: () => void
+}
+
+export async function resolveNoteSession(location: NoteLocation): Promise<NoteSession | null> {
   const { environmentId, worktreeId, paneKey } = location
   const pairing = captureRuntimeTargetPairing(runtimeTargetForOwnerEnvironment(environmentId))
   const isCurrent = () => pairing.isCurrent() && shallow(currentLocation(), location)
@@ -187,10 +197,6 @@ export async function resolveNoteSession(location: NoteLocation) {
     return null
   }
   return sessionId && isCurrent() ? { sessionId, target, isCurrent } : null
-}
-
-export type NoteSession = NonNullable<Awaited<ReturnType<typeof resolveNoteSession>>> & {
-  refresh?: () => void
 }
 
 export async function runNotes(session: NoteSession, request: SessionNotesRequest) {
