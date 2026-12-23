@@ -23,6 +23,34 @@
   "dependsOnIgnore": ["src/renderer/src/components/ui/**"],
   "features": [
     {
+      "id": "remote-editor-close",
+      "title": "远程编辑器分屏关闭",
+      "goal": "宿主窗口找不到编辑器标签时，由主进程核对并关闭同一份干净文件的视图，收起空分屏",
+      "journal": "docs/issue/远程编辑器分屏关闭/journal.md",
+      "policyId": "remote-editor-close",
+      "ownedPaths": ["src/main/remote-editor-close/**", "docs/issue/远程编辑器分屏关闭/**"],
+      "dependsOn": [
+        "src/main/runtime/terminal/layout/runtime-layout-apply.ts",
+        "src/shared/workspace-layout/client-views/session-tab-close.ts",
+        "src/shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file.ts",
+        "src/shared/workspace-layout/workspace-layout-command-types.ts",
+        "src/shared/workspace-session/workspace-session-state-types.ts",
+        "src/shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts.ts"
+      ],
+      "requiredFiles": ["src/main/remote-editor-close/recover-missing-editor-close.ts"],
+      "seams": [
+        {
+          "file": "src/main/runtime/session-lifecycle/close/close-mobile-session-tab.ts",
+          "mustContain": "recoverMissingEditorClose(",
+          "why": "仅在窗口明确找不到用户关闭的编辑器标签时，交给宿主布局核验并提交。"
+        }
+      ],
+      "tests": ["src/main/remote-editor-close/remote-editor-close.test.ts"],
+      "checks": [
+        "pnpm test src/main/remote-editor-close/remote-editor-close.test.ts --maxWorkers=2"
+      ]
+    },
+    {
       "id": "session-notes",
       "title": "会话笔记",
       "goal": "在右侧栏随手记录当前会话的链接和文字，支持保存消息选区与 CLI 操作",

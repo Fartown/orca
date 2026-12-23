@@ -7,6 +7,28 @@
   ],
   "policies": [
     {
+      "id": "remote-editor-close",
+      "description": "Keep editor close recovery within the host layout boundary.",
+      "rules": [
+        {
+          "id": "remote-editor-close-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": ["src/main/remote-editor-close/**", "docs/issue/远程编辑器分屏关闭/**"],
+          "allowedPaths": [
+            "src/main/remote-editor-close/**",
+            "docs/issue/远程编辑器分屏关闭/**",
+            "src/main/runtime/session-lifecycle/close/close-mobile-session-tab.ts",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            ".gitignore",
+            "docs/issue/README.md"
+          ],
+          "message": "Change is outside the remote editor close fix."
+        }
+      ]
+    },
+    {
       "id": "session-notes",
       "description": "Keep per-session notes in the right sidebar and the owning runtime.",
       "rules": [
@@ -587,6 +609,9 @@
           "baseRef": "$base",
           "requireBaseAncestor": false,
           "allowedPaths": [
+            "src/main/remote-editor-close/**",
+            "docs/issue/远程编辑器分屏关闭/**",
+            "src/main/runtime/session-lifecycle/close/close-mobile-session-tab.ts",
             "src/main/trae-agent/**",
             "src/shared/trae-agent/**",
             "docs/issue/trae-cli完整支持/**",
