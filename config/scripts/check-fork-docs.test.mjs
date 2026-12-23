@@ -134,6 +134,46 @@ describe('fork docs gate', () => {
     ])
   })
 
+  it('accepts a 功能清单 table in place of REQ headings, and reports neither', () => {
+    const files = healthyFiles()
+    files['docs/issue/Widgets/requirements/Widgets.md'] = `# Widgets
+
+## 5. 功能清单
+
+| 功能 | 一句话说明 | 优先级 | 详见 |
+| --- | --- | --- | --- |
+| 列表 | 列出全部 | P0 | 6.1 |
+`
+    expect(evaluateForkDocs({ registry, io: memoryIo(files) })).toEqual([])
+    files['docs/issue/Widgets/requirements/Widgets.md'] = '# Widgets\n\n## 5. 功能清单\n'
+    const messages = evaluateForkDocs({ registry, io: memoryIo(files) }).map((v) => v.message)
+    expect(messages).toEqual([
+      expect.stringContaining('no "### REQ-<n>" headings or 功能清单 table')
+    ])
+  })
+
+  it('requires every 功能清单 row to be named by a test case once the journal is testing', () => {
+    const files = healthyFiles()
+    files['docs/issue/Widgets/requirements/Widgets.md'] = `# Widgets
+
+## 5. 功能清单
+
+| 功能 | 一句话说明 | 优先级 | 详见 |
+| --- | --- | --- | --- |
+| 列表 | 列出全部 | P0 | 6.1 |
+| 批量删除 | 一次删多个 | P1 | 6.2 |
+`
+    files['docs/issue/Widgets/tests/cases/Widgets功能测试.md'] = '- 关联需求：列表。'
+    expect(evaluateForkDocs({ registry, io: memoryIo(files) })).toEqual([])
+    files['docs/issue/Widgets/journal.md'] = journal.replace(
+      'status: implementing',
+      'status: testing'
+    )
+    files[ISSUE_INDEX_PATH] = renderIssueIndex({ registry, io: memoryIo(files) })
+    const messages = evaluateForkDocs({ registry, io: memoryIo(files) }).map((v) => v.message)
+    expect(messages).toEqual([expect.stringContaining('功能清单 row "批量删除"')])
+  })
+
   it('requires development records to state a goal and evidence', () => {
     const files = healthyFiles()
     files['docs/issue/Widgets/journal.md'] = journal.replace('- 验证证据：tests pass\n', '')

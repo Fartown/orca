@@ -2,7 +2,8 @@
 // Docs gate for fork features. The feature registry says what exists; the task-leader
 // documents under docs/issue/<feature>/ say why it exists and how far it is. This keeps
 // the two from drifting: journal status vocabulary and sections, the key-document table,
-// REQ ids and their states, "已实现" REQs being covered by a test-case document, and the
+// REQ ids and their states (or a 功能清单 table), "已实现" REQs (or, once the journal is in
+// testing or done, every 功能清单 row) being covered by a test-case document, and the
 // docs/issue/README.md index being generated rather than hand-edited.
 //
 // Usage: node config/scripts/check-fork-docs.mjs [--write-index]
@@ -35,6 +36,9 @@ const JOURNAL_SECTIONS = ['## 1. 关键文档链接', '## 2. 决策点记录', '
 const RECORD_BULLETS = ['- 本轮目标', '- 验证证据']
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const REQ_HEADING = /^### (REQ-\d+)\b/
+const FEATURE_LIST_HEADING = /^## (?:\d+\.\s*)?功能清单\s*$/
+// A 功能清单 has no per-row state; the journal reaching these says every row is built.
+const SHIPPED_JOURNAL_STATUSES = ['testing', 'done']
 const LINK = /\[[^\]]*\]\(([^)]+)\)/g
 
 export function parseFrontmatter(text) {
@@ -77,6 +81,16 @@ export function tableRowsAfter(text, heading) {
     }
   }
   return rows.slice(1) // drop the header row
+}
+
+/** task-leader's current template names features in a 功能清单 table instead of numbering them. */
+function featureListNames(text) {
+  const heading = text.split('\n').find((line) => FEATURE_LIST_HEADING.test(line))
+  return heading === undefined
+    ? []
+    : tableRowsAfter(text, heading)
+        .map((row) => row[0])
+        .filter(Boolean)
 }
 
 function markdownFilesIn(io, dir) {
@@ -200,8 +214,17 @@ export function evaluateForkDocs({ registry, io }) {
         }
       }
     }
-    if (seen.size === 0 && requirementFiles.length > 0) {
-      report(requirementFiles[0], `Feature ${feature.id}: no "### REQ-<n>" headings found.`)
+    const listed =
+      seen.size === 0
+        ? requirementFiles.flatMap((file) =>
+            featureListNames(io.read(file)).map((name) => ({ file, name }))
+          )
+        : []
+    if (seen.size === 0 && requirementFiles.length > 0 && listed.length === 0) {
+      report(
+        requirementFiles[0],
+        `Feature ${feature.id}: no "### REQ-<n>" headings or 功能清单 table found.`
+      )
     }
     const caseFiles = io.exists(`${dir}/tests/cases`)
       ? markdownFilesIn(io, `${dir}/tests/cases`)
@@ -213,6 +236,16 @@ export function evaluateForkDocs({ registry, io }) {
           caseFiles[0] ?? `${dir}/tests/cases`,
           `${id} is marked 已实现 but no test-case document under tests/cases references it.`
         )
+      }
+    }
+    if (SHIPPED_JOURNAL_STATUSES.includes(fields?.status)) {
+      for (const { name } of listed) {
+        if (!caseText.includes(name)) {
+          report(
+            caseFiles[0] ?? `${dir}/tests/cases`,
+            `功能清单 row "${name}" has no test-case document under tests/cases naming it, but the journal is ${fields.status}.`
+          )
+        }
       }
     }
   }
