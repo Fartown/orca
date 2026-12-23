@@ -4272,8 +4272,8 @@
     },
     {
       "id": "mobile-session-continuation",
-      "title": "移动端在新会话中继续：claude / codex 终端通道",
-      "goal": "移动端从当前 claude / codex 会话新建续接会话，复用主机既有 RPC，不改 wire",
+      "title": "移动端在新会话中继续：claude / codex / trae 终端通道",
+      "goal": "移动端从当前 claude / codex / trae 会话新建续接会话，复用主机既有 RPC，不改 wire",
       "journal": "docs/issue/移动端在新会话中继续/journal.md",
       "dependsOn": [
         "src/shared/agent-session/conversation-context/agent-session-continuation.ts",
