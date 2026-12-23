@@ -10,6 +10,7 @@ import {
 } from '../../../shared/agent-hook-listener/providers/codex/codex-hook-rollout-prefetch'
 import { withPrefetchedRolloutReads } from '../../../shared/agent-hook-listener/providers/codex/codex-rollout-prefetch-scope'
 import type { AgentHookSource } from '../../../shared/agent-hook-listener/transport/agent-hook-relay'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 export type PrefetchedHookScope = {
   run: <T>(fn: () => T) => T
@@ -26,7 +27,7 @@ export class ServerHookTranscriptPrefetch {
     source: AgentHookSource,
     body: unknown
   ): Promise<PrefetchedHookScope | undefined> {
-    if (source === 'codex') {
+    if (isCodexFamilyAgent(source)) {
       const prefetch = await this.codex.prefetch(state, body)
       return {
         run: (fn) => withPrefetchedRolloutReads(prefetch.reads, fn),
@@ -48,7 +49,7 @@ export class ServerHookTranscriptPrefetch {
     source: AgentHookSource,
     body: unknown
   ): Promise<PrefetchedHookScope> | undefined {
-    if (source === 'codex') {
+    if (isCodexFamilyAgent(source)) {
       return prefetchCodexHookRolloutReadsWithin(state, body).then((reads) => ({
         run: (fn) => withPrefetchedRolloutReads(reads, fn),
         release: () => reads.batch.release()

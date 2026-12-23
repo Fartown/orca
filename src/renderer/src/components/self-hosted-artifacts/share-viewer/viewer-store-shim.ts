@@ -22,3 +22,10 @@ export const useAppStore = create<ShareViewerStore>((set) => ({
   closeModal: () => set({ activeModal: 'none', modalData: {} }),
   keybindings: {}
 }))
+
+export function useAppStoreKey<K extends keyof ShareViewerStore>(key: K): ShareViewerStore[K] {
+  return useAppStore((state) => state[key])
+}
+
+// Why: the stand-in never replaces its actions, so one read stays current.
+export const appStoreActions = useAppStore.getState()

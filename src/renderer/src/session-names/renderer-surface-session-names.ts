@@ -60,6 +60,16 @@ export function captureStructuredNotificationSessionName(
   return resolved.trim() || undefined
 }
 
+/** The notification's title pair: its tab label always, the canonical session name when one resolves. */
+export function captureStructuredNotificationSessionNameFields<Label>(
+  state: AppState,
+  tab: StructuredTab,
+  terminalTitle: Label
+): { terminalTitle: Label; sessionTitle?: string } {
+  const sessionTitle = captureStructuredNotificationSessionName(state, tab)
+  return { terminalTitle, ...(sessionTitle ? { sessionTitle } : {}) }
+}
+
 export function resolveDashboardCardSessionSlot({
   tab,
   entry,

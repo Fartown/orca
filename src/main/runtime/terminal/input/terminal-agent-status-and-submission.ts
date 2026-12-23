@@ -13,31 +13,10 @@ import type {
 } from './agent-prompt-submission-verification'
 import { readAgentPromptWaitText } from './agent-prompt-submission-verification'
 import type { AgentStatus } from '../../../../shared/agent-status/title/agent-title-core'
+import { isCodexFamilyAgent } from '../../../../shared/trae-agent/codex-family'
 
-export abstract class OrcaRuntimeWithSerializeAgentPromptSubmission extends OrcaRuntimeWithPluginHookedTerminalInput {
+export abstract class OrcaRuntimeWithTerminalAgentStatus extends OrcaRuntimeWithPluginHookedTerminalInput {
   protected abstract getPaneKeyForTerminalHandle(handle: string): string | null
-
-  protected async serializeAgentPromptSubmission<T>(
-    ptyId: string,
-    generation: number,
-    submit: () => Promise<T>
-  ): Promise<T> {
-    const queueKey = `${ptyId}\u0000${generation}`
-    const previous = this.agentPromptSubmissionTailByPtyId.get(queueKey) ?? Promise.resolve()
-    const submission = previous.catch(() => undefined).then(submit)
-    const tail = submission.then(
-      () => undefined,
-      () => undefined
-    )
-    this.agentPromptSubmissionTailByPtyId.set(queueKey, tail)
-    try {
-      return await submission
-    } finally {
-      if (this.agentPromptSubmissionTailByPtyId.get(queueKey) === tail) {
-        this.agentPromptSubmissionTailByPtyId.delete(queueKey)
-      }
-    }
-  }
 
   async getTerminalAgentStatus(handle: string): Promise<RuntimeTerminalAgentStatus> {
     // A restored permission wait reads its screen first, so a dialog answered after the restart lifts it (#35962).
@@ -202,7 +181,7 @@ export abstract class OrcaRuntimeWithSerializeAgentPromptSubmission extends Orca
       ) {
         // Codex's final native spinner can arrive after its done hook, then clear to the cwd.
         const confirmedStatus =
-          recoverCompletedHook && recognizeAgentProcess(result.process)?.agent === 'codex'
+          recoverCompletedHook && isCodexFamilyAgent(recognizeAgentProcess(result.process)?.agent)
             ? 'idle'
             : undefined
         this.restoreDisprovedAgentExit(ptyId, confirmedStatus)

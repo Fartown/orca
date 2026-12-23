@@ -23,6 +23,441 @@
   "dependsOnIgnore": ["src/renderer/src/components/ui/**"],
   "features": [
     {
+      "id": "remote-editor-close",
+      "title": "远程编辑器分屏关闭",
+      "goal": "宿主窗口找不到编辑器标签时，由主进程核对并关闭同一份干净文件的视图，收起空分屏",
+      "journal": "docs/issue/远程编辑器分屏关闭/journal.md",
+      "policyId": "remote-editor-close",
+      "ownedPaths": ["src/main/remote-editor-close/**", "docs/issue/远程编辑器分屏关闭/**"],
+      "dependsOn": [
+        "src/main/runtime/terminal/layout/runtime-layout-apply.ts",
+        "src/shared/workspace-layout/client-views/session-tab-close.ts",
+        "src/shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file.ts",
+        "src/shared/workspace-layout/workspace-layout-command-types.ts",
+        "src/shared/workspace-session/workspace-session-state-types.ts",
+        "src/shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts.ts"
+      ],
+      "requiredFiles": ["src/main/remote-editor-close/recover-missing-editor-close.ts"],
+      "seams": [
+        {
+          "file": "src/main/runtime/session-lifecycle/close/close-mobile-session-tab.ts",
+          "mustContain": "recoverMissingEditorClose(",
+          "why": "仅在窗口明确找不到用户关闭的编辑器标签时，交给宿主布局核验并提交。"
+        }
+      ],
+      "tests": ["src/main/remote-editor-close/remote-editor-close.test.ts"],
+      "checks": [
+        "pnpm test src/main/remote-editor-close/remote-editor-close.test.ts --maxWorkers=2"
+      ]
+    },
+    {
+      "id": "session-notes",
+      "title": "会话笔记",
+      "goal": "在右侧栏随手记录当前会话的链接和文字，支持保存消息选区与 CLI 操作",
+      "journal": "docs/issue/会话笔记/journal.md",
+      "policyId": "session-notes",
+      "ownedPaths": [
+        "src/main/session-notes/**",
+        "src/main/runtime/rpc/methods/session-notes.ts",
+        "src/shared/session-notes/**",
+        "src/renderer/src/session-notes/**",
+        "src/cli/session-notes/**",
+        "docs/issue/会话笔记/**"
+      ],
+      "requiredFiles": [
+        "src/shared/session-notes/contract.ts",
+        "src/main/session-notes/session-notes.ts",
+        "src/renderer/src/session-notes/SessionNotesPanel.tsx"
+      ],
+      "dependsOn": [
+        "src/cli/arguments/flags.ts",
+        "src/cli/discovery/command-spec.ts",
+        "src/cli/dispatch/dispatch.ts",
+        "src/cli/output/command-result-output.ts",
+        "src/cli/runtime/connection/runtime-source-fence.ts",
+        "src/cli/runtime/connection/types.ts",
+        "src/main/agent-hooks/server/agent-hook-server.ts",
+        "src/main/filesystem/durable-file-write.ts",
+        "src/main/filesystem/file-transaction-lock.ts",
+        "src/main/runtime/agent-conversations/agent-conversation-address.ts",
+        "src/main/runtime/orchestration/addressing/session-lineage/canonical-orca-session-id.ts",
+        "src/main/runtime/orchestration/addressing/session-lineage/structured-session-lineage.ts",
+        "src/main/runtime/rpc/core.ts",
+        "src/renderer/src/components/native-chat/selection-quotes/native-chat-transcript-selection.ts",
+        "src/renderer/src/components/right-sidebar/source-control/listing/action-button.tsx",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/i18n/i18n.ts",
+        "src/renderer/src/i18n/ui-intl-formatters.ts",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/agent-session/identity/pane-agent-session-id.ts",
+        "src/renderer/src/lib/browser/navigation/app-http-link-open.ts",
+        "src/renderer/src/lib/clipboard/copy-clipboard-text.ts",
+        "src/renderer/src/lib/window-activity/use-now.ts",
+        "src/renderer/src/lib/workspace/ownership/resolve-owner.ts",
+        "src/renderer/src/lib/workspace/ownership/worktree-runtime-owner-state.ts",
+        "src/renderer/src/runtime/agent-status/use-agent-status.ts",
+        "src/renderer/src/runtime/native-chat/session-ownership/structured-agent-session-owner.ts",
+        "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
+        "src/renderer/src/runtime/rpc/environment-revisions/runtime-target-pairing.ts",
+        "src/renderer/src/runtime/rpc/subscriptions/runtime-rpc-subscribe.ts",
+        "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/shallow.ts",
+        "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
+        "src/renderer/src/store/slices/runtime-status/views/use-runtime-status-view.ts",
+        "src/renderer/src/store/slices/ssh/runtime-environment-ssh-selectors.ts",
+        "src/renderer/src/store/slices/tabs/active-tab-selection.ts",
+        "src/renderer/src/store/types.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
+        "src/shared/agent-hook-listener/transport/agent-hook-scrub-safe-env.ts",
+        "src/shared/agent-launch/environment/structured-session-marker.ts",
+        "src/shared/agent-session/identity/orca-session-address-prefix.ts",
+        "src/shared/agent-session/identity/orca-session-address.ts",
+        "src/shared/agent-session/lifecycle/launch/agent-session-caller-env.ts",
+        "src/shared/app-lifecycle/app-environment.ts",
+        "src/shared/cli/cli-argument-boundary.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/terminal/terminal-handle-prefix.ts",
+        "src/shared/terminal/links/terminal-http-url-extraction.ts",
+        "src/shared/terminal/output/terminal-control-character-escape.ts",
+        "src/shared/terminal/runtime/runtime-terminal-contracts.ts",
+        "src/shared/workspace-layout/stable-pane-id.ts",
+        "src/shared/workspace-layout/terminal-surface-id.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/cli/discovery/command-scoped-flag-help.ts",
+          "mustContain": "SESSION_NOTE_FLAG_HELP",
+          "why": "在命令行注册笔记操作及帮助。"
+        },
+        {
+          "file": "src/cli/discovery/root-help-text-primary.ts",
+          "mustContain": "  note                      ",
+          "why": "在命令行注册笔记操作及帮助。"
+        },
+        {
+          "file": "src/cli/dispatch/handler-group-manifest.ts",
+          "mustContain": "SESSION_NOTE_HANDLER_GROUP",
+          "why": "在命令行注册笔记操作及帮助。"
+        },
+        {
+          "file": "src/cli/skills/bundled-skill-guides.ts",
+          "mustContain": "ORCA note add",
+          "why": "在随附技能中说明笔记命令。"
+        },
+        {
+          "file": "src/cli/skills/guides/orca-cli.md",
+          "mustContain": "ORCA note add",
+          "why": "在随附技能中说明笔记命令。"
+        },
+        {
+          "file": "src/cli/specs/index.ts",
+          "mustContain": "SESSION_NOTE_COMMAND_SPECS",
+          "why": "在命令行注册笔记操作及帮助。"
+        },
+        {
+          "file": "src/main/bots/team-share/teammate-client-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "禁止团队共享访问私人笔记及其变更通知。"
+        },
+        {
+          "file": "src/main/bots/team-share/teammate-rules.test.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "禁止团队共享访问私人笔记及其变更通知。"
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "SESSION_NOTE_METHODS",
+          "why": "注册会话笔记请求及参数。"
+        },
+        {
+          "file": "src/main/runtime/agent-session/records/agent-session-conversation-key-index.ts",
+          "mustContain": "export const nativeIdKeys",
+          "why": "复用聊天的提供方对话 ID 索引，读取笔记前检查所有匹配项。"
+        },
+        {
+          "file": "src/main/runtime/rpc/callers/teammate-method-classes.json",
+          "mustContain": "sessionNotes.run",
+          "why": "禁止团队共享访问私人笔记及其变更通知。"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+          "mustContain": "SESSION_NOTE_METHODS",
+          "why": "注册会话笔记请求及参数。"
+        },
+        {
+          "file": "src/main/runtime/workspaces/catalog/runtime-workspace-change-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "通过现有运行时事件通知会话笔记变更。"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatResolvedView.tsx",
+          "mustContain": "noteSource",
+          "why": "在消息选区中提供加入当前会话笔记的入口。"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/pane/actions/use-native-chat-context-menu.tsx",
+          "mustContain": "noteSource",
+          "why": "在消息选区中提供加入当前会话笔记的入口。"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/selection-quotes/NativeChatSelectionQuote.tsx",
+          "mustContain": "noteSource",
+          "why": "在消息选区中提供加入当前会话笔记的入口。"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/selection-quotes/SelectionAddToChatPopover.tsx",
+          "mustContain": "noteSource",
+          "why": "在消息选区中提供加入当前会话笔记的入口。"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/RightSidebarPanelLoadingState.tsx",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/activity-bar/use-right-sidebar-activity-items.ts",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/right-sidebar-panel-content.tsx",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/right-sidebar-panel-loaders.ts",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-window-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "通过现有运行时事件通知会话笔记变更。"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "sessionNotes",
+          "why": "提供笔记文案。"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "sessionNotes",
+          "why": "提供笔记文案。"
+        },
+        {
+          "file": "src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "通过现有运行时事件通知会话笔记变更。"
+        },
+        {
+          "file": "src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        },
+        {
+          "file": "src/shared/remote-runtime/session-graph/runtime-client-events.ts",
+          "mustContain": "sessionNotesChanged",
+          "why": "通过现有运行时事件通知会话笔记变更。"
+        },
+        {
+          "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+          "mustContain": "sessionNotes.run",
+          "why": "注册会话笔记请求及参数。"
+        },
+        {
+          "file": "src/shared/ui-chrome/ui-chrome-types.ts",
+          "mustContain": "session-notes",
+          "why": "将会话笔记接入右侧栏。"
+        }
+      ],
+      "tests": ["src/main/session-notes/session-notes.test.ts"],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/session-notes/session-notes.test.ts --maxWorkers=2"
+      ]
+    },
+    {
+      "id": "agent-mail-preview",
+      "title": "终端来信预览",
+      "goal": "终端收到 Agent 来信时先显示发件人和正文，保留取信和回信流程",
+      "journal": "docs/issue/终端来信预览/journal.md",
+      "policyId": "agent-mail-preview",
+      "ownedPaths": [
+        "src/main/agent-mail-preview/**",
+        "src/shared/agent-mail-preview/**",
+        "src/renderer/src/agent-mail-preview/**",
+        "mobile/src/agent-mail-preview/**",
+        "docs/issue/终端来信预览/**"
+      ],
+      "requiredFiles": [
+        "src/main/agent-mail-preview/terminal-mail-preview.ts",
+        "src/main/agent-mail-preview/terminal-mail-transcript.ts",
+        "src/main/agent-mail-preview/terminal-mail-receipt.ts",
+        "src/renderer/src/agent-mail-preview/peer-mail-sender.ts",
+        "src/shared/agent-mail-preview/peer-mail-sender.ts",
+        "mobile/src/agent-mail-preview/mobile-mail-sender-route.ts",
+        "src/shared/agent-mail-preview/wrapped-omp-mail.ts"
+      ],
+      "dependsOn": [
+        "mobile/src/transport/connection/runtime-status-probe.ts",
+        "mobile/src/transport/rpc/rpc-client-contract.ts",
+        "mobile/src/worktree/execution-hosts/execution-host-scoped-rpc-client.ts",
+        "mobile/src/worktree/execution-hosts/relay-hosts-feed.ts",
+        "mobile/src/worktree/execution-hosts/server-route-rpc-client.ts",
+        "src/main/runtime/orca-runtime.ts",
+        "src/main/runtime/orchestration/db/generated-id.ts",
+        "src/main/runtime/orchestration/db/messages/mailbox-routing-page.ts",
+        "src/main/runtime/orchestration/db/messages/messages-by-id.ts",
+        "src/main/runtime/orchestration/db/orchestration-db.ts",
+        "src/main/runtime/orchestration/db/orchestration-records.ts",
+        "src/main/runtime/orchestration/federation/client-asks/client-ask-listeners.ts",
+        "src/main/runtime/orchestration/mailbox/formatting/message-formatting.ts",
+        "src/main/runtime/orchestration/mailbox/structured-mail/structured-mail-sender-source.ts",
+        "src/renderer/src/components/native-chat/messages/agent-senders/native-chat-agent-message-sender-label.ts",
+        "src/renderer/src/components/native-chat/pane/ownership/use-native-chat-tab-owner.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/lib/workspace/ownership/resolved-worktree-execution-host.ts",
+        "src/renderer/src/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog.ts",
+        "src/renderer/src/runtime/native-chat/agent-senders/agent-sender-index.ts",
+        "src/renderer/src/runtime/native-chat/session-ownership/structured-agent-session-owner.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
+        "src/renderer/src/store/slices/ssh/runtime-environment-ssh-selectors.ts",
+        "src/renderer/src/store/types.ts",
+        "src/shared/agent-session/identity/orca-session-address.ts",
+        "src/shared/agent-session/journal/answer-sender-snapshot.ts",
+        "src/shared/agent-session/view/messages/folded-mail-card.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/native-chat/native-chat-types.ts",
+        "src/shared/orchestration/mailbox/sender-address-name.ts",
+        "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
+        "src/shared/terminal/input/terminal-composer-draft.ts",
+        "src/shared/terminal/protocol/escape/ansi-escape-sequences.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/renderer/src/components/native-chat/messages/agent-senders/NativeChatAgentMessageSenders.tsx",
+          "mustContain": "focus-visible:underline",
+          "why": "Make linked sender titles distinguishable on hover and keyboard focus."
+        },
+        {
+          "file": "src/main/native-chat/agent-session-journal/durable-rows/journal-storage-schema.ts",
+          "mustContain": "peerHostId: salvaged",
+          "why": "保留跨主机来信的来源标记与发件设备身份。"
+        },
+        {
+          "file": "mobile/src/session/use-mobile-agent-message-navigation.ts",
+          "mustContain": "mobile-mail-sender-route",
+          "why": "Use the verified sender host for mobile mail navigation."
+        },
+        {
+          "file": "mobile/src/session/MobileSessionActiveContent.tsx",
+          "mustContain": "mobile-mail-sender-route",
+          "why": "Associate a mobile session jump with its source host."
+        },
+        {
+          "file": "src/main/ipc/register-core-handlers/register-core-handlers.ts",
+          "mustContain": "registerTerminalMailHost(",
+          "why": "Bind local transcript reads to the receiving runtime."
+        },
+        {
+          "file": "src/main/ipc/native-chat.ts",
+          "mustContain": "projectDesktopTerminalMail(",
+          "why": "Resolve terminal notices for desktop history and live frames."
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/native-chat/native-chat.ts",
+          "mustContain": "projectTerminalMail(",
+          "why": "Resolve notices on the execution host before mobile and paired-client sanitization."
+        },
+        {
+          "file": "src/shared/agent-session/journal/agent-session-message-source.ts",
+          "mustContain": "peerHostId",
+          "why": "Carry the paired sender installation hint on projected mail."
+        },
+        {
+          "file": "src/main/runtime/orchestration/federation/peer-mail/peer-mail-sender-snapshot.ts",
+          "mustContain": "peerHostId",
+          "why": "Preserve the sending installation for paired mail."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/agent-senders/use-cross-host-sender-bot.ts",
+          "mustContain": "export function readCachedCrossHostIndex(",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/agent-senders/native-chat-agent-message-sender-view.ts",
+          "mustContain": "usePeerMailSender(",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/agent-senders/native-chat-agent-message-sender-target.ts",
+          "mustContain": "resolvePeerMailSender(",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatResolvedView.tsx",
+          "mustContain": "TerminalMailOwnerContext",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/rows/NativeChatAgentMessageCard.tsx",
+          "mustContain": "TerminalMailOwnerContext",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/messages/rows/NativeChatFoldedMailCard.tsx",
+          "mustContain": "@/agent-mail-preview/FoldedMailSenderText",
+          "why": "Open the exact mail sender from terminal Chat using existing host and pane identities."
+        },
+        {
+          "file": "src/main/runtime/terminal/input/terminal-agent-prompt-resubmit.ts",
+          "mustContain": "isAntigravity || agent === 'omp' ? 'unreadable'",
+          "why": "Never resume a mail Enter when the OMP draft cannot be read."
+        },
+        {
+          "file": "src/shared/terminal/input/omp-composer.ts",
+          "mustContain": "restoreOmpMailRows(",
+          "why": "Recover a soft-wrapped mail draft before resuming a deferred Enter in OMP."
+        },
+        {
+          "file": "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-stage.ts",
+          "mustContain": "withTerminalMailPreview(",
+          "why": "Quote the selected mail only on the terminal delivery path."
+        },
+        {
+          "file": "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-delivery-contract.ts",
+          "mustContain": "mailPreviewSender",
+          "why": "Use the host’s sender resolver for the terminal notice."
+        },
+        {
+          "file": "src/main/runtime/construction/runtime-service-state.ts",
+          "mustContain": "mailPreviewSender:",
+          "why": "Reuse the host’s sender names without another host request."
+        },
+        {
+          "file": "docs/site/content/docs/cli/orchestration.mdx",
+          "mustContain": "quoted preview",
+          "why": "Explain what appears before the terminal check command."
+        },
+        {
+          "file": "src/cli/skills/guides/orca-cli.md",
+          "mustContain": "quoted preview",
+          "why": "Tell agents to read the full message before acting."
+        },
+        {
+          "file": "src/cli/skills/bundled-skill-guides.ts",
+          "mustContain": "quoted preview",
+          "why": "Keep the generated CLI reference in sync."
+        }
+      ],
+      "tests": ["src/main/agent-mail-preview/terminal-mail-preview.test.ts"],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/agent-mail-preview/terminal-mail-preview.test.ts --maxWorkers=2"
+      ]
+    },
+    {
       "id": "nested-repo-source-control",
       "title": "项目内多仓库变更查看",
       "goal": "在现有「多仓库项目」上补齐本机与配对主机：Git 根目录下的子仓库发现、成员仓库分支比较、submodule 显示、发现不完整提示、记住选中的仓库",
@@ -42,6 +477,7 @@
         "src/renderer/src/components/icons/FileTypeIcon.tsx",
         "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderPrStatusBadge.tsx",
         "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderStatusError.tsx",
+        "src/renderer/src/components/right-sidebar/source-control/panel/worktree-scope.tsx",
         "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoFilterBar.tsx",
         "src/renderer/src/components/wsl-host-stopped/WslHostStoppedNotice.tsx",
         "src/renderer/src/components/wsl-host-stopped/use-stopped-wsl-host.ts",
@@ -122,11 +558,6 @@
           "why": "A Task Folder member card shows the fork's branch comparison"
         },
         {
-          "file": "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderUnifiedSourceControl.tsx",
-          "mustContain": "useRememberedRepoRoot(",
-          "why": "The unified panel remembers the selected repository per workspace"
-        },
-        {
           "file": "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.tsx",
           "mustContain": "getWorkspaceNestedRepos(",
           "why": "The plain-folder repository list reads through the fork RPC and shows the incomplete notice"
@@ -156,7 +587,7 @@
     {
       "id": "workspace-session-mentions",
       "title": "工作区会话互相提及",
-      "goal": "用 `#` 选择同工作区的其他会话并收发消息，`@` 保留原有行为",
+      "goal": "用 `#` 选择同工作区的其他会话，把它的名字和会话 ID 告诉当前 Agent，`@` 保留原有行为",
       "journal": "docs/issue/工作区会话互相提及/journal.md",
       "policyId": "workspace-session-mentions",
       "ownedPaths": [
@@ -173,21 +604,16 @@
         "mobile/src/workspace-session-mentions/use-mobile-mentions.ts"
       ],
       "dependsOn": [
-        "mobile/src/components/composer-input/ComposerSendButton.tsx",
+        "src/renderer/src/store/use-app-store-keys.ts",
+        "src/shared/agent-session/conversation-naming/agent-session-conversation-name.ts",
         "mobile/src/session/native-chat/agent-session/mobile-structured-session-status-feed.ts",
         "mobile/src/i18n/mobile-i18n.ts",
         "mobile/src/i18n/use-mobile-translation.ts",
-        "mobile/src/platform/random-v4-uuid.ts",
-        "mobile/src/session/native-chat/MobileNativeChatOverlay.tsx",
-        "mobile/src/session/native-chat/composer/commands/MobileNativeChatComposerModeChip.tsx",
         "mobile/src/session/native-chat/composer/menus/mobile-native-chat-composer-menu.ts",
         "mobile/src/session/native-chat/composer/menus/use-mobile-native-chat-mention-bot-menu.ts",
         "mobile/src/session/native-chat/composer/menus/use-mobile-native-chat-mention-bots.ts",
         "mobile/src/session/tabs/mobile-session-tabs.ts",
         "mobile/src/session/use-mobile-session-controller.ts",
-        "mobile/src/theme/mobile-theme.ts",
-        "mobile/src/theme/themed-styles.ts",
-        "mobile/src/theme/use-mobile-color-scheme.ts",
         "mobile/src/transport/connection/shared-client-events.ts",
         "mobile/src/transport/rpc/rpc-client-contract.ts",
         "mobile/src/transport/rpc/rpc-operation-result-reader.ts",
@@ -206,16 +632,9 @@
         "src/main/runtime/rpc/orchestration/mutations/orchestration-mutation-receipt.ts",
         "src/renderer/src/components/agent/icons/agent-type-icon.tsx",
         "src/renderer/src/components/agent/status/AgentStateDot.tsx",
-        "src/renderer/src/components/native-chat/NativeChatComposerRoomProvider.tsx",
         "src/renderer/src/components/native-chat/composer/editor/NativeChatPromptPill.tsx",
-        "src/renderer/src/components/native-chat/composer/editor/native-chat-prompt-document-text.ts",
         "src/renderer/src/components/native-chat/composer/pickers/NativeChatPickerParts.tsx",
         "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-command-picker.ts",
-        "src/renderer/src/components/native-chat/composer/submit/native-chat-composer-send-intent.ts",
-        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-comparison.ts",
-        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-memory.ts",
-        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-persistence.ts",
-        "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-store.ts",
         "src/renderer/src/components/native-chat/pane/ownership/native-chat-tab-owner.ts",
         "src/renderer/src/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
@@ -231,19 +650,14 @@
         "src/shared/agent-session/identity/orca-session-address.ts",
         "src/shared/agent-session/journal/agent-session-journal-types.ts",
         "src/shared/agent-session/journal/answer-sender-snapshot.ts",
-        "src/shared/agent-session/view/structured-agent-session-composer.ts",
         "src/shared/agent-session/view/structured-agent-session-projection.ts",
         "src/shared/agent-session/view/structured-agent-session-tab-id.ts",
         "src/shared/agent-status/contracts/agent-status-types.ts",
         "src/shared/agent-status/presentation/agent-type-label.ts",
-        "src/shared/bots/bot-mention-context.ts",
         "src/shared/execution-host/execution-host.ts",
-        "src/shared/hashing/orca-hook-content-hash.ts",
-        "src/shared/hashing/sha256.ts",
-        "src/shared/identifiers/non-secure-context-uuid.ts",
-        "src/shared/native-chat/input/commands/native-chat-slash-commands.ts",
         "src/shared/native-chat/input/native-chat-room-mentions.ts",
         "src/shared/orchestration/mailbox/reply-subject.ts",
+        "src/shared/orchestration/mailbox/orchestration-agent-reference.ts",
         "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
         "src/shared/remote-runtime/host-status/runtime-host-status.ts",
         "src/shared/remote-runtime/session-graph/session-tab-pane-key.ts",
@@ -277,67 +691,67 @@
         {
           "file": "mobile/src/i18n/locales/de.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/en.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/es.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/fr.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/ja.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/ko.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/pt.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/ru.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/tr.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/zh-Hant.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/i18n/locales/zh.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "mobile/src/session/MobileSessionActiveContent.tsx",
           "mustContain": "workspace-session-mentions/MobileMentionChatOverlay",
-          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+          "why": "Connect the mobile chat input to the workspace session picker."
         },
         {
           "file": "mobile/src/session/native-chat/composer/MobileNativeChatComposer.tsx",
           "mustContain": "useMobileMentions",
-          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+          "why": "Connect the mobile chat input to the workspace session picker."
         },
         {
           "file": "mobile/src/session/native-chat/composer/attachments/use-mobile-native-chat-file-search.ts",
@@ -345,34 +759,14 @@
           "why": "Keep the previous default selection until the file query settles."
         },
         {
-          "file": "mobile/src/session/native-chat/composer/commands/use-mobile-native-chat-orca-commands.tsx",
-          "mustContain": "matchesCommand(",
-          "why": "Recognize the local composer's commands in directed mail without executing them."
-        },
-        {
-          "file": "mobile/src/session/native-chat/composer/drafts/mobile-native-chat-draft-persistence.ts",
-          "mustContain": "mention",
-          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
-        },
-        {
-          "file": "mobile/src/session/native-chat/composer/drafts/mobile-native-chat-draft-store.ts",
-          "mustContain": "workspace-session-mentions/mention-draft-store",
-          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
-        },
-        {
-          "file": "mobile/src/session/native-chat/composer/drafts/mobile-native-chat-saved-drafts.ts",
-          "mustContain": "workspace-session-mentions/mention-draft",
-          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
-        },
-        {
           "file": "mobile/src/session/native-chat/composer/menus/MobileNativeChatComposerMenu.tsx",
           "mustContain": "workspace-session-mentions/mention-menu",
-          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+          "why": "Connect the mobile chat input to the workspace session picker."
         },
         {
           "file": "mobile/src/session/native-chat/composer/menus/use-mobile-native-chat-composer-menu.ts",
           "mustContain": "workspace-session-mentions/use-workspace-mention-menu",
-          "why": "Connect the mobile chat input and its persisted recipient to workspace mail."
+          "why": "Connect the mobile chat input to the workspace session picker."
         },
         {
           "file": "src/shared/remote-runtime/relay/client/relay-stream-unsubscribe.ts",
@@ -467,12 +861,12 @@
         {
           "file": "src/renderer/src/components/native-chat/NativeChatPickerGroupHeading.tsx",
           "mustContain": "workspaceMentions.sessions",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/NativeChatResolvedView.tsx",
           "mustContain": "workspaceMentionChat",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/pane/dock/NativeChatStructuredDockFooter.tsx",
@@ -481,23 +875,8 @@
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx",
-          "mustContain": "workspace-session-mentions/WorkspaceMailbox",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
-        },
-        {
-          "file": "src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx",
-          "mustContain": "workspace-session-mentions/WorkspaceMailbox",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
-        },
-        {
-          "file": "src/renderer/src/components/native-chat/composer/editor/NativeChatPromptEditor.tsx",
-          "mustContain": "withWorkspaceMentionInput",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
-        },
-        {
-          "file": "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-journal.ts",
-          "mustContain": "added.length === changes.size",
-          "why": "Confirm when the native chat draft journal protects a pending directed message."
+          "mustContain": "workspace-session-mentions/use-workspace-composer-mentions",
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-picker-state.ts",
@@ -507,32 +886,32 @@
         {
           "file": "src/renderer/src/components/native-chat/composer/editor/native-chat-composer-input.ts",
           "mustContain": "workspace-session-mentions/recipient-document",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/editor/native-chat-prompt-document.ts",
           "mustContain": "workspace-session-mentions/recipient-document",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/editor/native-chat-prompt-extensions.ts",
           "mustContain": "workspace-session-mentions/WorkspaceRecipientPill",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/native-chat-composer-types.ts",
           "mustContain": "workspace-session-mentions/mention-host",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/pickers/NativeChatAutocompleteMenus.tsx",
           "mustContain": "workspace-session-mentions/workspace-menu",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-mention-files.ts",
           "mustContain": "workspace-session-mentions/workspace-menu",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-picker-dismissal.ts",
@@ -547,67 +926,67 @@
         {
           "file": "src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-window-events.ts",
           "mustContain": "workspace-session-mentions/mention-events",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/i18n/locales/de.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/en.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/es.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/fr.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/ja.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/ko.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/pt.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/ru.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/tr.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/zh-Hant.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/i18n/locales/zh.json",
           "mustContain": "\"workspaceMentions\": {",
-          "why": "Localize the session picker, directed send and reply."
+          "why": "Localize the session picker."
         },
         {
           "file": "src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ts",
           "mustContain": "workspaceMentionsChanged",
-          "why": "Connect the desktop workspace recipient to its native chat editor, menu or host events."
+          "why": "Connect the desktop session reference to its native chat editor, menu or host events."
         },
         {
           "file": "src/renderer/src/runtime/rpc/subscriptions/runtime-rpc-subscribe.ts",
@@ -704,6 +1083,8 @@
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/store/folder-workspaces/folder-workspace-record-index.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/shallow.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
         "src/renderer/src/store/slices/runtime-status/views/use-runtime-status-view.ts",
         "src/renderer/src/store/types.ts",
@@ -779,11 +1160,6 @@
         },
         {
           "file": "src/renderer/src/i18n/locales/zh.json",
-          "mustContain": "\"multihostSkills\"",
-          "why": "工作台界面文案"
-        },
-        {
-          "file": "src/renderer/src/i18n/en-runtime-required.json",
           "mustContain": "\"multihostSkills\"",
           "why": "工作台界面文案"
         },
@@ -998,13 +1374,13 @@
         },
         {
           "file": "src/main/daemon/providers/checkpointing/daemon-pty-buffer-snapshots.ts",
-          "mustContain": "canProvideAuthoritativeBufferSnapshot",
-          "why": "Keep the existing snapshot ownership probe in its snapshot module and the state seam within its line budget."
+          "mustContain": "supportsGitCredentialGuardHost",
+          "why": "Holds the upstream member moved out to keep the state seam within its line budget"
         },
         {
-          "file": "src/renderer/src/components/terminal-pane/pty-connection/test-fixtures/pty-connection-test-pane-fixtures.ts",
-          "mustContain": "disposeTerminalTestBindings",
-          "why": "Keep created test pane bindings in the existing fixture lifetime registry."
+          "file": "src/main/daemon/providers/checkpointing/daemon-pty-buffer-snapshots.ts",
+          "mustContain": "canProvideAuthoritativeBufferSnapshot",
+          "why": "Keep the existing snapshot ownership probe in its snapshot module and the state seam within its line budget."
         },
         {
           "file": "tests/tools/win-update-e2e/app-driver.mjs",
@@ -1133,6 +1509,11 @@
       ],
       "seams": [
         {
+          "file": "src/renderer/src/store/terminals/hydration/workspace-terminal-hydration-active-selection.test.ts",
+          "mustContain": "pairedPlaceholderTabs",
+          "why": "the upstream case gives the paired workspace restorable content, since history-only owners get no placeholder"
+        },
+        {
           "file": "src/renderer/src/store/terminals/hydration/workspace-terminal-hydration.ts",
           "mustContain": "restorableRuntimeSessionOwners",
           "why": "Integrate recovery content checks and host-scoped catalog settlement."
@@ -1168,6 +1549,7 @@
       "goal": "手机激活与自动恢复保留宿主原终端身份，未证实退出时不创建替代 shell，并收敛重复标签",
       "journal": "docs/issue/手机打开工作区终端身份恢复/journal.md",
       "dependsOn": [
+        "src/main/runtime/workspaces/process-listing/runtime-worktree-status-projection.ts",
         "src/shared/terminal/runtime/runtime-terminal-contracts.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
         "src/renderer/src/lib/workspace/activation/worktree-activation.ts",
@@ -1368,7 +1750,6 @@
         "src/renderer/src/mobile-terminal-surface-recovery/deferred-session-reattach-connect-retain.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/deferred-session-reattach-live-bookmark.test.ts",
         "tests/e2e/mobile-terminal-surface-recovery.spec.ts",
-        "src/renderer/src/mobile-terminal-surface-recovery/restored-surface-session-write.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/activation-live-inventory.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/recorded-live-terminal-surface.test.ts",
         "src/renderer/src/mobile-terminal-surface-recovery/numeric-terminal-surface-recovery.test.ts",
@@ -1391,12 +1772,13 @@
       "goal": "恢复已有终端标签的聊天视图切换和 Activity 内容一致性，保留同一终端与会话绑定",
       "journal": "docs/issue/终端聊天视图恢复/journal.md",
       "dependsOn": [
+        "src/renderer/src/store/slices/worktrees/session/worktree-slice-lookups.ts",
+        "src/shared/trae-agent/codex-family.ts",
         "src/shared/agent-status/contracts/agent-status-types.ts",
         "src/shared/workspace-layout/terminal-tab-types.ts",
         "src/shared/workspace-layout/stable-pane-id.ts",
         "src/renderer/src/i18n/i18n.ts",
         "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts",
-        "src/renderer/src/components/terminal-pane/render-health/recovery/terminal-recovery-ledger-test-store.ts",
         "src/renderer/src/store/terminals/ownership/terminal-tab-location.ts",
         "src/shared/agent-launch/startup/agent-tui-input-clear.ts",
         "src/shared/native-chat/input/composer/agent-image-paste.ts",
@@ -1475,6 +1857,11 @@
           "why": "Apply existing verified delivery outcomes to ordinary Codex terminal messages."
         },
         {
+          "file": "src/renderer/src/components/native-chat/composer/submit/use-native-chat-pty-composer-send.ts",
+          "mustContain": "durableChatServesAgent(args.agent, target.ptyId)",
+          "why": "TRAE chat sends take durable submit where the host can take it, Codex everywhere."
+        },
+        {
           "file": "src/renderer/src/components/terminal-pane/render-health/recovery/terminal-pane-recovery.ts",
           "mustContain": "allowsTerminalChatRecovery",
           "why": "Permit a current visible terminal-backed chat to reuse existing recovery admission."
@@ -1520,6 +1907,11 @@
           "why": "Connect durable terminal Chat submission and transcript receipts."
         },
         {
+          "file": "src/main/fork-runtime/fork-runtime-capabilities.ts",
+          "mustContain": "DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY",
+          "why": "Hosts announce TRAE durable chat submit so paired clients send TRAE durably only to hosts that take it."
+        },
+        {
           "file": "src/main/runtime/rpc/methods/terminal/terminal-send-method.ts",
           "mustContain": "chatComposer",
           "why": "Connect durable terminal Chat submission and transcript receipts."
@@ -1528,6 +1920,11 @@
           "file": "src/main/runtime/terminal/input/agent-prompt-write-options.ts",
           "mustContain": "DurableChatComposer",
           "why": "Connect durable terminal Chat submission and transcript receipts."
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-prompt-submit-delivery.ts",
+          "mustContain": "await args.writeSubmit(",
+          "why": "Durable Chat waits for the paste and submit writes upstream moved here"
         },
         {
           "file": "src/main/runtime/terminal/input/terminal-agent-prompt.ts",
@@ -1578,6 +1975,11 @@
           "file": "src/shared/terminal/runtime-policy/terminal-runtime-capabilities.ts",
           "mustContain": "DURABLE_CHAT_COMPOSER_CAPABILITY",
           "why": "Connect durable terminal Chat submission and transcript receipts."
+        },
+        {
+          "file": "src/shared/terminal/runtime-policy/terminal-runtime-capabilities.ts",
+          "mustContain": "DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY",
+          "why": "The TRAE durable chat capability is listed with the other terminal runtime capabilities."
         },
         {
           "file": "src/shared/orchestration/orchestration-mutation-request.ts",
@@ -1983,6 +2385,11 @@
           "why": "Add display-name section composition while retaining native identity and action targets."
         },
         {
+          "file": "src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts",
+          "mustContain": "withNameGroupHostScope",
+          "why": "the unmounted row order scopes same-name merging to a host, matching the mounted list"
+        },
+        {
           "file": "src/renderer/src/components/sidebar/worktree-list/rows/project-header-host-context.ts",
           "mustContain": "getDisplayedProjectGroupingForRepo",
           "why": "Add display-name section composition while retaining native identity and action targets."
@@ -2013,7 +2420,7 @@
           "why": "Pass the existing host-container mode into display-only grouping."
         },
         {
-          "file": "src/shared/sidebar-list/feed/sidebar-feed-rows.ts",
+          "file": "src/shared/sidebar-list/feed/plan-sidebar-feed-rows.ts",
           "mustContain": "withNameGroupHostScope",
           "why": "Keep the shared feed inside its existing host containers."
         },
@@ -2081,7 +2488,7 @@
         },
         {
           "file": "src/main/runtime/files/file-reads.ts",
-          "mustContain": "DOCUMENT_PREVIEW_TEXT_MAX_BYTES",
+          "mustContain": "documentPreviewTextCap",
           "why": "local document reads no longer inherit the mobile text cap"
         },
         {
@@ -2145,6 +2552,7 @@
         "src/renderer/src/lib/workspace/activation/worktree-activation.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/slices/worktrees/listing/use-worktree-catalog.ts",
         "src/renderer/src/store/types.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
@@ -2182,7 +2590,8 @@
         "src/cli/arguments/flags.ts",
         "src/cli/output/command-result-output.ts",
         "src/cli/dispatch/handler-group-manifest.ts",
-        "src/shared/runtime/bun-compiled-executable.ts"
+        "src/shared/runtime/bun-compiled-executable.ts",
+        "src/shared/trae-agent/codex-family.ts"
       ],
       "policyId": "goals-native-feature",
       "ownedPaths": [
@@ -2298,6 +2707,16 @@
           "why": "the goals tab renders the panel"
         },
         {
+          "file": "src/renderer/src/components/right-sidebar/RightSidebarPanelLoadingState.tsx",
+          "mustContain": "case 'goals':",
+          "why": "upstream's tab-label switch must stay exhaustive; the Goals label comes from its activity item"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/right-sidebar-panel-loaders.ts",
+          "mustContain": "case 'goals':",
+          "why": "upstream's panel-preload switch must stay exhaustive; the Goals chunk loads from the panel content seam"
+        },
+        {
           "file": "src/renderer/src/app-shell/AppBackgroundServices.tsx",
           "mustContain": "GoalDomainSyncGate",
           "why": "the domain store is polled while the app runs"
@@ -2331,6 +2750,11 @@
           "file": "src/renderer/src/i18n/locales/zh.json",
           "mustContain": "\"goals\":",
           "why": "the goals copy namespace exists in the catalog"
+        },
+        {
+          "file": "src/main/orcad/orcad-orca-account.ts",
+          "mustContain": "export { startOrcadForkServices } from '../integration-builds/orcad-fork-services'",
+          "why": "Re-export keeps the activation seam inside its line budget"
         },
         {
           "file": "src/main/backend/core-runtime-activation.ts",
@@ -2403,7 +2827,7 @@
           "why": "the CLI root command list includes goal"
         },
         {
-          "file": "skill-guides/orca-cli.md",
+          "file": "src/cli/skills/guides/orca-cli.md",
           "mustContain": "## Goals",
           "why": "the bundled orca-cli skill routes 'have another agent do it until done' to orca goal"
         },
@@ -2436,6 +2860,21 @@
           "file": "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
           "mustContain": "goal-driver.js",
           "why": "Goal execution, documents and validation run on their owning SSH or runtime host in the standalone Bun distribution"
+        },
+        {
+          "file": "src/shared/remote-runtime/remote-runtime-client-capabilities.ts",
+          "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
+          "why": "Desktop and CLI clients tell a paired host they parse a TRAE guard; the host leaves TRAE drafts and revisions out for clients that don't"
+        },
+        {
+          "file": "src/shared/remote-runtime/protocol/web-runtime-client-capabilities.ts",
+          "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
+          "why": "The browser client runs the same Goal panel and parses a TRAE guard too"
+        },
+        {
+          "file": "src/main/ipc/runtime-client/desktop-renderer-runtime-capabilities.ts",
+          "mustContain": "'goals.trae-guard.v1'",
+          "why": "The desktop window reaches its own host as a runtime client with this curated list; without it the host hides TRAE-guarded goals from it"
         }
       ],
       "tests": [
@@ -2516,6 +2955,8 @@
         "src/renderer/src/lib/canonical-session-titles.ts",
         "src/renderer/src/lib/workspace/ownership/worktree-runtime-owner.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/shallow.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/types.ts",
         "src/shared/agent-hook-listener/listener-event.ts",
         "src/shared/agent-session-fallback-title.ts",
@@ -2569,7 +3010,9 @@
         "src/renderer/src/lib/bot-group-catalog-snapshot.ts",
         "src/renderer/src/runtime/native-chat/naming/structured-chat-name-observation.ts",
         "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
-        "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts"
+        "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts",
+        "src/shared/trae-agent/codex-family.ts",
+        "src/renderer/src/store/keyed-subscriptions/live-tab-title-store.ts"
       ],
       "policyId": "session-names-native-feature",
       "ownedPaths": [
@@ -2879,6 +3322,21 @@
           "why": "A persisted Codex resume point keeps the provider name evidence and generated title"
         },
         {
+          "file": "src/main/ai-vault/parse-cache/session-parse-cache-schema.ts",
+          "mustContain": "antigravity_generated_title_rows_version",
+          "why": "untitled Antigravity rows cached before the derived name are reparsed once (Fartown/orca#280)"
+        },
+        {
+          "file": "src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-parser.ts",
+          "mustContain": "accumulator.generatedTitle ??= deriveGeneratedTabTitle(text)",
+          "why": "an Antigravity session without a native title is named by the prompt-derived rule, not its raw opening text (Fartown/orca#280)"
+        },
+        {
+          "file": "src/main/ai-vault/session-titles/session-title-antigravity.test.ts",
+          "mustContain": "generatedTitle: 'Investigate login timeout on remote'",
+          "why": "the upstream title test sees the prompt-derived name the Antigravity scanner now carries"
+        },
+        {
           "file": "src/main/ai-vault/scanners/codex/session-scanner-codex-message-records.ts",
           "mustContain": "generatedTitle",
           "why": "all Codex transcript forms seed the same stable eligible task"
@@ -2897,6 +3355,51 @@
           "file": "src/main/ai-vault/session-titles/session-title-result-validation.ts",
           "mustContain": "nameEvidence",
           "why": "paired hosts preserve and validate optional evidence"
+        },
+        {
+          "file": "src/shared/ai-vault/contracts/ai-vault-session-title.ts",
+          "mustContain": "agent === 'trae'",
+          "why": "TRAE sessions carry provider names like Codex, so titles accept TRAE"
+        },
+        {
+          "file": "src/main/ai-vault/session-titles/session-title-file-reader.ts",
+          "mustContain": "isCodexFamilyAgent(request.agent)",
+          "why": "TRAE keeps Codex's session_index.jsonl beside its own sessions directory"
+        },
+        {
+          "file": "src/main/ai-vault/session-titles/session-title-result-validation.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "paired hosts return TRAE name evidence as they do Codex's"
+        },
+        {
+          "file": "src/main/ai-vault/parse-cache/session-scanner-parse-cache.ts",
+          "mustContain": "isCodexFamilyAgent(candidate.agent)",
+          "why": "a TRAE `/rename` only appends to session_index.jsonl, so cached transcripts reread the index like Codex's"
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-sync.ts",
+          "mustContain": "subscribeLivePaneTitles",
+          "why": "a text-only retitle lands in the live title layer, not runtimePaneTitlesByTabId, and must still wake the reread"
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/history/title-sync/AiVaultTabTitleSyncGate.tsx",
+          "mustContain": "subscribeLivePaneRetitles",
+          "why": "the app's live title layer feeds the name sync"
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-freshness.ts",
+          "mustContain": "export function retitledPaneRequests",
+          "why": "committed and live-only retitles share one pane-to-request mapping"
+        },
+        {
+          "file": "src/main/ipc/ai-vault/ai-vault-session-title-routing.ts",
+          "mustContain": "resolveRuntimeTitlesInAgentBatches",
+          "why": "a paired runtime without TRAE support refuses only TRAE's own title batch, and a failed or empty batch reports its sessions unavailable"
+        },
+        {
+          "file": "src/renderer/src/web/preload-api/agents/web-ai-vault-api.ts",
+          "mustContain": "resolveTitlesInAgentBatches",
+          "why": "the browser client reads a paired runtime's names through the desktop's agent batching, so an older host's refusal of TRAE spares Claude and Codex names"
         },
         {
           "file": "src/main/ai-vault/listing/session-list-result-validation.ts",
@@ -3005,7 +3508,7 @@
         },
         {
           "file": "src/main/agent-hooks/server/server-status-application.ts",
-          "mustContain": "hookRowSessionNameReplaced",
+          "mustContain": "hookRowStateStartedAt",
           "why": "a newly accepted provider session starts its own state clock even when the state is unchanged"
         },
         {
@@ -3333,6 +3836,8 @@
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-result.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/actions.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/slices/editor/types/open-file.ts",
         "src/shared/artifacts/artifact-cli-bridge.ts",
         "src/shared/artifacts/artifact-sharing-gate.ts",
@@ -3523,12 +4028,12 @@
           "why": "desktop and release builds bundle the share page script"
         },
         {
-          "file": "skill-guides/orca-cli.md",
+          "file": "src/cli/skills/guides/orca-cli.md",
           "mustContain": "Share on local network from this computer",
           "why": "agents learn the local network sharing gate"
         },
         {
-          "file": "skill-guides/orca-cli/references/artifacts.md",
+          "file": "src/cli/skills/guides/orca-cli/references/artifacts.md",
           "mustContain": "ORCA artifacts service status",
           "why": "agents learn the local network artifact commands"
         },
@@ -3573,6 +4078,11 @@
           "why": "settings search no longer ties the account to artifacts"
         },
         {
+          "file": "src/main/orcad/orcad-orca-account.ts",
+          "mustContain": "export { startOrcadForkServices } from '../integration-builds/orcad-fork-services'",
+          "why": "Re-export keeps the activation seam inside its line budget"
+        },
+        {
           "file": "src/main/backend/core-runtime-activation.ts",
           "mustContain": "startOrcadForkServices",
           "why": "start and stop the owner service on SSH orcad"
@@ -3608,7 +4118,7 @@
           "why": "the share viewer is a standalone page, not renderer CSS"
         },
         {
-          "file": "skill-guides/orca-cli/references/skill-sharing.md",
+          "file": "src/cli/skills/guides/orca-cli/references/skill-sharing.md",
           "mustContain": "skill sharing fails with `sharing_unavailable_on_host`",
           "why": "LAN artifact sharing works on headless hosts; only skill sharing is unavailable there"
         },
@@ -3694,6 +4204,11 @@
           "file": "src/renderer/src/components/tab-bar/create-entry/tab-create-entry-action.ts",
           "mustContain": "resolveTabEntryAbsolutePathHostPolicy",
           "why": "the tab create entry resolves the owning host instead of the local-only guard (REQ-302, REQ-305)"
+        },
+        {
+          "file": "src/renderer/src/components/tab-bar/create-entry/tab-create-entry-classifier.test.ts",
+          "mustContain": "unavailable until the workspace host is ready",
+          "why": "The upstream classifier test expects the fork's blocked-path copy"
         },
         {
           "file": "src/renderer/src/components/tab-bar/create-entry/tab-create-entry-classifier.ts",
@@ -3868,6 +4383,7 @@
       "goal": "主机为任意绝对路径发放 grant，客户端按 grant 读写，不新增 wire 方法之外的协议面",
       "journal": "docs/issue/远程主机绝对路径打开/journal.md",
       "dependsOn": [
+        "src/renderer/src/components/editor/file-ownership/absolute-tab-placement.ts",
         "src/renderer/src/runtime/files/mutations/runtime-file-mutation-rpc.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/rpc/targets/runtime-worktree-selector.ts",
@@ -3974,8 +4490,8 @@
     },
     {
       "id": "mobile-session-continuation",
-      "title": "移动端在新会话中继续：claude / codex 终端通道",
-      "goal": "移动端从当前 claude / codex 会话新建续接会话，复用主机既有 RPC，不改 wire",
+      "title": "移动端在新会话中继续：claude / codex / trae 终端通道",
+      "goal": "移动端从当前 claude / codex / trae 会话新建续接会话，复用主机既有 RPC，不改 wire",
       "journal": "docs/issue/移动端在新会话中继续/journal.md",
       "dependsOn": [
         "src/shared/agent-session/conversation-context/agent-session-continuation.ts",
@@ -4655,6 +5171,260 @@
       "checks": []
     },
     {
+      "id": "local-event-sources",
+      "title": "本机事件源：插件读事件、发帖，Orca 调度并把回答发回线程",
+      "goal": "给只有本机能读写的服务一个通用扩展点：插件当提供方，Orca 轮询、匹配规则、起自动任务，并把回合结束的回答交回提供方",
+      "journal": "docs/issue/本机事件源/journal.md",
+      "dependsOn": [
+        "src/cli/runtime/connection/types.ts",
+        "src/shared/agent-session/journal/agent-session-journal-types.ts",
+        "src/main/automations/automation-service.ts",
+        "src/main/connector-cloud/connector-cloud-request.ts",
+        "src/main/connector-cloud/connector-cloud.ts",
+        "src/main/external-conversations/external-conversation-chat-delivery.ts",
+        "src/main/external-conversations/external-conversation-chat-prompts.ts",
+        "src/main/external-conversations/external-conversation-chat.ts",
+        "src/main/external-conversations/external-conversation-link-index.ts",
+        "src/main/external-conversations/external-conversation-links.ts",
+        "src/main/external-conversations/external-conversation-prompt-standing.ts",
+        "src/main/external-conversations/external-conversation-runtime-host.ts",
+        "src/main/external-conversations/external-conversation-types.ts",
+        "src/main/external-conversations/external-conversation-workers.ts",
+        "src/main/filesystem/atomic-file-publication.ts",
+        "src/main/persistence/loading-store/store.ts",
+        "src/main/persistence/loading-store/user-data-path.ts",
+        "src/main/plugins/discovery/plugin-discovery.ts",
+        "src/main/plugins/plugin-service.ts",
+        "src/main/runtime/orca-runtime.ts",
+        "src/shared/automations/automation-definition.ts",
+        "src/shared/bot-types.ts",
+        "src/shared/connectors/connector-cloud-contract.ts",
+        "src/shared/schema/lazy-zod-schema.ts"
+      ],
+      "policyId": "local-event-sources",
+      "ownedPaths": [
+        "src/shared/local-event-sources/**",
+        "src/main/local-event-sources/**",
+        "src/cli/local-event-sources/**",
+        "docs/issue/本机事件源/**"
+      ],
+      "requiredFiles": [
+        "src/shared/local-event-sources/local-event-source-contract.ts",
+        "src/shared/local-event-sources/automation-local-triggers.ts",
+        "src/shared/local-event-sources/local-conversation.ts",
+        "src/main/local-event-sources/local-event-checker.ts",
+        "src/main/local-event-sources/local-turn-posts.ts",
+        "src/main/local-event-sources/local-conversation-channel.ts",
+        "src/main/local-event-sources/local-event-sources-runtime.ts",
+        "src/cli/local-event-sources/local-event-trigger-spec.ts"
+      ],
+      "seams": [
+        {
+          "file": "mobile/src/bots/MobileConnectorSourceIcon.tsx",
+          "mustContain": "local: 24",
+          "why": "The phone draws a mark for a local source's thread (REQ-3)"
+        },
+        {
+          "file": "src/shared/connectors/external-conversation-link.ts",
+          "mustContain": "local: 'a local source'",
+          "why": "Conversations may come from a local source (REQ-3)"
+        },
+        {
+          "file": "src/shared/rpc-contract/automation-bot-params.ts",
+          "mustContain": "createLocalTriggerSchema()",
+          "why": "automation.create and automation.update take local rules (REQ-2)"
+        },
+        {
+          "file": "src/main/runtime/integrations/automations/runtime-automation-target.ts",
+          "mustContain": "threadsFor(takesThreadReplies, on ?? current?.on)",
+          "why": "The host saves a local rule that answers in its thread without Orca Cloud (REQ-3)"
+        },
+        {
+          "file": "src/main/runtime/integrations/automations/runtime-automation-target.ts",
+          "mustContain": "localEventSourcesRefusal(on)",
+          "why": "A host that runs no plugins refuses a local rule rather than saving one that never fires (REQ-1)"
+        },
+        {
+          "file": "src/cli/automations/automation-bot-create.ts",
+          "mustContain": "onlyLocalTriggers(on)",
+          "why": "A local rule answers in its thread without Orca Cloud (REQ-3)"
+        },
+        {
+          "file": "src/renderer/src/components/automations/authoring/AutomationEditorSettingsSidebar.tsx",
+          "mustContain": "onlyLocalTriggers(saved?.on)",
+          "why": "The editor offers a local rule's thread as its results place (REQ-3)"
+        },
+        {
+          "file": "src/shared/automation-event-triggers.ts",
+          "mustContain": "assertLocalTrigger(",
+          "why": "Rules on local sources are validated with the other event rules (REQ-2)"
+        },
+        {
+          "file": "src/shared/automations/automation-chat-row.ts",
+          "mustContain": "local: 'event'",
+          "why": "A local event's run shows the event mark (REQ-2)"
+        },
+        {
+          "file": "src/shared/automations/automation-run-message.ts",
+          "mustContain": "local: true",
+          "why": "A local event's run message names its event (REQ-2)"
+        },
+        {
+          "file": "src/shared/automations/automation-run-row-words.ts",
+          "mustContain": "local: 'event'",
+          "why": "A local event's run row is worded as an event (REQ-2)"
+        },
+        {
+          "file": "src/shared/bot-event-sources.ts",
+          "mustContain": "local: true",
+          "why": "No bot setting gates a local source (REQ-2)"
+        },
+        {
+          "file": "src/shared/bots/bot-automation-rows.ts",
+          "mustContain": "case 'local':",
+          "why": "Clients list a local rule's facts (REQ-2)"
+        },
+        {
+          "file": "src/renderer/src/components/bots/bot-automation-when.ts",
+          "mustContain": "bots.automations.on.localEvent",
+          "why": "A local rule is worded in the automation list (REQ-2)"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"localEvent\":",
+          "why": "English copy of the rule (REQ-2)"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"localEvent\":",
+          "why": "Chinese copy of the rule (REQ-2)"
+        },
+        {
+          "file": "src/cli/automations/automation-event-trigger-spec.ts",
+          "mustContain": "parseLocalTrigger(spec, local, entriesOf(spec, rest))",
+          "why": "--on accepts local.<provider>.<kind> (REQ-2)"
+        },
+        {
+          "file": "src/cli/automations/automation-event-words.ts",
+          "mustContain": "local: { event:",
+          "why": "The CLI words a local event (REQ-2)"
+        },
+        {
+          "file": "src/cli/bot-automation-eval/bot-automation-eval-grading.ts",
+          "mustContain": "'subject' in actual",
+          "why": "Grading reads a rule that has no subject (REQ-2)"
+        },
+        {
+          "file": "src/main/automations/automation-event-prompt.ts",
+          "mustContain": "local: 'A local source'",
+          "why": "A run's prompt names where its event came from (REQ-2)"
+        },
+        {
+          "file": "src/main/automations/bot-automation-service-wiring.ts",
+          "mustContain": "bindLocalEventSourcesToAutomations(service, store, runtime)",
+          "why": "Local sources ride the automation tick (REQ-2)"
+        },
+        {
+          "file": "src/main/bots/bot-chat-tree-base.ts",
+          "mustContain": "link.source === 'local'",
+          "why": "A local thread's chat shows as a side chat (REQ-3)"
+        },
+        {
+          "file": "src/main/bots/bot-run-results.ts",
+          "mustContain": "replyRunResultInThread(",
+          "why": "A run's result goes to a local thread through its provider (REQ-3, REQ-4)"
+        },
+        {
+          "file": "src/main/connector-cloud/connector-triggers.ts",
+          "mustContain": "!isLocalTrigger(trigger)",
+          "why": "Local rules are never sent to Orca Cloud (REQ-4)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-events.ts",
+          "mustContain": "coveredLinkForPane(this.deps.store, paneKey, this.deps.covers)",
+          "why": "Each events instance tells only its own sources' links (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-host.ts",
+          "mustContain": "watchedLocal?: () => void",
+          "why": "The local watch's start flushes held turn ends (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-leave-lines.ts",
+          "mustContain": "cloudThread && threadMuteSaving(cloudThread)",
+          "why": "Leave lines read mute saves of cloud threads only (REQ-4)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-restart-cuts.ts",
+          "mustContain": "held.splice(0).forEach(tell)",
+          "why": "A restart-cut turn end nobody took stays held (REQ-3)"
+        },
+        {
+          "file": "src/shared/bots/bot-chat-tree-schema.ts",
+          "mustContain": "local: true",
+          "why": "The local source has an entry wherever upstream enumerates connector sources"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-place.ts",
+          "mustContain": "case 'local'",
+          "why": "The local source has an entry wherever upstream enumerates connector sources"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/NativeChatConnectorAskerTag.tsx",
+          "mustContain": "local?: undefined",
+          "why": "The local source has an entry wherever upstream enumerates connector sources"
+        },
+        {
+          "file": "src/renderer/src/components/bots/BotChatOriginIcon.tsx",
+          "mustContain": "local: MessageSquare",
+          "why": "The local source has an entry wherever upstream enumerates connector sources"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-seam-events.ts",
+          "mustContain": "covers: (link) => !isLocalConversation(link)",
+          "why": "Cloud events leave local-source conversations to their own channel"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-seam.ts",
+          "mustContain": "this.eventsFor(event.conversation)?.tell(event)",
+          "why": "A turn end is told to its own source's events (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversation-seam.ts",
+          "mustContain": "this.deliveriesFor(key).adopt(key, chat, text)",
+          "why": "A run bound to a local thread is recorded where an account reset leaves it (REQ-3)"
+        },
+        {
+          "file": "src/main/external-conversations/external-conversations-install.ts",
+          "mustContain": "watchedLocal: () => restartCuts.flush()",
+          "why": "Held turn ends reach the local watch when it starts (REQ-3)"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/connector-leave-thread.ts",
+          "mustContain": "const key = { source: 'slack' as const, externalId: replyKey.externalId }",
+          "why": "Leaving a thread stays a Slack-only act (REQ-4)"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/connectors/connector.ts",
+          "mustContain": "replyInLocalThread({",
+          "why": "bot reply posts to a local thread through its provider (REQ-3, REQ-4)"
+        },
+        {
+          "file": "src/main/startup/plugin-startup/main-process-plugins.ts",
+          "mustContain": "setLocalEventSourcePluginHost(",
+          "why": "Plugins may provide local event sources (REQ-1)"
+        }
+      ],
+      "tests": [
+        "src/main/local-event-sources/local-event-sources.test.ts",
+        "src/main/local-event-sources/local-source-conversations.test.ts",
+        "src/main/local-event-sources/local-rules-at-save.test.ts",
+        "src/cli/local-event-sources/local-event-trigger-spec.test.ts",
+        "src/cli/local-event-sources/local-rule-results-to.test.ts"
+      ],
+      "checks": []
+    },
+    {
       "id": "terminal-chat-view-button",
       "title": "终端头部切到聊天视图：新增按钮，与「在新聊天中接管」区分",
       "goal": "终端窗格头部新增「切到聊天视图」，agent 运行中也能就地切换；原按钮中文改名「在新聊天中接管」，两个功能不再同名",
@@ -4692,7 +5462,7 @@
           "why": "The active pane's chat view eligibility is projected like its other activePaneCan* flags (REQ-1)"
         },
         {
-          "file": "src/renderer/src/components/terminal-pane/context-menu/TerminalContextMenu.tsx",
+          "file": "src/renderer/src/components/terminal-pane/context-menu/TerminalContextMenuItems.tsx",
           "mustContain": "t('terminalChatViewButton.switchToChatView', 'Switch to Chat View')",
           "why": "The pane right-click chat view item shares the header button's name (REQ-2)"
         },
@@ -4727,12 +5497,8 @@
           "why": "The pane projection passes the active pane's chat view eligibility through to the header button (REQ-1)"
         }
       ],
-      "tests": [
-        "src/renderer/src/components/terminal-chat-view-button/TerminalPaneChatViewButton.test.tsx"
-      ],
-      "checks": [
-        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/components/terminal-chat-view-button"
-      ]
+      "tests": [],
+      "checks": ["pnpm tc:web"]
     },
     {
       "id": "gitea-host-verification",
@@ -4767,6 +5533,7 @@
       "goal": "聊天撞用量限额后，账号在限额提示的时间之前恢复可用时提前自动继续，排队消息随之放行",
       "journal": "docs/issue/限额提前恢复自动继续/journal.md",
       "dependsOn": [
+        "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-cache.ts",
         "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-types.ts",
         "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-chain.ts",
         "src/shared/agent-usage/rate-limits/rate-limit-spent-windows.ts",
@@ -4911,12 +5678,12 @@
           "why": "Generated from the host API table; regenerate instead of editing"
         },
         {
-          "file": "skill-guides/orca-plugin-authoring/references/events.md",
+          "file": "src/cli/skills/guides/orca-plugin-authoring/references/events.md",
           "mustContain": "remote?: { name: string; url: string }",
           "why": "Generated from the host API table; regenerate instead of editing"
         },
         {
-          "file": "skill-guides/orca-plugin-authoring/references/host-api.md",
+          "file": "src/cli/skills/guides/orca-plugin-authoring/references/host-api.md",
           "mustContain": "remote?: { name: string; url: string }",
           "why": "Generated from the host API table; regenerate instead of editing"
         },
@@ -4929,6 +5696,11 @@
           "file": "resources/plugins/declarative/orca-testing.mjs",
           "mustContain": ",remote:",
           "why": "The plugin testing kit bundles the host API schemas; regenerate with pnpm generate:plugin-declarative-runtime"
+        },
+        {
+          "file": "resources/plugins/declarative/orca-test-hooks.mjs",
+          "mustContain": "reexport-star",
+          "why": "The test hooks bundle is generated from fork sources; regenerate with pnpm generate:plugin-declarative-runtime"
         }
       ],
       "tests": [
@@ -5413,7 +6185,7 @@
           "why": "Validate the project branch independently of ordinary peer mail fields."
         },
         {
-          "file": "src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx",
+          "file": "src/renderer/src/components/settings/runtime-environments/server-rows/use-runtime-server-row-display.tsx",
           "mustContain": "ProjectSessionSharingSetting",
           "why": "Expose per-server consent in desktop Servers settings."
         },
@@ -5558,7 +6330,7 @@
           "why": "Resolve paired server selectors against the discovery catalog's ID and name projection."
         },
         {
-          "file": "skill-guides/orca-cli.md",
+          "file": "src/cli/skills/guides/orca-cli.md",
           "mustContain": "ORCA project sessions --json",
           "why": "Document cross-host project session discovery, Peer Mail SOP, and controlled worker refusal handling."
         },
@@ -5655,6 +6427,10 @@
         "src/main/session-status-bot-wake/bot-wake-settings-methods.ts",
         "src/main/session-status-bot-wake/session-status-bot-wake-install.ts",
         "src/main/session-status-bot-wake/antigravity-session-read.ts",
+        "src/main/session-status-bot-wake/item-session-followers.ts",
+        "src/main/session-status-bot-wake/remote-session-read-mark.ts",
+        "src/main/session-status-bot-wake/session-stop-telling.ts",
+        "src/shared/session-status-bot-wake/item-session-follow-rules.ts",
         "src/renderer/src/session-status-bot-wake/SessionStatusBotWakeSettings.tsx",
         "src/renderer/src/session-status-bot-wake/render-bot-wake-settings-section.tsx",
         "src/cli/session-status-bot-wake/bot-wake-cli-handlers.ts",
@@ -5667,6 +6443,8 @@
         "src/main/native-chat/transcript-discovery/transcript-file-presence.ts",
         "src/main/native-chat/transcript-tail-reader.ts",
         "src/main/bots/bot-chat-session.ts",
+        "src/main/bots/bot-items-ops.ts",
+        "src/shared/rpc-contract/agent-activity/agent-activity-marks-params.ts",
         "src/main/runtime/client/activity-marks/activity-mark-registry.ts",
         "src/main/runtime/client/events/keyed-trailing-edge-coalescer.ts",
         "src/main/runtime/mobile-desktop-relay/mobile-desktop-relay-hosts.ts",
@@ -5683,6 +6461,7 @@
         "src/shared/agent-status/contracts/agent-status-ipc-payload.ts",
         "src/shared/agent-status/contracts/agent-status-types.ts",
         "src/shared/agent-status/lifecycle/agent-transitions.ts",
+        "src/shared/bots/bot-items.ts",
         "src/shared/bots/bot-spawned-agent-mute.ts",
         "src/shared/cli/cli-argument-boundary.ts",
         "src/shared/execution-host/execution-host.ts",
@@ -5842,6 +6621,7 @@
       ],
       "tests": [
         "src/shared/session-status-bot-wake/session-stop-notice-rules.test.ts",
+        "src/shared/session-status-bot-wake/item-session-follow-rules.test.ts",
         "src/shared/session-status-bot-wake/session-stop-notice-text.test.ts",
         "src/main/session-status-bot-wake/bot-wake-delivery.test.ts",
         "src/main/session-status-bot-wake/remote-session-stop-source.test.ts",
@@ -5862,6 +6642,7 @@
         "src/shared/plugin-workspace-remote/plugin-workspace-remote.ts",
         "src/shared/worktree/id.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/plugins/catalog/plugin-contribution-catalog.ts"
       ],
       "policyId": "plugin-review-panel",
@@ -5885,6 +6666,623 @@
       "tests": ["src/shared/plugin-review-panel/review-panel-claim.test.ts"],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/plugin-review-panel"
+      ]
+    },
+    {
+      "id": "trae-agent-parity",
+      "title": "TRAE CLI 完整支持：按 Codex 家族接入状态、恢复、聊天、互切与会话历史",
+      "goal": "TRAE CLI 在 Orca 里与 Codex 体验一致：实时状态、会话恢复与分叉、ACP 聊天与 Bots、终端与聊天互切、就地聊天视图、会话历史，本机与 SSH 主机都可用",
+      "journal": "docs/issue/trae-cli完整支持/journal.md",
+      "dependsOn": [
+        "src/main/acp/acp-dialects/acp-dialect.ts",
+        "src/main/acp/acp-dialects/omp-dialect.ts",
+        "src/main/acp/launch/acp-account-binding.ts",
+        "src/main/acp/launch/acp-launch-contract.ts",
+        "src/main/agent-hooks/installation/commands/managed-hook-command-matching.ts",
+        "src/main/agent-hooks/installation/commands/posix-hook-command.ts",
+        "src/main/agent-hooks/installation/commands/windows-agent-hook-post-command.ts",
+        "src/main/agent-hooks/installation/configuration/hook-config-schema.ts",
+        "src/main/agent-hooks/installation/configuration/hooks-json-read.ts",
+        "src/main/agent-hooks/installation/configuration/hooks-json-remote.ts",
+        "src/main/agent-hooks/installation/configuration/hooks-json-write-async.ts",
+        "src/main/agent-hooks/installation/remote/hook-text-files-remote.ts",
+        "src/main/agent-hooks/installation/scripts/claude-background-job-guard.ts",
+        "src/main/agent-hooks/installation/scripts/hook-post-command.ts",
+        "src/main/agent-hooks/installation/scripts/hook-process-capture.ts",
+        "src/main/agent-hooks/installation/scripts/hook-stdin-contract.ts",
+        "src/main/agent-hooks/installation/scripts/managed-hook-script-path.ts",
+        "src/main/agent-hooks/installation/scripts/managed-hook-script-refresh.ts",
+        "src/main/agent-hooks/installation/scripts/managed-hook-script-write.ts",
+        "src/main/agent-hooks/installation/scripts/managed-script-write-remote.ts",
+        "src/main/ai-vault/discovery/session-scanner-roots.ts",
+        "src/main/ai-vault/parsing/session-scanner-accumulator.ts",
+        "src/main/ai-vault/scanners/codex/session-scanner-codex-parser.ts",
+        "src/main/ai-vault/scanners/codex/session-scanner-codex-resume-restore.ts",
+        "src/main/ai-vault/transcripts/session-transcript-consumers.ts",
+        "src/main/codex/configuration/toml/config-toml-syntax.ts",
+        "src/main/codex/hooks/definitions/codex-hook-command-form.ts",
+        "src/main/codex/trust/hooks/codex-hook-approval-first-write.ts",
+        "src/main/codex/trust/identity/codex-trust-identity.ts",
+        "src/main/codex/trust/toml/codex-trust-config-mutation-queue.ts",
+        "src/main/codex/trust/toml/config-toml-hook-trust-edit.ts",
+        "src/main/codex/trust/toml/config-toml-hook-trust-read.ts",
+        "src/main/codex/trust/toml/config-toml-trust.ts",
+        "src/main/filesystem/concurrent-file-edit-guard.ts",
+        "src/main/mcp-servers/terminal/codex-terminal-mcp-args.ts",
+        "src/main/mcp-servers/terminal/terminal-mcp-delivery.ts",
+        "src/main/mcp-servers/terminal/terminal-mcp-wsl-servers.ts",
+        "src/main/native-chat/conversation-adoption/structured-agent-cli-conversations.ts",
+        "src/main/native-chat/transcript-discovery/session-file-host-lookup.ts",
+        "src/main/native-chat/transcript-discovery/wsl-session-path-scan.ts",
+        "src/shared/agent-hook-listener/listener-state.ts",
+        "src/shared/agent-hook-listener/providers/codex/codex-events.ts",
+        "src/shared/agent-hook-listener/providers/codex/codex-pane-transcript-retirement.ts",
+        "src/shared/agent-session/options/model-catalog/agent-session-model-option.ts",
+        "src/shared/agent-status/contracts/agent-status-types.ts",
+        "src/shared/file-access/absolute-dir-override.ts",
+        "src/shared/file-access/wsl-paths.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/skills/discovery/skills.ts",
+        "src/shared/source-control/ai/generation/commit-message-agent-spec.ts",
+        "src/shared/source-control/ai/generation/commit-message-generation-options.ts"
+      ],
+      "policyId": "trae-agent-parity",
+      "ownedPaths": [
+        "src/main/trae-agent/**",
+        "src/shared/trae-agent/**",
+        "docs/issue/trae-cli完整支持/**"
+      ],
+      "requiredFiles": [
+        "src/main/trae-agent/trae-home-paths.ts",
+        "src/main/trae-agent/hooks/trae-hook-service.ts",
+        "src/main/trae-agent/acp/trae-acp-launch-spec.ts",
+        "src/main/trae-agent/trae-session-file-lookup.ts",
+        "src/main/trae-agent/trae-transcript-import.ts",
+        "src/main/trae-agent/trae-session-history-source.ts",
+        "src/shared/trae-agent/trae-tui-agent-config.ts",
+        "src/shared/trae-agent/trae-composer-ready-scanner.ts"
+      ],
+      "seams": [
+        {
+          "file": "mobile/src/session/native-chat/transcript/sending/use-mobile-native-chat-message-send.ts",
+          "mustContain": "resolveNativeChatTranscriptAgent(agent) === 'codex'",
+          "why": "Mobile types slash commands key by key for TRAE's Codex-derived composer"
+        },
+        {
+          "file": "src/main/acp/launch/acp-instructions.ts",
+          "mustContain": "systemPrompt?: AcpSessionStartOptions['systemPrompt']",
+          "why": "An instructions delivery can use ACP's session systemPrompt, which TRAE chats and bots need"
+        },
+        {
+          "file": "src/main/acp/launch/acp-launch-registry.ts",
+          "mustContain": "trae-agent/acp/trae-acp-launch-spec",
+          "why": "TRAE CLI's `traecli acp serve` is a structured chat agent"
+        },
+        {
+          "file": "src/main/acp/launch/acp-visuals-instructions.ts",
+          "mustContain": "systemPrompt: instructions.systemPrompt",
+          "why": "The delivered systemPrompt rides on the structured launch"
+        },
+        {
+          "file": "src/main/acp/protocol/acp-session-setup.ts",
+          "mustContain": "systemPrompt?: { mode: 'append'",
+          "why": "session/new, load and resume can carry an appended systemPrompt"
+        },
+        {
+          "file": "src/main/acp/launch/acp-session-meta.ts",
+          "mustContain": "launch.systemPrompt ? { systemPrompt: launch.systemPrompt }",
+          "why": "Standing instructions are sent as systemPrompt on open and reopen"
+        },
+        {
+          "file": "src/main/agent-hooks/installation/agent-home-login-shell.ts",
+          "mustContain": "'TRAE_HOME', 'TRAECLI_HOME'",
+          "why": "orcad adopts a TRAE home set only in the SSH host's login shell profile before installing hooks, as it does GROK_HOME and KIRO_HOME"
+        },
+        {
+          "file": "src/main/agent-hooks/installation/managed-agent-hook-registry.ts",
+          "mustContain": "traeHookService.install()",
+          "why": "TRAE CLI status hooks are installed, refreshed, removed and reported through the managed hook registry"
+        },
+        {
+          "file": "src/main/agent-hooks/installation/remote-managed-hook-installers.ts",
+          "mustContain": "traeHookService.installRemote(sftp, remoteHome)",
+          "why": "SSH hosts get TRAE CLI status hooks through the shared remote installer"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-cleanup.ts",
+          "mustContain": "discardCodexFamilyPaneOwner(this.state, paneKey, deleted.payload.agentType)",
+          "why": "Clearing a host's rows drops a TRAE pane's Codex provider state as it does Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-codex-question-skip.ts",
+          "mustContain": "!isCodexFamilyAgent(payload?.agentType)",
+          "why": "Skipping TRAE's async question restates its row like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-foreign-turn-hook.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "A relayed TRAE side thread keeps the pane's row like a Codex one"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-hook-transcript-prefetch.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "TRAE rollouts are prefetched off the main thread like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-hydration.ts",
+          "mustContain": "isCodexFamilyAgent(entry.payload.agentType)",
+          "why": "Restored TRAE rows reseed the Codex provider state after restart"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-ingest-normalization.ts",
+          "mustContain": "isCodexFamilyAgent(record.source)",
+          "why": "Spooled TRAE hooks prefetch rollouts and re-arm transcript polls like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-relay-sessions.ts",
+          "mustContain": "!isCodexFamilyAgent(payload.agentType)",
+          "why": "A relayed TRAE row's subagent roster is scoped to its relay session like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-row-ownership.ts",
+          "mustContain": "!isCodexFamilyAgent(row.payload.agentType)",
+          "why": "A waiting TRAE row's freshness renews like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-status-application.ts",
+          "mustContain": "!isPromptlessCodexFamilyStart(payload)",
+          "why": "A TRAE SessionStart without a prompt does not open a turn, like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-status-retries.ts",
+          "mustContain": "codexFamilySource(original.source)",
+          "why": "TRAE transcript polls run and replay under TRAE's own source"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-status-update.ts",
+          "mustContain": "isWorkingCodexFamilyRow(attachedPayload.payload)",
+          "why": "A latched TRAE cancel marks its lead turn interrupted like Codex's"
+        },
+        {
+          "file": "src/main/agent-launch/trust/agent-workspace-trust.ts",
+          "mustContain": "preset === 'codex' || preset === 'trae'",
+          "why": "TRAE folder trust shares Codex's worker, lock queue and write deadline"
+        },
+        {
+          "file": "src/main/agent-launch/trust/execution-host-workspace-trust.ts",
+          "mustContain": "traeConfigTomlPath(host.agentEnv ?? {}, host.agentHome)",
+          "why": "TRAE folder trust reuses Codex's project-trust writer on traecli.toml"
+        },
+        {
+          "file": "src/main/ai-vault-search/indexing/session-search-index-consumer.ts",
+          "mustContain": "trae: false",
+          "why": "TRAE session titles are indexed like Codex's"
+        },
+        {
+          "file": "src/main/ai-vault/discovery/session-scanner-agent-sources.ts",
+          "mustContain": "trae: TRAE_AGENT_SOURCE",
+          "why": "Session History scans the host's TRAE sessions folder"
+        },
+        {
+          "file": "src/main/ai-vault/scan-service/session-scanner-service-env.ts",
+          "mustContain": "'TRAECLI_HOME',",
+          "why": "The scanner child keeps a relocated TRAE home, as it does CODEX_HOME"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/parent-agent-session-env.ts",
+          "mustContain": "...TRAE_SESSION_STAMP_ENV_KEYS",
+          "why": "Processes Orca starts drop a calling TRAE task's stamps, as they drop Codex's"
+        },
+        {
+          "file": "src/main/ai-vault/parse-cache/session-resume-state-factories.ts",
+          "mustContain": "case 'trae':",
+          "why": "TRAE rows keep their agent through incremental parsing"
+        },
+        {
+          "file": "src/main/ai-vault/parsing/session-scanner-agent-parser.ts",
+          "mustContain": "parseTraeSessionFile(candidate.file, platform, messages)",
+          "why": "TRAE rollouts are parsed by the Codex parser wrapper"
+        },
+        {
+          "file": "src/main/ai-vault/scanner-fixtures/session-scanner-test-fixtures.ts",
+          "mustContain": "traeSessionsDir: join(root, 'trae-sessions')",
+          "why": "Isolated scans never read the real TRAE store"
+        },
+        {
+          "file": "src/main/ai-vault/scope/session-scope-cwd.ts",
+          "mustContain": "trae: head(",
+          "why": "Workspace scoping reads TRAE's session_meta cwd like Codex's"
+        },
+        {
+          "file": "src/main/ai-vault/session-scanner-types.ts",
+          "mustContain": "traeSessionsDir?: string",
+          "why": "Scans can override the TRAE store"
+        },
+        {
+          "file": "src/main/bots/bot-session-instructions-each-start.test.ts",
+          "mustContain": "trae: true",
+          "why": "The exhaustive each-start table covers TRAE"
+        },
+        {
+          "file": "src/main/codex/trust/hooks/codex-hook-approval-first-write.ts",
+          "mustContain": "export function holdsEntryAtApprovedSlot(",
+          "why": "TRAE's install rollback keeps an approval whose hook a concurrent writer already published at its slot, as Codex's rollback does"
+        },
+        {
+          "file": "src/main/mcp-servers/agent-configs/agent-mcp-config-locations.ts",
+          "mustContain": "return [traeConfigTomlPath(env, homeDir)]",
+          "why": "TRAE CLI's MCP servers are read from traecli.toml in the codex-toml dialect"
+        },
+        {
+          "file": "src/main/mcp-servers/terminal/terminal-mcp-adapters.ts",
+          "mustContain": "agent === 'trae' ? traeTerminalMcpAdapter : null",
+          "why": "Orca's MCP servers reach TRAE CLI terminals"
+        },
+        {
+          "file": "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+          "mustContain": "const rollout = resolveNativeChatTranscriptAgent(input.agent) === 'codex'",
+          "why": "Adopted TRAE sessions prove identity from their Codex-style rollouts"
+        },
+        {
+          "file": "src/main/native-chat/session-file-resolver.ts",
+          "mustContain": "findTraeSessionFile(",
+          "why": "ID-only TRAE lookups search TRAE's own sessions folder and never Codex homes"
+        },
+        {
+          "file": "src/main/native-chat/conversation-naming/structured-chat-automatic-generation.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE keeps every session, so naming runs would pollute its history"
+        },
+        {
+          "file": "src/main/runtime/orchestration/addressing/groups/group-addressing.ts",
+          "mustContain": "trae: 'trae'",
+          "why": "Orchestration can address TRAE terminals with @trae"
+        },
+        {
+          "file": "src/main/runtime/session-lifecycle/projection/runtime-mobile-agent-status-evidence.ts",
+          "mustContain": "isCodexFamilyAgent(status.agentType)",
+          "why": "Mobile trusts a TRAE hook's running turn like Codex's"
+        },
+        {
+          "file": "src/main/runtime/session-tabs/chat/structured-session-create-support.ts",
+          "mustContain": "input.agent === 'trae'",
+          "why": "Adopted TRAE rollouts get their store so fork parents resolve"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-composer-draft-reader.ts",
+          "mustContain": "agent === 'dsh' || agent === 'trae'",
+          "why": "TRAE's composer draft is read reliably"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-prompt-submission-verification.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE turn starts are observed through its UserPromptSubmit hook"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-prompt-submission-verification.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "Dispatched prompts to TRAE settle on its turn-start hook, as they do for Codex"
+        },
+        {
+          "file": "src/shared/terminal/runtime/runtime-terminal-send-contract.ts",
+          "mustContain": "'codex' | 'trae'",
+          "why": "Prompt receipts name TRAE as the provider that observed the turn start"
+        },
+        {
+          "file": "src/shared/source-control/ai/generation/commit-message-plan.ts",
+          "mustContain": "isCodexFamilyAgent(input.agentId)",
+          "why": "TRAE commit message generation probes its MCP servers with the same recipe options as Codex"
+        },
+        {
+          "file": "src/main/text-generation/policies/source-control-read-only-policy.ts",
+          "mustContain": "isCodexFamilyAgent(input.agentId)",
+          "why": "TRAE text tasks turn off MCP servers, plugins and apps like Codex's read-only policy"
+        },
+        {
+          "file": "src/main/text-generation/execution/source-control-local-generation.ts",
+          "mustContain": "'codex', 'trae'",
+          "why": "TRAE text tasks go through the read-only policy step before traecli exec"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/terminal-agent-status-and-submission.ts",
+          "mustContain": "isCodexFamilyAgent(recognizeAgentProcess(result.process)?.agent)",
+          "why": "A finished TRAE hook recovers submission like Codex's"
+        },
+        {
+          "file": "src/main/skills/discovery/skill-discovery-sources.ts",
+          "mustContain": "source(...traeCliSkillSource(home, args.pathApi))",
+          "why": "TRAE CLI reads skills from $TRAE_HOME/skills"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-picker-command-dispatch.ts",
+          "mustContain": "resolveNativeChatTranscriptAgent(agent) === 'codex'",
+          "why": "TRAE's Codex-derived composer takes picker commands key by key"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/submit/use-native-chat-pty-composer-send.ts",
+          "mustContain": "resolveNativeChatTranscriptAgent(args.agent) === 'codex'",
+          "why": "TRAE's Codex-derived composer takes slash commands key by key"
+        },
+        {
+          "file": "src/renderer/src/components/terminal-pane/agent-status/input-inference/agent-question-answered-inference.ts",
+          "mustContain": "isCodexFamilyAgent(entry.agentType)",
+          "why": "Answering TRAE's async question is inferred like Codex's"
+        },
+        {
+          "file": "src/renderer/src/runtime/hosted-terminals/creation/agent-launch/agent-resume-host-authority-capability.ts",
+          "mustContain": "trae: AGENT_SESSION_TRAE_RESUME_RUNTIME_CAPABILITY",
+          "why": "Clients offer TRAE resume only to hosts that advertise it"
+        },
+        {
+          "file": "src/renderer/src/store/slices/agent-status/live-status/agent-status-live-entry-timing.ts",
+          "mustContain": "sameCodexFamilyAgent(existing.agentType, agentType)",
+          "why": "A TRAE row keeps its turn timing like Codex's, never across agents"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/configuration/agent-hook-types.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE CLI is a managed hook install target"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/normalization/normalize-hook-payload.ts",
+          "mustContain": "providerTurnId: isCodexFamilyAgent(source)",
+          "why": "TRAE rows carry their native turn id like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/pane-provider-session.ts",
+          "mustContain": "isCodexFamilyAgent(incoming.payload.agentType)",
+          "why": "TRAE subagent hooks keep the root session, cwd and model like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/provider-dispatch.ts",
+          "mustContain": "payload = normalizeTraeEvent(",
+          "why": "TRAE hook payloads are parsed by Codex's parser and reported as trae"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/provider-dispatch.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "TRAE side threads and ended turns are classified like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-ephemeral-threads.ts",
+          "mustContain": "sameCodexFamilyAgent(row?.payload.agentType, agent)",
+          "why": "A TRAE row's side thread is recognised like Codex's, never across agents"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-question-skip.ts",
+          "mustContain": "withCodexFamilyAgent(payload, row.payload.agentType)",
+          "why": "A skipped TRAE question restates the row as trae"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-session-start.ts",
+          "mustContain": "sameCodexFamilyAgent(previous.payload.agentType, agent)",
+          "why": "TRAE SessionStart and turn context reconcile like Codex's, never across agents"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-state.ts",
+          "mustContain": "sameCodexFamilyAgent(previous?.agentType, payload.agentType)",
+          "why": "A relayed TRAE row reseeds Codex provider state only from a TRAE row"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-transcript-poll.ts",
+          "mustContain": "withCodexFamilyAgent(payload, agent)",
+          "why": "Rows from TRAE rollout polls stay trae"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/provider-event-routing.ts",
+          "mustContain": "case 'trae':",
+          "why": "TRAE shares Codex's turn boundaries and tool fields"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/source-routing.ts",
+          "mustContain": "'/hook/trae': 'trae'",
+          "why": "The trae hook route is accepted by the status server"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/state/agent-hook-cancel-verdict-latch.ts",
+          "mustContain": "!isCodexFamilyAgent(incoming.payload.agentType)",
+          "why": "A TRAE cancel latches its verdict like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/state/agent-hook-turn-end-timing.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "TRAE turn ends key on its native turn id like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/transcript-poll-policy.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "TRAE rollouts are polled and watched like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/transport/agent-hook-relay.ts",
+          "mustContain": "'trae'",
+          "why": "The trae hook source is accepted at the relay boundary"
+        },
+        {
+          "file": "src/shared/agent-launch/catalog/acp-chat-command-display.ts",
+          "mustContain": "trae: { command: 'traecli', args: ['acp', 'serve'] }",
+          "why": "TRAE chat runs `traecli acp serve` regardless of the terminal command setting"
+        },
+        {
+          "file": "src/shared/agent-launch/catalog/tui-agent-config-types.ts",
+          "mustContain": "'trae-composer-prompt'",
+          "why": "TRAE has its own composer-ready signal and a trust preset"
+        },
+        {
+          "file": "src/shared/agent-launch/catalog/tui-agent-config.ts",
+          "mustContain": "trae: TRAE_TUI_AGENT_CONFIG",
+          "why": "TRAE's terminal launch config lives in the feature folder"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/agent-chat-permission-support.test.ts",
+          "mustContain": "trae: { 'accept-edits': 'ask' }",
+          "why": "The exhaustive chat permission test covers TRAE"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/agent-chat-permission-support.ts",
+          "mustContain": "trae: CODEX_CHAT_PERMISSION_MODES",
+          "why": "TRAE chats offer Ask, Auto and Full access like Codex"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/agent-permission-args.ts",
+          "mustContain": "trae: TRAE_PERMISSION_CARRIERS",
+          "why": "TRAE's permission flags are recognised in user launch arguments"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/tui-agent-permission-choice.ts",
+          "mustContain": "trae: '-a on-request -s read-only -c approvals_reviewer=user'",
+          "why": "TRAE's Ask mode uses Codex's approval and sandbox flags"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/tui-agent-permissions.ts",
+          "mustContain": "trae: '--permission-mode auto'",
+          "why": "TRAE's Auto mode routes approvals through its auto-reviewer"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/agent-resume-argv.ts",
+          "mustContain": "['traecli', 'fork', id]",
+          "why": "TRAE sessions resume and fork by session id"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/readiness/codex-composer-ready-scanner.ts",
+          "mustContain": "event.report.app === programStatusApp",
+          "why": "The Codex composer scanner accepts TRAE's OSC 7501 app id"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/readiness/draft-paste-ready-scanner.test.ts",
+          "mustContain": "'trae-composer-prompt'",
+          "why": "The single-signal oracle excludes TRAE's structural signal"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/readiness/draft-paste-ready-scanner.ts",
+          "mustContain": "'trae-composer-prompt': createTraeComposerReadyScanner",
+          "why": "TRAE paste readiness waits for its own idle report"
+        },
+        {
+          "file": "src/shared/agent-session/lifecycle/agent-session-resume.ts",
+          "mustContain": "case 'trae': {",
+          "why": "TRAE is resumable; its session id and transcript path are read like Codex's"
+        },
+        {
+          "file": "src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts",
+          "mustContain": "loginCommand: ['traecli', 'login']",
+          "why": "A signed-out TRAE chat shows sign-in guidance"
+        },
+        {
+          "file": "src/shared/agent-session/lifecycle/resume/agent-session-resume-runtime-capabilities.ts",
+          "mustContain": "AGENT_SESSION_TRAE_RESUME_RUNTIME_CAPABILITY",
+          "why": "Hosts advertise agent-session.trae-resume.v1"
+        },
+        {
+          "file": "src/shared/agent-session/view/structured-agent-cli-conversation-adoption.ts",
+          "mustContain": "trae: ['trae']",
+          "why": "TRAE terminal conversations can be continued in chat"
+        },
+        {
+          "file": "src/shared/agent-status/lifecycle/agent-interrupt-intent.ts",
+          "mustContain": "isCodexFamilyAgent(agentType)",
+          "why": "Ctrl-C and Escape interrupt a TRAE turn like a Codex one"
+        },
+        {
+          "file": "src/shared/agent-status/lifecycle/agent-stop-hook-continuation.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "TRAE's stop_hook_active re-entry continues the turn like Codex's"
+        },
+        {
+          "file": "src/shared/agent-status/process/agent-headless-command.ts",
+          "mustContain": "trae: isTraeHeadlessOneShotCommand",
+          "why": "`traecli exec` and `review` are recognised as one-shot runs"
+        },
+        {
+          "file": "src/shared/ai-vault/contracts/ai-vault-types.ts",
+          "mustContain": "trae: 'Trae'",
+          "why": "Session History lists TRAE sessions"
+        },
+        {
+          "file": "src/shared/ai-vault/resume/ai-vault-resume-command.ts",
+          "mustContain": "case 'trae':",
+          "why": "History resumes TRAE sessions with `traecli resume`"
+        },
+        {
+          "file": "src/shared/ai-vault/session-display/ai-vault-session-log-resource.ts",
+          "mustContain": "trae: jsonlLog",
+          "why": "The log viewer opens TRAE's jsonl"
+        },
+        {
+          "file": "src/cli/bots/bot-tools.ts",
+          "mustContain": "'trae'",
+          "why": "`orca bot tools` names the servers a TRAE bot inherits from its owner's config"
+        },
+        {
+          "file": "src/shared/bots/bot-agents.ts",
+          "mustContain": "'trae'",
+          "why": "Bots can run on TRAE"
+        },
+        {
+          "file": "src/shared/bots/bot-skill-projects.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE bots list linked project skills"
+        },
+        {
+          "file": "src/shared/mcp-servers/mcp-servers.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE CLI is an MCP delivery agent"
+        },
+        {
+          "file": "src/shared/native-chat/input/commands/native-chat-agent-profiles.ts",
+          "mustContain": "trae: { skillPrefix: '/', skillSourceOwner: 'trae' }",
+          "why": "TRAE invokes skills as /name and its folders are scanned"
+        },
+        {
+          "file": "src/shared/native-chat/input/commands/native-chat-slash-commands.ts",
+          "mustContain": "trae: traeSlashCommands(CODEX_COMMANDS)",
+          "why": "TRAE's chat view offers the Codex slash commands TRAE CLI ships"
+        },
+        {
+          "file": "src/shared/native-chat/input/composer/agent-image-paste.ts",
+          "mustContain": "'trae',",
+          "why": "Pasted image paths become attachments in TRAE's composer"
+        },
+        {
+          "file": "src/shared/native-chat/native-chat-agent-support.ts",
+          "mustContain": "if (agent === 'trae') {",
+          "why": "TRAE's in-place chat view reuses Codex transcript decoding, turn detection and keys"
+        },
+        {
+          "file": "src/shared/program-status/agent-status-projector.ts",
+          "mustContain": "traecli: 'trae'",
+          "why": "OSC 7501 app=traecli reports map to the trae agent"
+        },
+        {
+          "file": "src/shared/source-control/ai/generation/commit-message-agent-specs-primary.ts",
+          "mustContain": "trae: TRAE_COMMIT_MESSAGE_AGENT_SPEC",
+          "why": "Commit message generation can run `traecli exec`"
+        },
+        {
+          "file": "src/shared/source-control/ai/generation/commit-message-recipe-options.ts",
+          "mustContain": "stripTraePolicyArgs(args)",
+          "why": "TRAE's sandbox-widening flags are stripped from commit-message recipes"
+        },
+        {
+          "file": "src/wsl-guest/agent-hooks/results/agent-hook-result-retry-scheduler.ts",
+          "mustContain": "isCodexFamilyAgent(poll.source)",
+          "why": "The WSL relay polls TRAE rollouts like Codex's"
+        },
+        {
+          "file": "src/wsl-guest/agent-hooks/status/agent-hook-provider-normalization.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "The WSL relay keeps a TRAE subagent's root context like Codex's"
+        }
+      ],
+      "tests": [
+        "src/main/trae-agent/hooks/trae-codex-family-status.test.ts",
+        "src/main/trae-agent/hooks/trae-hook-service.test.ts",
+        "src/main/trae-agent/hooks/trae-nested-hook-guard.test.ts",
+        "src/main/trae-agent/trae-resume-argv.test.ts",
+        "src/main/trae-agent/trae-session-file-lookup.test.ts"
+      ],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/trae-agent src/shared/trae-agent"
       ]
     }
   ]

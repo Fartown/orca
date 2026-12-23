@@ -27,10 +27,8 @@ import {
   type StartupFollowupPromptOptions,
   type WorktreeStartupReadinessHost
 } from './runtime-worktree-startup-readiness'
-import {
-  provisionWorktreeTerminals,
-  type WorktreeTerminalProvisioningHost
-} from './runtime-worktree-terminal-provisioning'
+import { provisionWorktreeTerminals } from './runtime-worktree-terminal-provisioning'
+import type { WorktreeTerminalProvisioningHost } from './runtime-worktree-terminal-provisioning'
 import { waitForTerminalComposer } from '../../terminal/wait/terminal-composer-lifetime'
 import { pasteStartupDraftInCustody } from './startup-draft-custody'
 import { worktreeRowTarget } from '../../../persistence/host-qualified-worktree-meta'
@@ -110,7 +108,15 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
     if (targetsHost || targetsClients) {
       // Inactive renderer-owned panes may need desktop activation to gain PTYs.
       if (targetsHost) {
-        const requested = this.notifyHostActivateWorktree(worktree.repoId, worktree.id)
+        const requested = this.notifyHostActivateWorktree(
+          worktree.repoId,
+          worktree.id,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          repo && { hostId: getRepoExecutionHostId(repo) }
+        )
         hostWindow = requested
           ? 'requested'
           : this.hasAuthoritativeWindow()
@@ -214,21 +220,15 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
     if (!this.store) {
       throw new Error('runtime_unavailable')
     }
+    const { launchScope, ...startupInputs } = launchInputs ?? {}
     return buildWorktreeStartupForAgent({
       repo,
       agent,
       ...(prompt !== undefined ? { prompt } : {}),
       ...(launchPreferences ? { launchPreferences } : {}),
-      ...(launchInputs?.agentArgs !== undefined ? { agentArgs: launchInputs.agentArgs } : {}),
-      ...(launchInputs?.sessionOptions ? { sessionOptions: launchInputs.sessionOptions } : {}),
-      ...(launchInputs?.extraAgentArgs ? { extraAgentArgs: launchInputs.extraAgentArgs } : {}),
-      ...(launchInputs?.suppressStartupUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {}),
-      ...(launchInputs?.launchSource ? { launchSource: launchInputs.launchSource } : {}),
-      ...(launchInputs?.onPromptCarry ? { onPromptCarry: launchInputs.onPromptCarry } : {}),
-      ...(launchInputs?.forceLine ? { forceLine: true } : {}),
+      ...startupInputs,
       settings: this.store.getSettings(),
-      getLaunchRuntime: (agent) =>
-        this.resolveStartupAgentLaunchRuntime(repo, agent, launchInputs?.launchScope),
+      getLaunchRuntime: (agent) => this.resolveStartupAgentLaunchRuntime(repo, agent, launchScope),
       toSessionOptions: (preferences) => this.toAgentSessionOptions(preferences)
     })
   }

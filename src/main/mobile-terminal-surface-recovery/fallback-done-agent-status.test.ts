@@ -134,7 +134,7 @@ describe('fallback done agent status past live freshness window', () => {
     })
   })
 
-  it('keeps provider agentType without copying stale done display fields under a shell title', () => {
+  it('names no agent and copies no stale done display fields under a shell title, where the agent quit', () => {
     const result = buildRuntimeMobileAgentStatus(
       makePty({ lastOscTitle: 'zsh', title: 'zsh' }),
       baseTab,
@@ -143,11 +143,8 @@ describe('fallback done agent status past live freshness window', () => {
       () => [makeStaleDoneHookRow()],
       host
     )
-    expect(result.agentStatus).toMatchObject({
-      state: 'done',
-      agentType: 'claude',
-      prompt: ''
-    })
+    expect(result.agentStatus).toMatchObject({ state: 'done', prompt: '' })
+    expect(result.agentStatus?.agentType).toBeUndefined()
     expect(result.agentStatus?.model).toBeUndefined()
     expect(result.agentStatus?.lastAssistantMessage).toBeUndefined()
   })
@@ -174,7 +171,7 @@ describe('fallback done agent status past live freshness window', () => {
     expect(result.agentStatus?.lastAssistantMessage).toBeUndefined()
   })
 
-  it('keeps providerSessionAgentType on providerSessionOnly rows without inventing done metadata', () => {
+  it('names no agent and invents no done metadata for a providerSessionOnly row, whose agent ended', () => {
     const result = buildRuntimeMobileAgentStatus(
       makePty(),
       baseTab,
@@ -183,11 +180,8 @@ describe('fallback done agent status past live freshness window', () => {
       () => [makeStaleDoneHookRow({ providerSessionOnly: true })],
       host
     )
-    expect(result.agentStatus).toMatchObject({
-      state: 'done',
-      agentType: 'claude',
-      prompt: ''
-    })
+    expect(result.agentStatus).toMatchObject({ state: 'done', prompt: '' })
+    expect(result.agentStatus?.agentType).toBeUndefined()
     expect(result.agentStatus?.model).toBeUndefined()
     expect(result.agentStatus?.lastAssistantMessage).toBeUndefined()
   })

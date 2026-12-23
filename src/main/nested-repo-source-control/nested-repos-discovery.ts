@@ -9,8 +9,8 @@ import {
 } from '../runtime/workspaces/source-control/nested-git-root-discovery'
 import { isCanonicalPathContained } from '../runtime/workspaces/task-folder/task-folder-symlink'
 
-/** How far below the scan depth a `.git` marker is still looked for, to prove a repository was missed. */
-const DEPTH_EVIDENCE_LEVELS = 2
+/** How far below a directory the scan does not expand a `.git` marker is still looked for. */
+const EVIDENCE_LEVELS = 2
 
 export type NestedReposScanOptions = {
   /** Maximum directory depth below the workspace root to expand (default: 3). */
@@ -28,9 +28,9 @@ export type NestedReposScanOptions = {
 export type NestedReposScanResult = {
   roots: DiscoveredGitRepoRoot[]
   /**
-   * The limit the scan reached, or null when no repository is known to be missing: `depth` (a
-   * repository was seen below the scan depth), `repos` (the repository cap was reached with
-   * candidates left) or `time` (a repository was still queued when the budget ran out).
+   * The first limit the scan reached, or null when no repository is known to be missing: `depth` (a
+   * repository was seen below the scan depth), `repos` (the repository cap was reached with a
+   * repository still to be found) or `time` (a repository was still queued when the budget ran out).
    */
   incomplete: NestedRepoDiscoveryIncompleteReason | null
 }
@@ -49,21 +49,13 @@ async function readDirectory(dirPath: string): Promise<Dirent[]> {
   }
 }
 
-/** A `.git` entry in a directory the scan did not probe: enough to know a repository is there. */
-async function hasGitMarker(dirPath: string): Promise<boolean> {
-  const marker = await fs.lstat(path.join(dirPath, '.git')).catch(() => null)
-  return marker !== null && !marker.isSymbolicLink()
-}
-
-async function hasEligibleSubdirectory(dirPath: string): Promise<boolean> {
-  return (await readDirectory(dirPath)).some(isEligibleSubdirectory)
-}
-
 /** Whether a repository sits within `levels` directory levels below a directory the scan does not expand. */
 async function hasRepositoryWithin(
   dirPath: string,
   entries: readonly Dirent[],
   levels: number,
+  canonicalRoot: string,
+  authorizedRoots: readonly string[] | undefined,
   expired: () => boolean
 ): Promise<boolean> {
   for (const entry of entries) {
@@ -71,12 +63,23 @@ async function hasRepositoryWithin(
       continue
     }
     const childPath = path.join(dirPath, entry.name)
-    if (await hasGitMarker(childPath)) {
+    // The same probe the scan itself uses: an empty `.git` directory or a pointer file that leaves
+    // the workspace is not a repository.
+    if (await probeGitMarker(childPath, canonicalRoot, authorizedRoots)) {
       return true
     }
     if (levels > 1) {
       const childEntries = await readDirectory(childPath)
-      if (await hasRepositoryWithin(childPath, childEntries, levels - 1, expired)) {
+      if (
+        await hasRepositoryWithin(
+          childPath,
+          childEntries,
+          levels - 1,
+          canonicalRoot,
+          authorizedRoots,
+          expired
+        )
+      ) {
         return true
       }
     }
@@ -84,9 +87,28 @@ async function hasRepositoryWithin(
   return false
 }
 
-async function anyQueuedIsRepository(queue: readonly QueuedDirectory[]): Promise<boolean> {
+/** Whether a repository is among the queued directories or within `EVIDENCE_LEVELS` levels below one. */
+async function queuedHasRepository(
+  queue: readonly QueuedDirectory[],
+  canonicalRoot: string,
+  authorizedRoots: readonly string[] | undefined
+): Promise<boolean> {
+  const never = (): boolean => false
   for (const queued of queue) {
-    if (await hasGitMarker(queued.dirPath)) {
+    if (await probeGitMarker(queued.dirPath, canonicalRoot, authorizedRoots)) {
+      return true
+    }
+    const entries = await readDirectory(queued.dirPath)
+    if (
+      await hasRepositoryWithin(
+        queued.dirPath,
+        entries,
+        EVIDENCE_LEVELS,
+        canonicalRoot,
+        authorizedRoots,
+        never
+      )
+    ) {
       return true
     }
   }
@@ -97,8 +119,8 @@ async function anyQueuedIsRepository(queue: readonly QueuedDirectory[]): Promise
  * Bounded breadth-first scan for the Git repositories under a workspace root: the root itself and
  * the repositories nested inside it. Directories are never followed through symlinks and never
  * leave the root. A plain deep source tree costs one directory listing per directory; the extra
- * probing that proves a repository was missed runs only at the depth limit and when the time
- * budget runs out.
+ * probing that proves a repository was missed runs only at a limit, and only a repository that
+ * was actually seen makes the result incomplete.
  */
 export async function scanNestedGitRoots(
   workspaceRoot: string,
@@ -125,8 +147,8 @@ export async function scanNestedGitRoots(
 
   while (queue.length > 0) {
     if (expired()) {
-      if (await anyQueuedIsRepository(queue)) {
-        incomplete = 'time'
+      if (await queuedHasRepository(queue, canonicalRoot, options.authorizedRoots)) {
+        incomplete ??= 'time'
       }
       break
     }
@@ -145,8 +167,20 @@ export async function scanNestedGitRoots(
         isWorktreeOrSubmodule: marker === 'file'
       })
       if (roots.length >= maxRepos) {
-        if (queue.length > 0 || (await hasEligibleSubdirectory(current.dirPath))) {
-          incomplete = 'repos'
+        const entries = await readDirectory(current.dirPath)
+        const missed =
+          queue.length > 0
+            ? await queuedHasRepository(queue, canonicalRoot, options.authorizedRoots)
+            : await hasRepositoryWithin(
+                current.dirPath,
+                entries,
+                EVIDENCE_LEVELS,
+                canonicalRoot,
+                options.authorizedRoots,
+                expired
+              )
+        if (missed) {
+          incomplete ??= 'repos'
         }
         break
       }
@@ -154,7 +188,16 @@ export async function scanNestedGitRoots(
 
     const entries = await readDirectory(current.dirPath)
     if (current.depth >= maxDepth) {
-      if (await hasRepositoryWithin(current.dirPath, entries, DEPTH_EVIDENCE_LEVELS, expired)) {
+      if (
+        await hasRepositoryWithin(
+          current.dirPath,
+          entries,
+          EVIDENCE_LEVELS,
+          canonicalRoot,
+          options.authorizedRoots,
+          expired
+        )
+      ) {
         incomplete ??= 'depth'
       }
       continue

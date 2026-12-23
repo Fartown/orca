@@ -42,6 +42,8 @@ export function collectScannedSessionNameSeeds(
       agent: session.agent,
       sessionId: session.sessionId,
       title: session.title,
+      // Antigravity's named titles come only from its metadata file, so the kind is proof of a native name.
+      ...(session.agent === 'antigravity' && session.titleKind ? { kind: session.titleKind } : {}),
       providerName: session.providerName,
       generatedTitle: session.generatedTitle
     })

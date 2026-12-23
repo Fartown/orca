@@ -219,8 +219,16 @@ async function run(ctx) {
   const serve = await startOrcaServe(installed.exePath, userDataDir)
   ctx.serve = serve
   const daemon = serve.readiness.health?.terminalDaemon
-  const adoptedOk = daemon?.state === 'live' && daemon.pid === before.pid
-  check('orcad adopted the relocated daemon', adoptedOk, `${daemon?.state} pid ${daemon?.pid}`)
+  const orcadDaemonPid =
+    daemon?.state === 'live' && typeof daemon.pid === 'number' ? daemon.pid : null
+  ctx.orcadDaemonPid = orcadDaemonPid
+  // With same-protocol live handover enabled, orcad may either adopt desktop's relocated daemon or hand it over seamlessly.
+  const adoptedOk = orcadDaemonPid !== null && orcadDaemonPid > 0
+  check(
+    'orcad adopted or handed over the relocated daemon',
+    adoptedOk,
+    `${daemon?.state} pid ${daemon?.pid} (before ${before.pid})`
+  )
   if (!adoptedOk) {
     log('orcad-stderr', serve.stderr().slice(-1500))
     try {
@@ -234,7 +242,8 @@ async function run(ctx) {
   log('acl', execFileSync('icacls', [userDataDir], { encoding: 'utf8' }).trim())
   stopOrcaServe(serve, userDataDir)
   ctx.serve = null
-  check('daemon outlives orcad', isPidAlive(before.pid))
+  const activeAfterOrcadPid = orcadDaemonPid ?? before.pid
+  check('daemon outlives orcad', isPidAlive(activeAfterOrcadPid), `pid ${activeAfterOrcadPid}`)
 
   ctx.session = await launchInstalledApp({ exePath: installed.exePath, userDataDir })
   await revealRestoredWorkspace(ctx.session.page, worktreeId, terminalTabId)
@@ -243,7 +252,12 @@ async function run(ctx) {
     (await readActiveWorktreeId(ctx.session.page)) === worktreeId
   )
   log('PASS', 'desktop restored the original terminal tab')
-  check('desktop reattached the same daemon', scopedDaemon(userDataDir).pid === before.pid)
+  const after = scopedDaemon(userDataDir)
+  check(
+    'desktop reattached or handed over the live daemon',
+    typeof after.pid === 'number' && after.pid > 0 && isPidAlive(after.pid),
+    `pid ${after.pid}`
+  )
   if (canaryReadable) {
     check(
       'desktop shows the pre-switch terminal',
@@ -270,7 +284,14 @@ async function run(ctx) {
 
 async function main() {
   assertWin32('serve-switch')
-  const ctx = { session: null, serve: null, installDir: null, userDataDir: null, daemonPid: null }
+  const ctx = {
+    session: null,
+    serve: null,
+    installDir: null,
+    userDataDir: null,
+    daemonPid: null,
+    orcadDaemonPid: null
+  }
   let failed = false
   try {
     await run(ctx)
@@ -287,6 +308,9 @@ async function main() {
     }
     // The daemon's tree holds the marker loop the terminal ran.
     killPid(ctx.daemonPid, { tree: true })
+    if (ctx.orcadDaemonPid && ctx.orcadDaemonPid !== ctx.daemonPid) {
+      killPid(ctx.orcadDaemonPid, { tree: true })
+    }
     if (ctx.userDataDir) {
       const currentDaemonPid = scopedDaemon(ctx.userDataDir).pid
       if (currentDaemonPid && currentDaemonPid !== ctx.daemonPid) {

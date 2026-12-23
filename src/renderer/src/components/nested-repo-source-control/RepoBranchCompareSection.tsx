@@ -26,13 +26,12 @@ const STATUS_LETTERS: Record<GitBranchChangeEntry['status'], string> = {
   copied: 'C'
 }
 
-/** What one comparison read produced, with the file diffs opened under it. */
+/** What one comparison read produced, with the file diff opened under it. */
 type BranchCompareRead = {
-  /** The repository, base inputs and open count this read belongs to; a read never outlives its key. */
+  /** The host, repository, base inputs and open count this read belongs to; a read never outlives its key. */
   key: string
   result: RepoBranchCompareResult | null
   failure: NestedReposFailure | null
-  openPath: string | null
   diffByPath: Record<string, string>
   loadingPath: string | null
 }
@@ -46,7 +45,7 @@ type RepoBranchCompareSectionProps = {
   /** Open on mount. A card in a list leaves it closed, so listing repositories reads no comparison. */
   defaultOpen?: boolean
   /** Changes whenever the repository's status was read again, so an open comparison is read again. */
-  refreshToken?: number
+  refreshToken?: string | number
 }
 
 /** The committed changes of a repository's branch against its base, with per-file diffs. */
@@ -60,15 +59,59 @@ export function RepoBranchCompareSection({
 }: RepoBranchCompareSectionProps): React.JSX.Element | null {
   const t = useTranslate()
   const [openCount, setOpenCount] = useState(defaultOpen ? 1 : 0)
+  const [openPath, setOpenPath] = useState<string | null>(null)
   const [read, setRead] = useState<BranchCompareRead | null>(null)
   const loadSeqRef = useRef(0)
   const diffSeqRef = useRef(0)
   const open = openCount > 0
   // Each opening, and each re-read of the repository's status, is a new read with its own key.
   const requestKey = open
-    ? [repoRootPath, worktreeId ?? '', memberId ?? '', refreshToken ?? 0, openCount].join('\n')
+    ? [
+        target.kind === 'local' ? 'local' : target.environmentId,
+        repoRootPath,
+        worktreeId ?? '',
+        memberId ?? '',
+        refreshToken ?? 0,
+        openCount
+      ].join('\n')
     : null
   const current = read?.key === requestKey ? read : null
+
+  /** Reads one file's diff under the read `key`; an answer for an earlier read or request is dropped. */
+  const loadFileDiff = useCallback(
+    (key: string, compared: RepoBranchCompareResult, filePath: string): void => {
+      const seq = ++diffSeqRef.current
+      const emptyDiff = t('sourceControl.multiRepo.emptyDiff', 'No textual diff available')
+      const update = (patch: Partial<BranchCompareRead>): void => {
+        setRead((prev) => (prev?.key === key ? { ...prev, ...patch } : prev))
+      }
+      const mergeBase = compared.summary?.mergeBase
+      const headOid = compared.summary?.headOid
+      if (!mergeBase || !headOid) {
+        update({ diffByPath: { [filePath]: emptyDiff }, loadingPath: null })
+        return
+      }
+      update({ loadingPath: filePath })
+      void getRepoBranchFileDiff(target, { repoRootPath, mergeBase, headOid, filePath }).then(
+        (res) => {
+          if (diffSeqRef.current !== seq) {
+            return
+          }
+          update({ diffByPath: { [filePath]: res.diff.trim() || emptyDiff }, loadingPath: null })
+        },
+        (error) => {
+          if (diffSeqRef.current !== seq) {
+            return
+          }
+          update({
+            diffByPath: { [filePath]: error instanceof Error ? error.message : String(error) },
+            loadingPath: null
+          })
+        }
+      )
+    },
+    [t, target, repoRootPath]
+  )
 
   useEffect(() => {
     if (requestKey === null) {
@@ -80,13 +123,12 @@ export function RepoBranchCompareSection({
       ...(worktreeId ? { worktreeId } : {}),
       ...(memberId ? { memberId } : {})
     }).then(
-      (result) => {
+      (compared) => {
         if (loadSeqRef.current === seq) {
           setRead({
             key: requestKey,
-            result,
+            result: compared,
             failure: null,
-            openPath: null,
             diffByPath: {},
             loadingPath: null
           })
@@ -98,7 +140,6 @@ export function RepoBranchCompareSection({
             key: requestKey,
             result: null,
             failure: classifyNestedReposFailure(error),
-            openPath: null,
             diffByPath: {},
             loadingPath: null
           })
@@ -107,66 +148,20 @@ export function RepoBranchCompareSection({
     )
   }, [requestKey, target, repoRootPath, worktreeId, memberId])
 
-  /** Applies a change to the current read only; a late answer for an earlier read is dropped. */
-  const updateCurrent = useCallback(
-    (update: (prev: BranchCompareRead) => BranchCompareRead): void => {
-      setRead((prev) => (prev?.key === requestKey ? update(prev) : prev))
-    },
-    [requestKey]
-  )
+  const result = current?.result ?? null
+
+  // A file left open stays open across a re-read, and its diff is read again with the comparison.
+  useEffect(() => {
+    if (requestKey === null || result === null || openPath === null) {
+      return
+    }
+    if (result.entries.some((entry) => entry.path === openPath)) {
+      loadFileDiff(requestKey, result, openPath)
+    }
+  }, [requestKey, result, openPath, loadFileDiff])
 
   const handleToggleFile = (filePath: string): void => {
-    if (!current) {
-      return
-    }
-    if (current.openPath === filePath) {
-      updateCurrent((prev) => ({ ...prev, openPath: null }))
-      return
-    }
-    const seq = ++diffSeqRef.current
-    const mergeBase = current.result?.summary?.mergeBase
-    const headOid = current.result?.summary?.headOid
-    updateCurrent((prev) => ({ ...prev, openPath: filePath }))
-    if (!mergeBase || !headOid) {
-      updateCurrent((prev) => ({
-        ...prev,
-        diffByPath: {
-          ...prev.diffByPath,
-          [filePath]: t('sourceControl.multiRepo.emptyDiff', 'No textual diff available')
-        }
-      }))
-      return
-    }
-    updateCurrent((prev) => ({ ...prev, loadingPath: filePath }))
-    void getRepoBranchFileDiff(target, { repoRootPath, mergeBase, headOid, filePath }).then(
-      (res) => {
-        if (diffSeqRef.current !== seq) {
-          return
-        }
-        updateCurrent((prev) => ({
-          ...prev,
-          diffByPath: {
-            ...prev.diffByPath,
-            [filePath]:
-              res.diff.trim() || t('sourceControl.multiRepo.emptyDiff', 'No textual diff available')
-          },
-          loadingPath: null
-        }))
-      },
-      (error) => {
-        if (diffSeqRef.current !== seq) {
-          return
-        }
-        updateCurrent((prev) => ({
-          ...prev,
-          diffByPath: {
-            ...prev.diffByPath,
-            [filePath]: error instanceof Error ? error.message : String(error)
-          },
-          loadingPath: null
-        }))
-      }
-    )
+    setOpenPath((opened) => (opened === filePath ? null : filePath))
   }
 
   // A host too old to serve the comparison leaves the card exactly as it was before.
@@ -174,7 +169,6 @@ export function RepoBranchCompareSection({
     return null
   }
 
-  const result = current?.result ?? null
   const summary = result?.summary
   const label = t('sourceControl.nestedRepos.branchChanges', 'Branch changes')
   return (
@@ -228,7 +222,7 @@ export function RepoBranchCompareSection({
             ) : (
               <ul>
                 {result.entries.map((entry) => {
-                  const isDiffOpen = current.openPath === entry.path
+                  const isDiffOpen = openPath === entry.path
                   const parentDir = dirname(entry.path)
                   return (
                     <li key={entry.path}>

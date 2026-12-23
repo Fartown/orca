@@ -5,6 +5,8 @@ import { withDurableRuntimeStore } from '../runtime/construction/test-context/ru
 import { getDefaultWorkspaceSession } from '../../shared/orca-profiles/constants'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { registerBoundPty } from '../runtime/terminal/layout/bind-first-pane.test-fixture'
+import type { WorkspaceSessionState } from '../../shared/workspace-session/workspace-session-state-types'
 
 // Project-group folder workspaces have no repo row, so a Git-only selector never finds them.
 const FOLDER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -27,6 +29,7 @@ function createRuntime() {
     createdAt: 1,
     updatedAt: 1
   }
+  let session: WorkspaceSessionState = { ...getDefaultWorkspaceSession(), activeWorktreeId: null }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: fixture supplies only the store reads these commands make.
   const store = withDurableRuntimeStore({
     getRepos: () => [],
@@ -39,8 +42,10 @@ function createRuntime() {
     getAllWorktreeMeta: () => ({}),
     getWorktreeMeta: () => undefined,
     setWorktreeMeta: () => ({}),
-    getWorkspaceSession: () => ({ ...getDefaultWorkspaceSession(), activeWorktreeId: null }),
-    setWorkspaceSession: () => {},
+    getWorkspaceSession: () => session,
+    setWorkspaceSession: (next: WorkspaceSessionState) => {
+      session = next
+    },
     readTerminalScrollbackSnapshotAsync: async () => null,
     statTerminalScrollbackSnapshotSize: async () => null,
     flushOrThrow: () => {}
@@ -62,7 +67,7 @@ function runtimeWithFolderTerminal() {
   const leafId = '22222222-2222-4222-8222-222222222222'
   runtime.attachWindow(1)
   const handle = runtime.preAllocateHandleForPty('folder-pty')
-  runtime.registerPty('folder-pty', WORKSPACE_ID, null, { tabId: 'tab-1', leafId })
+  registerBoundPty(runtime, 'folder-pty', WORKSPACE_ID, null, { tabId: 'tab-1', leafId })
   runtime.syncWindowGraph(1, {
     tabs: [
       { tabId: 'tab-1', worktreeId: WORKSPACE_ID, title: '', activeLeafId: leafId, layout: null }

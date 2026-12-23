@@ -8,6 +8,7 @@ import {
 } from '../components/native-chat/session/terminal/delivery/use-native-chat-pending-delivery'
 import type { NativeChatMessage } from '../../../shared/native-chat/native-chat-types'
 import { AGENT_TUI_CLEAR_INPUT_MAX } from '../../../shared/agent-launch/startup/agent-tui-input-clear'
+import { durableChatServesAgent } from './durable-chat-agent-gate'
 
 const writes = vi.hoisted(() => ({
   verified: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
@@ -33,7 +34,12 @@ vi.mock('../components/native-chat/drafts/native-chat-composer-draft-store', () 
 
 const message = 'delivery probe'
 // An unreadable input line is cleared by its own acknowledged write before the body.
-const clearCall = (ptyId: string) => [ptyId, AGENT_TUI_CLEAR_INPUT_MAX, 'driving']
+const clearCall = (ptyId: string) => [ptyId, AGENT_TUI_CLEAR_INPUT_MAX, 'driving', undefined]
+// Every write carries queue-ownership options; only the settlement policy is under test.
+const settlementOf = (call: unknown[] | undefined) =>
+  (call?.[3] as { requireWriteSettlement?: boolean } | undefined)?.requireWriteSettlement
+const writeCalls = () =>
+  writes.verified.mock.calls.map((call) => [call[0], call[1], call[2], settlementOf(call)])
 const noMessages: NativeChatMessage[] = []
 // The pending-echo cache and the per-PTY send queue are module state, so each case owns its pane and PTY.
 let caseNumber = 0
@@ -93,10 +99,7 @@ describe('Codex terminal chat delivery truth', () => {
     const { result } = renderSend(ptyId, 'claude')
     await act(async () => result.current.send())
     await act(() => vi.advanceTimersByTimeAsync(140))
-    expect(writes.verified.mock.calls).toEqual([
-      clearCall(ptyId),
-      [ptyId, message, 'driving', undefined]
-    ])
+    expect(writeCalls()).toEqual([clearCall(ptyId), [ptyId, message, 'driving', undefined]])
   })
 
   it.each(['local@@pty', 'ssh:host@@pty', 'remote:host@@terminal'])(
@@ -107,10 +110,7 @@ describe('Codex terminal chat delivery truth', () => {
       const { result } = renderSend(ptyId)
       await act(async () => result.current.send())
       await act(() => vi.advanceTimersByTimeAsync(140))
-      expect(writes.verified.mock.calls).toEqual([
-        clearCall(ptyId),
-        [ptyId, message, 'driving', { requireWriteSettlement: true }]
-      ])
+      expect(writeCalls()).toEqual([clearCall(ptyId), [ptyId, message, 'driving', true]])
       expect(result.current.delivery.pending[0]).toMatchObject({
         text: message,
         delivery: 'rejected'
@@ -147,7 +147,7 @@ describe('Codex terminal chat delivery truth', () => {
     await act(async () => result.current.send())
     await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(writes.verified).toHaveBeenCalledTimes(2)
-    expect(writes.verified.mock.calls[1]?.[3]).toEqual({ requireWriteSettlement: true })
+    expect(settlementOf(writes.verified.mock.calls[1])).toBe(true)
     expect(result.current.delivery.pending[0]).toMatchObject({
       text: message,
       imagePaths: ['/tmp/delivery-fixture.png'],
@@ -198,5 +198,14 @@ describe('Codex terminal chat delivery truth', () => {
     })
     expect(result.current.delivery.pending).toEqual([])
     expect(result.current.delivery.notices.size).toBe(0)
+  })
+})
+
+describe('durable submit admission', () => {
+  // The host refuses durable submit on a legacy ssh: relay terminal; TRAE sent plainly there before.
+  it('keeps the plain send for TRAE on a legacy SSH relay and leaves Codex unchanged', () => {
+    expect(durableChatServesAgent('trae', 'ssh:host@@pty')).toBe(false)
+    expect(durableChatServesAgent('trae', 'local@@pty')).toBe(true)
+    expect(durableChatServesAgent('codex', 'ssh:host@@pty')).toBe(true)
   })
 })

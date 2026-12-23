@@ -30,6 +30,7 @@ import {
 import { WSL_INTEROP_ENV } from './terminal-mcp-wsl-servers'
 import { claude, claudeAgentTeams } from './terminal-mcp-claude-adapters'
 import { pi } from './terminal-mcp-pi-adapter'
+import { traeTerminalMcpAdapter } from '../../trae-agent/trae-terminal-mcp-adapter'
 
 export type {
   TerminalMcpAdapter,
@@ -299,7 +300,7 @@ const ADAPTERS: Partial<Record<TuiAgent, TerminalMcpAdapter>> = {
 
 /** The adapter for a launched agent; null for one whose terminal takes no servers from Orca here. */
 export function terminalMcpAdapterFor(agent: TuiAgent): TerminalMcpAdapter | null {
-  return ADAPTERS[agent] ?? null
+  return ADAPTERS[agent] ?? (agent === 'trae' ? traeTerminalMcpAdapter : null)
 }
 
 /** The agent's executable as the launch command names it (for a launcher, the CLI it runs); null

@@ -13,7 +13,12 @@ export function hasIndependentScannedSessionIdentity(
 /** Shared public display name for scanned History rows across desktop and mobile. */
 export function resolveScannedSessionDisplayName(
   session: Pick<AiVaultSession, 'id' | 'agent' | 'title'> &
-    Partial<Pick<AiVaultSession, 'sessionId' | 'providerName' | 'generatedTitle' | 'subagent'>>,
+    Partial<
+      Pick<
+        AiVaultSession,
+        'sessionId' | 'providerName' | 'generatedTitle' | 'subagent' | 'titleKind'
+      >
+    >,
   options: {
     cached?: Pick<AiVaultSessionTitle, 'providerName' | 'generatedTitle'>
     userTitle?: string | null
@@ -27,9 +32,12 @@ export function resolveScannedSessionDisplayName(
     (independentIdentity ? options.cached?.providerName : undefined) ?? session.providerName
   const cachedGenerated = independentIdentity ? options.cached?.generatedTitle : undefined
   const fallbackId = (independentIdentity ? session.sessionId : session.id) ?? session.id ?? ''
+  // Antigravity names come from its own metadata file, never from mixed-provenance scans, so a named row is native even without evidence.
+  const namedTitle =
+    session.agent === 'antigravity' && session.titleKind === 'named' ? session.title : null
   return (
     resolveSessionDisplayTitle({
-      providerTitle: providerName?.kind === 'named' ? providerName.title : null,
+      providerTitle: providerName?.kind === 'named' ? providerName.title : namedTitle,
       userTitle: independentIdentity ? options.userTitle : null,
       generatedTitle:
         cachedGenerated ?? session.generatedTitle ?? (!providerName ? session.title : null),

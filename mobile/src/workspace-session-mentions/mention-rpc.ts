@@ -1,35 +1,16 @@
 import {
-  mentionHistoryResultSchema,
-  mentionListResultSchema,
-  mentionReceiptSchema
-} from '../../../src/shared/workspace-session-mentions/contracts'
+  SESSION_CANDIDATES_METHOD,
+  sessionCandidateListSchema
+} from '../../../src/shared/workspace-session-mentions/session-candidates'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
 
-export const listMentions = bindDeferredRpcOperation(
+export const listSessionCandidates = bindDeferredRpcOperation(
   defineRpcOperation({
-    name: 'workspaceMentions.list',
-    method: 'workspaceMentions.list',
+    name: SESSION_CANDIDATES_METHOD,
+    method: SESSION_CANDIDATES_METHOD,
     acceptance: 'require-result-or-throw',
     barrier: 'after-caller-barrier',
-    read: rpcResultVariant('workspace-mention-candidates', mentionListResultSchema)
-  })
-)
-export const mentionHistory = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'workspaceMentions.history',
-    method: 'workspaceMentions.history',
-    acceptance: 'require-result-or-throw',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('workspace-mention-history', mentionHistoryResultSchema)
-  })
-)
-export const submitMention = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'workspaceMentions.submit',
-    method: 'workspaceMentions.submit',
-    acceptance: 'require-result-or-throw',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('workspace-mention-receipt', mentionReceiptSchema)
+    read: rpcResultVariant('workspace-session-candidates', sessionCandidateListSchema)
   })
 )

@@ -1,3 +1,4 @@
+import type { AcpSessionStartOptions } from '../protocol/acp-session-setup'
 import type { AcpLaunchSpec } from './acp-launch-contract'
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -25,4 +26,51 @@ export function acpSessionStartMeta(
     }
   }
   return Object.keys(meta).length ? { _meta: meta } : {}
+}
+
+// agy persists session/new's systemPrompt.append in its DB, so resending it on reopen duplicates it and busts Gemini's prefix cache (#53195).
+function withoutAntigravitySystemPrompt(
+  meta: Readonly<Record<string, unknown>> | undefined
+): Readonly<Record<string, unknown>> | undefined {
+  if (!meta || !record(meta.antigravity) || !('systemPrompt' in meta.antigravity)) {
+    return meta
+  }
+  const { systemPrompt: _dropped, ...antigravity } = meta.antigravity
+  const { antigravity: _removed, ...rest } = meta
+  if (Object.keys(antigravity).length > 0) {
+    return { ...rest, antigravity }
+  }
+  return Object.keys(rest).length > 0 ? rest : undefined
+}
+
+/** Session-open `systemPrompt`, `_meta` and `additionalDirectories` for `session/new`, `load`, and `resume`. */
+export function acpSessionOpenFields(
+  launch: {
+    spec: Pick<AcpLaunchSpec, 'sessionMeta'>
+    sessionMeta?: Readonly<Record<string, unknown>>
+    resumeSessionMeta?: Readonly<Record<string, unknown>>
+    sessionMetaOptional?: true
+    additionalDirectories?: readonly string[]
+    systemPrompt?: AcpSessionStartOptions['systemPrompt']
+  },
+  resolvedMeta: Readonly<Record<string, unknown>> | undefined,
+  sessionMetaRefused: boolean,
+  resume: boolean
+): Pick<AcpSessionStartOptions, 'systemPrompt'> & {
+  _meta?: Record<string, unknown>
+  additionalDirectories?: string[]
+} {
+  const launchMeta = sessionMetaRefused
+    ? undefined
+    : resume
+      ? launch.resumeSessionMeta
+      : launch.sessionMeta
+  const openResolvedMeta = resume ? withoutAntigravitySystemPrompt(resolvedMeta) : resolvedMeta
+  return {
+    ...(launch.systemPrompt ? { systemPrompt: launch.systemPrompt } : {}),
+    ...acpSessionStartMeta(launch.spec, openResolvedMeta, launchMeta),
+    ...(!sessionMetaRefused && launch.additionalDirectories?.length
+      ? { additionalDirectories: [...launch.additionalDirectories] }
+      : {})
+  }
 }

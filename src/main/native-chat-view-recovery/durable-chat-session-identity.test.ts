@@ -120,6 +120,7 @@ describe('durable Chat provider ownership', () => {
     )
     expect(durableChatSubmissionSession(f.runtime, 'canonical', 'session', true)).toEqual({
       session: f.row.providerSession,
+      agent: 'codex',
       sessionUnverifiedAtSubmit: true
     })
     f.row.providerSession = { key: 'session_id', id: 'different-session' }
@@ -194,6 +195,25 @@ describe('durable Chat provider ownership', () => {
       f.exact.providerSession
     )
     f.row.launchToken = 'old-launch'
+    expect(() => durableChatProviderSession(f.runtime, 'canonical', 'session')).toThrow(
+      'terminal_handle_stale'
+    )
+  })
+
+  it('binds a TRAE pane only to its own TRAE row, never to a Codex row on the same pane', () => {
+    const f = fixture()
+    f.exact.agent = 'trae'
+    expect(() => durableChatSubmissionSession(f.runtime, 'canonical', 'session', false)).toThrow(
+      'terminal_handle_stale'
+    )
+    f.row.agentType = 'trae'
+    expect(durableChatSubmissionSession(f.runtime, 'canonical', 'session', false)).toEqual({
+      session: f.exact.providerSession,
+      agent: 'trae',
+      sessionUnverifiedAtSubmit: false
+    })
+    f.exact.agent = 'claude'
+    f.row.agentType = 'claude'
     expect(() => durableChatProviderSession(f.runtime, 'canonical', 'session')).toThrow(
       'terminal_handle_stale'
     )

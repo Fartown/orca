@@ -19,6 +19,12 @@ async function makeRepo(dir: string): Promise<string> {
   return dir
 }
 
+/** A clock that stays inside the budget for the deadline and the first directory, then jumps past it. */
+function clockExpiringAfterFirstDirectory(): () => number {
+  let calls = 0
+  return () => (calls++ < 2 ? 0 : 10_000)
+}
+
 afterEach(async () => {
   for (const dir of tempDirs.splice(0)) {
     await fs.rm(dir, { recursive: true, force: true })
@@ -81,7 +87,17 @@ describe('nested repository scan', () => {
     expect(result.incomplete).toBeNull()
   })
 
-  it('reports the repository cap only when candidates remain', async () => {
+  it('does not count an empty .git directory below the scan depth as a repository', async () => {
+    const root = await makeRepo(await makeTempDir('orca-nested-scan-'))
+    await fs.mkdir(path.join(root, 'a', 'b', '.git'), { recursive: true })
+
+    const result = await scanNestedGitRoots(root, { maxDepth: 1 })
+
+    expect(result.roots.map((entry) => entry.relativePath)).toEqual(['.'])
+    expect(result.incomplete).toBeNull()
+  })
+
+  it('reports the repository cap only when a repository is still to be found', async () => {
     const capped = await makeRepo(await makeTempDir('orca-nested-scan-'))
     await makeRepo(path.join(capped, 'one'))
     await makeRepo(path.join(capped, 'two'))
@@ -93,33 +109,70 @@ describe('nested repository scan', () => {
 
     const exact = await makeRepo(await makeTempDir('orca-nested-scan-'))
     await makeRepo(path.join(exact, 'one'))
+    await fs.mkdir(path.join(exact, 'one', 'src', 'components'), { recursive: true })
 
     const exactResult = await scanNestedGitRoots(exact, { maxDepth: 2, maxRepos: 2 })
 
     expect(exactResult.roots.map((entry) => entry.relativePath)).toEqual(['.', 'one'])
     expect(exactResult.incomplete).toBeNull()
+
+    const insideLast = await makeRepo(await makeTempDir('orca-nested-scan-'))
+    await makeRepo(path.join(insideLast, 'one'))
+    await makeRepo(path.join(insideLast, 'one', 'inner'))
+
+    const insideLastResult = await scanNestedGitRoots(insideLast, { maxDepth: 2, maxRepos: 2 })
+
+    expect(insideLastResult.roots.map((entry) => entry.relativePath)).toEqual(['.', 'one'])
+    expect(insideLastResult.incomplete).toBe('repos')
   })
 
   it('reports time only when a repository was still queued at the deadline', async () => {
     const withQueuedRepo = await makeRepo(await makeTempDir('orca-nested-scan-'))
     await makeRepo(path.join(withQueuedRepo, 'one'))
     await makeRepo(path.join(withQueuedRepo, 'two'))
-    let calls = 0
-    const now = (): number => (calls++ < 2 ? 0 : 10_000)
 
-    const expiredResult = await scanNestedGitRoots(withQueuedRepo, { timeoutMs: 100, now })
+    const expiredResult = await scanNestedGitRoots(withQueuedRepo, {
+      timeoutMs: 100,
+      now: clockExpiringAfterFirstDirectory()
+    })
 
     expect(expiredResult.roots.map((entry) => entry.relativePath)).toEqual(['.'])
     expect(expiredResult.incomplete).toBe('time')
 
+    const queuedBelow = await makeRepo(await makeTempDir('orca-nested-scan-'))
+    await makeRepo(path.join(queuedBelow, 'a', 'b', 'c'))
+
+    const queuedBelowResult = await scanNestedGitRoots(queuedBelow, {
+      timeoutMs: 100,
+      now: clockExpiringAfterFirstDirectory()
+    })
+
+    expect(queuedBelowResult.roots.map((entry) => entry.relativePath)).toEqual(['.'])
+    expect(queuedBelowResult.incomplete).toBe('time')
+
     const withoutQueuedRepo = await makeRepo(await makeTempDir('orca-nested-scan-'))
     await fs.mkdir(path.join(withoutQueuedRepo, 'src', 'components'), { recursive: true })
-    calls = 0
+    await makeRepo(path.join(withoutQueuedRepo, 'x', 'y', 'z', 'w'))
 
-    const cleanResult = await scanNestedGitRoots(withoutQueuedRepo, { timeoutMs: 100, now })
+    const cleanResult = await scanNestedGitRoots(withoutQueuedRepo, {
+      timeoutMs: 100,
+      now: clockExpiringAfterFirstDirectory()
+    })
 
     expect(cleanResult.roots.map((entry) => entry.relativePath)).toEqual(['.'])
     expect(cleanResult.incomplete).toBeNull()
+  })
+
+  it('keeps the first limit the scan reached', async () => {
+    const root = await makeRepo(await makeTempDir('orca-nested-scan-'))
+    await makeRepo(path.join(root, 'a', 'b'))
+    await makeRepo(path.join(root, 'one'))
+    await makeRepo(path.join(root, 'two'))
+
+    const result = await scanNestedGitRoots(root, { maxDepth: 1, maxRepos: 2 })
+
+    expect(result.roots.map((entry) => entry.relativePath)).toEqual(['.', 'one'])
+    expect(result.incomplete).toBe('depth')
   })
 
   it('never follows a symlinked directory and never skips into dependency folders', async () => {

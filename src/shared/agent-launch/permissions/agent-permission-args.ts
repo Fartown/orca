@@ -11,6 +11,11 @@ import {
   COPILOT_PERMISSION_CARRIERS,
   COPILOT_VARIADIC
 } from './copilot-launch-option-names'
+import {
+  TRAE_LAUNCH_SWITCHES,
+  TRAE_LAUNCH_VALUE_OPTIONS,
+  TRAE_PERMISSION_CARRIERS
+} from '../../trae-agent/trae-launch-option-names'
 
 export const CODEX_PERMISSION_CONFIG_ROOTS = [
   'approval_policy',
@@ -68,6 +73,7 @@ const EXTRA_CARRIERS: Partial<Record<TuiAgent, readonly string[]>> = {
   claude: CLAUDE_PERMISSION_OPTIONS,
   'claude-agent-teams': CLAUDE_PERMISSION_OPTIONS,
   codex: ['-a', '--ask-for-approval', '-s', '--sandbox', '--yolo', '--not-so-yolo', '--full-auto'],
+  trae: TRAE_PERMISSION_CARRIERS,
   grok: ['--permission-mode', '--always-approve', '--yolo', '--dangerously-skip-permissions'],
   gemini: ['--approval-mode', '-y'],
   // Why: Cursor exits when --auto-review meets --force (or its -f, --yolo aliases).
@@ -93,6 +99,7 @@ const CODEX_VALUES = [
 ]
 const EXTRA_VALUES: Partial<Record<TuiAgent, readonly string[]>> = {
   codex: CODEX_VALUES,
+  trae: TRAE_LAUNCH_VALUE_OPTIONS,
   antigravity: ['-mode'],
   grok: GROK_LAUNCH_VALUE_OPTIONS,
   copilot: COPILOT_LAUNCH_VALUE_OPTIONS
@@ -100,7 +107,8 @@ const EXTRA_VALUES: Partial<Record<TuiAgent, readonly string[]>> = {
 const EXTRA_SWITCHES: Partial<Record<TuiAgent, readonly string[]>> = {
   claude: CLAUDE_SWITCHES,
   'claude-agent-teams': CLAUDE_SWITCHES,
-  grok: GROK_LAUNCH_SWITCHES
+  grok: GROK_LAUNCH_SWITCHES,
+  trae: TRAE_LAUNCH_SWITCHES
 }
 const MODEL_VALUES = ['--model', '--effort']
 export const CLAUDE_VARIADIC = [
@@ -129,7 +137,7 @@ export function optionName(agent: TuiAgent, token: string): string {
   // Why: Go flags like agy's -mode are multi-letter single-dash names, not packed -m<value>.
   if (
     agent !== 'antigravity' &&
-    ((agent === 'codex' && /^-[acs].+/.test(token)) || /^-m.+/.test(token))
+    (((agent === 'codex' || agent === 'trae') && /^-[acs].+/.test(token)) || /^-m.+/.test(token))
   ) {
     return token.slice(0, 2)
   }
@@ -212,14 +220,16 @@ export function analyzeAgentChoiceWords(
       : tokens[index + 1]
     const policy =
       inventory.carriers.has(name) ||
-      (agent === 'codex' && ['-c', '--config'].includes(name) && isPermissionConfig(value))
+      ((agent === 'codex' || agent === 'trae') &&
+        ['-c', '--config'].includes(name) &&
+        isPermissionConfig(value))
     if (policy) {
       carrierIndices.push(index)
     }
     const knownValue =
       inventory.values.has(name) ||
       required.includes(name) ||
-      (['claude', 'claude-agent-teams', 'grok', 'codex'].includes(agent) &&
+      (['claude', 'claude-agent-teams', 'grok', 'codex', 'trae'].includes(agent) &&
         MODEL_VALUES.includes(name))
     const known =
       knownValue ||

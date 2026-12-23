@@ -94,7 +94,7 @@ import { stopStructuredAgentSessionRuntime } from '../../../../../main/runtime/a
 import { assertWorktreeCleanForRemoval } from '../../../../../main/git/worktrees/removal/worktree-removal-preflight'
 import {
   createSetupRunnerScript,
-  resolveSetupRunnerShell
+  resolveSetupRunnerShellAsync
 } from '../../../../../main/workspace-hooks/worktree-runner-script'
 import {
   describeCreatedWorktree,
@@ -205,7 +205,7 @@ function resetRuntimeTestMocks(): void {
   vi.mocked(getEffectiveHooksFromConfig).mockReset()
   vi.mocked(getDefaultTabsLaunch).mockReset()
   vi.mocked(loadHooks).mockReset()
-  vi.mocked(resolveSetupRunnerShell).mockReset()
+  vi.mocked(resolveSetupRunnerShellAsync).mockReset()
   vi.mocked(hasHooksFile).mockReset()
   vi.mocked(parseOrcaYaml).mockReset()
   vi.mocked(runHook).mockReset()
@@ -216,7 +216,7 @@ function resetRuntimeTestMocks(): void {
   vi.mocked(getEffectiveHooksFromConfig).mockImplementation((repo) => getEffectiveHooks(repo))
   vi.mocked(getDefaultTabsLaunch).mockReturnValue(undefined)
   vi.mocked(loadHooks).mockReturnValue(null)
-  vi.mocked(resolveSetupRunnerShell).mockReturnValue(undefined)
+  vi.mocked(resolveSetupRunnerShellAsync).mockResolvedValue(undefined)
   vi.mocked(hasHooksFile).mockReturnValue(false)
   vi.mocked(parseOrcaYaml).mockReturnValue(null)
   computeWorktreePathMock.mockReset()

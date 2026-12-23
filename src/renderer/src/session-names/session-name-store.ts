@@ -13,6 +13,7 @@ import { settleAiVaultTitleRequestBatches } from '../lib/agent-session/history/t
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { sessionNameHostContact } from './session-name-host-contact'
 import { collectScannedSessionNameSeeds } from './scanned-session-name-seeds'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 import {
   createPendingSessionNameRead,
@@ -107,7 +108,7 @@ export function createSessionNameStore(
         result = {
           titles: [],
           nameEvidence: requests.flatMap(({ agent, sessionId }) =>
-            agent === 'claude' || agent === 'codex'
+            agent === 'claude' || isCodexFamilyAgent(agent)
               ? [{ agent, sessionId, providerName: { kind: 'unavailable' as const } }]
               : []
           )

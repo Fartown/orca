@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight, GitBranch } from 'lucide-react'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
+import type { MultiRepoWorkspaceStatusSnapshot } from '../../../../../shared/project/source-control/multi-repo-source-control-types'
 import type { WorkspaceNestedReposStatus } from '../../../../../shared/nested-repo-source-control/types'
 import { getWorkspaceNestedRepos } from '@/nested-repo-source-control/nested-repo-source-control-client'
 import { NestedReposIncompleteNotice } from '@/components/nested-repo-source-control/NestedReposIncompleteNotice'
@@ -17,57 +18,71 @@ export function FolderWorkspaceNestedReposSection({
   folderWorkspace,
   refreshTick
 }: FolderWorkspaceNestedReposSectionProps): React.JSX.Element | null {
-  const t = useTranslate()
-  const [status, setStatus] = useState<WorkspaceNestedReposStatus | null>(null)
-  const [collapsedByRoot, setCollapsedByRoot] = useState<Record<string, boolean>>({})
+  const [read, setRead] = useState<{
+    folderPath: string
+    status: WorkspaceNestedReposStatus | null
+  } | null>(null)
+  const [reloadTick, setReloadTick] = useState(0)
 
   const isLocalFolder =
     !folderWorkspace.connectionId &&
     (!folderWorkspace.executionHostId ||
       folderWorkspace.executionHostId === LOCAL_EXECUTION_HOST_ID)
-
-  const loadStatus = useCallback(async (): Promise<void> => {
-    if (!isLocalFolder) {
-      setStatus(null)
-      return
-    }
-    try {
-      const next = await getWorkspaceNestedRepos(
-        { kind: 'local' },
-        {
-          workspaceRoot: folderWorkspace.folderPath,
-          ...(folderWorkspace.taskFolderMembers
-            ? { explicitMembers: folderWorkspace.taskFolderMembers }
-            : {}),
-          discoverNested: true,
-          includeRoot: true
-        }
-      )
-      setStatus(next)
-    } catch {
-      setStatus(null)
-    }
-  }, [isLocalFolder, folderWorkspace.folderPath, folderWorkspace.taskFolderMembers])
+  const { folderPath, taskFolderMembers } = folderWorkspace
+  const status = isLocalFolder && read?.folderPath === folderPath ? read.status : null
+  const refresh = (): void => setReloadTick((current) => current + 1)
 
   useEffect(() => {
-    void loadStatus()
-  }, [loadStatus, refreshTick])
+    if (!isLocalFolder) {
+      return
+    }
+    let active = true
+    const settle = (next: WorkspaceNestedReposStatus | null): void => {
+      if (active) {
+        setRead({ folderPath, status: next })
+      }
+    }
+    void getWorkspaceNestedRepos(
+      { kind: 'local' },
+      {
+        workspaceRoot: folderPath,
+        explicitMembers: taskFolderMembers,
+        discoverNested: true,
+        includeRoot: true
+      }
+    ).then(settle, () => settle(null))
+    return () => {
+      active = false
+    }
+  }, [isLocalFolder, folderPath, taskFolderMembers, refreshTick, reloadTick])
 
-  const snapshot = status?.snapshot
+  const snapshot = status?.snapshot ?? null
+  const incomplete = status?.incomplete ?? null
   if (!snapshot || snapshot.repositories.length === 0) {
-    return status?.incomplete ? (
-      <NestedReposIncompleteNotice reason={status.incomplete} onRefresh={() => void loadStatus()} />
+    return incomplete ? (
+      <NestedReposIncompleteNotice reason={incomplete} onRefresh={refresh} />
     ) : null
   }
 
   return (
     <div className="space-y-2">
-      {status.incomplete ? (
-        <NestedReposIncompleteNotice
-          reason={status.incomplete}
-          onRefresh={() => void loadStatus()}
-        />
+      {incomplete ? (
+        <NestedReposIncompleteNotice reason={incomplete} onRefresh={refresh} />
       ) : null}
+      <RepositoryStatusList snapshot={snapshot} />
+    </div>
+  )
+}
+
+export function RepositoryStatusList({
+  snapshot
+}: {
+  snapshot: MultiRepoWorkspaceStatusSnapshot
+}): React.JSX.Element {
+  const t = useTranslate()
+  const [collapsedByRoot, setCollapsedByRoot] = useState<Record<string, boolean>>({})
+  return (
+    <div className="space-y-2">
       <div className="px-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
         {t('sourceControl.multiRepo.heading', 'Workspace repositories ({{count}})', {
           count: snapshot.repositories.length
@@ -81,6 +96,7 @@ export function FolderWorkspaceNestedReposSection({
             className="overflow-hidden rounded-lg border border-border bg-card"
           >
             <button
+              aria-expanded={!isCollapsed}
               type="button"
               onClick={() =>
                 setCollapsedByRoot((prev) => ({ ...prev, [repo.rootPath]: !isCollapsed }))
@@ -100,13 +116,15 @@ export function FolderWorkspaceNestedReposSection({
                 </span>
               ) : null}
               <Badge variant="secondary" className="ml-auto shrink-0">
-                {repo.changes.length}
+                {repo.error
+                  ? t('sourceControl.multiRepo.unavailable', 'Unavailable')
+                  : repo.changes.length}
               </Badge>
             </button>
             {!isCollapsed ? (
               <div className="border-t border-border px-3 py-2">
                 {repo.error ? (
-                  <p className="text-2xs text-destructive">{repo.error}</p>
+                  <p className="text-2xs text-destructive wrap-anywhere">{repo.error}</p>
                 ) : repo.changes.length === 0 ? (
                   <p className="text-2xs text-muted-foreground">
                     {t('sourceControl.multiRepo.clean', 'Working tree clean')}

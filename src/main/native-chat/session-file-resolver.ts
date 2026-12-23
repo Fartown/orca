@@ -35,6 +35,7 @@ import {
 import { parseSshTranscriptPath } from './transcript-filesystem/ssh-transcript-path'
 import { wslTranscriptFsRefusal } from './transcript-filesystem/wsl-transcript-fs-error'
 import type { WslTranscriptFsError } from './transcript-filesystem/wsl-transcript-fs-error'
+import { findTraeSessionFile } from '../trae-agent/trae-session-file-lookup'
 
 // Read shared discovery roots per call; preference order prevents cross-account matches.
 function claudeProjectsDirs(): string[] {
@@ -66,7 +67,7 @@ export type ResolveSessionFileOptions = {
   strictErrors?: boolean
   assertCurrent?: () => void
   claudeProjectsDir?: string
-  /** Claude only: probe this cwd's project bucket first in each root. */
+  /** Claude and Grok: probe this cwd's project bucket or session group first in each host root. */
   cwd?: string
   /** Defaults to managed Codex then CODEX_HOME/~/.codex, in order. */
   codexSessionsDirs?: string[]
@@ -75,10 +76,14 @@ export type ResolveSessionFileOptions = {
   copilotSessionsDir?: string
   grokSessionsDir?: string
   ompSessionsDir?: string
+  /** TRAE only: defaults to the host's `$TRAECLI_HOME/sessions`; Codex homes are never searched. */
+  traeSessionsDir?: string
   /** Hook paths are authoritative: Claude filenames may differ from its reported session ID. */
   transcriptPath?: string
   /** Restrict exact-path resolution to this attested guest. */
   wslDistro?: string
+  /** Search only this machine's stores, never running WSL distros. */
+  hostOnly?: boolean
 }
 
 /** Prefer hook paths, then provider-specific ID lookup; null means no matching transcript. */
@@ -138,8 +143,22 @@ export async function resolveSessionFilePath(
     return null
   }
 
+  // TRAE shares Codex's rollout format but never its homes.
+  if (agent === 'trae') {
+    const traeHit = await findTraeSessionFile(sessionId, {
+      ...options,
+      sessionsDir: options.traeSessionsDir,
+      includeCompressed: allowCompressedCodex,
+      signal
+    })
+    if (!traeHit && unavailable) {
+      throw unavailable
+    }
+    return traeHit
+  }
+
   // Host hook paths prove a host-launched agent, so its transcript cannot be in a guest.
-  const wslTier = !jsonlHookPath
+  const wslTier = !jsonlHookPath && !options.hostOnly
   const resolved = await resolveSessionFileById(
     transcriptAgent,
     sessionId,
@@ -205,7 +224,7 @@ async function resolveSessionFileById(
     })
   }
   if (transcriptAgent === 'grok') {
-    const lookupOptions = { signal, strictErrors: options.strictErrors }
+    const lookupOptions = { cwd: options.cwd, signal, strictErrors: options.strictErrors }
     return resolveGrokSessionTiers(
       (agent, hostDirs, includeWsl) =>
         resolveTiered(agent, trimmedId, hostDirs, { ...lookupOptions, wslTier: includeWsl }),

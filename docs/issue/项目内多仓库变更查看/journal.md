@@ -92,6 +92,30 @@ external_ids: ['Fartown/orca#262']
 - 代码或文档变更：见本轮提交。
 - 验证证据：见本轮提交后的检查输出与 PR #267 的 CI。
 
+### D-007 合入前并入最新基线，并修第二轮独立评审意见
+
+- 日期：2026-12-23。
+- 来源：用户要求评审后合入；第二轮独立评审；基线 `fork/integration` 已前进到 7c35167f93。
+- 决定：把最新基线合进分支（只追加提交，不改写、不强推），按上游新代码重新接入接缝；评审确认的缺陷修掉、CI 全绿后再合入。
+- 上游变化带来的调整：
+  - 统一面板 `TaskFolderUnifiedSourceControl.tsx` 上游已重写，选中的仓库由评审会话存储按「主机 + 工作区 + 任务文件夹」记住，本功能不再改这个文件。
+  - 成员卡片 `TaskFolderRepoCard.tsx` 上游把行内 diff 拆到 `TaskFolderInlineDiff`，并新增 `statusToken` 与 `diffRefresh`；本功能只加分支比较区块，刷新标记取这两者。
+  - PR 徽标新增 `route` 参数；`resolveTaskFolderMemberBaseRef` 不再导出，成员配置的基准改用导出的 `taskFolderAnchorBases` 限定后自行校验。
+  - 普通文件夹区块保留上游按文件夹路径隔离的读取状态，只把数据来源换成本功能的 RPC。
+- 第二轮评审逐条：
+  - 1 成立，已改：时间预算到期时对队列目录往下探 2 层，与深度上限一致。
+  - 2 成立，已改：`integration-builds` 的范围白名单不再列本功能路径和两个受保护的上游文件。
+  - 3 成立，已改：数量上限只在还能找到仓库时提示。
+  - 4 成立，已改：`incomplete` 保留最先达到的上限。
+  - 5 成立，已改：证据探测改用与扫描相同的 `probeGitMarker`。
+  - 6 成立，已改：嵌套仓库卡片的工作区 diff 随状态重读失效。
+  - 7 成立，已改：分支比较里已展开的文件在重读后保持展开并重新读取 diff。
+  - 8 成立，已改：读取 hook 不再丢弃最新一次成功结果。
+  - 9 不改：选中嵌套仓库时只显示该仓库卡片是方案写明的行为；区块按工作区设 key 是第一轮评审要求的。
+  - 10 部分改：面板分区未显示时不读，与上游一致；其余仍是每次挂载读一次。
+  - 11 不改：与上游普通文件夹扫描同类，是功能固有行为。
+  - 未证实项里改了两条：比较区块的读取键补上主机；成员基准配置只按工作区所属项目查。
+
 ## 3. 开发记录
 
 ### 2026-10-16 创建需求草稿（clarifying）
@@ -127,3 +151,10 @@ external_ids: ['Fartown/orca#262']
 - 完成内容：见 D-006 的逐条结论；扫描循环移到 fork 模块，方法名改为 `nestedRepos.*`，读取状态按主机和工作区隔离，旧版本主机与失联主机各有提示，配对主机上的嵌套仓库不显示 PR 状态，主仓库状态不再重复读取。
 - 代码或文档变更：见本轮提交。
 - 验证证据：本功能 5 个测试文件 36 个用例全部通过；改动涉及的现有测试（队友方法普查、RPC 注册、lazy 分组等 286 个文件）通过；`pnpm tc:node`、`pnpm tc:web`、`pnpm check:fork-docs`、`pnpm check:fork-features`、`pnpm check:architecture-policies`（工作区和 `origin/fork/integration` 基准）通过；按 `fork/integration` 基准的改动代码质量 0 条。`pnpm check:changed` 59 项中 56 项通过，3 项失败都在本次改动之外：`format` 报的两个文件已格式化（复跑通过）；`changed-code quality` 以 `origin/main` 为基准时报 176 条，全部在别的 fork 功能文件里；`unit tests` 失败的 4 个文件（5 个用例）在不含本轮改动的 44861a27bf 上同样失败。证据位于 `.docs/nested-repo-source-control-ui-validation/2026-12-13/`。
+
+### 2026-12-23 合入前并入最新基线并修第二轮评审意见（implementing）
+
+- 本轮目标：按 D-007 把最新基线合进分支、修掉第二轮评审确认的缺陷，通过检查和 CI 后合入。
+- 完成内容：解决 7 个文件的合并冲突并重新接入接缝；按 D-007 修评审意见；方案文档和功能登记同步到上游新接口。
+- 代码或文档变更：合并提交里一并完成冲突解决、重新接入和本轮修复。
+- 验证证据：本功能 5 个测试文件 38 个用例通过；`pnpm tc:node`、`pnpm tc:web`、`pnpm check:fork-docs`、`pnpm check:fork-features`、聚焦代码质量插件通过；按 `fork/integration` 基准的架构策略与改动代码质量检查、PR #267 的 CI 结果见 PR 描述。

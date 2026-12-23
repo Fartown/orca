@@ -44,7 +44,7 @@ const LAZY_FONT_PATTERN = /SymbolsNerdFontMono-Regular\.woff2$/
  */
 const VIEWER_STAND_INS = [
   {
-    specifiers: ['@/store', '@/store/index'],
+    specifiers: ['@/store', '@/store/index', '@/store/use-app-store-keys', '@/store/actions'],
     file: 'viewer-store-shim.ts',
     importers: [
       'components/editor/markdown/navigation/MarkdownTableOfContentsPanel.tsx',

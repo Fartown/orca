@@ -24,6 +24,35 @@ export type RestoredTabGroupsResult = {
   activeTabId: string | null
 }
 
+/** Collects each rebased worktree's active group; the slice stays empty until a selection was ever recorded. */
+export function retainedActiveGroupIds(
+  incoming: GroupSessionSlice,
+  prior: GroupSessionSlice
+): {
+  drop: (worktreeId: string) => void
+  set: (worktreeId: string, activeGroupId: string | undefined) => void
+  slice: () => { activeGroupIdByWorktree?: Record<string, string> }
+} {
+  // Copied on first write: most rebases touch no worktree.
+  let ids: Record<string, string> | null = null
+  const own = (): Record<string, string> => (ids ??= { ...incoming.activeGroupIdByWorktree })
+  let include = incoming.activeGroupIdByWorktree !== undefined
+  const drop = (worktreeId: string): void => {
+    delete own()[worktreeId]
+  }
+  return {
+    drop,
+    set: (worktreeId, activeGroupId) => {
+      if (!activeGroupId) {
+        drop(worktreeId)
+      } else if ((include ||= prior.activeGroupIdByWorktree?.[worktreeId] !== undefined)) {
+        own()[worktreeId] = activeGroupId
+      }
+    },
+    slice: () => (include ? { activeGroupIdByWorktree: own() } : {})
+  }
+}
+
 /** Restore retained terminal tabs dropped by a stale renderer tabGroups write, keeping group layouts, active group, active tab, order, and pinned prefixes aligned. */
 export function restoreRetainedTerminalTabsInGroups(
   worktreeId: string,

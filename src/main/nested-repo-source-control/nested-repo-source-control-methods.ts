@@ -26,12 +26,7 @@ function readMemberBaseRefConfig(
   member: TaskFolderMemberCheckout
 ): RepoBaseRefMember {
   const meta = readWorktreeMetaForHost(store, worktreeId, LOCAL_EXECUTION_HOST_ID)
-  const project = store
-    .getProjects?.()
-    .find(
-      (entry) =>
-        entry.id === meta?.projectId || entry.members?.some((m) => m.id === member.memberId)
-    )
+  const project = store.getProjects?.().find((entry) => entry.id === meta?.projectId)
   const configured = project?.members?.find((entry) => entry.id === member.memberId)
   const linkedRepo = configured?.repoId
     ? store.getRepos().find((repo) => repo.id === configured.repoId)

@@ -11,7 +11,10 @@ import { TaskFolderRepoFilterBar } from '@/components/right-sidebar/source-contr
 import { TaskFolderStatusError } from '@/components/right-sidebar/source-control/panel/TaskFolderStatusError'
 import { useWslHostReadOutage } from '@/components/wsl-host-stopped/use-stopped-wsl-host'
 import { WslHostStoppedNotice } from '@/components/wsl-host-stopped/WslHostStoppedNotice'
-import { taskFolderSourceControlTarget } from '@/runtime/source-control/git/runtime-task-folder-client'
+import {
+  taskFolderSourceControlTarget,
+  type TaskFolderSourceControlRoute
+} from '@/runtime/source-control/git/runtime-task-folder-client'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { NestedRepoCard } from './NestedRepoCard'
@@ -58,8 +61,12 @@ export function WorkspaceNestedReposSourceControl({
     (root) => nestedRepos.some((repo) => repo.rootPath === root)
   )
   const outage = useWslHostReadOutage(worktreeId)
+  const route = useMemo<TaskFolderSourceControlRoute | null>(
+    () => (target ? { target, worktreeId, hostId: hostId ?? null } : null),
+    [target, worktreeId, hostId]
+  )
 
-  if (!target) {
+  if (!target || !route) {
     return <>{anchorContent}</>
   }
   if (nestedRepos.length === 0 && !status?.incomplete && !failure) {
@@ -89,7 +96,7 @@ export function WorkspaceNestedReposSourceControl({
           onRefresh={() => void reload()}
           rightSlot={
             target.kind === 'local' ? (
-              <TaskFolderPrStatusBadge repositories={nestedRepos} members={[]} />
+              <TaskFolderPrStatusBadge route={route} repositories={nestedRepos} members={[]} />
             ) : null
           }
         />
@@ -106,7 +113,7 @@ export function WorkspaceNestedReposSourceControl({
         {filterBar}
         <NestedRepoCard
           key={focusedRepo.rootPath}
-          target={target}
+          route={route}
           repo={focusedRepo}
           refreshToken={refreshToken}
         />
@@ -135,11 +142,7 @@ export function WorkspaceNestedReposSourceControl({
           <div className="order-first flex items-start gap-2 border-b border-border/60 px-3 py-1.5 text-2xs text-muted-foreground">
             <span className="min-w-0 flex-1">
               {failure.kind === 'outdated-host' ? (
-                <TaskFolderStatusError
-                  route={{ target, worktreeId, hostId: hostId ?? null }}
-                  failure={failure}
-                  inline
-                />
+                <TaskFolderStatusError route={route} failure={failure} inline />
               ) : (
                 t(
                   'sourceControl.nestedRepos.loadFailed',

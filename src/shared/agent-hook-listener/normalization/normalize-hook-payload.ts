@@ -9,7 +9,7 @@ import {
   isClaudeCompactCompletionConsumed,
   markClaudeCompactCompletionConsumed
 } from '../providers/claude/lifecycle/claude-compact-completion'
-import { isProcessExitSessionEnd, parseHookEnvelope } from '../hook-envelope'
+import { isProcessExitSessionEnd, isUserEndedSessionEnd, parseHookEnvelope } from '../hook-envelope'
 import { readFirstString } from '../interactive-tool'
 import type { AgentHookEventPayload } from '../listener-event'
 import { normalizeClaudePromptId, normalizeGrokPromptId } from '../listener-limits'
@@ -31,6 +31,7 @@ import { hasSeparateHookSessionAdmission, readPaneSessionContext } from '../pane
 import { readTurnlessPost } from './turnless-post-placeholder'
 import { orderClaudeHook } from '../providers/claude/lifecycle/claude-prompt-turn-order'
 import * as sessionHooks from '../../session-names/hook-session-admission'
+import { isCodexFamilyAgent } from '../../trae-agent/codex-family'
 /** Canonical transport-agnostic normalization entry shared by main and relay listeners. */
 
 export function normalizeHookPayload(
@@ -224,6 +225,7 @@ export function normalizeHookPayload(
       providerSession: providerSession ?? undefined,
       hookEventName: 'SessionEnd',
       agentPresence: { ...agentPresence, ended: true as const },
+      endedByUser: isUserEndedSessionEnd(eventName, hookPayloadRecord) || undefined,
       payload
     }
   }
@@ -289,8 +291,9 @@ export function normalizeHookPayload(
     providerPromptId:
       source === 'grok' ? (grokActiveTurn?.promptId ?? providerPromptId) : providerPromptId,
     grokPromptBoundary: grokActiveTurn ? true : undefined,
-    providerTurnId:
-      source === 'codex' ? readFirstString(hookPayloadRecord, ['turn_id', 'turnId']) : undefined,
+    providerTurnId: isCodexFamilyAgent(source)
+      ? readFirstString(hookPayloadRecord, ['turn_id', 'turnId'])
+      : undefined,
     compactTrigger,
     toolUseId: readFirstString(turnOrder.hookPayload, ['tool_use_id', 'toolUseId']),
     toolAgentId: readFirstString(hookPayloadRecord, ['agent_id', 'agentId']),

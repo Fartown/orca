@@ -12,6 +12,8 @@ const IMAGE_ATTACHMENT_AGENTS: ReadonlySet<string> = new Set<string>([
   'claude',
   'openclaude',
   'codex',
+  // TRAE CLI keeps Codex's pasted-image-path attachment.
+  'trae',
   'gemini',
   'cursor',
   'copilot',

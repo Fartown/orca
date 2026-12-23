@@ -6,8 +6,8 @@ import {
 } from '../../shared/git/refs/git-default-base-ref'
 import { getBranchCompare } from '../git/source-control/comparisons/branch-compare'
 import {
-  resolveTaskFolderMemberBaseRef,
-  runTaskFolderGit
+  runTaskFolderGit,
+  taskFolderAnchorBases
 } from '../runtime/workspaces/task-folder/task-folder-git'
 import { assertCommitOid, assertRepoRelativeFilePath } from './repo-file-path'
 
@@ -49,14 +49,20 @@ export async function resolveRepoBaseRef(
   member?: RepoBaseRefMember
 ): Promise<string | null> {
   if (member?.defaultBaseBranch) {
-    const configured = await resolveTaskFolderMemberBaseRef({
-      repoPath,
-      memberDisplayName: member.displayName,
-      memberDefaultBase: member.defaultBaseBranch,
-      memberDefaultRemote: member.defaultRemote
-    }).catch(() => undefined)
-    if (configured) {
-      return configured
+    // The member's configured base, qualified with its remote the way a worktree creation qualifies it.
+    const { anchorDefaultBase } = taskFolderAnchorBases(
+      {
+        memberId: member.displayName,
+        defaultBaseBranch: member.defaultBaseBranch,
+        defaultRemote: member.defaultRemote
+      },
+      undefined
+    )
+    const bare = member.defaultBaseBranch.trim()
+    for (const ref of [anchorDefaultBase, bare].filter((ref): ref is string => Boolean(ref))) {
+      if (await refResolvesToCommit(repoPath, ref)) {
+        return ref
+      }
     }
   }
   const exec = repoGitExec(repoPath)

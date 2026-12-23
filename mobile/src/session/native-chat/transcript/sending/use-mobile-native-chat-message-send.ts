@@ -11,6 +11,7 @@ import {
 } from '../../composer/delivery/mobile-native-chat-send'
 import type { CatalogCommandDelivery } from '../../../../../../src/shared/agent-session/options/catalog-providers/agent-session-option-catalog-types'
 import { isSlashCommandDraft } from '../../../../../../src/shared/native-chat/input/commands/native-chat-slash-commands'
+import { resolveNativeChatTranscriptAgent } from '../../../../../../src/shared/native-chat/native-chat-agent-support'
 import { healMobileNativeChatStaleInput } from '../../composer/delivery/mobile-native-chat-stale-input'
 import { classifyMobileNativeChatSend } from '../../composer/delivery/mobile-native-chat-send-classification'
 import { readMobileNativeChatSkillOrigin } from '../../composer/drafts/mobile-native-chat-draft-store'
@@ -24,10 +25,7 @@ import {
   releaseMobileNativeChatTerminalWrite
 } from '../../composer/delivery/mobile-native-chat-terminal-write-lock'
 import type { MobileNativeChatSendOrigin } from './mobile-native-chat-pending-echo'
-import {
-  UNCONFIRMED_SEND_MESSAGE,
-  UNCONFIRMED_SEND_RESTORED_MESSAGE
-} from '../../composer/delivery/use-mobile-native-chat-unconfirmed-sends'
+import * as sendCopy from '../../composer/delivery/use-mobile-native-chat-unconfirmed-sends'
 import type { MobileNativeChatLaunchDraftSeed } from '../../composer/drafts/use-mobile-native-chat-launch-draft-seed'
 import { buildNativeChatPasteBytes } from '../../../../../../src/shared/native-chat/input/composer/native-chat-paste-bytes'
 
@@ -108,7 +106,7 @@ export function useMobileNativeChatMessageSend(args: {
       const recordCommand = commandSendRef.current
       // Connection drops precede lease collapse by one render; gate immediately to avoid waiting the whole send budget.
       if (!client || !handle || !origin || !enabled) {
-        onSendError('Message not sent (disconnected)')
+        onSendError(sendCopy.messageNotSentDisconnectedText())
         return 'rejected'
       }
       // Heal orphaned input before clearing draft; failed heals preserve typing, and heal/text spend the same action deadline.
@@ -120,7 +118,7 @@ export function useMobileNativeChatMessageSend(args: {
         deadline
       }
       if (!(await healMobileNativeChatStaleInput(healArgs))) {
-        onSendError('Message not sent')
+        onSendError(sendCopy.messageNotSentText())
         return 'rejected'
       }
       // A picked skill leading the draft is chat, as on desktop; read it before the clear forgets it.
@@ -140,7 +138,7 @@ export function useMobileNativeChatMessageSend(args: {
           })
         : null
       const typesCodexCommand =
-        agent === 'codex' &&
+        resolveNativeChatTranscriptAgent(agent) === 'codex' &&
         classification !== 'chat' &&
         isSlashCommandDraft(text) &&
         !images?.length
@@ -165,7 +163,7 @@ export function useMobileNativeChatMessageSend(args: {
             restoreRejectedDraft(origin, draftText)
           }
           settleMobileNativeChatInFlightSend(inFlightId)
-          onSendError('Message not sent')
+          onSendError(sendCopy.messageNotSentText())
           return 'rejected'
         }
       }
@@ -202,18 +200,18 @@ export function useMobileNativeChatMessageSend(args: {
             () => {
               // A TUI holds a mid-turn send with no transcript row until the turn ends, so its absence proves nothing.
               if (!owner.owned || origin.queuedDuringWorkingEpoch !== undefined) {
-                onSendError(UNCONFIRMED_SEND_MESSAGE)
+                onSendError(sendCopy.unconfirmedSendMessage())
                 return
               }
               owner.giveBack(origin, draftText)
-              onSendError(UNCONFIRMED_SEND_RESTORED_MESSAGE)
+              onSendError(sendCopy.unconfirmedSendRestoredMessage())
             },
             inFlightId
           )
         } else {
           owner.giveBack(origin, draftText, { preserveConversationCommands: true })
           settleMobileNativeChatInFlightSend(inFlightId, 'sent')
-          onSendError(UNCONFIRMED_SEND_MESSAGE)
+          onSendError(sendCopy.unconfirmedSendMessage())
         }
         return 'unknown'
       }
@@ -222,7 +220,7 @@ export function useMobileNativeChatMessageSend(args: {
         if (syncComposer) {
           restoreRejectedDraft(origin, draftText)
         }
-        onSendError('Message not sent')
+        onSendError(sendCopy.messageNotSentText())
         return 'rejected'
       }
       if (classification === 'chat') {
@@ -280,7 +278,7 @@ export function useMobileNativeChatMessageSend(args: {
         return 'rejected'
       }
       try {
-        if (agentRef.current === 'codex') {
+        if (resolveNativeChatTranscriptAgent(agentRef.current) === 'codex') {
           if (!client || !terminal || !enabled) {
             return 'rejected'
           }

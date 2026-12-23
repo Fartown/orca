@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { MultiRepoRepositoryStatus } from '../../../../shared/project/source-control/multi-repo-source-control-types'
-import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { TaskFolderSourceControlRoute } from '@/runtime/source-control/git/runtime-task-folder-client'
 import { getRepoWorkingTreeFileDiff } from '@/nested-repo-source-control/nested-repo-source-control-client'
 import { TaskFolderPrStatusBadge } from '@/components/right-sidebar/source-control/panel/TaskFolderPrStatusBadge'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
@@ -8,35 +8,56 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { basename, dirname } from '@/lib/path'
 import { RepoBranchCompareSection } from './RepoBranchCompareSection'
-import { statusDecorationColor } from './repo-diff-format'
 import { RepoDiffBlock } from './RepoDiffBlock'
+import { statusDecorationColor } from './repo-diff-format'
+
+/** The working-tree diffs opened under one card, with the status read they belong to. */
+type WorkingTreeDiffs = {
+  /** The status read these diffs were opened under; a diff never outlives its read. */
+  token: number
+  openFilePath: string | null
+  diffByPath: Record<string, string>
+  loadingPath: string | null
+}
+
+const NO_DIFFS: Omit<WorkingTreeDiffs, 'token'> = {
+  openFilePath: null,
+  diffByPath: {},
+  loadingPath: null
+}
 
 /** A repository discovered inside the project, read-only: status, diffs, branch comparison, PR status. */
 export function NestedRepoCard({
-  target,
+  route,
   repo,
   refreshToken
 }: {
-  target: RuntimeClientTarget
+  route: TaskFolderSourceControlRoute
   repo: MultiRepoRepositoryStatus
   refreshToken: number
 }): React.JSX.Element {
   const t = useTranslate()
-  const [openFilePath, setOpenFilePath] = useState<string | null>(null)
-  const [diffByPath, setDiffByPath] = useState<Record<string, string>>({})
-  const [loadingDiffPath, setLoadingDiffPath] = useState<string | null>(null)
+  const [diffs, setDiffs] = useState<WorkingTreeDiffs>({ token: refreshToken, ...NO_DIFFS })
   const diffRequestSeqRef = useRef(0)
   const prRepositories = useMemo(() => [repo], [repo])
+  // A status read again shows the files as they are now: diffs opened under the earlier read are dropped.
+  const current = diffs.token === refreshToken ? diffs : { token: refreshToken, ...NO_DIFFS }
+  const updateDiffs = (
+    token: number,
+    update: (prev: WorkingTreeDiffs) => Omit<WorkingTreeDiffs, 'token'>
+  ): void => {
+    setDiffs((prev) => (prev.token === token ? { token, ...update(prev) } : prev))
+  }
 
   const handleToggleFileDiff = (filePath: string, untracked: boolean): void => {
-    if (openFilePath === filePath) {
-      setOpenFilePath(null)
+    if (current.openFilePath === filePath) {
+      updateDiffs(refreshToken, (prev) => ({ ...prev, openFilePath: null }))
       return
     }
+    const token = refreshToken
     const seq = ++diffRequestSeqRef.current
-    setOpenFilePath(filePath)
-    setLoadingDiffPath(filePath)
-    void getRepoWorkingTreeFileDiff(target, {
+    updateDiffs(token, (prev) => ({ ...prev, openFilePath: filePath, loadingPath: filePath }))
+    void getRepoWorkingTreeFileDiff(route.target, {
       repoRootPath: repo.rootPath,
       filePath,
       untracked
@@ -45,22 +66,28 @@ export function NestedRepoCard({
         if (diffRequestSeqRef.current !== seq) {
           return
         }
-        setDiffByPath((prev) => ({
+        updateDiffs(token, (prev) => ({
           ...prev,
-          [filePath]:
-            res.diff.trim() || t('sourceControl.multiRepo.emptyDiff', 'No textual diff available')
+          diffByPath: {
+            ...prev.diffByPath,
+            [filePath]:
+              res.diff.trim() || t('sourceControl.multiRepo.emptyDiff', 'No textual diff available')
+          },
+          loadingPath: null
         }))
-        setLoadingDiffPath(null)
       },
       (error) => {
         if (diffRequestSeqRef.current !== seq) {
           return
         }
-        setDiffByPath((prev) => ({
+        updateDiffs(token, (prev) => ({
           ...prev,
-          [filePath]: error instanceof Error ? error.message : String(error)
+          diffByPath: {
+            ...prev.diffByPath,
+            [filePath]: error instanceof Error ? error.message : String(error)
+          },
+          loadingPath: null
         }))
-        setLoadingDiffPath(null)
       }
     )
   }
@@ -78,8 +105,8 @@ export function NestedRepoCard({
           ) : null}
         </div>
         {/* A discovered repository is not registered, so only this computer can look up its review. */}
-        {target.kind === 'local' ? (
-          <TaskFolderPrStatusBadge repositories={prRepositories} members={[]} />
+        {route.target.kind === 'local' ? (
+          <TaskFolderPrStatusBadge route={route} repositories={prRepositories} members={[]} />
         ) : null}
         <span className="min-w-4 shrink-0 text-right text-2xs font-medium tabular-nums text-muted-foreground">
           {repo.changes.length}
@@ -102,7 +129,7 @@ export function NestedRepoCard({
         ) : (
           <ul>
             {repo.changes.map((change) => {
-              const isDiffOpen = openFilePath === change.path
+              const isDiffOpen = current.openFilePath === change.path
               const statusChar = change.untracked
                 ? 'U'
                 : change.staged && change.unstaged
@@ -141,8 +168,8 @@ export function NestedRepoCard({
                   </button>
                   {isDiffOpen ? (
                     <RepoDiffBlock
-                      loading={loadingDiffPath === change.path}
-                      diff={diffByPath[change.path]}
+                      loading={current.loadingPath === change.path}
+                      diff={current.diffByPath[change.path]}
                     />
                   ) : null}
                 </li>
@@ -153,7 +180,7 @@ export function NestedRepoCard({
       </div>
 
       <RepoBranchCompareSection
-        target={target}
+        target={route.target}
         repoRootPath={repo.rootPath}
         defaultOpen
         refreshToken={refreshToken}

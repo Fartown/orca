@@ -21,6 +21,7 @@ import {
 } from './server-persistence-validation'
 import { AgentHookServerMarkedExitProof } from './server-marked-exit-proof'
 import { readPersistedAgentExits, recordAgentExit } from './agent-exit-evidence'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 export abstract class AgentHookServerHydration extends AgentHookServerMarkedExitProof {
   /** The saved status could not be read, so a missing row proves nothing about a pane. */
@@ -92,8 +93,6 @@ export abstract class AgentHookServerHydration extends AgentHookServerMarkedExit
     }
     let hydrated = 0
     let dropped = 0
-    let prunedLegacyClaudeSubagents = 0
-    let scrubbedLegacyLaunchTokens = 0
     const ttlCutoff = Date.now() - HYDRATE_MAX_AGE_MS
     for (const [paneKey, rawEntry] of Object.entries(entries)) {
       const resolvedPaneKey = this.resolvePaneKeyAlias(paneKey)
@@ -123,17 +122,8 @@ export abstract class AgentHookServerHydration extends AgentHookServerMarkedExit
             this.persistedAuthorityCommitmentsByPaneKey.set(resolvedPaneKey, evidence)
           }
         }
-        if (
-          typeof rawResolvedEntry === 'object' &&
-          rawResolvedEntry !== null &&
-          typeof (rawResolvedEntry as Record<string, unknown>).launchToken === 'string'
-        ) {
-          scrubbedLegacyLaunchTokens += 1
-        }
         const hydratedPayload = dropHydratedIdleClaudeSubagents(entry.payload)
         if (hydratedPayload !== entry.payload) {
-          prunedLegacyClaudeSubagents +=
-            (entry.payload.subagents?.length ?? 0) - (hydratedPayload.subagents?.length ?? 0)
           entry.payload = hydratedPayload
         }
         if (entry.payload.state !== 'done') {
@@ -155,7 +145,7 @@ export abstract class AgentHookServerHydration extends AgentHookServerMarkedExit
           )
         }
         // Seed child hierarchy now; provider reconciliation removes stale entries.
-        if (entry.payload.agentType === 'codex') {
+        if (isCodexFamilyAgent(entry.payload.agentType)) {
           seedCodexStateFromSnapshot(this.state, resolvedPaneKey, entry.payload)
         } else if (entry.payload.agentType === 'claude') {
           seedClaudeLeadTurnFromPersistedStatus(this.state, resolvedPaneKey, entry)

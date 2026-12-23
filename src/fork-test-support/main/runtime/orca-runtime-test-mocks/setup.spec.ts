@@ -315,7 +315,7 @@ vi.mock('../../../../main/workspace-hooks/setup-runner-script-text', () => ({
 
 vi.mock('../../../../main/workspace-hooks/worktree-runner-script', () => ({
   createSetupRunnerScript: vi.fn(),
-  resolveSetupRunnerShell: vi.fn().mockReturnValue(undefined)
+  resolveSetupRunnerShellAsync: vi.fn().mockResolvedValue(undefined)
 }))
 
 vi.mock('../../../../main/workspace-hooks/setup-hook-env-vars', () => ({

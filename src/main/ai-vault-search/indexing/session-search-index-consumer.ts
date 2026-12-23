@@ -46,15 +46,16 @@ export const SELF_CONTAINED_TRANSCRIPT_AGENTS = {
   muse: true,
   jcode: true,
   kiro: false, // A .jsonl sidecar supplies messages.
-  dsh: false // Compressed frames cannot resume from a plain byte offset.
+  dsh: false, // Compressed frames cannot resume from a plain byte offset.
+  trae: false // As Codex: a session_index.jsonl can override titles.
 } satisfies Record<AiVaultAgent, boolean>
 
 /** Proven index gaps need whole reads; declined transfers leave committed coverage unchanged. */
 export class SessionSearchIndexConsumer implements TranscriptConsumer {
   constructor(private readonly store: SessionSearchIndexStore) {}
 
-  resumableOffset(candidate: SessionFileCandidate): number | null {
-    return this.store.resumableCursor(candidate)?.byteOffset ?? null
+  resumableCursor(candidate: SessionFileCandidate): SessionSearchResumableCursor | null {
+    return this.store.resumableCursor(candidate)
   }
 
   beginRead(start: TranscriptReadStart): TranscriptReadConsumer | null {

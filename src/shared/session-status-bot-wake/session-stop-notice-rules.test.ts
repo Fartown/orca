@@ -3,7 +3,9 @@ import { SESSION_STOP_KINDS } from './bot-wake-settings'
 import {
   applySessionPaneChange,
   EMPTY_SESSION_STOP_WATCH,
-  matureSessionStop,
+  matureSessionStop as matureSessionStopAt,
+  SEEN_STOP_DELAY_MS,
+  type SessionStopMaturityFacts,
   type ObservedPaneChange,
   type SessionStop,
   type SessionStopWatchState
@@ -16,6 +18,16 @@ const UNREAD_DONE = {
   phase: 'done' as const,
   acknowledgedAt: undefined,
   excluded: false
+}
+
+// Moments after the stop, unless a case says how long it has lasted.
+function matureSessionStop(
+  state: SessionStopWatchState,
+  stop: SessionStop,
+  current: SessionStopMaturityFacts | null,
+  now = STARTED + 1
+) {
+  return matureSessionStopAt(state, stop, current, now)
 }
 
 function stopped(
@@ -86,6 +98,54 @@ describe('session stop notice rules', () => {
     expect(matureSessionStop(state, stop, { ...UNREAD_DONE, acknowledgedAt: 999 }).notice).toEqual(
       stop
     )
+  })
+
+  it('tells a stay the owner read only after an hour unanswered, and never a finished turn nobody follows', () => {
+    const asked = applySessionPaneChange(
+      EMPTY_SESSION_STOP_WATCH,
+      { kind: 'moved', paneKey: PANE, transition: 'needs-input' },
+      { stateStartedAt: STARTED, excluded: false },
+      SESSION_STOP_KINDS
+    )
+    const stop = asked.arm
+    if (!stop) {
+      throw new Error('the stop did not arm')
+    }
+    const read = {
+      stateStartedAt: STARTED,
+      phase: 'needs-you' as const,
+      acknowledgedAt: STARTED + 5,
+      excluded: false
+    }
+    const early = matureSessionStop(asked.state, stop, read, STARTED + 180_000)
+    expect(early.notice).toBeNull()
+    expect(early.againInMs).toBe(SEEN_STOP_DELAY_MS - 180_000)
+    // Still waiting: the later look tells it, and an answer meanwhile ends it untold.
+    expect(matureSessionStop(early.state, stop, read, STARTED + SEEN_STOP_DELAY_MS).notice).toEqual(
+      stop
+    )
+    expect(
+      matureSessionStop(
+        early.state,
+        stop,
+        { ...read, phase: 'working' },
+        STARTED + SEEN_STOP_DELAY_MS
+      ).notice
+    ).toBeNull()
+
+    const finished = armed()
+    const readDone = { ...UNREAD_DONE, acknowledgedAt: STARTED + 5 }
+    const unfollowed = matureSessionStop(finished.state, finished.stop, readDone, STARTED + 600_000)
+    expect(unfollowed.againInMs).toBeUndefined()
+    expect(unfollowed.state.pending.size).toBe(0)
+    expect(
+      matureSessionStop(
+        finished.state,
+        finished.stop,
+        { ...readDone, followed: true },
+        STARTED + 600_000
+      ).againInMs
+    ).toBe(SEEN_STOP_DELAY_MS - 600_000)
   })
 
   it('never starts a stay from a restored row, an excluded pane, or a trigger that is off', () => {

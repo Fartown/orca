@@ -41,7 +41,8 @@ function rows(snapshot: Partial<AgentStatusIpcPayload>): RuntimeWorktreePsSummar
         ptyIdByTerminalHandle: new Map(),
         terminalHandleByPaneKey: new Map()
       },
-      hookSnapshots: [snapshotRow]
+      hookSnapshots: [snapshotRow],
+      screenMayHoldDialog: () => false
     }),
     orchestrationByPaneKey: null,
     getSummary: (id) => summaries.get(id) ?? null

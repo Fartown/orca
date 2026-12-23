@@ -6,6 +6,7 @@ import {
 } from '../agent-status/contracts/agent-status-types'
 import type { AgentPhase } from '../agent-status/lifecycle/agent-transitions'
 import type { SessionStopKind } from './bot-wake-settings'
+import type { SessionStopRowFacts } from './session-stop-notice-rules'
 import { sessionStopQuestion } from './session-stop-question'
 
 export type RemoteSessionRow = {
@@ -46,11 +47,24 @@ export function parseRemoteSessionKey(
   }
 }
 
-export function remoteSessionPhase(state: AgentStatusState): AgentPhase {
+export function remoteSessionStopPhase(state: AgentStatusState): 'working' | 'done' | 'needs-you' {
   if (state === 'working') {
     return 'working'
   }
   return state === 'done' ? 'done' : 'needs-you'
+}
+
+export function remoteSessionPhase(state: AgentStatusState): AgentPhase {
+  return remoteSessionStopPhase(state)
+}
+
+/** The row as the stop rules read it. */
+export function remoteSessionRowFacts(row: RemoteSessionRow): SessionStopRowFacts {
+  return {
+    stateStartedAt: row.stateStartedAt,
+    excluded: row.excluded,
+    orcaSessionId: row.orcaSessionId
+  }
 }
 
 /** A listing tells a finished turn from a waiting one, not a failed turn from a finished one. */
@@ -151,4 +165,19 @@ export function diffRemoteSessionRows(
     }
   }
   return changes
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+/** A pane's read mark out of a server's `agentActivity.marks` answer to a read from scratch. */
+export function remoteSessionReadMark(result: unknown, paneKey: string): number | undefined {
+  const marks = isRecord(result) ? result.marks : undefined
+  const reads = isRecord(marks) ? marks.acknowledgedAgentsByPaneKey : undefined
+  if (!isRecord(reads) || !Object.hasOwn(reads, paneKey)) {
+    return undefined
+  }
+  const at = reads[paneKey]
+  return typeof at === 'number' && Number.isFinite(at) && at > 0 ? at : undefined
 }

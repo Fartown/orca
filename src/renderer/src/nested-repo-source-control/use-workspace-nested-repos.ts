@@ -6,6 +6,7 @@ import {
   type RuntimeEnvironmentStoreSyncState
 } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { useAppStore } from '@/store'
+import { useSourceControlSectionActive } from '@/components/right-sidebar/source-control/panel/worktree-scope'
 import {
   classifyNestedReposFailure,
   nestedReposReadKey,
@@ -43,8 +44,8 @@ function readNestedRepos(target: RuntimeClientTarget, workspaceRoot: string): Pr
 /**
  * The repositories under a workspace root. A failed read keeps the last status of the same
  * workspace, labeled, instead of looking like a project without other repositories; another
- * workspace's status is never shown here. A paired host is read only while it is in contact, and
- * coming back into contact is what triggers the next read.
+ * workspace's status is never shown here. A paired host is read only while it is in contact and
+ * the section is showing, and coming back into contact is what triggers the next read.
  */
 export function useWorkspaceNestedRepos(
   target: RuntimeClientTarget | null,
@@ -65,6 +66,8 @@ export function useWorkspaceNestedRepos(
   const [loading, setLoading] = useState(false)
   const loadSeqRef = useRef(0)
   const reachable = useAppStore((store) => isNestedReposHostReachable(store, target))
+  // The panel's section may be mounted while another sidebar section is showing; read only while it shows.
+  const active = useSourceControlSectionActive()
   const current = nestedReposStateForKey(state, key)
 
   const reload = useCallback(async (): Promise<void> => {
@@ -78,26 +81,28 @@ export function useWorkspaceNestedRepos(
     if (loadSeqRef.current !== seq) {
       return
     }
-    setState((prev) =>
-      prev.key === readKey
-        ? { key: readKey, status: outcome.status ?? prev.status, failure: outcome.failure }
-        : prev
-    )
+    // The newest read is always kept, even when the workspace changed since it started; a failed
+    // read keeps the last status of the same workspace only.
+    setState((prev) => ({
+      key: readKey,
+      status: outcome.status ?? (prev.key === readKey ? prev.status : null),
+      failure: outcome.failure
+    }))
     setLoading(false)
   }, [target, workspaceRoot])
 
   useEffect(() => {
-    if (!target || !reachable) {
+    if (!target || !reachable || !active) {
       return
     }
     void reload()
-  }, [target, workspaceRoot, reachable, reload])
+  }, [target, workspaceRoot, reachable, active, reload])
 
   return {
     status: current.status,
     failure: current.failure,
     reachable,
     loading,
-    reload: () => (reachable ? reload() : Promise.resolve())
+    reload: () => (reachable && active ? reload() : Promise.resolve())
   }
 }

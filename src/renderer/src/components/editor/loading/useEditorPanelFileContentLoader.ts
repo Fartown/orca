@@ -28,7 +28,7 @@ import {
 } from '../file-ownership/migrate-restored-editor-file-owner'
 import { findRestoredEditorWorkspaceRuntimeOwner } from '../file-ownership/restored-editor-workspace-runtime-owner'
 import { editorTabFileAccess, isClientLocalReadOnlyTab } from '@/lib/files/access/local-file-access'
-import { placeAbsoluteTab } from '../file-ownership/absolute-tab-placement'
+import * as hostPathTab from '@/runtime-host-path/host-path-tab-load'
 import type { RuntimeFileReadArgs } from '@/runtime/files/runtime-file-client-types'
 import { stampCleanTabDiskBaseline } from '../external-changes/editor-clean-tab-disk-baseline'
 import {
@@ -39,6 +39,7 @@ import {
   acquireEditorFileOperation,
   isSameEditorFileOperationIdentity
 } from '@/lib/editor/file-operations/editor-file-operation-owner'
+import { whenFloatingWorkspacePathResolved } from './when-floating-workspace-path-resolved'
 
 export function useEditorPanelFileContentLoader({
   fileLoadRetryAttemptsRef,
@@ -80,6 +81,7 @@ export function useEditorPanelFileContentLoader({
         }
       }
       try {
+        await whenFloatingWorkspacePathResolved(worktreeId)
         const resolvedConnectionId = getConnectionIdForFile(worktreeId ?? null, filePath)
         const connectionId = resolvedConnectionId ?? undefined
         const liveAtStart = useAppStore.getState().openFiles.find((file) => file.id === id)
@@ -165,17 +167,14 @@ export function useEditorPanelFileContentLoader({
               : runtimeEnvironmentId
                 ? toRuntimeExecutionHostId(runtimeEnvironmentId)
                 : LOCAL_EXECUTION_HOST_ID
-            // A host-path-granted tab already holds its address; it never asks for a restore grant.
-            const placement = restoredOpenFile.runtimeHostPathGrant
-              ? ({ kind: 'read' } as const)
-              : await placeAbsoluteTab({
-                  state: useAppStore.getState(),
-                  worktreeId,
-                  tab: { ...restoredOpenFile, terminalArtifactGrantId: readGrantId },
-                  executionHostId,
-                  readTarget,
-                  runtimeEnvironmentId
-                })
+            const placement = await hostPathTab.placeUnlessGranted({
+              state: useAppStore.getState(),
+              worktreeId,
+              tab: { ...restoredOpenFile, terminalArtifactGrantId: readGrantId },
+              executionHostId,
+              readTarget,
+              runtimeEnvironmentId
+            })
             if (placement.kind === 'move') {
               await reownRestoredFile(placement.route, runtimeEnvironmentId ?? null)
               return
@@ -214,24 +213,24 @@ export function useEditorPanelFileContentLoader({
           !(restoredOpenFile?.isDirty || restoredOpenFile?.runtimeHostPathGrant) &&
           (!/\.(csv|tsv)$/i.test(filePath) || useAppStore.getState().editorDrafts[id] === undefined)
         // Keep file authorization and editable drafts isolated between concurrent reads.
-        const readArgs: RuntimeFileReadArgs = {
+        const readArgs: RuntimeFileReadArgs = hostPathTab.withTabGrant(restoredOpenFile, {
           target: readTarget,
           filePath,
           relativePath: restoredOpenFile?.relativePath ?? relativePath,
           worktreeId,
           connectionId: readConnectionId,
           expectedExternalSshTargetId: restoredOpenFile?.externalSshTargetId,
-          // Why: a host path outside the worktree is only addressable through its grant.
-          hostPathGrant: restoredOpenFile?.runtimeHostPathGrant,
           includeLocalLogMetadata: isLiveTailLogTab,
           access,
           terminalArtifactGrantId: readGrantId,
           expectedEnvironmentPairingRevision: readGrantPairing,
           pageOversizedBinary: true,
+          // Why: only an editable tab can show a notebook in the notebook view; raw views keep 50 MB.
+          notebookLimit: restoredOpenFile !== undefined && !restoredOpenFile.readOnly,
           ...(options?.wakeWslDistro ? { wakeWslDistro: true } : {})
-        }
+        })
         const readPathKey = `${readScope ?? ''}::${filePath}`
-        const key = `${readPathKey}::${JSON.stringify(acquisition?.provenance)}::${access?.kind ?? ''}${allowPagedPreview ? '' : '::editable'}${options?.wakeWslDistro ? '::wake' : ''}`
+        const key = `${readPathKey}::${JSON.stringify(acquisition?.provenance)}::${access?.kind ?? ''}${allowPagedPreview ? '' : '::editable'}${options?.wakeWslDistro ? '::wake' : ''}${readArgs.notebookLimit ? '::notebook' : ''}`
         const result = await readEditorPanelFileContent(key, options, () =>
           readEditorCsvFileContent(readArgs, allowPagedPreview)
         )

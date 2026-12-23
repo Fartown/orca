@@ -17,6 +17,7 @@ export type DraftPasteMarkerSignal =
   | 'zcode-composer-prompt'
   | 'antigravity-composer-prompt'
   | 'copilot-composer-prompt'
+  | 'trae-composer-prompt'
 
 /** Submit signals may also ask for a grace (`readyAfterMs`); only the paste waiters honour it. */
 export type DraftPasteReadySignal = DraftPasteMarkerSignal | 'opencode-agent-row'
@@ -57,6 +58,7 @@ export type TuiAgentConfig = {
     | 'qoder-cn'
     | 'qwen-code'
     | 'kimi'
+    | 'trae'
   /** Agent-specific signal that the composer is ready for paste, stronger than the default quiet-render window. */
   draftPasteReadySignal?: DraftPasteMarkerSignal
   /** Signal before a paste that Enter follows, for agents that show their composer before it can submit; defaults to `draftPasteReadySignal`. */
@@ -70,7 +72,7 @@ export type TuiAgentConfig = {
   composerReadyCaptures?: readonly string[]
   /** Delay before one extra blind submit Enter, for agents that render their composer before Enter is live (codex); a no-op if the first Enter landed. */
   submitRetryDelayMs?: number
-  /** How long an agent-prompt send keeps re-pressing Enter at `submitRetryDelayMs` (else each second) while its composer holds the prompt, for TUIs that drop an early Enter (dsh, OpenCode, Copilot, Pi). */
+  /** How long an agent-prompt send keeps re-pressing Enter at `submitRetryDelayMs` (else each second) while its composer holds the prompt, for TUIs that drop an early Enter (dsh, OpenCode, Copilot, Pi, OMP). */
   submitRetryBudgetMs?: number
   /** Extra ms per logical prompt line before Enter, for TUIs that expand multiline paste slowly (antigravity). */
   submitLineSettleMsPerLine?: number
@@ -80,6 +82,10 @@ export type TuiAgentConfig = {
   windowsInputRecordPasteNewline?: 'alt-enter' | 'csi-u'
   /** Ctrl+Enter encoding for agents that consume CSI-u without active kitty flags. */
   ctrlEnterEncoding?: 'csi-u'
+  /** Ctrl+Delete encoding for agents that misread xterm's CSI 3;5~; others keep it. */
+  ctrlDeleteEncoding?: 'esc-d'
+  /** Cmd+Left/Right encoding under kitty flags for agents that bind Home/End to app actions; others get Home/End. */
+  kittyCmdArrowEncoding?: 'ctrl-a-e'
   /** Agent paints early OSC 10/11 color replies as composer text (#12112, #51192). */
   suppressOscColorQueryReplies?: true
 }

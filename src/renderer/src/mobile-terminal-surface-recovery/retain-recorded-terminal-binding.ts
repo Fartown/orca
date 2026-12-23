@@ -7,9 +7,9 @@ import type { HeldPaneReopenOutcome } from '@/components/terminal-pane/session-r
 export function retainRecordedTerminalBinding(
   session: ConnectPanePtySession,
   generation: number,
-  retry: () => unknown
+  retry: () => Promise<HeldPaneReopenOutcome>
 ): HeldPaneReopenOutcome {
-  armPaneOwnerRetry(session, generation, retry)
-  session.settlePaneAttachAttempt('failed')
+  armPaneOwnerRetry(session, generation, () => retry().then(({ reopened }) => reopened))
+  session.settlePaneAttachAttempt?.('failed')
   return NOT_REOPENED
 }

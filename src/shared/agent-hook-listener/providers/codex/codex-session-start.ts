@@ -20,17 +20,20 @@ import {
 } from './codex-state'
 import { retireCodexPaneTranscripts } from './codex-pane-transcript-retirement'
 import { settleRetiredRolloutReads } from './codex-rollout-async-reads'
+import { isCodexFamilyAgent, sameCodexFamilyAgent } from '../../../trae-agent/codex-family'
 
 /** Only a definite root replacement excludes an execution host's previous turn facts. */
 export function previousCodexTurnContext<T extends AgentHookEventPayload>(
   previous: T | undefined,
   event: AgentHookEventPayload
 ): T | undefined {
-  return event.payload.agentType === 'codex' &&
+  return isCodexFamilyAgent(event.payload.agentType) &&
     event.hookEventName === 'SessionStart' &&
     event.toolAgentId === undefined &&
     event.providerSessionOnly !== true &&
-    (previous?.payload.agentType !== 'codex' || !sameAgentStatusSessionOwner(previous, event))
+    (!previous ||
+      !sameCodexFamilyAgent(previous.payload.agentType, event.payload.agentType) ||
+      !sameAgentStatusSessionOwner(previous, event))
     ? undefined
     : previous
 }
@@ -102,15 +105,17 @@ export function reconcileCodexStatusEvent(
 ): AgentHookEventPayload | null {
   if (
     (!event.connectionId && event.hookEventName) ||
-    event.payload.agentType !== 'codex' ||
+    !isCodexFamilyAgent(event.payload.agentType) ||
     (!event.hookEventName && !event.payload.mainAgent)
   ) {
     return event
   }
+  const agent = event.payload.agentType
   const replayedStart = event.hookEventName === 'SessionStart' && event.isReplay === true
   if (
     replayedStart &&
-    previous?.payload.agentType === 'codex' &&
+    previous &&
+    sameCodexFamilyAgent(previous.payload.agentType, agent) &&
     previous.providerSession?.id &&
     previous.providerSession.id === event.providerSession?.id &&
     sameAgentStatusTerminalOwner(previous, event)
@@ -134,7 +139,9 @@ export function reconcileCodexStatusEvent(
   let context = previous
   if (event.hookEventName === 'SessionStart' && (replayedStart || !event.hasExplicitPrompt)) {
     const sameOwner =
-      previous?.payload.agentType === 'codex' && sameAgentStatusTerminalOwner(previous, event)
+      previous !== undefined &&
+      sameCodexFamilyAgent(previous.payload.agentType, agent) &&
+      sameAgentStatusTerminalOwner(previous, event)
     const roster = sameOwner ? state.codexSubagentRosterByPaneKey.get(event.paneKey) : undefined
     const sessionId = event.providerSession?.id
     // Classify children before releasing the previous root's roster.
@@ -149,7 +156,8 @@ export function reconcileCodexStatusEvent(
     }
     if (
       replayedStart ||
-      previous?.payload.agentType !== 'codex' ||
+      !previous ||
+      !sameCodexFamilyAgent(previous.payload.agentType, agent) ||
       !sameAgentStatusSessionOwner(previous, event)
     ) {
       clearCodexSessionState(state, event.paneKey)
@@ -164,7 +172,7 @@ export function reconcileCodexStatusEvent(
     event.hookEventName === 'SessionStart' &&
     ((!event.isReplay && !event.hasExplicitPrompt) || (event.isReplay && !event.payload.mainAgent))
   ) {
-    if (context?.payload.agentType !== 'codex') {
+    if (!context || !sameCodexFamilyAgent(context.payload.agentType, agent)) {
       clearCodexSessionState(state, event.paneKey)
     } else {
       seedCodexStateFromSnapshot(state, event.paneKey, context.payload)
@@ -225,7 +233,7 @@ export function reconcileCodexStatusEvent(
         ...(start.updateLead ? {} : context?.payload),
         state: start.stateName,
         workingMode: start.workingMode,
-        agentType: 'codex',
+        agentType: agent,
         prompt: start.updateLead ? '' : (context?.payload.prompt ?? ''),
         model: lead?.model,
         sessionBoundary: start.sessionBoundary,

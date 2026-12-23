@@ -4,6 +4,7 @@ const fixture = vi.hoisted(() => ({
   rpc: vi.fn(),
   readiness: vi.fn()
 }))
+const terminal = { handle: 'terminal-1' }
 
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: fixture.rpc }))
 vi.mock('./agent-session/messaging/terminal/active-agent-terminal-send-readiness', () => ({
@@ -21,7 +22,7 @@ beforeEach(() => {
 })
 
 it('does not paste when terminal input changed after the earlier wake check', async () => {
-  const result = await sendPromptWithGuardedPasteAndEnter({ kind: 'local' }, 'terminal-1', 'wake', {
+  const result = await sendPromptWithGuardedPasteAndEnter({ kind: 'local' }, terminal, 'wake', {
     allowLegacyFallback: false,
     beforeTerminalSend: () => false
   })
@@ -31,7 +32,7 @@ it('does not paste when terminal input changed after the earlier wake check', as
 
 it('does not submit when the person inputs during the paste interval', async () => {
   const phases: string[] = []
-  const result = await sendPromptWithGuardedPasteAndEnter({ kind: 'local' }, 'terminal-1', 'wake', {
+  const result = await sendPromptWithGuardedPasteAndEnter({ kind: 'local' }, terminal, 'wake', {
     allowLegacyFallback: false,
     beforeTerminalSend: (phase) => {
       phases.push(phase)

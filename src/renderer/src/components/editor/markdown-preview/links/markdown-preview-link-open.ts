@@ -11,6 +11,7 @@ import {
   showRemoteMarkdownFileResolutionError
 } from '../../markdown/link-routing/markdown-remote-file-link'
 import { findMarkdownPreviewOpenedEditFileId } from './markdown-preview-source-routing'
+import { lineRevealNeedsSourceView } from '../../view-mode/markdown-preview-controls'
 import type { MarkdownPreviewLinkContext } from './markdown-preview-link-actions'
 
 export type PreviewResolvedFileTarget = {
@@ -37,7 +38,7 @@ export function openResolvedMarkdownPreviewTarget(
   }
 ): void {
   const { lineTarget, anchor, context, isCurrent } = options
-  const { openFile, openMarkdownPreview } = context
+  const { openFile, openMarkdownPreview, setMarkdownViewMode } = context
   const language = detectLanguage(target.targetAbsolutePath)
   const authorityFields = {
     ...(target.externalSshTargetId ? { externalSshTargetId: target.externalSshTargetId } : {}),
@@ -49,38 +50,58 @@ export function openResolvedMarkdownPreviewTarget(
   }
 
   if (lineTarget) {
-    openFile({
-      filePath: target.targetAbsolutePath,
-      relativePath: target.targetRelativePath,
-      worktreeId: target.targetWorktreeId,
-      runtimeEnvironmentId: target.targetRuntimeEnvironmentId,
-      language,
-      mode: 'edit',
-      ...authorityFields
-    })
-    const openedState = useAppStore.getState()
-    const targetFileId = findMarkdownPreviewOpenedEditFileId(
-      openedState.openFiles,
-      openedState.activeFileIdByWorktree,
-      { filePath: target.targetAbsolutePath, worktreeId: target.targetWorktreeId }
+    const opened = openFile(
+      {
+        filePath: target.targetAbsolutePath,
+        relativePath: target.targetRelativePath,
+        worktreeId: target.targetWorktreeId,
+        runtimeEnvironmentId: target.targetRuntimeEnvironmentId,
+        language,
+        mode: 'edit',
+        ...authorityFields
+      },
+      { requireSelectionForResult: true }
     )
-    // Why: only Monaco consumes a line reveal, and a link keeps the reader rather than forcing source.
-    if (language === 'markdown' && !revealsLinkedMarkdownLine(openedState, targetFileId)) {
-      return
-    }
-    // Why: wait for the tab, then keep its reveal alive after Preview teardown unless a newer click took over.
-    afterPendingEntityTabs(target.targetWorktreeId, targetFileId, () => {
-      if (isCurrent && !isCurrent()) {
+    const finishReveal = (targetFileId: string | undefined): void => {
+      if (!targetFileId || (isCurrent && !isCurrent())) {
         return
       }
-      scheduleEditorLineReveal(
-        useAppStore.getState,
-        target.targetAbsolutePath,
-        lineTarget.line,
-        lineTarget.column,
-        targetFileId
+      const openedState = useAppStore.getState()
+      if (language === 'markdown') {
+        // Why: only Monaco consumes a line reveal, and a link keeps the reader rather than forcing source.
+        if (!revealsLinkedMarkdownLine(openedState, targetFileId)) {
+          return
+        }
+      } else if (lineRevealNeedsSourceView(target.targetAbsolutePath, language)) {
+        setMarkdownViewMode(targetFileId, 'source')
+      }
+      // Why: wait for the tab, then keep its reveal alive after Preview teardown unless a newer click took over.
+      afterPendingEntityTabs(target.targetWorktreeId, targetFileId, () => {
+        if (isCurrent && !isCurrent()) {
+          return
+        }
+        scheduleEditorLineReveal(
+          useAppStore.getState,
+          target.targetAbsolutePath,
+          lineTarget.line,
+          lineTarget.column,
+          targetFileId
+        )
+      })
+    }
+    if (typeof opened === 'string') {
+      const openedState = useAppStore.getState()
+      finishReveal(
+        opened ||
+          findMarkdownPreviewOpenedEditFileId(
+            openedState.openFiles,
+            openedState.activeFileIdByWorktree,
+            { filePath: target.targetAbsolutePath, worktreeId: target.targetWorktreeId }
+          )
       )
-    })
+    } else {
+      void opened.then(finishReveal)
+    }
     return
   }
 

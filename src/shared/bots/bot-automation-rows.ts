@@ -80,6 +80,14 @@ function triggerFacts(trigger: AutomationEventTrigger): BotAutomationTrigger {
       return { id: trigger.id, source: trigger.source, event: trigger.event }
     case 'calendar':
       return { id: trigger.id, source: trigger.source, event: trigger.event }
+    case 'local':
+      return {
+        id: trigger.id,
+        source: trigger.source,
+        event: trigger.event,
+        ...(trigger.in ? { in: trigger.in } : {}),
+        ...(trigger.names ? { names: trigger.names } : {})
+      }
   }
 }
 

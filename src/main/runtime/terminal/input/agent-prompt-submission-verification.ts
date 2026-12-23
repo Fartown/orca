@@ -1,5 +1,6 @@
 import { AGENT_PROMPT_EFFECT_TIMEOUT_MS } from '../../../../shared/orchestration/orchestration-timing-budgets'
 import type { TerminalAgent } from '../../../../shared/agent-status/identity/terminal-agent'
+import { isCodexFamilyAgent } from '../../../../shared/trae-agent/codex-family'
 import type {
   RuntimeTerminalPromptDelivery,
   RuntimeTerminalPromptSubmit
@@ -8,7 +9,12 @@ import type {
 export const AGENT_PROMPT_HOOK_EFFECT_TIMEOUT_MS = AGENT_PROMPT_EFFECT_TIMEOUT_MS
 const AGENT_PROMPT_EFFECT_POLL_MS = 50
 
-const HOOK_OBSERVED_TURN_START_AGENTS = new Set<TerminalAgent>(['antigravity', 'codex', 'kimi'])
+const HOOK_OBSERVED_TURN_START_AGENTS = new Set<TerminalAgent>([
+  'antigravity',
+  'codex',
+  'kimi',
+  'trae'
+])
 
 /** The prompt bytes are written before verification, so this only ever means "not observed". */
 export const AGENT_PROMPT_STALLED_ERROR = 'agent_prompt_stalled'
@@ -53,10 +59,12 @@ export function resolveAgentPromptEffectTimeoutMs(agent: TerminalAgent | null | 
     : AGENT_PROMPT_EFFECT_TIMEOUT_MS
 }
 
+type TerminalSendSettlementAgent = 'antigravity' | 'claude' | 'codex' | 'trae'
+
 export function isTerminalSendSettlementAgent(
   agent: TerminalAgent | null | undefined
-): agent is 'antigravity' | 'claude' | 'codex' {
-  return agent === 'antigravity' || agent === 'claude' || agent === 'codex'
+): agent is TerminalSendSettlementAgent {
+  return agent === 'antigravity' || agent === 'claude' || isCodexFamilyAgent(agent)
 }
 
 export function buildAcceptedAgentPromptDelivery(args: {
@@ -68,7 +76,7 @@ export function buildAcceptedAgentPromptDelivery(args: {
   baseline: AgentPromptActivity
   submit: RuntimeTerminalPromptSubmit
 }): {
-  settlementAgent: 'antigravity' | 'claude' | 'codex' | null
+  settlementAgent: TerminalSendSettlementAgent | null
   inputAccepted: RuntimeTerminalPromptDelivery
 } {
   const settlementAgent = isTerminalSendSettlementAgent(args.foregroundAgent)
@@ -249,4 +257,41 @@ async function waitForAgentPromptPoll(
       onAbort()
     }
   })
+}
+
+export async function settleAcceptedAgentPromptDelivery(args: {
+  inputAccepted: RuntimeTerminalPromptDelivery
+  baseline: AgentPromptActivity
+  readActivity: () => AgentPromptActivity
+  acceptTurnStart: (evidence: AgentPromptTurnStartEvidence) => boolean
+  forgetRequest: () => void
+  markTurnStarted: () => void
+  signal?: AbortSignal
+  timeoutMs: number
+}): Promise<RuntimeTerminalPromptDelivery> {
+  try {
+    await verifyAgentPromptSubmission({
+      baseline: args.baseline,
+      readActivity: args.readActivity,
+      acceptTurnStart: args.acceptTurnStart,
+      allowOutputEvidence: false,
+      signal: args.signal,
+      timeoutMs: args.timeoutMs
+    })
+    args.forgetRequest()
+    args.markTurnStarted()
+    return {
+      ...args.inputAccepted,
+      stages: ['input_accepted', 'turn_started']
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message === AGENT_PROMPT_STALLED_ERROR) {
+      return args.inputAccepted
+    }
+    if (error instanceof Error && error.message === 'agent_prompt_blocked') {
+      args.forgetRequest()
+      return { ...args.inputAccepted, observation: 'permission' }
+    }
+    throw error
+  }
 }

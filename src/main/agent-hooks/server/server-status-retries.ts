@@ -29,6 +29,7 @@ import {
   CODEX_SUBAGENT_POLL_MS
 } from './server-constants'
 import { AgentHookServerStatusUpdate } from './server-status-update'
+import { codexFamilySource, isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 type TranscriptPoll = {
   source: AgentHookSource
@@ -65,15 +66,11 @@ export abstract class AgentHookServerStatusRetries extends AgentHookServerStatus
   ): EnrichedAgentHookEventPayload | undefined {
     const previous = this.observedLocalHook
     const context = { accepted: false, receivedAt }
-    this.observedLocalHook =
-      incoming.payload.agentType === 'claude' && incoming.connectionId === null
-        ? context
-        : undefined
+    const isLocalClaude = incoming.payload.agentType === 'claude' && incoming.connectionId === null
+    this.observedLocalHook = isLocalClaude ? context : undefined
+    const accept = () => (onAccepted?.(), (context.accepted = true))
     try {
-      return this.applyNormalizedStatus(incoming, () => {
-        onAccepted?.()
-        context.accepted = true
-      })
+      return this.applyNormalizedStatus(incoming, accept, 'hook', receivedAt)
     } finally {
       this.observedLocalHook = previous
     }
@@ -139,7 +136,7 @@ export abstract class AgentHookServerStatusRetries extends AgentHookServerStatus
       return
     }
     if (this.server) {
-      this.scheduleTranscriptPoll('codex', body, original)
+      this.scheduleTranscriptPoll(codexFamilySource(original.source), body, original)
     } else {
       this.replayTranscriptPolls.set(original.paneKey, { body, original })
     }
@@ -147,7 +144,7 @@ export abstract class AgentHookServerStatusRetries extends AgentHookServerStatus
 
   protected scheduleReplayTranscriptPolls(): void {
     for (const { body, original } of this.replayTranscriptPolls.values()) {
-      this.scheduleTranscriptPoll('codex', body, original)
+      this.scheduleTranscriptPoll(codexFamilySource(original.source), body, original)
     }
     this.replayTranscriptPolls.clear()
   }
@@ -162,7 +159,7 @@ export abstract class AgentHookServerStatusRetries extends AgentHookServerStatus
       return
     }
     // Nested CLIs inherit pane keys; another provider must not clear this transcript poll.
-    if (source !== 'codex' && source !== 'muse') {
+    if (!isCodexFamilyAgent(source) && source !== 'muse') {
       return
     }
     if (!shouldPollHookTranscript(this.state, source, original)) {
@@ -194,7 +191,7 @@ export abstract class AgentHookServerStatusRetries extends AgentHookServerStatus
     if (!this.ownsTranscriptPoll(paneKey, poll)) {
       return
     }
-    if (poll.source !== 'codex') {
+    if (!isCodexFamilyAgent(poll.source)) {
       this.applyTranscriptPoll(paneKey, poll, undefined)
       return
     }
@@ -204,7 +201,7 @@ export abstract class AgentHookServerStatusRetries extends AgentHookServerStatus
       const current = this.transcriptPollScheduler.peek(paneKey)
       const owner = this.ownsTranscriptPoll(paneKey, poll)
         ? poll
-        : current?.source === 'codex' && this.ownsTranscriptPoll(paneKey, current)
+        : current && isCodexFamilyAgent(current.source) && this.ownsTranscriptPoll(paneKey, current)
           ? current
           : undefined
       try {

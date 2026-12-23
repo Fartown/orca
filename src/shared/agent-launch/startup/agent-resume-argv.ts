@@ -2,8 +2,29 @@ import type {
   AgentProviderSessionMetadata,
   ResumableTuiAgent
 } from '../../agent-session/lifecycle/agent-session-resume'
+import type { TuiAgent } from '../catalog/tui-agent'
 import { ompTranscriptProfileArgs } from './omp-profile'
 import { hermesStateDbProfileArgs } from './hermes-profile'
+
+/** Launch choices that the resume command must retain instead of the current picker defaults. */
+export function getAgentResumeLaunchModelArgs(
+  agent: TuiAgent,
+  tokens: readonly string[]
+): string[] {
+  if (agent !== 'claude' && agent !== 'antigravity') {
+    return []
+  }
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index]
+    if (token.startsWith('--model=')) {
+      return [token]
+    }
+    if (token === '--model' && index + 1 < tokens.length) {
+      return [token, tokens[index + 1]]
+    }
+  }
+  return []
+}
 
 /** Keep per-agent resume argv separate from session metadata; type-only imports avoid runtime cycles. */
 export function getAgentResumeArgv(
@@ -90,6 +111,8 @@ export function getAgentResumeArgv(
       return providerSession.key === 'session_id'
         ? ['hermes', ...hermesStateDbProfileArgs(providerSession.transcriptPath), '--resume', id]
         : null
+    case 'trae':
+      return providerSession.key === 'session_id' ? ['traecli', 'resume', id] : null
   }
 }
 
@@ -99,6 +122,7 @@ const FORK_ARGV: Partial<
 > = {
   claude: ({ id }) => ['claude', '--resume', id, '--fork-session'],
   codex: ({ id }) => ['codex', 'fork', id],
+  trae: ({ id }) => ['traecli', 'fork', id],
   grok: ({ id }) => ['grok', '--resume', id, '--fork-session'],
   pi: ({ transcriptPath }) => (transcriptPath ? ['pi', '--fork', transcriptPath] : null)
 }

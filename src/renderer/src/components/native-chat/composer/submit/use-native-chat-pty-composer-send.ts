@@ -39,9 +39,12 @@ import {
   type NativeChatResolvedTarget
 } from './native-chat-composer-target'
 import { isSlashCommandDraft } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
+import { resolveNativeChatTranscriptAgent } from '../../../../../../shared/native-chat/native-chat-agent-support'
 import type { NativeChatPickerState } from '../pickers/use-native-chat-picker-state'
 import type { NativeChatSendClassification } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
 import type { NativeChatSendLifecycle } from '../../session/terminal/send/use-native-chat-send-lifecycle'
+import { isCodexFamilyAgent } from '../../../../../../shared/trae-agent/codex-family'
+import { durableChatServesAgent } from '@/native-chat-view-recovery/durable-chat-agent-gate'
 import type { NativeChatPtySessionOptionsSurface } from '../../../../../../shared/native-chat/input/session-options/native-chat-pty-session-options'
 import type { NativeChatOptimisticSendOutcome } from '../../session/terminal/delivery/native-chat-optimistic-send-outcome'
 import {
@@ -139,7 +142,12 @@ export function useNativeChatPtyComposerSend(args: {
       }
       const sendDurable = args.onDurableSend
       // Retries resend a legacy optimistic echo; durable sends never create one.
-      if (!retry && args.agent === 'codex' && classification === 'chat' && sendDurable) {
+      if (
+        !retry &&
+        durableChatServesAgent(args.agent, target.ptyId) &&
+        classification === 'chat' &&
+        sendDurable
+      ) {
         preparing.current = true
         void (async () => {
           try {
@@ -168,7 +176,7 @@ export function useNativeChatPtyComposerSend(args: {
       }
       let pendingId: string | undefined
       const sendOptions =
-        (args.agent === 'claude' || args.agent === 'codex') && classification === 'chat'
+        (args.agent === 'claude' || isCodexFamilyAgent(args.agent)) && classification === 'chat'
           ? {
               ...launchSendOptions,
               onWriteRejected: () => {
@@ -181,7 +189,7 @@ export function useNativeChatPtyComposerSend(args: {
                   args.optimisticSendOutcome?.holdUnconfirmed(pendingId)
                 }
               },
-              ...(args.agent === 'codex'
+              ...(isCodexFamilyAgent(args.agent)
                 ? {
                     onDeliverySettled: (acknowledged: boolean) => {
                       if (!acknowledged && pendingId) {
@@ -196,7 +204,7 @@ export function useNativeChatPtyComposerSend(args: {
       // Why: slash-like text must not silently drop its attached images.
       if (route === 'command') {
         pendingHandle =
-          args.agent === 'codex' && isSlashCommandDraft(text)
+          resolveNativeChatTranscriptAgent(args.agent) === 'codex' && isSlashCommandDraft(text)
             ? sendNativeChatTypedCommand(target.ptyId, text, launchSendOptions)
             : sendNativeChatMessage(target.ptyId, text, sendOptions)
       } else if (imagePaths.length > 0) {

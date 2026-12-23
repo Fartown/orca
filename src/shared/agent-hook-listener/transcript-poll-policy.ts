@@ -1,3 +1,4 @@
+import { agentSubagentsEqual } from '../agent-status/contracts/agent-status-subagent-snapshot'
 import type { AgentHookSource } from './transport/agent-hook-relay'
 import type { AgentHookEventPayload } from './listener-event'
 import type { HookListenerState } from './listener-state'
@@ -5,13 +6,14 @@ import { hasCodexTranscriptSubagents } from './providers/codex/codex-state'
 import { hasMuseSessionLog } from './providers/muse/muse-events'
 import { hasPendingCodexSubagentIdentity } from './providers/codex/codex-subagent-roster'
 import { parseHookEnvelope } from './hook-envelope'
+import { isCodexFamilyAgent } from '../trae-agent/codex-family'
 
 export function shouldPollHookTranscript(
   state: HookListenerState,
   source: AgentHookSource,
   event: AgentHookEventPayload
 ): boolean {
-  if (source === 'codex') {
+  if (isCodexFamilyAgent(source)) {
     return (
       hasCodexTranscriptSubagents(state, event.paneKey) ||
       hasPendingCodexSubagentIdentity(state.codexSubagentRosterByPaneKey.get(event.paneKey)) ||
@@ -67,9 +69,29 @@ export function hookTranscriptWatchPath(
   source: AgentHookSource,
   paneKey: string
 ): string | undefined {
-  return source === 'codex' && !hasCodexTranscriptSubagents(state, paneKey)
+  return isCodexFamilyAgent(source) && !hasCodexTranscriptSubagents(state, paneKey)
     ? state.codexSubagentTranscriptByPaneKey.get(paneKey)?.parent.filePath
     : undefined
+}
+
+export function retainLeadTimestamp<T extends AgentHookEventPayload>(
+  incoming: T,
+  previous?: AgentHookEventPayload
+): T {
+  const lead = incoming.payload.mainAgent
+  const prior = previous?.payload.mainAgent
+  if (
+    !lead ||
+    !prior ||
+    incoming.payload.agentType !== previous?.payload.agentType ||
+    lead.state !== prior.state ||
+    lead.outcome !== prior.outcome ||
+    lead.stateStartedAt === prior.stateStartedAt
+  ) {
+    return incoming
+  }
+  const mainAgent = { ...lead, stateStartedAt: prior.stateStartedAt }
+  return { ...incoming, payload: { ...incoming.payload, mainAgent } }
 }
 
 export function transcriptPollUpdate<T extends AgentHookEventPayload>(
@@ -89,8 +111,10 @@ export function transcriptPollUpdate<T extends AgentHookEventPayload>(
       ? { ...polled, hasExplicitPrompt: undefined, hookEventName: undefined }
       : undefined
   }
-  const subagentsChanged =
-    JSON.stringify(polled.payload.subagents) !== JSON.stringify(original.payload.subagents)
+  const subagentsChanged = !agentSubagentsEqual(
+    polled.payload.subagents,
+    original.payload.subagents
+  )
   const leadChanged =
     polled.payload.mainAgent?.state !== original.payload.mainAgent?.state ||
     polled.payload.mainAgent?.outcome !== original.payload.mainAgent?.outcome
@@ -103,7 +127,7 @@ export function transcriptPollUpdate<T extends AgentHookEventPayload>(
     original.payload.mainAgent?.state !== 'done' &&
     polled.payload.mainAgent?.outcome !== 'failure'
   return {
-    ...polled,
+    ...retainLeadTimestamp(polled, original),
     hasExplicitPrompt: undefined,
     hookEventName: replayedStop ? 'Stop' : undefined
   }

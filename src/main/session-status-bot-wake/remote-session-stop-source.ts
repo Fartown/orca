@@ -19,18 +19,17 @@ import {
   readRemoteSessionRows,
   remoteSessionKey,
   remoteSessionPhase,
+  remoteSessionRowFacts,
+  remoteSessionStopPhase,
   remoteSessionStopKind,
   type RemoteSessionKnown,
   type RemoteSessionRow
 } from '../../shared/session-status-bot-wake/remote-session-rows'
-import type {
-  ObservedPaneChange,
-  SessionStop,
-  SessionStopRowFacts
-} from '../../shared/session-status-bot-wake/session-stop-notice-rules'
+import type { SessionStop } from '../../shared/session-status-bot-wake/session-stop-notice-rules'
 import type { SessionStopNotice } from '../../shared/session-status-bot-wake/session-stop-notice-text'
 import type { RemoteSessionHosts } from './remote-session-hosts'
-import type { SessionStopReading } from './session-stop-watch'
+import { readRemoteSessionMark } from './remote-session-read-mark'
+import type { SessionStopReading, SessionStopSourceSink } from './session-stop-watch'
 
 // Row notices arrive in bursts while an agent works; one listing per burst is enough for delays of seconds.
 const READ_FLUSH_MS = 2_000
@@ -63,11 +62,7 @@ export function remoteSessionServers(hosts: RemoteSessionHosts): RemoteSessionSe
   }
 }
 
-export type RemoteSessionStopSourceDeps = {
-  hosts: RemoteSessionServers
-  observe: (change: ObservedPaneChange, row: SessionStopRowFacts | null) => void
-  pendingKeys: (accept: (paneKey: string) => boolean) => string[]
-}
+export type RemoteSessionStopSourceDeps = { hosts: RemoteSessionServers } & SessionStopSourceSink
 
 export type RemoteSessionStopSource = {
   /** Null unless the session's server is in contact now and lists it. */
@@ -127,6 +122,14 @@ export function startRemoteSessionStopSource(
           row ? { stateStartedAt: row.stateStartedAt, excluded: true } : null
         )
       }
+      // Starts no stay; an item following a session is still owed a state newer than itself.
+      for (const row of rows) {
+        deps.baseline({
+          paneKey: keyOf(row.paneKey),
+          phase: remoteSessionStopPhase(row.state),
+          row: remoteSessionRowFacts(row)
+        })
+      }
     } else {
       for (const change of diffRemoteSessionRows(server.known, rows)) {
         deps.observe(
@@ -136,9 +139,7 @@ export function startRemoteSessionStopSource(
             transition: change.row ? remoteSessionStopKind(change.row.state) : null,
             ...(change.row ? { to: remoteSessionPhase(change.row.state) } : {})
           },
-          change.row
-            ? { stateStartedAt: change.row.stateStartedAt, excluded: change.row.excluded }
-            : null
+          change.row ? remoteSessionRowFacts(change.row) : null
         )
       }
     }
@@ -292,12 +293,15 @@ export function startRemoteSessionStopSource(
       if (!row || !inContact(server)) {
         return null
       }
+      const acknowledgedAt = await readRemoteSessionMark(hosts, server.host, parsed.paneKey)
+      if (!inContact(server)) {
+        return null
+      }
       return {
         facts: {
           stateStartedAt: row.stateStartedAt,
           phase: remoteSessionPhase(row.state),
-          // Read marks live on the server; its listing does not carry them.
-          acknowledgedAt: undefined,
+          acknowledgedAt,
           excluded: row.excluded
         },
         notice: {

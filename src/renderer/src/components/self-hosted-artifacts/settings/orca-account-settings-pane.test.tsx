@@ -34,15 +34,20 @@ vi.mock('@/i18n/i18n', () => ({
   translate: (_key: string, fallback: string) => fallback
 }))
 
-vi.mock('@/store', () => ({
-  useAppStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({
-      ...mocks.state,
-      connectCurrentOrcaProfile: mocks.connect,
-      fetchOrcaProfileAuthStatus: mocks.fetchAuthStatus,
-      signOutCurrentOrcaProfile: mocks.signOut
-    })
-}))
+vi.mock('@/store', () => {
+  const getState = (): Record<string, unknown> => ({
+    ...mocks.state,
+    connectCurrentOrcaProfile: mocks.connect,
+    fetchOrcaProfileAuthStatus: mocks.fetchAuthStatus,
+    signOutCurrentOrcaProfile: mocks.signOut
+  })
+  return {
+    useAppStore: Object.assign(
+      (selector: (state: Record<string, unknown>) => unknown) => selector(getState()),
+      { getState, subscribe: () => () => {} }
+    )
+  }
+})
 
 vi.mock('@/components/orca-profiles/OrcaProfileSignOutConfirmDialog', () => ({
   OrcaProfileSignOutConfirmDialog: ({

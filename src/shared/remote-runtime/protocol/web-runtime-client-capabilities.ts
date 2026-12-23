@@ -23,7 +23,9 @@ import {
   TERMINAL_QUICK_COMMAND_LONG_PROMPTS_RUNTIME_CAPABILITY
 } from '../../terminal/quick-commands/terminal-quick-command-capabilities'
 import { GOOGLE_TRIGGERS_RUNTIME_CAPABILITY } from '../../google/google-connect-types'
+import { BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY } from '../../bot-runtime-capabilities'
 import { ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY } from '../../orchestration/orchestration-runtime-capabilities'
+import { GOAL_TRAE_GUARD_CLIENT_CAPABILITY } from '../../goals/goal-guard-agents'
 
 /** What the browser client advertises in its handshake with the host it is paired to. */
 export const WEB_RUNTIME_CLIENT_CAPABILITIES = [
@@ -50,5 +52,9 @@ export const WEB_RUNTIME_CLIENT_CAPABILITIES = [
   // History's Show more counts the rows a host hid, so a chat may list once.
   AI_VAULT_CHAT_ROWS_CLIENT_CAPABILITY,
   // Browser window driven by the user: worker approvals and dock owner actions count as a person.
-  ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY
+  ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY,
+  // Renders Discord/Telegram/Lark/iMessage chat origins; without it the host sends `side`.
+  BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY,
+  // Same Goal panel as the desktop: parses TRAE as a guard.
+  GOAL_TRAE_GUARD_CLIENT_CAPABILITY
 ] as const

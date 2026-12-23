@@ -138,8 +138,11 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
     skillPrefix: '/',
     skillSourceOwner: 'droid'
   },
-  // Qwen lists its skills as commands once a session runs; Orca knows none of its skill folders.
-  'qwen-code': null,
+  // Qwen Code reports skills once a session starts, so resting chats rely on the scan.
+  'qwen-code': {
+    skillPrefix: '/',
+    skillSourceOwner: 'qwen-code'
+  },
   // Cline's ACP reports no commands and sends a `/word` to the model as text.
   cline: null,
   // Devin reports skills only once a session starts, so resting chats rely on the scan.
@@ -160,7 +163,9 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
     expandsSlashCommandsFromText: true
   },
   // Orca knows no Qoder CN skill folders yet; live sessions report their own commands.
-  'qoder-cn': null
+  'qoder-cn': null,
+  // TRAE invokes skills as `/name` (not Codex's `$`) and reports them only once a session starts.
+  trae: { skillPrefix: '/', skillSourceOwner: 'trae' }
 }
 
 /** Whether `skill` under `source` reaches `profile`'s agent: shared roots unless the profile sets

@@ -46,6 +46,7 @@ function parseEntry(entry: unknown): JournalEntry[] {
   const parsed = parseStoredNativeChatComposerDraft({
     text: typeof addition.text === 'string' ? addition.text : '',
     document: addition.document,
+    skillOrigin: addition.skillOrigin,
     pastedTextFiles: addition.pastedTextFiles,
     images: Array.isArray(addition.images) ? addition.images : [],
     savedAt: at
@@ -60,6 +61,7 @@ function parseEntry(entry: unknown): JournalEntry[] {
             text: parsed.text,
             images: parsed.images,
             document: parsed.document,
+            ...(parsed.skillOrigin ? { skillOrigin: parsed.skillOrigin } : {}),
             pastedTextFiles: parsed.pastedTextFiles,
             ...(addition.fromUser === true ? { fromUser: true } : {}),
             ...(typeof addition.before === 'string' ? { before: addition.before } : {}),
@@ -147,9 +149,9 @@ export function replayNativeChatComposerDraftJournal(
 /** Preserve other windows’ entries and journal unconfirmed changes within the whole-draft cap; omitted writes still go to storage. */
 export function journalNativeChatComposerDraftChanges(
   changes: ReadonlyMap<string, UnconfirmedDraftChange>
-): boolean {
+): void {
   if (changes.size === 0) {
-    return true
+    return
   }
   const kept = readEntries().filter((entry) => isAddition(entry) || !changes.has(entry.scopeKey))
   let used = JSON.stringify(kept.filter((entry) => !isAddition(entry) && entry.draft)).length
@@ -169,7 +171,9 @@ export function journalNativeChatComposerDraftChanges(
     added.push(entry)
     used += size
   }
-  return added.length > 0 && writeEntries([...kept, ...added]) && added.length === changes.size
+  if (added.length > 0) {
+    writeEntries([...kept, ...added])
+  }
 }
 
 /** Journal additions immediately; false means they need storage confirmation before their source can be deleted. */
