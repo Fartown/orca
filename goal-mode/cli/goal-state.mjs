@@ -65,7 +65,7 @@ export function newGoal({
     terminalHandle,
     acceptance, // 用户额外配置的检查命令 { commands: string[], timeoutMs, cwd, all }
     budget, // { maxTurns, maxMinutes }
-    guard, // { agent: 'claude'|'codex', timeoutMs, logDir }
+    guard, // { agent: 'claude'|'codex'|'trae', timeoutMs, logDir }
     checklistPath, // 验收清单文件;没有时守卫以目标原文为准
     state: 'active', // active | complete | blocked | budget_exhausted | stalled | aborted
     turns: 0,

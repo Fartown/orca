@@ -1061,6 +1061,9 @@
             "src/main/runtime/workspaces/process-listing/runtime-worktree-agent-source.ts",
             "src/main/runtime/workspaces/process-listing/runtime-worktree-pty-agent-sources.ts",
             "src/main/runtime/workspaces/process-listing/runtime-worktree-agent-rows.ts",
+            "src/shared/remote-runtime/remote-runtime-client-capabilities.ts",
+            "src/shared/remote-runtime/protocol/web-runtime-client-capabilities.ts",
+            "src/main/ipc/runtime-client/desktop-renderer-runtime-capabilities.ts",
             "src/main/self-hosted-artifacts/**",
             "src/shared/self-hosted-artifacts/**",
             "src/cli/self-hosted-artifacts/**",
@@ -1746,7 +1749,10 @@
             "src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts",
             "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
             "config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs",
-            "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts"
+            "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
+            "src/shared/remote-runtime/remote-runtime-client-capabilities.ts",
+            "src/shared/remote-runtime/protocol/web-runtime-client-capabilities.ts",
+            "src/main/ipc/runtime-client/desktop-renderer-runtime-capabilities.ts"
           ],
           "message": "Change is outside the Goal feature and its reviewed seams."
         },

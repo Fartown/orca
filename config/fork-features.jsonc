@@ -1618,6 +1618,7 @@
       "journal": "docs/issue/终端聊天视图恢复/journal.md",
       "dependsOn": [
         "src/renderer/src/store/slices/worktrees/session/worktree-slice-lookups.ts",
+        "src/shared/trae-agent/codex-family.ts",
         "src/shared/agent-status/contracts/agent-status-types.ts",
         "src/shared/workspace-layout/terminal-tab-types.ts",
         "src/shared/workspace-layout/stable-pane-id.ts",
@@ -1701,6 +1702,11 @@
           "why": "Apply existing verified delivery outcomes to ordinary Codex terminal messages."
         },
         {
+          "file": "src/renderer/src/components/native-chat/composer/submit/use-native-chat-pty-composer-send.ts",
+          "mustContain": "durableChatServesAgent(args.agent, target.ptyId)",
+          "why": "TRAE chat sends take durable submit where the host can take it, Codex everywhere."
+        },
+        {
           "file": "src/renderer/src/components/terminal-pane/render-health/recovery/terminal-pane-recovery.ts",
           "mustContain": "allowsTerminalChatRecovery",
           "why": "Permit a current visible terminal-backed chat to reuse existing recovery admission."
@@ -1744,6 +1750,11 @@
           "file": "src/main/fork-runtime/fork-runtime-capabilities.ts",
           "mustContain": "DURABLE_CHAT_COMPOSER_CAPABILITY",
           "why": "Connect durable terminal Chat submission and transcript receipts."
+        },
+        {
+          "file": "src/main/fork-runtime/fork-runtime-capabilities.ts",
+          "mustContain": "DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY",
+          "why": "Hosts announce TRAE durable chat submit so paired clients send TRAE durably only to hosts that take it."
         },
         {
           "file": "src/main/runtime/rpc/methods/terminal/terminal-send-method.ts",
@@ -1809,6 +1820,11 @@
           "file": "src/shared/terminal/runtime-policy/terminal-runtime-capabilities.ts",
           "mustContain": "DURABLE_CHAT_COMPOSER_CAPABILITY",
           "why": "Connect durable terminal Chat submission and transcript receipts."
+        },
+        {
+          "file": "src/shared/terminal/runtime-policy/terminal-runtime-capabilities.ts",
+          "mustContain": "DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY",
+          "why": "The TRAE durable chat capability is listed with the other terminal runtime capabilities."
         },
         {
           "file": "src/shared/orchestration/orchestration-mutation-request.ts",
@@ -2419,7 +2435,8 @@
         "src/cli/arguments/flags.ts",
         "src/cli/output/command-result-output.ts",
         "src/cli/dispatch/handler-group-manifest.ts",
-        "src/shared/runtime/bun-compiled-executable.ts"
+        "src/shared/runtime/bun-compiled-executable.ts",
+        "src/shared/trae-agent/codex-family.ts"
       ],
       "policyId": "goals-native-feature",
       "ownedPaths": [
@@ -2688,6 +2705,21 @@
           "file": "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
           "mustContain": "goal-driver.js",
           "why": "Goal execution, documents and validation run on their owning SSH or runtime host in the standalone Bun distribution"
+        },
+        {
+          "file": "src/shared/remote-runtime/remote-runtime-client-capabilities.ts",
+          "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
+          "why": "Desktop and CLI clients tell a paired host they parse a TRAE guard; the host leaves TRAE drafts and revisions out for clients that don't"
+        },
+        {
+          "file": "src/shared/remote-runtime/protocol/web-runtime-client-capabilities.ts",
+          "mustContain": "GOAL_TRAE_GUARD_CLIENT_CAPABILITY",
+          "why": "The browser client runs the same Goal panel and parses a TRAE guard too"
+        },
+        {
+          "file": "src/main/ipc/runtime-client/desktop-renderer-runtime-capabilities.ts",
+          "mustContain": "'goals.trae-guard.v1'",
+          "why": "The desktop window reaches its own host as a runtime client with this curated list; without it the host hides TRAE-guarded goals from it"
         }
       ],
       "tests": [
@@ -4303,8 +4335,8 @@
     },
     {
       "id": "mobile-session-continuation",
-      "title": "移动端在新会话中继续：claude / codex 终端通道",
-      "goal": "移动端从当前 claude / codex 会话新建续接会话，复用主机既有 RPC，不改 wire",
+      "title": "移动端在新会话中继续：claude / codex / trae 终端通道",
+      "goal": "移动端从当前 claude / codex / trae 会话新建续接会话，复用主机既有 RPC，不改 wire",
       "journal": "docs/issue/移动端在新会话中继续/journal.md",
       "dependsOn": [
         "src/shared/agent-session/conversation-context/agent-session-continuation.ts",

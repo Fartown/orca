@@ -13,6 +13,7 @@ import {
   type DurableChatSubmitRecord
 } from '../../../shared/native-chat-view-recovery/durable-chat-submit'
 import { durableChatUserEvidence } from '../../../shared/native-chat-view-recovery/durable-chat-reconciliation'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 function hostInContact(record: DurableChatSubmitRecord) {
   const state = useAppStore.getState()
@@ -35,7 +36,7 @@ export function useDurableChatDelivery(args: {
   const [now, setNow] = useState(Date.now)
   const languageRevision = useUiLanguageRevision()
   const api = window.api?.nativeChat?.durableSubmit
-  const enabled = args.agent === 'codex' && !!api
+  const enabled = isCodexFamilyAgent(args.agent) && !!api
   const readRevision = useRef(0)
   const current = useRef(args)
   useLayoutEffect(() => {

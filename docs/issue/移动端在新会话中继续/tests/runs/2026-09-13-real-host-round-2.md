@@ -11,7 +11,7 @@ updated: 2026-09-13
 ## 1. 执行信息
 
 - 执行时间：2026-09-13 18:40–18:56。
-- 测试环境：同第一轮的云真机（小米 15，`10.76.222.14:35469`，本分支代码经本机 Metro 加载）；主机换成**真实 Orca runtime**——已发布的 `/Applications/Orca.app` 二进制以 `--user-data-dir=/tmp/orca-realhost-profile --serve --serve-port 6770 --serve-mobile-pairing` 起在隔离 profile 上，不影响用户正在运行的 Orca。
+- 测试环境：同第一轮的云真机（小米 15，本分支代码经本机 Metro 加载）；主机换成**真实 Orca runtime**——已发布的 `/Applications/Orca.app` 二进制以 `--user-data-dir=/tmp/orca-realhost-profile --serve --serve-port 6770 --serve-mobile-pairing` 起在隔离 profile 上，不影响用户正在运行的 Orca。
 - 代码版本或 Commit：客户端 `feat/mobile-session-continuation` @ `ba4bfaa18`；主机 Orca 1.4.197（不含本分支任何改动）。
 - 执行人：zhangchao.zc。
 - 覆盖范围：TC-001、TC-003、TC-005（focused + full 两种模式）；TC-006 未覆盖；TC-002 由第一轮覆盖；TC-007、TC-008 仍未执行。

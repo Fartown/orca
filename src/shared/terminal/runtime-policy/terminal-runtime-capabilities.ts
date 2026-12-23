@@ -1,4 +1,7 @@
-import { DURABLE_CHAT_COMPOSER_CAPABILITY } from '../../native-chat-view-recovery/durable-chat-submit'
+import {
+  DURABLE_CHAT_COMPOSER_CAPABILITY,
+  DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY
+} from '../../native-chat-view-recovery/durable-chat-submit'
 import { TERMINAL_LIMIT_RUNTIME_CAPABILITY } from './terminal-limit-policy'
 import { TERMINAL_ORDERED_INPUT_CAPABILITY } from '../input/terminal-ordered-input'
 import { PROGRAM_STATUS_RUNTIME_CAPABILITY } from '../../program-status/protocol'
@@ -37,6 +40,7 @@ export const TERMINAL_SEND_APPROVAL_GUARD_RUNTIME_CAPABILITY =
 
 export const TERMINAL_RUNTIME_CAPABILITIES = [
   DURABLE_CHAT_COMPOSER_CAPABILITY,
+  DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY,
   TERMINAL_ORDERED_INPUT_CAPABILITY,
   TERMINAL_LIMIT_RUNTIME_CAPABILITY,
   'terminal.binary-stream.v1',

@@ -7,6 +7,7 @@ import {
   type GoalEditorDraftSummary
 } from './goal-editor-draft-contract'
 import type { GoalAcceptanceDraft } from './goal-acceptance-draft-contract'
+import { GOAL_GUARD_AGENTS } from './goal-guard-agents'
 import { z } from 'zod'
 import type { AgentStatusState } from '../agent-status/contracts/agent-status-types'
 import type { PtyLivenessVerdict } from '../terminal/pty/lifecycle/pty-liveness-verdict'
@@ -36,7 +37,7 @@ export const GoalSpecSchema = z.object({
     .optional(),
   extraChecks: z.array(z.string().min(1).max(16_000)).max(20),
   // Why default 'none': records written before item-mode judging must keep parsing.
-  judge: z.enum(['none', 'claude', 'codex']).default('none'),
+  judge: z.enum(['none', ...GOAL_GUARD_AGENTS]).default('none'),
   checkAll: z.boolean(),
   onBlocked: z.enum(['ask', 'verify'])
 })
@@ -79,7 +80,7 @@ export const GoalRpcParams = {
     binding: GoalBindingSchema.optional(),
     worktree: z.string().min(1).max(4_096).optional(),
     objective: z.string().trim().min(1).max(32_000),
-    judge: z.enum(['claude', 'codex']),
+    judge: z.enum(GOAL_GUARD_AGENTS),
     acceptanceContext: z.string().max(64_000).optional()
   }),
   'goals.getAcceptanceDraft': GoalExecutionHostSchema.extend({ draftId: z.string().uuid() }),
@@ -255,7 +256,14 @@ export type GoalSpecRevision = {
 export type GoalStatus = {
   status: 'ready' | 'degraded' | 'unavailable'
   reason: string | null
-  supports: { localTerminal: boolean; structured: boolean; ssh: boolean; wsl: boolean }
+  supports: {
+    localTerminal: boolean
+    structured: boolean
+    ssh: boolean
+    wsl: boolean
+    /** Guards this host runs. Optional: hosts from before TRAE omit it and run claude and codex only. */
+    guardAgents?: readonly string[]
+  }
 }
 
 export type GoalRpcResults = {
