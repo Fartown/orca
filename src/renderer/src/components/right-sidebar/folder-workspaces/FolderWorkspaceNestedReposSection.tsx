@@ -66,9 +66,7 @@ export function FolderWorkspaceNestedReposSection({
 
   return (
     <div className="space-y-2">
-      {incomplete ? (
-        <NestedReposIncompleteNotice reason={incomplete} onRefresh={refresh} />
-      ) : null}
+      {incomplete ? <NestedReposIncompleteNotice reason={incomplete} onRefresh={refresh} /> : null}
       <RepositoryStatusList snapshot={snapshot} />
     </div>
   )
