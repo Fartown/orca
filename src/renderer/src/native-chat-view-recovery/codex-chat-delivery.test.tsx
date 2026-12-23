@@ -8,6 +8,7 @@ import {
 } from '../components/native-chat/session/terminal/delivery/use-native-chat-pending-delivery'
 import type { NativeChatMessage } from '../../../shared/native-chat/native-chat-types'
 import { AGENT_TUI_CLEAR_INPUT_MAX } from '../../../shared/agent-launch/startup/agent-tui-input-clear'
+import { durableChatServesAgent } from './durable-chat-agent-gate'
 
 const writes = vi.hoisted(() => ({
   verified: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
@@ -197,5 +198,14 @@ describe('Codex terminal chat delivery truth', () => {
     })
     expect(result.current.delivery.pending).toEqual([])
     expect(result.current.delivery.notices.size).toBe(0)
+  })
+})
+
+describe('durable submit admission', () => {
+  // The host refuses durable submit on a legacy ssh: relay terminal; TRAE sent plainly there before.
+  it('keeps the plain send for TRAE on a legacy SSH relay and leaves Codex unchanged', () => {
+    expect(durableChatServesAgent('trae', 'ssh:host@@pty')).toBe(false)
+    expect(durableChatServesAgent('trae', 'local@@pty')).toBe(true)
+    expect(durableChatServesAgent('codex', 'ssh:host@@pty')).toBe(true)
   })
 })

@@ -3,18 +3,17 @@ title: 终端聊天视图恢复
 document_type: journal
 status: testing
 created: 2026-10-23
-updated: 2026-12-08
+updated: 2026-12-13
 issue: 终端聊天视图恢复
 external_ids:
-  [
-    Fartown/orca#112,
-    Fartown/orca#119,
-    Fartown/orca#118,
-    Fartown/orca#121,
-    Fartown/orca#127,
-    Fartown/orca#194,
-    Fartown/orca#212
-  ]
+  - 'Fartown/orca#112'
+  - 'Fartown/orca#119'
+  - 'Fartown/orca#118'
+  - 'Fartown/orca#121'
+  - 'Fartown/orca#127'
+  - 'Fartown/orca#194'
+  - 'Fartown/orca#212'
+  - 'Fartown/orca#265'
 ---
 
 # 终端聊天视图恢复
@@ -42,6 +41,42 @@ external_ids:
 - 界面展示由客户端持有，终端和 transcript 继续由本地或 SSH 执行主机持有；不新增协议、主机连接或配置。
 
 ## 3. 开发记录
+
+### 2026-12-13 TRAE 可靠提交按评审补门控测试与接缝
+
+- 本轮目标：按 #273 评审修 journal 头部格式，补 TRAE 门控判断的测试与接缝检查，需求写明用户能看到的行为变化
+- 完成内容：journal 头部的 external_ids 改为块列表，标准 YAML 解析器读出 8 个 issue 号；新增门控测试：Codex 在本机、legacy SSH、新旧配对主机都走可靠提交；TRAE 在本机和声明 terminal.chat-composer.trae.v1 的主机走可靠提交，旧配对主机、没见过的主机和 legacy SSH 终端保留普通发送；接缝补检查 durableChatServesAgent 与 DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY；需求 REQ-1812 补上刚开的 TRAE 会话在聊天视图发第一条会提示会话未就绪（与 Codex 相同）
+- 代码或文档变更：分支 feat/chat-view-recovery-trae：durable-chat-agent-gate.test.ts、config/fork-features.jsonc、需求 持久提交闭环.md、journal 头部
+- 验证证据：durable-chat-agent-gate.test.ts 3 条通过；撤掉旧主机能力判断或 legacy SSH 判断都会失败
+- 未解决问题：旧配对主机退回普通发送没有跨版本真机验证
+- 下一步：#261 合入后改指 fork/integration
+
+### 2026-12-13 TRAE 在 legacy SSH 终端保留普通发送（评审修复）
+
+- 本轮目标：评审指出 durableChatServesAgent 对非 remote: 的 TRAE 终端一律放行可靠提交，而主机对 ssh: 前缀的 legacy SSH relay 终端会拒绝（durable-chat-ipc.ts 的 prepare），TRAE 在这类终端上会从能发出退化成被拒；同时修正 journal 头部 external_ids 混写导致 YAML 解析失败（Fartown/orca#265）
+- 完成内容：准入里对 TRAE 先排除 parseAppSshPtyId 能解析的 ssh: 终端，回到普通发送，与本功能之前 TRAE 的行为一致。Codex 在同一判断里本来就放行 ssh:（进可靠提交后由主机 prepare 拒绝并保留输入），这次只收窄 TRAE，不改 Codex。journal 头部把 Fartown/orca#265 并入原有列表，去掉混写的块列表项
+- 代码或文档变更：src/renderer/src/native-chat-view-recovery/durable-chat-agent-gate.ts；codex-chat-delivery.test.tsx 加一条准入用例；需求 REQ-1812 与 TC-1832 补 legacy SSH 说明；journal 头部 external_ids。ssh-pty-id.ts 已在 dependsOn，无需登记
+- 验证证据：新用例修复后通过，把排除条件临时关掉后失败（expected true to be false）；本功能 renderer、main、shared 14 个测试文件 69 项通过；pnpm tc:web 通过；journal 头部修复前 Ruby YAML 报 could not find expected ':' at line 10，修复后解析出 8 个 external_ids；check:fork-features、check:fork-docs、check:architecture-policies --base Fartown/main、check:changed --base=c56e7ba02f（35 项）全部通过，日志 .docs/work-review/trae-agent-parity/20261213-141439/check-changed-chat-view.log
+- 未解决问题：legacy SSH relay 上 TRAE 普通发送未真机验证
+- 下一步：由测试代理在 legacy SSH relay 终端上对照 TRAE 与 Codex 复测 TC-1832
+
+### 2026-12-13 TRAE 可靠提交的真机验证
+
+- 本轮目标：在本机与 SSH 真机验证 TRAE 终端聊天走可靠提交，与 Codex 一致（Fartown/orca#265）
+- 完成内容：本机：正文和图片发送都经过 dispatching、input_accepted 后确认，记录的转录路径是隔离的 TRAE 目录；重启后聊天视图和历史保留；同一终端先 Codex 后 TRAE 时，不会被 Codex 的旧行确认。SSH：远端 TRAE 发送确认，转录路径在远端。新开、还没发过消息的 TRAE 会话里发送会提示会话未就绪并保留输入，查明与 Codex 一致：两者都要等第一条提示后才触发 SessionStart、建 rollout
+- 代码或文档变更：分支 feat/chat-view-recovery-trae
+- 验证证据：.docs/trae-agent-parity-ui-validation/2026-12-13/goals-chatview/results.md；空会话对照 .docs/trae-agent-parity-ui-validation/2026-12-13/goals-chatview/empty-session-root-cause.md（隔离环境实测 Codex 0.174.0 与 TRAE 0.221.0，启动后空闲时都没有钩子事件和 rollout）
+- 未解决问题：发送后立即杀掉 traecli：记录为未确认且没有重发，但标签回落成终端，没看到聊天视图里的未送达提示；配对旧主机降级没有旧主机环境未测；空会话首条消息能否退回普通发送是产品取舍，Codex 会一起变，需单独提需求
+- 下一步：PR 以 feat/trae-agent-parity 为基准等作者评审，#261 合入后改指 fork/integration
+
+### 2026-12-13 TRAE 终端 Chat 的可靠提交
+
+- 本轮目标：按用户「主体一个 PR，这四项各开一个 PR」，让 TRAE 终端 Chat 与 Codex 一样走可靠提交（#265）
+- 完成内容：可靠提交链路的 agent 判断改为 Codex 家族判断，主机按 PTY 的真实 agent 解析会话文件、解码 rollout、粘贴图片；会话行只认同一个 agent；新增主机能力 terminal.chat-composer.trae.v1，与 v1 同开同关，旧配对主机上 TRAE 面板保留普通发送。需求 REQ-1812，用例 TC-1831、TC-1832
+- 代码或文档变更：分支 feat/chat-view-recovery-trae（叠在 feat/trae-agent-parity 上）
+- 验证证据：pnpm tc、本功能与输入框发送相关测试、check:fork-features、check:fork-docs、check:architecture-policies 通过；新增一条单测守住 TRAE 面板只认 TRAE 行；真机步骤见 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-native-chat-view-recovery.md
+- 未解决问题：真机未验收：TRAE rollout 的用户行能否被送达对账识别、SSH 送达确认、旧主机降级
+- 下一步：随 TRAE 的合并验证构建做本机、SSH 真机验收；#261 合入后把 PR 目标改为 fork/integration
 
 ### 2026-10-23 登记与实施（implementing）
 

@@ -8,6 +8,7 @@ import {
   transcriptFileVersionChanged
 } from '../native-chat/transcript-watching/transcript-file-version'
 import { readNativeChatTranscriptTail } from '../native-chat/transcript-tail-reader'
+import { isCodexFamilyAgent } from '../../shared/trae-agent/codex-family'
 
 export type DurableChatSessionRuntime = Pick<
   OrcaRuntimeService,
@@ -25,16 +26,26 @@ export function durableChatProviderSession(
   handle: string,
   expectedSessionId: string
 ) {
+  return durableChatProviderBinding(runtime, handle, expectedSessionId).session
+}
+
+function durableChatProviderBinding(
+  runtime: DurableChatSessionRuntime,
+  handle: string,
+  expectedSessionId: string
+) {
   const exact = runtime.getExactWorkerProviderSession(handle, 0)
-  if (!exact || exact.agent !== 'codex' || exact.providerSession.id !== expectedSessionId) {
+  const agent = exact?.agent
+  if (!exact || !isCodexFamilyAgent(agent) || exact.providerSession.id !== expectedSessionId) {
     throw new Error('terminal_handle_stale')
   }
+  // The live row must be the same agent's: a Codex row never vouches for a TRAE pane's session.
   const live = runtime
     .getAgentProviderSessionRows()
     .find(
       (row) =>
         row.paneKey === exact.paneKey &&
-        row.agentType === 'codex' &&
+        row.agentType === agent &&
         row.receivedAt === exact.observedAt &&
         row.providerSession?.id === expectedSessionId &&
         row.restoredUnconfirmed !== true &&
@@ -64,7 +75,7 @@ export function durableChatProviderSession(
       throw new Error('terminal_handle_stale')
     }
   }
-  return exact.providerSession
+  return { session: exact.providerSession, agent }
 }
 
 export async function captureDurableChatTranscriptBoundary(
@@ -73,18 +84,18 @@ export async function captureDurableChatTranscriptBoundary(
   expectedSessionId: string,
   restoredAuthorityMatches = false
 ) {
-  const { session, sessionUnverifiedAtSubmit } = durableChatSubmissionSession(
+  const { session, agent, sessionUnverifiedAtSubmit } = durableChatSubmissionSession(
     runtime,
     handle,
     expectedSessionId,
     restoredAuthorityMatches
   )
-  const filePath = session.transcriptPath ?? (await resolveSessionFilePath('codex', session.id))
+  const filePath = session.transcriptPath ?? (await resolveSessionFilePath(agent, session.id))
   if (!filePath) {
     throw new Error('Chat transcript boundary is unavailable')
   }
   const result = await readNativeChatTranscriptTail({
-    agent: 'codex',
+    agent,
     sessionId: session.id,
     filePath,
     limit: 64,
@@ -124,7 +135,7 @@ export function durableChatSubmissionSession(
 ) {
   try {
     return {
-      session: durableChatProviderSession(runtime, handle, expectedSessionId),
+      ...durableChatProviderBinding(runtime, handle, expectedSessionId),
       sessionUnverifiedAtSubmit: false
     }
   } catch (error) {
@@ -148,10 +159,11 @@ export function durableChatSubmissionSession(
     }
     const row = runtime
       .getAgentProviderSessionRows()
-      .find((entry) => entry.paneKey === authority.paneKey && entry.agentType === 'codex')
-    if (row?.providerSession?.id !== expectedSessionId) {
+      .find((entry) => entry.paneKey === authority.paneKey && isCodexFamilyAgent(entry.agentType))
+    const agent = row?.agentType
+    if (row?.providerSession?.id !== expectedSessionId || !isCodexFamilyAgent(agent)) {
       throw error
     }
-    return { session: row.providerSession, sessionUnverifiedAtSubmit: true }
+    return { session: row.providerSession, agent, sessionUnverifiedAtSubmit: true }
   }
 }
