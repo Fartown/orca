@@ -2855,7 +2855,9 @@
         "src/renderer/src/lib/bot-group-catalog-snapshot.ts",
         "src/renderer/src/runtime/native-chat/naming/structured-chat-name-observation.ts",
         "src/renderer/src/runtime/native-chat/naming/structured-chat-tab-name.ts",
-        "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts"
+        "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts",
+        "src/shared/trae-agent/codex-family.ts",
+        "src/renderer/src/store/keyed-subscriptions/live-tab-title-store.ts"
       ],
       "policyId": "session-names-native-feature",
       "ownedPaths": [
@@ -3198,6 +3200,51 @@
           "file": "src/main/ai-vault/session-titles/session-title-result-validation.ts",
           "mustContain": "nameEvidence",
           "why": "paired hosts preserve and validate optional evidence"
+        },
+        {
+          "file": "src/shared/ai-vault/contracts/ai-vault-session-title.ts",
+          "mustContain": "agent === 'trae'",
+          "why": "TRAE sessions carry provider names like Codex, so titles accept TRAE"
+        },
+        {
+          "file": "src/main/ai-vault/session-titles/session-title-file-reader.ts",
+          "mustContain": "isCodexFamilyAgent(request.agent)",
+          "why": "TRAE keeps Codex's session_index.jsonl beside its own sessions directory"
+        },
+        {
+          "file": "src/main/ai-vault/session-titles/session-title-result-validation.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "paired hosts return TRAE name evidence as they do Codex's"
+        },
+        {
+          "file": "src/main/ai-vault/parse-cache/session-scanner-parse-cache.ts",
+          "mustContain": "isCodexFamilyAgent(candidate.agent)",
+          "why": "a TRAE `/rename` only appends to session_index.jsonl, so cached transcripts reread the index like Codex's"
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-sync.ts",
+          "mustContain": "subscribeLivePaneTitles",
+          "why": "a text-only retitle lands in the live title layer, not runtimePaneTitlesByTabId, and must still wake the reread"
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/history/title-sync/AiVaultTabTitleSyncGate.tsx",
+          "mustContain": "subscribeLivePaneRetitles",
+          "why": "the app's live title layer feeds the name sync"
+        },
+        {
+          "file": "src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-freshness.ts",
+          "mustContain": "export function retitledPaneRequests",
+          "why": "committed and live-only retitles share one pane-to-request mapping"
+        },
+        {
+          "file": "src/main/ipc/ai-vault/ai-vault-session-title-routing.ts",
+          "mustContain": "resolveRuntimeTitlesInAgentBatches",
+          "why": "a paired runtime without TRAE support refuses only TRAE's own title batch, and a failed or empty batch reports its sessions unavailable"
+        },
+        {
+          "file": "src/renderer/src/web/preload-api/agents/web-ai-vault-api.ts",
+          "mustContain": "resolveTitlesInAgentBatches",
+          "why": "the browser client reads a paired runtime's names through the desktop's agent batching, so an older host's refusal of TRAE spares Claude and Codex names"
         },
         {
           "file": "src/main/ai-vault/listing/session-list-result-validation.ts",

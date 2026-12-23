@@ -10,7 +10,8 @@ export const AI_VAULT_SESSION_TITLE_REQUEST_MAX_COUNT = 64
 export const AI_VAULT_TITLE_AGENTS = [
   'claude',
   'codex',
-  'antigravity'
+  'antigravity',
+  'trae'
 ] as const satisfies readonly AiVaultAgent[]
 
 export type AiVaultTitleAgent = (typeof AI_VAULT_TITLE_AGENTS)[number]
@@ -56,7 +57,7 @@ export type AiVaultSessionTitlesResult = {
 export function isAiVaultTitleAgent(
   agent: string | null | undefined
 ): agent is AiVaultSessionTitle['agent'] {
-  return agent === 'claude' || agent === 'codex' || agent === 'antigravity'
+  return agent === 'claude' || agent === 'codex' || agent === 'antigravity' || agent === 'trae'
 }
 
 export { sessionNameSlotEqual as sameAiVaultSessionTitle } from '../../session-names/session-name-slot'

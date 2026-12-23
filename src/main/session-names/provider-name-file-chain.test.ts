@@ -136,4 +136,50 @@ describe('file to parser to transport to shared presentation', () => {
       resolveTerminalTabTitle({ title: 'Live title', customTitle: null, aiVaultTitle: slot }, false)
     ).toBe('Native two renamed')
   })
+
+  // TRAE CLI (a Codex fork) appends `/rename` to session_index.jsonl in its own home.
+  it('reads a TRAE rename from its own home and carries it across the paired-host boundary', async () => {
+    const traeHome = await root()
+    const sessions = join(traeHome, 'sessions', '2026', '12', '13')
+    await mkdir(sessions, { recursive: true })
+    const transcriptPath = join(sessions, 'rollout-2026-12-13T10-00-00-session.jsonl')
+    await writeFile(
+      transcriptPath,
+      jsonl([
+        { type: 'session_meta', payload: { id: 'session', cwd: traeHome } },
+        { type: 'event_msg', payload: { type: 'user_message', message: '整理发布说明' } }
+      ])
+    )
+    await writeFile(
+      join(traeHome, 'session_index.jsonl'),
+      jsonl([{ id: 'session', thread_name: 'TRAE native' }])
+    )
+    const request = { agent: 'trae' as const, sessionId: 'session', transcriptPath }
+    const first = parseAiVaultSessionTitlesResult(
+      await readAiVaultSessionTitlesFromFiles([request])
+    )
+    expect(first.nameEvidence?.[0]).toMatchObject({
+      agent: 'trae',
+      providerName: { kind: 'named', title: 'TRAE native' }
+    })
+    // `/rename` touches only the index, so the cached transcript parse must not hide it.
+    await appendFile(
+      join(traeHome, 'session_index.jsonl'),
+      jsonl([{ id: 'session', thread_name: 'TRAE native renamed' }])
+    )
+    const read = parseAiVaultSessionTitlesResult(await readAiVaultSessionTitlesFromFiles([request]))
+    expect(read.nameEvidence?.[0]).toMatchObject({
+      agent: 'trae',
+      providerName: { kind: 'named', title: 'TRAE native renamed' }
+    })
+    const slot = projectSessionNameSlot({
+      ...request,
+      title: read.titles[0],
+      evidence: read.nameEvidence?.[0],
+      manualTitle: null
+    })!
+    expect(
+      resolveTerminalTabTitle({ title: 'Live title', customTitle: null, aiVaultTitle: slot }, false)
+    ).toBe('TRAE native renamed')
+  })
 })

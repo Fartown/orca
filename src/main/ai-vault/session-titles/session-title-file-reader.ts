@@ -8,6 +8,7 @@ import {
 import { parseAgentSessionFileCached } from '../parse-cache/session-scanner-parse-cache'
 import { withSessionParseCacheTrace } from '../parse-cache/session-parse-cache-trace'
 import { generatedSessionTitle } from '../parsing/session-scanner-accumulator'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 import {
   codexHomeFromSessionFilePath,
@@ -66,7 +67,10 @@ async function readOneTitle(
       : title
   }
   try {
-    const home = request.agent === 'codex' ? codexHomeFromSessionFilePath(transcriptPath) : null
+    // TRAE (a Codex fork) keeps the same `session_index.jsonl` beside its own sessions directory.
+    const home = isCodexFamilyAgent(request.agent)
+      ? codexHomeFromSessionFilePath(transcriptPath)
+      : null
     if (home) {
       const title = (await readCodexSessionIndexTitles(home)).get(request.sessionId)
       if (signal?.aborted) {
