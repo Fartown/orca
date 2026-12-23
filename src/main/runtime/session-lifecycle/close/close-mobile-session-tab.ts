@@ -1,4 +1,5 @@
 import { OrcaRuntimeWithCloseMobileRowInMainLayout } from './close-mobile-row-in-main-layout'
+import { recoverMissingEditorClose } from '../../../remote-editor-close/recover-missing-editor-close'
 import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 import { findAddressedSessionTab } from '../../session-tabs/layout/addressed-session-tab'
 import type { RuntimeMobileSessionTerminalTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
@@ -295,7 +296,16 @@ export abstract class OrcaRuntimeWithCloseMobileSessionTab extends OrcaRuntimeWi
         throw new Error('runtime_unavailable')
       }
     } else {
-      await this.notifier.closeSessionTab(tab.id, worktreeId)
+      try {
+        await this.notifier.closeSessionTab(tab.id, worktreeId)
+      } catch (error) {
+        if (
+          options.reason !== 'user' ||
+          !(await recoverMissingEditorClose(this, worktreeId, tab, error))
+        ) {
+          throw error
+        }
+      }
     }
     return finishCommittedClose()
   }
