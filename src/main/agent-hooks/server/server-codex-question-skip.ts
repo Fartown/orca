@@ -5,6 +5,7 @@ import { CODEX_ASYNC_QUESTION_TOOL } from '../../../shared/native-chat/input/que
 import { AgentHookServerStatusInference } from './server-status-inference'
 import { isValidPaneKey } from './server-status-identity'
 import type { EnrichedAgentHookEventPayload } from './server-types'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 /** Codex's skip key drops an async question in its TUI and reports nothing, so the renderer
  *  forwards the keystroke as a `codexSkip` question inference for a waiting Codex row. */
@@ -27,7 +28,7 @@ export abstract class AgentHookServerCodexQuestionSkip extends AgentHookServerSt
       !existing ||
       existing.providerSessionOnly ||
       existing.restoredUnconfirmed ||
-      payload?.agentType !== 'codex' ||
+      !isCodexFamilyAgent(payload?.agentType) ||
       payload.toolName !== CODEX_ASYNC_QUESTION_TOOL ||
       payload.state !== 'waiting' ||
       payload.prompt !== request.baselinePrompt ||

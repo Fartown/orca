@@ -13,6 +13,7 @@ import type {
 } from './agent-prompt-submission-verification'
 import { readAgentPromptWaitText } from './agent-prompt-submission-verification'
 import type { AgentStatus } from '../../../../shared/agent-status/title/agent-title-core'
+import { isCodexFamilyAgent } from '../../../../shared/trae-agent/codex-family'
 
 export abstract class OrcaRuntimeWithTerminalAgentStatus extends OrcaRuntimeWithPluginHookedTerminalInput {
   protected abstract getPaneKeyForTerminalHandle(handle: string): string | null
@@ -180,7 +181,7 @@ export abstract class OrcaRuntimeWithTerminalAgentStatus extends OrcaRuntimeWith
       ) {
         // Codex's final native spinner can arrive after its done hook, then clear to the cwd.
         const confirmedStatus =
-          recoverCompletedHook && recognizeAgentProcess(result.process)?.agent === 'codex'
+          recoverCompletedHook && isCodexFamilyAgent(recognizeAgentProcess(result.process)?.agent)
             ? 'idle'
             : undefined
         this.restoreDisprovedAgentExit(ptyId, confirmedStatus)

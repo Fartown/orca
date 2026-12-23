@@ -6433,6 +6433,623 @@
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/plugin-review-panel"
       ]
+    },
+    {
+      "id": "trae-agent-parity",
+      "title": "TRAE CLI 完整支持：按 Codex 家族接入状态、恢复、聊天、互切与会话历史",
+      "goal": "TRAE CLI 在 Orca 里与 Codex 体验一致：实时状态、会话恢复与分叉、ACP 聊天与 Bots、终端与聊天互切、就地聊天视图、会话历史，本机与 SSH 主机都可用",
+      "journal": "docs/issue/trae-cli完整支持/journal.md",
+      "dependsOn": [
+        "src/main/acp/acp-dialects/acp-dialect.ts",
+        "src/main/acp/acp-dialects/omp-dialect.ts",
+        "src/main/acp/launch/acp-account-binding.ts",
+        "src/main/acp/launch/acp-launch-contract.ts",
+        "src/main/agent-hooks/installation/commands/managed-hook-command-matching.ts",
+        "src/main/agent-hooks/installation/commands/posix-hook-command.ts",
+        "src/main/agent-hooks/installation/commands/windows-agent-hook-post-command.ts",
+        "src/main/agent-hooks/installation/configuration/hook-config-schema.ts",
+        "src/main/agent-hooks/installation/configuration/hooks-json-read.ts",
+        "src/main/agent-hooks/installation/configuration/hooks-json-remote.ts",
+        "src/main/agent-hooks/installation/configuration/hooks-json-write-async.ts",
+        "src/main/agent-hooks/installation/remote/hook-text-files-remote.ts",
+        "src/main/agent-hooks/installation/scripts/claude-background-job-guard.ts",
+        "src/main/agent-hooks/installation/scripts/hook-post-command.ts",
+        "src/main/agent-hooks/installation/scripts/hook-process-capture.ts",
+        "src/main/agent-hooks/installation/scripts/hook-stdin-contract.ts",
+        "src/main/agent-hooks/installation/scripts/managed-hook-script-path.ts",
+        "src/main/agent-hooks/installation/scripts/managed-hook-script-refresh.ts",
+        "src/main/agent-hooks/installation/scripts/managed-hook-script-write.ts",
+        "src/main/agent-hooks/installation/scripts/managed-script-write-remote.ts",
+        "src/main/ai-vault/discovery/session-scanner-roots.ts",
+        "src/main/ai-vault/parsing/session-scanner-accumulator.ts",
+        "src/main/ai-vault/scanners/codex/session-scanner-codex-parser.ts",
+        "src/main/ai-vault/scanners/codex/session-scanner-codex-resume-restore.ts",
+        "src/main/ai-vault/transcripts/session-transcript-consumers.ts",
+        "src/main/codex/configuration/toml/config-toml-syntax.ts",
+        "src/main/codex/hooks/definitions/codex-hook-command-form.ts",
+        "src/main/codex/trust/hooks/codex-hook-approval-first-write.ts",
+        "src/main/codex/trust/identity/codex-trust-identity.ts",
+        "src/main/codex/trust/toml/codex-trust-config-mutation-queue.ts",
+        "src/main/codex/trust/toml/config-toml-hook-trust-edit.ts",
+        "src/main/codex/trust/toml/config-toml-hook-trust-read.ts",
+        "src/main/codex/trust/toml/config-toml-trust.ts",
+        "src/main/filesystem/concurrent-file-edit-guard.ts",
+        "src/main/mcp-servers/terminal/codex-terminal-mcp-args.ts",
+        "src/main/mcp-servers/terminal/terminal-mcp-delivery.ts",
+        "src/main/mcp-servers/terminal/terminal-mcp-wsl-servers.ts",
+        "src/main/native-chat/conversation-adoption/structured-agent-cli-conversations.ts",
+        "src/main/native-chat/transcript-discovery/session-file-host-lookup.ts",
+        "src/main/native-chat/transcript-discovery/wsl-session-path-scan.ts",
+        "src/shared/agent-hook-listener/listener-state.ts",
+        "src/shared/agent-hook-listener/providers/codex/codex-events.ts",
+        "src/shared/agent-hook-listener/providers/codex/codex-pane-transcript-retirement.ts",
+        "src/shared/agent-session/options/model-catalog/agent-session-model-option.ts",
+        "src/shared/agent-status/contracts/agent-status-types.ts",
+        "src/shared/file-access/absolute-dir-override.ts",
+        "src/shared/file-access/wsl-paths.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/skills/discovery/skills.ts",
+        "src/shared/source-control/ai/generation/commit-message-agent-spec.ts",
+        "src/shared/source-control/ai/generation/commit-message-generation-options.ts"
+      ],
+      "policyId": "trae-agent-parity",
+      "ownedPaths": [
+        "src/main/trae-agent/**",
+        "src/shared/trae-agent/**",
+        "docs/issue/trae-cli完整支持/**"
+      ],
+      "requiredFiles": [
+        "src/main/trae-agent/trae-home-paths.ts",
+        "src/main/trae-agent/hooks/trae-hook-service.ts",
+        "src/main/trae-agent/acp/trae-acp-launch-spec.ts",
+        "src/main/trae-agent/trae-session-file-lookup.ts",
+        "src/main/trae-agent/trae-transcript-import.ts",
+        "src/main/trae-agent/trae-session-history-source.ts",
+        "src/shared/trae-agent/trae-tui-agent-config.ts",
+        "src/shared/trae-agent/trae-composer-ready-scanner.ts"
+      ],
+      "seams": [
+        {
+          "file": "mobile/src/session/native-chat/transcript/sending/use-mobile-native-chat-message-send.ts",
+          "mustContain": "resolveNativeChatTranscriptAgent(agent) === 'codex'",
+          "why": "Mobile types slash commands key by key for TRAE's Codex-derived composer"
+        },
+        {
+          "file": "src/main/acp/launch/acp-instructions.ts",
+          "mustContain": "systemPrompt?: AcpSessionStartOptions['systemPrompt']",
+          "why": "An instructions delivery can use ACP's session systemPrompt, which TRAE chats and bots need"
+        },
+        {
+          "file": "src/main/acp/launch/acp-launch-registry.ts",
+          "mustContain": "trae-agent/acp/trae-acp-launch-spec",
+          "why": "TRAE CLI's `traecli acp serve` is a structured chat agent"
+        },
+        {
+          "file": "src/main/acp/launch/acp-visuals-instructions.ts",
+          "mustContain": "systemPrompt: instructions.systemPrompt",
+          "why": "The delivered systemPrompt rides on the structured launch"
+        },
+        {
+          "file": "src/main/acp/protocol/acp-session-setup.ts",
+          "mustContain": "systemPrompt?: { mode: 'append'",
+          "why": "session/new, load and resume can carry an appended systemPrompt"
+        },
+        {
+          "file": "src/main/acp/launch/acp-session-meta.ts",
+          "mustContain": "launch.systemPrompt ? { systemPrompt: launch.systemPrompt }",
+          "why": "Standing instructions are sent as systemPrompt on open and reopen"
+        },
+        {
+          "file": "src/main/agent-hooks/installation/agent-home-login-shell.ts",
+          "mustContain": "'TRAE_HOME', 'TRAECLI_HOME'",
+          "why": "orcad adopts a TRAE home set only in the SSH host's login shell profile before installing hooks, as it does GROK_HOME and KIRO_HOME"
+        },
+        {
+          "file": "src/main/agent-hooks/installation/managed-agent-hook-registry.ts",
+          "mustContain": "traeHookService.install()",
+          "why": "TRAE CLI status hooks are installed, refreshed, removed and reported through the managed hook registry"
+        },
+        {
+          "file": "src/main/agent-hooks/installation/remote-managed-hook-installers.ts",
+          "mustContain": "traeHookService.installRemote(sftp, remoteHome)",
+          "why": "SSH hosts get TRAE CLI status hooks through the shared remote installer"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-cleanup.ts",
+          "mustContain": "discardCodexFamilyPaneOwner(this.state, paneKey, deleted.payload.agentType)",
+          "why": "Clearing a host's rows drops a TRAE pane's Codex provider state as it does Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-codex-question-skip.ts",
+          "mustContain": "!isCodexFamilyAgent(payload?.agentType)",
+          "why": "Skipping TRAE's async question restates its row like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-foreign-turn-hook.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "A relayed TRAE side thread keeps the pane's row like a Codex one"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-hook-transcript-prefetch.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "TRAE rollouts are prefetched off the main thread like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-hydration.ts",
+          "mustContain": "isCodexFamilyAgent(entry.payload.agentType)",
+          "why": "Restored TRAE rows reseed the Codex provider state after restart"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-ingest-normalization.ts",
+          "mustContain": "isCodexFamilyAgent(record.source)",
+          "why": "Spooled TRAE hooks prefetch rollouts and re-arm transcript polls like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-relay-sessions.ts",
+          "mustContain": "!isCodexFamilyAgent(payload.agentType)",
+          "why": "A relayed TRAE row's subagent roster is scoped to its relay session like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-row-ownership.ts",
+          "mustContain": "!isCodexFamilyAgent(row.payload.agentType)",
+          "why": "A waiting TRAE row's freshness renews like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-status-application.ts",
+          "mustContain": "!isPromptlessCodexFamilyStart(payload)",
+          "why": "A TRAE SessionStart without a prompt does not open a turn, like Codex's"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-status-retries.ts",
+          "mustContain": "codexFamilySource(original.source)",
+          "why": "TRAE transcript polls run and replay under TRAE's own source"
+        },
+        {
+          "file": "src/main/agent-hooks/server/server-status-update.ts",
+          "mustContain": "isWorkingCodexFamilyRow(attachedPayload.payload)",
+          "why": "A latched TRAE cancel marks its lead turn interrupted like Codex's"
+        },
+        {
+          "file": "src/main/agent-launch/trust/agent-workspace-trust.ts",
+          "mustContain": "preset === 'codex' || preset === 'trae'",
+          "why": "TRAE folder trust shares Codex's worker, lock queue and write deadline"
+        },
+        {
+          "file": "src/main/agent-launch/trust/execution-host-workspace-trust.ts",
+          "mustContain": "traeConfigTomlPath(host.agentEnv ?? {}, host.agentHome)",
+          "why": "TRAE folder trust reuses Codex's project-trust writer on traecli.toml"
+        },
+        {
+          "file": "src/main/ai-vault-search/indexing/session-search-index-consumer.ts",
+          "mustContain": "trae: false",
+          "why": "TRAE session titles are indexed like Codex's"
+        },
+        {
+          "file": "src/main/ai-vault/discovery/session-scanner-agent-sources.ts",
+          "mustContain": "trae: TRAE_AGENT_SOURCE",
+          "why": "Session History scans the host's TRAE sessions folder"
+        },
+        {
+          "file": "src/main/ai-vault/scan-service/session-scanner-service-env.ts",
+          "mustContain": "'TRAECLI_HOME',",
+          "why": "The scanner child keeps a relocated TRAE home, as it does CODEX_HOME"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/parent-agent-session-env.ts",
+          "mustContain": "...TRAE_SESSION_STAMP_ENV_KEYS",
+          "why": "Processes Orca starts drop a calling TRAE task's stamps, as they drop Codex's"
+        },
+        {
+          "file": "src/main/ai-vault/parse-cache/session-resume-state-factories.ts",
+          "mustContain": "case 'trae':",
+          "why": "TRAE rows keep their agent through incremental parsing"
+        },
+        {
+          "file": "src/main/ai-vault/parsing/session-scanner-agent-parser.ts",
+          "mustContain": "parseTraeSessionFile(candidate.file, platform, messages)",
+          "why": "TRAE rollouts are parsed by the Codex parser wrapper"
+        },
+        {
+          "file": "src/main/ai-vault/scanner-fixtures/session-scanner-test-fixtures.ts",
+          "mustContain": "traeSessionsDir: join(root, 'trae-sessions')",
+          "why": "Isolated scans never read the real TRAE store"
+        },
+        {
+          "file": "src/main/ai-vault/scope/session-scope-cwd.ts",
+          "mustContain": "trae: head(",
+          "why": "Workspace scoping reads TRAE's session_meta cwd like Codex's"
+        },
+        {
+          "file": "src/main/ai-vault/session-scanner-types.ts",
+          "mustContain": "traeSessionsDir?: string",
+          "why": "Scans can override the TRAE store"
+        },
+        {
+          "file": "src/main/bots/bot-session-instructions-each-start.test.ts",
+          "mustContain": "trae: true",
+          "why": "The exhaustive each-start table covers TRAE"
+        },
+        {
+          "file": "src/main/codex/trust/hooks/codex-hook-approval-first-write.ts",
+          "mustContain": "export function holdsEntryAtApprovedSlot(",
+          "why": "TRAE's install rollback keeps an approval whose hook a concurrent writer already published at its slot, as Codex's rollback does"
+        },
+        {
+          "file": "src/main/mcp-servers/agent-configs/agent-mcp-config-locations.ts",
+          "mustContain": "return [traeConfigTomlPath(env, homeDir)]",
+          "why": "TRAE CLI's MCP servers are read from traecli.toml in the codex-toml dialect"
+        },
+        {
+          "file": "src/main/mcp-servers/terminal/terminal-mcp-adapters.ts",
+          "mustContain": "agent === 'trae' ? traeTerminalMcpAdapter : null",
+          "why": "Orca's MCP servers reach TRAE CLI terminals"
+        },
+        {
+          "file": "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+          "mustContain": "const rollout = resolveNativeChatTranscriptAgent(input.agent) === 'codex'",
+          "why": "Adopted TRAE sessions prove identity from their Codex-style rollouts"
+        },
+        {
+          "file": "src/main/native-chat/session-file-resolver.ts",
+          "mustContain": "findTraeSessionFile(",
+          "why": "ID-only TRAE lookups search TRAE's own sessions folder and never Codex homes"
+        },
+        {
+          "file": "src/main/native-chat/conversation-naming/structured-chat-automatic-generation.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE keeps every session, so naming runs would pollute its history"
+        },
+        {
+          "file": "src/main/runtime/orchestration/addressing/groups/group-addressing.ts",
+          "mustContain": "trae: 'trae'",
+          "why": "Orchestration can address TRAE terminals with @trae"
+        },
+        {
+          "file": "src/main/runtime/session-lifecycle/projection/runtime-mobile-agent-status-evidence.ts",
+          "mustContain": "isCodexFamilyAgent(status.agentType)",
+          "why": "Mobile trusts a TRAE hook's running turn like Codex's"
+        },
+        {
+          "file": "src/main/runtime/session-tabs/chat/structured-session-create-support.ts",
+          "mustContain": "input.agent === 'trae'",
+          "why": "Adopted TRAE rollouts get their store so fork parents resolve"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-composer-draft-reader.ts",
+          "mustContain": "agent === 'dsh' || agent === 'trae'",
+          "why": "TRAE's composer draft is read reliably"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-prompt-submission-verification.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE turn starts are observed through its UserPromptSubmit hook"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/agent-prompt-submission-verification.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "Dispatched prompts to TRAE settle on its turn-start hook, as they do for Codex"
+        },
+        {
+          "file": "src/shared/terminal/runtime/runtime-terminal-send-contract.ts",
+          "mustContain": "'codex' | 'trae'",
+          "why": "Prompt receipts name TRAE as the provider that observed the turn start"
+        },
+        {
+          "file": "src/shared/source-control/ai/generation/commit-message-plan.ts",
+          "mustContain": "isCodexFamilyAgent(input.agentId)",
+          "why": "TRAE commit message generation probes its MCP servers with the same recipe options as Codex"
+        },
+        {
+          "file": "src/main/text-generation/policies/source-control-read-only-policy.ts",
+          "mustContain": "isCodexFamilyAgent(input.agentId)",
+          "why": "TRAE text tasks turn off MCP servers, plugins and apps like Codex's read-only policy"
+        },
+        {
+          "file": "src/main/text-generation/execution/source-control-local-generation.ts",
+          "mustContain": "'codex', 'trae'",
+          "why": "TRAE text tasks go through the read-only policy step before traecli exec"
+        },
+        {
+          "file": "src/main/runtime/terminal/input/terminal-agent-status-and-submission.ts",
+          "mustContain": "isCodexFamilyAgent(recognizeAgentProcess(result.process)?.agent)",
+          "why": "A finished TRAE hook recovers submission like Codex's"
+        },
+        {
+          "file": "src/main/skills/discovery/skill-discovery-sources.ts",
+          "mustContain": "source(...traeCliSkillSource(home, args.pathApi))",
+          "why": "TRAE CLI reads skills from $TRAE_HOME/skills"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/pickers/use-native-chat-picker-command-dispatch.ts",
+          "mustContain": "resolveNativeChatTranscriptAgent(agent) === 'codex'",
+          "why": "TRAE's Codex-derived composer takes picker commands key by key"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/composer/submit/use-native-chat-pty-composer-send.ts",
+          "mustContain": "resolveNativeChatTranscriptAgent(args.agent) === 'codex'",
+          "why": "TRAE's Codex-derived composer takes slash commands key by key"
+        },
+        {
+          "file": "src/renderer/src/components/terminal-pane/agent-status/input-inference/agent-question-answered-inference.ts",
+          "mustContain": "isCodexFamilyAgent(entry.agentType)",
+          "why": "Answering TRAE's async question is inferred like Codex's"
+        },
+        {
+          "file": "src/renderer/src/runtime/hosted-terminals/creation/agent-launch/agent-resume-host-authority-capability.ts",
+          "mustContain": "trae: AGENT_SESSION_TRAE_RESUME_RUNTIME_CAPABILITY",
+          "why": "Clients offer TRAE resume only to hosts that advertise it"
+        },
+        {
+          "file": "src/renderer/src/store/slices/agent-status/live-status/agent-status-live-entry-timing.ts",
+          "mustContain": "sameCodexFamilyAgent(existing.agentType, agentType)",
+          "why": "A TRAE row keeps its turn timing like Codex's, never across agents"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/configuration/agent-hook-types.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE CLI is a managed hook install target"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/normalization/normalize-hook-payload.ts",
+          "mustContain": "providerTurnId: isCodexFamilyAgent(source)",
+          "why": "TRAE rows carry their native turn id like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/pane-provider-session.ts",
+          "mustContain": "isCodexFamilyAgent(incoming.payload.agentType)",
+          "why": "TRAE subagent hooks keep the root session, cwd and model like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/provider-dispatch.ts",
+          "mustContain": "payload = normalizeTraeEvent(",
+          "why": "TRAE hook payloads are parsed by Codex's parser and reported as trae"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/provider-dispatch.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "TRAE side threads and ended turns are classified like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-ephemeral-threads.ts",
+          "mustContain": "sameCodexFamilyAgent(row?.payload.agentType, agent)",
+          "why": "A TRAE row's side thread is recognised like Codex's, never across agents"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-question-skip.ts",
+          "mustContain": "withCodexFamilyAgent(payload, row.payload.agentType)",
+          "why": "A skipped TRAE question restates the row as trae"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-session-start.ts",
+          "mustContain": "sameCodexFamilyAgent(previous.payload.agentType, agent)",
+          "why": "TRAE SessionStart and turn context reconcile like Codex's, never across agents"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-state.ts",
+          "mustContain": "sameCodexFamilyAgent(previous?.agentType, payload.agentType)",
+          "why": "A relayed TRAE row reseeds Codex provider state only from a TRAE row"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/providers/codex/codex-transcript-poll.ts",
+          "mustContain": "withCodexFamilyAgent(payload, agent)",
+          "why": "Rows from TRAE rollout polls stay trae"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/provider-event-routing.ts",
+          "mustContain": "case 'trae':",
+          "why": "TRAE shares Codex's turn boundaries and tool fields"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/source-routing.ts",
+          "mustContain": "'/hook/trae': 'trae'",
+          "why": "The trae hook route is accepted by the status server"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/state/agent-hook-cancel-verdict-latch.ts",
+          "mustContain": "!isCodexFamilyAgent(incoming.payload.agentType)",
+          "why": "A TRAE cancel latches its verdict like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/state/agent-hook-turn-end-timing.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "TRAE turn ends key on its native turn id like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/transcript-poll-policy.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "TRAE rollouts are polled and watched like Codex's"
+        },
+        {
+          "file": "src/shared/agent-hook-listener/transport/agent-hook-relay.ts",
+          "mustContain": "'trae'",
+          "why": "The trae hook source is accepted at the relay boundary"
+        },
+        {
+          "file": "src/shared/agent-launch/catalog/acp-chat-command-display.ts",
+          "mustContain": "trae: { command: 'traecli', args: ['acp', 'serve'] }",
+          "why": "TRAE chat runs `traecli acp serve` regardless of the terminal command setting"
+        },
+        {
+          "file": "src/shared/agent-launch/catalog/tui-agent-config-types.ts",
+          "mustContain": "'trae-composer-prompt'",
+          "why": "TRAE has its own composer-ready signal and a trust preset"
+        },
+        {
+          "file": "src/shared/agent-launch/catalog/tui-agent-config.ts",
+          "mustContain": "trae: TRAE_TUI_AGENT_CONFIG",
+          "why": "TRAE's terminal launch config lives in the feature folder"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/agent-chat-permission-support.test.ts",
+          "mustContain": "trae: { 'accept-edits': 'ask' }",
+          "why": "The exhaustive chat permission test covers TRAE"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/agent-chat-permission-support.ts",
+          "mustContain": "trae: CODEX_CHAT_PERMISSION_MODES",
+          "why": "TRAE chats offer Ask, Auto and Full access like Codex"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/agent-permission-args.ts",
+          "mustContain": "trae: TRAE_PERMISSION_CARRIERS",
+          "why": "TRAE's permission flags are recognised in user launch arguments"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/tui-agent-permission-choice.ts",
+          "mustContain": "trae: '-a on-request -s read-only -c approvals_reviewer=user'",
+          "why": "TRAE's Ask mode uses Codex's approval and sandbox flags"
+        },
+        {
+          "file": "src/shared/agent-launch/permissions/tui-agent-permissions.ts",
+          "mustContain": "trae: '--permission-mode auto'",
+          "why": "TRAE's Auto mode routes approvals through its auto-reviewer"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/agent-resume-argv.ts",
+          "mustContain": "['traecli', 'fork', id]",
+          "why": "TRAE sessions resume and fork by session id"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/readiness/codex-composer-ready-scanner.ts",
+          "mustContain": "event.report.app === programStatusApp",
+          "why": "The Codex composer scanner accepts TRAE's OSC 7501 app id"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/readiness/draft-paste-ready-scanner.test.ts",
+          "mustContain": "'trae-composer-prompt'",
+          "why": "The single-signal oracle excludes TRAE's structural signal"
+        },
+        {
+          "file": "src/shared/agent-launch/startup/readiness/draft-paste-ready-scanner.ts",
+          "mustContain": "'trae-composer-prompt': createTraeComposerReadyScanner",
+          "why": "TRAE paste readiness waits for its own idle report"
+        },
+        {
+          "file": "src/shared/agent-session/lifecycle/agent-session-resume.ts",
+          "mustContain": "case 'trae': {",
+          "why": "TRAE is resumable; its session id and transcript path are read like Codex's"
+        },
+        {
+          "file": "src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts",
+          "mustContain": "loginCommand: ['traecli', 'login']",
+          "why": "A signed-out TRAE chat shows sign-in guidance"
+        },
+        {
+          "file": "src/shared/agent-session/lifecycle/resume/agent-session-resume-runtime-capabilities.ts",
+          "mustContain": "AGENT_SESSION_TRAE_RESUME_RUNTIME_CAPABILITY",
+          "why": "Hosts advertise agent-session.trae-resume.v1"
+        },
+        {
+          "file": "src/shared/agent-session/view/structured-agent-cli-conversation-adoption.ts",
+          "mustContain": "trae: ['trae']",
+          "why": "TRAE terminal conversations can be continued in chat"
+        },
+        {
+          "file": "src/shared/agent-status/lifecycle/agent-interrupt-intent.ts",
+          "mustContain": "isCodexFamilyAgent(agentType)",
+          "why": "Ctrl-C and Escape interrupt a TRAE turn like a Codex one"
+        },
+        {
+          "file": "src/shared/agent-status/lifecycle/agent-stop-hook-continuation.ts",
+          "mustContain": "isCodexFamilyAgent(agent)",
+          "why": "TRAE's stop_hook_active re-entry continues the turn like Codex's"
+        },
+        {
+          "file": "src/shared/agent-status/process/agent-headless-command.ts",
+          "mustContain": "trae: isTraeHeadlessOneShotCommand",
+          "why": "`traecli exec` and `review` are recognised as one-shot runs"
+        },
+        {
+          "file": "src/shared/ai-vault/contracts/ai-vault-types.ts",
+          "mustContain": "trae: 'Trae'",
+          "why": "Session History lists TRAE sessions"
+        },
+        {
+          "file": "src/shared/ai-vault/resume/ai-vault-resume-command.ts",
+          "mustContain": "case 'trae':",
+          "why": "History resumes TRAE sessions with `traecli resume`"
+        },
+        {
+          "file": "src/shared/ai-vault/session-display/ai-vault-session-log-resource.ts",
+          "mustContain": "trae: jsonlLog",
+          "why": "The log viewer opens TRAE's jsonl"
+        },
+        {
+          "file": "src/cli/bots/bot-tools.ts",
+          "mustContain": "'trae'",
+          "why": "`orca bot tools` names the servers a TRAE bot inherits from its owner's config"
+        },
+        {
+          "file": "src/shared/bots/bot-agents.ts",
+          "mustContain": "'trae'",
+          "why": "Bots can run on TRAE"
+        },
+        {
+          "file": "src/shared/bots/bot-skill-projects.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE bots list linked project skills"
+        },
+        {
+          "file": "src/shared/mcp-servers/mcp-servers.ts",
+          "mustContain": "'trae'",
+          "why": "TRAE CLI is an MCP delivery agent"
+        },
+        {
+          "file": "src/shared/native-chat/input/commands/native-chat-agent-profiles.ts",
+          "mustContain": "trae: { skillPrefix: '/', skillSourceOwner: 'trae' }",
+          "why": "TRAE invokes skills as /name and its folders are scanned"
+        },
+        {
+          "file": "src/shared/native-chat/input/commands/native-chat-slash-commands.ts",
+          "mustContain": "trae: traeSlashCommands(CODEX_COMMANDS)",
+          "why": "TRAE's chat view offers the Codex slash commands TRAE CLI ships"
+        },
+        {
+          "file": "src/shared/native-chat/input/composer/agent-image-paste.ts",
+          "mustContain": "'trae',",
+          "why": "Pasted image paths become attachments in TRAE's composer"
+        },
+        {
+          "file": "src/shared/native-chat/native-chat-agent-support.ts",
+          "mustContain": "if (agent === 'trae') {",
+          "why": "TRAE's in-place chat view reuses Codex transcript decoding, turn detection and keys"
+        },
+        {
+          "file": "src/shared/program-status/agent-status-projector.ts",
+          "mustContain": "traecli: 'trae'",
+          "why": "OSC 7501 app=traecli reports map to the trae agent"
+        },
+        {
+          "file": "src/shared/source-control/ai/generation/commit-message-agent-specs-primary.ts",
+          "mustContain": "trae: TRAE_COMMIT_MESSAGE_AGENT_SPEC",
+          "why": "Commit message generation can run `traecli exec`"
+        },
+        {
+          "file": "src/shared/source-control/ai/generation/commit-message-recipe-options.ts",
+          "mustContain": "stripTraePolicyArgs(args)",
+          "why": "TRAE's sandbox-widening flags are stripped from commit-message recipes"
+        },
+        {
+          "file": "src/wsl-guest/agent-hooks/results/agent-hook-result-retry-scheduler.ts",
+          "mustContain": "isCodexFamilyAgent(poll.source)",
+          "why": "The WSL relay polls TRAE rollouts like Codex's"
+        },
+        {
+          "file": "src/wsl-guest/agent-hooks/status/agent-hook-provider-normalization.ts",
+          "mustContain": "isCodexFamilyAgent(source)",
+          "why": "The WSL relay keeps a TRAE subagent's root context like Codex's"
+        }
+      ],
+      "tests": [
+        "src/main/trae-agent/hooks/trae-codex-family-status.test.ts",
+        "src/main/trae-agent/hooks/trae-hook-service.test.ts",
+        "src/main/trae-agent/hooks/trae-nested-hook-guard.test.ts",
+        "src/main/trae-agent/trae-resume-argv.test.ts",
+        "src/main/trae-agent/trae-session-file-lookup.test.ts"
+      ],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/trae-agent src/shared/trae-agent"
+      ]
     }
   ]
 }

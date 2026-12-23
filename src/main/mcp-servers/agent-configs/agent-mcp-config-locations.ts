@@ -6,6 +6,7 @@ import { readEnvironmentVariable } from '../../../shared/shell/launch/environmen
 import { resolveClaudeGlobalConfigFileAsync } from '../../claude/configuration/claude-folder-trust-file-async'
 import { readUserClaudeConfigDir } from '../../claude-accounts/profiles/claude-profile-paths'
 import { hasCustomCodexHomeOverride } from '../../codex/configuration/homes/codex-real-home-path'
+import { traeConfigTomlPath } from '../../trae-agent/trae-home-paths'
 import { openCodeLaunchConfigLocations } from './opencode-mcp-config-locations'
 
 /** The agents whose own MCP config Orca reads, in the order merged rows name them. */
@@ -20,7 +21,8 @@ export const MCP_CONFIG_AGENTS = [
   'cursor',
   'droid',
   'amp',
-  'antigravity'
+  'antigravity',
+  'trae'
 ] as const
 export type McpConfigAgent = (typeof MCP_CONFIG_AGENTS)[number]
 
@@ -114,6 +116,8 @@ async function userFiles(agent: McpConfigAgent, context: AgentMcpConfigContext):
           : undefined
       return [join(chatHome ?? join(homeDir, '.gemini'), 'config', 'mcp_config.json')]
     }
+    case 'trae':
+      return [traeConfigTomlPath(env, homeDir)]
   }
 }
 
@@ -143,12 +147,13 @@ function projectFiles(agent: McpConfigAgent, projectPath: string): string[] {
     case 'copilot':
     case 'amp':
     case 'antigravity':
+    case 'trae':
       return []
   }
 }
 
 const formatOf = (agent: McpConfigAgent): AgentMcpConfigLocation['format'] =>
-  agent === 'codex' || agent === 'grok' ? 'toml' : 'json'
+  agent === 'codex' || agent === 'grok' || agent === 'trae' ? 'toml' : 'json'
 
 /** The agent's files in `projectPath`'s repo only. */
 export function agentMcpProjectConfigLocations(
@@ -240,6 +245,7 @@ export function agentMcpServerBlocks(
       return [user, ...blocks]
     }
     case 'codex':
+    case 'trae':
       return [{ path: ['mcp_servers'], dialect: 'codex-toml' }]
     case 'grok':
       return [

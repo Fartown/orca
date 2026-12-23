@@ -21,6 +21,7 @@ import {
 } from './server-persistence-validation'
 import { AgentHookServerMarkedExitProof } from './server-marked-exit-proof'
 import { readPersistedAgentExits, recordAgentExit } from './agent-exit-evidence'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 export abstract class AgentHookServerHydration extends AgentHookServerMarkedExitProof {
   /** The saved status could not be read, so a missing row proves nothing about a pane. */
@@ -144,7 +145,7 @@ export abstract class AgentHookServerHydration extends AgentHookServerMarkedExit
           )
         }
         // Seed child hierarchy now; provider reconciliation removes stale entries.
-        if (entry.payload.agentType === 'codex') {
+        if (isCodexFamilyAgent(entry.payload.agentType)) {
           seedCodexStateFromSnapshot(this.state, resolvedPaneKey, entry.payload)
         } else if (entry.payload.agentType === 'claude') {
           seedClaudeLeadTurnFromPersistedStatus(this.state, resolvedPaneKey, entry)

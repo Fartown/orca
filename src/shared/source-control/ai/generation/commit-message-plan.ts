@@ -3,12 +3,11 @@ import {
   generationOptionTokens,
   type GenerationArgument
 } from './generation-argument'
-import {
-  textGenerationFailure,
-  type TextGenerationFailureFields
-} from '../../../text-generation/text-generation-failure-copy'
+import { textGenerationFailure } from '../../../text-generation/text-generation-failure-copy'
+import type { TextGenerationFailureFields } from '../../../text-generation/text-generation-failure-copy'
 import { findOptionOccurrence } from '../../../cli/command-option-occurrence'
 import { planAgentBinary } from '../../../agent-launch/startup/agent-command-plan'
+import { isCodexFamilyAgent } from '../../../trae-agent/codex-family'
 import { withStartupUpdatePromptSuppressionEnv } from '../../../agent-launch/startup/agent-startup-update-prompt'
 
 import {
@@ -280,7 +279,7 @@ export function planCommitMessageGeneration(
           }
         : {}),
       label: spec.label,
-      ...(input.agentId === 'codex'
+      ...(isCodexFamilyAgent(input.agentId)
         ? {
             policyProbeArgs: [
               ...compactRecipeOptions(merged.prefixArgs.map(generationArgumentText), [

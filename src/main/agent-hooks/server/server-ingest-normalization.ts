@@ -32,6 +32,7 @@ import {
   ServerHookTranscriptPrefetch,
   type PrefetchedHookScope
 } from './server-hook-transcript-prefetch'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 export abstract class AgentHookServerIngestNormalization extends AgentHookServerClaudeHookOwnership {
   protected readonly hookTranscriptPrefetch = new ServerHookTranscriptPrefetch()
@@ -274,7 +275,7 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
     const source = record.source
     const body = this.normalizeHookBodyPaneKeyAlias(buildSpoolHookBody(record))
     const pending = this.checkHookOwner(source, body, answerBy)
-    if (source === 'codex' || source === 'antigravity') {
+    if (isCodexFamilyAgent(source) || source === 'antigravity') {
       return Promise.resolve(pending)
         .then(() => this.hookTranscriptPrefetch.prefetchSpool(this.state, source, body))
         .then(apply)
@@ -313,7 +314,7 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
     this.recordCurrentAuthorityObservation(event)
     const enriched = this.applyReplayedHookAndReply(event, normalized, record.receivedAt)
     // Replay defers children whose rollout path is unresolved; only the poll finds and reads them.
-    if (enriched && record.source === 'codex') {
+    if (enriched && isCodexFamilyAgent(record.source)) {
       this.requestReplayTranscriptPoll(body, enriched)
     }
     if (event.payload.state !== 'done') {

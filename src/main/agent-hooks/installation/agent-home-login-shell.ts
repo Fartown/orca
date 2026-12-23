@@ -5,7 +5,7 @@ import { runProcess } from '@orca/process-host'
 const AGENT_HOME_MAX_LENGTH = 4096
 const AGENT_HOME_PROBE_TIMEOUT_MS = 8_000
 
-type AgentHomeEnvName = 'GROK_HOME' | 'KIRO_HOME'
+type AgentHomeEnvName = 'GROK_HOME' | 'KIRO_HOME' | 'TRAE_HOME' | 'TRAECLI_HOME'
 
 function defaultAgentHome(home: string, dirName: string): string {
   return `${home.replace(/\/+$/, '') || home}/${dirName}`
@@ -88,7 +88,7 @@ export async function adoptLoginShellAgentHomes(
   if (process.platform === 'win32') {
     return
   }
-  const names: AgentHomeEnvName[] = ['GROK_HOME', 'KIRO_HOME']
+  const names: AgentHomeEnvName[] = ['GROK_HOME', 'KIRO_HOME', 'TRAE_HOME', 'TRAECLI_HOME']
   await Promise.all(
     names
       .filter((name) => !env[name])

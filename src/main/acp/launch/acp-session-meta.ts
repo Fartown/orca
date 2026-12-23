@@ -1,3 +1,4 @@
+import type { AcpSessionStartOptions } from '../protocol/acp-session-setup'
 import type { AcpLaunchSpec } from './acp-launch-contract'
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -42,7 +43,7 @@ function withoutAntigravitySystemPrompt(
   return Object.keys(rest).length > 0 ? rest : undefined
 }
 
-/** Session-open `_meta` and `additionalDirectories` for `session/new`, `load`, and `resume`. */
+/** Session-open `systemPrompt`, `_meta` and `additionalDirectories` for `session/new`, `load`, and `resume`. */
 export function acpSessionOpenFields(
   launch: {
     spec: Pick<AcpLaunchSpec, 'sessionMeta'>
@@ -50,11 +51,15 @@ export function acpSessionOpenFields(
     resumeSessionMeta?: Readonly<Record<string, unknown>>
     sessionMetaOptional?: true
     additionalDirectories?: readonly string[]
+    systemPrompt?: AcpSessionStartOptions['systemPrompt']
   },
   resolvedMeta: Readonly<Record<string, unknown>> | undefined,
   sessionMetaRefused: boolean,
   resume: boolean
-): { _meta?: Record<string, unknown>; additionalDirectories?: string[] } {
+): Pick<AcpSessionStartOptions, 'systemPrompt'> & {
+  _meta?: Record<string, unknown>
+  additionalDirectories?: string[]
+} {
   const launchMeta = sessionMetaRefused
     ? undefined
     : resume
@@ -62,6 +67,7 @@ export function acpSessionOpenFields(
       : launch.sessionMeta
   const openResolvedMeta = resume ? withoutAntigravitySystemPrompt(resolvedMeta) : resolvedMeta
   return {
+    ...(launch.systemPrompt ? { systemPrompt: launch.systemPrompt } : {}),
     ...acpSessionStartMeta(launch.spec, openResolvedMeta, launchMeta),
     ...(!sessionMetaRefused && launch.additionalDirectories?.length
       ? { additionalDirectories: [...launch.additionalDirectories] }

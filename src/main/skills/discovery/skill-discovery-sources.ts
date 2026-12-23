@@ -7,10 +7,9 @@ import type {
 } from '../../../shared/skills/discovery/skills'
 import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { Repo } from '../../../shared/repository/repo-types'
-import {
-  getRepoExecutionHostId,
-  LOCAL_EXECUTION_HOST_ID
-} from '../../../shared/execution-host/execution-host'
+// oxlint-disable-next-line import/no-duplicates -- One combined import wraps past this file's line budget.
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import {
   SKILL_INSTALL_PROVIDERS,
   type SkillInstallProviderId
@@ -26,6 +25,7 @@ import {
   resolveEnvironmentSkillProviderRoots,
   resolveQwenCodeSkillsRoot
 } from '../providers/skill-provider-runtime-roots'
+import { traeCliSkillSource } from '../../trae-agent/trae-skill-source'
 
 export type SkillScanRoot = Omit<SkillDiscoverySource, 'exists' | 'skippedReason'>
 type SkillDiscoveryPathApi = Pick<typeof posix, 'basename' | 'join'>
@@ -245,6 +245,8 @@ export function buildSkillDiscoverySources(
       ['agent-skills'],
       'cursor'
     ),
+    // TRAE CLI reads `$TRAE_HOME/skills`; the `trae` install root above is TRAE CN's IDE folder.
+    source(...traeCliSkillSource(home, args.pathApi)),
     // Why: Antigravity also reads its CLI's skill folder beside the `config/skills` install root.
     source(
       'home-antigravity-cli',

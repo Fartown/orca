@@ -1,5 +1,6 @@
 import { CLAUDE_ENTRYPOINT_ENV } from './claude-chat-entrypoint'
 import { stripAutoAppliedWindowsCompatLayers } from './windows-compat-layer-env'
+import { TRAE_SESSION_STAMP_ENV_KEYS } from '../../trae-agent/trae-session-stamp-env'
 
 // A launching Claude or Codex task's identity, messaging access and runtime selection do not belong to independent processes.
 export const PARENT_AGENT_SESSION_STAMP_ENV_KEYS = [
@@ -26,7 +27,8 @@ export const PARENT_AGENT_SESSION_STAMP_ENV_KEYS = [
   'CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS',
   'CODEX_PLUGIN_METRICS_OUTPUT',
   // Registered Core needs Codex Desktop's package identity, which no Orca-launched process has (#39272).
-  'CODEX_WINDOWS_REGISTERED_CORE'
+  'CODEX_WINDOWS_REGISTERED_CORE',
+  ...TRAE_SESSION_STAMP_ENV_KEYS
 ] as const
 
 // Host-owned integration tokens read by Orca itself; child agents, chats, and terminals should not inherit them.

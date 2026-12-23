@@ -16,6 +16,7 @@ import type { AgentHookSource } from '../../../shared/agent-hook-listener/transp
 import { cacheRelayLegacyAgentStatus } from '../../../shared/agent-status/transport/agent-status-legacy-relay-cache'
 import { AntigravityHookTranscriptPrefetcher } from '../../../shared/agent-hook-listener/providers/antigravity/antigravity-hook-transcript-prefetch'
 import { MAX_CACHED_PANES } from './agent-hook-cached-pane-status'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 /** Forward every provider; only the client knows about desktop-only owner completion. */
 export class RelayProviderHookNormalization {
@@ -55,7 +56,7 @@ export class RelayProviderHookNormalization {
     }
     const previous = normalized ? state.lastStatusByPaneKey.get(normalized.paneKey) : undefined
     const event =
-      normalized && (source === 'codex' || source === 'antigravity')
+      normalized && (isCodexFamilyAgent(source) || source === 'antigravity')
         ? retainHookRootContext(
             normalized,
             previous && sameAgentStatusTerminalOwner(previous, normalized) ? previous : undefined,

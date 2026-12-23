@@ -26,6 +26,7 @@ import { resolveCancelVerdictLatch } from '../../../shared/agent-hook-listener/s
 
 import { claimsPaneAfterExit } from './agent-exit-evidence'
 import { resolvedHookAgentType } from './pane-agent-turn-continuity'
+import { isWorkingCodexFamilyRow } from '../../../shared/trae-agent/codex-family'
 
 export abstract class AgentHookServerStatusUpdate extends AgentHookServerSessionActivity {
   protected applyNormalizedStatus(
@@ -231,10 +232,7 @@ export abstract class AgentHookServerStatusUpdate extends AgentHookServerSession
         // A refused late hook already mutated the local producer; keep its idle lease clock.
         setClaudeMainAgentTurnState(this.state, attachedPayload.paneKey, previous.payload.mainAgent)
       }
-      if (
-        attachedPayload.payload.agentType === 'codex' &&
-        attachedPayload.payload.state === 'working'
-      ) {
+      if (isWorkingCodexFamilyRow(attachedPayload.payload)) {
         markCodexLeadTurnInterrupted(this.state, attachedPayload.paneKey)
       }
       this.commitStatusRowMutation(rowBefore, previous)

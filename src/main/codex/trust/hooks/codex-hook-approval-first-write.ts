@@ -84,7 +84,10 @@ function rollBackCodexHookApprovals(
   }
 }
 
-function holdsEntryAtApprovedSlot(hooksJsonPath: string, approval: CodexTrustEntry): boolean {
+export function holdsEntryAtApprovedSlot(
+  hooksJsonPath: string,
+  approval: CodexTrustEntry
+): boolean {
   const definitions =
     readHooksJson(hooksJsonPath)?.hooks?.[CODEX_EVENT_NAME_BY_LABEL[approval.eventLabel]]
   const hook = Array.isArray(definitions)

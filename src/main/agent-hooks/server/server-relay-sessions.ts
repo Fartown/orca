@@ -2,6 +2,7 @@ import { hasShedSubagentsField } from '../../../shared/agent-hook-listener/trans
 import { readAgentPaneRootBinding } from '../../../shared/agent-status/process/agent-process-presence'
 import type { CodexRemoteRosterAuthority } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
 import type { ParsedAgentStatusPayload } from '../../../shared/agent-status/contracts/agent-status-types'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 // One binding per pane a relay asked about; a link restart drops them all.
 const MAX_PANE_ROOT_BINDINGS = 512
@@ -66,7 +67,7 @@ export class RelaySessionGenerations {
     payload: ParsedAgentStatusPayload,
     shedFields: unknown
   ): CodexRemoteRosterAuthority | undefined {
-    if (payload.agentType !== 'codex') {
+    if (!isCodexFamilyAgent(payload.agentType)) {
       return undefined
     }
     const key = connectionId ?? ''

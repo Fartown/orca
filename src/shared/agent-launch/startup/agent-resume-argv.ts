@@ -111,6 +111,8 @@ export function getAgentResumeArgv(
       return providerSession.key === 'session_id'
         ? ['hermes', ...hermesStateDbProfileArgs(providerSession.transcriptPath), '--resume', id]
         : null
+    case 'trae':
+      return providerSession.key === 'session_id' ? ['traecli', 'resume', id] : null
   }
 }
 
@@ -120,6 +122,7 @@ const FORK_ARGV: Partial<
 > = {
   claude: ({ id }) => ['claude', '--resume', id, '--fork-session'],
   codex: ({ id }) => ['codex', 'fork', id],
+  trae: ({ id }) => ['traecli', 'fork', id],
   grok: ({ id }) => ['grok', '--resume', id, '--fork-session'],
   pi: ({ transcriptPath }) => (transcriptPath ? ['pi', '--fork', transcriptPath] : null)
 }

@@ -10,6 +10,7 @@ import type {
 import { publishedOrcaSessionId } from '../identity/pane-agent-identities'
 import { cliWriterTopology } from './cli-writer-topology'
 import { AgentHookServerListeners } from './server-listeners'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 function toMutationIdentity(
   row: EnrichedAgentHookEventPayload | null | undefined
@@ -181,7 +182,7 @@ export abstract class AgentHookServerRowOwnership extends AgentHookServerListene
       row.isReplay === true ||
       row.restoredUnconfirmed === true ||
       row.providerSessionOnly === true ||
-      row.payload.agentType !== 'codex' ||
+      !isCodexFamilyAgent(row.payload.agentType) ||
       row.payload.state !== 'waiting'
     ) {
       return

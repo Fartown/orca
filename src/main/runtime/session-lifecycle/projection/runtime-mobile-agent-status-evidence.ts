@@ -5,6 +5,7 @@ import { foldMainAgentWithRowChildWork } from '../../../../shared/agent-hook-lis
 import { terminalTitleBlocksExplicitAgentStatus } from '../../workspaces/process-listing/runtime-worktree-status-projection'
 
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
+import { isCodexFamilyAgent } from '../../../../shared/trae-agent/codex-family'
 
 export type HookTurnFacts = Pick<
   AgentStatusEntry,
@@ -51,7 +52,7 @@ export function codexHookReportsRunningTurn(
 ): boolean {
   const mainState = status.mainAgent?.state
   return (
-    status.agentType === 'codex' &&
+    isCodexFamilyAgent(status.agentType) &&
     status.restoredUnconfirmed !== true &&
     mainState !== undefined &&
     mainState !== 'done' &&

@@ -31,6 +31,7 @@ import {
   prefetchedAntigravityTranscriptOrigin,
   type AntigravityTranscriptOrigin
 } from './providers/antigravity/antigravity-transcript-prefetch-scope'
+import { isCodexFamilyAgent } from '../trae-agent/codex-family'
 
 export type { AntigravityTranscriptOrigin }
 
@@ -100,7 +101,7 @@ function readPaneProviderSession(
   ) {
     return null
   }
-  if (source === 'codex' && readString(hookPayload, 'agent_id')) {
+  if (isCodexFamilyAgent(source) && readString(hookPayload, 'agent_id')) {
     return null
   }
   if (source === 'grok' && isGrokSubagentEvent(hookPayload)) {
@@ -214,11 +215,11 @@ function readAgentCwd(
   hookPayload: Record<string, unknown>,
   continued: AgentProviderSessionMetadata | undefined
 ): string | undefined {
-  if (source !== 'claude' && source !== 'codex') {
+  if (source !== 'claude' && !isCodexFamilyAgent(source)) {
     return undefined
   }
   const reported = readPathFromKeys(hookPayload, ['cwd'])
-  if (source === 'codex') {
+  if (isCodexFamilyAgent(source)) {
     return continued?.cwd ?? reported
   }
   // Only SessionStart names Claude's launch folder; later hooks follow its Bash tool's `cd`.
@@ -282,7 +283,7 @@ export function retainHookRootContext(
   const previousRoot =
     previous &&
     previous.payload.agentType === incoming.payload.agentType &&
-    ((incoming.payload.agentType === 'codex' && incoming.toolAgentId) ||
+    ((isCodexFamilyAgent(incoming.payload.agentType) && incoming.toolAgentId) ||
       (fromHook &&
         ['copilot', 'hermes', 'antigravity', 'droid'].includes(incoming.payload.agentType ?? '') &&
         sameTerminalOwner))
@@ -291,14 +292,13 @@ export function retainHookRootContext(
   const providerSession =
     !incoming.providerSession && (previousRoot?.providerSession ?? returningProviderSession)
   // Claude reports its model only on SessionStart; OSC rows and post-restart hooks keep the saved one.
-  const modelSource =
-    incoming.payload.agentType === 'codex'
-      ? previousRoot
-      : incoming.payload.agentType === 'claude' &&
-          sameTerminalOwner &&
-          previous?.payload.agentType === 'claude'
-        ? previous
-        : undefined
+  const modelSource = isCodexFamilyAgent(incoming.payload.agentType)
+    ? previousRoot
+    : incoming.payload.agentType === 'claude' &&
+        sameTerminalOwner &&
+        previous?.payload.agentType === 'claude'
+      ? previous
+      : undefined
   const model = incoming.payload.model ? undefined : modelSource?.payload.model
   return providerSession || model
     ? {

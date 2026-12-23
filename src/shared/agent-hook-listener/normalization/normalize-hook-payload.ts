@@ -31,6 +31,7 @@ import { hasSeparateHookSessionAdmission, readPaneSessionContext } from '../pane
 import { readTurnlessPost } from './turnless-post-placeholder'
 import { orderClaudeHook } from '../providers/claude/lifecycle/claude-prompt-turn-order'
 import * as sessionHooks from '../../session-names/hook-session-admission'
+import { isCodexFamilyAgent } from '../../trae-agent/codex-family'
 /** Canonical transport-agnostic normalization entry shared by main and relay listeners. */
 
 export function normalizeHookPayload(
@@ -290,8 +291,9 @@ export function normalizeHookPayload(
     providerPromptId:
       source === 'grok' ? (grokActiveTurn?.promptId ?? providerPromptId) : providerPromptId,
     grokPromptBoundary: grokActiveTurn ? true : undefined,
-    providerTurnId:
-      source === 'codex' ? readFirstString(hookPayloadRecord, ['turn_id', 'turnId']) : undefined,
+    providerTurnId: isCodexFamilyAgent(source)
+      ? readFirstString(hookPayloadRecord, ['turn_id', 'turnId'])
+      : undefined,
     compactTrigger,
     toolUseId: readFirstString(turnOrder.hookPayload, ['tool_use_id', 'toolUseId']),
     toolAgentId: readFirstString(hookPayloadRecord, ['agent_id', 'agentId']),
