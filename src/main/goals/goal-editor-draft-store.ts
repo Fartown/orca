@@ -99,7 +99,9 @@ export class GoalEditorDraftStore {
     return (await readJson(this.tombstone(id))) !== null
   }
 
-  async list(): Promise<{ items: GoalEditorDraftSummary[] }> {
+  async list(
+    admit: (record: GoalEditorDraftRecord, item: GoalEditorDraftSummary) => boolean = () => true
+  ): Promise<{ items: GoalEditorDraftSummary[] }> {
     const names = await readdir(this.directory()).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') {
         return []
@@ -108,7 +110,7 @@ export class GoalEditorDraftStore {
     })
     const records: GoalEditorDraftRecord[] = []
     for (const name of names.filter((name) => /^[\da-f-]{36}\.json$/i.test(name))) {
-      const record = await this.get(name.slice(0, -5))
+      const record = await this.readListed(name.slice(0, -5))
       if (record && !record.archived) {
         records.push(record)
       }
@@ -118,7 +120,7 @@ export class GoalEditorDraftStore {
     for (const record of records) {
       const result = record.generation ? await this.attempts.get(record.generation.draftId) : null
       const { document: _document, ...generation } = result ?? { document: null }
-      items.push({
+      const item: GoalEditorDraftSummary = {
         editorDraftId: record.editorDraftId,
         objectivePreview: record.fields.objective.replace(/\s+/g, ' ').slice(0, 160),
         worktreeId: record.target.worktreeId,
@@ -128,13 +130,27 @@ export class GoalEditorDraftStore {
         generation: result
           ? (generation as NonNullable<GoalEditorDraftSummary['generation']>)
           : null
-      })
+      }
+      if (admit(record, item)) {
+        items.push(item)
+      }
     }
     return { items }
   }
 
   private directory(): string {
     return join(this.goalHome, 'v2', 'editor-drafts')
+  }
+
+  // A draft this build cannot parse (a newer build's guard after a downgrade) drops out of the
+  // list like an unreadable goal record does; get() stays strict so a save never overwrites it.
+  private async readListed(id: string): Promise<GoalEditorDraftRecord | null> {
+    if (await this.isDeleted(id)) {
+      return null
+    }
+    const raw = await readJson(join(this.directory(), `${id}.json`))
+    const parsed = raw === null ? null : GoalEditorDraftRecordSchema.safeParse(raw)
+    return parsed?.success ? this.withDocumentFile(parsed.data) : null
   }
 
   private async withDocumentFile(record: GoalEditorDraftRecord): Promise<GoalEditorDraftRecord> {
