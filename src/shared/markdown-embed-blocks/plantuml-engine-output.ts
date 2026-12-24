@@ -40,7 +40,23 @@ function readErrorPicture(svg: string): { error: string; line: number | null } |
 const DARK_CANVAS =
   /^(<svg\b[^>]*?) style="background-color:#1B1B1B;"([^>]*>(?:<defs\/>)?)<rect x="0" y="0" width="[\d.]+" height="[\d.]+" fill="#1B1B1B" stroke="none"\/>/
 
-export function readPlantUmlEngineOutput(svg: string): PlantUmlEngineOutput {
-  // Why: every diagram then sits on the document's own surface, as Mermaid's do.
-  return readErrorPicture(svg) ?? { markup: svg.replace(DARK_CANVAS, '$1$2') }
+// The dark scheme leaves out the bars of active lifelines: still white, they hide the white labels
+// that cross them. A bar cut by a delay has a white outline too, with its sides drawn over it.
+const WHITE_BAR =
+  /(<rect x="[\d.]+" y="[\d.]+" width="10" height="[\d.]+" )fill="#FFFFFF" stroke="(#E7E7E7|#FFFFFF)"(?= stroke-width="1"\/>)/g
+/** What the dark scheme fills other shapes with. */
+const DARK_FILL = '#313139'
+
+const darkenBars = (svg: string): string =>
+  svg.replace(
+    WHITE_BAR,
+    (_bar, position: string, outline: string) =>
+      `${position}fill="${DARK_FILL}" stroke="${outline === '#FFFFFF' ? DARK_FILL : outline}"`
+  )
+
+export function readPlantUmlEngineOutput(svg: string, dark: boolean): PlantUmlEngineOutput {
+  // Why: without its canvas every diagram sits on the document's own surface, as Mermaid's do.
+  return (
+    readErrorPicture(svg) ?? { markup: dark ? darkenBars(svg.replace(DARK_CANVAS, '$1$2')) : svg }
+  )
 }

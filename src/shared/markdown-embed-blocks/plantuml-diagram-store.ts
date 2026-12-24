@@ -70,7 +70,7 @@ export function createPlantUmlDiagramStore(
       core.renderToString(
         lines,
         (svg) => {
-          const output = readPlantUmlEngineOutput(svg)
+          const output = readPlantUmlEngineOutput(svg, dark)
           if ('markup' in output) {
             resolve({ markup: output.markup, size: readSvgIntrinsicSize(output.markup) })
           } else {
