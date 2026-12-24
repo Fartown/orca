@@ -9,12 +9,14 @@ import {
   type BoardScene
 } from '../../../../shared/markdown-embed-blocks/board/board-picks'
 import type { BoardView } from '../../../../shared/markdown-embed-blocks/board/board-view'
+import { webAddress } from '../../../../shared/markdown-embed-blocks/web-address'
 
 function openDrawingLink(link: Element): void {
   const address = link.getAttribute('href') ?? link.getAttribute('xlink:href') ?? ''
-  const url = address.startsWith('#') ? null : URL.parse(address, document.baseURI)
-  if (url && /^(?:https?|mailto):$/.test(url.protocol)) {
-    openAppHttpLink(url.href)
+  const web = address.startsWith('#') ? null : webAddress(address, document.baseURI)
+  const target = web ?? (/^mailto:/i.test(address) ? address : null)
+  if (target) {
+    openAppHttpLink(target)
   }
 }
 
