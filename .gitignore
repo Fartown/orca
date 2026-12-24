@@ -319,4 +319,3 @@ ci-shards/
 
 !docs/issue/Markdown嵌入块/
 !docs/issue/Markdown嵌入块/**
-!src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts

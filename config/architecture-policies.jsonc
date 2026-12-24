@@ -3424,7 +3424,7 @@
     },
     {
       "id": "markdown-embed-blocks",
-      "description": "svg and plantuml fences draw as pictures and preview images open a viewer; the drawing lives in its own modules and reaches each Markdown surface only through registered seams.",
+      "description": "svg fences draw as pictures, html-box fences run as pages and preview images open a viewer; the blocks live in their own modules and reach each Markdown surface only through registered seams.",
       "rules": [
         {
           "id": "markdown-embed-blocks-worktree-scope",

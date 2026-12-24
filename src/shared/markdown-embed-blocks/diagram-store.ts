@@ -1,7 +1,6 @@
 import type { MarkdownDiagramEmbedImage } from './svg-embed-source'
 
-/** `line` is the line of the fence the drawing stopped at, from 1, when there is one. */
-export type DrawnDiagram = MarkdownDiagramEmbedImage | { error: string; line: number | null }
+export type DrawnDiagram = MarkdownDiagramEmbedImage | { invalid: true }
 
 /** What a fence's source draws as in each colour scheme, for blocks to show and to ask for. */
 export type DiagramStore = {

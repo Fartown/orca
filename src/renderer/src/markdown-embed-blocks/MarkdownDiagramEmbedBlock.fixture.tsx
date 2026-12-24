@@ -1,4 +1,4 @@
-// svg and plantuml fences as each Markdown surface draws them: drawn, repaired, refused, enlarged.
+// svg fences as each Markdown surface draws them: drawn, repaired, refused, enlarged.
 import type { ReactNode } from 'react'
 import { defineFixture } from '../component-fixtures/component-fixture'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
@@ -29,51 +29,6 @@ const handWritten = `<svg width="240" height="60" viewBox="0 0 240 60">
   <text x="16" y="36" font-size="14" font-family="sans-serif" fill="#1F2329">没写命名空间&nbsp;&nbsp;也能显示</text>
 </svg>`
 
-const sequence = `@startuml
-actor 用户
-participant 客户端
-participant 订单服务
-database 订单库
-用户 -> 客户端: 点击下单
-客户端 -> 订单服务: 创建订单
-订单服务 -> 订单库: 写入订单
-订单库 --> 订单服务: 写入成功
-alt 库存充足
-  订单服务 --> 客户端: 返回订单号
-else 库存不足
-  订单服务 --> 客户端: 返回缺货
-end
-客户端 --> 用户: 展示结果
-@enduml`
-
-const classes = `class Order {
-  +id: string
-  +total(): number
-}
-class OrderLine {
-  +sku: string
-  +quantity: number
-}
-class Customer
-Order "1" *-- "many" OrderLine
-Customer "1" --> "many" Order : places`
-
-const themed = `@startuml
-!theme cerulean
-Alice -> Bob: themed
-Bob --> Alice: ok
-@enduml`
-
-const broken = `@startuml
-Alice -> Bob: hello
-this line is not plantuml at all ::
-@enduml`
-
-const standardLibrary = `@startuml
-!include <C4/C4_Container>
-Person(user, "用户")
-@enduml`
-
 function Case({ title, children }: { title: string; children: ReactNode }): React.JSX.Element {
   return (
     <section className="flex flex-col gap-2">
@@ -87,7 +42,7 @@ function drawnCount(frame: HTMLElement): number {
   return frame.querySelectorAll('.mermaid-block > svg > image, .mermaid-error').length
 }
 
-/** PlantUML draws after its engine loads; the shot waits until every block has settled. */
+/** Chat and comments load what draws a fence with the first one; the shot waits until all are drawn. */
 async function untilDrawn(frame: HTMLElement, blocks: number): Promise<void> {
   for (let waited = 0; waited < 20_000 && drawnCount(frame) < blocks; waited += 100) {
     await new Promise((resolve) => setTimeout(resolve, 100))
@@ -114,48 +69,6 @@ export const svgFences = defineFixture({
   )
 })
 
-export const plantUmlSequence = defineFixture({
-  width: 480,
-  render: () => (
-    <div className="flex flex-col gap-5 bg-background p-4 text-foreground">
-      <Case title="plantuml：时序图">
-        <MarkdownDiagramEmbedBlock language="plantuml" source={sequence} />
-      </Case>
-    </div>
-  ),
-  interact: (frame) => untilDrawn(frame, 1)
-})
-
-export const plantUmlLaidOut = defineFixture({
-  width: 480,
-  render: () => (
-    <div className="flex flex-col gap-5 bg-background p-4 text-foreground">
-      <Case title="plantuml：类图，没写起止标记">
-        <MarkdownDiagramEmbedBlock language="plantuml" source={classes} />
-      </Case>
-      <Case title="plantuml：用了主题">
-        <MarkdownDiagramEmbedBlock language="plantuml" source={themed} />
-      </Case>
-    </div>
-  ),
-  interact: (frame) => untilDrawn(frame, 2)
-})
-
-export const plantUmlRefused = defineFixture({
-  width: 480,
-  render: () => (
-    <div className="flex flex-col gap-5 bg-background p-4 text-foreground">
-      <Case title="plantuml：语法错误">
-        <MarkdownDiagramEmbedBlock language="plantuml" source={broken} />
-      </Case>
-      <Case title="plantuml：引用标准库（不支持）">
-        <MarkdownDiagramEmbedBlock language="plantuml" source={standardLibrary} />
-      </Case>
-    </div>
-  ),
-  interact: (frame) => untilDrawn(frame, 2)
-})
-
 const labelsForWhitePage = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="90" viewBox="0 0 320 90">
   <rect x="10" y="30" width="110" height="46" rx="8" fill="#DCE8FF"/>
   <text x="32" y="58" font-size="14" font-family="sans-serif" fill="#1F2329">订单服务</text>
@@ -163,14 +76,6 @@ const labelsForWhitePage = `<svg xmlns="http://www.w3.org/2000/svg" width="320" 
   <text x="140" y="46" font-size="12" font-family="sans-serif" fill="#444">创建订单</text>
   <text x="10" y="18" font-size="13" font-family="sans-serif" fill="#222">图是照着白底配的色</text>
 </svg>`
-
-const paleFills = `@startuml
-rectangle "客户端" #E3F2FD
-rectangle "服务端" #FFF3E0 {
-  component "订单" #C8E6C9
-}
-"客户端" --> "订单"
-@enduml`
 
 // Each must read in both themes: on its own page where this one would hide its text.
 export const inColoursOfItsOwn = defineFixture({
@@ -183,19 +88,16 @@ export const inColoursOfItsOwn = defineFixture({
       <Case title="svg：有自己的底色">
         <MarkdownDiagramEmbedBlock language="svg" source={card} />
       </Case>
-      <Case title="plantuml：自己配了浅色块">
-        <MarkdownDiagramEmbedBlock language="plantuml" source={paleFills} />
-      </Case>
     </div>
   ),
-  interact: (frame) => untilDrawn(frame, 3)
+  interact: (frame) => untilDrawn(frame, 2)
 })
 
 const fence = (language: string, source: string): string => `\`\`\`${language}\n${source}\n\`\`\``
 
 const comment = `下单链路改成这样：
 
-${fence('plantuml', sequence)}
+${fence('svg', wide)}
 
 服务卡片的样式：
 

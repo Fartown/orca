@@ -2,7 +2,7 @@ import { contrastRatio, luminance, type Rgba } from '../color/rgba-contrast'
 import { readSvgIntrinsicSize, svgMarkupDataUri } from '../file-preview/svg-document'
 import type { MarkdownDiagramEmbedImage } from './svg-embed-source'
 
-// Grey levels: white, and the canvas PlantUML's own dark scheme uses.
+// Grey levels: white, and a dark page that light drawings read on.
 const LIGHT_PAGE = 255
 const DARK_PAGE = 27
 
@@ -142,14 +142,12 @@ const settlesItsOwnColours = (markup: string): boolean =>
   typeof document === 'undefined' || markup.includes('prefers-color-scheme')
 
 /**
- * The drawing to show in a colour scheme. One in colours of its own, an author's or a theme's, is
- * usually made for a white page: when its text cannot be read here, it is shown as drawn for the
- * other scheme, on that scheme's page.
+ * The drawing to show in a colour scheme. One in colours of its own is usually made for a white
+ * page: when its text cannot be read here, it is shown on the other scheme's page.
  */
 export async function readableDiagram(
   image: MarkdownDiagramEmbedImage,
-  dark: boolean,
-  drawForOtherScheme?: () => Promise<MarkdownDiagramEmbedImage | null>
+  dark: boolean
 ): Promise<MarkdownDiagramEmbedImage> {
   if (settlesItsOwnColours(image.markup)) {
     return image
@@ -161,13 +159,8 @@ export async function readableDiagram(
     if (hidden <= HIDDEN_SHARE) {
       return image
     }
-    const other = drawForOtherScheme ? await drawForOtherScheme() : image
-    if (!other) {
-      return image
-    }
-    const otherHiddenOn = other === image ? hiddenOn : await measureText(other)
-    return otherHiddenOn(otherPage) < hidden / 4
-      ? { ...other, markup: onPage(other.markup, otherPage) }
+    return hiddenOn(otherPage) < hidden / 4
+      ? { ...image, markup: onPage(image.markup, otherPage) }
       : image
   } catch {
     // Not measurable here: shown as it was drawn.

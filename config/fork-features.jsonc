@@ -7298,8 +7298,8 @@
     },
     {
       "id": "markdown-embed-blocks",
-      "title": "Markdown 嵌入块：svg 与 plantuml 围栏画成图，图片可放大查看",
-      "goal": "Markdown 里的 svg、plantuml 围栏在各处阅读界面直接画成图并可放大查看，预览里的图片单击放大；本地与 SSH 工作区一致",
+      "title": "Markdown 嵌入块：画板和 HTML 嵌入块在文档里直接显示",
+      "goal": "Markdown 里的 svg 围栏在各处阅读界面直接画成图并可放大查看，html-box 围栏在文档里运行，预览里的图片单击放大；本地与 SSH 工作区一致",
       "journal": "docs/issue/Markdown嵌入块/journal.md",
       "policyId": "markdown-embed-blocks",
       "ownedPaths": [
@@ -7322,9 +7322,6 @@
         "src/shared/markdown-embed-blocks/html-box-guest/page-databases.generated.ts",
         "config/scripts/markdown-embed-blocks/build-html-box-databases.mjs",
         "src/shared/markdown-embed-blocks/svg-embed-source.ts",
-        "src/shared/markdown-embed-blocks/plantuml-diagram-store.ts",
-        "src/shared/markdown-embed-blocks/plantuml-engine-output.ts",
-        "src/shared/markdown-embed-blocks/plantuml-engine-extras.ts",
         "src/shared/markdown-embed-blocks/diagram-store.ts",
         "src/shared/markdown-embed-blocks/svg-diagram-store.ts",
         "src/shared/markdown-embed-blocks/readable-diagram.ts",
@@ -7347,16 +7344,8 @@
         "src/renderer/src/markdown-embed-blocks/share-viewer-files.ts",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
         "src/renderer/src/markdown-embed-blocks/paper-diagrams.ts",
-        "src/renderer/src/markdown-embed-blocks/plantuml-diagrams.share-viewer.ts",
-        "src/renderer/src/markdown-embed-blocks/share-viewer-plantuml-engine.ts",
-        "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts",
         "mobile/src/markdown-embed-blocks/MobileDiagramEmbedBlock.tsx",
-        "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx",
-        "mobile/src/markdown-embed-blocks/page-plantuml-diagrams.ts",
-        "mobile/src/markdown-embed-blocks/page-plantuml-diagrams.web.ts",
-        "mobile/src/markdown-embed-blocks/page-plantuml-engine.ts",
-        "mobile/src/markdown-embed-blocks/plantuml-core.d.ts",
-        "config/scripts/markdown-embed-blocks/mobile-web-plantuml-engine-allowance.mjs"
+        "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx"
       ],
       "dependsOn": [
         "src/shared/collections/bounded-map.ts",
@@ -7385,8 +7374,7 @@
         "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
         "mobile/src/theme/mobile-theme.ts",
         "mobile/src/theme/themed-styles.ts",
-        "mobile/src/theme/use-mobile-color-scheme.ts",
-        "config/scripts/build/mobile-web-app/mobile-web-bundle-manifest.mjs"
+        "mobile/src/theme/use-mobile-color-scheme.ts"
       ],
       "seams": [
         {
@@ -7432,12 +7420,12 @@
         {
           "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
           "mustContain": "renderMobileFenceDrawing(node.lang, node.value, key, ctx.renderImage, MERMAID_BASE)",
-          "why": "the phone draws svg and plantuml fences; the call also carries upstream's image carousel, because the file is at its line limit"
+          "why": "the phone draws svg fences; the call also carries upstream's image carousel, because the file is at its line limit"
         },
         {
           "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
           "mustContain": "export function MermaidFrame({",
-          "why": "svg and plantuml drawings sit in the frame Mermaid diagrams use, labelled with their own language"
+          "why": "svg drawings sit in the frame Mermaid diagrams use, labelled with their own language"
         },
         {
           "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
@@ -7447,22 +7435,7 @@
         {
           "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
           "mustContain": "export function ExpandedDiagram({",
-          "why": "a tapped svg or plantuml drawing opens in the full-screen viewer Mermaid diagrams open in"
-        },
-        {
-          "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
-          "mustContain": "(await plantUmlEngineAllowanceBytes(manifest, bundleDir))",
-          "why": "the PlantUML engine chunk has its own allowance instead of spending the phone page's eager budget"
-        },
-        {
-          "file": "mobile/package.json",
-          "mustContain": "\"@plantuml/core\": \"1.2026.10\"",
-          "why": "the phone page bundles the same pinned PlantUML engine"
-        },
-        {
-          "file": "mobile/pnpm-lock.yaml",
-          "mustContain": "'@plantuml/core@1.2026.10'",
-          "why": "lock entry for the phone page's PlantUML engine"
+          "why": "a tapped svg drawing opens in the full-screen viewer Mermaid diagrams open in"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
@@ -7472,7 +7445,7 @@
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
           "mustContain": "markdownDiagramEmbedCode(props.node)",
-          "why": "the read-only preview draws svg and plantuml fences instead of listing their source"
+          "why": "the read-only preview draws svg fences instead of listing their source"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
@@ -7512,22 +7485,22 @@
         {
           "file": "src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx",
           "mustContain": "markdownDiagramEmbedLanguage(language)",
-          "why": "the rich editor shows the drawing under an svg or plantuml code block"
+          "why": "the rich editor shows the drawing under an svg code block"
         },
         {
           "file": "src/renderer/src/components/comment-markdown/comment-markdown-code-renderers.tsx",
           "mustContain": "markdownDiagramEmbedFence(node)",
-          "why": "chat, comments and plugin Markdown draw svg and plantuml fences"
+          "why": "chat, comments and plugin Markdown draw svg fences"
         },
         {
           "file": "src/renderer/src/components/right-sidebar/checks-panel/comments/review-comment-markdown.tsx",
           "mustContain": "markdownDiagramEmbedFence(node)",
-          "why": "pull request review comments draw svg and plantuml fences"
+          "why": "pull request review comments draw svg fences"
         },
         {
           "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
           "mustContain": "markdownEmbedCode(_node)",
-          "why": "shared pages draw svg and plantuml fences and run html-box pages for readers without Orca"
+          "why": "shared pages draw svg fences and run html-box pages for readers without Orca"
         },
         {
           "file": "config/scripts/build-artifact-share-viewer.mjs",
@@ -7545,28 +7518,12 @@
           "why": "Chinese copy for a fence that cannot be drawn"
         },
         {
-          "file": "package.json",
-          "mustContain": "\"@plantuml/core\": \"1.2026.10\"",
-          "why": "the PlantUML engine that draws in the page, pinned because its loader hooks are read from this version"
-        },
-        {
-          "file": "pnpm-lock.yaml",
-          "mustContain": "'@plantuml/core@1.2026.10'",
-          "why": "lock entry for the PlantUML engine"
-        },
-        {
           "file": ".gitignore",
           "mustContain": "!docs/issue/Markdown嵌入块/**",
           "why": "track the feature's requirement documents"
-        },
-        {
-          "file": ".gitignore",
-          "mustContain": "!src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts",
-          "why": "track the hand-written types of the PlantUML engine, which ships none"
         }
       ],
       "tests": [
-        "src/shared/markdown-embed-blocks/plantuml-diagram-store.test.ts",
         "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts"
       ],
       "checks": [

@@ -1,7 +1,6 @@
 {
   "markdownEmbedBlocks": {
     "invalidSvg": "不是有效的 SVG 图片",
-    "errorAtLine": "{{message}}（第 {{line}} 行）",
     "fullScreen": "全屏",
     "exitFullScreen": "退出",
     "reload": "重新加载",

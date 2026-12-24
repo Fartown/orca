@@ -14,8 +14,8 @@ import {
 import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-epoch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownDiagramEmbedLanguage } from '../../../shared/markdown-embed-blocks/diagram-embed-language'
+import { svgDiagrams } from '../../../shared/markdown-embed-blocks/svg-diagram-store'
 import { BoardsContext } from './boards-context'
-import { DIAGRAM_STORES } from './diagram-stores'
 import { SvgBoard } from './SvgBoard'
 import { useDocumentDarkMode } from './use-document-dark-mode'
 import { ZoomableDiagramImage } from './ZoomableDiagramImage'
@@ -29,7 +29,6 @@ type MarkdownDiagramEmbedBlockProps = {
   renderEnabled?: boolean
 }
 
-const TITLES: Record<MarkdownDiagramEmbedLanguage, string> = { svg: 'SVG', plantuml: 'PlantUML' }
 const EDIT_SETTLE_MS = 250
 
 /** A fence that describes a drawing, shown as the drawing. */
@@ -37,7 +36,7 @@ export function MarkdownDiagramEmbedBlock(
   props: MarkdownDiagramEmbedBlockProps
 ): React.JSX.Element {
   const boards = useContext(BoardsContext)
-  return boards && props.language === 'svg' ? (
+  return boards ? (
     <SvgBoard markup={props.source} source={props.source} />
   ) : (
     <DiagramPicture {...props} />
@@ -45,11 +44,10 @@ export function MarkdownDiagramEmbedBlock(
 }
 
 /**
- * A `svg` or `plantuml` fence drawn as a picture. It mirrors MermaidBlock's markup and view
- * switches, so each surface frames, measures and searches it as it does a Mermaid diagram.
+ * A `svg` fence drawn as a picture. It mirrors MermaidBlock's markup and view switches, so each
+ * surface frames, measures and searches it as it does a Mermaid diagram.
  */
 function DiagramPicture({
-  language,
   source,
   className,
   pendingContent,
@@ -57,9 +55,8 @@ function DiagramPicture({
 }: MarkdownDiagramEmbedBlockProps): React.JSX.Element {
   const t = useTranslate()
   const dark = useDocumentDarkMode()
-  const diagrams = DIAGRAM_STORES[language]
-  const drawn = useSyncExternalStore(diagrams.subscribe, () =>
-    renderEnabled ? diagrams.read(source, dark) : null
+  const drawn = useSyncExternalStore(svgDiagrams.subscribe, () =>
+    renderEnabled ? svgDiagrams.read(source, dark) : null
   )
   // Until the current text and scheme are drawn, what is on screen stays.
   const [shown, setShown] = useState(drawn)
@@ -73,29 +70,19 @@ function DiagramPicture({
       return
     }
     if (source === requestedSource.current) {
-      void diagrams.draw(source, dark)
+      void svgDiagrams.draw(source, dark)
       return
     }
     // Why: a fence being typed changes on every key; it is drawn once the text rests.
     const timer = window.setTimeout(() => {
       requestedSource.current = source
-      void diagrams.draw(source, dark)
+      void svgDiagrams.draw(source, dark)
     }, EDIT_SETTLE_MS)
     return () => window.clearTimeout(timer)
-  }, [dark, diagrams, renderEnabled, source])
+  }, [dark, renderEnabled, source])
 
   const image = diagram && 'markup' in diagram ? diagram : null
-  const error =
-    diagram && 'error' in diagram
-      ? language === 'svg'
-        ? t('markdownEmbedBlocks.invalidSvg', 'Not a valid SVG image')
-        : diagram.line === null
-          ? diagram.error
-          : t('markdownEmbedBlocks.errorAtLine', '{{message}} (line {{line}})', {
-              message: diagram.error,
-              line: diagram.line
-            })
-      : null
+  const invalid = diagram !== null && 'invalid' in diagram
 
   useEffect(() => {
     if (drawn && 'markup' in drawn && drawn.size) {
@@ -103,15 +90,8 @@ function DiagramPicture({
     }
   }, [drawn, source])
 
-  const reservedSize =
-    renderEnabled && !image && error === null ? readMermaidDiagramSize(source) : null
-  const view = image
-    ? 'diagram'
-    : error !== null
-      ? 'error'
-      : reservedSize
-        ? 'placeholder'
-        : 'pending'
+  const reservedSize = renderEnabled && !image && !invalid ? readMermaidDiagramSize(source) : null
+  const view = image ? 'diagram' : invalid ? 'error' : reservedSize ? 'placeholder' : 'pending'
   // Chat rows re-measure only when a diagram block reports that what it shows has changed.
   useLayoutEffect(() => {
     bumpMermaidViewEpoch()
@@ -123,16 +103,12 @@ function DiagramPicture({
   }
 
   const block = image ? (
-    <ZoomableDiagramImage
-      markup={image.markup}
-      size={image.size}
-      title={TITLES[language]}
-      fence={{ language, source }}
-    />
-  ) : error !== null ? (
+    <ZoomableDiagramImage markup={image.markup} size={image.size} title="SVG" source={source} />
+  ) : invalid ? (
     <div className="mermaid-block">
       <div className="mermaid-error">
-        {t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')} {error}
+        {t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')}{' '}
+        {t('markdownEmbedBlocks.invalidSvg', 'Not a valid SVG image')}
       </div>
       <pre>
         <code>{source}</code>

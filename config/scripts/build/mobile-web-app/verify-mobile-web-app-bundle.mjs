@@ -25,7 +25,6 @@ import {
   mobileWebBundleBrotliPath,
   sha256Hex
 } from './mobile-web-bundle-manifest.mjs'
-import { plantUmlEngineAllowanceBytes } from '../../markdown-embed-blocks/mobile-web-plantuml-engine-allowance.mjs'
 
 const projectDir = fileURLToPath(new URL('../../../..', import.meta.url))
 
@@ -316,11 +315,7 @@ export async function verifyMobileWebAppBundle({ bundleDir = defaultBundleDir } 
     )
   }
   const onDemandBytes = assertOnDemandFits(await outfitSheetsOnDemand(manifest, bundleDir))
-  const eagerBytes =
-    mobileWebAppBundleBudgetBytes(manifest) -
-    first.catalogBytes -
-    onDemandBytes -
-    (await plantUmlEngineAllowanceBytes(manifest, bundleDir))
+  const eagerBytes = mobileWebAppBundleBudgetBytes(manifest) - first.catalogBytes - onDemandBytes
   if (eagerBytes > MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES) {
     fail(
       `bundle excluding the approved fonts, locale catalogs and on-demand files is ${String(eagerBytes)} bytes, ` +

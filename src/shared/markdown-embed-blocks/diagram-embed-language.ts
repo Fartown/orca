@@ -1,16 +1,10 @@
-/** Fence languages drawn as a picture, besides Mermaid which upstream already draws. */
-export type MarkdownDiagramEmbedLanguage = 'svg' | 'plantuml'
-
-const LANGUAGES: Record<string, MarkdownDiagramEmbedLanguage> = {
-  svg: 'svg',
-  plantuml: 'plantuml',
-  puml: 'plantuml'
-}
+/** The fence language drawn as a picture, besides Mermaid which upstream already draws. */
+export type MarkdownDiagramEmbedLanguage = 'svg'
 
 export function markdownDiagramEmbedLanguage(
   language: string | null | undefined
 ): MarkdownDiagramEmbedLanguage | null {
-  return LANGUAGES[language?.trim().toLowerCase() ?? ''] ?? null
+  return language?.trim().toLowerCase() === 'svg' ? 'svg' : null
 }
 
 /** The names a code element's `language-xxx` classes give, from a string or a hast class list. */

@@ -13,15 +13,15 @@ function pre(className: string[], children: Element['children']): Element {
 
 it('reads a drawn fence back from highlighted code as the text that was written', () => {
   const highlighted = pre(
-    ['hljs', 'language-puml'],
+    ['hljs', 'language-svg'],
     [
       {
         type: 'element',
         tagName: 'span',
         properties: {},
-        children: [{ type: 'text', value: 'A' }]
+        children: [{ type: 'text', value: '<svg>' }]
       },
-      { type: 'text', value: ' -> B\n' },
+      { type: 'text', value: '\n  ' },
       {
         type: 'element',
         tagName: 'span',
@@ -31,7 +31,7 @@ it('reads a drawn fence back from highlighted code as the text that was written'
             type: 'element',
             tagName: 'span',
             properties: {},
-            children: [{ type: 'text', value: 'B --> A' }]
+            children: [{ type: 'text', value: '<rect/></svg>' }]
           }
         ]
       },
@@ -39,8 +39,8 @@ it('reads a drawn fence back from highlighted code as the text that was written'
     ]
   )
   expect(markdownDiagramEmbedFence(highlighted)).toEqual({
-    language: 'plantuml',
-    source: 'A -> B\nB --> A'
+    language: 'svg',
+    source: '<svg>\n  <rect/></svg>'
   })
 })
 

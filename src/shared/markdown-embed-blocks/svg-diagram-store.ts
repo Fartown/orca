@@ -3,7 +3,7 @@ import type { DiagramStore, DrawnDiagram } from './diagram-store'
 import { readableDiagram } from './readable-diagram'
 import { readSvgEmbedImage } from './svg-embed-source'
 
-const NOT_SVG: DrawnDiagram = { error: '', line: null }
+const NOT_SVG: DrawnDiagram = { invalid: true }
 
 const read = new BoundedMap<string, DrawnDiagram>({ maxEntries: 200 })
 const readable = new BoundedMap<string, DrawnDiagram>({ maxEntries: 200 })
@@ -31,7 +31,7 @@ export const svgDiagrams: DiagramStore = {
   read: (source, dark) => readable.get(keyOf(source, dark)) ?? readOnce(source),
   draw: (source, dark) => {
     const image = readOnce(source)
-    if ('error' in image) {
+    if ('invalid' in image) {
       return Promise.resolve(image)
     }
     const key = keyOf(source, dark)

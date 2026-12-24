@@ -276,7 +276,6 @@
     "@noble/hashes": "1.8.2",
     "@pierre/diffs": "1.7.3",
     "@pierre/highlights": "0.7.0",
-    "@plantuml/core": "1.2026.10",
     "@playwright/test": "^1.66.0",
     "@shadcn/lint": "~0.2.5",
     "@stablyai/playwright-test": "^2.1.16",
