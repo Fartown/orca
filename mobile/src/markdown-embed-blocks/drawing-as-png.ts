@@ -23,7 +23,7 @@ async function drawingAsPng(uri: string, bring: BringPicture): Promise<string> {
   const image = new Image()
   image.src = svgMarkupDataUri(await withPictures(markup, bring))
   await image.decode()
-  // The sizes the desktop makes its copies in, within what a phone can hold.
+  // As `imagePngLayout` of the desktop, which is upstream's and draws on code a phone's page lacks.
   const density = Math.min(
     DENSITY,
     Math.sqrt(MAX_PIXELS / (width * height)),
