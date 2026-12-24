@@ -6,11 +6,8 @@ import { MARKDOWN_DOC_LINK_PREFIX } from '@/components/editor/markdown/documents
 import { useMermaidDiagramExpand } from '@/components/editor/diagrams/use-mermaid-diagram-expand'
 import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-github-callout'
 import { readGitHubCalloutKind } from '../../../../../shared/github/markdown/github-callouts'
-import { MarkdownDiagramEmbedBlock } from '@/markdown-embed-blocks/MarkdownDiagramEmbedBlock'
-import {
-  markdownDiagramEmbedCode,
-  markdownDiagramEmbedFence
-} from '@/markdown-embed-blocks/diagram-embed-fence'
+import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
+import { markdownEmbedCode, markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
 import { ShareCommentBlock, ShareCommentListItem } from './ShareCommentBlock'
 import { ShareImage } from './ShareImageViewer'
 import { isShareViewerLocalHref } from './viewer-document'
@@ -67,9 +64,9 @@ const ShareCode: NonNullable<Components['code']> = function ShareCode({
   ...props
 }) {
   const expandDiagram = useMermaidDiagramExpand()
-  const diagramEmbed = markdownDiagramEmbedCode(_node)
-  if (diagramEmbed) {
-    return <MarkdownDiagramEmbedBlock {...diagramEmbed} />
+  const embed = markdownEmbedCode(_node)
+  if (embed) {
+    return <MarkdownEmbedBlock {...embed} />
   }
   return /language-mermaid/.test(className || '') ? (
     <MermaidBlock content={String(children).trimEnd()} onExpand={expandDiagram} />
@@ -93,11 +90,17 @@ const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) 
         )
     )
   )
+  const embed = markdownEmbedFence(node)
   return (
     <ShareCommentBlock node={node}>
-      <CodeBlockCopyButton {...props} wrapInPre={!isMermaid && !markdownDiagramEmbedFence(node)}>
-        {children}
-      </CodeBlockCopyButton>
+      {/* An html-box copies its source from its own toolbar; a button here would cover the page. */}
+      {embed?.language === 'html-box' ? (
+        children
+      ) : (
+        <CodeBlockCopyButton {...props} wrapInPre={!isMermaid && !embed}>
+          {children}
+        </CodeBlockCopyButton>
+      )}
     </ShareCommentBlock>
   )
 }

@@ -3896,8 +3896,8 @@
         "src/renderer/src/components/settings/host-scope/settings-host-scope.ts",
         "src/renderer/src/components/settings/host-scope/use-host-setting.ts",
         "src/renderer/src/i18n/use-translate.ts",
-        "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
-        "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.ts",
+        "src/renderer/src/markdown-embed-blocks/MarkdownEmbedBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/embed-fence.ts",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts"
       ],
       "policyId": "self-hosted-artifacts",
@@ -7454,8 +7454,13 @@
         },
         {
           "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
-          "mustContain": "markdownDiagramEmbedCode(_node)",
-          "why": "shared pages draw svg and plantuml fences for readers without Orca"
+          "mustContain": "markdownEmbedCode(_node)",
+          "why": "shared pages draw svg and plantuml fences and run html-box pages for readers without Orca"
+        },
+        {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "'markdown-embed-blocks/HtmlBoxFrame.tsx'",
+          "why": "links of an html-box page open through the share page's own stand-in"
         },
         {
           "file": "config/scripts/build-artifact-share-viewer.mjs",

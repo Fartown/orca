@@ -65,7 +65,10 @@ const VIEWER_STAND_INS = [
   {
     specifiers: ['@/lib/browser/navigation/app-http-link-open'],
     file: 'viewer-app-link-shim.ts',
-    importers: ['components/diff-comments/DiffCommentCard.tsx']
+    importers: [
+      'components/diff-comments/DiffCommentCard.tsx',
+      'markdown-embed-blocks/HtmlBoxFrame.tsx'
+    ]
   }
 ]
 
