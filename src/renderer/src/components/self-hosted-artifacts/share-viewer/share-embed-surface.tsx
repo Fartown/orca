@@ -3,6 +3,8 @@ import MermaidBlock, {
 } from '@/components/editor/diagrams/MermaidBlock'
 import { embedFileHref, type EmbedFiles } from '@/markdown-embed-blocks/embed-files'
 import type { EmbedSurface } from '@/markdown-embed-blocks/embed-surface'
+import '@/markdown-embed-blocks/layout-blocks.css'
+import '@/markdown-embed-blocks/layout-block-notes.css'
 import { openAppHttpLink } from './viewer-app-link-shim'
 
 /** The address of a file beside the shared document; only this site's files are shared with it. */

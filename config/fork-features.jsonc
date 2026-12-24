@@ -3900,6 +3900,8 @@
         "src/renderer/src/markdown-embed-blocks/embed-fence.ts",
         "src/renderer/src/markdown-embed-blocks/embed-files.ts",
         "src/renderer/src/markdown-embed-blocks/embed-surface.ts",
+        "src/renderer/src/markdown-embed-blocks/layout-block-notes.css",
+        "src/renderer/src/markdown-embed-blocks/layout-blocks.css",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts"
       ],
       "policyId": "self-hosted-artifacts",
@@ -7620,6 +7622,11 @@
           "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-embed-surface.tsx",
           "mustContain": "<MermaidBlock content={source} onExpand={openDiagram} />",
           "why": "Mermaid diagrams on a shared page are boards too"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-embed-surface.tsx",
+          "mustContain": "import '@/markdown-embed-blocks/layout-blocks.css'",
+          "why": "callouts and columns look the same on a shared page"
         },
         {
           "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
