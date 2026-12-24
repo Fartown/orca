@@ -80,7 +80,13 @@
     .orca-share-comment-block
   ):first-child
   :is(
-    :is(.react-renderer, .tableWrapper, .markdown-annotation-block, .orca-share-comment-block)
+    :is(
+        .react-renderer,
+        .tableWrapper,
+        [data-html-table],
+        .markdown-annotation-block,
+        .orca-share-comment-block
+      )
       > :first-child,
     .code-block-wrapper > pre,
     [data-embed-block],
@@ -99,13 +105,24 @@
     .orca-share-comment-block
   ):last-child
   :is(
-    :is(.react-renderer, .tableWrapper, .markdown-annotation-block, .orca-share-comment-block)
+    :is(
+        .react-renderer,
+        .tableWrapper,
+        [data-html-table],
+        .markdown-annotation-block,
+        .orca-share-comment-block
+      )
       > :first-child,
     .code-block-wrapper > pre,
     [data-embed-block],
     [data-page-block]
   ) {
   margin-bottom: 0 !important;
+}
+
+/* The line an editor keeps for the caret after a table that ends a paragraph: it is only a gap here. */
+.react-renderer:has(> [data-html-table]) ~ :is(.ProseMirror-separator, .ProseMirror-trailingBreak) {
+  display: none !important;
 }
 
 /* A callout that is all of a column is as high as the row. */

@@ -42,7 +42,7 @@ export function RichHtmlTable({ node, editor, selected }: NodeViewProps): React.
     <NodeViewWrapper
       as={node.isInline ? 'span' : 'div'}
       data-html-table=""
-      className={cn('tableWrapper block', selected && 'outline-2 outline-offset-2 outline-ring/80')}
+      className={cn('block', selected && 'outline-2 outline-offset-2 outline-ring/80')}
     >
       <Markdown {...HTML_OPTIONS} components={components}>
         {String(node.attrs.value)}
