@@ -7445,6 +7445,7 @@
         "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
         "src/renderer/src/components/comment-markdown/CommentMermaidBlock.tsx",
         "src/renderer/src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts",
+        "src/renderer/src/components/editor/diagrams/MermaidViewer.tsx",
         "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts",
         "src/renderer/src/components/editor/diagrams/mermaid-view-epoch.ts",
         "src/renderer/src/components/editor/diagrams/use-mermaid-diagram-expand.ts",

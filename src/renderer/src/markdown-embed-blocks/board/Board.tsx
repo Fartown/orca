@@ -6,10 +6,6 @@ import { PortalContainerContext } from '@/components/ui/portal-container-context
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
-import {
-  mermaidSvgHasAuthoredLabelColors,
-  readableMermaidLabels
-} from '../../../../shared/document-preview/mermaid-diagram'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
 import { EmbedBlockToolbar, EmbedIconButton } from '../EmbedBlockToolbar'
 import { FillingHeader } from '../FillingHeader'
@@ -39,6 +35,7 @@ import { BoardSearch } from './BoardSearch'
 import { BoardSelection } from './BoardSelection'
 import { BoardZoomControls, ToolDivider } from './BoardTools'
 import { followBoardWheel } from './board-wheel'
+import { matchMermaidToPage } from './mermaid-page-colors'
 import { isCommand, useBoardKeys } from './use-board-keys'
 
 export type BoardProps = {
@@ -107,15 +104,15 @@ export function Board({
   }, [markup, memory, mermaid, size])
 
   useLayoutEffect(() => {
-    if (!drawn) {
-      return
-    }
-    if (!mermaid) {
+    if (drawn && !mermaid) {
       setPaper(boardPaper(drawn.root, markup, dark))
-    } else if (mermaidSvgHasAuthoredLabelColors(markup)) {
-      readableMermaidLabels(drawn.root)
     }
   }, [dark, drawn, markup, mermaid])
+  useLayoutEffect(() => {
+    if (drawn && mermaid && layerRef.current) {
+      matchMermaidToPage(layerRef.current, drawn.root, markup)
+    }
+  }, [dark, drawn, filling, markup, mermaid])
 
   // Filling the window moves the same content to the top layer, so nothing is drawn twice.
   useLayoutEffect(() => {

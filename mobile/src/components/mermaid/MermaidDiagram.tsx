@@ -26,6 +26,7 @@ import {
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { MobileImageViewer } from '../../files/media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../session/native-chat/visual/MobileImageViewerActions'
+import { mermaidOnPage } from '../../markdown-embed-blocks/mermaid-on-page'
 import { pageMermaidRenderer } from './mermaid-page-renderer'
 
 export type MermaidDiagramProps = {
@@ -151,8 +152,9 @@ export function ExpandedDiagram({
   onClose: () => void
 }) {
   const t = useMobileTranslation()
+  const { bgBase } = useMobileColors()
   // An <img> never runs the markup, and the viewer redraws the vector at every zoom.
-  const uri = useMemo(() => svgMarkupDataUri(svg), [svg])
+  const uri = useMemo(() => svgMarkupDataUri(mermaidOnPage(svg, bgBase)), [bgBase, svg])
   const size = useMemo(() => readSvgIntrinsicSize(svg), [svg])
   return (
     <MobileImageViewer
