@@ -3,7 +3,8 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
-import { decodeHtmlText, matchMarkdownEmbedTag, type MarkdownEmbedTag } from '../embed-tag'
+import { decodeHtmlEntities } from '../../text/html-entities'
+import { matchMarkdownEmbedTag, type MarkdownEmbedTag } from '../embed-tag'
 import { remarkEmbedTags } from '../remark-embed-tags'
 
 type Place = { start: number; end: number }
@@ -34,7 +35,7 @@ function readAttributes(tag: string): Map<string, string> {
   return new Map(
     Array.from(tag.matchAll(ATTRIBUTE), ([, name, double, single, bare]) => [
       name.toLowerCase(),
-      decodeHtmlText(double ?? single ?? bare ?? '')
+      decodeHtmlEntities(double ?? single ?? bare ?? '')
     ])
   )
 }

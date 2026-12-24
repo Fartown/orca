@@ -1,4 +1,4 @@
-import { decodeHtmlText } from '../embed-tag'
+import { decodeHtmlEntities } from '../../text/html-entities'
 import { escapeXml } from './board-svg-markup'
 import { editMarkdown, readMarkdownParts, type MarkdownEdit } from './markdown-parts'
 
@@ -29,7 +29,7 @@ const imageToken = (address: string): string | null =>
 
 export function readFeishuResources(content: string): FeishuResources {
   const resources: FeishuResources = {
-    title: decodeHtmlText(TITLE.exec(content)?.[1] ?? '').trim(),
+    title: decodeHtmlEntities(TITLE.exec(content)?.[1] ?? '').trim(),
     pages: [],
     boards: [],
     images: []
