@@ -1,5 +1,6 @@
 import { hostHtmlBoxDatabases } from './html-box-database-host'
 import { browserDatabases, type HtmlBoxDatabases } from './html-box-databases'
+import { HTML_BOX_FRAME_ASKS } from './html-box-frame'
 import {
   HTML_BOX_STORAGE_LIMIT,
   htmlBoxHostMessage,
@@ -20,6 +21,10 @@ const STANDING: ReadonlySet<HtmlBoxHostMessage['kind']> = new Set(['theme', 'fil
 const SNAPSHOT_TIMEOUT_MS = 10_000
 /** As long as the chat's visuals wait: a page busy starting up must not be taken for one that left. */
 const ANSWER_TIMEOUT_MS = 5_000
+/** A page that goes and starts over speaks again well before this. */
+const RETURN_TIMEOUT_MS = 1_500
+/** Once all of what took its place is there, that page has spoken and only has to be heard. */
+const HEARD_WITHIN_MS = 300
 
 export type HtmlBoxConnection = {
   /** A page that is not there yet, or starts over, is told what it has to know once it listens. */
@@ -69,6 +74,9 @@ export function connectHtmlBox(
 ): HtmlBoxConnection {
   /** A page has spoken whose `load` is still to come. */
   let started = false
+  /** The page went, and none of ours has spoken since. */
+  let isGone = false
+  let isPosting = false
   let leaving: ReturnType<typeof setTimeout> | null = null
   let asked = 0
   const snapshots = new Map<number, (page: HtmlBoxSnapshot | null) => void>()
@@ -80,6 +88,13 @@ export function connectHtmlBox(
       clearTimeout(leaving)
       leaving = null
     }
+  }
+  const leaveUnlessHeard = (within: number): void => {
+    stay()
+    leaving = setTimeout(() => {
+      databases.close()
+      events.onLeft()
+    }, within)
   }
   const settle = (id: number, page: HtmlBoxSnapshot | null): void => {
     snapshots.get(id)?.(page)
@@ -100,13 +115,20 @@ export function connectHtmlBox(
   const tellStored = (changes: HtmlBoxStorageChange[]): void =>
     post({ kind: 'stored', changes, heard: writes.done - writes.before })
   const onWindowMessage = (event: MessageEvent): void => {
+    if (event.source === frame.contentWindow && event.data === HTML_BOX_FRAME_ASKS) {
+      isGone = false
+      stay()
+      return
+    }
     const message = readHtmlBoxGuestMessage(event.data, channel)
     if (!message) {
       return
     }
     if (message.kind === 'ready') {
       // Its `load` may have been told first.
-      started = leaving === null
+      started = isGone || leaving === null
+      isGone = false
+      isPosting = false
       stay()
       writes.before = writes.handed
       databases.close()
@@ -132,8 +154,17 @@ export function connectHtmlBox(
       post({ kind: 'storage-room', room: keeping.room?.() ?? HTML_BOX_STORAGE_LIMIT })
     } else if (message.kind === 'snapshot') {
       settle(message.id, message.page)
+    } else if (message.kind === 'posted') {
+      isPosting = true
     } else {
       databases.receive(message)
+    }
+    if (message.kind === 'gone') {
+      started = false
+      isGone = true
+      if (!isPosting) {
+        leaveUnlessHeard(RETURN_TIMEOUT_MS)
+      }
     }
     events.onMessage(message)
   }
@@ -163,10 +194,7 @@ export function connectHtmlBox(
         return
       }
       post({ kind: 'ping' })
-      leaving = setTimeout(() => {
-        databases.close()
-        events.onLeft()
-      }, ANSWER_TIMEOUT_MS)
+      leaveUnlessHeard(isGone ? HEARD_WITHIN_MS : ANSWER_TIMEOUT_MS)
     },
     snapshot(css, fresh) {
       const id = ++asked

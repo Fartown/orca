@@ -10460,7 +10460,7 @@
     "noFrame": "Les autres sites ne peuvent pas s’afficher ici sur le téléphone",
     "onComputer": "Cela ne fonctionne pas sur le téléphone. Utilisez votre ordinateur.",
     "askAgain": "{{question}} Recommencez pour confirmer.",
-    "startedOver": "La page est partie vers une autre adresse et a été rouverte",
+    "pageLeft": "Cette page est partie vers une autre adresse. Touchez pour la recharger.",
     "notStarted": "La page ne s’est pas ouverte. Touchez pour réessayer.",
     "playVideo": "Lire la vidéo",
     "playAudio": "Lire l’audio",

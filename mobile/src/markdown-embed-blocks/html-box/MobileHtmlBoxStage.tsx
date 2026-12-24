@@ -78,7 +78,9 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const [height, setHeight] = useState<number | null>(() => heights.peek(source) ?? null)
   const near = useNearScreen(blockRef)
   const [full, setFull] = useState(false)
-  const [state, setState] = useState<'stopped' | 'starting' | 'shown' | 'failed'>('stopped')
+  const [state, setState] = useState<'stopped' | 'starting' | 'shown' | 'failed' | 'left'>(
+    'stopped'
+  )
   const [times, setTimes] = useState(0)
   const [posting, setPosting] = useState(0)
   const [playing, setPlaying] = useState<PageMedia | null>(null)
@@ -165,19 +167,11 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         revealInFrame(holderRef.current!, event)
         break
       case 'ended':
-        if (event.why === 'left') {
-          showToast(
-            t(
-              'markdownEmbedBlocks.startedOver',
-              'The page left for another address and was reopened'
-            )
-          )
-        }
-        setState(event.why === 'left' ? 'stopped' : 'failed')
+        setState('failed')
         break
     }
   })
-  const start = useEffectEvent((signal: AbortSignal) =>
+  const start = useEffectEvent((signal: AbortSignal, end: (next: 'left') => void) =>
     startPhonePage({
       holder: holderRef.current!,
       run: toRun,
@@ -191,7 +185,12 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         open: t('markdown.remoteImage.openInBrowser', 'Open in browser')
       },
       onEvent: (event) => {
-        if (!signal.aborted) {
+        if (signal.aborted) {
+          return
+        }
+        if (event.kind === 'ended' && event.why === 'left') {
+          end('left')
+        } else {
           hear(event)
         }
       },
@@ -216,26 +215,27 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     }
     const ended = new AbortController()
     touchedRef.current = false
-    const leave = joinLivePages({
-      distance: () => (wantedRef.current ? null : distanceFromScreen(blockRef.current)),
-      isTouched: () => touchedRef.current,
-      stop: () => {
-        ended.abort()
-        runRef.current?.close()
-        runRef.current = null
-        setState('stopped')
-      }
-    })
-    start(ended.signal).then(
-      (run) => run && settle(run),
-      () => ended.signal.aborted || setState('failed')
-    )
-    return () => {
+    const close = (): void => {
       ended.abort()
       leave()
       runRef.current?.close()
       runRef.current = null
     }
+    // One that left waits for the reader: a page that leaves as it opens would open forever.
+    const end = (next: 'stopped' | 'left'): void => {
+      close()
+      setState(next)
+    }
+    const leave = joinLivePages({
+      distance: () => (wantedRef.current ? null : distanceFromScreen(blockRef.current)),
+      isTouched: () => touchedRef.current,
+      stop: () => end('stopped')
+    })
+    start(ended.signal, end).then(
+      (run) => run && settle(run),
+      () => ended.signal.aborted || setState('failed')
+    )
+    return close
   }, [source, times])
   useEffect(() => {
     wantedRef.current = wanted
@@ -262,6 +262,12 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       : null
   )
 
+  const ending =
+    state === 'failed'
+      ? t('markdownEmbedBlocks.notStarted', 'The page didn’t start. Tap to try again.')
+      : state === 'left'
+        ? t('markdownEmbedBlocks.pageLeft', 'This page went to another address. Tap to reload.')
+        : null
   const isScreen = toRun.traits.heightMode === 'viewport'
   const toast = (
     <TransientToast message={message} bottomInset={insets.bottom + (full ? 0 : TOAST_CLEARANCE)} />
@@ -314,16 +320,17 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
           {state === 'shown' ? null : (
             <Pressable
               style={styles.cover}
-              disabled={state !== 'failed'}
+              disabled={ending === null}
               onPress={() => setState('stopped')}
             >
-              {state === 'failed' ? (
-                <Text style={styles.coverText}>
-                  {t('markdownEmbedBlocks.notStarted', 'The page didn’t start. Tap to try again.')}
-                </Text>
-              ) : (
-                <ActivityIndicator size="small" color={colors.textMuted} />
-              )}
+              {/* A page can be far taller than the screen: its middle may be out of sight. */}
+              <div style={IN_SIGHT_STYLE}>
+                {ending ? (
+                  <Text style={styles.coverText}>{ending}</Text>
+                ) : (
+                  <ActivityIndicator size="small" color={colors.textMuted} />
+                )}
+              </div>
             </Pressable>
           )}
         </div>
@@ -349,9 +356,12 @@ const INLINE_STYLE: CSSProperties = {
   position: 'absolute',
   padding: 0,
   borderRadius: radii.surface,
-  background: 'transparent'
+  background: 'transparent',
+  // Cuts the corners off without holding on to what is to stay in sight.
+  overflow: 'clip'
 }
 const BODY_STYLE: CSSProperties = { position: 'relative', flex: '1 1 0', minHeight: 0 }
+const IN_SIGHT_STYLE: CSSProperties = { position: 'sticky', top: '45vh', bottom: '45vh' }
 const HOLDER_STYLE: CSSProperties = { position: 'absolute', inset: 0 }
 /** Keeps a message off what is at the bottom of a screen, such as where a chat is written. */
 const TOAST_CLEARANCE = 72

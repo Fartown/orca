@@ -19,8 +19,6 @@ import type { PageMedia } from './page-media'
 import { withStartingFiles } from './page-start'
 import type { PageContact } from './use-page-contact'
 
-/** A page sent elsewhere shows nothing; one that starts over speaks again well before this. */
-const LEFT_MS = 1_500
 const SILENT_MS = 15_000
 
 /** What a page asked for that its frame does not do. */
@@ -124,11 +122,6 @@ export async function startPhonePage(args: {
   frame.style.cssText = 'display:block;border:0;width:100%;height:100%;background:transparent'
   frame.src = MOBILE_NATIVE_CHAT_VISUAL_FRAME_PATH
 
-  let ending: ReturnType<typeof setTimeout> | undefined
-  const endAfter = (wait: number, why: 'left' | 'silent'): void => {
-    clearTimeout(ending)
-    ending = setTimeout(() => onEvent({ kind: 'ended', why }), wait)
-  }
   const bring = async (wanted: Fields): Promise<PageFile> => {
     const address = String(wanted.url)
     switch (wanted.as) {
@@ -177,8 +170,6 @@ export async function startPhonePage(args: {
       onEvent({ kind: 'fill', on: on === true })
     } else if (what === 'reveal' && typeof body.top === 'number') {
       onEvent({ kind: 'reveal', top: body.top, bottom: Number(body.bottom), at: String(body.at) })
-    } else if (what === 'leaving') {
-      endAfter(LEFT_MS, 'left')
     }
   }
   // Said again to a page that starts over, or was not listening yet.
@@ -204,7 +195,7 @@ export async function startPhonePage(args: {
       onMessage(message) {
         switch (message.kind) {
           case 'ready':
-            clearTimeout(ending)
+            clearTimeout(starting)
             tellAll()
             break
           case 'height':
@@ -238,7 +229,7 @@ export async function startPhonePage(args: {
   frame.addEventListener('load', () => {
     frame.contentWindow?.postMessage(mobileNativeChatVisualDocumentMessage(html, title), '*')
   })
-  endAfter(SILENT_MS, 'silent')
+  const starting = setTimeout(() => onEvent({ kind: 'ended', why: 'silent' }), SILENT_MS)
   holder.append(frame)
 
   return {
@@ -255,7 +246,7 @@ export async function startPhonePage(args: {
       tellFill()
     },
     close() {
-      clearTimeout(ending)
+      clearTimeout(starting)
       connection.close()
       frame.remove()
     }

@@ -10269,7 +10269,7 @@
     "noFrame": "Andere Websites können hier auf dem Smartphone nicht angezeigt werden",
     "onComputer": "Das funktioniert auf dem Smartphone nicht. Verwende deinen Computer.",
     "askAgain": "{{question}} Zum Bestätigen noch einmal ausführen.",
-    "startedOver": "Die Seite hat zu einer anderen Adresse gewechselt und wurde neu geöffnet",
+    "pageLeft": "Diese Seite hat zu einer anderen Adresse gewechselt. Zum Neuladen tippen.",
     "notStarted": "Die Seite wurde nicht geöffnet. Tippe, um es erneut zu versuchen.",
     "playVideo": "Video abspielen",
     "playAudio": "Audio abspielen",

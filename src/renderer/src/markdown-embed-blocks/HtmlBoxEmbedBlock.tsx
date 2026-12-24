@@ -147,7 +147,7 @@ export function HtmlBoxEmbedBlock({
             'm-0 border-0 p-0 text-inherit',
             filling
               ? 'fixed inset-0 flex h-dvh max-h-none w-dvw max-w-none flex-col overflow-hidden bg-background [-webkit-app-region:no-drag]'
-              : 'static! block! size-full overflow-hidden rounded-md bg-transparent'
+              : 'static! block! size-full overflow-clip rounded-md bg-transparent'
           )}
         >
           {filling ? <FillingHeader title={title} onExit={() => setFilling(false)} /> : null}
@@ -158,20 +158,28 @@ export function HtmlBoxEmbedBlock({
               className={cn('absolute inset-0', dragging && 'pointer-events-none')}
             />
             {phase === 'shown' || isAnswer ? null : (
-              <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                {phase === 'loading' ? (
-                  <>
-                    <LoadingSpinner className="size-4" />
-                    {t('common.loading', 'Loading…')}
-                  </>
-                ) : (
-                  <>
-                    {t('markdownEmbedBlocks.pageLeft', 'This page went to another address.')}
-                    <Button type="button" variant="outline" size="xs" onClick={() => void reload()}>
-                      {t('markdownEmbedBlocks.reload', 'Reload')}
-                    </Button>
-                  </>
-                )}
+              <div className="absolute inset-0 flex p-2 text-sm text-muted-foreground">
+                {/* A page can be far taller than the window: its middle may be out of sight. */}
+                <div className="sticky top-[45vh] bottom-[45vh] m-auto flex items-center gap-2">
+                  {phase === 'loading' ? (
+                    <>
+                      <LoadingSpinner className="size-4" />
+                      {t('common.loading', 'Loading…')}
+                    </>
+                  ) : (
+                    <>
+                      {t('markdownEmbedBlocks.pageLeft', 'This page went to another address.')}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => void reload()}
+                      >
+                        {t('markdownEmbedBlocks.reload', 'Reload')}
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
             )}
           </div>

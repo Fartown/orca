@@ -10248,7 +10248,7 @@
     "noFrame": "Telefonda başka siteler burada gösterilemez",
     "onComputer": "Bu, telefonda çalışmıyor. Bilgisayarınızı kullanın.",
     "askAgain": "{{question}} Onaylamak için tekrar yapın.",
-    "startedOver": "Sayfa başka bir adrese gitti ve yeniden açıldı",
+    "pageLeft": "Bu sayfa başka bir adrese gitti. Yeniden yüklemek için dokunun.",
     "notStarted": "Sayfa açılmadı. Yeniden denemek için dokunun.",
     "playVideo": "Videoyu oynat",
     "playAudio": "Sesi oynat",

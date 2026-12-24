@@ -166,9 +166,18 @@ export function startHtmlBoxRun(
   }
   const link = connectHtmlBox(frame, channel, {
     onMessage,
-    onLeft: () => update({ phase: 'left' })
+    onLeft: () => {
+      stopShowing()
+      link.close()
+      update({ phase: 'left' })
+      // Another site is not to go on unseen behind the words that say it took the page's place.
+      frame.src = 'about:blank'
+    }
   })
   frame.addEventListener('load', () => {
+    if (state.phase === 'left') {
+      return
+    }
     if (posted) {
       stopShowing()
       update({ phase: 'answered' })

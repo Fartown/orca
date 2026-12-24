@@ -10266,7 +10266,7 @@
     "noFrame": "手機上不能在這裡顯示其他網站",
     "onComputer": "手機上用不了這個功能，請在電腦上操作",
     "askAgain": "{{question}} 再點一次確認",
-    "startedOver": "網頁跳去了別的位址，已重新打開",
+    "pageLeft": "這個頁面跳到了別的位址，點一下重新載入",
     "notStarted": "網頁沒有打開，點一下重試",
     "playVideo": "播放影片",
     "playAudio": "播放音訊",

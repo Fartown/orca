@@ -79,7 +79,9 @@ function spareRuns(): { run: HtmlBoxRun; away: number }[] {
   return runs
     .filter(
       ({ run, away }) =>
-        away > KEPT_WITHIN_PX && !run.touched && (away === OUT_OF_DOCUMENT || !isStarting(run))
+        away > KEPT_WITHIN_PX &&
+        (!run.touched || run.state().phase === 'left') &&
+        (away === OUT_OF_DOCUMENT || !isStarting(run))
     )
     .toSorted((one, other) => other.away - one.away)
 }

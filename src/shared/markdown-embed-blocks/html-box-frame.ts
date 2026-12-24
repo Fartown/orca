@@ -1,6 +1,9 @@
 /** The desktop app gives each page an address of its own here, and with it a process of its own. */
 export const HTML_BOX_FRAME_SCHEME = 'orca-html-box'
 
+/** What the page a frame starts from says to be given its page. */
+export const HTML_BOX_FRAME_ASKS = 'orca-html-box-frame'
+
 /** The empty page a frame starts from. It asks for its page and becomes it. */
 export const HTML_BOX_FRAME_PAGE = `<!doctype html>
 <meta charset="utf-8" />
@@ -14,7 +17,7 @@ export const HTML_BOX_FRAME_PAGE = `<!doctype html>
         document.close()
       }
     })
-    parent.postMessage('orca-html-box-frame', '*')
+    parent.postMessage('${HTML_BOX_FRAME_ASKS}', '*')
   }
 </script>
 `

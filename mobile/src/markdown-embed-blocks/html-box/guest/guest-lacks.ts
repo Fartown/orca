@@ -66,7 +66,4 @@ addEventListener('orca-html-box-filling', () => {
   if (!spread) screenOf = null
   document.dispatchEvent(new Event('fullscreenchange', { bubbles: true }))
 })
-
-// A page can send itself elsewhere, where this frame may not follow; the app then starts it anew.
-addEventListener('pagehide', () => tell('leaving'))
 `

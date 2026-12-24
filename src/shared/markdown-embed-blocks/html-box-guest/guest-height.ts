@@ -12,6 +12,8 @@ document.addEventListener('fullscreenchange', refill)
 let schedule = () => {}, pageHeight = () => root.clientHeight
 let toldLoaded = false
 const tellLoaded = () => { if (!toldLoaded) { toldLoaded = true; send('loaded') } }
+// WebKit stops reading a page that sends itself elsewhere, even where its frame may not follow.
+document.addEventListener('DOMContentLoaded', () => { if (!document.body) send('gone') })
 if (C.fitted) {
   const windowHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight')
   const oneScreen = () => (innerWidth * 9) / 16
@@ -125,7 +127,12 @@ if (C.fitted) {
   new MutationObserver(changed).observe(document, { childList: true, subtree: true, characterData: true, attributes: true })
   const sizes = new ResizeObserver(schedule)
   sizes.observe(root)
-  document.addEventListener('DOMContentLoaded', () => { whole = true; sizes.observe(document.body); schedule() })
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!document.body) return
+    whole = true
+    sizes.observe(document.body)
+    schedule()
+  })
   document.addEventListener('load', () => { restyled = true; schedule() }, true)
   document.addEventListener('error', schedule, true)
   addEventListener('load', schedule)
