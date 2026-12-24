@@ -4,7 +4,7 @@ import { detectLanguage } from '../../../../../../shared/editor-language/editor-
 import { expandMarkdownImageCarouselsForExport } from '../../document-images/markdown-image-carousel-export'
 import { buildMarkdownExportHtml } from './markdown-export-html'
 import { pinMermaidColors } from '../../../../../../shared/document-preview/mermaid-diagram'
-import { drawDiagramsForPaper } from '@/markdown-embed-blocks/paper-diagrams'
+import { drawBoardsForPaper } from '@/markdown-embed-blocks/paper-boards'
 
 export type MarkdownExportPayload = {
   title: string
@@ -65,7 +65,7 @@ export async function getActiveMarkdownExportPayload({
   const liveDiagrams = subtree.querySelectorAll<SVGSVGElement>('svg.pele')
   const diagrams = liveDiagrams.length ? clone.querySelectorAll<SVGSVGElement>('svg.pele') : []
   liveDiagrams.forEach((svg, index) => pinMermaidColors(svg, diagrams[index]))
-  await drawDiagramsForPaper(subtree, clone)
+  await drawBoardsForPaper(subtree, clone)
   await expandMarkdownImageCarouselsForExport(subtree, clone, readBlobImageAsDataUrl)
   for (const selector of UI_ONLY_SELECTORS) {
     for (const node of clone.querySelectorAll(selector)) {

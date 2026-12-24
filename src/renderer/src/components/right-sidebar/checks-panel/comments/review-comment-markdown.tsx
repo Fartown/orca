@@ -99,7 +99,7 @@ const CompactPre = compactCommentMarkdownComponents.pre
 
 // Bound the diagram so a tall one cannot take over the sidebar; click expands it.
 const diagramClassName =
-  'my-1 max-w-full overflow-hidden rounded border border-border/50 p-1.5 [&_.mermaid-block_svg]:max-h-60 [&_.mermaid-block_pre]:my-0 [&_.mermaid-block_pre]:max-h-32 [&_.mermaid-block_pre]:overflow-auto [&_.mermaid-block_pre]:rounded [&_.mermaid-block_pre]:bg-accent [&_.mermaid-block_pre]:p-1.5 [&_.mermaid-block_pre]:font-mono [&_.mermaid-block_pre]:text-[10px]'
+  'my-1 max-w-full overflow-hidden rounded border border-border/50 p-1.5 has-[[data-board-block]]:overflow-visible [&_.mermaid-block_svg]:max-h-60 [&_.mermaid-block_pre]:my-0 [&_.mermaid-block_pre]:max-h-32 [&_.mermaid-block_pre]:overflow-auto [&_.mermaid-block_pre]:rounded [&_.mermaid-block_pre]:bg-accent [&_.mermaid-block_pre]:p-1.5 [&_.mermaid-block_pre]:font-mono [&_.mermaid-block_pre]:text-[10px]'
 
 const components: Components = {
   // Review bots (Greptile) post Mermaid diagrams; show them as diagrams, with the source until they render.

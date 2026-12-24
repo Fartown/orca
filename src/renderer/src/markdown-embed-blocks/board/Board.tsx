@@ -15,7 +15,7 @@ import { EmbedBlockToolbar, EmbedIconButton } from '../EmbedBlockToolbar'
 import { FillingHeader } from '../FillingHeader'
 import { useDocumentDarkMode } from '../use-document-dark-mode'
 import { useFillingWindow } from '../use-filling-window'
-import { readBoardDrawing } from './board-drawing'
+import { drawInto, readBoardDrawing } from './board-drawing'
 import { readBoardNodes, type BoardNodes } from './board-nodes'
 import { boardPaper } from './board-paper'
 import { pickAround, pickAt, pickedThings, type BoardPick, type BoardScene } from './board-picks'
@@ -39,17 +39,6 @@ export type BoardProps = {
 }
 
 type Drawn = BoardScene & { view: BoardView }
-
-const LAYER_STYLE =
-  ':host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}a{cursor:pointer}'
-
-/** The styles and ids of a drawing stay its own: it is drawn in a shadow tree. */
-function drawInto(layer: HTMLElement, root: SVGSVGElement): void {
-  const shadow = layer.shadowRoot ?? layer.attachShadow({ mode: 'open' })
-  const style = document.createElement('style')
-  style.textContent = LAYER_STYLE
-  shadow.replaceChildren(style, root)
-}
 
 function openDrawingLink(link: Element): void {
   const address = link.getAttribute('href') ?? link.getAttribute('xlink:href') ?? ''

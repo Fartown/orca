@@ -4,6 +4,7 @@ import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
 import { svgMarkupDataUri } from '../../../shared/file-preview/svg-document'
 import type { BoardMemory } from './board/board-view'
+import { boardSources } from './paper-boards'
 import { useBoardModule } from './use-board-module'
 import { usePrinting } from './use-printing'
 import { useWithinReach } from './use-within-reach'
@@ -21,7 +22,8 @@ export function BoardBlock({
   size,
   title,
   source,
-  mermaid = false
+  mermaid = false,
+  fallback
 }: {
   markup: string
   size: PanZoomSize
@@ -29,6 +31,8 @@ export function BoardBlock({
   /** The text of the fence the drawing was written as, offered for copying. */
   source?: string
   mermaid?: boolean
+  /** Shown where the canvas's code cannot be loaded; a picture of the drawing otherwise. */
+  fallback?: React.ReactNode
 }): React.JSX.Element {
   const boxRef = useRef<HTMLDivElement>(null)
   const within = useWithinReach(boxRef)
@@ -36,14 +40,23 @@ export function BoardBlock({
   const board = useBoardModule()
   const [memory] = useState<BoardMemory>(() => ({ view: null }))
 
+  useLayoutEffect(() => {
+    if (boxRef.current) {
+      boardSources.set(boxRef.current, { markup, size, title, mermaid })
+    }
+  }, [markup, mermaid, size, title])
+
   // Chat rows re-measure only when a block reports that its size has changed.
   useLayoutEffect(() => {
     bumpMermaidViewEpoch()
     return bumpMermaidViewEpoch
   }, [size])
 
+  if (board === null && fallback !== undefined) {
+    return <>{fallback}</>
+  }
   return (
-    <div ref={boxRef} className="group/embed relative my-3">
+    <div ref={boxRef} data-embed-block="" data-board-block="" className="group/embed relative my-3">
       <div className="mermaid-block">
         <svg
           viewBox={`0 0 ${size.width} ${size.height}`}
@@ -58,7 +71,6 @@ export function BoardBlock({
               : undefined
           }
         >
-          {/* Without the canvas's code the drawing is still a picture. */}
           {board === null ? (
             <image href={svgMarkupDataUri(markup)} width={size.width} height={size.height} />
           ) : null}

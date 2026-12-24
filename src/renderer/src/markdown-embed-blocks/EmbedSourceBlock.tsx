@@ -9,7 +9,7 @@ import { EmbedSurfaceContext } from './embed-surface'
 import { EmbedNote } from './EmbedNote'
 import { lazyModule } from './lazy-module'
 import { loadHtmlBox } from './load-html-box'
-import { MarkdownDiagramEmbedBlock } from './MarkdownDiagramEmbedBlock'
+import { SvgFenceBoard } from './SvgBoard'
 
 const useHtmlBoxModule = lazyModule(loadHtmlBox)
 
@@ -65,9 +65,8 @@ export function EmbedSourceBlock({
   if (language === 'mermaid' && renderMermaid) {
     return <>{renderMermaid(source)}</>
   }
-  const drawing = markdownDiagramEmbedLanguage(language)
-  return drawing ? (
-    <MarkdownDiagramEmbedBlock language={drawing} source={source} {...place} />
+  return markdownDiagramEmbedLanguage(language) ? (
+    <SvgFenceBoard source={source} {...place} />
   ) : (
     <pre>
       <code>{source}</code>

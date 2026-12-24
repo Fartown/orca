@@ -43,15 +43,19 @@ import { readGitHubCalloutKind } from '../../../../../../shared/github/markdown/
 import { useTranslate } from '@/i18n/use-translate'
 import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { markdownEmbedCode, markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
-import { markdownDiagramEmbedLanguage } from '../../../../../../shared/markdown-embed-blocks/diagram-embed-language'
+import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
 function hasMermaidCodeClass(value: unknown): boolean {
   return typeof value === 'string' && /language-mermaid/.test(value)
 }
 
 function mermaidLinkHref(event: React.MouseEvent): string | undefined {
-  const link = event.target instanceof Element ? event.target.closest('a') : null
-  if (!link || !event.currentTarget.contains(link)) {
+  // A board's links are in a shadow tree, which only the path shows.
+  const path = event.nativeEvent.composedPath()
+  const link = path
+    .slice(0, path.indexOf(event.currentTarget))
+    .find((node) => node instanceof Element && node.localName === 'a')
+  if (!(link instanceof Element)) {
     return undefined
   }
   return link.getAttribute('href') ?? link.getAttribute('xlink:href') ?? undefined
@@ -97,22 +101,22 @@ const annotatedBlockComponents = {
           imageContext={imageContext}
           onModifierClick={onModifierClick}
         />
-      ) : embed && !markdownDiagramEmbedLanguage(embed.language) ? (
+      ) : embed || classes.some(hasMermaidCodeClass) ? (
         children
       ) : (
-        <CodeBlockCopyButton {...props} wrapInPre={!classes.some(hasMermaidCodeClass) && !embed}>
-          {children}
-        </CodeBlockCopyButton>
+        <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
       )
     )
   },
   img: MarkdownPreviewImage,
   p: function MarkdownPreviewParagraph({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
+    const image = soleSvgImage(node)
+    const paragraph = <p {...props}>{children}</p>
     return wrapAnnotatedBlock(
       'p',
       node as MarkdownPreviewPositionNode,
-      <p {...props}>{children}</p>
+      image ? <SvgFileBoard {...image} image={paragraph} /> : paragraph
     )
   },
   blockquote: function MarkdownPreviewBlockquote({ node, children, ...props }) {

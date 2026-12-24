@@ -2,23 +2,41 @@ import React, { useMemo } from 'react'
 import '@/assets/mermaid-diagrams.css'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
+import { escapeLiteralPercent } from '../../../shared/file-links/file-uri-path'
 import { readSvgEmbedImage } from '../../../shared/markdown-embed-blocks/svg-embed-source'
 import { BoardBlock } from './BoardBlock'
+import type { EmbedPlace } from './EmbedSourceBlock'
+import { useSettled } from './use-settled'
 
 // What a browser gives an image that declares no size of its own.
 const UNSIZED: PanZoomSize = { width: 300, height: 150 }
 
-const titleOf = (markup: string): string =>
+const EDIT_SETTLE_MS = 250
+
+const titleIn = (markup: string): string =>
   /<title[^>]*>([^<]*)<\/title>/.exec(markup)?.[1].trim() ?? ''
+
+function nameOfFile(path: string): string {
+  const name = path.replace(/^.*[\\/]/, '').replace(/\.svg$/i, '')
+  try {
+    return decodeURIComponent(escapeLiteralPercent(name))
+  } catch {
+    return name
+  }
+}
 
 /** SVG source as a board; source that is not one drawing is shown as it was written. */
 export function SvgBoard({
   markup: written,
   title,
+  file,
   source
 }: {
   markup: string
+  /** What the document calls it, ahead of the name the drawing has for itself. */
   title?: string
+  /** The file it is from, which names it when nothing else does. */
+  file?: string
   /** Set for a fence, whose text can be copied. */
   source?: string
 }): React.JSX.Element {
@@ -41,8 +59,40 @@ export function SvgBoard({
     <BoardBlock
       markup={image.markup}
       size={image.size ?? UNSIZED}
-      title={title || titleOf(image.markup) || t('markdownEmbedBlocks.board', 'Board')}
+      title={
+        title ||
+        titleIn(image.markup) ||
+        (file && nameOfFile(file)) ||
+        t('markdownEmbedBlocks.board', 'Board')
+      }
       source={source}
     />
+  )
+}
+
+function TypedSvgBoard({
+  source,
+  className
+}: {
+  source: string
+  className?: string
+}): React.JSX.Element {
+  // The last drawing stays while the next one is typed.
+  const settled = useSettled(source, EDIT_SETTLE_MS)
+  const board = <SvgBoard markup={settled} source={settled} />
+  return className ? <div className={className}>{board}</div> : board
+}
+
+/** A `svg` fence as a board, once the place it stands in wants it drawn. */
+export function SvgFenceBoard({
+  source,
+  className,
+  pendingContent,
+  renderEnabled = true
+}: { source: string } & EmbedPlace): React.JSX.Element {
+  return renderEnabled ? (
+    <TypedSvgBoard source={source} className={className} />
+  ) : (
+    <>{pendingContent}</>
   )
 }

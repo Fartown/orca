@@ -25,3 +25,14 @@ export function readBoardDrawing(markup: string): SVGSVGElement | null {
   }
   return root
 }
+
+export const DRAWING_STYLE =
+  ':host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}a{cursor:pointer}'
+
+/** The styles and ids of a drawing stay its own: it is drawn in a shadow tree. */
+export function drawInto(layer: HTMLElement, root: SVGSVGElement): void {
+  const shadow = layer.shadowRoot ?? layer.attachShadow({ mode: 'open' })
+  const style = document.createElement('style')
+  style.textContent = DRAWING_STYLE
+  shadow.replaceChildren(style, root)
+}

@@ -8,6 +8,7 @@ import { useEmbedFile } from './embed-files'
 import { EmbedSurfaceContext } from './embed-surface'
 import { EmbedNote } from './EmbedNote'
 import { EmbedSourceBlock, HtmlBoxPlaceholder, type EmbedPlace } from './EmbedSourceBlock'
+import { SvgBoard } from './SvgBoard'
 import { useNearViewport } from './use-near-viewport'
 
 /** A block whose content is in a file beside the document. */
@@ -48,5 +49,9 @@ export function EmbedFileBlock({
       </EmbedNote>
     )
   }
-  return <EmbedSourceBlock language={language} source={file.text} {...place} />
+  return language === 'svg' ? (
+    <SvgBoard markup={file.text} file={path} />
+  ) : (
+    <EmbedSourceBlock language={language} source={file.text} {...place} />
+  )
 }

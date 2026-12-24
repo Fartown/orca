@@ -18,9 +18,9 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-const isDark = (): boolean => document.documentElement.classList.contains('dark')
+export const isDocumentDark = (): boolean => document.documentElement.classList.contains('dark')
 
 /** Whether the window shows its dark theme; the app and the share page both mark the root element. */
 export function useDocumentDarkMode(): boolean {
-  return useSyncExternalStore(subscribe, isDark)
+  return useSyncExternalStore(subscribe, isDocumentDark)
 }
