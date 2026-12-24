@@ -31,7 +31,8 @@ addEventListener('keydown', (event) => {
 
 // —— Once the reader has done something here the page holds work, and is never thrown away for its memory.
 let touched = false, wheeled = -1000
-const touch = (event) => { if (!touched && event.isTrusted) { touched = true; send('touched') } }
+const keepPage = () => { if (!touched) { touched = true; send('touched') } }
+const touch = (event) => { if (event.isTrusted) keepPage() }
 for (const kind of ['pointerdown', 'keydown', 'input', 'drop']) addEventListener(kind, touch, { capture: true, passive: true })
 addEventListener('wheel', (event) => { wheeled = event.timeStamp }, { capture: true, passive: true })
 addEventListener('scroll', (event) => { if (event.timeStamp - wheeled < 500) touch(event) }, { capture: true, passive: true })

@@ -24,6 +24,8 @@ export type HtmlBoxGuestMessage =
   | { kind: 'here' }
   /** All of the page is there, and its height has been told if it has one. */
   | { kind: 'loaded' }
+  /** Another page takes its place in the frame, be it the same one starting over. */
+  | { kind: 'gone' }
   | { kind: 'height'; height: number }
   | { kind: 'open-link'; url: string }
   /** The page posts a form, and what answers it will be in the frame instead. */
@@ -120,6 +122,7 @@ export function readHtmlBoxGuestMessage(
   switch (data.kind) {
     case 'ready':
     case 'here':
+    case 'gone':
     case 'storage-room':
     case 'loaded':
     case 'posted':

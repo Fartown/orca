@@ -99,17 +99,17 @@ export function hostHtmlBoxDatabases(
   }
 
   /** Other windows write to the same databases and say nothing of it here. */
-  const freshen = async (name: string): Promise<void> => {
-    const copy = page.holds.get(name)
+  const freshen = async (of: Page, name: string): Promise<void> => {
+    const copy = of.holds.get(name)
     if (!copy || !databases.revision || (await databases.revision(name)) === copy.revision) {
       return
     }
     const kept = await databases.read(name)
     if (kept?.version === copy.version) {
-      page.holds.set(name, copyOf(kept))
-      post({ kind: 'database-changed', change: wholeOf(name, kept) })
+      of.holds.set(name, copyOf(kept))
+      of.post({ kind: 'database-changed', change: wholeOf(name, kept) })
     } else {
-      gone(page, name, kept?.version ?? null)
+      gone(of, name, kept?.version ?? null)
     }
   }
   const read = async (id: number, name: string, version: number | null): Promise<void> => {
@@ -129,7 +129,7 @@ export function hostHtmlBoxDatabases(
   }
   const turn = async (id: number, name: string): Promise<void> => {
     try {
-      await freshen(name)
+      await freshen(page, name)
     } catch (error) {
       answer(id, nameOf(error))
       return
@@ -139,24 +139,25 @@ export function hostHtmlBoxDatabases(
   }
   const save = async (id: number, change: HtmlBoxDatabaseChange): Promise<void> => {
     const { name, from } = change
+    const madeTo = page.holds.get(name)?.revision
     try {
-      const { kept, version, revision } = await databases.save(
-        change,
-        page.holds.get(name)?.revision
-      )
+      const { kept, version, revision } = await databases.save(change, madeTo)
       answer(id, kept ? null : 'AbortError')
       if (!kept) {
         // Another window was first. The page has to go on from what that one left.
-        await (version === from ? freshen(name) : gone(page, name, version || null))
+        await (version === from ? freshen(page, name) : gone(page, name, version || null))
         return
       }
       page.holds.set(name, { version, revision })
       for (const other of others(name)) {
-        if (from === version) {
+        if (from !== version) {
+          gone(other, name, version)
+        } else if (other.holds.get(name)?.revision === madeTo) {
           other.holds.set(name, { version, revision })
           other.post({ kind: 'database-changed', change })
         } else {
-          gone(other, name, version)
+          // It has yet to hear of what another window did before; its next turn tries again.
+          await freshen(other, name).catch(() => undefined)
         }
       }
     } catch (error) {
@@ -175,9 +176,18 @@ export function hostHtmlBoxDatabases(
     others(name).forEach((other) => gone(other, name, null))
   }
 
+  const close = (): void => {
+    closed = true
+    pages.delete(page)
+    turns.forEach((end) => end())
+    turns.clear()
+  }
+
   return {
     receive(message) {
-      if (message.kind === 'database-read') {
+      if (message.kind === 'gone') {
+        close()
+      } else if (message.kind === 'database-read') {
         const { id, name, version } = message
         if (name === null) {
           databases.list().then(
@@ -205,11 +215,6 @@ export function hostHtmlBoxDatabases(
         inTurn(message.name, () => remove(message.id, message.name))
       }
     },
-    close() {
-      closed = true
-      pages.delete(page)
-      turns.forEach((end) => end())
-      turns.clear()
-    }
+    close
   }
 }

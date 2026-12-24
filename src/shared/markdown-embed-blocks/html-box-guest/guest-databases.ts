@@ -20,6 +20,8 @@ const openDatabases = () => (databases ??= loadDatabases()({
   remove: (name) => ask('database-remove', { name }),
   letGo: (name) => send('database-let-go', { name })
 }))
+// Other pages wait for this one to be done writing. A whole tab that is put aside takes its pages with it, and brings them back.
+addEventListener('pagehide', (event) => { if (!event.persisted) send('gone') })
 for (const name of ['indexedDB', 'IDBCursor', 'IDBCursorWithValue', 'IDBDatabase', 'IDBFactory', 'IDBIndex', 'IDBKeyRange',
   'IDBObjectStore', 'IDBOpenDBRequest', 'IDBRequest', 'IDBTransaction', 'IDBVersionChangeEvent']) {
   define(window, name, () => openDatabases().globals[name], (value) =>

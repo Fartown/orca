@@ -17,13 +17,17 @@ type Databases = {
   gone: (message: unknown) => void
 }
 type Guest = (
-  send: (kind: string, fields: object) => void,
+  send: (kind: string, fields?: object) => void,
   define: () => void,
-  window: object
+  window: object,
+  addEventListener: (type: string, listener: (event: object) => void) => void
 ) => { openDatabases: () => Databases; asked: Map<number, Line> }
 
 const startGuest: Guest = runInThisContext(
-  `(send, define, window) => {\n${GUEST_DATABASES}\nreturn { openDatabases, asked } }`
+  `(send, define, window, addEventListener) => {
+    ${GUEST_DATABASES}
+    return { openDatabases, asked }
+  }`
 )
 
 /** The app's own IndexedDB, for which a full disk can be played. */
@@ -48,8 +52,11 @@ const { globals: app } = device({
 function openPage(hostDatabases = hostHtmlBoxDatabases): {
   indexedDB: IDBFactory
   hold: () => () => void
+  leave: () => void
 } {
   let held: HtmlBoxHostMessage[] | null = null
+  let isGone = false
+  let onLeaving: ((event: object) => void) | null = null
   const receive = (message: HtmlBoxHostMessage): void => {
     if (message.kind === 'database') {
       const line = guest.asked.get(message.id)
@@ -66,7 +73,7 @@ function openPage(hostDatabases = hostHtmlBoxDatabases): {
   }
   const host = hostDatabases((message) => {
     const copy = structuredClone(message)
-    setImmediate(() => (held ? held.push(copy) : receive(copy)))
+    setImmediate(() => (held ? held.push(copy) : isGone || receive(copy)))
   })
   const guest = startGuest(
     (kind, fields) => {
@@ -75,7 +82,10 @@ function openPage(hostDatabases = hostHtmlBoxDatabases): {
       setImmediate(() => message && host.receive(message))
     },
     () => undefined,
-    globalThis
+    globalThis,
+    (type, listener) => {
+      onLeaving = type === 'pagehide' ? listener : onLeaving
+    }
   )
   return {
     indexedDB: guest.openDatabases().globals.indexedDB,
@@ -87,6 +97,11 @@ function openPage(hostDatabases = hostHtmlBoxDatabases): {
         held = null
         waiting.forEach(receive)
       }
+    },
+    /** Something else is in the frame from then on. */
+    leave() {
+      onLeaving?.({ persisted: false })
+      isGone = true
     }
   }
 }
@@ -113,9 +128,14 @@ const createNotes = (database: IDBDatabase): void => {
   database.createObjectStore('notes')
 }
 
-function put(database: IDBDatabase, key: string, value: string): Promise<string> {
+function put(
+  database: IDBDatabase,
+  key: string,
+  value: string,
+  how: 'put' | 'add' = 'put'
+): Promise<string> {
   const transaction = database.transaction('notes', 'readwrite')
-  transaction.objectStore('notes').put(value, key)
+  transaction.objectStore('notes')[how](value, key)
   return new Promise((resolve) => {
     transaction.oncomplete = () => resolve('kept')
     transaction.onabort = () => resolve(transaction.error?.name ?? 'aborted')
@@ -234,6 +254,38 @@ describe('the databases of html-box pages', () => {
     expect(await add(refused, value)).toBe(4)
     const all = await allJobs(await open(openPage(), 'windows', 1))
     expect(all.toSorted()).toEqual(['after', 'before', 'one', 'other'])
+  })
+
+  it('tells every page of a window what another window did before one of them wrote', async () => {
+    const one = await open(openPage(), 'behind', 1, createNotes)
+    const beside = await open(openPage(), 'behind', 1)
+    vi.resetModules()
+    const otherWindow = await import('./html-box-database-host')
+    const there = await open(openPage(otherWindow.hostHtmlBoxDatabases), 'behind', 1)
+    expect(await put(there, 'k', 'theirs', 'add')).toBe('kept')
+    expect(await put(one, 'y', 'mine', 'add')).toBe('kept')
+
+    expect(await put(beside, 'k', 'over theirs', 'add')).toBe('ConstraintError')
+    expect(await allNotes(beside)).toEqual(['theirs', 'mine'])
+    expect(await allNotes(await open(openPage(), 'behind', 1))).toEqual(['theirs', 'mine'])
+  })
+
+  it('lets others write after a page that went elsewhere while it waited to', async () => {
+    const [writing, leaving] = [openPage(), openPage()]
+    const first = await open(writing, 'left', 1, createNotes)
+    const second = await open(leaving, 'left', 1)
+    const letThrough = writing.hold()
+    const long = put(first, 'a', 'one')
+    await allThatCanHappen()
+    void put(second, 'b', 'never')
+    await allThatCanHappen()
+    leaving.leave()
+    letThrough()
+    expect(await long).toBe('kept')
+
+    const next = open(openPage(), 'left', 1).then((database) => put(database, 'c', 'three'))
+    const waited = allThatCanHappen().then(allThatCanHappen)
+    expect(await Promise.race([next, waited.then(() => 'still waiting')])).toBe('kept')
   })
 
   it('waits for a slow app instead of starting with no database', async () => {

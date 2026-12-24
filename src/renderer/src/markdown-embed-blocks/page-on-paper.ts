@@ -43,15 +43,20 @@ function paperTheme(): NativeChatVisualTheme {
 /** Once there is a page to ask for its looks; false when another one is in the frame, or none after a while. */
 const isThere = (run: HtmlBoxRun): Promise<boolean> =>
   new Promise((resolve) => {
+    const end = (isIn: boolean): void => {
+      window.clearTimeout(waiting)
+      stop()
+      resolve(isIn)
+    }
     const look = (): void => {
       const { phase } = run.state()
       if (phase !== 'loading') {
-        resolve(phase === 'shown')
+        end(phase === 'shown')
       }
     }
-    run.subscribe(look)
+    const waiting = window.setTimeout(end, STARTS_WITHIN_MS, false)
+    const stop = run.subscribe(look)
     look()
-    setTimeout(resolve, STARTS_WITHIN_MS, false)
   })
 
 /** The page the reader has in the document, as it stands: what it did to get there is not done again. */

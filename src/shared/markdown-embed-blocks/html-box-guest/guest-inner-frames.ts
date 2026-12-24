@@ -17,7 +17,18 @@ const cutFrames = new IntersectionObserver((entries) => {
     if (loadedFrames.has(target)) showOnceStill(target)
   }
 }, { threshold: Array.from({ length: 21 }, (_, step) => step / 20) })
+// What the reader does in one is not heard out here, and no event says they went into it.
+let isWatchingFocus = false
+const watchFocus = () => {
+  if (touched) return
+  if (document.activeElement && document.activeElement.tagName === 'IFRAME') keepPage()
+  else setTimeout(watchFocus, 250)
+}
 new MutationObserver(() => {
+  if (innerFrames.length && !isWatchingFocus) {
+    isWatchingFocus = true
+    watchFocus()
+  }
   for (const frame of innerFrames) {
     if (watchedFrames.has(frame) || !/^https?:/.test(frame.src)) continue
     watchedFrames.add(frame)

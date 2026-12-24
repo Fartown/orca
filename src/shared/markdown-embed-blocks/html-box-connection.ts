@@ -164,7 +164,10 @@ export function connectHtmlBox(
         return
       }
       post({ kind: 'ping' })
-      leaving = setTimeout(events.onLeft, ANSWER_TIMEOUT_MS)
+      leaving = setTimeout(() => {
+        databases.close()
+        events.onLeft()
+      }, ANSWER_TIMEOUT_MS)
     },
     snapshot(css, fresh) {
       const id = ++asked

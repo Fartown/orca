@@ -7504,6 +7504,7 @@
         "src/renderer/src/lib/keyboard/shortcut-platform.ts",
         "src/renderer/src/lib/recompute-on.ts",
         "src/renderer/src/lib/text-input/ime/ime-composition-keyboard-event.ts",
+        "src/renderer/src/runtime/files/metadata/runtime-file-metadata-client.ts",
         "src/renderer/src/runtime/files/reads/runtime-paged-file-read.ts",
         "src/renderer/src/store/index.ts",
         "src/renderer/src/store/use-app-store-keys.ts",

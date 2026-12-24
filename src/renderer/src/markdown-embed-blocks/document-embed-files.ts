@@ -7,6 +7,7 @@ import { resolveNativeChatFileLink } from '@/components/native-chat/links/action
 import type { NativeChatFileLinkContext } from '@/components/native-chat/links/actions/native-chat-file-link-context'
 import { getReachableRuntimeEnvironmentIds } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { documentResourceAccess } from '@/lib/files/access/local-file-access'
+import { isMissingRuntimePathError } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import type { RendererRuntimeFilePreviewResult } from '@/runtime/files/reads/runtime-paged-file-read'
 import { useAppStore } from '@/store/index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
@@ -78,7 +79,7 @@ function hostEmbedFiles(
       try {
         return textOf(await readLocalImagePreview(absolutePath, undefined, host, access))
       } catch (error) {
-        if (isAway()) {
+        if (isAway() || !isMissingRuntimePathError(error)) {
           return null
         }
         throw error

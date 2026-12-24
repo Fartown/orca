@@ -6,7 +6,7 @@ import { escapeLiteralPercent } from '../../../shared/file-links/file-uri-path'
 export type EmbedFiles = {
   /** One name for a file however it is written, or null when the path leads nowhere. */
   key: (path: string) => string | null
-  /** The text of a file, or null while the host that has it cannot be asked. */
+  /** The text of a file, or null when it could not be had just now; rejects when there is none. */
   read: (path: string) => Promise<string | null>
   /** Tells when files may have changed since they were read. */
   subscribe: (listener: () => void) => () => void
@@ -53,7 +53,7 @@ export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boo
       () => null
     )
     if (asked === turn.current) {
-      // A host that went away does not take back what it has already sent.
+      // What was read before stands until the file is known to be gone.
       const latest = read && (read.sent ?? known.current)
       if (latest !== null) {
         remembered.set(key, latest)
