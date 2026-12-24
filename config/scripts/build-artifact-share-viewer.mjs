@@ -151,11 +151,11 @@ function collectViewerMessages(sources) {
   return messages
 }
 
-/** Over-collects on purpose: Tailwind drops tokens that are not utilities. */
+/** Over-collects on purpose: Tailwind drops tokens that are not utilities. A comma can be part of one. */
 function collectClassCandidates(sources) {
   const candidates = new Set()
   for (const source of sources) {
-    for (const token of source.split(/[\s'"`{};,]+/)) {
+    for (const token of source.split(/[\s'"`{};]+/)) {
       if (token) {
         candidates.add(token)
       }
