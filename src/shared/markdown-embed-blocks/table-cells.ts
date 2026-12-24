@@ -8,12 +8,10 @@ const CELL_STYLE = new RegExp(
 )
 /** What the sanitizers let through on a cell. */
 export const CELL_ATTRIBUTES: [string, RegExp][] = [['style', CELL_STYLE]]
+/** The tags that say how wide the columns are, next to the others of a table. */
+export const COLUMN_TAGS = ['colgroup', 'col']
 
-/** A cell, or how wide the columns are: Orca makes those as wide as what is in them. */
-const PART = new RegExp(
-  `${HTML_COMMENT}|<(t[dh])(${TAG_ATTRIBUTES})\\s*>|(</?col(?:group)?(?=[\\s/>])[^<>]*>)`,
-  'gi'
-)
+const CELL = new RegExp(`${HTML_COMMENT}|<(t[dh])(${TAG_ATTRIBUTES})\\s*>`, 'gi')
 
 function cellStyle(attributes: ReadonlyMap<string, string>): string {
   const fill = readCellColor(attributes.get('background-color'))
@@ -26,10 +24,7 @@ function cellStyle(attributes: ReadonlyMap<string, string>): string {
 
 /** Feishu writes how a cell looks in attributes of its own, which HTML does not know. */
 export const styleTableCells = (html: string): string =>
-  html.replace(
-    PART,
-    (written: string, name: string | undefined, attributes = '', width?: string) => {
-      const style = name && cellStyle(readStartTagAttributes(attributes))
-      return width ? '' : style ? `<${name} style="${style}"${attributes}>` : written
-    }
-  )
+  html.replace(CELL, (written: string, name: string | undefined, attributes = '') => {
+    const style = name && cellStyle(readStartTagAttributes(attributes))
+    return style ? `<${name} style="${style}"${attributes}>` : written
+  })

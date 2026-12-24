@@ -15,7 +15,10 @@ import {
   LAYOUT_CLASSES
 } from '../../../../../../shared/markdown-embed-blocks/layout-look'
 import { remarkEmbedTags } from '../../../../../../shared/markdown-embed-blocks/remark-embed-tags'
-import { CELL_ATTRIBUTES } from '../../../../../../shared/markdown-embed-blocks/table-cells'
+import {
+  CELL_ATTRIBUTES,
+  COLUMN_TAGS
+} from '../../../../../../shared/markdown-embed-blocks/table-cells'
 import { TEXT_COLORS } from '../../../../../../shared/markdown-embed-blocks/text-colors'
 import { remarkGitHubCallouts } from '../../../../../../shared/markdown/remark-github-callouts'
 import { remarkLineBreaks } from '../../../../../../shared/markdown/remark-line-breaks'
@@ -115,7 +118,8 @@ const markdownPreviewSanitizeSchema = {
     'sub',
     'sup',
     'ins',
-    'u'
+    'u',
+    ...COLUMN_TAGS
   ],
   protocols: {
     ...defaultSchema.protocols,
