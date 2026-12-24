@@ -1,24 +1,14 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { z } from 'zod'
 import { mapSettledWithConcurrency } from '../../shared/concurrency/map-with-concurrency'
-import {
-  detectBrowserImageMimeType,
-  detectImageFileExtension
-} from '../../shared/file-content/image-file-signature'
-import { readFeishuBoardNodes } from '../../shared/markdown-embed-blocks/feishu/board-node'
-import {
-  isBoardDrawing,
-  writeFeishuBoardFile,
-  type FeishuBoardImage
-} from '../../shared/markdown-embed-blocks/feishu/feishu-board-file'
 import {
   feishuDocumentToMarkdown,
   readFeishuResources
 } from '../../shared/markdown-embed-blocks/feishu/feishu-document-to-markdown'
 import { RuntimeClientError } from '../runtime/connection/types'
-import { readBoard, readBoardSvg } from './feishu-board'
+import { downloadImage, pullBoard } from './feishu-board'
 import { reasonOf, type LarkCli } from './lark-cli'
 
 /** Feishu limits how fast one account may ask. */
@@ -36,7 +26,6 @@ const fetched = z.object({
       .nullish()
   })
 })
-const downloaded = z.object({ saved_path: z.string() })
 
 export type FeishuPullResult = {
   file: string
@@ -130,41 +119,4 @@ export async function pullFeishuDocument(
   }
   await writeFile(file, feishuDocumentToMarkdown(document.content, { pages, boards, images }))
   return { file, boards: boards.size, pages: pages.size, images: images.size, leftInFeishu }
-}
-
-/** Feishu does not always know what an image is, so its content decides. */
-async function downloadImage(lark: LarkCli, token: string, name: string) {
-  const { saved_path } = await lark.run(
-    ['docs', '+media-download', '--token', token, '--output', `./${name}`],
-    downloaded
-  )
-  const content = await readFile(saved_path)
-  const mimeType = detectBrowserImageMimeType(content)
-  const kind = mimeType === 'image/svg+xml' ? 'svg' : detectImageFileExtension(content)
-  return {
-    content,
-    mimeType: mimeType ?? `image/${kind ?? 'png'}`,
-    fileName: kind ? `${name}.${kind}` : basename(saved_path)
-  }
-}
-
-/** The whiteboard as an .svg file with its nodes in it; null when nothing is drawn on it. */
-async function pullBoard(lark: LarkCli, token: string, name: string): Promise<string | null> {
-  const board = await readBoard(lark, token)
-  if (board.nodes.length === 0) {
-    return null
-  }
-  const svg = await readBoardSvg(lark, token)
-  const images = new Map<string, FeishuBoardImage>()
-  for (const node of readFeishuBoardNodes(board)) {
-    const imageToken = node.type === 'image' ? node.image?.token : undefined
-    if (imageToken && !isBoardDrawing(imageToken)) {
-      const image = await downloadImage(lark, imageToken, `${name}-image-${images.size + 1}`)
-      images.set(node.id, {
-        mimeType: image.mimeType,
-        base64: image.content.toString('base64')
-      })
-    }
-  }
-  return writeFeishuBoardFile(svg, board, images)
 }

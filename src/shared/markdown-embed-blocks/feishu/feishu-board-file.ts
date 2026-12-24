@@ -1,12 +1,7 @@
+import { boardValueAt, readNativeBoardNodes } from '../native-board-nodes'
+import { escapeXmlText, readSvgAttribute, rewriteBoardGroups } from './board-svg-markup'
 import { restoreFeishuBoardSvg } from './feishu-board-svg'
-import {
-  escapeXmlText,
-  readSvgAttribute,
-  rewriteBoardGroups,
-  unescapeXml
-} from './board-svg-markup'
 
-const NODES = /<metadata id="feishu-whiteboard">([\s\S]*?)<\/metadata>/
 /** Who wrote a node is nobody else's business. */
 const AUTHORS = new Set(['user_id', 'creator_id', 'modifier_id'])
 
@@ -35,27 +30,22 @@ export function writeFeishuBoardFile(
     .replace(/<svg\b[^>]*>/, (root) => root + metadata)
 }
 
+export type FeishuRawNode = Record<string, unknown> & { id: string; type: string }
+
 export type FeishuBoardFile = {
-  nodes: unknown[]
+  /** None when they are damaged. */
+  nodes: FeishuRawNode[]
   /** What an image node shows, by the id of the node. */
   images: Map<string, FeishuBoardImage>
 }
 
+const isRawNode = (value: unknown): value is FeishuRawNode =>
+  typeof boardValueAt(value, 'id') === 'string' && typeof boardValueAt(value, 'type') === 'string'
+
 /** The whiteboard in an .svg file; null when the file was not made from one. */
 export function readFeishuBoardFile(svg: string): FeishuBoardFile | null {
-  const written = NODES.exec(svg)?.[1]
-  if (written === undefined) {
-    return null
-  }
-  let nodes: unknown[]
-  try {
-    const board: unknown = JSON.parse(unescapeXml(written))
-    const found = typeof board === 'object' && board !== null && 'nodes' in board && board.nodes
-    if (!Array.isArray(found) || found.length === 0) {
-      return null
-    }
-    nodes = found
-  } catch {
+  const nodes = readNativeBoardNodes(svg)
+  if (nodes === null) {
     return null
   }
   const images = new Map<string, FeishuBoardImage>()
@@ -67,5 +57,5 @@ export function readFeishuBoardFile(svg: string): FeishuBoardFile | null {
     }
     return ''
   })
-  return { nodes, images }
+  return { nodes: nodes.every(isRawNode) ? nodes : [], images }
 }

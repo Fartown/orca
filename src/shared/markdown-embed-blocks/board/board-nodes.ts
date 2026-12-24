@@ -1,4 +1,5 @@
 import type { PanZoomSize } from '../../document-preview/pan-zoom-view'
+import { boardValueAt as at, readNativeBoardNodes } from '../native-board-nodes'
 
 /** What a whiteboard says about one of its nodes: the text in it, and the node it belongs to. */
 export type BoardNode = {
@@ -8,16 +9,6 @@ export type BoardNode = {
   group?: PanZoomSize
 }
 export type BoardNodes = ReadonlyMap<string, BoardNode>
-
-/** Where an SVG exported from a Feishu whiteboard keeps the board's native nodes, as JSON. */
-const NODES_METADATA = /<metadata\b[^>]*\bid=(["'])feishu-whiteboard\1[^>]*>[\s\S]*?<\/metadata>/
-
-function at(value: unknown, ...path: string[]): unknown {
-  return path.reduce<unknown>(
-    (from, name) => (typeof from === 'object' && from !== null ? Reflect.get(from, name) : null),
-    value
-  )
-}
 
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
@@ -50,22 +41,8 @@ function readNode(node: unknown): [string, BoardNode][] {
 }
 
 /** The nodes an exported whiteboard brought along; none for any other drawing. */
-export function readBoardNodes(markup: string): BoardNodes {
-  const metadata = NODES_METADATA.exec(markup)?.[0]
-  if (!metadata) {
-    return new Map()
-  }
-  try {
-    const parsed = new DOMParser().parseFromString(metadata, 'text/xml')
-    const board: unknown = JSON.parse(parsed.documentElement.textContent ?? '')
-    return new Map(
-      [board, at(board, 'nodes'), at(board, 'data', 'nodes')].flatMap(listOf).flatMap(readNode)
-    )
-  } catch {
-    // Written by another tool or cut short: the drawing itself still says enough.
-    return new Map()
-  }
-}
+export const readBoardNodes = (markup: string): BoardNodes =>
+  new Map((readNativeBoardNodes(markup) ?? []).flatMap(readNode))
 
 /** The same, read when first asked for: most drawings are only looked at. */
 export function lazyBoardNodes(markup: string): () => BoardNodes {

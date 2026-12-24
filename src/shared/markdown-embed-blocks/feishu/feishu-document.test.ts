@@ -149,9 +149,9 @@ it('keeps a first heading that is not the title, or not only the title', () => {
   expect(first('# 一\n\n文\n', '别的')).toEqual(['别的', '# 一\n\n文\n'])
   expect(first('# 一\n\n# 二\n')).toEqual([null, '# 一\n\n# 二\n'])
   expect(first('文\n\n# 一\n')).toEqual([null, '文\n\n# 一\n'])
-  expect(first('# ![图](https://example.com/a.png) 一\n')).toEqual([
+  expect(first('# [![图](https://example.com/a.png)](https://example.com) 一\n')).toEqual([
     '一',
-    '# ![图](https://example.com/a.png) 一\n'
+    '![图](https://example.com/a.png)\n'
   ])
   expect(first('# 一\n\n    代码\n')).toEqual(['一', '    代码\n'])
 })
@@ -163,7 +163,14 @@ const NATIVE = writeFeishuBoardFile(
   new Map()
 )
 
+const DAMAGED = '<svg><metadata id="feishu-whiteboard">{"nodes":[null]}</metadata><g/></svg>'
+
 const FILES: Record<string, string> = {
+  '周报#1 5%/board-1.svg': NATIVE,
+  '周报%231/page-1.html': '<p>按文件名</p>',
+  '旧 图.svg': PLAIN,
+  'damaged.svg': DAMAGED,
+  'large.html': '国'.repeat(200 * 1024),
   '周报 一/board-1.svg': NATIVE,
   '周报 一/page-1.html': '<p>图表</p>',
   'plain.svg': PLAIN
@@ -205,9 +212,9 @@ it('gives a saved document back to Feishu', () => {
 
 
 
-<h2 align="center">居中</h2>
+<div></div><h2 align="center">居中</h2>
 
-<p align="center">第一行<br/><u>第二行</u></p>
+<div></div><p align="center">第一行<br/><u>第二行</u></p>
 
 
 
@@ -255,7 +262,10 @@ it('gives a saved document back to Feishu', () => {
     { path: 'files/2/image-1.jpg', kind: 'copy', of: '周报 一/image-1.jpg' },
     { path: 'files/3/image-2.jpg', kind: 'copy', of: '周报 一/image-2.jpg' }
   ])
-  expect(boards.map((board) => board?.nodes.length)).toEqual([1, 0])
+  expect(boards.map(({ kind, label }) => [kind, label])).toEqual([
+    ['native', 'whiteboard 1 (周报 一/board-1.svg)'],
+    ['blank', 'whiteboard 2']
+  ])
   expect(left).toEqual([])
 })
 
@@ -273,8 +283,6 @@ title: 计划
 
 ![空格 [1]](<a b(1).jpg>) ![没有](none.png)
 
-[![链接](@./c.jpg)](https://example.com)
-
 \`\`\`mermaid
 graph TD
 \`\`\`
@@ -285,43 +293,147 @@ graph TD
   expect(title).toBe('计划')
   expect(content).toBe(`<html5-block path="@./files/1/page.html"></html5-block>
 
-<whiteboard type="svg" path="@./files/2/plain.svg"></whiteboard>
+<whiteboard type="blank"></whiteboard>
 
-字 小图 字\\[1\\]
+<div></div><p>字 </p><whiteboard type="blank"></whiteboard><p> 字[1]</p>
 
-![空格 \\[1\\]](@./files/3/a-b-1-.jpg) 没有
+<div></div><img path="@./files/2/a-b-1-.jpg" caption="空格 [1]"/><p> 没有</p>
 
-![链接](@./files/4/c.jpg)
-
-\`\`\`mermaid
-graph TD
-\`\`\`
+<whiteboard type="blank"></whiteboard>
 
 \\[1\\] 脚注
 `)
   expect(files.map(({ path, kind }) => [path, kind])).toEqual([
     ['files/1/page.html', 'page'],
-    ['files/2/plain.svg', 'drawing'],
-    ['files/3/a-b-1-.jpg', 'copy'],
-    ['files/4/c.jpg', 'copy']
+    ['files/2/a-b-1-.jpg', 'copy']
   ])
-  expect(boards).toEqual([null, null])
+  expect(boards).toEqual([
+    { kind: 'code', language: 'svg', code: PLAIN, label: 'whiteboard 1 (plain.svg)' },
+    { kind: 'code', language: 'svg', code: PLAIN, label: 'whiteboard 2 (plain.svg)' },
+    { kind: 'code', language: 'mermaid', code: 'graph TD', label: 'whiteboard 3' }
+  ])
+  expect(left).toEqual(['none.png: there is no such file'])
+})
+
+it('finds the file a tag names, whatever is in its name', () => {
+  const { files, boards, left } = push(`<whiteboard path="@./周报#1 5%/board-1.svg"></whiteboard>
+
+<html5-block path="@./周报%231/page-1.html"></html5-block>
+
+<whiteboard path="旧%20图.svg"></whiteboard>
+
+![图](旧%20图.svg#top)
+`)
+  expect(boards.map(({ kind }) => kind)).toEqual(['native', 'code', 'code'])
+  expect(files).toEqual([{ path: 'files/1/page-1.html', kind: 'page', text: '<p>按文件名</p>' }])
+  expect(left).toEqual([])
+})
+
+it('sends the rest of a document when one part of it cannot go', () => {
+  const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PLAIN)}`
+  const { content, boards, left } = push(`<whiteboard path="damaged.svg"></whiteboard>
+
+<html5-block path="large.html"></html5-block>
+
+![坏的](data:image/svg+xml;base64,%%%) ![好的](${svg})
+
+<whiteboard token="${BOARD}"></whiteboard>
+
+尾
+`)
+  expect(content).toBe(`<whiteboard type="blank"></whiteboard>
+
+
+
+<div></div><p>坏的 </p><whiteboard type="blank"></whiteboard>
+
+<whiteboard type="blank"></whiteboard>
+
+尾
+`)
+  expect(boards).toEqual([
+    {
+      kind: 'code',
+      language: 'svg',
+      code: '<svg><g/></svg>',
+      label: 'whiteboard 1 (damaged.svg)'
+    },
+    { kind: 'code', language: 'svg', code: PLAIN, label: 'whiteboard 2' },
+    { kind: 'copy', token: BOARD, label: 'whiteboard 3' }
+  ])
   expect(left).toEqual([
-    'plain.svg: Feishu shows a drawing only on lines of its own',
-    'none.png: there is no such file'
+    'whiteboard 1 (damaged.svg): redrawn from its picture: its nodes are damaged',
+    'web page 1 (large.html): Feishu takes web pages of up to 500 KB',
+    '坏的: it is damaged'
   ])
 })
 
+const written = (markdown: string): string => push(markdown).content
+
+// Feishu drops a picture in a mark or a link, and the words after one in a paragraph or heading.
+it('keeps every picture, and the words around it, whatever they are in', () => {
+  const [A, B] = ['A.jpg', 'B.jpg'].map((name) => `![${name[0]}](${name})`)
+  const [a, b] = ['A', 'B'].map(
+    (name, index) => `<img path="@./files/${index + 1}/${name}.jpg" caption="${name}"/>`
+  )
+  const link = '<a href="https://example.com">'
+  expect(written(`[${A}${B}](https://example.com)`)).toBe(`<div></div>${a}${b}`)
+  expect(written(`甲 [乙 **丙 ${A} 丁**](https://example.com) 戊`)).toBe(
+    `<div></div><p>甲 ${link}乙 <b>丙 </b></a></p>${a}<p>${link}<b> 丁</b></a> 戊</p>`
+  )
+  expect(written(`> ## ${A} 甲 ${B} 乙\n> 丙`)).toBe(
+    `> <div></div>${a}<h2>甲  乙</h2>${b}\n> \n> 丙`
+  )
+  expect(
+    written(`<p align="center"><a href="https://example.com"><img src="A.jpg"> 甲</a></p>`)
+  ).toBe(`<div></div><img path="@./files/1/A.jpg"/><p align="center">${link} 甲</a></p>`)
+  expect(written(`| 甲 | 乙 |\n| --- | :---: |\n| **${A}** 丙 \\| 丁 | 戊 |`)).toBe(
+    `<div></div><table><thead><tr><th><p>甲</p></th><th><p align="center">乙</p></th></tr></thead><tbody><tr><td>${a}<p> 丙 | 丁</p></td><td><p align="center">戊</p></td></tr></tbody></table>`
+  )
+  expect(written(`${A}\n\n甲\n`)).toBe('![A](@./files/1/A.jpg)\n\n甲\n')
+})
+
+// In a list written as Markdown, Feishu drops the words that come after any other block.
+it('keeps the words of a list that follow something else in an item', () => {
+  expect(
+    written(`3. 甲
+
+   \`\`\`js
+   if (a < b) {
+
+     c()
+   \`\`\`
+
+   **乙** \\*
+4. 丙
+   - [x] 丁 ![A](A.jpg) 戊
+
+     <whiteboard></whiteboard>
+
+     己
+## 庚
+`)
+  ).toBe(
+    '<div></div><ol><li seq="3">甲<pre lang="js"><code>if (a &lt; b) {<br/><br/>  c()</code></pre><p align="left"><b>乙</b> *</p></li><li>丙<checkbox done="true">丁 <img path="@./files/1/A.jpg" caption="A"/><p align="left"> 戊</p><p align="left"><whiteboard type="blank"></whiteboard></p><p align="left">己</p></checkbox></li></ol>\n\n## 庚\n'
+  )
+  const plain = '- 甲\n  - 乙\n\n    ```\n    丙\n    ```\n- 丁\n'
+  expect(written(plain)).toBe(plain)
+})
+
 it('writes Markdown so that Feishu loses none of its words', () => {
-  const written = (markdown: string) => push(markdown).content
   // It drops a space between two marks, and what is in a `div`.
   expect(written('**粗** `码` [链 *斜* ~~删~~](https://example.com) 尾')).toBe(
     '**粗**<span> </span>`码`<span> </span>[链 *斜*<span> </span>~~删~~](https://example.com) 尾'
   )
   expect(written('<div>\n甲\n</div>\n\n乙 <div>丙</div>')).toBe('甲\n\n\n乙 丙')
   expect(written('<div align="center">\n\n**一** a&lt;b\n二\n\n- 三\n\n</div>\n')).toBe(
-    '<p align="center"><b>一</b> a&lt;b<br/>二</p>\n\n- 三\n\n\n'
+    '<div></div><p align="center"><b>一</b> a&lt;b<br/>二</p>\n\n- 三\n\n\n'
   )
+  expect(written('<div align="right">\n\n<p>一</p>\n\n</div>\n')).toBe(
+    '<p align="right">一</p>\n\n\n'
+  )
+  // It shows what a comment says.
+  expect(written('甲 <!-- 一 --> 乙\n\n<!--\n二\n\n三\n-->\n\n丙')).toBe('甲  乙\n\n\n\n丙')
   // It shows entities as they are written, and ends no star beside a mark and a letter.
   expect(written('a &lt; b &amp; c &#42; `&lt;` *斜：*字')).toBe(
     'a \\< b & c \\* `&lt;`<span> </span><em>斜：</em>字'
@@ -334,5 +446,5 @@ it('writes Markdown so that Feishu loses none of its words', () => {
     written(
       '<picture>\n<source srcset="b.png">\n<a href="x"><img src="./c.jpg" align="left"></a>\n</picture>'
     )
-  ).toBe('<img path="@./files/1/c.jpg" align="left"/>\n')
+  ).toBe('<div></div><img path="@./files/1/c.jpg" align="left"/>')
 })

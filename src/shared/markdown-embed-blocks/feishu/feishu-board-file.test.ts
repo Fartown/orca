@@ -232,6 +232,24 @@ it('keeps a whiteboard in its drawing, without who wrote it, and gives it back',
   expect(readFeishuBoardFile(EXPORTED)).toBeNull()
 })
 
+it('finds the nodes of a whiteboard however they are written down, and none when one is damaged', () => {
+  const nodes = [{ id: 'a', type: 'composite_shape', text: { text: '甲 & 乙 <丙>' } }]
+  const read = (attributes: string, written: string) =>
+    readFeishuBoardFile(`<svg><metadata ${attributes}>${written}</metadata><g/></svg>`)?.nodes
+  const escaped = (value: unknown): string =>
+    JSON.stringify(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+
+  expect(read('id="feishu-whiteboard"', escaped({ nodes }))).toEqual(nodes)
+  expect(read(`version="2" id='feishu-whiteboard' lang="zh"`, escaped(nodes))).toEqual(nodes)
+  expect(
+    read('id="feishu-whiteboard"', `<![CDATA[${JSON.stringify({ data: { nodes } })}]]>`)
+  ).toEqual(nodes)
+
+  expect(read('id="feishu-whiteboard"', '{"nodes":[')).toEqual([])
+  expect(read('id="feishu-whiteboard"', escaped({ nodes: [...nodes, null] }))).toEqual([])
+  expect(read('id="something-else"', escaped({ nodes }))).toBeUndefined()
+})
+
 it('puts the words of a connector on its middle and leaves the line open there', () => {
   const file = writeFeishuBoardFile(EXPORTED, { nodes: NODES }, new Map())
   const [, x, , left] =

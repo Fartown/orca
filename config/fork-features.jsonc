@@ -7348,10 +7348,14 @@
         "src/shared/markdown-embed-blocks/feishu/feishu-document-to-markdown.ts",
         "src/shared/markdown-embed-blocks/feishu/markdown-to-feishu-document.ts",
         "src/shared/markdown-embed-blocks/feishu/markdown-for-feishu.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-xml.ts",
+        "src/shared/markdown-embed-blocks/feishu/free-pictures.ts",
+        "src/shared/markdown-embed-blocks/native-board-nodes.ts",
         "src/shared/markdown-embed-blocks/text-colors.ts",
         "src/cli/feishu/feishu-command-handlers.ts",
         "src/cli/feishu/feishu-pull.ts",
         "src/cli/feishu/feishu-push.ts",
+        "src/cli/feishu/feishu-board-write.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/HtmlBoxEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/EmbedFileBlock.tsx",
@@ -7429,6 +7433,7 @@
         "src/shared/color/rgba-contrast.ts",
         "src/shared/concurrency/map-with-concurrency.ts",
         "src/shared/document-preview/mermaid-diagram.ts",
+        "src/shared/errors/error-message.ts",
         "src/shared/file-links/file-uri-path.ts",
         "src/shared/file-access/cross-platform-path.ts",
         "src/shared/file-access/local-file-access.ts",
@@ -7938,6 +7943,7 @@
         "src/renderer/src/markdown-embed-blocks/page-blocks.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-board-file.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-document.test.ts",
+        "src/cli/feishu/feishu-push.test.ts",
         "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/text-look-tags.test.ts",
@@ -7945,7 +7951,7 @@
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts"
       ],
       "checks": [
-        "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks",
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks src/cli/feishu",
         "pnpm --dir mobile exec vitest run src/markdown-embed-blocks"
       ]
     }

@@ -1,124 +1,43 @@
-import type { Heading, Html, Nodes, Paragraph, Parents, PhrasingContent } from 'mdast'
-import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import remarkParse from 'remark-parse'
-import { unified } from 'unified'
-import { hexToRgb } from '../../color/rgba-contrast'
+import type { Html, Nodes, Parents } from 'mdast'
 import { decodeHtmlEntities } from '../../text/html-entities'
-import { remarkEmbedTags } from '../remark-embed-tags'
-import { escapeXml, escapeXmlText } from './board-svg-markup'
-import { editMarkdown, type MarkdownEdit } from './markdown-parts'
-
-const parser = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkMath)
-  .use(remarkCjkFriendly)
-  .use(remarkEmbedTags)
-  .freeze()
+import { asFeishuBlock, htmlForFeishu } from './feishu-html'
+import { FeishuXml, needsXml, withAlign } from './feishu-xml'
+import {
+  editMarkdown,
+  parseMarkdown,
+  placeOf,
+  readDefinitions,
+  type MarkdownEdit
+} from './markdown-parts'
+import { freePictures, startsWithPicture } from './free-pictures'
 
 const ALIGNED = /^\s*<div\s(?:[^>]*\s)?align=["']?(left|center|right)\b[^>]*>\s*$/i
 const DIV_END = /^\s*<\/div\s*>\s*$/i
 const ENTITY = /&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);/gi
 
-/** Feishu takes a color by its name or as `rgb()`. */
-function readStyle(tag: string): string {
-  const style = /\sstyle=(?:"([^"]*)"|'([^']*)')/i.exec(tag)
-  return decodeHtmlEntities(style?.[1] ?? style?.[2] ?? '')
-    .split(';')
-    .flatMap((rule) => {
-      const [, property, value] =
-        /^\s*(color|background(?:-color)?)\s*:\s*(.+?)\s*$/i.exec(rule) ?? []
-      if (!property) {
-        return []
-      }
-      const color = /^#(?:[\da-f]{3}){1,2}$/i.test(value)
-        ? `rgb(${hexToRgb(value).slice(0, 3).join(',')})`
-        : value
-      return [` ${/^c/i.test(property) ? 'text' : 'background'}-color="${escapeXml(color)}"`]
-    })
-    .join('')
-}
-
-/** HTML in the tags Feishu knows. It drops what is in a `div`, and fails on a `source` of a picture. */
-const htmlForFeishu = (html: string): string =>
-  html
-    .replace(/<(\/?)ins\b[^>]*>/gi, '<$1u>')
-    .replace(/<(\/?)(?:s|strike)(?=[\s>])[^>]*>/gi, '<$1del>')
-    .replace(/<span\b[^>]*\sstyle=[^>]*>/gi, (tag) => `<span${readStyle(tag)}>`)
-    .replace(/<\/?(?:div|picture)\b[^>]*>/gi, '')
-    .replace(/<source\b(?![^>]*\s(?:token|path)=)[^>]*>(?:\s*<\/source>)?/gi, '')
-    .replace(/<a\b[^>]*>(\s*<img\b[^>]*>\s*)<\/a>/gi, '$1')
-    .replace(/(<\/(?:a|b|code|del|em|i|span|strong|u)>)([ \t]+)(?=<\w)/gi, '$1<span>$2</span>')
-
 const isHtml = (node: Nodes | undefined, pattern: RegExp): node is Html =>
   node?.type === 'html' && pattern.test(node.value)
 
-const isImage = (node: PhrasingContent): boolean =>
-  node.type === 'image' || isHtml(node, /^<img\b/i)
-
-const MARKS: Partial<Record<string, string>> = {
-  strong: 'b',
-  emphasis: 'em',
-  delete: 'del',
-  inlineCode: 'code',
-  inlineMath: 'latex'
-}
-
-/** The words of a block as XML, which is all Feishu reads in one that has an alignment. */
-function toXml(node: PhrasingContent, align: string): string {
-  if (node.type === 'break') {
-    return '<br/>'
-  }
-  if (node.type === 'html') {
-    return withAlign(htmlForFeishu(node.value), align)
-  }
-  if (node.type === 'image') {
-    const caption = node.alt ? ` caption="${escapeXml(node.alt)}"` : ''
-    const from = node.url.startsWith('@') ? 'path' : 'href'
-    return `<img ${from}="${escapeXml(node.url)}" align="${align}"${caption}/>`
-  }
-  const inside =
-    'children' in node
-      ? node.children.map((child) => toXml(child, align)).join('')
-      : 'value' in node
-        ? escapeXmlText(node.value)
-        : ''
-  if (node.type === 'text') {
-    return inside.replace(/\n/g, '<br/>')
-  }
-  if (node.type === 'link') {
-    return `<a href="${escapeXml(node.url)}">${inside}</a>`
-  }
-  const mark = MARKS[node.type]
-  return mark ? `<${mark}>${inside}</${mark}>` : inside
-}
-
-const withAlign = (html: string, align: string): string =>
-  html.replace(/<img\b(?![^>]*\salign=)/gi, `<img align="${align}"`)
-
-function alignedBlock(block: Paragraph | Heading, align: string): string {
-  const { children } = block
-  const xml = children.map((child) => toXml(child, align)).join('')
-  const isPictures = children.every(
-    (child) => isImage(child) || (child.type === 'text' && !child.value.trim())
-  )
-  const name = block.type === 'heading' ? `h${block.depth}` : 'p'
-  return isPictures ? xml.replace(/<br\/>/g, '') : `<${name} align="${align}">${xml}</${name}>`
+/** HTML goes on starting a block when a picture was taken out of it to stand first. */
+function writeHtml(html: string): string {
+  const written = freePictures(htmlForFeishu(html))
+  return startsWithPicture(written) && !startsWithPicture(html) ? asFeishuBlock(written) : written
 }
 
 /** Puts right what Feishu reads otherwise than the Markdown it is given means. */
 export function markdownForFeishu(source: string): string {
+  const root = parseMarkdown(source)
+  const xml = new FeishuXml(source, readDefinitions(root))
   const edits: MarkdownEdit[] = []
+  const write = (start: number, end: number, text: string): void => {
+    if (source.slice(start, end) !== text) {
+      edits.push({ start, end, text })
+    }
+  }
   const replace = (node: Nodes, rewrite: (written: string) => string): void => {
-    const [start, end] = [node.position?.start.offset, node.position?.end.offset]
-    if (start !== undefined && end !== undefined) {
-      const written = source.slice(start, end)
-      const text = rewrite(written)
-      if (text !== written) {
-        edits.push({ start, end, text })
-      }
+    const place = placeOf(node)
+    if (place) {
+      write(place.start, place.end, rewrite(source.slice(place.start, place.end)))
     }
   }
 
@@ -136,43 +55,64 @@ export function markdownForFeishu(source: string): string {
 
   /** A star beside a letter ends nothing for it when there is a mark on its other side. */
   function visitEmphasis(node: Nodes, before: Nodes | undefined, after: Nodes | undefined): void {
-    const [start, end] = [node.position?.start.offset, node.position?.end.offset]
-    if (start === undefined || end === undefined) {
+    const place = placeOf(node)
+    if (!place) {
       return
     }
+    const { start, end } = place
     const isStuck = (outside: Nodes | undefined, beside: string, inside: string): boolean =>
       outside !== undefined && /[\p{L}\p{N}]/u.test(beside) && /[\p{P}\p{S}]/u.test(inside)
     if (
       isStuck(before, source[start - 1], source[start + 1]) ||
       isStuck(after, source[end], source[end - 2])
     ) {
-      edits.push({ start, end: start + 1, text: '<em>' }, { start: end - 1, end, text: '</em>' })
+      write(start, start + 1, '<em>')
+      write(end - 1, end, '</em>')
+    }
+  }
+
+  /** HTML goes on until a blank line. */
+  function writeXml(node: Nodes, next: Nodes | undefined, align?: string): void {
+    replace(node, () => xml.line(node, align))
+    const [end, start] = [placeOf(node)?.end, next && placeOf(next)?.start]
+    if (
+      end !== undefined &&
+      start !== undefined &&
+      source.slice(end, start).split('\n').length === 2
+    ) {
+      write(start, start, `\n${source.slice(source.lastIndexOf('\n', start - 1) + 1, start)}`)
     }
   }
 
   function visitChildren(parent: Parents): void {
     const children: readonly Nodes[] = parent.children
-    for (let index = 0; index < children.length; index += 1) {
-      const node = children[index]
-      const align = node.type === 'html' ? ALIGNED.exec(node.value)?.[1].toLowerCase() : undefined
-      const last = align
-        ? children.findIndex((other, at) => at > index && isHtml(other, DIV_END))
-        : -1
-      if (align && last !== -1) {
-        for (const block of children.slice(index + 1, last)) {
-          if (block.type === 'paragraph' || block.type === 'heading') {
-            replace(block, () => alignedBlock(block, align))
-          } else if (block.type === 'html') {
-            replace(block, (html) => withAlign(htmlForFeishu(html), align))
-          } else {
-            visit(block)
-          }
-        }
+    /** What the blocks up to `last` are aligned to. */
+    let align: string | undefined
+    let last = -1
+    for (const [index, node] of children.entries()) {
+      const next = children[index + 1]
+      if (index === last) {
         replace(node, () => '')
-        replace(children[last], () => '')
-        index = last
+        align = undefined
+      } else if (align && (node.type === 'paragraph' || node.type === 'heading')) {
+        writeXml(node, next, align)
+      } else if (align && node.type === 'html') {
+        const side = align
+        replace(node, (html) => withAlign(writeHtml(html), side))
+      } else if (needsXml(node)) {
+        writeXml(node, next)
       } else {
-        visit(node, children[index - 1], children[index + 1])
+        const side = isHtml(node, ALIGNED) && ALIGNED.exec(node.value)?.[1].toLowerCase()
+        const end = side
+          ? children.findIndex((other, at) => at > index && isHtml(other, DIV_END))
+          : -1
+        if (side && end !== -1) {
+          replace(node, () => '')
+          align = side
+          last = end
+        } else {
+          visit(node, children[index - 1], next)
+        }
       }
     }
   }
@@ -181,10 +121,7 @@ export function markdownForFeishu(source: string): string {
     if (node.type === 'text') {
       visitText(node, before, after)
     } else if (node.type === 'html') {
-      const isAroundImage =
-        (/^<a\b/i.test(node.value) && isHtml(after, /^<img\b/i)) ||
-        (/^<\/a\b/i.test(node.value) && isHtml(before, /^<img\b/i))
-      replace(node, (html) => (isAroundImage ? '' : htmlForFeishu(html)))
+      replace(node, writeHtml)
     } else if ('children' in node) {
       if (node.type === 'emphasis') {
         visitEmphasis(node, before, after)
@@ -193,6 +130,6 @@ export function markdownForFeishu(source: string): string {
     }
   }
 
-  visit(parser.parse(source))
+  visit(root)
   return editMarkdown(source, edits)
 }

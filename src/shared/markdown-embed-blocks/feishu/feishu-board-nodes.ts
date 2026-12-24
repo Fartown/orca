@@ -7,7 +7,7 @@ import { isBoardDrawing, type FeishuBoardFile } from './feishu-board-file'
 export type FeishuBoardCopy = FeishuBoardFile & { svg: string }
 
 /** What makes a whiteboard the same again: first a drawing, if any, then nodes around its parts. */
-export type FeishuBoardContent = { drawing: string; nodes: Record<string, unknown>[] }
+export type FeishuBoardWrites = { drawing: string; nodes: Record<string, unknown>[] }
 
 const PLACEMENT = ['id', 'parent_id', 'x', 'y', 'width', 'height', 'angle', 'z_index', 'locked']
 
@@ -23,14 +23,14 @@ const pictureNode = (node: Record<string, unknown>, { code, ...place }: Partial<
 
 /** Whether Feishu wants to know who writes these nodes: it takes no note without its author. */
 export const needsBoardAuthor = ({ nodes }: FeishuBoardFile): boolean =>
-  nodes.some((node) => isRecord(node) && node.type === 'sticky_note')
+  nodes.some(({ type }) => type === 'sticky_note')
 
 /** A board as Feishu takes it for another one, where its images have new tokens. */
 export function boardToWrite(
   board: FeishuBoardCopy,
   author: string,
   imageTokens: ReadonlyMap<string, string>
-): FeishuBoardContent {
+): FeishuBoardWrites {
   const { drawing, drawn, pictures, widths } = readUndescribedBoardParts(
     board.svg,
     readFeishuBoardNodes(board)
@@ -57,16 +57,15 @@ export function boardToWrite(
       ? { ...known, style: { ...node.style, border_width: nearestBoardLineWidth(width) } }
       : known
   }
-  const nodes = board.nodes.filter(isRecord).map((node) => ({ id: String(node.id), node }))
   // Feishu puts a node where its z_index says, among those that are on the board already.
-  const layers = nodes.filter(({ node }) => !node.parent_id).map(({ id }) => id)
+  const layers = board.nodes.filter((node) => !node.parent_id).map(({ id }) => id)
   return {
     drawing,
-    nodes: nodes
+    nodes: board.nodes
       .filter(({ id }) => !drawn.has(id))
-      .map(({ id, node }) => ({
-        ...write(id, node),
-        z_index: node.parent_id ? node.z_index : layers.indexOf(id)
+      .map((node) => ({
+        ...write(node.id, node),
+        z_index: node.parent_id ? node.z_index : layers.indexOf(node.id)
       }))
   }
 }
