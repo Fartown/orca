@@ -31,7 +31,7 @@ import {
 } from './embed-tag-code'
 import { mentionsLayoutTag } from './layout-tag'
 import { paragraphOf } from './paragraph-run'
-import { layOutTags, layOutTagsInHtml, layoutTagSyntax } from './remark-layout-tags'
+import { layOutTagsInHtml, layOutTree, layoutTagSyntax } from './remark-layout-tags'
 
 const TOKEN = 'markdownEmbedTag'
 // The parser finds the lines of a block by the tokens inside it.
@@ -285,7 +285,7 @@ export function remarkEmbedTags(
         })
         .parse(source)
       if (isLaidOut) {
-        layOutTags(tree, takesRest)
+        layOutTree(tree, takesRest)
       }
       return tree
     }

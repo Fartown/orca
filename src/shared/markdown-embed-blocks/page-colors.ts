@@ -69,7 +69,8 @@ const DARK_PAGE: Rgba = [38, 38, 38, 1]
 const css = (channels: string): string =>
   `${channels.split(',').length > 3 ? 'rgba' : 'rgb'}(${channels})`
 
-function readChannels(written: string): number[] | null {
+/** The numbers of a color, with how much it covers after them unless that is all. */
+export function readChannels(written: string): number[] | null {
   if (/^#(?:[\da-f]{3}){1,2}$/.test(written)) {
     return hexToRgb(written).slice(0, 3)
   }

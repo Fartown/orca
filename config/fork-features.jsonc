@@ -7335,6 +7335,7 @@
         "src/shared/markdown-embed-blocks/layout-look.ts",
         "src/shared/markdown-embed-blocks/page-colors.ts",
         "src/shared/markdown-embed-blocks/remark-layout-tags.ts",
+        "src/shared/markdown-embed-blocks/layout-tree.ts",
         "src/shared/markdown-embed-blocks/html-box-document.ts",
         "src/shared/markdown-embed-blocks/html-box-guest-script.ts",
         "src/shared/markdown-embed-blocks/html-box-databases.ts",
@@ -7401,6 +7402,11 @@
         "mobile/src/markdown-embed-blocks/MobileDiagramEmbedBlock.tsx",
         "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx",
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.ts",
+        "mobile/src/markdown-embed-blocks/mobile-layout-tags.ts",
+        "mobile/src/markdown-embed-blocks/MobileLayoutBlock.tsx",
+        "mobile/src/markdown-embed-blocks/text-sides.ts",
+        "mobile/src/markdown-embed-blocks/MobileColoredText.tsx",
+        "mobile/src/markdown-embed-blocks/mobile-text-colors.ts",
         "mobile/src/markdown-embed-blocks/MobileEmbedFileBlock.tsx",
         "mobile/src/markdown-embed-blocks/MobileViewerImage.tsx",
         "mobile/src/markdown-embed-blocks/MobileBoardStage.tsx",
@@ -7533,9 +7539,13 @@
         "mobile/src/components/markdown/blocks/mobile-markdown-code-nodes.ts",
         "mobile/src/components/markdown/blocks/MobileMarkdownCodeBlock.tsx",
         "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
+        "mobile/src/components/markdown/blocks/mobile-markdown-image-placement.ts",
         "mobile/src/components/markdown/links/markdown-link-handler.ts",
         "mobile/src/components/markdown/math/mobile-markdown-math.ts",
         "mobile/src/components/markdown/math/mobile-markdown-math-nodes.ts",
+        "mobile/src/components/markdown/mobile-markdown-styles.ts",
+        "mobile/src/components/markdown/mobile-markdown-text.tsx",
+        "mobile/src/components/markdown/parsing/mobile-markdown-preview-html.ts",
         "mobile/src/files/media/presentation/MobilePanZoomImage.tsx",
         "mobile/src/files/preview/mobile-file-preview-operations.ts",
         "mobile/src/files/preview/mobile-file-preview-request.ts",
@@ -7786,6 +7796,36 @@
           "why": "while a reply arrives, nothing is appended to a tag that would open it again"
         },
         {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
+          "mustContain": "return placeBySide(",
+          "why": "the callouts and columns of a Feishu document, and what its HTML puts on a side, are blocks of their own on the phone"
+        },
+        {
+          "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
+          "mustContain": "renderLaidOut(node, index, ctx, text, depth, renderBlock)",
+          "why": "draws those"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-growing-tree.ts",
+          "mustContain": "!inside.has(index)",
+          "why": "a reply that arrives keeps a callout whole: what is in it is not finished before it is"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-inline-html.ts",
+          "mustContain": "const colors = opened === 'span' ? colorsOf(content) : ''",
+          "why": "the phone reads the colors a document gives its text"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-inline.tsx",
+          "mustContain": "<MobileColoredText",
+          "why": "shows them"
+        },
+        {
+          "file": "mobile/src/components/markdown/mobile-markdown-mdast-nodes.d.ts",
+          "mustContain": "layout?: MobileLayout",
+          "why": "the tree of a document on the phone has a place for all of these"
+        },
+        {
           "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
           "mustContain": "actions={MobileImageViewerActions}",
           "why": "a drawing over the whole screen can be copied, saved and shared like an image"
@@ -8013,7 +8053,8 @@
         "src/renderer/src/markdown-embed-blocks/rich-text/text-look-tags.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/layout-nodes.test.ts",
         "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts",
-        "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts"
+        "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts",
+        "mobile/src/markdown-embed-blocks/mobile-layout-tags.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks src/cli/feishu",

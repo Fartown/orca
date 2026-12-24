@@ -15,6 +15,7 @@ import {
 import type { Token } from '../components/markdown/blocks/mobile-markdown-code-nodes'
 import type { MathEnv } from '../components/markdown/math/mobile-markdown-math'
 import { mathClosed } from '../components/markdown/math/mobile-markdown-math-nodes'
+import { layoutTagLine } from './mobile-layout-tags'
 
 const EMBED_TAG = 'embed_tag'
 /** The parser takes this character out of every source, so it can stand where a tag was. */
@@ -168,6 +169,9 @@ function placeTags(state: StateCore): void {
 
 /** Reads Feishu's `html5-block` and `whiteboard` tags as the fences that show the same thing. */
 export function mobileEmbedTags(markdown: MarkdownIt): void {
+  markdown.block.ruler.before('html_block', 'layout_tag_line', layoutTagLine, {
+    alt: ['paragraph', 'reference', 'blockquote', 'list']
+  })
   markdown.block.ruler.before('html_block', EMBED_TAG, tagBlock, {
     alt: ['paragraph', 'reference', 'blockquote']
   })

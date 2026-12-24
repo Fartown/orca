@@ -11,6 +11,7 @@ import { Pressable, Text as NativeText, View, type StyleProp, type TextStyle } f
 import type { NativeChatVisualDirective } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
 import { isMobileMermaidLanguage } from './mobile-mermaid-language'
 import { renderMobileFenceDrawing } from '../../../markdown-embed-blocks/mobile-fence-drawing'
+import { renderLaidOut } from '../../../markdown-embed-blocks/MobileLayoutBlock'
 import { mobileMathMeasureText } from '../math/mobile-markdown-math-nodes'
 import {
   mobileMarkdownTableColumnWidths,
@@ -424,7 +425,7 @@ export function renderBlocks(
 ): ReactNode[] {
   return nodes.map((node, index) =>
     depth === 0
-      ? drawnBlock(node, ctx, text, () => renderBlock(node, index, ctx, text, 0))
-      : renderBlock(node, index, ctx, text, depth)
+      ? drawnBlock(node, ctx, text, () => renderLaidOut(node, index, ctx, text, 0, renderBlock))
+      : renderLaidOut(node, index, ctx, text, depth, renderBlock)
   )
 }

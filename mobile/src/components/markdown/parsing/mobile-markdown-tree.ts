@@ -22,6 +22,7 @@ import { htmlPieces, restoreImageTokens, unindentImages } from './mobile-markdow
 import { normalizeMobileMarkdownPreviewHtml } from './mobile-markdown-preview-html'
 import { endLinkifyUrlsAtProsePunctuation } from './markdown-linkify-prose-boundary'
 import { embedTagNode, mobileEmbedTags } from '../../../markdown-embed-blocks/mobile-embed-tags'
+import { layOutBlocks, placeBySide } from '../../../markdown-embed-blocks/mobile-layout-tags'
 
 // Match desktop CommonMark/GFM tables, strikethrough, autolinks, footnotes and CJK emphasis using phone-efficient parser.
 const markdown = new MarkdownIt({ html: true, linkify: true })
@@ -321,10 +322,10 @@ export function parseMobileMarkdownTree(
     text = withLastBlockClosed(source, tokens, chatMath)
     tokens = text === source ? tokens : markdown.parse(text, env)
   }
-  const root = toTree(tokens, text, env)
+  const root = layOutBlocks(toTree(tokens, text, env), text, growing || chatMath)
   const images: Image[] | null = documentImages ? [] : null
   withoutHtml(root, false, env, images)
-  return restoreImageTokens(root, images)
+  return placeBySide(restoreImageTokens(root, images))
 }
 
 /** markdown-it's tokens for the text, as every parse here reads them. */

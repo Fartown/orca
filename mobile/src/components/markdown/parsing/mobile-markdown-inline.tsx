@@ -13,6 +13,7 @@ import type { MarkdownStyles, MarkdownTone } from '../mobile-markdown-styles'
 import { MarkdownText } from '../mobile-markdown-text'
 import { inlineLabel } from './mobile-markdown-plain-text'
 import { MobileMarkdownMath } from '../math/MobileMarkdownMath'
+import { MobileColoredText } from '../../../markdown-embed-blocks/MobileColoredText'
 
 export type MarkdownInlineContext = {
   // File targets call this when viewer exists; omit to keep paths plain.
@@ -30,7 +31,7 @@ export type MarkdownInlineContext = {
   chatMath: boolean
 }
 
-type SpanStyle = TextProps['style']
+export type SpanStyle = TextProps['style']
 
 // Send web/mail links to system handler; desktop-compatible file:/scheme-less targets go to onOpenFile.
 export function openMarkdownHref(
@@ -198,6 +199,13 @@ function renderPhrasing(
       )
     }
     case 'htmlSpan': {
+      if (node.colors) {
+        return (
+          <MobileColoredText key={key} colors={node.colors} ctx={ctx} outer={outer}>
+            {(inner, around) => renderInline(node.children, inner, around, `${key}.`)}
+          </MobileColoredText>
+        )
+      }
       const tagStyle =
         node.tag === 'kbd'
           ? [ctx.styles.inlineCode, ctx.styles.kbd, ctx.tone.inlineCode]

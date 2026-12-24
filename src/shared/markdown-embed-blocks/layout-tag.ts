@@ -13,6 +13,7 @@ export type LayoutTag = {
 
 const ATTRIBUTES = `(?:\\s+[^\\s"'<>/=]+(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'=<>\`]+))?)*`
 const TAG = `<(/?)(callout|grid|column)(${ATTRIBUTES})\\s*>`
+const COMMENT = '<!--(?:(?!-->)[^])*(?:-->|$)'
 const MENTION = /<\/?(?:callout|grid|column)[\s>]/i
 /** Tags and nothing else up to the end of the line. */
 const LINE = new RegExp(`(?:${TAG.replace('(callout', '(?:callout')}[ \\t]*)+(?=[\\r\\n]|$)`, 'iy')
@@ -36,22 +37,29 @@ export function layoutTagLineEnd(source: string, index: number): number | null {
   return LINE.test(source) ? LINE.lastIndex : null
 }
 
-export function readLayoutTags(source: string): LayoutTag[] {
-  return Array.from(source.matchAll(new RegExp(TAG, 'gi')), (found) => {
-    const name = found[2].toLowerCase()
-    return {
-      name: name === 'callout' || name === 'grid' ? name : 'column',
-      closes: found[1] === '/',
-      attributes: new Map(
-        Array.from(readStartTagAttributes(found[3]), ([key, value]) => [
-          key,
-          decodeHtmlEntities(value)
-        ])
-      ),
-      start: found.index,
-      end: found.index + found[0].length
+export const withoutLayoutTags = (html: string): string => html.replace(new RegExp(TAG, 'gi'), '')
+
+/** The tags in a piece of HTML, but not those in its comments. */
+export function readLayoutTags(html: string): LayoutTag[] {
+  const tags: LayoutTag[] = []
+  for (const found of html.matchAll(new RegExp(`${COMMENT}|${TAG}`, 'gi'))) {
+    const name = found[2]?.toLowerCase()
+    if (name) {
+      tags.push({
+        name: name === 'callout' || name === 'grid' ? name : 'column',
+        closes: found[1] === '/',
+        attributes: new Map(
+          Array.from(readStartTagAttributes(found[3]), ([key, value]) => [
+            key,
+            decodeHtmlEntities(value)
+          ])
+        ),
+        start: found.index,
+        end: found.index + found[0].length
+      })
     }
-  })
+  }
+  return tags
 }
 
 /** A part of a document in the order it is written: one tag, or anything else. */
