@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BoundedMap } from '../../../shared/collections/bounded-map'
 import { escapeLiteralPercent } from '../../../shared/file-links/file-uri-path'
 
 /** Reads the files the tags of a document name, the way its surface reads the images it names. */
 export type EmbedFiles = {
   /** One name for a file however it is written, or null when the path leads nowhere. */
   key: (path: string) => string | null
-  read: (path: string) => Promise<string>
+  /** The text of a file, or null while the host that has it cannot be asked. */
+  read: (path: string) => Promise<string | null>
   /** Tells when files may have changed since they were read. */
   subscribe: (listener: () => void) => () => void
 }
@@ -14,58 +16,62 @@ export type EmbedFiles = {
 export const embedFileHref = (path: string): string =>
   escapeLiteralPercent(path).replaceAll('#', '%23').replaceAll('?', '%3F')
 
-const REMEMBERED = 30
 /** What was read last, so a block that comes back shows at once. */
-const remembered = new Map<string, string>()
+const remembered = new BoundedMap<string, string>({
+  maxEntries: 30,
+  maxBytes: 32 * 1024 * 1024,
+  sizeOf: (text) => text.length * 2
+})
 
-function remember(key: string, text: string): void {
-  remembered.delete(key)
-  remembered.set(key, text)
-  const oldest = remembered.size > REMEMBERED ? remembered.keys().next().value : undefined
-  if (oldest !== undefined) {
-    remembered.delete(oldest)
-  }
-}
-
-type EmbedFile =
+type EmbedFile = (
   | { state: 'reading' }
   | { state: 'read'; text: string }
-  | { state: 'unreadable'; retry: () => void }
+  | { state: 'unreadable' }
+) & { reread: () => Promise<void> }
 
 /** The text of a file, read once `wanted` and again when it may have changed. */
 export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boolean): EmbedFile {
   const key = files?.key(path) ?? null
   const [result, setResult] = useState<{ key: string; text: string | null } | null>(null)
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => files?.subscribe(() => setAttempt((count) => count + 1)), [files])
-  useEffect(() => {
-    if (!files || key === null || !wanted) {
+  const text = key === null ? null : result?.key === key ? result.text : remembered.peek(key)
+  const known = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    known.current = text ?? null
+  })
+  const turn = useRef(0)
+  const reread = useCallback(async (): Promise<void> => {
+    if (!files || key === null) {
       return
     }
-    let current = true
-    const settle = (text: string | null): void => {
-      if (!current) {
-        return
+    turn.current += 1
+    const asked = turn.current
+    // A host that went away does not take back what it has already sent.
+    const read = await files.read(path).then(
+      (sent) => sent ?? known.current,
+      () => null
+    )
+    if (asked === turn.current) {
+      if (read !== null) {
+        remembered.set(key, read)
       }
-      if (text !== null) {
-        remember(key, text)
-      }
-      // A host that went away does not take back what it has already sent.
-      setResult((last) =>
-        text === null && last?.key === key && last.text !== null ? last : { key, text }
-      )
+      setResult({ key, text: read })
     }
-    files.read(path).then(settle, () => settle(null))
+  }, [files, key, path])
+  useEffect(() => {
+    if (!wanted) {
+      return
+    }
+    void reread()
+    const stop = files?.subscribe(() => void reread())
     return () => {
-      current = false
+      stop?.()
+      turn.current += 1
     }
-  }, [attempt, files, key, path, wanted])
+  }, [files, reread, wanted])
 
-  const text = key === null ? null : result?.key === key ? result.text : remembered.get(key)
-  if (text === undefined) {
-    return { state: 'reading' }
-  }
-  return text === null
-    ? { state: 'unreadable', retry: () => setAttempt((count) => count + 1) }
-    : { state: 'read', text }
+  return text === undefined
+    ? { state: 'reading', reread }
+    : text === null
+      ? { state: 'unreadable', reread }
+      : { state: 'read', text, reread }
 }

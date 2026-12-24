@@ -68,10 +68,21 @@ function hostEmbedFiles(
         // Asked again once the host is known.
         return new Promise<never>(() => undefined)
       }
-      if (!absolutePath || (host && !isInContact(host))) {
-        throw new Error('Out of reach')
+      if (!absolutePath) {
+        throw new Error('Leads nowhere')
       }
-      return textOf(await readLocalImagePreview(absolutePath, undefined, host, access))
+      const isAway = (): boolean => host !== undefined && !isInContact(host)
+      if (isAway()) {
+        return null
+      }
+      try {
+        return textOf(await readLocalImagePreview(absolutePath, undefined, host, access))
+      } catch (error) {
+        if (isAway()) {
+          return null
+        }
+        throw error
+      }
     },
     subscribe(listener) {
       const stopInvalidation = subscribeToLocalImageCacheInvalidation(listener)

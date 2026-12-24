@@ -27,18 +27,21 @@ export function EmbedFileBlock({
   // A page keeps its place until it is reached; a drawing is as tall as its file says.
   const near = useNearViewport(placeRef)
   const file = useEmbedFile(files, path, near || !isPage)
-  if (file.state === 'reading') {
-    return isPage ? <HtmlBoxPlaceholder ref={placeRef} /> : <div className="mermaid-block" />
-  }
-  if (file.state === 'unreadable' || !file.text.trim()) {
-    return (
+  const shown =
+    file.state === 'reading' ? (
+      isPage ? (
+        <HtmlBoxPlaceholder />
+      ) : (
+        <div className="mermaid-block" />
+      )
+    ) : file.state === 'unreadable' || !file.text.trim() ? (
       <EmbedNote
         icon={<FileQuestion />}
         detail={path}
         action={
           file.state === 'unreadable' ? (
-            <Button type="button" variant="outline" size="xs" onClick={file.retry}>
-              {t('markdownEmbedBlocks.retry', 'Retry')}
+            <Button type="button" variant="outline" size="xs" onClick={() => void file.reread()}>
+              {t('common.retry', 'Retry')}
             </Button>
           ) : null
         }
@@ -47,11 +50,11 @@ export function EmbedFileBlock({
           ? t('markdownEmbedBlocks.fileUnreadable', 'This file could not be read')
           : t('markdownEmbedBlocks.fileEmpty', 'This file is empty')}
       </EmbedNote>
+    ) : language === 'svg' ? (
+      <SvgBoard markup={file.text} file={path} />
+    ) : (
+      <EmbedSourceBlock language={language} source={file.text} reread={file.reread} {...place} />
     )
-  }
-  return language === 'svg' ? (
-    <SvgBoard markup={file.text} file={path} />
-  ) : (
-    <EmbedSourceBlock language={language} source={file.text} {...place} />
-  )
+  // Watched whatever stands in it: a page shown from memory is still read again once it is reached.
+  return isPage ? <div ref={placeRef}>{shown}</div> : <>{shown}</>
 }

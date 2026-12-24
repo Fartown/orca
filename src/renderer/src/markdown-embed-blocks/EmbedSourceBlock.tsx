@@ -14,23 +14,25 @@ import { SvgFenceBoard } from './SvgBoard'
 const useHtmlBoxModule = lazyModule(loadHtmlBox)
 
 /** Where a page will be, as tall as pages start out. */
-export function HtmlBoxPlaceholder({
-  ref
-}: {
-  ref?: React.Ref<HTMLDivElement>
-}): React.JSX.Element {
+export function HtmlBoxPlaceholder(): React.JSX.Element {
   return (
-    <div ref={ref} className="my-3 flex aspect-video w-full items-center justify-center">
+    <div className="my-3 flex aspect-video w-full items-center justify-center">
       <LoadingSpinner className="size-4 text-muted-foreground" />
     </div>
   )
 }
 
-function HtmlBox({ source }: { source: string }): React.JSX.Element {
+type PageText = {
+  source: string
+  /** Reads the page again from the file it is in, before it is started over. */
+  reread?: () => Promise<void>
+}
+
+function HtmlBox(page: PageText): React.JSX.Element {
   const t = useTranslate()
   const module = useHtmlBoxModule()
   if (module) {
-    return <module.HtmlBoxEmbedBlock source={source} />
+    return <module.HtmlBoxEmbedBlock {...page} />
   }
   return module === null ? (
     <EmbedNote icon={<Globe />}>
@@ -53,14 +55,16 @@ export type EmbedPlace = {
 export function EmbedSourceBlock({
   language,
   source,
+  reread,
   ...place
-}: {
-  language: string
-  source: string
-} & EmbedPlace): React.JSX.Element {
+}: { language: string } & PageText & EmbedPlace): React.JSX.Element {
   const { renderMermaid } = useContext(EmbedSurfaceContext)
   if (language === HTML_BOX_LANGUAGE) {
-    return place.renderEnabled === false ? <>{place.pendingContent}</> : <HtmlBox source={source} />
+    return place.renderEnabled === false ? (
+      <>{place.pendingContent}</>
+    ) : (
+      <HtmlBox source={source} reread={reread} />
+    )
   }
   if (language === 'mermaid' && renderMermaid) {
     return <>{renderMermaid(source)}</>

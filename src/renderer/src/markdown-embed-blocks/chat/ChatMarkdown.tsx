@@ -6,6 +6,7 @@ import {
   NativeChatMarkdownImageOwnerContext
 } from '@/components/native-chat/media/images/native-chat-markdown-image-owner'
 import type { ReaderGesture } from '@/components/native-chat/viewport/scroll/native-chat-autoscroll'
+import { NativeChatMarkdownCodeBlockContext } from '@/components/native-chat/markdown/native-chat-markdown-code-block-context'
 import { NativeChatForwardedGestureContext } from '@/components/native-chat/viewport/scroll/native-chat-reader-scroll-input'
 import { useAppStore } from '@/store/index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
@@ -13,9 +14,13 @@ import type { HtmlBoxGuestMessage } from '../../../../shared/markdown-embed-bloc
 import { chatEmbedFiles } from '../document-embed-files'
 import { EmbedSurfaceContext, type EmbedDocument, type EmbedSurface } from '../embed-surface'
 
-/** A conversation, open for as long as its tab is and has not gone on to another one. */
-const openConversation = (tabId: string, sessionId: string | null | undefined): EmbedDocument => ({
-  key: `${tabId} ${sessionId}`,
+/** A message, open for as long as the tab of its conversation is and has not gone on to another. */
+const openMessage = (
+  tabId: string,
+  sessionId: string | null | undefined,
+  rowKey: string | undefined
+): EmbedDocument => ({
+  key: `${tabId} ${sessionId} ${rowKey}`,
   isOpen: () =>
     Object.values(useAppStore.getState().unifiedTabsByWorktree).some((tabs) =>
       tabs.some(
@@ -43,9 +48,10 @@ export function ChatMarkdown(props: ComponentProps<typeof CommentMarkdown>): Rea
   const forwardGesture = useContext(NativeChatForwardedGestureContext)
   const { fileLinkContext = null, runtimeContext, sessionId } = owner ?? {}
   const tabId = fileLinkContext?.sourceTabId
+  const { rowKey } = useContext(NativeChatMarkdownCodeBlockContext)
   const document = useMemo(
-    () => (tabId === undefined ? null : openConversation(tabId, sessionId)),
-    [sessionId, tabId]
+    () => (tabId === undefined ? null : openMessage(tabId, sessionId, rowKey)),
+    [rowKey, sessionId, tabId]
   )
   // Not from `owner` itself: it is a new one each time the chat is shown or hidden.
   const files = useMemo(

@@ -2,6 +2,7 @@ import type { HtmlBoxSurface } from '../../../shared/markdown-embed-blocks/html-
 import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/native-chat-visual-theme'
 import type { EmbedDocument } from './embed-surface'
 import { startHtmlBoxRun, type HtmlBoxHolder, type HtmlBoxRun } from './html-box-run'
+import { placeOfPage } from './page-blocks'
 
 /** Pages kept going at once; past it the one looked at longest ago starts over when it is needed. */
 const LIVE_LIMIT = 8
@@ -13,7 +14,7 @@ type Place = {
 }
 
 /** A page no block shows, until one does again or its document is closed. */
-type Wait = { bench: HTMLElement; end: () => void }
+type Wait = { bench: HTMLElement; place: string; end: () => void }
 
 /** Whether a frame can change its place without its page starting over; Safari cannot do it yet. */
 const canMovePages = (): boolean => 'moveBefore' in Element.prototype
@@ -67,7 +68,12 @@ export function showHtmlBox(
 ): HtmlBoxRun {
   const { slot } = place
   for (const [run, entry] of live) {
-    if (entry.wait && entry.document?.key === place.document?.key && run.source === source) {
+    if (
+      entry.wait &&
+      entry.document?.key === place.document?.key &&
+      run.source === source &&
+      entry.wait.place === placeOfPage(slot, source)
+    ) {
       slot.moveBefore(run.frame, null)
       entry.wait.end()
       entry.wait = null
@@ -104,7 +110,8 @@ export function leaveHtmlBox(run: HtmlBoxRun): void {
   const { document: owner } = entry
   const { frame } = run
   const canWait = canMovePages() && frame.isConnected && frame.ownerDocument === document
-  if (!owner?.isOpen() || !canWait || run.state().phase === 'left') {
+  const place = placeOfPage(frame, run.source)
+  if (!owner?.isOpen() || !canWait || place === null || run.state().phase === 'left') {
     drop(run)
     return
   }
@@ -123,6 +130,7 @@ export function leaveHtmlBox(run: HtmlBoxRun): void {
   })
   entry.wait = {
     bench,
+    place,
     end: () => {
       stopWatching()
       bench.remove()

@@ -12,8 +12,10 @@ import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
 import { CopySourceButton, EmbedBlockToolbar, EmbedIconButton } from './EmbedBlockToolbar'
 import { FillingHeader } from './FillingHeader'
 import { useFillingWindow } from './use-filling-window'
+import { pageSources } from './page-blocks'
 import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
+import { useSettled } from './use-settled'
 import { useWithinReach } from './use-within-reach'
 
 /** Started this far ahead of the reader, and told to stand still this far behind them. */
@@ -22,26 +24,14 @@ const FAR = '1000px'
 
 const EDIT_SETTLE_MS = 600
 
-/** Follows `source`, but only once it has stopped changing: each new text runs the page again. */
-function useSettledSource(source: string): string {
-  const [settled, setSettled] = useState(source)
-  useEffect(() => {
-    if (source === settled) {
-      return
-    }
-    const timer = window.setTimeout(() => setSettled(source), EDIT_SETTLE_MS)
-    return () => window.clearTimeout(timer)
-  }, [settled, source])
-  return settled
-}
-
 /** An `html-box` fence: a web page that runs in the document, as tall as it needs to be. */
 export function HtmlBoxEmbedBlock({
   source,
-  className
+  reread
 }: {
   source: string
-  className?: string
+  /** Reads the page again from the file it is in, before it is started over. */
+  reread?: () => Promise<void>
 }): React.JSX.Element {
   const t = useTranslate()
   const { source: sourceView } = useContext(EmbedSurfaceContext)
@@ -54,11 +44,18 @@ export function HtmlBoxEmbedBlock({
   const theme = useNativeChatVisualTheme(boxRef)
   // Over a frame the app would lose the pointer it is dragging a tab or a divider with.
   const dragging = useWebviewDragPassthroughActive(near)
-  const settled = useSettledSource(source)
+  // Text that is being typed settles first; a file comes whole.
+  const typed = useSettled(source, EDIT_SETTLE_MS)
   const [filling, setFilling] = useState(false)
+  // Ahead of the page itself, which is told from others by it.
+  useLayoutEffect(() => {
+    if (boxRef.current) {
+      pageSources.set(boxRef.current, source)
+    }
+  }, [source])
   const { run, state, restart } = useHtmlBoxRun({
     slotRef,
-    source: settled,
+    source: reread ? source : typed,
     near,
     filling,
     theme,
@@ -98,13 +95,15 @@ export function HtmlBoxEmbedBlock({
     expandRef.current?.focus({ preventScroll: true })
     setFilling(true)
   }
+  const reload = (): void => restart(reread?.())
   const reloadLabel = t('markdownEmbedBlocks.reload', 'Reload')
   return (
     <div
       ref={boxRef}
+      data-page-block=""
       data-html-box={phase}
       data-pointed={pointed || isAnswer || undefined}
-      className={cn('group/embed relative my-3', className)}
+      className="group/embed relative my-3"
     >
       <EmbedBlockToolbar>
         <Button ref={expandRef} type="button" variant="ghost" size="xs" onClick={fill}>
@@ -112,7 +111,7 @@ export function HtmlBoxEmbedBlock({
           {t('markdownEmbedBlocks.fullScreen', 'Full screen')}
         </Button>
         <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-        <EmbedIconButton label={reloadLabel} onClick={restart}>
+        <EmbedIconButton label={reloadLabel} onClick={reload}>
           <RotateCw className="size-3.5" />
         </EmbedIconButton>
         <CopySourceButton source={source} />
@@ -161,12 +160,12 @@ export function HtmlBoxEmbedBlock({
                 {phase === 'loading' ? (
                   <>
                     <LoadingSpinner className="size-4" />
-                    {t('markdownEmbedBlocks.loading', 'Loading…')}
+                    {t('common.loading', 'Loading…')}
                   </>
                 ) : (
                   <>
                     {t('markdownEmbedBlocks.pageLeft', 'This page went to another address.')}
-                    <Button type="button" variant="outline" size="xs" onClick={restart}>
+                    <Button type="button" variant="outline" size="xs" onClick={reload}>
                       {reloadLabel}
                     </Button>
                   </>

@@ -106,7 +106,7 @@ export function BoardSelection({
       >
         {text ? (
           <Button type="button" variant="ghost" size="xs" onClick={copyText}>
-            {t('markdownEmbedBlocks.copyText', 'Copy')}
+            {t('common.copy', 'Copy')}
           </Button>
         ) : null}
         <Button type="button" variant="ghost" size="xs" onClick={copyImage}>

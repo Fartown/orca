@@ -1,14 +1,14 @@
-const KEPT = 200
-const heights = new Map<string, number>()
+import { BoundedMap } from '../../../shared/collections/bounded-map'
+
+const heights = new BoundedMap<string, number>({
+  maxEntries: 200,
+  maxBytes: 16 * 1024 * 1024,
+  sizeOf: (_, source) => source.length * 2
+})
 
 /** How tall a page last was, so scrolling back to it does not move the document. */
-export const readHtmlBoxHeight = (source: string): number | null => heights.get(source) ?? null
+export const readHtmlBoxHeight = (source: string): number | null => heights.peek(source) ?? null
 
-export function rememberHtmlBoxHeight(source: string, height: number): void {
-  heights.delete(source)
+export const rememberHtmlBoxHeight = (source: string, height: number): void => {
   heights.set(source, height)
-  const oldest = heights.size > KEPT ? heights.keys().next().value : undefined
-  if (oldest !== undefined) {
-    heights.delete(oldest)
-  }
 }

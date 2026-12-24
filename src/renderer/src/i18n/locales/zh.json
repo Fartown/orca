@@ -6,7 +6,6 @@
     "reload": "重新加载",
     "copySource": "复制源码",
     "source": "源码",
-    "loading": "加载中…",
     "pageLeft": "这个页面跳到了别的地址。",
     "webPage": "网页",
     "board": "画板",
@@ -17,7 +16,6 @@
     "download": "下载",
     "downloaded": "已下载",
     "downloadUndrawn": "下载失败：这张图没能转成文件",
-    "copyText": "复制",
     "copyImage": "复制为图片",
     "copyPicture": "复制图片",
     "copied": "已复制",
@@ -29,8 +27,7 @@
     "nothingInIt": "这块还没有内容",
     "notLoaded": "这个网页没能加载出来",
     "fileUnreadable": "读不到这个文件",
-    "fileEmpty": "这个文件是空的",
-    "retry": "重试"
+    "fileEmpty": "这个文件是空的"
   },
   "sessionNotes": {
     "title": "笔记",

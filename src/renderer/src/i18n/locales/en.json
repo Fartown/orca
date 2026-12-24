@@ -6,7 +6,6 @@
     "reload": "Reload",
     "copySource": "Copy source",
     "source": "Source",
-    "loading": "Loading…",
     "pageLeft": "This page went to another address.",
     "webPage": "Web page",
     "board": "Board",
@@ -17,7 +16,6 @@
     "download": "Download",
     "downloaded": "Downloaded",
     "downloadUndrawn": "Could not download: this drawing did not turn into a file",
-    "copyText": "Copy",
     "copyImage": "Copy as image",
     "copyPicture": "Copy image",
     "copied": "Copied",
@@ -29,8 +27,7 @@
     "nothingInIt": "This block has nothing in it yet",
     "notLoaded": "This page could not be loaded",
     "fileUnreadable": "This file could not be read",
-    "fileEmpty": "This file is empty",
-    "retry": "Retry"
+    "fileEmpty": "This file is empty"
   },
   "sessionNotes": {
     "title": "Notes",
