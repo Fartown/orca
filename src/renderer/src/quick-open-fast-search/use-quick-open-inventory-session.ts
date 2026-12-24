@@ -9,5 +9,10 @@ export function useQuickOpenInventorySession(enabled: boolean): () => string {
       session.current = null
     }
   }, [enabled])
-  return useCallback(() => (session.current ??= createNonSecureContextUuid()), [])
+  return useCallback(() => {
+    if (session.current === null) {
+      session.current = createNonSecureContextUuid()
+    }
+    return session.current
+  }, [])
 }

@@ -1,29 +1,30 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QuickOpenPathRanker } from '../../shared/quick-open/quick-open-path-search'
 import { QuickOpenInventoryCache, type InventoryScan } from './quick-open-inventory-cache'
 
 /** A disk whose scans finish only when told to, reading the files present when each one started. */
 function fakeDisk(initial: string[]) {
-  const disk = { files: initial, started: 0, finish: [] as (() => void)[] }
+  const disk = { files: initial, started: 0 }
+  const finish: (() => void)[] = []
   const scan: InventoryScan = async (consider, signal) => {
     disk.started++
     const seen = [...disk.files]
-    await new Promise<void>((resolve) => disk.finish.push(resolve))
+    await new Promise<void>((resolve) => finish.push(resolve))
     seen.forEach(consider)
     if (signal.aborted) {
       throw new Error('scan stopped')
     }
   }
   const finishNext = async (): Promise<void> => {
-    while (disk.finish.length === 0) {
-      await new Promise((resolve) => setTimeout(resolve, 1))
-    }
-    disk.finish.shift()?.()
+    await vi.waitFor(() => expect(finish).not.toHaveLength(0))
+    finish.shift()?.()
   }
   return { disk, scan, finishNext }
 }
 
 const base = { key: 'root', limit: 32 }
+
+afterEach(() => vi.useRealTimers())
 
 describe('QuickOpenInventoryCache', () => {
   it('answers every keystroke of one search box from a single scan, even after the first is aborted', async () => {
@@ -67,11 +68,12 @@ describe('QuickOpenInventoryCache', () => {
   })
 
   it('does not trust a scan that was already running when the search box opened', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] })
     const { disk, scan, finishNext } = fakeDisk(['old.md'])
     const cache = new QuickOpenInventoryCache()
     const before = cache.search({ ...base, session: 'a', query: 'md', scan })
     disk.files = ['old.md', 'created.md']
-    await new Promise((resolve) => setTimeout(resolve, 2))
+    vi.advanceTimersByTime(1)
     const opened = cache.search({ ...base, session: 'b', query: 'md', scan, awaitRefresh: true })
     await finishNext()
     await before
