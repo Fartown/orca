@@ -17,6 +17,9 @@ export type EmbedFiles = {
 export const embedFileHref = (path: string): string =>
   escapeLiteralPercent(path).replaceAll('#', '%23').replaceAll('?', '%3F')
 
+/** A build empties its folder before it writes the files again. */
+const GONE_MS = 1000
+
 /** What was read last, so a block that comes back shows at once. */
 const remembered = new BoundedMap<string, string>({
   maxEntries: 30,
@@ -53,13 +56,23 @@ export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boo
       (sent) => ({ sent }),
       () => null
     )
-    if (asked === turn.current) {
-      // What was read before stands until the file is known to be gone.
-      const latest = read && (read.sent ?? known.current)
-      if (latest !== null) {
+    // What was read before stands until the file is known to be gone, and to stay so.
+    const latest = read && (read.sent ?? known.current)
+    const show = (): void => {
+      if (asked !== turn.current) {
+        return
+      }
+      if (latest === null) {
+        remembered.delete(key)
+      } else {
         remembered.set(key, latest)
       }
       setResult({ key, text: latest })
+    }
+    if (read === null && known.current !== null) {
+      window.setTimeout(show, GONE_MS)
+    } else {
+      show()
     }
     return typeof read?.sent === 'string'
   }, [files, key, path, setResult])
