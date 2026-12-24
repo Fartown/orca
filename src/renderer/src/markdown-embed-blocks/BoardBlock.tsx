@@ -23,6 +23,7 @@ export function BoardBlock({
   title,
   source,
   mermaid = false,
+  outdated = false,
   onModifierClick,
   fallback
 }: {
@@ -32,6 +33,8 @@ export function BoardBlock({
   /** The text of the fence the drawing was written as, offered for copying. */
   source?: string
   mermaid?: boolean
+  /** Its source has changed since: an export waits for the next drawing. */
+  outdated?: boolean
   /** Handles a modified click on it; true when it did, so the board does not open. */
   onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
   /** Shown where the canvas's code cannot be loaded; a picture of the drawing otherwise. */
@@ -59,7 +62,13 @@ export function BoardBlock({
     return <>{fallback}</>
   }
   return (
-    <div ref={boxRef} data-embed-block="" data-board-block="" className="group/embed relative my-3">
+    <div
+      ref={boxRef}
+      data-embed-block=""
+      data-board-block=""
+      data-picture-coming={outdated ? title : undefined}
+      className="group/embed relative my-3"
+    >
       <div className="mermaid-block">
         <svg
           viewBox={`0 0 ${size.width} ${size.height}`}

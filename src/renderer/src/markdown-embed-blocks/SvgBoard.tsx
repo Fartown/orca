@@ -27,6 +27,7 @@ export function SvgBoard({
   title,
   file,
   source,
+  outdated,
   onModifierClick
 }: {
   markup: string
@@ -36,14 +37,17 @@ export function SvgBoard({
   file?: string
   /** Set for a fence, whose text can be copied. */
   source?: string
+  /** Its source has changed since: an export waits for the next drawing. */
+  outdated?: boolean
   /** Handles a modified click on it; true when it did, so the board does not open. */
   onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const image = useMemo(() => readSvgEmbedImage(written), [written])
+  const board = t('markdownEmbedBlocks.board', 'Board')
   if (!image) {
     return (
-      <div className="mermaid-block">
+      <div className="mermaid-block" data-picture-coming={outdated ? board : undefined}>
         <div className="mermaid-error">
           {t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')}{' '}
           {t('markdownEmbedBlocks.invalidSvg', 'Not a valid SVG image')}
@@ -58,13 +62,9 @@ export function SvgBoard({
     <BoardBlock
       markup={image.markup}
       size={image.size}
-      title={
-        title ||
-        titleIn(image.markup) ||
-        (file && nameOfFile(file)) ||
-        t('markdownEmbedBlocks.board', 'Board')
-      }
+      title={title || titleIn(image.markup) || (file && nameOfFile(file)) || board}
       source={source}
+      outdated={outdated}
       onModifierClick={onModifierClick}
     />
   )
@@ -79,7 +79,7 @@ function TypedSvgBoard({
 }): React.JSX.Element {
   // The last drawing stays while the next one is typed.
   const settled = useSettled(source, EDIT_SETTLE_MS)
-  const board = <SvgBoard markup={settled} source={settled} />
+  const board = <SvgBoard markup={settled} source={settled} outdated={settled !== source} />
   return className ? <div className={className}>{board}</div> : board
 }
 

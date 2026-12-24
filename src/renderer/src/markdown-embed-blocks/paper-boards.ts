@@ -48,12 +48,12 @@ function nameMissingPictures(copy: Element): void {
 
 /** In a copy of a document made for export, puts each whole drawing where the reader has a canvas. */
 export async function drawBoardsForPaper(onScreen: Element, copy: Element): Promise<void> {
-  nameMissingPictures(copy)
   const sources = Array.from(onScreen.querySelectorAll(BOARDS), (block) => boardSources.get(block))
+  const copies = Array.from(copy.querySelectorAll(BOARDS))
+  nameMissingPictures(copy)
   if (sources.length === 0) {
     return
   }
-  const copies = Array.from(copy.querySelectorAll(BOARDS))
   const { boardOnPaper } = await import('./board/board-on-paper')
   for (const [index, source] of sources.entries()) {
     if (source) {
