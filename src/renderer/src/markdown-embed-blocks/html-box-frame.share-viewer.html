@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8" />
+<script>
+  // Only ever in a frame without an origin: opened as itself, it would run what it is sent as this site.
+  if (window.origin === 'null' && parent !== window) {
+    addEventListener('message', (event) => {
+      if (event.source === parent && event.data && typeof event.data.orcaHtmlBoxPage === 'string') {
+        document.open()
+        document.write(event.data.orcaHtmlBoxPage)
+        document.close()
+      }
+    })
+    parent.postMessage('orca-html-box-frame', '*')
+  }
+</script>

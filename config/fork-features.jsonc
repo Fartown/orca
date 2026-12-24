@@ -7318,6 +7318,7 @@
         "src/shared/markdown-embed-blocks/html-box-document.ts",
         "src/shared/markdown-embed-blocks/html-box-guest-script.ts",
         "src/shared/markdown-embed-blocks/html-box-databases.ts",
+        "src/renderer/src/markdown-embed-blocks/html-box-frame.share-viewer.html",
         "src/shared/markdown-embed-blocks/html-box-guest/page-databases.generated.ts",
         "config/scripts/markdown-embed-blocks/build-html-box-databases.mjs",
         "src/shared/markdown-embed-blocks/svg-embed-source.ts",

@@ -38,6 +38,11 @@ export function htmlBoxTheme(
   }
 }
 
+/** An address of the page's own that leads nowhere: a relative one must not reach the app's files. */
+const BASE = '<base href="about:srcdoc">'
+/** The first tag inside `<html>`, whose own attributes may hold any text. */
+const HEAD_START = /^<html(?:\s[^\s"=]+(?:="[^"]*")?)*><head(?:\s[^\s"=]+(?:="[^"]*")?)*>/
+
 function element(page: Document, name: string, text: string, id?: string): HTMLElement {
   const node = page.createElement(name)
   node.textContent = text
@@ -81,12 +86,10 @@ export function buildHtmlBoxDocument(args: {
       HTML_BOX_GUEST_SCRIPT.replace('__CONFIG__', () => config)
     )
   ]
-  if (!page.querySelector('base')) {
-    const base = page.createElement('base')
-    // An address of the page's own that leads nowhere: a relative one must not reach the app's files.
-    base.href = 'about:srcdoc'
-    head.unshift(base)
-  }
   page.head.prepend(...head)
-  return `<!doctype html>${page.documentElement.outerHTML}`
+  const hasBase = page.querySelector('base') !== null
+  const markup = page.documentElement.outerHTML
+  // Written as text: a parsed document answers to the policy of the one that made it, which may
+  // refuse any base address.
+  return `<!doctype html>${hasBase ? markup : markup.replace(HEAD_START, `$&${BASE}`)}`
 }
