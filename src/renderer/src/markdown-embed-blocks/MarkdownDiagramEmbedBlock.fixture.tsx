@@ -156,6 +156,41 @@ export const plantUmlRefused = defineFixture({
   interact: (frame) => untilDrawn(frame, 2)
 })
 
+const labelsForWhitePage = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="90" viewBox="0 0 320 90">
+  <rect x="10" y="30" width="110" height="46" rx="8" fill="#DCE8FF"/>
+  <text x="32" y="58" font-size="14" font-family="sans-serif" fill="#1F2329">订单服务</text>
+  <path d="M120 53h110" stroke="#666" stroke-width="2"/>
+  <text x="140" y="46" font-size="12" font-family="sans-serif" fill="#444">创建订单</text>
+  <text x="10" y="18" font-size="13" font-family="sans-serif" fill="#222">图是照着白底配的色</text>
+</svg>`
+
+const paleFills = `@startuml
+rectangle "客户端" #E3F2FD
+rectangle "服务端" #FFF3E0 {
+  component "订单" #C8E6C9
+}
+"客户端" --> "订单"
+@enduml`
+
+// Each must read in both themes: on its own page where this one would hide its text.
+export const inColoursOfItsOwn = defineFixture({
+  width: 420,
+  render: () => (
+    <div className="space-y-4 bg-background p-3 text-foreground">
+      <Case title="svg：深色字，没有底色">
+        <MarkdownDiagramEmbedBlock language="svg" source={labelsForWhitePage} />
+      </Case>
+      <Case title="svg：有自己的底色">
+        <MarkdownDiagramEmbedBlock language="svg" source={card} />
+      </Case>
+      <Case title="plantuml：自己配了浅色块">
+        <MarkdownDiagramEmbedBlock language="plantuml" source={paleFills} />
+      </Case>
+    </div>
+  ),
+  interact: (frame) => untilDrawn(frame, 3)
+})
+
 const fence = (language: string, source: string): string => `\`\`\`${language}\n${source}\n\`\`\``
 
 const comment = `下单链路改成这样：

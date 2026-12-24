@@ -15,7 +15,8 @@ import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import { svgMarkupDataUri } from '../../../src/shared/file-preview/svg-document'
 import type { MarkdownDiagramEmbedLanguage } from '../../../src/shared/markdown-embed-blocks/diagram-embed-language'
-import { readSvgEmbedImage } from '../../../src/shared/markdown-embed-blocks/svg-embed-source'
+import type { DiagramStore } from '../../../src/shared/markdown-embed-blocks/diagram-store'
+import { svgDiagrams } from '../../../src/shared/markdown-embed-blocks/svg-diagram-store'
 import { pagePlantUmlDiagrams } from './page-plantuml-diagrams'
 
 export type MobileDiagramEmbedBlockProps = {
@@ -26,6 +27,10 @@ export type MobileDiagramEmbedBlockProps = {
 }
 
 const TITLES: Record<MarkdownDiagramEmbedLanguage, string> = { svg: 'SVG', plantuml: 'PlantUML' }
+const DIAGRAMS: Record<MarkdownDiagramEmbedLanguage, DiagramStore> = {
+  svg: svgDiagrams,
+  plantuml: pagePlantUmlDiagrams
+}
 
 /** A `svg` or `plantuml` fence on the phone, in the frame a Mermaid diagram sits in. */
 export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
@@ -37,25 +42,16 @@ export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
   const dark = useMobileColorScheme() === 'dark'
   const hostRef = useRef<HostInstance>(null)
   const [expanded, setExpanded] = useState(false)
-  const drawsPlantUml = language === 'plantuml'
-  // Until this scheme's drawing is ready, the other scheme's stays instead of the source.
-  const plantUml = useSyncExternalStore(pagePlantUmlDiagrams.subscribe, () =>
-    drawsPlantUml
-      ? (pagePlantUmlDiagrams.read(source, dark) ?? pagePlantUmlDiagrams.read(source, !dark))
-      : null
+  const diagrams = DIAGRAMS[language]
+  // Until this scheme's drawing is ready, the other scheme's stays.
+  const diagram = useSyncExternalStore(
+    diagrams.subscribe,
+    () => diagrams.read(source, dark) ?? diagrams.read(source, !dark)
   )
-  useEffect(() => {
-    if (drawsPlantUml) {
-      pagePlantUmlDiagrams.draw(source, dark)
-    }
-  }, [dark, drawsPlantUml, source])
+  useEffect(() => diagrams.draw(source, dark), [dark, diagrams, source])
 
-  const svg = useMemo(
-    () => (language === 'svg' ? readSvgEmbedImage(source) : null),
-    [language, source]
-  )
-  const image = language === 'svg' ? svg : plantUml && 'markup' in plantUml ? plantUml : null
-  const reason = plantUml && 'error' in plantUml ? plantUml.error : null
+  const image = diagram && 'markup' in diagram ? diagram : null
+  const reason = diagram && 'error' in diagram ? diagram.error : null
   const uri = useMemo(() => (image ? svgMarkupDataUri(image.markup) : null), [image])
 
   useLayoutEffect(() => {
@@ -77,7 +73,7 @@ export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
     return () => host.replaceChildren()
   }, [image, language, uri])
 
-  if (drawsPlantUml && plantUml === null) {
+  if (diagram === null) {
     // Empty while the engine loads, as a Mermaid diagram's frame is.
     return (
       <MermaidFrame label={language}>

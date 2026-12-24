@@ -1,11 +1,4 @@
-import React, {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore
-} from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import '@/assets/mermaid-diagrams.css'
 import {
   readMermaidDiagramSize,
@@ -14,7 +7,8 @@ import {
 import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-epoch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownDiagramEmbedLanguage } from '../../../shared/markdown-embed-blocks/diagram-embed-language'
-import { readSvgEmbedImage } from '../../../shared/markdown-embed-blocks/svg-embed-source'
+import type { DiagramStore } from '../../../shared/markdown-embed-blocks/diagram-store'
+import { svgDiagrams } from '../../../shared/markdown-embed-blocks/svg-diagram-store'
 import { plantUmlDiagrams } from './plantuml-diagrams'
 import { useDocumentDarkMode } from './use-document-dark-mode'
 import { ZoomableDiagramImage } from './ZoomableDiagramImage'
@@ -29,7 +23,11 @@ type MarkdownDiagramEmbedBlockProps = {
 }
 
 const TITLES: Record<MarkdownDiagramEmbedLanguage, string> = { svg: 'SVG', plantuml: 'PlantUML' }
-const PLANTUML_EDIT_SETTLE_MS = 250
+const DIAGRAMS: Record<MarkdownDiagramEmbedLanguage, DiagramStore> = {
+  svg: svgDiagrams,
+  plantuml: plantUmlDiagrams
+}
+const EDIT_SETTLE_MS = 250
 
 /**
  * A `svg` or `plantuml` fence drawn as a picture. It mirrors MermaidBlock's markup and view
@@ -44,61 +42,51 @@ export function MarkdownDiagramEmbedBlock({
 }: MarkdownDiagramEmbedBlockProps): React.JSX.Element {
   const t = useTranslate()
   const dark = useDocumentDarkMode()
-  const drawsPlantUml = renderEnabled && language === 'plantuml'
-  const drawn = useSyncExternalStore(plantUmlDiagrams.subscribe, () =>
-    drawsPlantUml ? plantUmlDiagrams.read(source, dark) : null
+  const diagrams = DIAGRAMS[language]
+  const drawn = useSyncExternalStore(diagrams.subscribe, () =>
+    renderEnabled ? diagrams.read(source, dark) : null
   )
   // Until the current text and scheme are drawn, what is on screen stays.
   const [shown, setShown] = useState(drawn)
   if (drawn && drawn !== shown) {
     setShown(drawn)
   }
-  const plantUml = drawsPlantUml ? (drawn ?? shown) : null
+  const diagram = renderEnabled ? (drawn ?? shown) : null
   const requestedSource = useRef(source)
   useEffect(() => {
-    if (!drawsPlantUml) {
+    if (!renderEnabled) {
       return
     }
     if (source === requestedSource.current) {
-      plantUmlDiagrams.draw(source, dark)
+      diagrams.draw(source, dark)
       return
     }
-    // Why: a fence being typed changes on every key; the engine draws once the text rests.
+    // Why: a fence being typed changes on every key; it is drawn once the text rests.
     const timer = window.setTimeout(() => {
       requestedSource.current = source
-      plantUmlDiagrams.draw(source, dark)
-    }, PLANTUML_EDIT_SETTLE_MS)
+      diagrams.draw(source, dark)
+    }, EDIT_SETTLE_MS)
     return () => window.clearTimeout(timer)
-  }, [dark, drawsPlantUml, source])
+  }, [dark, diagrams, renderEnabled, source])
 
-  const svg = useMemo(
-    () => (renderEnabled && language === 'svg' ? readSvgEmbedImage(source) : null),
-    [language, renderEnabled, source]
-  )
-  const image = language === 'svg' ? svg : plantUml && 'markup' in plantUml ? plantUml : null
-  const imageIsCurrent = language === 'svg' || drawn !== null
-  const plantUmlError =
-    plantUml && 'error' in plantUml
-      ? plantUml.line === null
-        ? plantUml.error
-        : t('markdownEmbedBlocks.errorAtLine', '{{message}} (line {{line}})', {
-            message: plantUml.error,
-            line: plantUml.line
-          })
+  const image = diagram && 'markup' in diagram ? diagram : null
+  const error =
+    diagram && 'error' in diagram
+      ? language === 'svg'
+        ? t('markdownEmbedBlocks.invalidSvg', 'Not a valid SVG image')
+        : diagram.line === null
+          ? diagram.error
+          : t('markdownEmbedBlocks.errorAtLine', '{{message}} (line {{line}})', {
+              message: diagram.error,
+              line: diagram.line
+            })
       : null
-  const error = !renderEnabled
-    ? null
-    : language === 'svg'
-      ? svg
-        ? null
-        : t('markdownEmbedBlocks.invalidSvg', 'Not a valid SVG image')
-      : plantUmlError
 
   useEffect(() => {
-    if (imageIsCurrent && image?.size) {
-      rememberMermaidDiagramSize(source, image.size)
+    if (drawn && 'markup' in drawn && drawn.size) {
+      rememberMermaidDiagramSize(source, drawn.size)
     }
-  }, [image, imageIsCurrent, source])
+  }, [drawn, source])
 
   const reservedSize =
     renderEnabled && !image && error === null ? readMermaidDiagramSize(source) : null

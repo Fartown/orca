@@ -7179,6 +7179,9 @@
         "src/shared/markdown-embed-blocks/plantuml-diagram-store.ts",
         "src/shared/markdown-embed-blocks/plantuml-engine-output.ts",
         "src/shared/markdown-embed-blocks/plantuml-engine-extras.ts",
+        "src/shared/markdown-embed-blocks/diagram-store.ts",
+        "src/shared/markdown-embed-blocks/svg-diagram-store.ts",
+        "src/shared/markdown-embed-blocks/readable-diagram.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/plantuml-diagrams.share-viewer.ts",
@@ -7194,6 +7197,7 @@
       ],
       "dependsOn": [
         "src/shared/collections/bounded-map.ts",
+        "src/shared/color/rgba-contrast.ts",
         "src/shared/document-preview/pan-zoom-view.ts",
         "src/shared/file-preview/svg-document.ts",
         "src/renderer/src/assets/mermaid-diagrams.css",

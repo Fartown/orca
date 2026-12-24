@@ -1,7 +1,8 @@
 import { BoundedMap } from '../collections/bounded-map'
 import { readSvgIntrinsicSize } from '../file-preview/svg-document'
+import type { DiagramStore, DrawnDiagram } from './diagram-store'
 import { readPlantUmlEngineOutput } from './plantuml-engine-output'
-import type { MarkdownDiagramEmbedImage } from './svg-embed-source'
+import { readableDiagram } from './readable-diagram'
 
 /** The call of `@plantuml/core` the store uses; mobile and desktop each load their own copy. */
 export type PlantUmlEngine = {
@@ -12,9 +13,6 @@ export type PlantUmlEngine = {
     options?: { dark?: boolean }
   ): void
 }
-
-/** `line` is the line of the fence the engine stopped at, from 1, when it names one. */
-export type PlantUmlDiagram = MarkdownDiagramEmbedImage | { error: string; line: number | null }
 
 /** Feishu exports and most hand-written fences carry the markers; bare bodies get them added. */
 export function plantUmlSourceLines(source: string): { lines: string[]; markersAdded: boolean } {
@@ -37,11 +35,11 @@ function errorMessage(error: unknown): string {
 
 function ignoreOutput(): void {}
 
-export type PlantUmlDiagramStore = ReturnType<typeof createPlantUmlDiagramStore>
-
 /** Draws each source once per colour scheme, so a block that remounts shows its diagram at once. */
-export function createPlantUmlDiagramStore(loadEngine: () => Promise<PlantUmlEngine>) {
-  const drawn = new BoundedMap<string, PlantUmlDiagram>({
+export function createPlantUmlDiagramStore(
+  loadEngine: () => Promise<PlantUmlEngine>
+): DiagramStore {
+  const drawn = new BoundedMap<string, DrawnDiagram>({
     maxEntries: 200,
     maxBytes: 16 * 1024 * 1024,
     sizeOf: (diagram, key) =>
@@ -64,7 +62,7 @@ export function createPlantUmlDiagramStore(loadEngine: () => Promise<PlantUmlEng
     return enginePromise
   }
 
-  function render(core: PlantUmlEngine, source: string, dark: boolean): Promise<PlantUmlDiagram> {
+  function render(core: PlantUmlEngine, source: string, dark: boolean): Promise<DrawnDiagram> {
     const { lines, markersAdded } = plantUmlSourceLines(source)
     return new Promise((resolve) => {
       // The engine draws in the order it is asked, so nothing comes between these two.
@@ -92,25 +90,35 @@ export function createPlantUmlDiagramStore(loadEngine: () => Promise<PlantUmlEng
     })
   }
 
+  async function readableRender(source: string, dark: boolean): Promise<DrawnDiagram> {
+    const core = await engine()
+    const diagram = await render(core, source, dark)
+    if ('error' in diagram) {
+      return diagram
+    }
+    // The engine's dark scheme writes white over the light fills a source sets itself.
+    return readableDiagram(diagram, dark, async () => {
+      const other = await render(core, source, !dark)
+      return 'markup' in other ? other : null
+    })
+  }
+
   return {
-    subscribe: (listener: () => void): (() => void) => {
+    subscribe: (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    /** The same object for as long as the result stands, so it can be a store snapshot. */
-    read: (source: string, dark: boolean): PlantUmlDiagram | null => {
+    read: (source, dark) => {
       const key = keyOf(source, dark)
       return drawn.get(key) ?? loadFailures.get(key) ?? null
     },
-    /** Starts drawing unless it is drawn or under way; a block calls it when it mounts. */
-    draw: (source: string, dark: boolean): void => {
+    draw: (source, dark) => {
       const key = keyOf(source, dark)
       if (drawn.has(key) || drawing.has(key)) {
         return
       }
       drawing.add(key)
-      engine()
-        .then((core) => render(core, source, dark))
+      readableRender(source, dark)
         .then(
           (diagram) => {
             loadFailures.delete(key)
