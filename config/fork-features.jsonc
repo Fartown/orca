@@ -7417,6 +7417,7 @@
         "src/renderer/src/components/native-chat/media/visuals/use-native-chat-visual-theme.ts",
         "src/renderer/src/components/native-chat/links/actions/native-chat-file-link.ts",
         "src/renderer/src/components/native-chat/links/actions/native-chat-file-link-context.ts",
+        "src/renderer/src/components/native-chat/markdown/native-chat-markdown-code-block-context.ts",
         "src/renderer/src/components/native-chat/media/images/native-chat-markdown-image-owner.tsx",
         "src/renderer/src/components/native-chat/viewport/scroll/native-chat-autoscroll.ts",
         "src/renderer/src/components/native-chat/viewport/scroll/native-chat-reader-scroll-input.ts",
@@ -7518,7 +7519,7 @@
         },
         {
           "file": "src/main/self-hosted-artifacts/server/artifact-share-markdown-page.ts",
-          "mustContain": "\"frame-src 'self'\"",
+          "mustContain": "\"frame-src 'self' http: https:\"",
           "why": "that page may be framed by a shared document"
         },
         {
