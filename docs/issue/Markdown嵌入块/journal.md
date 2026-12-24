@@ -23,7 +23,7 @@ external_ids:
 | 方案     | [solutions/手机HTML嵌入块技术方案.md](solutions/手机HTML嵌入块技术方案.md)     | reviewing    | 网页在手机上运行、联网由电脑代办、写请求只发一次、音视频由 App 播放    |
 | 测试用例 | [tests/cases/画板块测试用例.md](tests/cases/画板块测试用例.md)                 | ready        | 画板的二十五条用例，夹具在 tests/samples                               |
 | 测试用例 | [tests/cases/飞书互相导入测试用例.md](tests/cases/飞书互相导入测试用例.md)     | ready        | 和飞书互相导入的十条用例                                               |
-| 测试用例 | [tests/cases/HTML嵌入块测试用例.md](tests/cases/HTML嵌入块测试用例.md)         | ready        | 电脑上网页块的十七条用例，含 SSH 和四项重点异常                        |
+| 测试用例 | [tests/cases/HTML嵌入块测试用例.md](tests/cases/HTML嵌入块测试用例.md)         | ready        | 电脑上网页块的十八条用例，含 SSH 和四项重点异常                        |
 | 测试用例 | [tests/cases/手机HTML嵌入块测试用例.md](tests/cases/手机HTML嵌入块测试用例.md) | ready        | 手机上网页块的十三条用例                                               |
 
 ## 2. 决策点记录
@@ -209,6 +209,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-25 智能体改写文档时，正在用的网页和画板不再重来
+
+- 本轮目标：智能体在旁边接着写文档时，读者正在用的网页和画板一直在
+- 完成内容：预览、分享页、大文档里的块按内容认，上面加、中间插、删掉、调换顺序都不让网页重新加载，填的内容、滚动位置、正在播的视频还在；列表、引用、高亮块、分栏里的一样；整屏不会自己退出；画板的缩放和位置不变
+- 代码或文档变更：分支 feat/markdown-html-box；`src/renderer/src/markdown-embed-blocks/` 的 block-keys、document-blocks、KeptMarkdown、use-kept-rows、use-whole-moves；预览多一处接缝 MarkdownPreviewBody.tsx；需求 6.8 和验收标准各加一条，方案 7.7 加一节，用例加 TC-118
+- 验证证据：脚本在后台运行的真实应用里边用边改：改之前短文档八项全不通过，网页每次都重新打开；改之后网页一次都没有重新打开。脚本在 .docs/markdown-html-box-ui-validation/2026-12-24/scripts/desktop-edits.spec.ts
+- 未解决问题：同时新开一个网页时，正在输入的网页会丢掉焦点，字还在但要再点一下；富文本里文档被改写时网页仍会重新加载。两处接着改
+- 下一步：修上面两处；测试在完整应用和 SSH 工作区里按 TC-118 走一遍
 
 ### 2026-12-25 和飞书互相导入独立复验后的收尾
 

@@ -7,6 +7,7 @@ import type { BoardMemory } from '../../../shared/markdown-embed-blocks/board/bo
 import { boardSources } from './paper-boards'
 import { useBoardModule } from './use-board-module'
 import { usePrinting } from './use-printing'
+import { useWholeMoves } from './use-whole-moves'
 import { useWithinReach } from './use-within-reach'
 
 /** How many times its width a place in the document gets at most; the whole drawing fits into it. */
@@ -45,6 +46,7 @@ export function BoardBlock({
   const printing = usePrinting()
   const board = useBoardModule()
   const [memory] = useState<BoardMemory>(() => ({ view: null }))
+  useWholeMoves(boxRef)
 
   useLayoutEffect(() => {
     if (boxRef.current) {

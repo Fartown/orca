@@ -42,7 +42,7 @@ import { useLatestHandler } from '@/lib/use-latest-handler'
 import { readGitHubCalloutKind } from '../../../../../../shared/github/markdown/github-callouts'
 import { useTranslate } from '@/i18n/use-translate'
 import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
-import { markdownEmbedCode, markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
+import { markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
 function hasMermaidCodeClass(value: unknown): boolean {
@@ -101,7 +101,9 @@ const annotatedBlockComponents = {
           imageContext={imageContext}
           onModifierClick={onModifierClick}
         />
-      ) : embed || classes.some(hasMermaidCodeClass) ? (
+      ) : embed ? (
+        <MarkdownEmbedBlock {...embed} />
+      ) : classes.some(hasMermaidCodeClass) ? (
         children
       ) : (
         <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
@@ -371,10 +373,6 @@ export function useMarkdownPreviewComponents({
               <MermaidBlock content={String(children).trimEnd()} onExpand={expandMermaidDiagram} />
             </div>
           )
-        }
-        const embed = markdownEmbedCode(props.node)
-        if (embed) {
-          return <MarkdownEmbedBlock {...embed} />
         }
         return (
           <code className={className} {...props}>

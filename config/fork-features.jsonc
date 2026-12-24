@@ -7343,6 +7343,10 @@
         "src/shared/markdown-embed-blocks/html-box-frame.ts",
         "src/main/markdown-embed-blocks/html-box-frames.ts",
         "src/renderer/src/markdown-embed-blocks/reader-rush.ts",
+        "src/renderer/src/markdown-embed-blocks/block-keys.ts",
+        "src/renderer/src/markdown-embed-blocks/KeptMarkdown.tsx",
+        "src/renderer/src/markdown-embed-blocks/use-kept-rows.ts",
+        "src/renderer/src/markdown-embed-blocks/use-whole-moves.ts",
         "src/shared/markdown-embed-blocks/html-box-guest/page-databases.generated.ts",
         "config/scripts/markdown-embed-blocks/build-html-box-databases.mjs",
         "src/shared/markdown-embed-blocks/svg-embed-source.ts",
@@ -7513,6 +7517,7 @@
         "src/renderer/src/i18n/i18n.ts",
         "src/renderer/src/components/editor/rich-markdown/search/rich-markdown-search-matches-cache.ts",
         "src/renderer/src/hooks/clipboard/use-clipboard-text-copy-feedback.ts",
+        "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-render-tree.tsx",
         "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-tree-content.ts",
         "src/renderer/src/app-shell/platform/web-client-location.ts",
         "src/shared/identifiers/non-secure-context-uuid.ts",
@@ -7532,6 +7537,7 @@
         "src/renderer/src/runtime/files/reads/runtime-paged-file-read.ts",
         "src/renderer/src/runtime/files/watching/worktree-file-change-event.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/shallow.ts",
         "src/renderer/src/store/slices/worktrees/worktree.test-fixture.ts",
         "src/renderer/src/store/use-app-store-keys.ts",
         "mobile/src/components/feedback/MobileStateView.tsx",
@@ -7712,7 +7718,7 @@
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
-          "mustContain": "markdownEmbedCode(props.node)",
+          "mustContain": "<MarkdownEmbedBlock {...embed} />",
           "why": "the read-only preview draws svg fences and runs html-box pages instead of listing their source"
         },
         {
@@ -7737,13 +7743,23 @@
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
-          "mustContain": "webPages: webPageBlocks(tree)",
-          "why": "says which blocks of a document are web pages, for the preview to put the next ones in place early"
+          "mustContain": "...previewNotes(tree)",
+          "why": "says which blocks of a document are web pages, for the preview to put the next ones in place early, and what each block is, to know it again after an edit"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/viewport/VirtualMarkdownPreviewBody.tsx",
           "mustContain": "withPagesAround(",
           "why": "a web page is in the document before the reader gets to it: one that starts on screen holds up the scroll"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/viewport/VirtualMarkdownPreviewBody.tsx",
+          "mustContain": "useKeptRows(",
+          "why": "pages and boards of a long document go on while an agent writes above them"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewBody.tsx",
+          "mustContain": "<KeptMarkdown",
+          "why": "the same in any other document: React would take the blocks after a new one out and put them in again, which starts their pages over"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
@@ -8043,6 +8059,8 @@
         "src/shared/markdown-embed-blocks/html-box-database-host.test.ts",
         "src/shared/markdown-embed-blocks/html-box-storage.test.ts",
         "src/renderer/src/markdown-embed-blocks/page-blocks.test.ts",
+        "src/renderer/src/markdown-embed-blocks/block-keys.test.ts",
+        "src/renderer/src/markdown-embed-blocks/KeptMarkdown.test.tsx",
         "src/shared/markdown-embed-blocks/feishu/feishu-board-file.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-document.test.ts",
         "src/cli/feishu/feishu-pull.test.ts",

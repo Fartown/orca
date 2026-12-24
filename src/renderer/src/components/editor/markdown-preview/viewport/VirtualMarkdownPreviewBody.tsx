@@ -12,9 +12,10 @@ import type { Components } from 'react-markdown'
 import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
-import { withPagesAround } from '@/markdown-embed-blocks/preview-pages'
+import { KeptTree } from '@/markdown-embed-blocks/KeptMarkdown'
+import { withPagesAround, type PreviewNotes } from '@/markdown-embed-blocks/preview-pages'
+import { useKeptRows } from '@/markdown-embed-blocks/use-kept-rows'
 import { scrollTopCache } from '@/components/editor/model-lifetime/retention/editor-view-state-cache'
-import { renderMarkdownPreviewTree } from '../render-tree/markdown-preview-render-tree'
 import { scrollMarkdownPreviewVirtualizer } from './markdown-preview-anchor-navigation'
 import type { MarkdownPreviewSearchInstance } from '../search/markdown-preview-search'
 import { useMarkdownPreviewSearchReveal } from '../search/use-markdown-preview-search-reveal'
@@ -55,7 +56,7 @@ const RenderedBlock = memo(function RenderedBlock({
   components: Components
 }) {
   useUiLanguageRevision()
-  return <>{renderMarkdownPreviewTree(block.tree, components)}</>
+  return <KeptTree tree={block.tree} components={components} />
 })
 
 export function VirtualMarkdownPreviewBody({
@@ -76,7 +77,7 @@ export function VirtualMarkdownPreviewBody({
 }: {
   inert: boolean
   revision: number
-  document: MarkdownPreviewDocument
+  document: MarkdownPreviewDocument & PreviewNotes
   client: MarkdownPreviewDocumentClient
   components: Components
   rootRef: RefObject<HTMLDivElement | null>
@@ -94,7 +95,9 @@ export function VirtualMarkdownPreviewBody({
     client: MarkdownPreviewDocumentClient
     blocks: MarkdownPreviewRenderedBlock[]
     indicesKey: string
+    rowKeys: readonly string[]
   } | null>(null)
+  const { rowKeys, names, held, available } = useKeptRows(document, rendered)
   const [scrollMarks] = useState(createProgrammaticScrollMarks)
   const [anchor, setAnchor] = useState<PreviewReveal | null>(null)
   const virtualBodyRef = useRef<HTMLDivElement>(null)
@@ -108,18 +111,16 @@ export function VirtualMarkdownPreviewBody({
           (block.sourceEndLine ?? block.sourceLine) >= annotationLine
       )
     : -1
-  const getItemKey = useCallback(
-    (index: number) => markdownPreviewScrollAnchorKey(document.blocks[index]),
-    [document]
-  )
+  const getItemKey = useCallback((index: number) => rowKeys[index], [rowKeys])
   const rangeExtractor = useCallback(
     (range: Range) =>
       withPagesAround(
         markdownPreviewViewportIndices(range, pinnedAnnotationIndex),
         range,
-        document
+        document,
+        held
       ),
-    [document, pinnedAnnotationIndex]
+    [document, held, pinnedAnnotationIndex]
   )
   const layout = useMarkdownPreviewBodyLayout(virtualBodyRef, rootRef)
   const minimumRowHeight = markdownPreviewMinimumRowHeight(layout.height)
@@ -160,7 +161,7 @@ export function VirtualMarkdownPreviewBody({
       .request({ type: 'blocks', indices })
       .then((response) => {
         if (current && response.type === 'blocks') {
-          setRendered({ client, blocks: response.blocks, indicesKey })
+          setRendered({ client, blocks: response.blocks, indicesKey, rowKeys })
         }
       })
       .catch(() => {})
@@ -168,7 +169,7 @@ export function VirtualMarkdownPreviewBody({
       current = false
       client.cancel('blocks')
     }
-  }, [client, indicesKey])
+  }, [client, indicesKey, rowKeys])
   const viewportReady = rendered?.client === client && rendered.indicesKey === indicesKey
   useMarkdownPreviewScrollAnchor({
     blocks: document.blocks,
@@ -177,7 +178,8 @@ export function VirtualMarkdownPreviewBody({
     scrollCacheKey,
     revision,
     scrollMarks,
-    viewportReady
+    // Rows that stayed show where the reader was before their new text is there.
+    viewportReady: viewportReady || (rendered !== null && rendered.client !== client)
   })
   const revealSearchMatch = useMarkdownPreviewSearchReveal({
     client,
@@ -206,13 +208,9 @@ export function VirtualMarkdownPreviewBody({
     scrollMarks
   })
 
-  const available = new Map(
-    rendered?.client === client ? rendered.blocks.map((block) => [block.index, block] as const) : []
-  )
   return (
     <div
       ref={virtualBodyRef}
-      inert={inert || undefined}
       className="relative w-full"
       style={{ height: virtualizer.getTotalSize() }}
       data-markdown-virtual-preview="true"
@@ -226,6 +224,8 @@ export function VirtualMarkdownPreviewBody({
             data-preview-block-index={row.index}
             data-preview-block-key={markdownPreviewScrollAnchorKey(document.blocks[row.index])}
             data-preview-block-loaded={block ? true : undefined}
+            data-document-part={names[row.index]}
+            inert={(inert && !document.live?.includes(row.index)) || undefined}
             ref={block ? virtualizer.measureElement : undefined}
             className="absolute left-0 top-0 w-full flow-root"
             style={{

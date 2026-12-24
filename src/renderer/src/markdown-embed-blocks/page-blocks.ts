@@ -2,10 +2,10 @@ import { useLayoutEffect, type RefObject } from 'react'
 
 /** On the element of every block that shows a web page, or will once the reader is near. */
 export const PAGE_BLOCK = '[data-page-block]'
-/** A part of a long document, of which only those near the reader are there. */
-const NUMBERED_PART = 'data-preview-block-index'
+/** Names a part of a long document, of which only those near the reader are there. */
+const PART = 'data-document-part'
 /** What a document is shown in: a preview, an editor, one message of a chat. */
-const DOCUMENT = `[${NUMBERED_PART}], .markdown-body, .ProseMirror, .native-chat-markdown`
+const DOCUMENT = `[${PART}], .markdown-body, .ProseMirror, .native-chat-markdown`
 
 /** A page as it is written, or how to read it from the file it is in. */
 export type PageText = string | (() => Promise<string | null>)
@@ -42,6 +42,6 @@ export function placeOfPage(inside: Element, source: string): string | null {
       ? (other) => other.getAttribute(PAGE_FILE) === file
       : (other) => pageTexts.get(other) === source && !other.closest(`[${PAGE_FILE}]`)
   )
-  const part = root.getAttribute(NUMBERED_PART)
+  const part = root.getAttribute(PART)
   return JSON.stringify([part, file, alike.indexOf(place ?? block), alike.length])
 }

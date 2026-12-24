@@ -17,6 +17,7 @@ import { ReloadPageButton } from './ReloadPageButton'
 import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
 import { useSettled } from './use-settled'
+import { useWholeMoves } from './use-whole-moves'
 import { useWithinReach } from './use-within-reach'
 
 /** Started this far ahead of the reader. */
@@ -54,6 +55,7 @@ export function HtmlBoxEmbedBlock({
   const [filling, setFilling] = useState(false)
   // Ahead of the page itself, which is told from others by it.
   usePageText(boxRef, source)
+  useWholeMoves(boxRef)
   const { run, state, restart } = useHtmlBoxRun({
     slotRef,
     source: reread ? source : typed,
