@@ -60,7 +60,8 @@ gitGraph
 功能清单说“有什么”,`docs/issue/<需求>/` 说“为什么、到哪一步”。这个门禁让两边不漂移:
 
 - journal 的 frontmatter `status` 必须是 task-leader 的需求整体状态之一(clarifying / designing / implementing / testing / done / blocked),`created`/`updated` 是日期;正文必须按顺序有“关键文档链接 / 决策点记录 / 开发记录”三段;关键文档链接表里的链接必须存在、状态必须是文档状态词汇;每条开发记录必须有“本轮目标”和“验证证据”。
-- `requirements/*.md` 里的 `### REQ-<n>` 唯一、每条有“当前状态：”;标为“已实现”的 REQ 必须在 `tests/cases/*.md` 里被引用,否则就是没有验证就宣称完成。按 task-leader 新模板写的需求不编号，改为至少有一行的“功能清单”表；这张表没有逐行状态，所以 journal 进入 testing 或 done 后，表里每一行的功能名都必须出现在 `tests/cases/*.md` 里。
+- `requirements/*.md` 按 task-leader 的需求模板写，目标列在“功能清单”表里，不用 `REQ-<n>` 编号；2026-12-24 起新建的文档在标题或表格首列写 `REQ-<n>` 会被拦下。journal 进入 testing 或 done 后，表里每一行的功能名都必须出现在 `tests/cases/*.md` 里，否则就是没有验证就宣称完成。
+- 在那之前建的编号文档不用改：`### REQ-<n>` 唯一、每条有“当前状态：”，标为“已实现”的必须在 `tests/cases/*.md` 里被引用。
 - `docs/issue/README.md` 由 `pnpm generate:issue-index` 从清单(`goal` 字段)和各 journal(状态、更新日期、文档链接)生成,门禁校验它与事实源一致,不再手写。
 
 它和 `check:fork-features` 一起挂在 `pnpm lint`、PR 检查和周同步里。
@@ -106,7 +107,7 @@ Fork 的增量代码质量和 React Doctor 检查以 `HEAD` 与纯上游镜像 `
 5. 真机验证产物放 `.docs/<主题>-ui-validation/<日期>/{scripts,evidence,build}`,`.docs` 不进仓库;文档里引用完整相对路径。
 6. 删除或替换一个 fork 功能:先改 `fork-features.jsonc` 和策略,在 journal 记决策,再删代码。反过来做会被门禁拦下,这是设计如此。
 7. **每个功能都必须同时覆盖本地访问和 SSH 访问两种场景,缺一个就不算完成。** SSH 场景指:Orca 客户端在一台机器上,工作区、文件或服务在通过 SSH 连接的另一台机器上(例:在 mbp5 的 Orca 里通过 SSH 打开 minizc 上的文件)。
-   - 需求:`requirements/*.md` 的每条 REQ 都要分别写出本地场景和 SSH 场景的行为与验收;只写一种就是没写完。
+   - 需求:`requirements/*.md` 的每个功能都要分别写出本地场景和 SSH 场景的行为与验收;只写一种就是没写完。
    - 方案:逐项写清“这件事在哪台机器上执行”——读写的文件、访问的 `127.0.0.1` 与端口、环境变量、配置、调用的服务,分别属于客户端还是 SSH 主机;SSH 断开或未连接时怎么表现。不能默认“本机访问本机”。
    - 测试:`tests/cases/*.md` 必须有 SSH 场景用例;真机验证要在 SSH 场景下跑一遍,不能只在本机验。
    - 反例:自托管产物后端(2026-09-10)把服务地址写死成 `127.0.0.1:8787`,只在装服务的那台机器上验过。SSH 场景下客户端把请求发给了自己本机的 8787,被那里的 llm-proxy 转发到内部上游服务,文档正文和 Orca 账号 token 一起发了出去,分享失败。

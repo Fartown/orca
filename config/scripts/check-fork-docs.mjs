@@ -2,9 +2,10 @@
 // Docs gate for fork features. The feature registry says what exists; the task-leader
 // documents under docs/issue/<feature>/ say why it exists and how far it is. This keeps
 // the two from drifting: journal status vocabulary and sections, the key-document table,
-// REQ ids and their states (or a 功能清单 table), "已实现" REQs (or, once the journal is in
-// testing or done, every 功能清单 row) being covered by a test-case document, and the
-// docs/issue/README.md index being generated rather than hand-edited.
+// goals listed in a 功能清单 table rather than numbered, every row being covered by a
+// test-case document once the journal is testing or done (older numbered documents: REQ ids,
+// their states, and "已实现" REQs being covered), and the docs/issue/README.md index being
+// generated rather than hand-edited.
 //
 // Usage: node config/scripts/check-fork-docs.mjs [--write-index]
 // See docs/reference/fork-maintenance.md.
@@ -36,7 +37,10 @@ const JOURNAL_SECTIONS = ['## 1. 关键文档链接', '## 2. 决策点记录', '
 const RECORD_BULLETS = ['- 本轮目标', '- 验证证据']
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const REQ_HEADING = /^### (REQ-\d+)\b/
-const FEATURE_LIST_HEADING = /^## (?:\d+\.\s*)?功能清单\s*$/
+// Requirement documents created from this day on may not number their goals.
+const NUMBERING_RETIRED_ON = '2026-12-24'
+const NUMBERED_GOAL = /^(?:#{1,6} .*|\|\s*)\b(REQ-\d+)/
+const FEATURE_LIST_HEADING = /^##? (?:\d+\.\s*)?功能清单\s*$/
 // A 功能清单 has no per-row state; the journal reaching these says every row is built.
 const SHIPPED_JOURNAL_STATUSES = ['testing', 'done']
 const LINK = /\[[^\]]*\]\(([^)]+)\)/g
@@ -189,8 +193,22 @@ export function evaluateForkDocs({ registry, io }) {
     }
     const seen = new Map()
     const implemented = new Set()
+    const listed = []
     for (const file of requirementFiles) {
-      const lines = io.read(file).split('\n')
+      const text = io.read(file)
+      const lines = text.split('\n')
+      // An undated document counts as old as its feature.
+      const created = parseFrontmatter(text).fields?.created ?? fields?.created ?? ''
+      const numbered = lines.map((line) => line.match(NUMBERED_GOAL)?.[1]).find(Boolean)
+      if (!numbered) {
+        listed.push(...featureListNames(text))
+      } else if ((created.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? '') >= NUMBERING_RETIRED_ON) {
+        report(
+          file,
+          `goals are numbered (${numbered}); list them by name in a 功能清单 table (task-leader template).`
+        )
+        continue
+      }
       for (let index = 0; index < lines.length; index += 1) {
         const heading = lines[index].match(REQ_HEADING)
         if (!heading) {
@@ -214,17 +232,8 @@ export function evaluateForkDocs({ registry, io }) {
         }
       }
     }
-    const listed =
-      seen.size === 0
-        ? requirementFiles.flatMap((file) =>
-            featureListNames(io.read(file)).map((name) => ({ file, name }))
-          )
-        : []
     if (seen.size === 0 && requirementFiles.length > 0 && listed.length === 0) {
-      report(
-        requirementFiles[0],
-        `Feature ${feature.id}: no "### REQ-<n>" headings or 功能清单 table found.`
-      )
+      report(requirementFiles[0], `Feature ${feature.id}: no 功能清单 table found.`)
     }
     const caseFiles = io.exists(`${dir}/tests/cases`)
       ? markdownFilesIn(io, `${dir}/tests/cases`)
@@ -239,7 +248,7 @@ export function evaluateForkDocs({ registry, io }) {
       }
     }
     if (SHIPPED_JOURNAL_STATUSES.includes(fields?.status)) {
-      for (const { name } of listed) {
+      for (const name of listed) {
         if (!caseText.includes(name)) {
           report(
             caseFiles[0] ?? `${dir}/tests/cases`,
