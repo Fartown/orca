@@ -39,6 +39,8 @@ type TypedPathFiles = Pick<
   'files' | 'loading' | 'loadError' | 'truncated'
 > & {
   exactPath: string | null
+  /** The typed directory is still being read: an empty result is not a miss yet. */
+  lookingUp: boolean
 }
 
 /** The shared connection layer decides; a lookup never reaches for a host that is out of contact. */
@@ -141,7 +143,6 @@ export function useTypedPathFiles(
 
   const { files: listed, loading, loadError, truncated } = listing
   const current = looksUp && found?.scope === scope ? found : null
-  const pending = looksUp && current?.typed !== typed
   const match = useMemo(
     () =>
       !current || !typed
@@ -160,7 +161,8 @@ export function useTypedPathFiles(
   return {
     files,
     exactPath: match.exactPath,
-    loading: (loading || pending) && !answered,
+    lookingUp: looksUp && current?.typed !== typed,
+    loading: loading && !answered,
     loadError: answered ? null : loadError,
     truncated: truncated || match.truncated || (answered && (loading || loadError !== null))
   }

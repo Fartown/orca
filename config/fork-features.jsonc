@@ -7372,7 +7372,7 @@
         },
         {
           "file": "src/renderer/src/components/file-actions/quick-open/QuickOpen.tsx",
-          "mustContain": "useTypedPathFiles(listing, {",
+          "mustContain": "} = useTypedPathFiles(",
           "why": "Quick Open shows a typed path ahead of the full scan"
         }
       ],

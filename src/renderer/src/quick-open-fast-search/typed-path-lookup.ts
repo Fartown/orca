@@ -147,11 +147,11 @@ async function findDirectoryOnDisk(
   )
   const names: string[] = []
   for (const [index, segment] of segments.entries()) {
-    const folders = parents[index].filter((entry) => entry.isDirectory && isSearched(entry))
+    const folders = parents[index].filter((entry) => entry.isDirectory)
     const found =
       folders.find((entry) => entry.name === segment) ??
       folders.find((entry) => lowerQuickOpenText(entry.name) === lowerQuickOpenText(segment))
-    if (!found) {
+    if (!found || !isSearched(found)) {
       return null
     }
     names.push(found.name)

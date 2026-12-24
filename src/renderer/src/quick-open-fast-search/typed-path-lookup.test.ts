@@ -106,6 +106,11 @@ describe('lookupTypedPath', () => {
     expect((await lookup(query))?.files).toEqual([])
   })
 
+  it('does not open a link under the name of a real folder that differs only in case', async () => {
+    host.directories['/repo'].unshift(folder('Out'))
+    expect((await lookup('out/secret.md'))?.files).toEqual([])
+  })
+
   it('leaves out nested worktrees and, when they are hidden, Git-ignored files', async () => {
     host.gitIgnored.push('tmp/note.md')
     expect((await lookup('tmp/n', { excludePaths: ['/repo/tmp/nested-wt'] }))?.files).toEqual([

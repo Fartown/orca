@@ -104,11 +104,14 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
     recentPaths: history
   })
   const { recentError } = listing
-  const { files, exactPath, loading, loadError, truncated } = useTypedPathFiles(listing, {
-    enabled: listsFiles,
-    worktreeId: activeWorktreeId,
-    query: parsedTarget.pathQuery
-  })
+  const { files, exactPath, lookingUp, loading, loadError, truncated } = useTypedPathFiles(
+    listing,
+    {
+      enabled: listsFiles,
+      worktreeId: activeWorktreeId,
+      query: parsedTarget.pathQuery
+    }
+  )
   const workspaceSymbols = useQuickOpenWorkspaceSymbols({
     enabled: visible && isSymbolMode,
     worktreeId: activeWorktreeId,
@@ -301,7 +304,7 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
             disabled={opening}
             onSelectSymbol={handleSelectSymbol}
           />
-        ) : loading && !absoluteQuery ? (
+        ) : (loading || (lookingUp && filtered.length === 0)) && !absoluteQuery ? (
           <div className="py-6 text-center text-sm text-muted-foreground">
             {t('auto.components.QuickOpen.722a21e1a8', 'Loading files...')}
           </div>
