@@ -23,6 +23,8 @@ type StoreChange = {
 /** What one transaction of a page left behind, and the shape its database has now. */
 export type HtmlBoxDatabaseChange = {
   name: string
+  /** The version the page worked on; below `version` when the transaction was an upgrade. */
+  from: number
   version: number
   stores: KeptStore[]
   changes: StoreChange[]
@@ -98,14 +100,19 @@ function readStoreChange(value: unknown): StoreChange | null {
 }
 
 export function readHtmlBoxDatabaseChange(value: unknown): HtmlBoxDatabaseChange | null {
-  const { name, version, stores, changes } = fieldsOf(value)
+  const { from, changes } = fieldsOf(value)
+  const shape = readShape(value)
+  return shape && typeof from === 'number'
+    ? { ...shape, from, changes: listOf(changes, readStoreChange) }
+    : null
+}
+
+type Shape = Pick<HtmlBoxDatabaseChange, 'name' | 'version' | 'stores'>
+
+function readShape(value: unknown): Shape | null {
+  const { name, version, stores } = fieldsOf(value)
   return typeof name === 'string' && typeof version === 'number'
-    ? {
-        name,
-        version,
-        stores: listOf(stores, readStore),
-        changes: listOf(changes, readStoreChange)
-      }
+    ? { name, version, stores: listOf(stores, readStore) }
     : null
 }
 
@@ -118,21 +125,36 @@ function resultOf<T>(request: IDBRequest<T>): Promise<T> {
 
 let opened: Promise<IDBDatabase> | null = null
 
-async function openKept(
-  mode: IDBTransactionMode
-): Promise<{ shapes: IDBObjectStore; records: IDBObjectStore }> {
+type Kept = { transaction: IDBTransaction; shapes: IDBObjectStore; records: IDBObjectStore }
+
+async function openKept(mode: IDBTransactionMode): Promise<Kept> {
   opened ??= new Promise((resolve, reject) => {
     const request = indexedDB.open('orca-html-box', 1)
     request.onupgradeneeded = () => {
       request.result.createObjectStore(SHAPES)
       request.result.createObjectStore(RECORDS)
     }
-    request.onsuccess = () => resolve(request.result)
+    request.onsuccess = () => {
+      request.result.onclose = () => (opened = null)
+      resolve(request.result)
+    }
     request.onerror = () => reject(request.error)
   })
   opened.catch(() => (opened = null))
   const transaction = (await opened).transaction([SHAPES, RECORDS], mode)
-  return { shapes: transaction.objectStore(SHAPES), records: transaction.objectStore(RECORDS) }
+  return {
+    transaction,
+    shapes: transaction.objectStore(SHAPES),
+    records: transaction.objectStore(RECORDS)
+  }
+}
+
+/** Settles once what the transaction did is kept, or none of it is: a full disk included. */
+function ended(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () => reject(transaction.error)
+  })
 }
 
 /** Records are keyed by database, store and their own key; every key under `path` and no other. */
@@ -142,7 +164,7 @@ function under(...path: string[]): IDBKeyRange {
 
 export async function readHtmlBoxDatabase(name: string): Promise<HtmlBoxKeptDatabase | null> {
   const { shapes, records } = await openKept('readonly')
-  const shape = readHtmlBoxDatabaseChange(await resultOf(shapes.get(name)))
+  const shape = readShape(await resultOf(shapes.get(name)))
   if (!shape) {
     return null
   }
@@ -164,31 +186,47 @@ export async function readHtmlBoxDatabase(name: string): Promise<HtmlBoxKeptData
 
 export async function listHtmlBoxDatabases(): Promise<{ name: string; version: number }[]> {
   const { shapes } = await openKept('readonly')
-  return listOf(await resultOf(shapes.getAll()), readHtmlBoxDatabaseChange).map(
-    ({ name, version }) => ({ name, version })
-  )
+  return listOf(await resultOf(shapes.getAll()), readShape).map(({ name, version }) => ({
+    name,
+    version
+  }))
 }
 
-export async function saveHtmlBoxDatabase(change: HtmlBoxDatabaseChange): Promise<void> {
-  const { shapes, records } = await openKept('readwrite')
-  const { name, version, stores } = change
-  const before = readHtmlBoxDatabaseChange(await resultOf(shapes.get(name)))
-  shapes.put({ name, version, stores, changes: [] }, name)
-  if (before?.version !== version) {
-    // An upgrade may have dropped or renamed stores; it comes with every record there still is.
-    records.delete(under(name))
-  }
-  for (const { store, cleared, puts, deletes } of change.changes) {
-    if (cleared) {
-      records.delete(under(name, store))
+/**
+ * Keeps a change and answers with the version there is then, 0 for none. That is another one than the
+ * change's when it was made to a copy that has been overtaken: nothing of it is kept.
+ */
+export async function saveHtmlBoxDatabase(
+  change: HtmlBoxDatabaseChange
+): Promise<{ kept: boolean; version: number }> {
+  const { name, from, version, stores } = change
+  const { transaction, shapes, records } = await openKept('readwrite')
+  const write = async (): Promise<{ kept: boolean; version: number }> => {
+    const present = readShape(await resultOf(shapes.get(name)))?.version ?? 0
+    if (present !== from) {
+      return { kept: false, version: present }
     }
-    puts.forEach(([key, value]) => records.put(value, [name, store, key]))
-    deletes.forEach((key) => records.delete([name, store, key]))
+    shapes.put({ name, version, stores }, name)
+    if (from !== version) {
+      // An upgrade may have dropped or renamed stores; it comes with every record there still is.
+      records.delete(under(name))
+    }
+    for (const { store, cleared, puts, deletes } of change.changes) {
+      if (cleared) {
+        records.delete(under(name, store))
+      }
+      puts.forEach(([key, value]) => records.put(value, [name, store, key]))
+      deletes.forEach((key) => records.delete([name, store, key]))
+    }
+    return { kept: true, version }
   }
+  const [outcome] = await Promise.all([write(), ended(transaction)])
+  return outcome
 }
 
 export async function removeHtmlBoxDatabase(name: string): Promise<void> {
-  const { shapes, records } = await openKept('readwrite')
+  const { transaction, shapes, records } = await openKept('readwrite')
   shapes.delete(name)
   records.delete(under(name))
+  await ended(transaction)
 }

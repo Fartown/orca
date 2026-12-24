@@ -6,18 +6,18 @@ export const GUEST_DATABASES = [
   String.raw`let databases = null
 const asked = new Map()
 let questions = 0
-const ask = (name) => new Promise((answer) => {
+// Waits as long as it takes: a page told too early that there is no database would replace the one there is.
+const ask = (kind, fields) => new Promise((done, fail) => {
   const id = ++questions
-  asked.set(id, answer)
-  send('database-read', { id, name })
-  // An app that keeps no databases never answers; the page then starts with none.
-  startTimeout(() => { if (asked.delete(id)) answer(null) }, 3000)
+  asked.set(id, { done, fail })
+  send(kind, Object.assign({ id }, fields))
 })
 const openDatabases = () => (databases ??= loadDatabases()({
-  read: ask,
-  list: async () => (await ask(null)) || [],
-  save: (change) => send('database-save', { change }),
-  remove: (name) => send('database-remove', { name })
+  read: (name, version) => ask('database-read', { name, version }),
+  list: async () => (await ask('database-read', { name: null, version: null })) || [],
+  save: (change) => ask('database-save', { change }),
+  remove: (name) => send('database-remove', { name }),
+  letGo: (name) => send('database-let-go', { name })
 }))
 for (const name of ['indexedDB', 'IDBCursor', 'IDBCursorWithValue', 'IDBDatabase', 'IDBFactory', 'IDBIndex', 'IDBKeyRange',
   'IDBObjectStore', 'IDBOpenDBRequest', 'IDBRequest', 'IDBTransaction', 'IDBVersionChangeEvent']) {

@@ -17,20 +17,28 @@ export function readHtmlBoxStorage(): HtmlBoxStorage {
   )
 }
 
-/** Keeps what the page on channel `from` wrote and tells the other pages. */
-export function changeHtmlBoxStorage(change: HtmlBoxStorageChange, from: string): void {
-  try {
-    if (change.key === null) {
-      storedKeys().forEach((key) => localStorage.removeItem(key))
-    } else if (change.value === null) {
-      localStorage.removeItem(PREFIX + change.key)
-    } else {
-      localStorage.setItem(PREFIX + change.key, change.value)
+/** A value the device had no room for, and what its key still holds. */
+export type HtmlBoxStorageRefusal = { key: string; value: string; kept: string | null }
+
+/** Keeps what the page on channel `from` wrote and tells the other pages, unless there is no room. */
+export function changeHtmlBoxStorage(
+  change: HtmlBoxStorageChange,
+  from: string
+): HtmlBoxStorageRefusal | null {
+  const { key, value } = change
+  if (key === null) {
+    storedKeys().forEach((stored) => localStorage.removeItem(stored))
+  } else if (value === null) {
+    localStorage.removeItem(PREFIX + key)
+  } else {
+    try {
+      localStorage.setItem(PREFIX + key, value)
+    } catch {
+      return { key, value, kept: localStorage.getItem(PREFIX + key) }
     }
-  } catch {
-    // The device refused to store more; the pages open now still see the value.
   }
   listeners.forEach((listener) => listener(change, from))
+  return null
 }
 
 // Other windows of the app keep the same store; the browser tells this one about their writes.

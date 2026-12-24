@@ -2,10 +2,20 @@ export const GUEST_STORAGE = String.raw`// —— Storage. The frame has no orig
 // A page that reloads itself starts over from its first storage, unless its window carries the rest.
 let kept = null
 try { kept = JSON.parse(window.name) } catch (_) {}
-if (!kept || kept.channel !== C.channel) kept = { local: C.storage, session: {}, cookies: {} }
+if (!kept || kept.channel !== C.channel) kept = { local: C.storage, session: {} }
 const local = new Map(Object.entries(kept.local))
 const session = new Map(Object.entries(kept.session))
-const cookies = new Map(Object.entries(kept.cookies))
+const sizeOf = (items) => { let total = 0; items.forEach((value, key) => { total += key.length + value.length }); return total }
+local.room = session.room = C.storageLimit
+// The device is full. The value written is taken back, and the next one that needs room fails at once.
+const refuse = ({ key, value, kept }) => {
+  if (local.get(key) === value) {
+    if (kept === null) local.delete(key)
+    else local.set(key, kept)
+    dispatchEvent(new StorageEvent('storage', { key, oldValue: value, newValue: kept }))
+  }
+  local.room = sizeOf(local)
+}
 // The next page may already be on its way by pagehide; WebKit on phones fires only that one.
 let leaving = false
 const carry = () => {
@@ -13,14 +23,12 @@ const carry = () => {
   window.name = JSON.stringify({
     channel: C.channel,
     local: Object.fromEntries(local),
-    session: Object.fromEntries(session),
-    cookies: Object.fromEntries(cookies)
+    session: Object.fromEntries(session)
   })
 }
 addEventListener('beforeunload', carry)
 addEventListener('pagehide', carry)
 const storageOf = (items, changed) => {
-  const used = () => { let total = 0; items.forEach((value, key) => { total += key.length + value.length }); return total }
   const api = {
     get length() { return items.size },
     key(index) { return Array.from(items.keys())[index] ?? null },
@@ -29,7 +37,7 @@ const storageOf = (items, changed) => {
       key = String(key); value = String(value)
       const before = items.get(key)
       const growth = before === undefined ? key.length + value.length : value.length - before.length
-      if (growth > 0 && used() + growth > C.storageLimit) {
+      if (growth > 0 && sizeOf(items) + growth > items.room) {
         throw new DOMException("Setting the value of '" + key + "' exceeded the quota.", 'QuotaExceededError')
       }
       items.set(key, value); changed(key, value)
@@ -51,17 +59,6 @@ const localStore = storageOf(local, (key, value) => { send('store', { key, value
 const sessionStore = storageOf(session, () => { if (leaving) carry() })
 define(window, 'localStorage', () => localStore)
 define(window, 'sessionStorage', () => sessionStore)
-define(document, 'cookie',
-  () => Array.from(cookies, ([name, value]) => name + '=' + value).join('; '),
-  (text) => {
-    const parts = String(text).split(';'), pair = parts[0], at = pair.indexOf('=')
-    const name = pair.slice(0, at < 0 ? 0 : at).trim(), value = pair.slice(at + 1).trim()
-    const gone = parts.slice(1).some((part) => {
-      const [key, setting] = part.split('=').map((side) => side.trim())
-      return /^max-age$/i.test(key) ? Number(setting) <= 0 : /^expires$/i.test(key) && Date.parse(setting) <= Date.now()
-    })
-    if (gone) cookies.delete(name)
-    else cookies.set(name, value)
-  }
-)
+// As in a Feishu document: a page may set cookies, and never finds any.
+define(document, 'cookie', () => '', () => {})
 `

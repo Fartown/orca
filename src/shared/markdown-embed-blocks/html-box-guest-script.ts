@@ -33,6 +33,8 @@ addEventListener('message', (event) => {
     else if (data.value === null) local.delete(data.key)
     else local.set(data.key, data.value)
     dispatchEvent(new StorageEvent('storage', { key: data.key, oldValue, newValue: data.value }))
+  } else if (data.kind === 'store-refused') {
+    refuse(data)
   } else if (data.kind === 'filling') {
     spread = data.on
     refill()
@@ -40,9 +42,13 @@ addEventListener('message', (event) => {
   else if (data.kind === 'database') {
     const answer = asked.get(data.id)
     asked.delete(data.id)
-    if (answer) answer(data.kept)
+    if (!answer) return
+    if (data.error) answer.fail(new DOMException('The database could not be read or kept', data.error))
+    else answer.done(data.kept)
   } else if (data.kind === 'database-changed') {
     if (databases) databases.changed(data.change)
+  } else if (data.kind === 'database-gone') {
+    if (databases) databases.gone(data)
   } else if (data.kind === 'snapshot') {
     snapshot(data.css).then((page) => send('snapshot', Object.assign({ id: data.id }, page)), () => send('snapshot', { id: data.id }))
   } else if (data.kind === 'fetched') {

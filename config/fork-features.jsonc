@@ -7317,6 +7317,7 @@
         "src/shared/markdown-embed-blocks/html-box-document.ts",
         "src/shared/markdown-embed-blocks/html-box-guest-script.ts",
         "src/shared/markdown-embed-blocks/html-box-databases.ts",
+        "src/shared/markdown-embed-blocks/html-box-database-host.ts",
         "src/renderer/src/markdown-embed-blocks/html-box-frame.share-viewer.html",
         "src/shared/markdown-embed-blocks/html-box-guest/page-databases.generated.ts",
         "config/scripts/markdown-embed-blocks/build-html-box-databases.mjs",
@@ -7674,6 +7675,7 @@
       ],
       "tests": [
         "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",
+        "src/shared/markdown-embed-blocks/html-box-database-host.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-board-file.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-document.test.ts",
         "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",

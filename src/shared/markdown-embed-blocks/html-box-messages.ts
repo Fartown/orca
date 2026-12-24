@@ -27,10 +27,13 @@ export type HtmlBoxGuestMessage =
   | { kind: 'escape' }
   /** The reader did something in the page, for the first time. */
   | { kind: 'touched' }
-  /** Asks for a database as it was kept, or with no name for the list of them. */
-  | { kind: 'database-read'; id: number; name: string | null }
-  | { kind: 'database-save'; change: unknown }
+  /** Asks for a database as it was kept, or with no name for the list of them. `version` is the one
+   *  about to be opened: null for whichever there is, 0 when it is about to be removed. */
+  | { kind: 'database-read'; id: number; name: string | null; version: number | null }
+  | { kind: 'database-save'; id: number; change: unknown }
   | { kind: 'database-remove'; name: string }
+  /** The upgrade a `database-read` announced did not happen. */
+  | { kind: 'database-let-go'; name: string }
   | { kind: 'fetch'; id: number; url: string }
   | { kind: 'snapshot'; id: number; page: HtmlBoxSnapshot | null }
 
@@ -39,17 +42,23 @@ export type HtmlBoxHostMessage =
   | { kind: 'ping' }
   | { kind: 'theme'; css: string; dark: boolean }
   | ({ kind: 'stored' } & HtmlBoxStorageChange)
+  /** The device had no room for `value`; `kept` is what the key still holds. */
+  | { kind: 'store-refused'; key: string; value: string; kept: string | null }
   /** The frame now fills the window, or is back in the document. */
   | { kind: 'filling'; on: boolean }
   /** The page is far from the reader and should stand still, or is back. */
   | { kind: 'rest'; on: boolean }
+  /** Answers `database-read` and `database-save`; `error` names the `DOMException` when it failed. */
   | {
       kind: 'database'
       id: number
       kept: HtmlBoxKeptDatabase | { name: string; version: number }[] | null
+      error: string | null
     }
   /** Another page changed a database this one has open. */
   | { kind: 'database-changed'; change: HtmlBoxDatabaseChange }
+  /** The page's copy is of a version that is no more; null when the database was removed. */
+  | { kind: 'database-gone'; name: string; version: number | null }
   | { kind: 'snapshot'; id: number; css: string }
   | { kind: 'fetched'; id: number; body: ArrayBuffer | null; type: string }
 
@@ -96,14 +105,21 @@ export function readHtmlBoxGuestMessage(
     case 'escape':
     case 'touched':
       return { kind: data.kind }
-    case 'database-read':
-      return isFiniteNumber(data.id) && (data.name === null || typeof data.name === 'string')
-        ? { kind: 'database-read', id: data.id, name: data.name }
+    case 'database-read': {
+      const { id, name, version } = data
+      return isFiniteNumber(id) &&
+        (name === null || typeof name === 'string') &&
+        (version === null || isFiniteNumber(version))
+        ? { kind: 'database-read', id, name, version }
         : null
+    }
     case 'database-save':
-      return { kind: 'database-save', change: data.change }
+      return isFiniteNumber(data.id)
+        ? { kind: 'database-save', id: data.id, change: data.change }
+        : null
     case 'database-remove':
-      return typeof data.name === 'string' ? { kind: 'database-remove', name: data.name } : null
+    case 'database-let-go':
+      return typeof data.name === 'string' ? { kind: data.kind, name: data.name } : null
     case 'height':
       return isFiniteNumber(data.height) && data.height > 0
         ? { kind: 'height', height: Math.min(Math.round(data.height), HTML_BOX_MAX_HEIGHT) }
