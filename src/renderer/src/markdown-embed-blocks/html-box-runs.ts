@@ -91,6 +91,10 @@ export function showHtmlBox(
   return run
 }
 
+/** The page that runs in `block`, if any does. */
+export const htmlBoxIn = (block: Element): HtmlBoxRun | null =>
+  Array.from(live.keys()).find((run) => block.contains(run.frame)) ?? null
+
 /** Marks a page as the one looked at last. */
 export function seeHtmlBox(run: HtmlBoxRun): void {
   const entry = live.get(run)

@@ -26,6 +26,7 @@
     "stillInFeishu": "This block is still in Feishu. Import it to see it here.",
     "nothingInIt": "This block has nothing in it yet",
     "notLoaded": "This page could not be loaded",
+    "pageNotExported": "A web page here could not be put into this document.",
     "fileUnreadable": "This file could not be read",
     "fileEmpty": "This file is empty"
   },

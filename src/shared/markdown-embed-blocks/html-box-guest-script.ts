@@ -51,7 +51,8 @@ addEventListener('message', (event) => {
   } else if (data.kind === 'database-gone') {
     if (databases) databases.gone(data)
   } else if (data.kind === 'snapshot') {
-    snapshot(data.css).then((page) => send('snapshot', Object.assign({ id: data.id }, page)), () => send('snapshot', { id: data.id }))
+    const settled = data.fresh ? drawnIn() : Promise.resolve()
+    settled.then(() => snapshot(data.css)).then((page) => send('snapshot', Object.assign({ id: data.id }, page)), () => send('snapshot', { id: data.id }))
   } else if (data.kind === 'extra') extras.forEach((hear) => hear(data.body))
 }, true)
 if (C.dark) root.classList.add('dark')

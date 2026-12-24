@@ -12,7 +12,7 @@ import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
 import { CopySourceButton, EmbedBlockToolbar, EmbedIconButton } from './EmbedBlockToolbar'
 import { FillingHeader } from './FillingHeader'
 import { useFillingWindow } from './use-filling-window'
-import { pageSources } from './page-blocks'
+import { usePageText } from './page-blocks'
 import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
 import { useSettled } from './use-settled'
@@ -48,11 +48,7 @@ export function HtmlBoxEmbedBlock({
   const typed = useSettled(source, EDIT_SETTLE_MS)
   const [filling, setFilling] = useState(false)
   // Ahead of the page itself, which is told from others by it.
-  useLayoutEffect(() => {
-    if (boxRef.current) {
-      pageSources.set(boxRef.current, source)
-    }
-  }, [source])
+  usePageText(boxRef, source)
   const { run, state, restart } = useHtmlBoxRun({
     slotRef,
     source: reread ? source : typed,

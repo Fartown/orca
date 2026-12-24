@@ -64,7 +64,8 @@ export type HtmlBoxHostMessage =
   | { kind: 'database-changed'; change: HtmlBoxDatabaseChange }
   /** The page's copy is of a version that is no more; null when the database was removed. */
   | { kind: 'database-gone'; name: string; version: number | null }
-  | { kind: 'snapshot'; id: number; css: string }
+  /** Asks for the page as it stands; a `fresh` one is given time to draw itself in first. */
+  | { kind: 'snapshot'; id: number; css: string; fresh: boolean }
   | { kind: 'extra'; body: unknown }
 
 export function htmlBoxHostMessage(

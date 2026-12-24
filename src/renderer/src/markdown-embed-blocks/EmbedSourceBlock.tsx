@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useContext } from 'react'
+import { useContext, useRef } from 'react'
 import { Globe } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -9,26 +9,33 @@ import { EmbedSurfaceContext } from './embed-surface'
 import { EmbedNote } from './EmbedNote'
 import { lazyModule } from './lazy-module'
 import { loadHtmlBox } from './load-html-box'
+import { usePageText, type PageText } from './page-blocks'
 import { SvgFenceBoard } from './SvgBoard'
 
 const useHtmlBoxModule = lazyModule(loadHtmlBox)
 
 /** Where a page will be, as tall as pages start out. */
-export function HtmlBoxPlaceholder(): React.JSX.Element {
+export function HtmlBoxPlaceholder({ page }: { page: PageText }): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  usePageText(ref, page)
   return (
-    <div className="my-3 flex aspect-video w-full items-center justify-center">
+    <div
+      ref={ref}
+      data-page-block=""
+      className="my-3 flex aspect-video w-full items-center justify-center"
+    >
       <LoadingSpinner className="size-4 text-muted-foreground" />
     </div>
   )
 }
 
-type PageText = {
+type HtmlBoxPage = {
   source: string
   /** Reads the page again from the file it is in, before it is started over. */
   reread?: () => Promise<void>
 }
 
-function HtmlBox(page: PageText): React.JSX.Element {
+function HtmlBox(page: HtmlBoxPage): React.JSX.Element {
   const t = useTranslate()
   const module = useHtmlBoxModule()
   if (module) {
@@ -39,7 +46,7 @@ function HtmlBox(page: PageText): React.JSX.Element {
       {t('markdownEmbedBlocks.notLoaded', 'This page could not be loaded')}
     </EmbedNote>
   ) : (
-    <HtmlBoxPlaceholder />
+    <HtmlBoxPlaceholder page={page.source} />
   )
 }
 
@@ -57,7 +64,7 @@ export function EmbedSourceBlock({
   source,
   reread,
   ...place
-}: { language: string } & PageText & EmbedPlace): React.JSX.Element {
+}: { language: string } & HtmlBoxPage & EmbedPlace): React.JSX.Element {
   const { renderMermaid } = useContext(EmbedSurfaceContext)
   if (language === HTML_BOX_LANGUAGE) {
     return place.renderEnabled === false ? (

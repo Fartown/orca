@@ -7,7 +7,8 @@ import {
 } from '../../../shared/markdown-embed-blocks/html-box-document'
 import {
   HTML_BOX_FRAME_NAME,
-  type HtmlBoxGuestMessage
+  type HtmlBoxGuestMessage,
+  type HtmlBoxSnapshot
 } from '../../../shared/markdown-embed-blocks/html-box-messages'
 import {
   parseHtmlBoxPage,
@@ -54,6 +55,11 @@ export type HtmlBoxRun = {
   /** The frame fills the window instead of its place in the document. */
   fill: (on: boolean) => void
   rest: (on: boolean) => void
+  /**
+   * The page as it stands, without scripts and in the colours of `theme`; null when it cannot say.
+   * One that has only just started is given time to draw itself in.
+   */
+  snapshot: (theme: NativeChatVisualTheme, fresh?: boolean) => Promise<HtmlBoxSnapshot | null>
   close: () => void
 }
 
@@ -166,6 +172,7 @@ export function startHtmlBoxRun(
         link.post({ kind: 'rest', on })
       }
     },
+    snapshot: (next, fresh = false) => link.snapshot(htmlBoxTheme(traits, next).css, fresh),
     close() {
       window.clearTimeout(showing)
       stopWriting()

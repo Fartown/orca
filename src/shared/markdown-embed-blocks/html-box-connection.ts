@@ -9,7 +9,7 @@ import {
 } from './html-box-messages'
 import { changeHtmlBoxStorage, subscribeHtmlBoxStorage } from './html-box-storage'
 
-const SNAPSHOT_TIMEOUT_MS = 5_000
+const SNAPSHOT_TIMEOUT_MS = 10_000
 /** As long as the chat's visuals wait: a page busy starting up must not be taken for one that left. */
 const ANSWER_TIMEOUT_MS = 5_000
 
@@ -17,7 +17,7 @@ export type HtmlBoxConnection = {
   post: (message: HtmlBoxHostMessage) => void
   /** Called for each `load` of the frame; reports the page as gone when nothing of ours answers. */
   loaded: () => void
-  snapshot: (css: string) => Promise<HtmlBoxSnapshot | null>
+  snapshot: (css: string, fresh: boolean) => Promise<HtmlBoxSnapshot | null>
   close: () => void
 }
 
@@ -106,12 +106,12 @@ export function connectHtmlBox(
       post({ kind: 'ping' })
       leaving = setTimeout(events.onLeft, ANSWER_TIMEOUT_MS)
     },
-    snapshot(css) {
+    snapshot(css, fresh) {
       const id = ++asked
       return new Promise((resolve) => {
         snapshots.set(id, resolve)
         setTimeout(settle, SNAPSHOT_TIMEOUT_MS, id, null)
-        post({ kind: 'snapshot', id, css })
+        post({ kind: 'snapshot', id, css, fresh })
       })
     },
     close() {

@@ -9,7 +9,7 @@ const refill = () => {
   if (fills !== filling) { filling = fills; dispatchEvent(new Event('orca-html-box-filling')) }
 }
 document.addEventListener('fullscreenchange', refill)
-let schedule = () => {}
+let schedule = () => {}, pageHeight = () => root.clientHeight
 if (C.fitted) {
   const windowHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight')
   const oneScreen = () => (innerWidth * 9) / 16
@@ -74,7 +74,7 @@ if (C.fitted) {
     }
     return lowest
   }
-  const pageHeight = () => {
+  pageHeight = () => {
     const body = document.body
     const flow = root.getBoundingClientRect().height
     // A page that hides its overflow is one screen by design.

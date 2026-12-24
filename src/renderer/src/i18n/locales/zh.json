@@ -26,6 +26,7 @@
     "stillInFeishu": "这块内容还在飞书里，导入后才能显示",
     "nothingInIt": "这块还没有内容",
     "notLoaded": "这个网页没能加载出来",
+    "pageNotExported": "这里有一个网页没能放进这份文档。",
     "fileUnreadable": "读不到这个文件",
     "fileEmpty": "这个文件是空的"
   },

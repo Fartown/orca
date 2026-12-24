@@ -30,7 +30,7 @@ export function EmbedFileBlock({
   const shown =
     file.state === 'reading' ? (
       isPage ? (
-        <HtmlBoxPlaceholder />
+        <HtmlBoxPlaceholder page={async () => files?.read(path) ?? null} />
       ) : (
         <div className="mermaid-block" />
       )
