@@ -1,4 +1,7 @@
 {
+  "markdownEmbedBlocks": {
+    "invalidSvg": "Not a valid SVG image"
+  },
   "sessionNotes": {
     "title": "Notes",
     "changed": "This note changed. Copy your draft and cancel to see the latest text.",

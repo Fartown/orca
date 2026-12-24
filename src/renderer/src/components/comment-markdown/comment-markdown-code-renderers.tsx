@@ -19,6 +19,8 @@ import {
   CommentMarkdownMermaidContext,
   CommentMarkdownMermaidSourceContext
 } from './comment-markdown-mermaid-policy'
+import { MarkdownDiagramEmbedBlock } from '@/markdown-embed-blocks/MarkdownDiagramEmbedBlock'
+import { markdownDiagramEmbedFence } from '@/markdown-embed-blocks/diagram-embed-fence'
 
 export type CommentMarkdownCarouselImageRenderer = (image: MarkdownCarouselImage) => React.ReactNode
 export const CommentMarkdownCarouselImageContext = createContext<
@@ -134,6 +136,17 @@ export function CommentMarkdownDocumentPre({
       {children}
     </pre>
   )
+  const diagramEmbed = renderMermaid || keepSource ? markdownDiagramEmbedFence(node) : null
+  if (diagramEmbed) {
+    return (
+      <MarkdownDiagramEmbedBlock
+        {...diagramEmbed}
+        className={diagramClassName}
+        pendingContent={keepSource ? code : undefined}
+        renderEnabled={renderMermaid}
+      />
+    )
+  }
   return keepSource &&
     isMermaidPre(children) &&
     React.isValidElement<{ children?: React.ReactNode }>(child)

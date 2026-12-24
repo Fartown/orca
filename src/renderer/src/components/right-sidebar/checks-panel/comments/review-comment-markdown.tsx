@@ -42,6 +42,8 @@ import {
   isMermaidPre,
   renderMermaidFence
 } from '@/components/comment-markdown/comment-mermaid-fence'
+import { MarkdownDiagramEmbedBlock } from '@/markdown-embed-blocks/MarkdownDiagramEmbedBlock'
+import { markdownDiagramEmbedFence } from '@/markdown-embed-blocks/diagram-embed-fence'
 
 const icons = new Map<string, LucideIcon>([
   ['book-open', BookOpen],
@@ -101,8 +103,18 @@ const diagramClassName =
 
 const components: Components = {
   // Review bots (Greptile) post Mermaid diagrams; show them as diagrams, with the source until they render.
-  pre: ({ children }) => {
+  pre: ({ children, node }) => {
     const source = CompactPre ? <CompactPre>{children}</CompactPre> : <pre>{children}</pre>
+    const diagramEmbed = markdownDiagramEmbedFence(node)
+    if (diagramEmbed) {
+      return (
+        <MarkdownDiagramEmbedBlock
+          {...diagramEmbed}
+          className={diagramClassName}
+          pendingContent={source}
+        />
+      )
+    }
     const code = React.Children.toArray(children)[0]
     return isMermaidPre(children) && React.isValidElement<{ children?: React.ReactNode }>(code)
       ? renderMermaidFence(code.props.children, diagramClassName, source)

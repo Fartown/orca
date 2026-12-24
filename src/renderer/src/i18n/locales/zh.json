@@ -1,4 +1,7 @@
 {
+  "markdownEmbedBlocks": {
+    "invalidSvg": "不是有效的 SVG 图片"
+  },
   "sessionNotes": {
     "title": "笔记",
     "changed": "这条笔记已更新。可以先复制草稿，再点取消查看新内容。",

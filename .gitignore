@@ -314,3 +314,7 @@ ci-shards/
 
 !docs/issue/终端来信预览/
 !docs/issue/终端来信预览/**
+
+!docs/issue/Markdown嵌入块/
+!docs/issue/Markdown嵌入块/**
+!src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts

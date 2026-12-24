@@ -3,6 +3,7 @@ import type { ExtraProps } from 'react-markdown'
 import { useLocalImageSrc } from '../../document-images/useLocalImageSrc'
 import type { MarkdownCarouselImageContext } from '../../document-images/markdown-image-carousel-export'
 import { documentResourceAccess } from '@/lib/files/access/local-file-access'
+import { ZoomablePreviewImage } from '@/markdown-embed-blocks/ZoomablePreviewImage'
 
 export type MarkdownPreviewImageContextValue = {
   imageContext: MarkdownCarouselImageContext
@@ -29,11 +30,11 @@ export function MarkdownPreviewImage({
     documentResourceAccess(imageContext.filePath)
   )
   return (
-    <img
+    <ZoomablePreviewImage
       {...props}
       src={resolvedSrc}
       alt={alt ?? ''}
-      onClick={(event) => void onModifierClick?.(event, src)}
+      onModifierClick={(event) => onModifierClick?.(event, src) ?? false}
     />
   )
 }

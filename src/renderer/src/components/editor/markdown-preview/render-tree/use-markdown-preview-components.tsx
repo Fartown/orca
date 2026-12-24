@@ -41,6 +41,11 @@ import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-gi
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { readGitHubCalloutKind } from '../../../../../../shared/github/markdown/github-callouts'
 import { useTranslate } from '@/i18n/use-translate'
+import { MarkdownDiagramEmbedBlock } from '@/markdown-embed-blocks/MarkdownDiagramEmbedBlock'
+import {
+  markdownDiagramEmbedCode,
+  markdownDiagramEmbedFence
+} from '@/markdown-embed-blocks/diagram-embed-fence'
 
 function hasMermaidCodeClass(value: unknown): boolean {
   return typeof value === 'string' && /language-mermaid/.test(value)
@@ -94,7 +99,10 @@ const annotatedBlockComponents = {
           onModifierClick={onModifierClick}
         />
       ) : (
-        <CodeBlockCopyButton {...props} wrapInPre={!classes.some(hasMermaidCodeClass)}>
+        <CodeBlockCopyButton
+          {...props}
+          wrapInPre={!classes.some(hasMermaidCodeClass) && !markdownDiagramEmbedFence(node)}
+        >
           {children}
         </CodeBlockCopyButton>
       )
@@ -356,6 +364,10 @@ export function useMarkdownPreviewComponents({
               <MermaidBlock content={String(children).trimEnd()} onExpand={expandMermaidDiagram} />
             </div>
           )
+        }
+        const diagramEmbed = markdownDiagramEmbedCode(props.node)
+        if (diagramEmbed) {
+          return <MarkdownDiagramEmbedBlock {...diagramEmbed} />
         }
         return (
           <code className={className} {...props}>

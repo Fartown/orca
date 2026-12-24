@@ -7157,6 +7157,106 @@
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/main/trae-agent src/shared/trae-agent"
       ]
+    },
+    {
+      "id": "markdown-embed-blocks",
+      "title": "Markdown 嵌入块：svg 与 plantuml 围栏画成图，图片可放大查看",
+      "goal": "Markdown 里的 svg、plantuml 围栏在各处阅读界面直接画成图并可放大查看，预览里的图片单击放大；本地与 SSH 工作区一致",
+      "journal": "docs/issue/Markdown嵌入块/journal.md",
+      "policyId": "markdown-embed-blocks",
+      "ownedPaths": [
+        "src/shared/markdown-embed-blocks/**",
+        "src/renderer/src/markdown-embed-blocks/**",
+        "docs/issue/Markdown嵌入块/**"
+      ],
+      "requiredFiles": [
+        "src/shared/markdown-embed-blocks/diagram-embed-language.ts",
+        "src/shared/markdown-embed-blocks/svg-embed-source.ts",
+        "src/shared/markdown-embed-blocks/plantuml-diagram-store.ts",
+        "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
+        "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts"
+      ],
+      "dependsOn": [
+        "src/shared/collections/bounded-map.ts",
+        "src/shared/document-preview/pan-zoom-view.ts",
+        "src/shared/file-preview/svg-document.ts",
+        "src/renderer/src/assets/mermaid-diagrams.css",
+        "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts",
+        "src/renderer/src/components/editor/diagrams/mermaid-view-epoch.ts",
+        "src/renderer/src/components/editor/document-images/PanZoomImageDialog.tsx",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/class-names.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+          "mustContain": "markdownDiagramEmbedCode(props.node)",
+          "why": "the read-only preview draws svg and plantuml fences instead of listing their source"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
+          "mustContain": "isMarkdownDiagramEmbedCode(node)",
+          "why": "preview search skips the source of a drawn fence, so its match count equals what can be highlighted"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
+          "mustContain": "<ZoomablePreviewImage",
+          "why": "a plain click on a preview image opens the pan and zoom viewer"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx",
+          "mustContain": "markdownDiagramEmbedLanguage(language)",
+          "why": "the rich editor shows the drawing under an svg or plantuml code block"
+        },
+        {
+          "file": "src/renderer/src/components/comment-markdown/comment-markdown-code-renderers.tsx",
+          "mustContain": "markdownDiagramEmbedFence(node)",
+          "why": "chat, comments and plugin Markdown draw svg and plantuml fences"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/checks-panel/comments/review-comment-markdown.tsx",
+          "mustContain": "markdownDiagramEmbedFence(node)",
+          "why": "pull request review comments draw svg and plantuml fences"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "English copy for a fence that cannot be drawn"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "Chinese copy for a fence that cannot be drawn"
+        },
+        {
+          "file": "package.json",
+          "mustContain": "\"@plantuml/core\": \"1.2026.10\"",
+          "why": "the PlantUML engine that draws in the page, pinned because its loader hooks are read from this version"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "mustContain": "'@plantuml/core@1.2026.10'",
+          "why": "lock entry for the PlantUML engine"
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/Markdown嵌入块/**",
+          "why": "track the feature's requirement documents"
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts",
+          "why": "track the hand-written types of the PlantUML engine, which ships none"
+        }
+      ],
+      "tests": [
+        "src/shared/markdown-embed-blocks/plantuml-diagram-store.test.ts",
+        "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts"
+      ],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks"
+      ]
     }
   ]
 }

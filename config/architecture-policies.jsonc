@@ -1499,6 +1499,16 @@
             "src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-open.ts",
             "mobile/src/files/preview/documents/MobilePreviewSourceTabs.tsx",
             "src/shared/rpc-contract/terminal/terminal-handle-params.ts",
+            "src/shared/markdown-embed-blocks/**",
+            "src/renderer/src/markdown-embed-blocks/**",
+            "docs/issue/Markdown嵌入块/**",
+            "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+            "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
+            "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
+            "src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx",
+            "src/renderer/src/components/comment-markdown/comment-markdown-code-renderers.tsx",
+            "src/renderer/src/components/right-sidebar/checks-panel/comments/review-comment-markdown.tsx",
+            "pnpm-lock.yaml",
             "mobile/src/markdown-host-images/**",
             "docs/issue/手机Markdown图片显示/**",
             "mobile/src/files/markdown/mobile-markdown-image-source.ts",
@@ -3343,6 +3353,42 @@
             ".gitignore"
           ],
           "message": "Change is outside the TRAE CLI parity feature."
+        }
+      ]
+    },
+    {
+      "id": "markdown-embed-blocks",
+      "description": "svg and plantuml fences draw as pictures and preview images open a viewer; the drawing lives in its own modules and reaches each Markdown surface only through registered seams.",
+      "rules": [
+        {
+          "id": "markdown-embed-blocks-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/shared/markdown-embed-blocks/**",
+            "src/renderer/src/markdown-embed-blocks/**",
+            "docs/issue/Markdown嵌入块/**"
+          ],
+          "allowedPaths": [
+            "src/shared/markdown-embed-blocks/**",
+            "src/renderer/src/markdown-embed-blocks/**",
+            "docs/issue/Markdown嵌入块/**",
+            "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+            "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
+            "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
+            "src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx",
+            "src/renderer/src/components/comment-markdown/comment-markdown-code-renderers.tsx",
+            "src/renderer/src/components/right-sidebar/checks-panel/comments/review-comment-markdown.tsx",
+            "src/renderer/src/i18n/locales/en.json",
+            "src/renderer/src/i18n/locales/zh.json",
+            "package.json",
+            "pnpm-lock.yaml",
+            ".gitignore",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "docs/issue/**"
+          ],
+          "message": "Change is outside the Markdown embed blocks feature and its journal."
         }
       ]
     }

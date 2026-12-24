@@ -1,5 +1,6 @@
 import type { Root } from 'hast'
 import { isPierreHighlightsReady } from '@/lib/syntax-highlighting/pierre-highlights-loader'
+import { isMarkdownDiagramEmbedCode } from '@/markdown-embed-blocks/diagram-embed-fence'
 import { yieldToEventLoop } from '../../../../../../shared/concurrency/event-loop-yield'
 import { isClipboardTextByteLengthOverLimit } from '../../../../../../shared/clipboard/clipboard-text'
 import '../search/markdown-preview-search'
@@ -34,7 +35,8 @@ function collectTextNodes(node: Root | Root['children'][number], values: string[
     (node.tagName === 'math' ||
       node.tagName === 'svg' ||
       (node.tagName === 'code' &&
-        node.properties.className?.toString().includes('language-mermaid')))
+        (node.properties.className?.toString().includes('language-mermaid') ||
+          isMarkdownDiagramEmbedCode(node))))
   ) {
     return
   }
