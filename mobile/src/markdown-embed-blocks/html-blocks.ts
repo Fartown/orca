@@ -13,7 +13,7 @@ import {
 } from '../components/markdown/parsing/mobile-markdown-inline-html'
 import { htmlImages } from '../components/markdown/parsing/mobile-markdown-preview-html'
 import type { MobileLayout } from './mobile-layout-tags'
-import { placeCells, type CellPlace } from './table-grid'
+import { MOST_COLUMNS, placeCells, type CellPlace } from './table-grid'
 import { sideOf } from './text-sides'
 
 /** How a cell of a table is drawn. */
@@ -203,13 +203,27 @@ function rowsOf(part: Element): Element[] {
   )
 }
 
+/** How many pixels wide each column is written to be, or 0. */
+function widthsOf(table: Element): number[] {
+  const groups = Array.from(table.children).filter(({ localName }) => localName === 'colgroup')
+  return groups.flatMap((group) =>
+    (group.children.length > 0 ? Array.from(group.children) : [group]).flatMap((column) => {
+      const written = column.getAttribute('width') ?? group.getAttribute('width') ?? ''
+      const [, width = 0] = /^\s*([\d.]+)(?:px)?\s*$/i.exec(written) ?? []
+      const span = Math.min(Math.max(numberIn(column, 'span') || 1, 1), MOST_COLUMNS)
+      return Array<number>(span).fill(Number(width) || 0)
+    })
+  )
+}
+
 function readCell(element: Element): { element: Element; rowSpan: number; columnSpan: number } {
   const [rows, columns] = [numberIn(element, 'rowspan'), numberIn(element, 'colspan')]
   return { element, rowSpan: rows >= 0 ? rows : 1, columnSpan: Math.max(columns || 1, 1) }
 }
 
 function lookOf(cell: Element | undefined): Omit<TableCell, keyof CellPlace> {
-  const align = cell?.getAttribute('vertical-align') ?? cell?.getAttribute('valign')
+  const written = cell?.getAttribute('vertical-align') ?? cell?.getAttribute('valign')
+  const align = written?.toLowerCase()
   return {
     isHead: cell?.localName === 'th',
     fill: readCellColor(cell?.getAttribute('background-color') ?? undefined),
@@ -218,12 +232,13 @@ function lookOf(cell: Element | undefined): Omit<TableCell, keyof CellPlace> {
 }
 
 function tableOf(table: Element, kept: Kept): RootContent[] {
-  const { rows, columns, cells } = placeCells(
+  const { rows, widths, cells } = placeCells(
     rowsOf(table).map((row) =>
       Array.from(row.children)
         .filter(({ localName }) => localName === 'td' || localName === 'th')
         .map(readCell)
-    )
+    ),
+    widthsOf(table)
   )
   const title = Array.from(table.children)
     .filter(({ localName }) => localName === 'caption')
@@ -233,7 +248,7 @@ function tableOf(table: Element, kept: Kept): RootContent[] {
     : [
         ...title,
         laidOut(
-          { name: 'table', rows, columns },
+          { name: 'table', rows, widths },
           cells.map(({ cell, ...place }) =>
             laidOut(
               { name: 'cell', ...place, ...lookOf(cell?.element) },

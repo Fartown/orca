@@ -26,7 +26,8 @@ export type MobileLayout =
   | { name: 'grid' }
   | { name: 'column'; share: number }
   | { name: 'side'; side: TextSide }
-  | { name: 'table'; rows: number; columns: number }
+  /** A column that does not say how wide it is has a width of 0. */
+  | { name: 'table'; rows: number; widths: number[] }
   | ({ name: 'cell' } & TableCell)
 
 /** Makes every line of layout tags a block of its own, so the lines around it are still Markdown. */

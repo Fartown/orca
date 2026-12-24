@@ -4,10 +4,15 @@ export type CellPlace = { row: number; column: number; rowSpan: number; columnSp
 /** A cell as it is written: one that covers 0 rows covers all there are. */
 type WrittenCell = { rowSpan: number; columnSpan: number }
 
-type Grid<T> = { rows: number; columns: number; cells: (CellPlace & { cell: T | null })[] }
+type Grid<T> = {
+  rows: number
+  /** Of each column. */
+  widths: number[]
+  cells: (CellPlace & { cell: T | null })[]
+}
 
-/** A cell that covers more than one column covers none past this. */
-const MOST_COLUMNS = 1000
+/** Nothing that stands for more than one column stands for one past this. */
+export const MOST_COLUMNS = 1000
 
 /** How many of `starts` come before a place, which is where that place is once the others are gone. */
 function placesLeft(starts: ReadonlySet<number>): number[] {
@@ -24,9 +29,12 @@ function placesLeft(starts: ReadonlySet<number>): number[] {
 /**
  * Puts the cells where a browser does, but none over another and none out of the table. Rows and
  * columns that no cell starts in would not be seen, so they are left out; a place that no cell
- * covers has a cell of null.
+ * covers has a cell of null. `widths` are those of the columns as written, 0 for one that is not.
  */
-export function placeCells<T extends WrittenCell>(rows: readonly (readonly T[])[]): Grid<T> {
+export function placeCells<T extends WrittenCell>(
+  rows: readonly (readonly T[])[],
+  widths: readonly number[]
+): Grid<T> {
   const takenUntil: number[] = []
   const isFree = (row: number, column: number): boolean => (takenUntil[column] ?? 0) <= row
   const written = rows.flatMap((cells, row) => {
@@ -48,6 +56,11 @@ export function placeCells<T extends WrittenCell>(rows: readonly (readonly T[])[
   const rowsLeft = placesLeft(new Set(written.map(({ row }) => row)))
   const columnsLeft = placesLeft(new Set(written.map(({ column }) => column)))
   const count = { rows: rowsLeft.at(-1)!, columns: columnsLeft.at(-1)! }
+  const widthsLeft = Array<number>(count.columns).fill(0)
+  // What covers a column that is left out starts before it, and is as wide as both.
+  widths.slice(0, takenUntil.length).forEach((width, column) => {
+    widthsLeft[(columnsLeft[column + 1] ?? count.columns) - 1]! += width
+  })
   const cells: Grid<T>['cells'] = []
   const coveredUntil: number[] = []
   let next = 0
@@ -68,5 +81,5 @@ export function placeCells<T extends WrittenCell>(rows: readonly (readonly T[])[
       }
     }
   }
-  return { ...count, cells }
+  return { rows: count.rows, widths: widthsLeft, cells }
 }

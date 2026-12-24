@@ -7565,6 +7565,7 @@
         "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
         "mobile/src/components/markdown/blocks/MobileMarkdownTable.tsx",
         "mobile/src/components/markdown/blocks/mobile-markdown-image-placement.ts",
+        "mobile/src/components/markdown/blocks/mobile-markdown-table-columns.ts",
         "mobile/src/components/markdown/blocks/mobile-mermaid-language.ts",
         "mobile/src/components/markdown/links/markdown-link-handler.ts",
         "mobile/src/components/markdown/math/mobile-markdown-math.ts",

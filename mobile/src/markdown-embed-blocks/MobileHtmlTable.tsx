@@ -5,15 +5,19 @@ import type {
   MarkdownBlockContext,
   ParagraphText
 } from '../components/markdown/blocks/mobile-markdown-blocks'
+import { TABLE_MEASURED_TEXT_SIZE } from '../components/markdown/blocks/mobile-markdown-table-columns'
 import { MobileMarkdownTable } from '../components/markdown/blocks/MobileMarkdownTable'
 import { DEFAULT_MARKDOWN_TONE } from '../components/markdown/mobile-markdown-styles'
 import { spacing } from '../theme/mobile-theme'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import type { TableCell } from './html-blocks'
 
-/** How wide a column is with what is in it, padding and all, as in a table of Markdown. */
+/** How wide a column is, padding and all, as in a table of Markdown. It grows with the text. */
 const NARROWEST = 48
 const WIDEST = 220
+/** The size of the words in a table of Feishu, which the widths it writes are for. */
+const FEISHU_TEXT_SIZE = 14
+const ALL_THERE_IS = Number.POSITIVE_INFINITY
 
 /** The room for what is as wide as the place it is in: pictures, boards, pages and callouts. */
 function roomFor(node: Nodes, renderImage: MarkdownBlockContext['renderImage']): number {
@@ -21,10 +25,10 @@ function roomFor(node: Nodes, renderImage: MarkdownBlockContext['renderImage']):
   if (node.type === 'image') {
     const { url, alt, data } = node
     // One that is not drawn is a link.
-    return renderImage?.(url, alt ?? '', data?.width) == null ? 0 : (data?.width ?? WIDEST)
+    return renderImage?.(url, alt ?? '', data?.width) == null ? 0 : (data?.width ?? ALL_THERE_IS)
   }
   if (node.type === 'code' || layout === 'callout' || layout === 'grid') {
-    return WIDEST
+    return ALL_THERE_IS
   }
   // The cells of a table in this one see to their own room.
   return 'children' in node && layout !== 'table'
@@ -37,13 +41,14 @@ type Cell = { place: TableCell; content: Blockquote }
 /** A table written in HTML, in the frame of a Markdown one: its cells hold blocks, and can be merged. */
 export function MobileHtmlTable({
   rows,
-  columns,
+  widths,
   cells,
   ctx,
   children
 }: {
   rows: number
-  columns: number
+  /** Of each column as written, or 0. */
+  widths: readonly number[]
   cells: readonly Cell[]
   ctx: MarkdownBlockContext
   children: (content: Blockquote, ctx: MarkdownBlockContext, text: ParagraphText) => ReactNode
@@ -75,20 +80,34 @@ export function MobileHtmlTable({
   })
   const padding = `${paddingVertical}px ${paddingHorizontal}px`
   const aroundWords = paddingHorizontal * 2 + 1
+  const [narrowest, widest] = [NARROWEST, WIDEST].map(
+    (width) => (width * size.fontSize) / TABLE_MEASURED_TEXT_SIZE
+  )
+  const columns = widths.map((written, place) => {
+    const width = (written * size.fontSize) / FEISHU_TEXT_SIZE
+    return { place, width: width && Math.min(widest, Math.max(narrowest, width)) }
+  })
   return (
     <MobileMarkdownTable styles={sheet}>
       <View style={sheet.table}>
         <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
+          <colgroup>
+            {columns.map(({ place, width }) => (
+              <col key={place} style={{ width: width || undefined }} />
+            ))}
+          </colgroup>
           <tbody>
             {Array.from(lines, ([row, line]) => (
               <tr key={row}>
                 {line.map(({ place, content }) => {
                   const { column, rowSpan, columnSpan, isHead, fill, align } = place
                   const Tag = isHead ? 'th' : 'td'
-                  const right = column + columnSpan < columns ? 1 : 0
+                  const right = column + columnSpan < columns.length ? 1 : 0
                   const bottom = row + rowSpan < rows ? 1 : 0
-                  const widest = WIDEST * columnSpan * textScale - aroundWords
-                  const room = Math.min(roomFor(content, ctx.renderImage), widest)
+                  const most = columns
+                    .slice(column, column + columnSpan)
+                    .reduce((sum, { width }) => sum + (width || widest), 0)
+                  const room = Math.min(roomFor(content, ctx.renderImage), most - aroundWords)
                   return (
                     <Tag
                       key={column}
@@ -96,7 +115,7 @@ export function MobileHtmlTable({
                       colSpan={columnSpan}
                       style={{
                         boxSizing: 'border-box',
-                        maxWidth: widest + aroundWords,
+                        maxWidth: most,
                         padding,
                         borderStyle: 'solid',
                         borderColor,
@@ -115,7 +134,7 @@ export function MobileHtmlTable({
                       <View
                         style={{
                           gap: spacing.xs,
-                          minWidth: Math.max(NARROWEST * textScale - aroundWords, room)
+                          minWidth: Math.max(narrowest - aroundWords, room)
                         }}
                       >
                         {children(content, inner, {

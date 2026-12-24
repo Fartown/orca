@@ -205,7 +205,7 @@ export function renderLaidOut(
         <MobileHtmlTable
           key={key}
           rows={layout.rows}
-          columns={layout.columns}
+          widths={layout.widths}
           cells={node.children.flatMap((cell) =>
             cell.type === 'blockquote' && cell.data?.layout?.name === 'cell'
               ? [{ place: cell.data.layout, content: cell }]

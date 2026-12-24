@@ -88,6 +88,35 @@ test('every place is covered once, whatever the cells say they cover', () => {
   ])
 })
 
+test('a column has the width it is written with, unless that says nothing in pixels', () => {
+  const widths = (columns: string, row = '<td>a</td><td>b</td><td>c</td>'): unknown => {
+    const source = `<table>${columns}<tr>${row}</tr></table>`
+    const [table] = parseMobileMarkdownTree(source, false, false, undefined, true).children
+    const layout = table?.type === 'blockquote' ? table.data?.layout : undefined
+    return layout?.name === 'table' && layout.widths
+  }
+  const group = (...columns: string[]): string => `<colgroup>${columns.join('')}</colgroup>`
+  expect(widths('')).toEqual([0, 0, 0])
+  expect(widths(group('<col width="80"/>', '<col width="420"/>', '<col width="120px"/>'))).toEqual([
+    80, 420, 120
+  ])
+  expect(widths(group('<col span="2" width="90">', '<col>'))).toEqual([90, 90, 0])
+  expect(
+    widths('<colgroup span="2" width="90"></colgroup><colgroup width="70"><col></colgroup>')
+  ).toEqual([90, 90, 70])
+  expect(widths(group('<col width="0">', '<col width="50%">', '<col width="auto">'))).toEqual([
+    0, 0, 0
+  ])
+  // More of them than there are columns, or fewer.
+  expect(widths(group('<col span="99999999999" width="90">'))).toEqual([90, 90, 90])
+  expect(widths(group('<col width="90">'))).toEqual([90, 0, 0])
+  // Two columns that every row has as one are one, as wide as both.
+  const merged = '<td>a</td><td colspan="2">b</td><td colspan="9">c</td>'
+  expect(
+    widths(group('<col span="2" width="100">', '<col width="60">', '<col width="70">'), merged)
+  ).toEqual([100, 160, 70])
+})
+
 test('a table that is never closed takes nothing after it in', () => {
   const unclosed = MERGED.replace(/<\/tbody>.*/, '')
   const after = '后面\n\n- 甲\n\n<p>乙</p>'
