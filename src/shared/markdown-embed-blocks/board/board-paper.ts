@@ -2,6 +2,7 @@ import { contrastRatio, luminance, over, type Rgba } from '../../color/rgba-cont
 import { parseTerminalColor } from '../../terminal-themes/terminal-title-contrast'
 import { keepsItsColours } from '../readable-diagram'
 import { NOT_DRAWN_HERE, TEXTS } from './board-text'
+import { asWritten } from './board-titles'
 
 const LIGHT: Rgba = [255, 255, 255, 1]
 const DARK: Rgba = [27, 27, 27, 1]
@@ -132,7 +133,7 @@ export function boardPaper(root: SVGSVGElement, markup: string, dark: boolean): 
     return null
   }
   const [page, other] = dark ? [DARK, LIGHT] : [LIGHT, DARK]
-  const marks = marksOnPage(root)
+  const marks = asWritten(root, () => marksOnPage(root))
   const hidden = hiddenShare(marks, page)
   return hidden > HIDDEN_SHARE && hiddenShare(marks, other) < hidden / 4
     ? `rgb(${other.slice(0, 3).join(' ')})`

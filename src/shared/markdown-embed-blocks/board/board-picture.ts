@@ -1,5 +1,6 @@
 import { pinMermaidColors } from '../../document-preview/mermaid-diagram'
 import type { PanZoomSize } from '../../document-preview/pan-zoom-view'
+import { asWritten } from './board-titles'
 
 const SHARED_DEFINITIONS =
   'defs, style, symbol, marker, linearGradient, radialGradient, pattern, filter, clipPath, mask'
@@ -22,7 +23,7 @@ export const drawingMarkup = (drawing: Element): string =>
 
 /** The whole drawing to use away from the page, which a Mermaid diagram takes its colours from. */
 export function standaloneDrawing(root: SVGSVGElement): Element {
-  const copy = copyOf(root, true)
+  const copy = asWritten(root, () => copyOf(root, true))
   if (copy instanceof SVGElement) {
     pinMermaidColors(root, copy)
   }
@@ -30,10 +31,12 @@ export function standaloneDrawing(root: SVGSVGElement): Element {
 }
 
 /** Some elements as a drawing of their own, with the definitions and groups that style them. */
-export function boardPicture(
+export const boardPicture = (
   root: SVGSVGElement,
   elements: readonly SVGGraphicsElement[]
-): BoardPicture {
+): BoardPicture => asWritten(root, () => pictureOf(root, elements))
+
+function pictureOf(root: SVGSVGElement, elements: readonly SVGGraphicsElement[]): BoardPicture {
   const kept = new Set<Element>(elements)
   const around = new Set<Element>()
   for (const element of elements) {

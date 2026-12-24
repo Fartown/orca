@@ -21,6 +21,7 @@ import type {
   BoardScene
 } from '../../../../shared/markdown-embed-blocks/board/board-picks'
 import { markMissingPictures } from '../../../../shared/markdown-embed-blocks/board/board-pictures'
+import { followSectionTitles } from '../../../../shared/markdown-embed-blocks/board/board-titles'
 import {
   createBoardView,
   type BoardMemory,
@@ -85,8 +86,10 @@ export function Board({
     // Where a diagram finds the theme's colours.
     layer.classList.toggle('pele', mermaid === true)
     const view = createBoardView(canvas, layer, size, memory)
+    const stopTitles = followSectionTitles(root, view)
     setDrawn({ root, view, nodes: lazyBoardNodes(markup) })
     return () => {
+      stopTitles()
       view.dispose()
       layer.shadowRoot?.replaceChildren()
       setDrawn(null)

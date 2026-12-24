@@ -1,3 +1,5 @@
+import { SECTION_TITLE } from './board-titles'
+
 export const TEXTS = 'text, foreignObject'
 /** What only other elements show, wherever they use it. */
 export const NOT_DRAWN_HERE = 'defs, symbol, marker, clipPath, mask, pattern'
@@ -25,6 +27,10 @@ function svgTextLines(text: Element): string[] {
 
 /** The words drawn in an element, line by line. */
 export function drawnLines(element: Element): string[] {
+  const title = element.getAttribute(SECTION_TITLE)
+  if (title) {
+    return [title]
+  }
   const texts = element.matches(TEXTS) ? [element] : Array.from(element.querySelectorAll(TEXTS))
   return texts
     .flatMap((text) =>

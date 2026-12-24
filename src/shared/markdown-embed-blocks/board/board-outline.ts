@@ -1,5 +1,6 @@
 import type { PanZoomPoint } from '../../document-preview/pan-zoom-view'
 import type { BoardPick } from './board-picks'
+import { bodyOf } from './board-titles'
 import type { BoardPlacement, BoardView } from './board-view'
 
 /** The corners of a pick in the drawing's own pixels; one thing alone keeps the way it is turned. */
@@ -22,9 +23,10 @@ export function pickCorners(
     })
   }
   if (pick.length === 1) {
-    return cornersOn(pick[0].getBBox(), pick[0].getScreenCTM() ?? undefined)
+    const body = bodyOf(pick[0])
+    return cornersOn(body.getBBox(), body.getScreenCTM() ?? undefined)
   }
-  const boxes = pick.map((element) => element.getBoundingClientRect())
+  const boxes = pick.map((element) => bodyOf(element).getBoundingClientRect())
   const x = Math.min(...boxes.map((box) => box.left))
   const y = Math.min(...boxes.map((box) => box.top))
   return cornersOn({

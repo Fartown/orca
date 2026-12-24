@@ -28,6 +28,7 @@ import {
   type BoardScene
 } from '../../../src/shared/markdown-embed-blocks/board/board-picks'
 import { markMissingPictures } from '../../../src/shared/markdown-embed-blocks/board/board-pictures'
+import { followSectionTitles } from '../../../src/shared/markdown-embed-blocks/board/board-titles'
 import {
   createBoardView,
   type BoardView
@@ -112,10 +113,12 @@ export function MobileBoardStage({
       { padding: PAN_ZOOM_SURFACE_PADDING, upscale }
     )
     view.setFilling(true)
+    const stopTitles = followSectionTitles(root, view)
     const unsubscribe = view.subscribe(() => setZoomed(canvas.hasAttribute('data-zoomed')))
     setBoard({ root, view, nodes: lazyBoardNodes(markup) })
     return () => {
       unsubscribe()
+      stopTitles()
       view.dispose()
       setBoard(null)
       setPicked(null)

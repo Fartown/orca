@@ -124,6 +124,7 @@ export function createBoardView(
     },
     placement: (): BoardPlacement => placement,
     percent: (): number => Math.round(placement.scale * 100),
+    isFilling: (): boolean => filling,
     canZoomIn: (): boolean => current().zoom < getMaxPanZoom(fitScale()),
     canZoomOut: (): boolean => current().zoom > getMinPanZoom(fitScale()),
     wasDragged: pointers.wasDragged,

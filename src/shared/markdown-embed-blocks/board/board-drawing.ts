@@ -1,4 +1,5 @@
 import { parseSvgSource } from '../svg-embed-source'
+import { SECTION_TITLE_STYLE } from './board-titles'
 
 /** These run, load a page of their own, or hold a whiteboard's data; none of them draws. */
 const LEFT_OUT = 'script, iframe, object, embed, metadata'
@@ -26,8 +27,7 @@ export function readBoardDrawing(markup: string): SVGSVGElement | null {
   return root
 }
 
-export const DRAWING_STYLE =
-  ':host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}a{cursor:pointer}'
+export const DRAWING_STYLE = `:host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}a{cursor:pointer}${SECTION_TITLE_STYLE}`
 
 /** The styles and ids of a drawing stay its own: it is drawn in a shadow tree. */
 export function drawInto(layer: HTMLElement, root: SVGSVGElement): void {

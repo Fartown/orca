@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
@@ -13,8 +13,11 @@ const READABLE = 14
 
 type Found = { query: string; texts: readonly BoardText[]; at: number }
 
-const outlines = (texts: readonly BoardText[]): string =>
-  texts.map(({ x, y, width, height }) => `M${x} ${y}h${width}v${height}h${-width}z`).join('')
+const outlines = (texts: readonly BoardText[], scale: number): string =>
+  texts
+    .map(({ box }) => box(scale))
+    .map(({ x, y, width, height }) => `M${x} ${y}h${width}v${height}h${-width}z`)
+    .join('')
 
 /** Finds what is written on a board: marks every match and goes from one to the next. */
 export function BoardSearch({
@@ -34,6 +37,7 @@ export function BoardSearch({
   const written = useRef<BoardText[] | null>(null)
   const [found, setFound] = useState<Found>({ query: '', texts: [], at: -1 })
   const { query, texts, at } = found
+  const scale = useSyncExternalStore(view.subscribe, () => view.placement().scale)
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -59,8 +63,9 @@ export function BoardSearch({
     const text = texts.at(next)
     if (text) {
       setFound({ ...found, at: next })
-      const middle = { x: text.x + text.width / 2, y: text.y + text.height / 2 }
-      view.centerOn(middle, READABLE / text.fontSize)
+      const { x, y, width, height } = text.box(scale)
+      const middle = { x: x + width / 2, y: y + height / 2 }
+      view.centerOn(middle, text.fontSize === null ? scale : READABLE / text.fontSize)
     }
   }
   useBoardKeys(true, (event) => {
@@ -85,14 +90,14 @@ export function BoardSearch({
       >
         <g ref={marksRef} strokeWidth={2} strokeLinejoin="round">
           <path
-            d={outlines(texts)}
+            d={outlines(texts, scale)}
             vectorEffect="non-scaling-stroke"
             className="fill-search-match/20 stroke-search-match"
           />
           {current ? (
             <path
               data-board-match=""
-              d={outlines([current])}
+              d={outlines([current], scale)}
               strokeWidth={3}
               vectorEffect="non-scaling-stroke"
               className="fill-(--markdown-search-match-active)/20 stroke-(--markdown-search-match-active)"

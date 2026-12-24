@@ -1,5 +1,6 @@
 import type { BoardNodes } from './board-nodes'
 import { drawnLines, NOT_DRAWN_HERE, TEXTS } from './board-text'
+import { bodyOf } from './board-titles'
 
 /** What the reader picked: one thing, or several that belong together, the outermost first. */
 export type BoardPick = readonly SVGGraphicsElement[]
@@ -70,10 +71,10 @@ function holdsThings(element: Element): boolean {
 
 /** Everything drawn on an element, such as the cards of a section or the words of a card. */
 function thingsOn(element: SVGGraphicsElement, root: SVGSVGElement): SVGGraphicsElement[] {
-  const box = element.getBoundingClientRect()
+  const box = bodyOf(element).getBoundingClientRect()
   return holdsThings(element)
     ? thingsOf(root).filter(
-        (thing) => follows(element, thing) && isInside(thing.getBoundingClientRect(), box)
+        (thing) => follows(element, thing) && isInside(bodyOf(thing).getBoundingClientRect(), box)
       )
     : []
 }
@@ -84,7 +85,7 @@ function shapeUnder(element: SVGGraphicsElement, root: SVGSVGElement): SVGGraphi
   let nearest: SVGGraphicsElement | null = null
   let smallest = Infinity
   for (const thing of thingsOf(root)) {
-    const around = thing.getBoundingClientRect()
+    const around = bodyOf(thing).getBoundingClientRect()
     const area = around.width * around.height
     if (
       area < smallest &&
@@ -134,7 +135,7 @@ function groupOf(
     const box = new DOMRect(from.x, from.y, to.x - from.x, to.y - from.y)
     const area = Math.abs(box.width * box.height)
     const lies = (thing: Element): boolean =>
-      thing !== place && isInside(thing.getBoundingClientRect(), box)
+      thing !== place && isInside(bodyOf(thing).getBoundingClientRect(), box)
     if (area < (nearest?.area ?? Infinity) && pick.every(lies)) {
       const members = thingsOf(root).filter(lies)
       if (members.length > pick.length) {
@@ -168,8 +169,11 @@ export function pickAround(pick: BoardPick, scene: BoardScene): BoardPick | null
   }
   const around = groupAround(head, scene.root) ?? shapeUnder(head, scene.root)
   const group = groupOf(pick, scene)
-  const { width, height } = around?.getBoundingClientRect() ?? { width: Infinity, height: 1 }
-  return group && group.area < width * height ? group.members : around && [around]
+  if (!group || !around) {
+    return group?.members ?? (around && [around])
+  }
+  const { width, height } = bodyOf(around).getBoundingClientRect()
+  return group.area < width * height ? group.members : [around]
 }
 
 /** A pick with everything drawn on it, in drawing order and each thing once. */
