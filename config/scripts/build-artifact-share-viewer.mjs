@@ -86,6 +86,8 @@ const LENT_MODULES = [
   'react-dom',
   '@/components/ui/button',
   '@/components/ui/LoadingSpinner',
+  '@/components/ui/portal-container-context',
+  '@/components/ui/tooltip',
   '@/i18n/use-translate',
   '@/lib/class-names',
   '@/markdown-embed-blocks/embed-surface'

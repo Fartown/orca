@@ -11,6 +11,7 @@ import {
 import { revealMarkdownNavigationDetails } from '@/components/editor/markdown/navigation/markdown-navigation-details'
 import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
 import { exceedsMarkdownRichModeSizeLimit } from '@/components/editor/markdown/render-mode/markdown-rich-size-limit'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import { BoardsContext } from '@/markdown-embed-blocks/boards-context'
 import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
@@ -118,7 +119,9 @@ export function ShareViewerPage({
       <ShareImageViewerProvider>
         <BoardsContext value>
           <EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>
-            <ShareViewerLayout document={shared} isDark={isDark} />
+            <TooltipProvider>
+              <ShareViewerLayout document={shared} isDark={isDark} />
+            </TooltipProvider>
           </EmbedSurfaceContext>
         </BoardsContext>
       </ShareImageViewerProvider>
