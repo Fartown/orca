@@ -3895,9 +3895,7 @@
         "src/renderer/src/components/settings/host-scope/use-host-setting.ts",
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownEmbedBlock.tsx",
-        "src/renderer/src/markdown-embed-blocks/MermaidBoard.tsx",
         "src/renderer/src/markdown-embed-blocks/SvgFileBoard.tsx",
-        "src/renderer/src/markdown-embed-blocks/boards-context.ts",
         "src/renderer/src/markdown-embed-blocks/embed-fence.ts",
         "src/renderer/src/markdown-embed-blocks/embed-files.ts",
         "src/renderer/src/markdown-embed-blocks/embed-surface.ts",
@@ -7454,7 +7452,7 @@
         },
         {
           "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-embed-surface.tsx",
-          "mustContain": "<MermaidBoard svg={svg} source={source} />",
+          "mustContain": "<MermaidBlock content={source} onExpand={openDiagram} />",
           "why": "Mermaid diagrams on a shared page are boards too"
         },
         {

@@ -1,7 +1,8 @@
-import MermaidBlock from '@/components/editor/diagrams/MermaidBlock'
+import MermaidBlock, {
+  type RenderedMermaidDiagram
+} from '@/components/editor/diagrams/MermaidBlock'
 import { embedFileHref, type EmbedFiles } from '@/markdown-embed-blocks/embed-files'
 import type { EmbedSurface } from '@/markdown-embed-blocks/embed-surface'
-import { MermaidBoard } from '@/markdown-embed-blocks/MermaidBoard'
 
 /** The address of a file beside the shared document; only this site's files are shared with it. */
 function sharedFile(path: string): URL | null {
@@ -25,11 +26,12 @@ const files: EmbedFiles = {
   subscribe: () => () => undefined
 }
 
+const openDiagram = ({ svg }: RenderedMermaidDiagram): void => {
+  window.open(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })))
+}
+
 export const renderShareMermaid = (source: string): React.JSX.Element => (
-  <MermaidBlock
-    content={source}
-    renderDiagram={(svg) => <MermaidBoard svg={svg} source={source} />}
-  />
+  <MermaidBlock content={source} onExpand={openDiagram} />
 )
 
 export const SHARE_EMBED_SURFACE: EmbedSurface = {

@@ -13,7 +13,6 @@ import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navig
 import { exceedsMarkdownRichModeSizeLimit } from '@/components/editor/markdown/render-mode/markdown-rich-size-limit'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
-import { BoardsContext } from '@/markdown-embed-blocks/boards-context'
 import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
 import { SHARE_EMBED_SURFACE } from './share-embed-surface'
 import { ShareCommentInlineContext } from './ShareCommentBlock'
@@ -117,13 +116,11 @@ export function ShareViewerPage({
   return (
     <ShareCommentsProvider>
       <ShareImageViewerProvider>
-        <BoardsContext value>
-          <EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>
-            <TooltipProvider>
-              <ShareViewerLayout document={shared} isDark={isDark} />
-            </TooltipProvider>
-          </EmbedSurfaceContext>
-        </BoardsContext>
+        <EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>
+          <TooltipProvider>
+            <ShareViewerLayout document={shared} isDark={isDark} />
+          </TooltipProvider>
+        </EmbedSurfaceContext>
       </ShareImageViewerProvider>
       <Toaster theme={isDark ? 'dark' : 'light'} position="bottom-center" />
     </ShareCommentsProvider>
