@@ -134,7 +134,7 @@ function groupOf(
     const to = new DOMPoint(group.width, group.height).matrixTransform(toScreen)
     const box = new DOMRect(from.x, from.y, to.x - from.x, to.y - from.y)
     const area = Math.abs(box.width * box.height)
-    const lies = (thing: Element): boolean =>
+    const lies = (thing: SVGGraphicsElement): boolean =>
       thing !== place && isInside(bodyOf(thing).getBoundingClientRect(), box)
     if (area < (nearest?.area ?? Infinity) && pick.every(lies)) {
       const members = thingsOf(root).filter(lies)
