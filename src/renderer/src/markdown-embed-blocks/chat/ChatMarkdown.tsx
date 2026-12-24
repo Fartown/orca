@@ -5,6 +5,7 @@ import {
   nativeChatImageFileLinkContext,
   NativeChatMarkdownImageOwnerContext
 } from '@/components/native-chat/media/images/native-chat-markdown-image-owner'
+import { findNativeChatTabOwnerWorktreeId } from '@/components/native-chat/pane/ownership/native-chat-tab-owner'
 import type { ReaderGesture } from '@/components/native-chat/viewport/scroll/native-chat-autoscroll'
 import { NativeChatMarkdownCodeBlockContext } from '@/components/native-chat/markdown/native-chat-markdown-code-block-context'
 import { NativeChatForwardedGestureContext } from '@/components/native-chat/viewport/scroll/native-chat-reader-scroll-input'
@@ -21,14 +22,16 @@ const openMessage = (
   rowKey: string | undefined
 ): EmbedDocument => ({
   key: `${tabId} ${sessionId} ${rowKey}`,
-  isOpen: () =>
-    Object.values(useAppStore.getState().unifiedTabsByWorktree).some((tabs) =>
-      tabs.some(
-        // The chat of a terminal goes by the terminal's name, any other by the tab's own.
-        ({ id, entityId }) =>
-          entityId === tabId || (id === tabId && (!sessionId || entityId === sessionId))
-      )
-    ),
+  isOpen: () => {
+    const state = useAppStore.getState()
+    const worktreeId = findNativeChatTabOwnerWorktreeId(state, tabId)
+    const tabs = worktreeId === null ? [] : (state.unifiedTabsByWorktree[worktreeId] ?? [])
+    return tabs.some(
+      // The chat of a terminal goes by the terminal's name, any other by the tab's own.
+      ({ id, entityId }) =>
+        entityId === tabId || (id === tabId && (!sessionId || entityId === sessionId))
+    )
+  },
   subscribe: (listener) => subscribeAppStoreKeys(['unifiedTabsByWorktree'], listener)
 })
 

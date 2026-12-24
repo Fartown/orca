@@ -56,7 +56,7 @@ export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boo
       }
       setResult({ key, text: read })
     }
-  }, [files, key, path])
+  }, [files, key, path, setResult])
   useEffect(() => {
     if (!wanted) {
       return

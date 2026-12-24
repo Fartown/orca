@@ -41,7 +41,7 @@ export function RichHtmlImage({ node, editor, selected }: NodeViewProps): React.
         width={size('width')}
         height={size('height')}
         draggable={false}
-        className={selected ? 'ProseMirror-selectednode' : undefined}
+        className={selected ? 'outline-2 outline-offset-2 outline-ring/80' : undefined}
       />
     </NodeViewWrapper>
   )

@@ -22,9 +22,9 @@ export function HtmlBoxPlaceholder({ page }: { page: PageText }): React.JSX.Elem
     <div
       ref={ref}
       data-page-block=""
-      className="my-3 flex aspect-video w-full items-center justify-center"
+      className="my-3 flex aspect-video w-full items-center justify-center text-muted-foreground"
     >
-      <LoadingSpinner className="size-4 text-muted-foreground" />
+      <LoadingSpinner className="size-4" />
     </div>
   )
 }

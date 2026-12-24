@@ -117,7 +117,7 @@ const tagAt = (state: EditorState, from: number, to: number): boolean =>
     ?.find(from, to, (spec) => spec.isTag)
     .some((tag) => tag.from === from && tag.to === to) ?? false
 
-const characters = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+const characters = new Intl.Segmenter('en', { granularity: 'grapheme' })
 
 /** The end of what is beside `pos`; `pos` itself where there is nothing. */
 function beside(state: EditorState, pos: number, step: 1 | -1): number {

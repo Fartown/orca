@@ -118,6 +118,13 @@ function put(database: IDBDatabase, key: string, value: string): Promise<string>
   })
 }
 
+/** Lets every message between the pages and the app arrive. */
+async function allThatCanHappen(): Promise<void> {
+  for (let turn = 0; turn < 50; turn++) {
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+}
+
 const allNotes = (database: IDBDatabase): Promise<unknown[]> =>
   settled(database.transaction('notes').objectStore('notes').getAll())
 
@@ -158,10 +165,10 @@ describe('the databases of html-box pages', () => {
     const letThrough = page.hold()
     const upgrade = vi.fn()
     const opening = open(page, 'slow', 1, upgrade)
-    await new Promise((resolve) => setImmediate(resolve))
+    await allThatCanHappen()
     vi.advanceTimersByTime(3_600_000)
     vi.useRealTimers()
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await allThatCanHappen()
     letThrough()
 
     expect(await allNotes(await opening)).toEqual(['one'])
@@ -214,7 +221,7 @@ describe('the databases of html-box pages', () => {
     await put(database, 'a', 'one')
     const letThrough = holder.hold()
     await settled(remover.indexedDB.deleteDatabase('removed'))
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await allThatCanHappen()
     const late = put(database, 'b', 'two')
     letThrough()
 
