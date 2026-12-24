@@ -25,24 +25,22 @@ import { useMobileColors, useMobileColorScheme } from '../../theme/use-mobile-co
 import { encodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
 import { MobileEmbedDocumentContext } from '../mobile-embed-files'
 import { joinLivePages } from './live-pages'
-import { MobilePageBar, PAGE_BAR_HEIGHT, PAGE_DIALOG_STYLE, wholeScreen } from './MobilePageBar'
+import { MobilePageBar, PAGE_DIALOG_STYLE, wholeScreen } from './MobilePageBar'
 import { MobilePageMedia } from './MobilePageMedia'
 import { answerToRun, pageToRun, type PageToRun } from './page-answer'
 import { PageRequestNotSentError, pageFilesFrom, type PageRequest } from './page-files'
 import { pageLackText } from './page-lack-text'
 import type { PageMedia } from './page-media'
-import { distanceFromScreen, revealInFrame, scrollerAround } from './page-place'
+import { distanceFromScreen, revealInFrame, roomForPage } from './page-place'
 import {
   startPhonePage,
   type MadeFile,
   type PhonePageEvent,
   type PhonePageRun
 } from './phone-page-run'
+import { useNearScreen } from './use-near-screen'
 import { usePageContact } from './use-page-contact'
 
-const FIRST_HEIGHT = 240
-/** How far past the screen a page runs, in screens: what is scrolled to is there already. */
-const REACH = '75% 0px'
 /** A page last seen at this height gets it back at once, and the document does not move. */
 const heights = new BoundedMap<string, number>({
   maxEntries: 200,
@@ -78,8 +76,8 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const closedRef = useRef<AbortController | null>(null)
   /** Counts what was to take the page's place: only the answer to the last form sent still does. */
   const turnRef = useRef(0)
-  const [height, setHeight] = useState(() => heights.peek(source) ?? FIRST_HEIGHT)
-  const [near, setNear] = useState(false)
+  const [height, setHeight] = useState<number | null>(() => heights.peek(source) ?? null)
+  const near = useNearScreen(blockRef)
   const [full, setFull] = useState(false)
   const [state, setState] = useState<'stopped' | 'starting' | 'shown' | 'failed'>('stopped')
   const [times, setTimes] = useState(0)
@@ -103,7 +101,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const showInstead = (next: PageToRun | null): void => {
     turnRef.current += 1
     setAnswer(next)
-    setHeight((!next && heights.peek(source)) || FIRST_HEIGHT)
+    setHeight(next ? null : (heights.peek(source) ?? null))
     setState('stopped')
   }
   const post = async (request: PageRequest, closed: AbortSignal): Promise<void> => {
@@ -191,7 +189,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         film: t('markdownEmbedBlocks.playVideo', 'Play video'),
         sound: t('markdownEmbedBlocks.playAudio', 'Play audio'),
         frame: t('markdownEmbedBlocks.noFrame', 'Other sites can’t be shown here on the phone'),
-        open: t('markdownEmbedBlocks.openInBrowser', 'Open in browser')
+        open: t('markdown.remoteImage.openInBrowser', 'Open in browser')
       },
       onEvent: (event) => {
         if (!signal.aborted) {
@@ -208,15 +206,6 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     run.fill(full)
   })
 
-  useEffect(() => {
-    const block = blockRef.current!
-    const reach = new IntersectionObserver(
-      (entries) => setNear(entries.at(-1)?.isIntersecting === true),
-      { root: scrollerAround(block), rootMargin: REACH }
-    )
-    reach.observe(block)
-    return () => reach.disconnect()
-  }, [])
   useEffect(() => {
     const closed = new AbortController()
     closedRef.current = closed
@@ -281,12 +270,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   return (
     <div ref={blockRef} data-testid="html-box" style={BLOCK_STYLE}>
       {/* Holds the place while the page is over the whole screen. */}
-      <div
-        style={{
-          paddingTop: PAGE_BAR_HEIGHT,
-          ...(isScreen ? { aspectRatio: '16 / 9' } : { height })
-        }}
-      />
+      <div style={roomForPage(isScreen ? null : height)} />
       <dialog
         ref={dialogRef}
         tabIndex={-1}

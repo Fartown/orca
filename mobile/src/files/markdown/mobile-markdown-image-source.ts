@@ -34,6 +34,16 @@ function isOutsideWorkspace(path: string): boolean {
   return /^[\\/]/.test(path) || isWindowsAbsolutePathLike(path) || path.includes('\0')
 }
 
+/** Where in the workspace a file named beside a document is; null when it is not in there. */
+export function workspacePathBeside(documentPath: string, path: string): string | null {
+  if (isOutsideWorkspace(path) || isOutsideWorkspace(documentPath)) {
+    return null
+  }
+  const source = documentPath.replaceAll('\\', '/')
+  const directory = source.slice(0, source.lastIndexOf('/') + 1)
+  return relativePathInsideRoot('/workspace', resolveRuntimePath(`/workspace/${directory}`, path))
+}
+
 export async function loadMarkdownPreviewImage(
   ...request: Parameters<typeof readMarkdownPreviewImage>
 ): Promise<string> {
@@ -65,12 +75,7 @@ async function readMarkdownPreviewImage(
   if (isOutsideWorkspace(path) || isOutsideWorkspace(documentPath)) {
     return loadHostDocumentImage(client, worktreeId, documentPath, path, signal)
   }
-  const source = documentPath.replaceAll('\\', '/')
-  const directory = source.slice(0, source.lastIndexOf('/') + 1)
-  const relativePath = relativePathInsideRoot(
-    '/workspace',
-    resolveRuntimePath(`/workspace/${directory}`, path)
-  )
+  const relativePath = workspacePathBeside(documentPath, path)
   const artifactKind = relativePath ? classifyMobileArtifact(relativePath) : null
   if (!relativePath || (artifactKind !== 'image' && artifactKind !== 'vector')) {
     throw new Error('Unsupported image location')

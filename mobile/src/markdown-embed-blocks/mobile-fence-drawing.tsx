@@ -12,7 +12,7 @@ import { renderMobileMarkdownCarouselCode } from '../components/markdown/blocks/
 import { MermaidDiagram } from '../components/mermaid/MermaidDiagram'
 import { MobileDiagramEmbedBlock } from './MobileDiagramEmbedBlock'
 import { MobileEmbedFileBlock } from './MobileEmbedFileBlock'
-import { MobileHtmlBoxBlock } from './MobileHtmlBoxBlock'
+import { MobileHtmlBoxBlock, MobileHtmlBoxFileBlock } from './MobileHtmlBoxBlock'
 import { MobileEmbedFileLink, MobileEmbedNote } from './MobileEmbedNote'
 
 type FenceContext = Pick<
@@ -21,7 +21,7 @@ type FenceContext = Pick<
 >
 
 /** The languages of a file's text that is shown in its place, as in a fence. */
-const DRAWN_FROM_FILES = new Set(['svg', 'mermaid', 'plantuml', HTML_BOX_LANGUAGE])
+const DRAWN_FROM_FILES = new Set(['svg', 'mermaid', 'plantuml'])
 
 function renderEmbedFile(
   language: string,
@@ -31,6 +31,9 @@ function renderEmbedFile(
   base: number
 ): ReactNode {
   const link = <MobileEmbedFileLink key={key} path={path} onOpenFile={ctx.onOpenFile} />
+  if (language === HTML_BOX_LANGUAGE) {
+    return <MobileHtmlBoxFileBlock key={key} path={path} fallback={link} />
+  }
   if (!DRAWN_FROM_FILES.has(language)) {
     return link
   }
@@ -41,9 +44,7 @@ function renderEmbedFile(
       path={path}
       fallback={(language === 'svg' && ctx.renderImage?.(path, '')) || link}
       draw={(text) =>
-        language === HTML_BOX_LANGUAGE ? (
-          <MobileHtmlBoxBlock source={text} fallback={link} />
-        ) : language === 'mermaid' ? (
+        language === 'mermaid' ? (
           <MermaidDiagram source={text} base={base} />
         ) : language === 'svg' ? (
           <MobileDiagramEmbedBlock source={text} base={base} />

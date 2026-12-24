@@ -1,9 +1,4 @@
 import { createContext } from 'react'
-import {
-  isRuntimePathAbsolute,
-  relativePathInsideRoot,
-  resolveRuntimePath
-} from '../../../src/shared/file-access/cross-platform-path'
 import type { MobileFilePreviewRpcSender } from '../files/preview/mobile-file-preview-operations'
 import { loadMobileFilePreview } from '../files/preview/mobile-file-preview-request'
 import { readMobileHtmlFileViaChunks } from '../files/preview/mobile-html-chunk-read'
@@ -17,16 +12,6 @@ export type MobileEmbedDocument = {
 }
 
 export const MobileEmbedDocumentContext = createContext<MobileEmbedDocument | null>(null)
-
-/** Where in the workspace a file named beside a document is; null when it is not in there. */
-export function workspacePathBeside(documentPath: string, path: string): string | null {
-  if (isRuntimePathAbsolute(documentPath) || isRuntimePathAbsolute(path) || path.includes('\0')) {
-    return null
-  }
-  const source = documentPath.replaceAll('\\', '/')
-  const folder = source.slice(0, source.lastIndexOf('/') + 1)
-  return relativePathInsideRoot('/workspace', resolveRuntimePath(`/workspace/${folder}`, path))
-}
 
 /** The whole text of a workspace file; empty when nothing is in it. */
 export async function readMobileEmbedFile(

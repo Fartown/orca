@@ -106,7 +106,7 @@ export function MobilePageMedia({
             action={
               url
                 ? {
-                    label: t('markdownEmbedBlocks.openInBrowser', 'Open in browser'),
+                    label: t('markdown.remoteImage.openInBrowser', 'Open in browser'),
                     onPress: () => onOpenLink(url)
                   }
                 : null

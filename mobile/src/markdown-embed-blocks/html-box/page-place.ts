@@ -1,3 +1,16 @@
+import type { CSSProperties } from 'react'
+
+/** Of the bar over a page in the document. */
+export const PAGE_BAR_HEIGHT = 28
+
+/** The room of a page in the document: as tall as it is, and as a screen while that is not known. */
+export function roomForPage(height: number | null): CSSProperties {
+  return {
+    paddingTop: PAGE_BAR_HEIGHT,
+    ...(height === null ? { aspectRatio: '16 / 9' } : { height })
+  }
+}
+
 /** The part of the screen that scrolls an element; null when the whole page does. */
 export function scrollerAround(element: Element): Element | null {
   for (let node = element.parentElement; node; node = node.parentElement) {

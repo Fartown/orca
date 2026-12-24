@@ -5,9 +5,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context'
 import { pressedStyle, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-
-/** Of the bar in the document; the one over the whole screen is as tall as the app's own. */
-export const PAGE_BAR_HEIGHT = 28
+import { PAGE_BAR_HEIGHT } from './page-place'
 
 export const PAGE_DIALOG_STYLE: CSSProperties = {
   display: 'flex',
@@ -84,6 +82,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderBottomColor: colors.borderSubtle,
     backgroundColor: colors.bgPanel
   },
+  // As tall as the app's own.
   fullBar: { height: 44, paddingLeft: spacing.md, backgroundColor: colors.bgBase },
   title: { flex: 1, color: colors.textSecondary, fontSize: type.meta.fontSize },
   fullTitle: { color: colors.textPrimary, fontSize: type.body.fontSize, fontWeight: '600' },
