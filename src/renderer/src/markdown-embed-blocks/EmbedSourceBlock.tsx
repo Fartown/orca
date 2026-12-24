@@ -41,24 +41,33 @@ function HtmlBox({ source }: { source: string }): React.JSX.Element {
   )
 }
 
+/** How the place a block stands in wants it shown. */
+export type EmbedPlace = {
+  className?: string
+  /** Shown until the block is, e.g. the fence as code while a chat reply streams. */
+  pendingContent?: React.ReactNode
+  renderEnabled?: boolean
+}
+
 /** Source text shown as what it describes in `language`, or as code when that is nothing we show. */
 export function EmbedSourceBlock({
   language,
-  source
+  source,
+  ...place
 }: {
   language: string
   source: string
-}): React.JSX.Element {
+} & EmbedPlace): React.JSX.Element {
   const { renderMermaid } = useContext(EmbedSurfaceContext)
   if (language === HTML_BOX_LANGUAGE) {
-    return <HtmlBox source={source} />
+    return place.renderEnabled === false ? <>{place.pendingContent}</> : <HtmlBox source={source} />
   }
   if (language === 'mermaid' && renderMermaid) {
     return <>{renderMermaid(source)}</>
   }
   const drawing = markdownDiagramEmbedLanguage(language)
   return drawing ? (
-    <MarkdownDiagramEmbedBlock language={drawing} source={source} />
+    <MarkdownDiagramEmbedBlock language={drawing} source={source} {...place} />
   ) : (
     <pre>
       <code>{source}</code>

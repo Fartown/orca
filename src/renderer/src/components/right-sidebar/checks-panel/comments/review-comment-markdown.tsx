@@ -42,7 +42,7 @@ import {
   isMermaidPre,
   renderMermaidFence
 } from '@/components/comment-markdown/comment-mermaid-fence'
-import { MarkdownDiagramEmbedBlock } from '@/markdown-embed-blocks/MarkdownDiagramEmbedBlock'
+import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { markdownDiagramEmbedFence } from '@/markdown-embed-blocks/diagram-embed-fence'
 
 const icons = new Map<string, LucideIcon>([
@@ -108,7 +108,7 @@ const components: Components = {
     const diagramEmbed = markdownDiagramEmbedFence(node)
     if (diagramEmbed) {
       return (
-        <MarkdownDiagramEmbedBlock
+        <MarkdownEmbedBlock
           {...diagramEmbed}
           className={diagramClassName}
           pendingContent={source}

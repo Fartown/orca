@@ -11,7 +11,7 @@ import {
 import type { MarkdownEmbedFence } from './embed-fence'
 import { EmbedFileBlock } from './EmbedFileBlock'
 import { EmbedNote } from './EmbedNote'
-import { EmbedSourceBlock } from './EmbedSourceBlock'
+import { EmbedSourceBlock, type EmbedPlace } from './EmbedSourceBlock'
 
 /** A block that is still in Feishu, by what its author called it there. */
 function InFeishuNote({ tag }: { tag: string }): React.JSX.Element {
@@ -28,11 +28,15 @@ function InFeishuNote({ tag }: { tag: string }): React.JSX.Element {
 }
 
 /** A fence or tag shown as what it describes: a page that runs, a drawing, or why there is none. */
-export function MarkdownEmbedBlock({ language, source }: MarkdownEmbedFence): React.JSX.Element {
+export function MarkdownEmbedBlock({
+  language,
+  source,
+  ...place
+}: MarkdownEmbedFence & EmbedPlace): React.JSX.Element {
   const t = useTranslate()
   const file = languageOfEmbedFile(language)
   if (file !== null) {
-    return <EmbedFileBlock language={file} path={source} />
+    return <EmbedFileBlock language={file} path={source} {...place} />
   }
   if (language === EMBED_IN_FEISHU_LANGUAGE) {
     return <InFeishuNote tag={source} />
@@ -44,5 +48,5 @@ export function MarkdownEmbedBlock({ language, source }: MarkdownEmbedFence): Re
       </EmbedNote>
     )
   }
-  return <EmbedSourceBlock language={language} source={source} />
+  return <EmbedSourceBlock language={language} source={source} {...place} />
 }

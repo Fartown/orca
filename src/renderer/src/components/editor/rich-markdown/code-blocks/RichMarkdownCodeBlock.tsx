@@ -32,7 +32,7 @@ import {
   getCodeBlockLanguages,
   isKnownCodeBlockLanguage
 } from './rich-markdown-code-block-languages'
-import { MarkdownDiagramEmbedBlock } from '@/markdown-embed-blocks/MarkdownDiagramEmbedBlock'
+import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { markdownDiagramEmbedLanguage } from '../../../../../../shared/markdown-embed-blocks/diagram-embed-language'
 
 const CAROUSEL_EDIT_DEBOUNCE_MS = 250
@@ -211,10 +211,7 @@ export function RichMarkdownCodeBlock({
       )}
       {diagramEmbedLanguage && node.textContent.trim() && (
         <div contentEditable={false} className="mermaid-preview">
-          <MarkdownDiagramEmbedBlock
-            language={diagramEmbedLanguage}
-            source={node.textContent.trim()}
-          />
+          <MarkdownEmbedBlock language={diagramEmbedLanguage} source={node.textContent.trim()} />
         </div>
       )}
       {isCarousel && <RichMarkdownCarouselPreview editor={editor} source={node.textContent} />}

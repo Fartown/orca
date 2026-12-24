@@ -7,17 +7,18 @@ import { HTML_BOX_LANGUAGE } from '../../../shared/markdown-embed-blocks/embed-l
 import { useEmbedFile } from './embed-files'
 import { EmbedSurfaceContext } from './embed-surface'
 import { EmbedNote } from './EmbedNote'
-import { EmbedSourceBlock, HtmlBoxPlaceholder } from './EmbedSourceBlock'
+import { EmbedSourceBlock, HtmlBoxPlaceholder, type EmbedPlace } from './EmbedSourceBlock'
 import { useNearViewport } from './use-near-viewport'
 
 /** A block whose content is in a file beside the document. */
 export function EmbedFileBlock({
   language,
-  path
+  path,
+  ...place
 }: {
   language: string
   path: string
-}): React.JSX.Element {
+} & EmbedPlace): React.JSX.Element {
   const t = useTranslate()
   const placeRef = useRef<HTMLDivElement>(null)
   const { files } = useContext(EmbedSurfaceContext)
@@ -47,5 +48,5 @@ export function EmbedFileBlock({
       </EmbedNote>
     )
   }
-  return <EmbedSourceBlock language={language} source={file.text} />
+  return <EmbedSourceBlock language={language} source={file.text} {...place} />
 }
