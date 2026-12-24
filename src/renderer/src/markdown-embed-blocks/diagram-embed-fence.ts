@@ -1,4 +1,5 @@
-import type { Element, ElementContent } from 'hast'
+import type { Element } from 'hast'
+import { getMarkdownPreviewTreeText } from '@/components/editor/markdown-preview/render-tree/markdown-preview-tree-content'
 import {
   markdownDiagramEmbedLanguageOfClass,
   type MarkdownDiagramEmbedLanguage
@@ -6,24 +7,12 @@ import {
 
 export type MarkdownDiagramEmbedFence = { language: MarkdownDiagramEmbedLanguage; source: string }
 
-function textOf(nodes: readonly ElementContent[]): string {
-  let text = ''
-  for (const node of nodes) {
-    if (node.type === 'text') {
-      text += node.value
-    } else if (node.type === 'element') {
-      text += textOf(node.children)
-    }
-  }
-  return text
-}
-
 /**
  * The text of a fenced `code` element, read from the syntax tree: highlighting may already have
  * split it into spans, so the rendered children no longer carry it as one string.
  */
 export function fenceText(code: Element): string {
-  return textOf(code.children).trimEnd()
+  return getMarkdownPreviewTreeText(code, false).trimEnd()
 }
 
 /** Whether a `code` element is a fence drawn as a diagram instead of shown as code. */

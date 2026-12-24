@@ -1,8 +1,8 @@
 import type React from 'react'
-import { useEffect, useState } from 'react'
 import { Check, Copy, CircleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
 import { useTranslate } from '@/i18n/use-translate'
 import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
 
@@ -44,36 +44,22 @@ export function EmbedIconButton({
   )
 }
 
-const OUTCOME_MS = 1_500
-
 /** Copies the source of a block, and says beside the icon how that went. */
 export function CopySourceButton({ source }: { source: string }): React.JSX.Element {
   const t = useTranslate()
-  const [outcome, setOutcome] = useState<'copied' | 'failed' | null>(null)
-  useEffect(() => {
-    if (!outcome) {
-      return
-    }
-    const timer = window.setTimeout(() => setOutcome(null), OUTCOME_MS)
-    return () => window.clearTimeout(timer)
-  }, [outcome])
+  const { copyText, status } = useClipboardTextCopyFeedback(toCodeClipboardText(source))
   return (
     <EmbedIconButton
       label={t('markdownEmbedBlocks.copySource', 'Copy source')}
-      size={outcome ? 'xs' : 'icon-xs'}
-      onClick={() =>
-        void window.api.ui.writeClipboardText(toCodeClipboardText(source)).then(
-          () => setOutcome('copied'),
-          () => setOutcome('failed')
-        )
-      }
+      size={status === 'idle' ? 'icon-xs' : 'xs'}
+      onClick={() => void copyText()}
     >
-      {outcome === 'copied' ? (
+      {status === 'copied' ? (
         <>
           <Check className="size-3.5" />
           {t('markdownEmbedBlocks.copied', 'Copied')}
         </>
-      ) : outcome === 'failed' ? (
+      ) : status === 'failed' ? (
         <>
           <CircleAlert className="size-3.5 text-destructive" />
           {t('markdownEmbedBlocks.copyFailed', 'Could not copy')}
