@@ -3899,6 +3899,8 @@
         "src/renderer/src/markdown-embed-blocks/SvgFileBoard.tsx",
         "src/renderer/src/markdown-embed-blocks/boards-context.ts",
         "src/renderer/src/markdown-embed-blocks/embed-fence.ts",
+        "src/renderer/src/markdown-embed-blocks/embed-files.ts",
+        "src/renderer/src/markdown-embed-blocks/embed-surface.ts",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts"
       ],
       "policyId": "self-hosted-artifacts",
@@ -7392,7 +7394,12 @@
           "why": "a drawn Mermaid diagram can be handed to the board the other drawings are shown on"
         },
         {
-          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareViewerPage.tsx",
+          "mustContain": "<EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>",
+          "why": "the blocks of a shared page read the files its tags name from the same share"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-embed-surface.tsx",
           "mustContain": "<MermaidBoard svg={svg} source={source} />",
           "why": "Mermaid diagrams on a shared page are boards too"
         },
@@ -7405,6 +7412,11 @@
           "file": "config/scripts/build-artifact-share-viewer.mjs",
           "mustContain": "board: 'board/Board.tsx'",
           "why": "the board's code is a file of its own, fetched only by a shared page that has a drawing"
+        },
+        {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "'html-box': 'HtmlBoxEmbedBlock.tsx'",
+          "why": "the same for the code that runs html-box pages"
         },
         {
           "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
@@ -7508,7 +7520,7 @@
         },
         {
           "file": "config/scripts/build-artifact-share-viewer.mjs",
-          "mustContain": "'markdown-embed-blocks/HtmlBoxFrame.tsx'",
+          "mustContain": "'markdown-embed-blocks/html-box-run.ts'",
           "why": "links of an html-box page open through the share page's own stand-in"
         },
         {

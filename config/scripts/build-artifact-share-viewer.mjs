@@ -64,7 +64,7 @@ const VIEWER_STAND_INS = [
     file: 'viewer-app-link-shim.ts',
     importers: [
       'components/diff-comments/DiffCommentCard.tsx',
-      'markdown-embed-blocks/HtmlBoxFrame.tsx',
+      'markdown-embed-blocks/html-box-run.ts',
       'markdown-embed-blocks/board/Board.tsx'
     ]
   }
@@ -75,7 +75,8 @@ const VIEWER_STAND_INS = [
  * that needs them: the name `importShareViewerFile` loads it by, and the module it holds.
  */
 const LAZY_FILES = {
-  board: 'board/Board.tsx'
+  board: 'board/Board.tsx',
+  'html-box': 'HtmlBoxEmbedBlock.tsx'
 }
 
 /** What the page script lends those files, so React and the app's own parts ship once. */
@@ -84,8 +85,10 @@ const LENT_MODULES = [
   'react/jsx-runtime',
   'react-dom',
   '@/components/ui/button',
+  '@/components/ui/LoadingSpinner',
   '@/i18n/use-translate',
-  '@/lib/class-names'
+  '@/lib/class-names',
+  '@/markdown-embed-blocks/embed-surface'
 ]
 const LENT_MODULES_GLOBAL = '__orcaShareViewerModules'
 

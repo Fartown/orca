@@ -1,15 +1,14 @@
 import React from 'react'
 import type { Components } from 'react-markdown'
 import CodeBlockCopyButton from '@/components/editor/markdown-preview/render-tree/CodeBlockCopyButton'
-import MermaidBlock from '@/components/editor/diagrams/MermaidBlock'
 import { MARKDOWN_DOC_LINK_PREFIX } from '@/components/editor/markdown/documents/markdown-doc-links'
 import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-github-callout'
 import { readGitHubCalloutKind } from '../../../../../shared/github/markdown/github-callouts'
 import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
-import { MermaidBoard } from '@/markdown-embed-blocks/MermaidBoard'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 import { markdownEmbedCode, markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
 import { ShareCommentBlock, ShareCommentListItem } from './ShareCommentBlock'
+import { renderShareMermaid } from './share-embed-surface'
 import { ShareImage } from './ShareImageViewer'
 import { isShareViewerLocalHref } from './viewer-document'
 
@@ -68,12 +67,8 @@ const ShareCode: NonNullable<Components['code']> = function ShareCode({
   if (embed) {
     return <MarkdownEmbedBlock {...embed} />
   }
-  const source = String(children).trimEnd()
   return /language-mermaid/.test(className || '') ? (
-    <MermaidBlock
-      content={source}
-      renderDiagram={(svg) => <MermaidBoard svg={svg} source={source} />}
-    />
+    renderShareMermaid(String(children).trimEnd())
   ) : (
     <code className={className} {...props}>
       {children}
@@ -97,7 +92,7 @@ const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) 
   const embed = markdownEmbedFence(node)
   return (
     <ShareCommentBlock node={node}>
-      {isMermaid || embed?.language === 'html-box' || embed?.language === 'svg' ? (
+      {isMermaid || (embed && embed.language !== 'plantuml') ? (
         children
       ) : (
         <CodeBlockCopyButton {...props} wrapInPre={!embed}>

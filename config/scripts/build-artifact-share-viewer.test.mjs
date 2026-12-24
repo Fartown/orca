@@ -37,6 +37,7 @@ describe('artifact share viewer build', () => {
     const { directory } = await buildInto({ portable: true })
     const files = [
       'board.orcad.js',
+      'html-box.orcad.js',
       'manifest.json',
       'plantuml-engine.orcad.js',
       'viewer.orcad.css',
@@ -59,7 +60,11 @@ describe('artifact share viewer build', () => {
 
   it('keeps what few documents need out of the page script, which names the files beside it', async () => {
     // By file, a name only its own code holds.
-    const markers = { board: 'data-board-outline', 'plantuml-engine': '__pl_script_state' }
+    const markers = {
+      board: 'data-board-outline',
+      'html-box': 'data-html-box',
+      'plantuml-engine': '__pl_script_state'
+    }
     for (const portable of [false, true]) {
       const { directory, manifest } = await buildInto({ portable })
       const pageScript = readFileSync(join(directory, manifest.script), 'utf8')
