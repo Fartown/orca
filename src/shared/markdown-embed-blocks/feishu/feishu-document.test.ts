@@ -27,7 +27,11 @@ const FETCHED = `<title>周报: 一 &amp; 二</title>
 \`\`\`
 `
 
-const SAVED = `# 一
+const SAVED = `---
+title: "周报: 一 & 二"
+---
+
+# 一
 
 <whiteboard type="svg" path="@./周报 一/board-1.svg"></whiteboard>
 
@@ -66,7 +70,38 @@ it('saves a Feishu document with the files it shows, leaving its code alone', ()
   expect(saved).toBe(SAVED)
   // What could not be saved keeps its place in Feishu.
   const nothing = { pages: new Map(), boards: new Map(), images: new Map() }
-  expect(feishuDocumentToMarkdown(FETCHED, nothing)).toBe(FETCHED.slice(FETCHED.indexOf('# 一')))
+  expect(feishuDocumentToMarkdown(FETCHED, nothing)).toContain(
+    FETCHED.slice(FETCHED.indexOf('# 一'))
+  )
+})
+
+it('knows a title that Feishu writes as the only large heading', () => {
+  const content = '# 周报 \\*一\\*\n\n## 二\n\n正文\n'
+  expect(readFeishuResources(content).title).toBe('周报 *一*')
+  const nothing = { pages: new Map(), boards: new Map(), images: new Map() }
+  expect(feishuDocumentToMarkdown(content, nothing)).toBe(content)
+  const text = '## 二\n\n正文\n'
+  expect(push(content)).toMatchObject({ title: '周报 *一*', content: text, left: [] })
+  expect(push(`---\ntitle: 周报 *一*\nstatus: 草稿\n---\n${content}`)).toMatchObject({
+    title: '周报 *一*',
+    content: text,
+    left: ['front matter: Feishu shows none, so only its title is used']
+  })
+})
+
+it('keeps a first heading that is not the title, or not only the title', () => {
+  const first = (markdown: string, title: string | null = null) => {
+    const upload = markdownToFeishuDocument(markdown, NO_FILES, title)
+    return [upload.title, upload.content]
+  }
+  expect(first('# 一\n\n文\n', '别的')).toEqual(['别的', '# 一\n\n文\n'])
+  expect(first('# 一\n\n# 二\n')).toEqual([null, '# 一\n\n# 二\n'])
+  expect(first('文\n\n# 一\n')).toEqual([null, '文\n\n# 一\n'])
+  expect(first('# ![图](https://example.com/a.png) 一\n')).toEqual([
+    '一',
+    '# ![图](https://example.com/a.png) 一\n'
+  ])
+  expect(first('# 一\n\n    代码\n')).toEqual(['一', '    代码\n'])
 })
 
 const PLAIN = '<svg xmlns="http://www.w3.org/2000/svg"/>'
@@ -82,6 +117,7 @@ const FILES: Record<string, string> = {
   'plain.svg': PLAIN
 }
 
+const NO_FILES = { readText: () => null, imageProblem: () => null }
 const push = (markdown: string) =>
   markdownToFeishuDocument(markdown, {
     readText: (path) => FILES[path] ?? null,
@@ -89,8 +125,9 @@ const push = (markdown: string) =>
   })
 
 it('gives a saved document back to Feishu', () => {
-  const { content, files, boards, left } = push(SAVED)
+  const { title, content, files, boards, left } = push(SAVED)
 
+  expect(title).toBe('周报: 一 & 二')
   expect(content).toBe(`# 一
 
 <whiteboard type="blank"></whiteboard>

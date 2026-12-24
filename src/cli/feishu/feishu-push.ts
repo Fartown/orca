@@ -13,7 +13,8 @@ import {
 import {
   markdownToFeishuDocument,
   type FeishuUpload,
-  type FeishuUploadFile
+  type FeishuUploadFile,
+  type FilesBesideMarkdown
 } from '../../shared/markdown-embed-blocks/feishu/markdown-to-feishu-document'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { readBoard } from './feishu-board'
@@ -50,7 +51,7 @@ export async function pushMarkdownToFeishu(
   request: { file: string; title: string | null; parent: string | null }
 ): Promise<FeishuPushResult> {
   const beside = (path: string): string => resolve(dirname(request.file), path)
-  const upload = markdownToFeishuDocument(await readFile(request.file, 'utf8'), {
+  const files: FilesBesideMarkdown = {
     readText: (path) => readBeside(beside(path))?.toString('utf8') ?? null,
     imageProblem: (path) => {
       const kind = detectImageFileExtension(readBeside(beside(path)) ?? Buffer.alloc(0))
@@ -60,7 +61,9 @@ export async function pushMarkdownToFeishu(
           ? 'Feishu takes only PNG, JPEG, GIF, WebP, BMP and TIFF images'
           : 'there is no such file'
     }
-  })
+  }
+  const markdown = await readFile(request.file, 'utf8')
+  const upload = markdownToFeishuDocument(markdown, files, request.title)
   const pages = upload.files.flatMap((file) => (file.kind === 'page' ? [file] : []))
   const tooLarge = pages.find(({ text }) => Buffer.byteLength(text) > LARGEST_PAGE_BYTES)
   if (tooLarge) {
@@ -74,7 +77,7 @@ export async function pushMarkdownToFeishu(
   }
   await writeFile(join(lark.folder, 'document.md'), upload.content)
 
-  const title = request.title ?? upload.title ?? basename(request.file, extname(request.file))
+  const title = upload.title ?? basename(request.file, extname(request.file))
   const { document, warnings } = await lark.run(
     ['docs', '+create', '--title', title, '--doc-format', 'markdown']
       .concat(['--content', '@./document.md'])

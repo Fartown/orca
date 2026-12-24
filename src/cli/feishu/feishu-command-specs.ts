@@ -41,7 +41,7 @@ export const FEISHU_FLAG_HELP: Record<string, Record<string, string>> = {
   'feishu push': {
     file: '--file <path>          The Markdown file; also accepted positionally',
     title:
-      '--title <text>         Title of the document (default: its title: field, or the file name)',
+      '--title <text>         Title of the document (default: its title: field, the one # heading it starts with, or the file name)',
     folder: '--folder <link>        Link of the Feishu folder or wiki page to put it in'
   }
 }

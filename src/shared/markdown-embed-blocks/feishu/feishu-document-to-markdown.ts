@@ -1,6 +1,12 @@
+import { stringify } from 'yaml'
 import { decodeHtmlEntities } from '../../text/html-entities'
 import { escapeXml } from './board-svg-markup'
-import { editMarkdown, readMarkdownParts, type MarkdownEdit } from './markdown-parts'
+import {
+  editMarkdown,
+  readMarkdownParts,
+  readTitleHeading,
+  type MarkdownEdit
+} from './markdown-parts'
 
 /** A document as Feishu gives it as Markdown; its pages, drawings and images are kept elsewhere. */
 export type FeishuResources = {
@@ -27,9 +33,15 @@ const TOKEN = /^\w{20,}$/
 const imageToken = (address: string): string | null =>
   IMAGE_ADDRESS.exec(address)?.[1] ?? (TOKEN.test(address) ? address : null)
 
+/** Feishu writes the title as the only large heading, or as a tag when the text has such a heading. */
+const readTitleTag = (content: string): string | null => {
+  const written = TITLE.exec(content)?.[1]
+  return written === undefined ? null : decodeHtmlEntities(written).trim()
+}
+
 export function readFeishuResources(content: string): FeishuResources {
   const resources: FeishuResources = {
-    title: decodeHtmlEntities(TITLE.exec(content)?.[1] ?? '').trim(),
+    title: readTitleTag(content) ?? readTitleHeading(content)?.text ?? '',
     pages: [],
     boards: [],
     images: []
@@ -64,9 +76,11 @@ const imageAddress = (path: string): string =>
 /** The document as a Markdown file of its own, in the form Feishu's command line also takes back. */
 export function feishuDocumentToMarkdown(content: string, places: FeishuPlaces): string {
   const edits: MarkdownEdit[] = []
-  const title = TITLE.exec(content)
-  if (title) {
-    edits.push({ start: 0, end: title[0].length, text: '' })
+  const tag = TITLE.exec(content)
+  if (tag) {
+    const title = readTitleTag(content)
+    const text = title ? `---\n${stringify({ title }, { lineWidth: 0 })}---\n\n` : ''
+    edits.push({ start: 0, end: tag[0].length, text })
   }
   for (const part of readMarkdownParts(content)) {
     const { start, end } = part

@@ -140,6 +140,21 @@ export function readMarkdownParts(source: string): MarkdownPart[] {
   return parts.toSorted((a, b) => a.start - b.start)
 }
 
+function textOf(node: Nodes): string {
+  if ('children' in node) {
+    return node.children.map(textOf).join('')
+  }
+  return 'value' in node && node.type !== 'html' ? node.value : ''
+}
+
+/** The heading a document starts with when no other is as large, which Feishu takes for its title. */
+export function readTitleHeading(source: string): (Place & { text: string }) | null {
+  const { children } = parser.parse(source)
+  const [heading, other] = children.filter((node) => node.type === 'heading' && node.depth === 1)
+  const place = heading && !other && heading === children[0] ? placeOf(heading) : null
+  return place && { ...place, text: textOf(heading).trim() }
+}
+
 export type MarkdownEdit = Place & { text: string }
 
 /** `source` with every edit made; one that starts inside another is left out. */

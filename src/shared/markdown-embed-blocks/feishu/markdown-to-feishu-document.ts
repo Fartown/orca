@@ -6,7 +6,12 @@ import { extractFrontMatter } from '../../markdown/markdown-front-matter'
 import { escapeXml } from './board-svg-markup'
 import { readFeishuBoardFile } from './feishu-board-file'
 import type { FeishuBoardCopy } from './feishu-board-nodes'
-import { editMarkdown, readMarkdownParts, type MarkdownPart } from './markdown-parts'
+import {
+  editMarkdown,
+  readMarkdownParts,
+  readTitleHeading,
+  type MarkdownPart
+} from './markdown-parts'
 
 /** The files beside a document, by the path it writes. */
 export type FilesBesideMarkdown = {
@@ -57,11 +62,11 @@ function localPath(address: string): string {
   return decodeAddress(address.replace(/^@?(?:\.\/)*/, '').replace(/[?#].*$/, ''))
 }
 
-function readTitle(frontMatter: string | undefined): string | null {
+/** Null when it is not YAML. */
+function readFields(frontMatter: string): Record<string, unknown> | null {
   try {
-    const fields: unknown = parse(frontMatter?.replace(/^\uFEFF?---|---\s*$/g, '') ?? '')
-    const title = typeof fields === 'object' && fields && 'title' in fields ? fields.title : null
-    return typeof title === 'string' && title.trim() ? title.trim() : null
+    const fields: unknown = parse(frontMatter.replace(/^\uFEFF?---|---\s*$/g, ''))
+    return typeof fields === 'object' ? { ...fields } : null
   } catch {
     return null
   }
@@ -74,12 +79,18 @@ const plainName = (path: string): string =>
 /** Markdown in the form Feishu takes: it knows no `html-box` fence, and draws no .svg image. */
 export function markdownToFeishuDocument(
   markdown: string,
-  beside: FilesBesideMarkdown
+  beside: FilesBesideMarkdown,
+  givenTitle: string | null = null
 ): FeishuUpload {
   const frontMatter = extractFrontMatter(markdown)
   const source = (frontMatter?.body ?? markdown).replace(/^\uFEFF/, '')
+  const fields = readFields(frontMatter?.raw ?? '')
+  const { title: written, ...otherFields } = fields ?? {}
+  const isWritten = typeof written === 'string' || typeof written === 'number'
+  const named = givenTitle ?? (isWritten ? String(written).trim() : '')
+  const heading = readTitleHeading(source)
   const upload: FeishuUpload = {
-    title: readTitle(frontMatter?.raw),
+    title: named || heading?.text || null,
     content: '',
     files: [],
     boards: [],
@@ -224,11 +235,22 @@ export function markdownToFeishuDocument(
     }
   }
 
-  const edits = readMarkdownParts(source).flatMap((part) => {
+  if (!fields || Object.keys(otherFields).length > 0) {
+    leave(
+      'front matter',
+      `Feishu shows none, ${fields ? 'so only its title is used' : 'and it is not YAML'}`
+    )
+  }
+  const parts = readMarkdownParts(source)
+  const edits = parts.flatMap((part) => {
     const text = rewrite(part)
     return text === null ? [] : [{ start: part.start, end: part.end, text }]
   })
-  upload.content = editMarkdown(source, edits)
+  // Feishu shows the title above the text. A heading with an image in it stays, for the image.
+  if (heading?.text === upload.title && !parts.some(({ start }) => start < heading.end)) {
+    edits.push({ start: heading.start, end: heading.end, text: '' })
+  }
+  upload.content = editMarkdown(source, edits).replace(/^(?:[ \t]*\r?\n)+/, '')
   return upload
 }
 
