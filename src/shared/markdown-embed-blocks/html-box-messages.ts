@@ -18,6 +18,8 @@ export type HtmlBoxGuestMessage =
   | { kind: 'height'; height: number }
   | { kind: 'open-link'; url: string }
   | ({ kind: 'store' } & HtmlBoxStorageChange)
+  /** The mouse came over the page, or went. */
+  | { kind: 'pointer'; over: boolean }
   | { kind: 'gesture'; input: 'touch' | 'press' }
   | { kind: 'gesture'; input: 'wheel'; deltaY: number }
   | { kind: 'escape' }
@@ -91,6 +93,8 @@ export function readHtmlBoxGuestMessage(
         ? { kind: 'store', key, value }
         : null
     }
+    case 'pointer':
+      return typeof data.over === 'boolean' ? { kind: 'pointer', over: data.over } : null
     case 'gesture':
       if (data.input === 'touch' || data.input === 'press') {
         return { kind: 'gesture', input: data.input }

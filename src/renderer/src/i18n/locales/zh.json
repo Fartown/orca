@@ -1,7 +1,14 @@
 {
   "markdownEmbedBlocks": {
     "invalidSvg": "不是有效的 SVG 图片",
-    "errorAtLine": "{{message}}（第 {{line}} 行）"
+    "errorAtLine": "{{message}}（第 {{line}} 行）",
+    "fullScreen": "全屏",
+    "exitFullScreen": "退出",
+    "reload": "重新加载",
+    "copySource": "复制源码",
+    "loading": "加载中…",
+    "pageLeft": "这个页面跳到了别的地址。",
+    "webPage": "网页"
   },
   "sessionNotes": {
     "title": "笔记",

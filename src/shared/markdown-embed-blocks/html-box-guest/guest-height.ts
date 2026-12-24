@@ -79,6 +79,7 @@ if (C.fitted) {
 
   let queued = false, reported = 0, shrank = false, floor = 0, restyled = true
   const measure = () => {
+    if (!queued) return
     queued = false
     if (!document.body || filling) return
     // Half a page has half its height: the first answer waits for the scripts that build the rest.
@@ -87,8 +88,8 @@ if (C.fitted) {
     let height = pageHeight()
     // Shrinking hid something this measure cannot see; keep the taller size until the page changes.
     if (shrank && root.scrollHeight > root.clientHeight) floor = height
-    height = Math.min(C.maxHeight, Math.ceil(Math.max(height, floor)))
-    if (height > 0 && height !== reported) {
+    height = Math.min(C.maxHeight, Math.ceil(Math.max(height, floor, 1)))
+    if (height !== reported) {
       shrank = height < reported
       reported = height
       if (height >= C.maxHeight !== capped) { capped = !capped; dressScreen() }
@@ -99,6 +100,8 @@ if (C.fitted) {
     if (queued) return
     queued = true
     requestAnimationFrame(measure)
+    // A frame out of view is never painted, and then the browser does not call back.
+    setTimeout(measure, 100)
   }
   const changed = (records) => {
     if (records.every((record) => screenStyle.contains(record.target) || (themeStyle && themeStyle.contains(record.target)))) return
@@ -122,7 +125,13 @@ if (C.fitted) {
     if (innerWidth !== width) { width = innerWidth; dressScreen() }
     schedule()
   })
-  addEventListener('orca-html-box-filling', () => { dressScreen(); reported = 0; schedule() })
+  addEventListener('orca-html-box-filling', () => {
+    dressScreen()
+    reported = 0
+    // The window changed size before its height did, by this page's reckoning.
+    dispatchEvent(new Event('resize'))
+    schedule()
+  })
   if (document.fonts) document.fonts.ready.then(schedule)
 }
 `

@@ -1,7 +1,14 @@
 {
   "markdownEmbedBlocks": {
     "invalidSvg": "Not a valid SVG image",
-    "errorAtLine": "{{message}} (line {{line}})"
+    "errorAtLine": "{{message}} (line {{line}})",
+    "fullScreen": "Full screen",
+    "exitFullScreen": "Exit",
+    "reload": "Reload",
+    "copySource": "Copy source",
+    "loading": "Loading…",
+    "pageLeft": "This page went to another address.",
+    "webPage": "Web page"
   },
   "sessionNotes": {
     "title": "Notes",

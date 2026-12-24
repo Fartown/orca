@@ -1,4 +1,14 @@
-export const GUEST_GESTURES = String.raw`// —— What the chat needs to know: the reader scrolled or pressed here, not in the transcript.
+export const GUEST_GESTURES = String.raw`// —— The pointer over this page is over the block, which the document around the frame may not see.
+// Said again as it moves: neither side can count on hearing that it left.
+let pointedAt = -1000
+addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'touch' || event.timeStamp - pointedAt < 150) return
+  pointedAt = event.timeStamp
+  send('pointer', { over: true })
+}, { capture: true, passive: true })
+root.addEventListener('pointerleave', () => { pointedAt = -1000; send('pointer', { over: false }) })
+
+// —— What the chat needs to know: the reader scrolled or pressed here, not in the transcript.
 if (C.gestures) {
   const canLeave = (event) => event.composedPath().every((node) => {
     if (!(node instanceof Element) || node === root) return true
