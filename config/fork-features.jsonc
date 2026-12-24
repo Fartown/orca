@@ -7182,8 +7182,10 @@
         "src/shared/markdown-embed-blocks/diagram-store.ts",
         "src/shared/markdown-embed-blocks/svg-diagram-store.ts",
         "src/shared/markdown-embed-blocks/readable-diagram.ts",
+        "src/shared/markdown-embed-blocks/readable-svg-image.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
+        "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
         "src/renderer/src/markdown-embed-blocks/plantuml-diagrams.share-viewer.ts",
         "src/renderer/src/markdown-embed-blocks/share-viewer-plantuml-engine.ts",
         "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts",
@@ -7261,6 +7263,21 @@
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
           "mustContain": "<ZoomablePreviewImage",
           "why": "a plain click on a preview image opens the pan and zoom viewer"
+        },
+        {
+          "file": "src/renderer/src/components/editor/document-images/useLocalImageSrc.ts",
+          "mustContain": "await readableSvgBlob(decoded)",
+          "why": "an SVG file drawn for a white page, such as a Feishu whiteboard export, keeps its text readable in the dark theme wherever Orca shows local images"
+        },
+        {
+          "file": "mobile/src/files/markdown/mobile-markdown-image-source.ts",
+          "mustContain": "readableSvgDataUri(await readMarkdownPreviewImage(...request))",
+          "why": "the same for the images of a document on the phone"
+        },
+        {
+          "file": "mobile/src/session/native-chat/visual/mobile-native-chat-image-preview.ts",
+          "mustContain": "await readableSvgDataUri(uri)",
+          "why": "the same for the images of a chat on the phone"
         },
         {
           "file": "src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx",

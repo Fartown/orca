@@ -9,6 +9,7 @@ import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-
 import { loadMobileFilePreview } from '../preview/mobile-file-preview-request'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
 import { svgMarkupDataUri } from '../../../../src/shared/file-preview/svg-document'
+import { readableSvgDataUri } from '../../../../src/shared/markdown-embed-blocks/readable-svg-image'
 import { loadHostDocumentImage } from '../../markdown-host-images/host-document-image'
 import * as z from 'zod'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
@@ -34,6 +35,12 @@ function isOutsideWorkspace(path: string): boolean {
 }
 
 export async function loadMarkdownPreviewImage(
+  ...request: Parameters<typeof readMarkdownPreviewImage>
+): Promise<string> {
+  return readableSvgDataUri(await readMarkdownPreviewImage(...request))
+}
+
+async function readMarkdownPreviewImage(
   client: MobileFilePreviewRpcSender | null,
   worktreeId: string,
   documentPath: string,
