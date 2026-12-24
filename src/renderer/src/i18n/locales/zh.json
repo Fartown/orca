@@ -35795,7 +35795,20 @@
     "switchToChatView": "切到聊天视图"
   },
   "markdownReviewAnchorRecovery": {
-    "originalTextChanged": "原文已变更"
+    "originalTextChanged": "原文已变更",
+    "hidden": "原文已隐藏",
+    "deleted": "原文已删除",
+    "rewritten": "原文已改写",
+    "ambiguous": "多处匹配，位置不确定",
+    "missing": "未找到原文",
+    "initial": "最初选文",
+    "move": "更改位置",
+    "private": "仅更新工作区笔记，不影响分享页。",
+    "newSelection": "新选文",
+    "select": "请在文档中重新选择文字。",
+    "failed": "位置未保存。请核对笔记并重新选择文字。",
+    "saving": "保存中…",
+    "confirm": "确认位置"
   },
   "terminalPasteOwnership": {
     "focusChanged": "粘贴已取消：输入焦点与目标终端不一致。",

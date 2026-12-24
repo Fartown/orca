@@ -36,7 +36,7 @@ const JOURNAL_SECTIONS = ['## 1. 关键文档链接', '## 2. 决策点记录', '
 const RECORD_BULLETS = ['- 本轮目标', '- 验证证据']
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const REQ_HEADING = /^### (REQ-\d+)\b/
-const FEATURE_LIST_HEADING = /^## (?:\d+\.\s*)?功能清单\s*$/
+const FEATURE_LIST_HEADING = /^##? (?:\d+\.\s*)?功能清单\s*$/
 // A 功能清单 has no per-row state; the journal reaching these says every row is built.
 const SHIPPED_JOURNAL_STATUSES = ['testing', 'done']
 const LINK = /\[[^\]]*\]\(([^)]+)\)/g
@@ -221,10 +221,7 @@ export function evaluateForkDocs({ registry, io }) {
           )
         : []
     if (seen.size === 0 && requirementFiles.length > 0 && listed.length === 0) {
-      report(
-        requirementFiles[0],
-        `Feature ${feature.id}: no "### REQ-<n>" headings or 功能清单 table found.`
-      )
+      report(requirementFiles[0], `Feature ${feature.id}: no 功能清单 table found.`)
     }
     const caseFiles = io.exists(`${dir}/tests/cases`)
       ? markdownFilesIn(io, `${dir}/tests/cases`)

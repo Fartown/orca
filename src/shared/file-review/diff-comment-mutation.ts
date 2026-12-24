@@ -1,8 +1,13 @@
+import {
+  assertMarkdownPositionFresh,
+  sameMarkdownPosition
+} from '../markdown-review-anchor-recovery/markdown-note'
 import type { DiffComment } from './diff-comment-types'
 import { canonicalJson } from '../self-hosted-artifacts/html-fingerprint'
 
 export type DiffCommentDeliverySnapshot = Pick<
   DiffComment,
+  | 'markdownAnchor'
   | 'body'
   | 'filePath'
   | 'id'
@@ -26,6 +31,7 @@ export function matchesDeliveredDiffComment(
   snapshot: DiffCommentDeliverySnapshot
 ): boolean {
   return (
+    sameMarkdownPosition(comment.markdownAnchor, snapshot.markdownAnchor) &&
     comment.id === snapshot.id &&
     comment.body === snapshot.body &&
     comment.filePath === snapshot.filePath &&
@@ -108,6 +114,7 @@ export function mergeDiffCommentMutation(
     if (!before) {
       return [comment]
     }
+    assertMarkdownPositionFresh(comment, before, requestedById.get(comment.id))
     const after = requestedById.get(comment.id)
     // Older clients may omit HTML fields, and a concurrent edit must survive a stale update or delete.
     if (

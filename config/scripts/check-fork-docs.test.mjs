@@ -145,11 +145,12 @@ describe('fork docs gate', () => {
 | 列表 | 列出全部 | P0 | 6.1 |
 `
     expect(evaluateForkDocs({ registry, io: memoryIo(files) })).toEqual([])
+    files['docs/issue/Widgets/requirements/Widgets.md'] =
+      '# Widgets\n\n# 5. 功能清单\n\n| 功能 | 说明 |\n| --- | --- |\n| 列表 | 列出全部 |\n'
+    expect(evaluateForkDocs({ registry, io: memoryIo(files) })).toEqual([])
     files['docs/issue/Widgets/requirements/Widgets.md'] = '# Widgets\n\n## 5. 功能清单\n'
     const messages = evaluateForkDocs({ registry, io: memoryIo(files) }).map((v) => v.message)
-    expect(messages).toEqual([
-      expect.stringContaining('no "### REQ-<n>" headings or 功能清单 table')
-    ])
+    expect(messages).toEqual([expect.stringContaining('no 功能清单 table found')])
   })
 
   it('requires every 功能清单 row to be named by a test case once the journal is testing', () => {

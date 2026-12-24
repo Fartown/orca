@@ -73,57 +73,22 @@ describe('saved Markdown review anchors', () => {
     expect(coordinates).toHaveBeenCalledWith(block.from)
   })
 
-  it('parks a removed quote near its original line block while keeping it marked unresolved', () => {
-    const { editor, comment, resolve } = fixture()
-    const block = getRichMarkdownCommentBlocks(editor).find((entry) => entry.startLine === 3)!
-    const note = { ...comment, lineNumber: 3, selectedText: 'Removed text' }
-    expect(resolve(note)).toEqual({ comment: note, top: block.from + 20, anchorUnresolved: true })
-  })
-
-  it('fuzzy-relocates a partially edited quote to its new paragraph while marking it unresolved', () => {
-    const { editor, comment, resolve } = fixture(
-      '# Overview\n\nInserted intro paragraph\n\nInserted second paragraph\n\nRelease order must follow sync -> core -> bff -> worker -> web strictly.'
-    )
-    const blocks = getRichMarkdownCommentBlocks(editor)
-    const editedBlock = blocks.at(-1)!
-    const note = {
-      ...comment,
-      lineNumber: 3,
-      selectedText: 'Release order must follow sync -> core -> worker -> web strictly.'
-    }
-    expect(resolve(note)).toEqual({
-      comment: note,
-      top: editedBlock.from + 20,
-      anchorUnresolved: true
+  it('does not use a stale line for changed quotes or unresolved line-only notes', () => {
+    const { comment, resolve } = fixture()
+    expect(resolve({ ...comment, selectedText: 'Removed text', lineNumber: 3 })).toMatchObject({
+      top: 0,
+      anchorState: 'missing'
+    })
+    expect(resolve({ ...comment, lineNumber: 999, selectedText: undefined })).toMatchObject({
+      top: 0,
+      anchorState: 'missing'
     })
   })
 
-  it('parks unquoted notes at separator or out-of-range lines near the closest preceding block', () => {
-    const { editor, comment, resolve } = fixture()
-    const blocks = getRichMarkdownCommentBlocks(editor)
-    const headingBlock = blocks.find((entry) => entry.startLine === 1)!
-    const lastBlock = blocks.find((entry) => entry.startLine === 5)!
-
-    const separatorNote = { ...comment, lineNumber: 2, selectedText: undefined }
-    expect(resolve(separatorNote)).toEqual({
-      comment: separatorNote,
-      top: headingBlock.from + 20,
-      anchorUnresolved: true
-    })
-
-    const pastEndNote = { ...comment, lineNumber: 999, selectedText: undefined }
-    expect(resolve(pastEndNote)).toEqual({
-      comment: pastEndNote,
-      top: lastBlock.from + 20,
-      anchorUnresolved: true
-    })
-  })
-
-  it('retains ordinary line-only positioning and source line offsets', () => {
-    const { editor, comment, resolve } = fixture()
-    const block = getRichMarkdownCommentBlocks(editor).find((entry) => entry.startLine === 3)!
+  it('does not treat a valid old line as proof of identity for a note without text', () => {
+    const { comment, resolve } = fixture()
     const note = { ...comment, lineNumber: 103, selectedText: undefined }
-    expect(resolve(note, 100)).toEqual({ comment: note, top: block.from + 20 })
+    expect(resolve(note, 100)).toMatchObject({ anchorState: 'missing', top: 0 })
     expect(resolve({ ...comment, lineNumber: 102 }, 100).anchorUnresolved).toBeUndefined()
   })
 
@@ -132,7 +97,12 @@ describe('saved Markdown review anchors', () => {
     coordinates.mockImplementation(() => {
       throw new Error('Source geometry unavailable')
     })
-    expect(resolve(comment)).toEqual({ comment, top: 0, anchorUnresolved: true })
+    expect(resolve(comment)).toEqual({
+      comment,
+      top: 0,
+      anchorUnresolved: true,
+      anchorState: 'hidden'
+    })
   })
 
   it('aligns highlight ranges, scroll targets, and Unicode whitespace matching with card positions', () => {
@@ -140,7 +110,6 @@ describe('saved Markdown review anchors', () => {
       '# Title\n\nFirst token here\n\nSecond token here\n\n10 AM timestamp'
     )
     const blocks = getRichMarkdownCommentBlocks(editor)
-    const secondBlock = blocks.find((entry) => entry.startLine === 5)!
     const movedRepeated = { ...comment, lineNumber: 6, selectedText: 'token' }
     const position = resolve(movedRepeated)
     const highlights = resolveMarkdownReviewHighlightRanges({
@@ -155,17 +124,14 @@ describe('saved Markdown review anchors', () => {
       blocks,
       markdownSourceLineOffset: 0
     })
-    expect(position.anchorUnresolved).toBeUndefined()
-    expect(highlights).toHaveLength(1)
-    expect(highlights[0]!.from).toBeGreaterThanOrEqual(secondBlock.from)
-    expect(highlights[0]!.to).toBeLessThanOrEqual(secondBlock.to)
-    expect(scrollTarget).toEqual({ from: highlights[0]!.from, to: highlights[0]!.to, pulse: true })
+    expect(position.anchorState).toBe('ambiguous')
+    expect(highlights).toEqual([])
+    expect(scrollTarget).toBeNull()
 
     // Narrow no-break space (U+202F) matches normalized ASCII space without false unresolved state.
     const unicodeSpace = { ...comment, lineNumber: 7, selectedText: '10 AM timestamp' }
     expect(resolve(unicodeSpace).anchorUnresolved).toBeUndefined()
 
-    // Unresolved note scroll target still resolves to nearby block without pulsing misleading text.
     const deleted = { ...comment, lineNumber: 5, selectedText: 'Deleted phrase' }
     expect(
       resolveMarkdownReviewScrollTarget({
@@ -174,7 +140,7 @@ describe('saved Markdown review anchors', () => {
         blocks,
         markdownSourceLineOffset: 0
       })
-    ).toEqual({ from: secondBlock.from, to: secondBlock.to, pulse: false })
+    ).toBeNull()
   })
 
   it('preserves every note and stacks unresolved cards in an emptied document', () => {

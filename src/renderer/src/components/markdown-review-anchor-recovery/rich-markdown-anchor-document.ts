@@ -1,15 +1,21 @@
+import { markdownNoteAnchor } from '../../../../shared/markdown-review-anchor-recovery/markdown-note'
+import { getRichMarkdownCommentBlocks } from '../editor/rich-markdown/review/rich-markdown-comment-blocks'
+import {
+  captureMarkdownPosition,
+  resolveMarkdownPosition,
+  type MarkdownPositionResult
+} from './markdown-position'
 import type { Editor } from '@tiptap/react'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
 import type { RichMarkdownCommentBlock } from '../editor/rich-markdown/review/rich-markdown-comment-blocks'
 import { forEachRichMarkdownVisibleTextSegment } from '../editor/rich-markdown/review/rich-markdown-visible-text-map'
 import {
   buildMarkdownAnchorDocumentIndex,
-  resolveMarkdownReviewAnchorInIndex,
+  normalizeMarkdownAnchorText,
   type MarkdownAnchorBlock,
   type MarkdownAnchorDocumentIndex,
-  type MarkdownAnchorResolution,
   type MarkdownAnchorSegment
-} from './markdown-review-anchor-matcher'
+} from './markdown-review-anchor-document'
 
 export type MarkdownReviewSourceRange = {
   from: number
@@ -26,7 +32,7 @@ export type PreparedRichMarkdownDocument = {
   doc: Editor['state']['doc']
   items: PreparedRichMarkdownBlock[]
   docIndex: MarkdownAnchorDocumentIndex
-  resolutions: Map<string, MarkdownAnchorResolution>
+  resolutions: Map<string, MarkdownPositionResult>
 }
 
 const preparedBlocksCache = new WeakMap<
@@ -115,21 +121,21 @@ export function resolveCachedRichMarkdownAnchor(
   prepared: PreparedRichMarkdownDocument,
   comment: DiffComment,
   markdownSourceLineOffset: number
-): MarkdownAnchorResolution {
-  const key = `${markdownSourceLineOffset}\0${comment.startLine ?? ''}\0${comment.lineNumber}\0${comment.selectedText ?? ''}`
+): MarkdownPositionResult {
+  const evidence = markdownNoteAnchor(comment)
+  const key = JSON.stringify([
+    markdownSourceLineOffset,
+    comment.lineNumber,
+    comment.selectedText,
+    evidence
+  ])
   const existing = prepared.resolutions.get(key)
   if (existing) {
     return existing
   }
-  const endLine = Math.max(1, comment.lineNumber - markdownSourceLineOffset)
-  const startLine =
-    comment.startLine === undefined
-      ? undefined
-      : Math.max(1, comment.startLine - markdownSourceLineOffset)
-  const resolution = resolveMarkdownReviewAnchorInIndex(prepared.docIndex, {
-    startLine,
-    endLine,
-    quote: comment.selectedText
+  const resolution = resolveMarkdownPosition(prepared.docIndex, {
+    quote: comment.selectedText,
+    anchorContext: evidence
   })
   prepared.resolutions.set(key, resolution)
   return resolution
@@ -187,4 +193,56 @@ export function segmentsToSourceRanges(
     ranges.push({ from: rangeFrom, to: rangeTo })
   }
   return ranges
+}
+
+export function captureRichMarkdownPosition(
+  editor: Editor,
+  target: { from: number; to: number; selectedText: string }
+) {
+  const prepared = getPreparedRichMarkdownDocument(editor, getRichMarkdownCommentBlocks(editor))
+  const { docIndex } = prepared
+  let start = -1,
+    end = -1
+  for (const span of docIndex.spans) {
+    const item = prepared.items[span.blockIndex]!
+    if (item.block.to < target.from || item.block.from > target.to) {
+      continue
+    }
+    for (const [index, range] of item.charRanges.entries()) {
+      if (!range || range.to <= target.from || range.from >= target.to) {
+        continue
+      }
+      if (start < 0) {
+        start = span.from + index
+      }
+      end = span.from + index + 1
+    }
+  }
+  if (
+    start < 0 ||
+    docIndex.fullText.slice(start, end) !== normalizeMarkdownAnchorText(target.selectedText)
+  ) {
+    return undefined
+  }
+  return captureMarkdownPosition(docIndex, start, end)
+}
+
+export function captureRichMarkdownPositionInput(
+  editor: Editor | null,
+  target: {
+    from: number
+    to: number
+    selectedText: string
+    lineNumber: number
+    startLine?: number
+  },
+  offset: number
+) {
+  return {
+    startLine: target.startLine === undefined ? undefined : target.startLine + offset,
+    lineNumber: target.lineNumber + offset,
+    selectedText: target.selectedText,
+    markdownAnchor:
+      editor && !editor.isDestroyed ? captureRichMarkdownPosition(editor, target) : undefined
+  }
 }
