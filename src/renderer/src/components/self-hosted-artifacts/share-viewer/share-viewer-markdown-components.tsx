@@ -89,15 +89,12 @@ const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) 
         )
     )
   )
-  const embed = markdownEmbedFence(node)
   return (
     <ShareCommentBlock node={node}>
-      {isMermaid || (embed && embed.language !== 'plantuml') ? (
+      {isMermaid || markdownEmbedFence(node) ? (
         children
       ) : (
-        <CodeBlockCopyButton {...props} wrapInPre={!embed}>
-          {children}
-        </CodeBlockCopyButton>
+        <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
       )}
     </ShareCommentBlock>
   )

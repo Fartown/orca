@@ -200,29 +200,6 @@ function contentVersion(outDir, files) {
   return hash.digest('hex').slice(0, 12)
 }
 
-/**
- * The PlantUML engine as its own file beside the page script, so a document without a plantuml
- * fence never fetches its 3 MB. Returns the address the page script loads it by.
- */
-async function buildPlantUmlEngine(outDir, portable) {
-  const result = await build({
-    absWorkingDir: ROOT,
-    entryPoints: [join(EMBED_BLOCKS_DIR, 'share-viewer-plantuml-engine.ts')],
-    bundle: true,
-    format: 'esm',
-    platform: 'browser',
-    target: ['es2022'],
-    minify: true,
-    legalComments: 'none',
-    outdir: outDir,
-    entryNames: portable ? 'plantuml-engine.orcad' : 'plantuml-engine.[hash]',
-    metafile: true,
-    logLevel: 'warning'
-  })
-  const file = basename(Object.keys(result.metafile.outputs)[0])
-  return portable ? `${file}?v=${contentVersion(outDir, [file])}` : file
-}
-
 /** The page script: the viewer, and the lent modules where the other files look for them. */
 const viewerScript = () => ({
   contents: [
@@ -354,12 +331,7 @@ function viewerResolvePlugin(appStyles) {
   }
 }
 
-function viewerBuildOptions(
-  outDir,
-  portable,
-  appStyles,
-  { messages = {}, plantUmlEngine = '', lazyFiles = {} } = {}
-) {
+function viewerBuildOptions(outDir, portable, appStyles, { messages = {}, lazyFiles = {} } = {}) {
   return {
     absWorkingDir: ROOT,
     stdin: viewerScript(),
@@ -384,7 +356,6 @@ function viewerBuildOptions(
       'process.env.NODE_ENV': '"production"',
       'import.meta.hot': 'undefined',
       __ORCA_SHARE_VIEWER_MESSAGES__: JSON.stringify(messages),
-      __ORCA_SHARE_VIEWER_PLANTUML_ENGINE__: JSON.stringify(plantUmlEngine),
       __ORCA_SHARE_VIEWER_FILES__: JSON.stringify(lazyFiles)
     },
     metafile: true,
@@ -412,7 +383,6 @@ export async function buildArtifactShareViewer(outDir = OUT_DIR, { portable = fa
   const result = await build(
     viewerBuildOptions(outDir, portable, () => compileAppStyles(sourceFiles), {
       messages: collectViewerMessages(sourceFiles.map((file) => readFileSync(file, 'utf8'))),
-      plantUmlEngine: await buildPlantUmlEngine(outDir, portable),
       lazyFiles: lazyFiles.addresses
     })
   )

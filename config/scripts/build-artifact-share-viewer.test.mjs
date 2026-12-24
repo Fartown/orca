@@ -40,7 +40,6 @@ describe('artifact share viewer build', () => {
       'html-box-frame.orcad.html',
       'html-box.orcad.js',
       'manifest.json',
-      'plantuml-engine.orcad.js',
       'viewer.orcad.css',
       'viewer.orcad.js'
     ]
@@ -63,8 +62,7 @@ describe('artifact share viewer build', () => {
     // By file, a name only its own code holds.
     const markers = {
       board: 'data-board-outline',
-      'html-box': 'data-html-box',
-      'plantuml-engine': '__pl_script_state'
+      'html-box': 'data-html-box'
     }
     for (const portable of [false, true]) {
       const { directory, manifest } = await buildInto({ portable })

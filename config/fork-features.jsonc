@@ -7535,21 +7535,6 @@
           "why": "links of an html-box page open through the share page's own stand-in"
         },
         {
-          "file": "config/scripts/build-artifact-share-viewer.mjs",
-          "mustContain": "buildPlantUmlEngine(outDir, portable)",
-          "why": "the share page ships the PlantUML engine as its own file, fetched with a document's first plantuml fence"
-        },
-        {
-          "file": "src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts",
-          "mustContain": "artifact-share-viewer/plantuml-engine.orcad.js",
-          "why": "an SSH host that serves shared pages gets the engine file with the rest of the page"
-        },
-        {
-          "file": "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
-          "mustContain": "artifact-share-viewer/plantuml-engine.orcad.js",
-          "why": "the standalone Bun distribution deploys the engine file too"
-        },
-        {
           "file": "src/renderer/src/i18n/locales/en.json",
           "mustContain": "\"markdownEmbedBlocks\"",
           "why": "English copy for a fence that cannot be drawn"
