@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Code, Maximize2, RotateCw } from 'lucide-react'
+import { Code, Maximize2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useWebviewDragPassthroughActive } from '@/components/browser-pane/host-guest/drag/use-webview-drag-passthrough-active'
@@ -13,6 +13,7 @@ import { CopySourceButton, EmbedBlockToolbar, EmbedIconButton } from './EmbedBlo
 import { FillingHeader } from './FillingHeader'
 import { useFillingWindow } from './use-filling-window'
 import { usePageText } from './page-blocks'
+import { ReloadPageButton } from './ReloadPageButton'
 import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
 import { useSettled } from './use-settled'
@@ -33,8 +34,8 @@ export function HtmlBoxEmbedBlock({
   reread
 }: {
   source: string
-  /** Reads the page again from the file it is in, before it is started over. */
-  reread?: () => Promise<void>
+  /** Reads the page again from the file it is in, if it is in one; false when that fails. */
+  reread?: () => Promise<boolean>
 }): React.JSX.Element {
   const t = useTranslate()
   const { source: sourceView } = useContext(EmbedSurfaceContext)
@@ -92,8 +93,14 @@ export function HtmlBoxEmbedBlock({
     expandRef.current?.focus({ preventScroll: true })
     setFilling(true)
   }
-  const reload = (): void => restart(reread?.())
-  const reloadLabel = t('markdownEmbedBlocks.reload', 'Reload')
+  const reload = async (): Promise<boolean> => {
+    const isRead = !reread || (await reread())
+    // There is nothing to keep of one that went elsewhere.
+    if (isRead || phase === 'left') {
+      restart()
+    }
+    return isRead
+  }
   return (
     <div
       ref={boxRef}
@@ -108,9 +115,7 @@ export function HtmlBoxEmbedBlock({
           {t('markdownEmbedBlocks.fullScreen', 'Full screen')}
         </Button>
         <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-        <EmbedIconButton label={reloadLabel} onClick={reload}>
-          <RotateCw className="size-3.5" />
-        </EmbedIconButton>
+        <ReloadPageButton reload={reload} />
         <CopySourceButton source={source} />
         {sourceView ? (
           <EmbedIconButton
@@ -162,8 +167,8 @@ export function HtmlBoxEmbedBlock({
                 ) : (
                   <>
                     {t('markdownEmbedBlocks.pageLeft', 'This page went to another address.')}
-                    <Button type="button" variant="outline" size="xs" onClick={reload}>
-                      {reloadLabel}
+                    <Button type="button" variant="outline" size="xs" onClick={() => void reload()}>
+                      {t('markdownEmbedBlocks.reload', 'Reload')}
                     </Button>
                   </>
                 )}

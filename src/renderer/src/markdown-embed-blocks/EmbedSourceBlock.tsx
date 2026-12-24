@@ -31,8 +31,8 @@ export function HtmlBoxPlaceholder({ page }: { page: PageText }): React.JSX.Elem
 
 type HtmlBoxPage = {
   source: string
-  /** Reads the page again from the file it is in, before it is started over. */
-  reread?: () => Promise<void>
+  /** Reads the page again from the file it is in, if it is in one; false when that fails. */
+  reread?: () => Promise<boolean>
 }
 
 function HtmlBox(page: HtmlBoxPage): React.JSX.Element {

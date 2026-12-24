@@ -36,7 +36,7 @@ function nextTagOfPage(source: string, name: string, from: number): TagPlace | n
       return { opens: !part[1], start: part.index, end: parts.lastIndex }
     }
     if (element === undefined || (!part[1] && TEXT_ELEMENTS.has(element))) {
-      const closing = new RegExp(element === undefined ? '-->' : `</${element}`, 'gi')
+      const closing = new RegExp(element === undefined ? '-->' : `</${element}(?=[\\s/>])`, 'gi')
       closing.lastIndex = parts.lastIndex
       if (!closing.test(source)) {
         return null

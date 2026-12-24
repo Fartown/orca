@@ -63,7 +63,7 @@ it('ends a page at its own closing tag, not at one a browser would not take for 
     '<style>b::after { content: "</html5-block>" }</style>',
     `<button title="</html5-block>" onclick='add("<html5-block>")'>it's</button>`,
     '<script>',
-    'const example = `',
+    'const example = `</scripts>',
     '</html5-block>',
     '`',
     '</script>'
@@ -101,16 +101,20 @@ it('keeps a tag that is still in Feishu as it was written, and stands for one in
   ])
 })
 
-it("reads Feishu's mark for a file beside the document in the address of an image", () => {
+it("reads Feishu's mark for a file beside the document in the address of an image alone", () => {
   const tree = unified()
     .use(remarkParse)
     .use(remarkEmbedTags)
     .runSync(
-      unified().use(remarkParse).parse('![a](@./a.png) ![b][b] ![c](@org/c.png)\n\n[b]: @../b.png')
+      unified()
+        .use(remarkParse)
+        .parse('![a](@./a.png) ![b][b] ![c](@org/c.png) [d](@./d.md) [b]\n\n[b]: @../b.png')
     )
   expect(JSON.stringify(tree).match(/"url":"[^"]*"/g)).toEqual([
     '"url":"./a.png"',
+    '"url":"../b.png"',
     '"url":"@org/c.png"',
-    '"url":"../b.png"'
+    '"url":"@./d.md"',
+    '"url":"@../b.png"'
   ])
 })

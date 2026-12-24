@@ -9,6 +9,8 @@ export type HtmlBoxTraits = {
   title: string | null
   /** It asks for the app's colours by name, or has none of its own and reads as part of the document. */
   wearsTheme: boolean
+  /** It has a sheet from elsewhere, which may ask for the app's colours unseen. */
+  mayNameTheme: boolean
   /** Its dark look hangs on a class of the root element, which only the app can keep in step. */
   usesDarkClass: boolean
 }
@@ -48,6 +50,8 @@ export function readHtmlBoxTraits(page: Document): HtmlBoxTraits {
     wearsTheme:
       usesThemeVariables(written) ||
       (!SETS_COLOUR.test(written) && page.querySelector(MAY_DRAW_COLOUR) === null),
+    mayNameTheme:
+      /@import\b/i.test(written) || page.querySelector('link[rel~="stylesheet" i]') !== null,
     usesDarkClass: SETS_DARK_CLASS.test(written) || page.querySelector('[class*="dark:"]') !== null
   }
 }

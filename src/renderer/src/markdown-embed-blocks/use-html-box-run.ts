@@ -41,8 +41,8 @@ export function useHtmlBoxRun({
 }): {
   run: HtmlBoxRun | null
   state: HtmlBoxRunState
-  /** Ends the page now, and starts it over once `ready`. */
-  restart: (ready?: Promise<void>) => void
+  /** Ends the page and starts it over. */
+  restart: () => void
 } {
   const { document: owner, onGesture, beforeLeaving } = useContext(EmbedSurfaceContext)
   const [run, setRun] = useState<HtmlBoxRun | null>(null)
@@ -183,13 +183,13 @@ export function useHtmlBoxRun({
   return {
     run,
     state,
-    restart: (ready) => {
+    restart: () => {
       if (shown.current) {
         closeHtmlBox(shown.current)
         shown.current = null
       }
       setRun(null)
-      void Promise.resolve(ready).then(() => setAttempt((count) => count + 1))
+      setAttempt((count) => count + 1)
     }
   }
 }

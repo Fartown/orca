@@ -27,7 +27,10 @@ type EmbedFile = (
   | { state: 'reading' }
   | { state: 'read'; text: string }
   | { state: 'unreadable' }
-) & { reread: () => Promise<void> }
+) & {
+  /** Reads the file again, and says whether there was anything to read. */
+  reread: () => Promise<boolean>
+}
 
 /** The text of a file, read once `wanted` and again when it may have changed. */
 export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boolean): EmbedFile {
@@ -39,23 +42,25 @@ export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boo
     known.current = text ?? null
   })
   const turn = useRef(0)
-  const reread = useCallback(async (): Promise<void> => {
+  const reread = useCallback(async (): Promise<boolean> => {
     if (!files || key === null) {
-      return
+      return false
     }
     turn.current += 1
     const asked = turn.current
-    // A host that went away does not take back what it has already sent.
     const read = await files.read(path).then(
-      (sent) => sent ?? known.current,
+      (sent) => ({ sent }),
       () => null
     )
     if (asked === turn.current) {
-      if (read !== null) {
-        remembered.set(key, read)
+      // A host that went away does not take back what it has already sent.
+      const latest = read && (read.sent ?? known.current)
+      if (latest !== null) {
+        remembered.set(key, latest)
       }
-      setResult({ key, text: read })
+      setResult({ key, text: latest })
     }
+    return typeof read?.sent === 'string'
   }, [files, key, path, setResult])
   useEffect(() => {
     if (!wanted) {

@@ -25,13 +25,17 @@ export type HtmlBoxSurface = {
 
 /** What the app adds to the colours of a page; most follow the theme by themselves, or never do. */
 export function htmlBoxTheme(
-  { wearsTheme, usesDarkClass }: HtmlBoxTraits,
+  { wearsTheme, mayNameTheme, usesDarkClass }: HtmlBoxTraits,
   theme: NativeChatVisualTheme
 ): { css: string; dark: boolean } {
+  // A page that never asks for the colours stays as light as it was written.
+  const looks = wearsTheme ? ':where(html){color:var(--foreground)}' : ':root{color-scheme:normal}'
   return {
-    css: wearsTheme
-      ? `${nativeChatVisualThemeCss(theme)}:where(html){color:var(--foreground)}`
-      : '',
+    // In the lowest layer, so what the page itself says of these names stands.
+    css:
+      wearsTheme || mayNameTheme
+        ? `@layer orca-theme{${nativeChatVisualThemeCss(theme)}${looks}}`
+        : '',
     dark: (wearsTheme || usesDarkClass) && theme.colorScheme === 'dark'
   }
 }

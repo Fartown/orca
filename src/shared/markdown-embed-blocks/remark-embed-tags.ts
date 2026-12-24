@@ -1,4 +1,15 @@
-import type { Code, Html, Nodes, Paragraph, PhrasingContent, Root, RootContent } from 'mdast'
+import type {
+  Code,
+  Definition,
+  Html,
+  Image,
+  ImageReference,
+  Nodes,
+  Paragraph,
+  PhrasingContent,
+  Root,
+  RootContent
+} from 'mdast'
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown'
 import type {
   Construct,
@@ -209,27 +220,54 @@ function splitParagraph(paragraph: Paragraph): RootContent[] {
   return parts
 }
 
-function placeTags(node: Nodes): void {
+type Definitions = ReadonlyMap<string, Definition>
+
+function definitionsIn(node: Nodes, found = new Map<string, Definition>()): Definitions {
+  if (node.type === 'definition' && !found.has(node.identifier)) {
+    found.set(node.identifier, node)
+  } else if ('children' in node) {
+    node.children.forEach((child) => definitionsIn(child, found))
+  }
+  return found
+}
+
+/** The image itself where its address is written with Feishu's mark: a link may share the definition. */
+function unmarkedImage(
+  { alt, identifier, position }: ImageReference,
+  definitions: Definitions
+): Image | null {
+  const { url, title } = definitions.get(identifier) ?? { url: '' }
+  const unmarked = unmarkedImagePath(url)
+  return unmarked === url ? null : { type: 'image', url: unmarked, title, alt, position }
+}
+
+function placeTags(node: Nodes, definitions: Definitions): void {
   if (node.type === 'html') {
     rewriteHtml(node)
-  } else if (node.type === 'image' || node.type === 'definition') {
+  } else if (node.type === 'image') {
     node.url = unmarkedImagePath(node.url)
   } else if ('children' in node) {
-    node.children.forEach(placeTags)
-    if ('children' in node && node.type !== 'paragraph') {
-      for (let index = node.children.length - 1; index >= 0; index -= 1) {
-        const child: Nodes = node.children[index]
-        if (child.type === 'paragraph' && child.children.some(isCode)) {
-          const siblings: Nodes[] = node.children
-          siblings.splice(index, 1, ...splitParagraph(child))
-        }
+    const siblings: Nodes[] = node.children
+    for (let index = siblings.length - 1; index >= 0; index -= 1) {
+      const child = siblings[index]
+      placeTags(child, definitions)
+      if (child.type === 'imageReference') {
+        siblings[index] = unmarkedImage(child, definitions) ?? child
+      } else if (
+        child.type === 'paragraph' &&
+        node.type !== 'paragraph' &&
+        child.children.some(isCode)
+      ) {
+        siblings.splice(index, 1, ...splitParagraph(child))
       }
     }
   }
 }
 
+const placeAllTags = (tree: Root): void => placeTags(tree, definitionsIn(tree))
+
 /** Only the tags inside other HTML, for a list with a plugin in it that turns such tags into text. */
-export const remarkEmbedTagsInHtml = (): ((tree: Root) => void) => placeTags
+export const remarkEmbedTagsInHtml = (): ((tree: Root) => void) => placeAllTags
 
 /**
  * Reads Feishu's `html5-block` and `whiteboard` tags as the fences that show the same thing. Runs
@@ -258,5 +296,5 @@ export function remarkEmbedTags(
         .parse(source)
     }
   }
-  return placeTags
+  return placeAllTags
 }
