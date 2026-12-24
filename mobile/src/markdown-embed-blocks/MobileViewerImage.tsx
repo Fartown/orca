@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { svgMarkupOfDataUri } from '../../../src/shared/markdown-embed-blocks/readable-svg-image'
 import { MobilePanZoomImage } from '../files/media/presentation/MobilePanZoomImage'
+import type * as BoardStage from './MobileBoardStage'
 
-type StageModule = typeof import('./MobileBoardStage')
+type StageModule = typeof BoardStage
 
 /** The full-screen viewer's image; a drawing on its own is one the reader can pick things from. */
 export function MobileViewerImage(props: ComponentProps<typeof MobilePanZoomImage>) {

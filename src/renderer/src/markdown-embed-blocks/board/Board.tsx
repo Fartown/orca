@@ -94,6 +94,8 @@ export function Board({
     }
     markMissingPictures(root)
     drawInto(layer, root)
+    // Where a diagram finds the theme's colours.
+    layer.classList.toggle('pele', mermaid === true)
     const view = createBoardView(canvas, layer, size, memory)
     setDrawn({ root, view, nodes: lazyBoardNodes(markup) })
     return () => {
@@ -102,7 +104,7 @@ export function Board({
       setDrawn(null)
       setPicked(null)
     }
-  }, [markup, memory, size])
+  }, [markup, memory, mermaid, size])
 
   useLayoutEffect(() => {
     if (!drawn) {
@@ -277,7 +279,7 @@ export function Board({
             >
               <div
                 ref={layerRef}
-                className={cn('absolute top-0 left-0 block origin-top-left', mermaid && 'pele')}
+                className="absolute top-0 left-0 block origin-top-left"
                 style={size}
               />
             </div>

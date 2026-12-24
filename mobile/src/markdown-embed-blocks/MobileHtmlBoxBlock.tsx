@@ -3,9 +3,10 @@ import { ActivityIndicator, View } from 'react-native'
 import { useMobileNativeChatVisualFrameGrant } from '../session/native-chat/visual/use-mobile-native-chat-visual-frame-grant'
 import { spacing } from '../theme/mobile-theme'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import type * as HtmlBoxStage from './html-box/MobileHtmlBoxStage'
 import { MobileEmbedDocumentContext } from './mobile-embed-files'
 
-type StageModule = typeof import('./html-box/MobileHtmlBoxStage')
+type StageModule = typeof HtmlBoxStage
 
 /** A web page running where it is written; `fallback` where a page has no frame to run in. */
 export function MobileHtmlBoxBlock({ source, fallback }: { source: string; fallback: ReactNode }) {

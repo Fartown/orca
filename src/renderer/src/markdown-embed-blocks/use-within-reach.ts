@@ -4,6 +4,12 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 const NEAR = '800px'
 const FAR = '2400px'
 
+/** The document scrolls in a box of its own, which only `scrollMargin` reaches into. */
+const reaching = (margin: string): IntersectionObserverInit & { scrollMargin: string } => ({
+  rootMargin: margin,
+  scrollMargin: margin
+})
+
 /** Whether the reader is close enough to `ref` for it to hold its content. */
 export function useWithinReach(
   ref: RefObject<Element | null>,
@@ -24,21 +30,18 @@ export function useWithinReach(
     if (!element) {
       return
     }
-    const watch = (margin: string, onSeen: (seen: boolean) => void): IntersectionObserver => {
-      // The document scrolls in a box of its own, which only `scrollMargin` reaches into.
-      const reach: IntersectionObserverInit & { scrollMargin: string } = {
-        rootMargin: margin,
-        scrollMargin: margin
+    const near = new IntersectionObserver((entries) => {
+      if (entries.at(-1)?.isIntersecting) {
+        setWithin(true)
       }
-      const observer = new IntersectionObserver(
-        (entries) => onSeen(entries.at(-1)?.isIntersecting === true),
-        reach
-      )
-      observer.observe(element)
-      return observer
-    }
-    const near = watch(nearMargin, (seen) => seen && setWithin(true))
-    const far = watch(farMargin, (seen) => !seen && setWithin(false))
+    }, reaching(nearMargin))
+    const far = new IntersectionObserver((entries) => {
+      if (!entries.at(-1)?.isIntersecting) {
+        setWithin(false)
+      }
+    }, reaching(farMargin))
+    near.observe(element)
+    far.observe(element)
     return () => {
       near.disconnect()
       far.disconnect()
