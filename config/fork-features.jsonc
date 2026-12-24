@@ -7173,6 +7173,7 @@
         "src/shared/markdown-embed-blocks/diagram-embed-language.ts",
         "src/shared/markdown-embed-blocks/svg-embed-source.ts",
         "src/shared/markdown-embed-blocks/plantuml-diagram-store.ts",
+        "src/shared/markdown-embed-blocks/plantuml-engine-output.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts"
@@ -7182,6 +7183,9 @@
         "src/shared/document-preview/pan-zoom-view.ts",
         "src/shared/file-preview/svg-document.ts",
         "src/renderer/src/assets/mermaid-diagrams.css",
+        "src/renderer/src/component-fixtures/component-fixture.ts",
+        "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+        "src/renderer/src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts",
         "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts",
         "src/renderer/src/components/editor/diagrams/mermaid-view-epoch.ts",
         "src/renderer/src/components/editor/document-images/PanZoomImageDialog.tsx",

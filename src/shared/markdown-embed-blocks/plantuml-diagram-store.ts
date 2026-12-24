@@ -1,8 +1,9 @@
 import { BoundedMap } from '../collections/bounded-map'
 import { readSvgIntrinsicSize } from '../file-preview/svg-document'
+import { readPlantUmlEngineOutput } from './plantuml-engine-output'
 import type { MarkdownDiagramEmbedImage } from './svg-embed-source'
 
-/** The two calls of `@plantuml/core` the store uses; mobile and desktop each load their own copy. */
+/** The call of `@plantuml/core` the store uses; mobile and desktop each load their own copy. */
 export type PlantUmlEngine = {
   renderToString(
     lines: string[],
@@ -12,12 +13,15 @@ export type PlantUmlEngine = {
   ): void
 }
 
-export type PlantUmlDiagram = MarkdownDiagramEmbedImage | { error: string }
+/** `line` is the line of the fence the engine stopped at, from 1, when it names one. */
+export type PlantUmlDiagram = MarkdownDiagramEmbedImage | { error: string; line: number | null }
 
 /** Feishu exports and most hand-written fences carry the markers; bare bodies get them added. */
-export function plantUmlSourceLines(source: string): string[] {
+export function plantUmlSourceLines(source: string): { lines: string[]; markersAdded: boolean } {
   const lines = source.trim().split(/\r\n|\r|\n/)
-  return lines.some((line) => /^\s*@start/i.test(line)) ? lines : ['@startuml', ...lines, '@enduml']
+  return lines.some((line) => /^\s*@start/i.test(line))
+    ? { lines, markersAdded: false }
+    : { lines: ['@startuml', ...lines, '@enduml'], markersAdded: true }
 }
 
 function errorMessage(error: unknown): string {
@@ -35,7 +39,7 @@ export function createPlantUmlDiagramStore(loadEngine: () => Promise<PlantUmlEng
       64 + 2 * (key.length + ('markup' in diagram ? diagram.markup : diagram.error).length)
   })
   // The engine failing to load is not the diagram's fault: shown, but tried again by the next block.
-  const loadFailures = new BoundedMap<string, { error: string }>({ maxEntries: 50 })
+  const loadFailures = new BoundedMap<string, { error: string; line: null }>({ maxEntries: 50 })
   const drawing = new Set<string>()
   const listeners = new Set<() => void>()
   let enginePromise: Promise<PlantUmlEngine> | null = null
@@ -52,11 +56,21 @@ export function createPlantUmlDiagramStore(loadEngine: () => Promise<PlantUmlEng
   }
 
   function render(core: PlantUmlEngine, source: string, dark: boolean): Promise<PlantUmlDiagram> {
+    const { lines, markersAdded } = plantUmlSourceLines(source)
     return new Promise((resolve) => {
       core.renderToString(
-        plantUmlSourceLines(source),
-        (svg) => resolve({ markup: svg, size: readSvgIntrinsicSize(svg) }),
-        (message) => resolve({ error: message }),
+        lines,
+        (svg) => {
+          const output = readPlantUmlEngineOutput(svg)
+          if ('markup' in output) {
+            resolve({ markup: output.markup, size: readSvgIntrinsicSize(output.markup) })
+          } else {
+            // The engine counts the start marker this store put in front of the fence's first line.
+            const line = output.line === null ? null : output.line - (markersAdded ? 1 : 0)
+            resolve({ error: output.error, line: line !== null && line >= 1 ? line : null })
+          }
+        },
+        (message) => resolve({ error: message, line: null }),
         { dark }
       )
     })
@@ -87,7 +101,7 @@ export function createPlantUmlDiagramStore(loadEngine: () => Promise<PlantUmlEng
             drawn.set(key, diagram)
           },
           (error: unknown) => {
-            loadFailures.set(key, { error: errorMessage(error) })
+            loadFailures.set(key, { error: errorMessage(error), line: null })
           }
         )
         .finally(() => {

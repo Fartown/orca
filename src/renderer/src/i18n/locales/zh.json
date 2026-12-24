@@ -1,6 +1,7 @@
 {
   "markdownEmbedBlocks": {
-    "invalidSvg": "不是有效的 SVG 图片"
+    "invalidSvg": "不是有效的 SVG 图片",
+    "errorAtLine": "{{message}}（第 {{line}} 行）"
   },
   "sessionNotes": {
     "title": "笔记",

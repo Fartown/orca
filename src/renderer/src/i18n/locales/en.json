@@ -1,6 +1,7 @@
 {
   "markdownEmbedBlocks": {
-    "invalidSvg": "Not a valid SVG image"
+    "invalidSvg": "Not a valid SVG image",
+    "errorAtLine": "{{message}} (line {{line}})"
   },
   "sessionNotes": {
     "title": "Notes",

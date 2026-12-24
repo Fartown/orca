@@ -66,7 +66,15 @@ export function MarkdownDiagramEmbedBlock({
     [language, renderEnabled, source]
   )
   const image = language === 'svg' ? svg : plantUml && 'markup' in plantUml ? plantUml : null
-  const plantUmlError = plantUml && 'error' in plantUml ? plantUml.error : null
+  const plantUmlError =
+    plantUml && 'error' in plantUml
+      ? plantUml.line === null
+        ? plantUml.error
+        : t('markdownEmbedBlocks.errorAtLine', '{{message}} (line {{line}})', {
+            message: plantUml.error,
+            line: plantUml.line
+          })
+      : null
   const error = !renderEnabled
     ? null
     : language === 'svg'
