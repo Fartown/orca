@@ -15,15 +15,17 @@ function sharedFile(path: string): URL | null {
   }
 }
 
+const NOT_FOUND = 404
+
 const files: EmbedFiles = {
   key: (path) => sharedFile(path)?.href ?? null,
   async read(path) {
     const response = await fetch(sharedFile(path) ?? '').catch(() => null)
-    if (response && !response.ok) {
-      throw new Error(`${response.status}`)
+    if (response?.status === NOT_FOUND) {
+      throw new Error('Not shared, or not any more')
     }
     // The connection may also break halfway through the file.
-    return response?.text().catch(() => null) ?? null
+    return response?.ok ? response.text().catch(() => null) : null
   },
   subscribe: () => () => undefined
 }

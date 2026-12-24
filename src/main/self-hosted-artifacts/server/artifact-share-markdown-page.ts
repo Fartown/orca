@@ -1,13 +1,37 @@
+import { createHash } from 'node:crypto'
 import { basename } from 'node:path'
 import type { ArtifactShareViewerAssets } from './artifact-share-viewer-assets'
 
 export const ARTIFACT_SHARE_DOCUMENT_ELEMENT_ID = 'orca-share-document'
 export const ARTIFACT_SHARE_ROOT_ELEMENT_ID = 'orca-share-root'
 
+// Why: when the page script does not come, nothing else is there to say so, or to show the text without it.
+const WHEN_SCRIPT_FAILS = `addEventListener('error', ({ target, filename }) => {
+  if (!target.src && !filename) return
+  const show = () => {
+    const loading = document.getElementById('orca-share-loading')
+    if (!loading) return
+    const root = loading.parentElement, chinese = /^zh/i.test(navigator.language)
+    root.innerHTML = '<p id="orca-share-failed"><span></span><button type="button"></button></p>' + root.lastElementChild.textContent
+    const [note, again] = root.firstElementChild.children
+    note.textContent = chinese ? '阅读页面没能加载，下面是原文。' : 'The reading page could not be loaded. This is the text as it was written.'
+    again.textContent = chinese ? '重新加载' : 'Reload'
+    again.onclick = () => location.reload()
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', show)
+  else show()
+}, true)`
+
+const FAILURE_STYLE = `#orca-share-failed{box-sizing:border-box;max-width:920px;margin:0 auto;padding:24px 32px 0;display:flex;align-items:center;gap:12px;font:14px/1.5 system-ui,sans-serif}
+#orca-share-failed button{flex:none;padding:3px 10px;border:1px solid #8886;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}`
+
+const hashOf = (script: string): string =>
+  `'sha256-${createHash('sha256').update(script).digest('base64')}'`
+
 export const ARTIFACT_SHARE_MARKDOWN_PAGE_CSP = [
   "default-src 'none'",
   // Why: code blocks are highlighted by a WebAssembly module, which a script-src without this refuses to compile.
-  "script-src 'self' 'wasm-unsafe-eval'",
+  `script-src 'self' 'wasm-unsafe-eval' ${hashOf(WHEN_SCRIPT_FAILS)}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: http: https:",
   "font-src 'self' data:",
@@ -73,6 +97,8 @@ export function buildArtifactShareMarkdownPage(input: {
 <title>${title}</title>
 <link rel="stylesheet" href="/_share/assets/${input.viewer.style}${version}">
 <script id="${ARTIFACT_SHARE_DOCUMENT_ELEMENT_ID}" type="application/json">${documentJson}</script>
+<style>${FAILURE_STYLE}</style>
+<script>${WHEN_SCRIPT_FAILS}</script>
 <script src="/_share/assets/${input.viewer.script}${version}" defer></script>
 </head>
 <body>
