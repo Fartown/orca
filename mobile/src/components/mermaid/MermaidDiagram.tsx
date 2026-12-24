@@ -157,7 +157,15 @@ function ExpandedDiagram({ svg, onClose }: { svg: string; onClose: () => void })
 }
 
 /** The frame and label, so a diagram and its fallback sit in the same box. */
-function MermaidFrame({ children, onExpand }: { children: ReactNode; onExpand?: () => void }) {
+export function MermaidFrame({
+  children,
+  onExpand,
+  label = 'mermaid'
+}: {
+  children: ReactNode
+  onExpand?: () => void
+  label?: string
+}) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -165,7 +173,7 @@ function MermaidFrame({ children, onExpand }: { children: ReactNode; onExpand?: 
   return (
     <View style={styles.frame} testID="mermaid-diagram">
       <View style={styles.label}>
-        <Text style={styles.labelText}>mermaid</Text>
+        <Text style={styles.labelText}>{label}</Text>
         {onExpand ? (
           <Pressable
             style={({ pressed }) => pressed && pressedStyle}

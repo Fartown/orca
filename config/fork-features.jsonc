@@ -7167,6 +7167,8 @@
       "ownedPaths": [
         "src/shared/markdown-embed-blocks/**",
         "src/renderer/src/markdown-embed-blocks/**",
+        "mobile/src/markdown-embed-blocks/**",
+        "config/scripts/markdown-embed-blocks/**",
         "docs/issue/Markdown嵌入块/**"
       ],
       "requiredFiles": [
@@ -7176,7 +7178,13 @@
         "src/shared/markdown-embed-blocks/plantuml-engine-output.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
-        "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts"
+        "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts",
+        "mobile/src/markdown-embed-blocks/MobileDiagramEmbedBlock.tsx",
+        "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx",
+        "mobile/src/markdown-embed-blocks/page-plantuml-diagrams.ts",
+        "mobile/src/markdown-embed-blocks/page-plantuml-diagrams.web.ts",
+        "mobile/src/markdown-embed-blocks/plantuml-core.d.ts",
+        "config/scripts/markdown-embed-blocks/mobile-web-plantuml-engine-allowance.mjs"
       ],
       "dependsOn": [
         "src/shared/collections/bounded-map.ts",
@@ -7190,9 +7198,45 @@
         "src/renderer/src/components/editor/diagrams/mermaid-view-epoch.ts",
         "src/renderer/src/components/editor/document-images/PanZoomImageDialog.tsx",
         "src/renderer/src/i18n/use-translate.ts",
-        "src/renderer/src/lib/class-names.ts"
+        "src/renderer/src/lib/class-names.ts",
+        "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
+        "mobile/src/files/media/presentation/MobileImageViewer.tsx",
+        "mobile/src/theme/mobile-theme.ts",
+        "mobile/src/theme/themed-styles.ts",
+        "mobile/src/theme/use-mobile-color-scheme.ts",
+        "config/scripts/build/mobile-web-app/mobile-web-bundle-manifest.mjs"
       ],
       "seams": [
+        {
+          "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
+          "mustContain": "renderMobileFenceDrawing(node.lang, node.value, key, ctx.renderImage, MERMAID_BASE)",
+          "why": "the phone draws svg and plantuml fences; the call also carries upstream's image carousel, because the file is at its line limit"
+        },
+        {
+          "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
+          "mustContain": "export function MermaidFrame({",
+          "why": "svg and plantuml drawings sit in the frame Mermaid diagrams use, labelled with their own language"
+        },
+        {
+          "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
+          "mustContain": "<Text style={styles.labelText}>{label}</Text>",
+          "why": "the shared frame shows the fence's language instead of a fixed mermaid"
+        },
+        {
+          "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
+          "mustContain": "(await plantUmlEngineAllowanceBytes(manifest, bundleDir))",
+          "why": "the PlantUML engine chunk has its own allowance instead of spending the phone page's eager budget"
+        },
+        {
+          "file": "mobile/package.json",
+          "mustContain": "\"@plantuml/core\": \"1.2026.10\"",
+          "why": "the phone page bundles the same pinned PlantUML engine"
+        },
+        {
+          "file": "mobile/pnpm-lock.yaml",
+          "mustContain": "'@plantuml/core@1.2026.10'",
+          "why": "lock entry for the phone page's PlantUML engine"
+        },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
           "mustContain": "markdownDiagramEmbedCode(props.node)",

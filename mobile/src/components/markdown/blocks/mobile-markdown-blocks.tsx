@@ -10,7 +10,7 @@ import { Square, SquareCheck } from 'lucide-react-native'
 import { Pressable, Text as NativeText, View, type StyleProp, type TextStyle } from 'react-native'
 import type { NativeChatVisualDirective } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
 import { isMobileMermaidLanguage } from './mobile-mermaid-language'
-import { renderMobileMarkdownCarouselCode } from './MobileMarkdownImageCarousel'
+import { renderMobileFenceDrawing } from '../../../markdown-embed-blocks/mobile-fence-drawing'
 import { mobileMathMeasureText } from '../math/mobile-markdown-math-nodes'
 import {
   mobileMarkdownTableColumnWidths,
@@ -95,7 +95,7 @@ function renderCode(node: Code, key: number, ctx: MarkdownBlockContext): ReactNo
   }
   return (
     (!ctx.growing && closed
-      ? renderMobileMarkdownCarouselCode(node.lang, node.value, key, ctx.renderImage)
+      ? renderMobileFenceDrawing(node.lang, node.value, key, ctx.renderImage, MERMAID_BASE)
       : null) ?? (
       <MobileMarkdownCodeBlock
         key={key}
