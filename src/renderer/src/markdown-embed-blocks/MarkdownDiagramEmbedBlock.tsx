@@ -7,9 +7,7 @@ import {
 import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-epoch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownDiagramEmbedLanguage } from '../../../shared/markdown-embed-blocks/diagram-embed-language'
-import type { DiagramStore } from '../../../shared/markdown-embed-blocks/diagram-store'
-import { svgDiagrams } from '../../../shared/markdown-embed-blocks/svg-diagram-store'
-import { plantUmlDiagrams } from './plantuml-diagrams'
+import { DIAGRAM_STORES } from './diagram-stores'
 import { useDocumentDarkMode } from './use-document-dark-mode'
 import { ZoomableDiagramImage } from './ZoomableDiagramImage'
 
@@ -23,10 +21,6 @@ type MarkdownDiagramEmbedBlockProps = {
 }
 
 const TITLES: Record<MarkdownDiagramEmbedLanguage, string> = { svg: 'SVG', plantuml: 'PlantUML' }
-const DIAGRAMS: Record<MarkdownDiagramEmbedLanguage, DiagramStore> = {
-  svg: svgDiagrams,
-  plantuml: plantUmlDiagrams
-}
 const EDIT_SETTLE_MS = 250
 
 /**
@@ -42,7 +36,7 @@ export function MarkdownDiagramEmbedBlock({
 }: MarkdownDiagramEmbedBlockProps): React.JSX.Element {
   const t = useTranslate()
   const dark = useDocumentDarkMode()
-  const diagrams = DIAGRAMS[language]
+  const diagrams = DIAGRAM_STORES[language]
   const drawn = useSyncExternalStore(diagrams.subscribe, () =>
     renderEnabled ? diagrams.read(source, dark) : null
   )
@@ -58,13 +52,13 @@ export function MarkdownDiagramEmbedBlock({
       return
     }
     if (source === requestedSource.current) {
-      diagrams.draw(source, dark)
+      void diagrams.draw(source, dark)
       return
     }
     // Why: a fence being typed changes on every key; it is drawn once the text rests.
     const timer = window.setTimeout(() => {
       requestedSource.current = source
-      diagrams.draw(source, dark)
+      void diagrams.draw(source, dark)
     }, EDIT_SETTLE_MS)
     return () => window.clearTimeout(timer)
   }, [dark, diagrams, renderEnabled, source])
@@ -108,7 +102,12 @@ export function MarkdownDiagramEmbedBlock({
   }
 
   const block = image ? (
-    <ZoomableDiagramImage markup={image.markup} size={image.size} title={TITLES[language]} />
+    <ZoomableDiagramImage
+      markup={image.markup}
+      size={image.size}
+      title={TITLES[language]}
+      fence={{ language, source }}
+    />
   ) : error !== null ? (
     <div className="mermaid-block">
       <div className="mermaid-error">

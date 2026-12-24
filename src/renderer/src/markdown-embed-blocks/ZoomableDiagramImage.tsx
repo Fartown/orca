@@ -4,6 +4,7 @@ import { PanZoomImageDialog } from '@/components/editor/document-images/PanZoomI
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
 import { svgMarkupDataUri } from '../../../shared/file-preview/svg-document'
+import { diagramFences, type DiagramFence } from './paper-diagrams'
 
 // What a browser gives an image that declares no size of its own.
 const UNSIZED_IMAGE: PanZoomSize = { width: 300, height: 150 }
@@ -27,11 +28,13 @@ function surfaceColor(element: Element): string | undefined {
 export function ZoomableDiagramImage({
   markup,
   size,
-  title
+  title,
+  fence
 }: {
   markup: string
   size: PanZoomSize | null
   title: string
+  fence: DiagramFence
 }): React.JSX.Element {
   const t = useTranslate()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -50,6 +53,11 @@ export function ZoomableDiagramImage({
       <div className="group/diagram relative cursor-zoom-in" onClick={expand}>
         <div className="mermaid-block">
           <svg
+            ref={(svg) => {
+              if (svg) {
+                diagramFences.set(svg, fence)
+              }
+            }}
             viewBox={`0 0 ${box.width} ${box.height}`}
             width={box.width}
             height={box.height}

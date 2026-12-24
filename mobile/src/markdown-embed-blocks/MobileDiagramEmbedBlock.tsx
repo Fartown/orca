@@ -48,7 +48,7 @@ export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
     diagrams.subscribe,
     () => diagrams.read(source, dark) ?? diagrams.read(source, !dark)
   )
-  useEffect(() => diagrams.draw(source, dark), [dark, diagrams, source])
+  useEffect(() => void diagrams.draw(source, dark), [dark, diagrams, source])
 
   const image = diagram && 'markup' in diagram ? diagram : null
   const reason = diagram && 'error' in diagram ? diagram.error : null

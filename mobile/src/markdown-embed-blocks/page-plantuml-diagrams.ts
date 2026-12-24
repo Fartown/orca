@@ -10,5 +10,5 @@ const UNDRAWABLE: DrawnDiagram = { error: '', line: null }
 export const pagePlantUmlDiagrams: DiagramStore = {
   subscribe: () => () => undefined,
   read: () => UNDRAWABLE,
-  draw: () => {}
+  draw: async () => UNDRAWABLE
 }

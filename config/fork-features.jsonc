@@ -7187,6 +7187,7 @@
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
+        "src/renderer/src/markdown-embed-blocks/paper-diagrams.ts",
         "src/renderer/src/markdown-embed-blocks/plantuml-diagrams.share-viewer.ts",
         "src/renderer/src/markdown-embed-blocks/share-viewer-plantuml-engine.ts",
         "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts",
@@ -7264,6 +7265,11 @@
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
           "mustContain": "<ZoomablePreviewImage",
           "why": "a plain click on a preview image opens the pan and zoom viewer"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/export/markdown-export-extract.ts",
+          "mustContain": "await drawDiagramsForPaper(subtree, clone)",
+          "why": "a PDF exported from the dark theme gets the light drawings: the dark ones are white on transparent"
         },
         {
           "file": "src/renderer/src/components/editor/document-images/useLocalImageSrc.ts",

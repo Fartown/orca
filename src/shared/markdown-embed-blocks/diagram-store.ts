@@ -8,6 +8,6 @@ export type DiagramStore = {
   subscribe: (listener: () => void) => () => void
   /** Null until drawn, then the same object for as long as the result stands. */
   read: (source: string, dark: boolean) => DrawnDiagram | null
-  /** Starts drawing unless it is drawn or under way; a block calls it when it mounts. */
-  draw: (source: string, dark: boolean) => void
+  /** Draws unless it is drawn or under way; a block calls it when it mounts. Never rejects. */
+  draw: (source: string, dark: boolean) => Promise<DrawnDiagram>
 }

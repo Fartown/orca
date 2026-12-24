@@ -47,7 +47,7 @@ export function createPlantUmlDiagramStore(
   })
   // The engine failing to load is not the diagram's fault: shown, but tried again by the next block.
   const loadFailures = new BoundedMap<string, { error: string; line: null }>({ maxEntries: 50 })
-  const drawing = new Set<string>()
+  const drawing = new Map<string, Promise<DrawnDiagram>>()
   const listeners = new Set<() => void>()
   let enginePromise: Promise<PlantUmlEngine> | null = null
 
@@ -114,24 +114,29 @@ export function createPlantUmlDiagramStore(
     },
     draw: (source, dark) => {
       const key = keyOf(source, dark)
-      if (drawn.has(key) || drawing.has(key)) {
-        return
+      const known = drawn.get(key) ?? drawing.get(key)
+      if (known) {
+        return Promise.resolve(known)
       }
-      drawing.add(key)
-      readableRender(source, dark)
+      const result = readableRender(source, dark)
         .then(
           (diagram) => {
             loadFailures.delete(key)
             drawn.set(key, diagram)
+            return diagram
           },
           (error: unknown) => {
-            loadFailures.set(key, { error: errorMessage(error), line: null })
+            const failure = { error: errorMessage(error), line: null }
+            loadFailures.set(key, failure)
+            return failure
           }
         )
         .finally(() => {
           drawing.delete(key)
           notify()
         })
+      drawing.set(key, result)
+      return result
     }
   }
 }
