@@ -13,13 +13,19 @@ const writes = new Map()
 let written = 0
 const isPending = (key, heard) => writes.get(key) > heard || writes.get(null) > heard
 // What the app has now, after so many of this page's writes: one that is still on its way stands.
-const hearStored = ({ key, value, heard }) => {
-  if (isPending(key, heard)) return
-  const oldValue = key === null ? null : local.get(key) ?? null
-  if (key === null) Array.from(local.keys()).forEach((each) => isPending(each, heard) || local.delete(each))
-  else if (value === null) local.delete(key)
-  else local.set(key, value)
-  dispatchEvent(new StorageEvent('storage', { key, oldValue, newValue: value }))
+const hearStored = ({ changes, heard }) => {
+  const before = new Map(local)
+  for (const { key, value } of changes) {
+    if (isPending(key, heard)) continue
+    if (key === null) before.forEach((_, each) => isPending(each, heard) || local.delete(each))
+    else if (value === null) local.delete(key)
+    else local.set(key, value)
+  }
+  for (const { key } of changes) {
+    const [oldValue, newValue] = [before.get(key) ?? null, local.get(key) ?? null]
+    const isOther = key === null ? Array.from(before.keys()).some((each) => !local.has(each)) : oldValue !== newValue
+    if (isOther) dispatchEvent(new StorageEvent('storage', { key, oldValue, newValue }))
+  }
 }
 let isRoomAsked = false
 const hearRoom = ({ room }) => { local.room = room ?? sizeOf(local); isRoomAsked = false }

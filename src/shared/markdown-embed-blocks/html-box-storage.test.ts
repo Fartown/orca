@@ -74,34 +74,25 @@ let device: Device
 let pages = 0
 const closers: (() => void)[] = []
 
-/** A page and the app's end of it, with messages between them that take a while. */
-function openPage(keeping = IN_ORDER): Storage {
+/**
+ * A page whose document is written and that runs from `start` on, again when it starts over; messages
+ * between it and the app take a while, and are lost on it while it does not run.
+ */
+function writePage(keeping = IN_ORDER): { start: () => Storage; leave: () => void } {
   const channel = `page-${(pages += 1)}`
   const nothing = (): void => undefined
-  const guest = startGuest({
-    C: {
-      channel,
-      storage: readHtmlBoxStorage(),
-      storageRoom: htmlBoxStorageRoom(),
-      storageLimit: HTML_BOX_STORAGE_LIMIT,
-      storageKeyCost: HTML_BOX_STORAGE_PREFIX.length
-    },
-    send: (kind: string, fields: object) => {
-      const data = { orcaHtmlBox: channel, kind, ...fields }
-      setImmediate(() => window.dispatchEvent(new MessageEvent('message', { data })))
-    },
-    window: { name: '' },
-    StorageEvent: class {},
-    document: {},
-    define: nothing,
-    addEventListener: nothing,
-    dispatchEvent: nothing
-  })
+  let guest: Guest | null = null
+  let leave = nothing
+  const frameWindow = { name: '' }
+  const send = (kind: string, fields: object = {}): void => {
+    const data = { orcaHtmlBox: channel, kind, ...fields }
+    setImmediate(() => window.dispatchEvent(new MessageEvent('message', { data })))
+  }
   const hear = (message: HtmlBoxHostMessage): void => {
     if (message.kind === 'stored') {
-      guest.hearStored(message)
+      guest?.hearStored(message)
     } else if (message.kind === 'storage-room') {
-      guest.hearRoom(message)
+      guest?.hearRoom(message)
     }
   }
   const frame = document.createElement('iframe')
@@ -114,8 +105,38 @@ function openPage(keeping = IN_ORDER): Storage {
     keeping
   )
   closers.push(connection.close)
-  return guest.localStore
+  const C = {
+    channel,
+    storage: readHtmlBoxStorage(),
+    storageRoom: htmlBoxStorageRoom(),
+    storageLimit: HTML_BOX_STORAGE_LIMIT,
+    storageKeyCost: HTML_BOX_STORAGE_PREFIX.length
+  }
+  return {
+    start() {
+      guest = startGuest({
+        C,
+        send,
+        window: frameWindow,
+        StorageEvent: class {},
+        document: {},
+        define: nothing,
+        addEventListener: (type: string, listener: () => void) => {
+          leave = type === 'pagehide' ? listener : leave
+        },
+        dispatchEvent: nothing
+      })
+      send('ready')
+      return guest.localStore
+    },
+    leave() {
+      leave()
+      guest = null
+    }
+  }
 }
+
+const openPage = (keeping?: HtmlBoxKeeping): Storage => writePage(keeping).start()
 
 /** Lets every message between the pages and the app arrive. */
 async function allMessages(): Promise<void> {
@@ -181,6 +202,40 @@ describe('the storage of html-box pages', () => {
     expect([page.getItem('draft'), kept('draft')]).toEqual(['one', 'one'])
     expect([page.getItem('other'), kept('other')]).toEqual([null, null])
     expect(() => page.setItem('draft', 'x'.repeat(200))).toThrow('exceeded the quota')
+  })
+
+  it.each([
+    ['at once', IN_ORDER],
+    ['later', LATER]
+  ])('tells a page that starts what changed before it was there, kept %s', async (_, keeping) => {
+    const other = openPage(keeping)
+    other.setItem('gone', 'old')
+    other.setItem('shared', 'old')
+    await allMessages()
+    const written = writePage(keeping)
+    other.clear()
+    other.setItem('shared', 'new')
+    await allMessages()
+    const page = written.start()
+    await allMessages()
+    expect(Object.entries(page)).toEqual([['shared', 'new']])
+
+    page.setItem('own', 'one')
+    page.setItem('shared', 'its own')
+    written.leave()
+    await allMessages()
+    other.setItem('shared', 'newer')
+    await allMessages()
+    const again = written.start()
+    again.setItem('own', 'two')
+    await allMessages()
+    expect(Object.entries(again).toSorted()).toEqual([
+      ['own', 'two'],
+      ['shared', 'newer']
+    ])
+    expect(Object.entries(readHtmlBoxStorage()).toSorted()).toEqual(
+      Object.entries(again).toSorted()
+    )
   })
 
   it.each([

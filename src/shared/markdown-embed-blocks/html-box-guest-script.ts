@@ -26,7 +26,7 @@ addEventListener('message', (event) => {
   event.stopImmediatePropagation()
   if (data.kind === 'ping') send('here')
   else if (data.kind === 'theme') {
-    if (themeStyle) themeStyle.textContent = data.css
+    if (themeStyle && themeStyle.textContent !== data.css) themeStyle.textContent = data.css
     root.classList.toggle('dark', data.dark)
     schedule()
   } else if (data.kind === 'stored') hearStored(data)

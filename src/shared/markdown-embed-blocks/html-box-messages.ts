@@ -54,8 +54,8 @@ export type HtmlBoxHostMessage =
   /** Answered while the page is still the one in the frame. */
   | { kind: 'ping' }
   | { kind: 'theme'; css: string; dark: boolean }
-  /** What a key holds now that the app is through with the page's first `heard` writes. */
-  | ({ kind: 'stored'; heard: number } & HtmlBoxStorageChange)
+  /** What became of some keys, now that the app is through with the page's first `heard` writes. */
+  | { kind: 'stored'; heard: number; changes: HtmlBoxStorageChange[] }
   /** Characters all pages may keep between them here; null for no more than they keep now. */
   | { kind: 'storage-room'; room: number | null }
   /** The frame now fills the window, or is back in the document. */
