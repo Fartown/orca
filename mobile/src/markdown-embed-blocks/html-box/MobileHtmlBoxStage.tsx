@@ -382,7 +382,15 @@ const INLINE_STYLE: CSSProperties = {
   overflow: 'clip'
 }
 const BODY_STYLE: CSSProperties = { position: 'relative', flex: '1 1 0', minHeight: 0 }
-const IN_SIGHT_STYLE: CSSProperties = { position: 'sticky', top: '45vh', bottom: '45vh' }
+/** Never taller than what scrolls: Chromium 126 lets go of a sticky box that has no room between its edges. */
+const IN_SIGHT_STYLE: CSSProperties = {
+  position: 'sticky',
+  top: 0,
+  bottom: 0,
+  display: 'flex',
+  alignItems: 'center',
+  height: 'min(100%, 40vh)'
+}
 const HOLDER_STYLE: CSSProperties = { position: 'absolute', inset: 0 }
 /** Keeps a message off what is at the bottom of a screen, such as where a chat is written. */
 const TOAST_CLEARANCE = 72

@@ -162,7 +162,7 @@ export function HtmlBoxEmbedBlock({
             {phase === 'shown' || isAnswer ? null : (
               <div className="absolute inset-0 flex p-2 text-sm text-muted-foreground">
                 {/* A page can be far taller than the window: its middle may be out of sight. */}
-                <div className="sticky top-[45vh] bottom-[45vh] m-auto flex items-center gap-2">
+                <div className="sticky inset-y-0 m-auto flex h-[min(100%,40vh)] items-center gap-2">
                   {phase === 'loading' ? (
                     <>
                       <LoadingSpinner className="size-4" />
