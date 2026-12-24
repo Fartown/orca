@@ -1,8 +1,10 @@
 import type { Node } from '@tiptap/core'
 import { DOMSerializer } from '@tiptap/pm/model'
 import { ReactNodeViewRenderer, type ReactNodeViewRendererOptions } from '@tiptap/react'
+import { isHtmlTable } from './html-table'
 import { readRichEmbedTag, RichEmbedTag } from './RichEmbedTag'
 import { isRichHtmlImage, RichHtmlImage } from './RichHtmlImage'
+import { RichHtmlTable } from './RichHtmlTable'
 import { textLookTags } from './text-look-tags'
 
 /** Shows what the pieces of raw HTML that `node` keeps as they were written stand for. */
@@ -29,12 +31,18 @@ export function withEmbedTags(node: Node): Node {
         oldNode.attrs.value === newNode.attrs.value
       const renderTag = ReactNodeViewRenderer(RichEmbedTag, { update })
       const renderImage = ReactNodeViewRenderer(RichHtmlImage, { update })
+      const renderTable = ReactNodeViewRenderer(RichHtmlTable, { update })
       return (view) =>
         readRichEmbedTag(view.node)
           ? renderTag(view)
           : isRichHtmlImage(view.node)
             ? renderImage(view)
-            : DOMSerializer.renderSpec(document, view.node.type.spec.toDOM?.(view.node) ?? ['span'])
+            : isHtmlTable(view.node)
+              ? renderTable(view)
+              : DOMSerializer.renderSpec(
+                  document,
+                  view.node.type.spec.toDOM?.(view.node) ?? ['span']
+                )
     }
   })
 }

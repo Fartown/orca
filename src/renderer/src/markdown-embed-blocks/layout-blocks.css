@@ -15,6 +15,15 @@
   background-color: var(--text-fill-dark);
 }
 
+/* Over the stripes and headers of every table a cell can be in. */
+:is(td, th)[style*='--cell-fill'] {
+  background: var(--cell-fill) !important;
+}
+
+.dark :is(td, th)[style*='--cell-fill'] {
+  background: var(--cell-fill-dark) !important;
+}
+
 .orca-callout {
   position: relative;
   box-sizing: border-box;

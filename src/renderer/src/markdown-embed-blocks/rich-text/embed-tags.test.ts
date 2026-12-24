@@ -20,6 +20,9 @@ show(\`共 \${labels[key][0]} 条\`, '</html5-block>')
 y</details>
 </html5-block>`
 
+const TABLE =
+  '<table><tbody><tr><td rowspan="2">甲</td><td><ul><li>一</li></ul></td></tr><tr><td>a | *b*</td></tr></tbody></table>'
+
 const WRITTEN: [string, string][] = [
   ['文件路径', '前文\n\n<html5-block path="@./周报.html"></html5-block>\n\n后文'],
   ['写在标签里的整页', `前文\n\n${PAGE}\n\n后文`],
@@ -30,6 +33,23 @@ const WRITTEN: [string, string][] = [
   ['列表项', '- 一\n- <html5-block path="a.html"></html5-block>\n- 二'],
   ['列表项下面', '- 一\n  <whiteboard path="a.svg"/>\n- 二'],
   ['嵌套列表项下面', '- 一\n  - 二\n    <whiteboard path="a.svg"/>\n- 三'],
+  ['编号列表项下面', '1. 一\n   <whiteboard path="a.svg"/>\n2. 二'],
+  [
+    '套着的编号列表项下面',
+    '10. 一\n    1. 二\n       <html5-block path="a.html"></html5-block>\n11. 三'
+  ],
+  ['引用里的编号列表项下面', '> 1. 一\n>    <whiteboard path="a.svg"/>\n> 2. 二'],
+  [
+    '列表项下面的图片',
+    '- 一\n  <img src="a.png" width="20"/>\n\n1. 二\n   <img src="a.png" width="20"/>\n   <img src="b.png"/>'
+  ],
+  ['表格', `前\n\n${TABLE}\n\n后`],
+  ['挨着文字的表格', `前\n${TABLE}\n后`],
+  ['同一行还有字的表格', `${TABLE} 后`],
+  ['一行一个标签的表格', '前\n\n<table>\n  <tr>\n    <td>甲</td>\n  </tr>\n</table>\n\n后'],
+  ['表格里的表格', `<table><tr><td>${TABLE}</td></tr></table>\n\n${TABLE}`],
+  ['列表里的表格', `- 一\n  ${TABLE}\n- ${TABLE}\n\n1. 二\n\n   ${TABLE}\n2. 三\n   ${TABLE}`],
+  ['引用和高亮块里的表格', `> ${TABLE}\n\n<callout emoji="💡">\n\n${TABLE}\n\n</callout>`],
   ['引用', '> 一\n>\n> <html5-block path="a.html"></html5-block>'],
   ['引用里的整页', '> <html5-block>\n> <b>x</b>\n>\n>   <i>y</i>\n> </html5-block>'],
   ['代码里', '```html\n<html5-block path="a"></html5-block>\n```\n\n`<whiteboard path="b"/>`'],
@@ -46,6 +66,18 @@ describe('Feishu tags in the rich editor', () => {
     expect(matchEmbedTag('> <html5-block>\n> <b>x</b>\n>\n> </html5-block>', 2)?.text).toBe(
       '<html5-block>\n<b>x</b>\n\n</html5-block>'
     )
+  })
+
+  it('takes a table with all that is in it, and none that an empty line cuts', () => {
+    const outer = `<table><!-- </table> --><tr><td>${TABLE}</td></tr></table>`
+    expect(matchEmbedTag(`前\n\n${outer}\n\n后`, 3)).toEqual({
+      kind: 'block-html',
+      end: 3 + outer.length,
+      text: outer
+    })
+    expect(matchEmbedTag('<table><tr><td>\n\n甲\n\n</td></tr></table>', 0)).toBeNull()
+    expect(matchEmbedTag('<table><tr><td>甲', 0)).toBeNull()
+    expect(matchEmbedTag(`看 ${TABLE}`, 2)).toBeNull()
   })
 
   it('does not open a document it would write differently', () => {

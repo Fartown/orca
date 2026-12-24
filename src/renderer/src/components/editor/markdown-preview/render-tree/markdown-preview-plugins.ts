@@ -15,6 +15,7 @@ import {
   LAYOUT_CLASSES
 } from '../../../../../../shared/markdown-embed-blocks/layout-look'
 import { remarkEmbedTags } from '../../../../../../shared/markdown-embed-blocks/remark-embed-tags'
+import { CELL_ATTRIBUTES } from '../../../../../../shared/markdown-embed-blocks/table-cells'
 import { TEXT_COLORS } from '../../../../../../shared/markdown-embed-blocks/text-colors'
 import { remarkGitHubCallouts } from '../../../../../../shared/markdown/remark-github-callouts'
 import { remarkLineBreaks } from '../../../../../../shared/markdown/remark-line-breaks'
@@ -161,8 +162,8 @@ const markdownPreviewSanitizeSchema = {
       ['className', /^hljs(?:-[\w-]+)?$/],
       ['style', TEXT_COLORS]
     ],
-    td: [...(defaultSchema.attributes?.td ?? []), 'align'],
-    th: [...(defaultSchema.attributes?.th ?? []), 'align']
+    td: [...(defaultSchema.attributes?.td ?? []), 'align', ...CELL_ATTRIBUTES],
+    th: [...(defaultSchema.attributes?.th ?? []), 'align', ...CELL_ATTRIBUTES]
   }
 }
 

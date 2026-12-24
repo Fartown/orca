@@ -32,6 +32,7 @@ import {
 import { mentionsLayoutTag } from './layout-tag'
 import { paragraphOf } from './paragraph-run'
 import { layOutTagsInHtml, layOutTree, layoutTagSyntax } from './remark-layout-tags'
+import { styleTableCells } from './table-cells'
 
 const TOKEN = 'markdownEmbedTag'
 // The parser finds the lines of a block by the tokens inside it.
@@ -178,7 +179,7 @@ const escapeHtml = (text: string): string =>
 
 /** A tag inside other HTML, where the block the HTML parser knows has to stand for it. */
 function rewriteHtml(node: Html): void {
-  node.value = layOutTagsInHtml(node.value)
+  node.value = styleTableCells(layOutTagsInHtml(node.value))
   if (mentionsMarkdownEmbedTag(node.value)) {
     node.value = replaceMarkdownEmbedTags(node.value, (tag, written) => {
       const { language, value } = markdownEmbedTagCode(tag, written)

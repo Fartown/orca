@@ -156,6 +156,58 @@ ${grid(
 ${grid([0.5, '| 甲 | 乙 |\n| --- | --- |\n| 1 | 2 |'], [0.5, '```js\nconst a = 1\n```'])}
 `
 
+const CELL_COLORS = [
+  ...COLORS,
+  ...COLORS.map((color) => `light-${color}`),
+  'medium-gray',
+  'rgb(200,230,255)'
+]
+
+/** Tables that Markdown has no form for, as they come from Feishu: on one line, with nothing between the tags. */
+const tables = `# 表格
+
+合并的格子和垂直对齐：
+
+<table><colgroup><col width="150"/><col width="150"/><col width="150"/></colgroup><thead><tr><th background-color="medium-gray">环节</th><th colspan="2" background-color="medium-gray">负责人和进度</th></tr></thead><tbody><tr><td rowspan="2" vertical-align="middle">灰度</td><td>甲<br/>乙<br/>丙</td><td vertical-align="bottom" background-color="light-green">通过</td></tr><tr><td colspan="2" align="center">第二行的两格<ins>合在一起</ins></td></tr><tr><td>上线</td><td vertical-align="top"><span style="color: rgb(216,57,49)">周五</span>之前</td><td background-color="light-yellow"><b>等通知</b></td></tr></tbody></table>
+
+格子里有别的内容：
+
+<table><tbody><tr><td><ul><li>第一条</li><li>第二条<ul><li>子条</li></ul></li></ul></td><td><ol><li>先灰度</li><li>再全量</li></ol></td><td><img src="images/picture.svg" width="160"/></td></tr><tr><td><p>第一段</p><p>第二段</p></td><td><a href="https://example.com">链接</a> 和 <code>代码</code></td><td><callout emoji="📌" background-color="light-blue" border-color="blue"><p>格子里的高亮块</p></callout></td></tr></tbody></table>
+
+十六种底色：
+
+<table><tbody>${Array.from(
+  { length: 4 },
+  (_, row) =>
+    `<tr>${CELL_COLORS.slice(row * 4, row * 4 + 4)
+      .map((color) => `<td background-color="${color}">${color}</td>`)
+      .join('')}</tr>`
+).join('')}</tbody></table>
+
+表格后面的正文。
+`
+
+const small = (cell: string): string =>
+  `<table><tbody><tr><td rowspan="2">甲</td><td background-color="light-blue">${cell}</td></tr><tr><td>乙</td></tr></tbody></table>`
+
+const tablesAround = `表格前面的字挨着表格
+${small('前后都没有空行')}
+后面的字也挨着
+
+1. 第一步
+
+   ${small('列表里，前面有空行')}
+
+2. 第二步
+   ${small('列表里，前面没有空行')}
+
+> ${small('引用里')}
+
+${callout('', small('高亮块里'))}
+
+${small('<whiteboard type="svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 60"><rect x="10" y="10" width="100" height="40" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="36" y="35" font-size="14">画板</text><path d="M110 30h80" stroke="#64748b"/><rect x="190" y="10" width="100" height="40" rx="8" fill="#dcfce7" stroke="#22c55e"/></svg></whiteboard>')}
+`
+
 const base64Of = (text: string): string =>
   btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(''))
 
@@ -322,7 +374,12 @@ export const colorsInEditor = editor(colors)
 export const calloutInEditor = editor(callouts)
 export const columnsInEditor = editor(columns)
 export const narrowEditor = editor(columns, 600)
+export const tablesInPreview = preview(tables)
+export const tablesInEditor = editor(tables)
+export const tablesAroundInPreview = preview(tablesAround)
+export const tablesAroundInEditor = editor(tablesAround)
 export const calloutPrinted = printed(callouts)
+export const tablesPrinted = printed(tables)
 export const columnsPrinted = printed(columns)
 export const embedsPrinted = printed(embeds)
 
@@ -359,3 +416,4 @@ const chat = (content: string) =>
 
 export const calloutInChat = chat(callouts)
 export const columnsInChat = chat(columns)
+export const tablesInChat = chat(tables)

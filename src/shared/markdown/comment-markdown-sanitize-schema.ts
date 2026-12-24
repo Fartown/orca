@@ -1,6 +1,7 @@
 import { defaultSchema, type Options as SanitizeSchema } from 'rehype-sanitize'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../github/markdown/github-callouts'
 import { LAYOUT_ATTRIBUTES, LAYOUT_CLASSES } from '../markdown-embed-blocks/layout-look'
+import { CELL_ATTRIBUTES } from '../markdown-embed-blocks/table-cells'
 import { TEXT_COLORS } from '../markdown-embed-blocks/text-colors'
 
 export const commentMarkdownSanitizeSchema: SanitizeSchema = {
@@ -46,8 +47,8 @@ export const commentMarkdownSanitizeSchema: SanitizeSchema = {
       ],
       ...LAYOUT_ATTRIBUTES
     ],
-    td: [...(defaultSchema.attributes?.td ?? []), 'align'],
-    th: [...(defaultSchema.attributes?.th ?? []), 'align']
+    td: [...(defaultSchema.attributes?.td ?? []), 'align', ...CELL_ATTRIBUTES],
+    th: [...(defaultSchema.attributes?.th ?? []), 'align', ...CELL_ATTRIBUTES]
   },
   protocols: {
     ...defaultSchema.protocols,

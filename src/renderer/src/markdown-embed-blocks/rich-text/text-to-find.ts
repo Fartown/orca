@@ -3,6 +3,7 @@ import {
   forEachRichMarkdownVisibleTextSegment,
   type RichMarkdownVisibleTextMap
 } from '@/components/editor/rich-markdown/review/rich-markdown-visible-text-map'
+import { htmlTableText, isHtmlTable } from './html-table'
 import { forEachLooks } from './look-tags'
 
 /** The text of `doc` as it is read: words on both sides of a tag that cannot be seen are one text. */
@@ -21,8 +22,9 @@ export function textToFind(doc: Node): RichMarkdownVisibleTextMap {
       }
       return true
     }
+    const atom = segment.kind === 'read-only-atom' ? doc.nodeAt(segment.from) : null
     const visibleFrom = text.length
-    text += segment.text
+    text += atom && isHtmlTable(atom) ? htmlTableText(atom) : segment.text
     segments.push({ ...segment, visibleFrom, visibleTo: text.length })
     return true
   })

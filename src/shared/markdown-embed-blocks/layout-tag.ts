@@ -11,9 +11,10 @@ export type LayoutTag = {
   end: number
 }
 
-const ATTRIBUTES = `(?:\\s+[^\\s"'<>/=]+(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'=<>\`]+))?)*`
-const TAG = `<(/?)(callout|grid|column)(${ATTRIBUTES})\\s*>`
-const COMMENT = '<!--(?:(?!-->)[^])*(?:-->|$)'
+/** The attributes of a tag, for a pattern that reads the tag. */
+export const TAG_ATTRIBUTES = `(?:\\s+[^\\s"'<>/=]+(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'=<>\`]+))?)*`
+const TAG = `<(/?)(callout|grid|column)(${TAG_ATTRIBUTES})\\s*>`
+export const HTML_COMMENT = '<!--(?:(?!-->)[^])*(?:-->|$)'
 const MENTION = /<\/?(?:callout|grid|column)[\s>]/i
 /** Tags and nothing else up to the end of the line. */
 const LINE = new RegExp(`(?:${TAG.replace('(callout', '(?:callout')}[ \\t]*)+(?=[\\r\\n]|$)`, 'iy')
@@ -42,7 +43,7 @@ export const withoutLayoutTags = (html: string): string => html.replace(new RegE
 /** The tags in a piece of HTML, but not those in its comments. */
 export function readLayoutTags(html: string): LayoutTag[] {
   const tags: LayoutTag[] = []
-  for (const found of html.matchAll(new RegExp(`${COMMENT}|${TAG}`, 'gi'))) {
+  for (const found of html.matchAll(new RegExp(`${HTML_COMMENT}|${TAG}`, 'gi'))) {
     const name = found[2]?.toLowerCase()
     if (name) {
       tags.push({

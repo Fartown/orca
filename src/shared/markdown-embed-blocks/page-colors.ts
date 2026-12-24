@@ -118,6 +118,8 @@ const faint = ([r, g, b]: number[]): string => css(`${r},${g},${b},0.25`)
 
 /** What a callout is filled with. Null for what is no color, here and below. */
 export const readFillColor = colorReader(FILLS, faint)
+/** The same for the cell of a table, where Feishu's lightest gray is not quite opaque. */
+export const readCellColor = colorReader(`${FILLS}\nlight-gray 245,246,247,0.9 41,41,41,0.6`, faint)
 export const readEdgeColor = colorReader(EDGES, (channels) => css(channels.join(',')))
 export const readInkColor = colorReader(INKS, ([r, g, b]) =>
   rgbaToHex(readableOn([r, g, b, 1], [DARK_PAGE], false, 4.5))

@@ -1,5 +1,6 @@
 import type { MarkdownTokenizer } from '@tiptap/core'
 import { OrderedList, ORDERED_LIST_MARKER_PATTERN } from '@tiptap/extension-list'
+import { splitHtmlFromItems } from '@/markdown-embed-blocks/rich-text/ordered-list-blocks'
 
 // Same as the base tokenizer's paragraph-interrupter patterns, which it does not export.
 const paragraphInterrupters = [
@@ -75,7 +76,8 @@ export const RichMarkdownOrderedList = OrderedList.extend({
       if (!isOrderedListItem(firstLineEnd === -1 ? src : src.slice(0, firstLineEnd))) {
         return undefined
       }
-      return baseTokenizer.tokenize(boundOrderedListSource(src), tokens, lexer)
+      const list = baseTokenizer.tokenize(boundOrderedListSource(src), tokens, lexer)
+      return list && splitHtmlFromItems(list, lexer)
     }
   }
 })
