@@ -8,6 +8,9 @@ import { useBoardModule } from './use-board-module'
 import { usePrinting } from './use-printing'
 import { useWithinReach } from './use-within-reach'
 
+/** How many times its width a place in the document gets at most; the whole drawing fits into it. */
+const TALLEST = 1.8
+
 /**
  * A drawing in the document. Its place is an empty `svg` in `.mermaid-block`, the shape every
  * surface already sizes and measures diagrams by; the canvas over it is there only while the
@@ -49,6 +52,11 @@ export function BoardBlock({
           role="img"
           aria-label={title}
           className="block"
+          style={
+            size.height > size.width * TALLEST
+              ? { width: '100%', aspectRatio: 1 / TALLEST, maxHeight: size.height }
+              : undefined
+          }
         >
           {/* Without the canvas's code the drawing is still a picture. */}
           {board === null ? (

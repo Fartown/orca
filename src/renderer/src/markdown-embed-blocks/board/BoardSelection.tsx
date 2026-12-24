@@ -3,14 +3,13 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 're
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomPoint } from '../../../../shared/document-preview/pan-zoom-view'
-import { boardPicture, downloadFile, picturePng } from './board-export'
+import { boardPicture, copyPicture, copyWords, type BoardOutcome } from './board-export'
 import { pickedText, pickedThings, type BoardPick } from './board-picks'
+import { BoardOutcomeNote } from './BoardOutcomeNote'
 import { boardBackground, boardFileName, type DrawnBoard } from './BoardTools'
 
 const GAP = 10
 const EDGE = 8
-
-type Told = 'copied' | 'downloaded' | 'failed'
 
 /** The corners of a pick in the drawing's own pixels; one thing alone keeps the way it is turned. */
 function cornersOf(pick: BoardPick, { root, view }: DrawnBoard): PanZoomPoint[] {
@@ -55,11 +54,11 @@ export function BoardSelection({
   const outlineRef = useRef<SVGPolygonElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
-  const [told, setTold] = useState<Told | null>(null)
+  const [outcome, setOutcome] = useState<BoardOutcome | null>(null)
 
   useLayoutEffect(() => {
     setText(pickedText(pick, board))
-    setTold(null)
+    setOutcome(null)
   }, [board, pick])
 
   useLayoutEffect(() => {
@@ -95,34 +94,21 @@ export function BoardSelection({
 
   const copyText = (): void => {
     if (text) {
-      void window.api.ui.writeClipboardText(text).then(
-        () => setTold('copied'),
-        () => setTold('failed')
-      )
+      void copyWords(text).then(setOutcome)
     }
   }
-  const copyImage = async (): Promise<void> => {
-    try {
-      const picture = boardPicture(root, pickedThings(pick, root))
-      const png = await picturePng(picture, boardBackground(board))
-      try {
-        await window.api.ui.writeClipboardImage(png)
-        setTold('copied')
-      } catch {
-        // A page without https may not put pictures on the clipboard, but it can hand over a file.
-        downloadFile(boardFileName(title, 'png'), png)
-        setTold('downloaded')
-      }
-    } catch {
-      setTold('failed')
-    }
-  }
+  const copyImage = (): void =>
+    void copyPicture({
+      picture: () => boardPicture(root, pickedThings(pick, root)),
+      background: boardBackground(board),
+      name: boardFileName(title, 'png')
+    }).then(setOutcome)
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'c') {
       event.preventDefault()
       if (event.shiftKey) {
-        void copyImage()
+        copyImage()
       } else {
         copyText()
       }
@@ -133,14 +119,6 @@ export function BoardSelection({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const messages: Record<Told, string> = {
-    copied: t('markdownEmbedBlocks.copied', 'Copied'),
-    downloaded: t(
-      'markdownEmbedBlocks.imageDownloaded',
-      'This page cannot copy images, so it was downloaded'
-    ),
-    failed: t('markdownEmbedBlocks.copyFailed', 'Could not copy')
-  }
   return (
     <>
       <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
@@ -160,14 +138,10 @@ export function BoardSelection({
             {t('markdownEmbedBlocks.copyText', 'Copy')}
           </Button>
         ) : null}
-        <Button type="button" variant="ghost" size="xs" onClick={() => void copyImage()}>
+        <Button type="button" variant="ghost" size="xs" onClick={copyImage}>
           {t('markdownEmbedBlocks.copyImage', 'Copy as image')}
         </Button>
-        {told ? (
-          <span role="status" className="px-1.5 text-xs text-muted-foreground">
-            {messages[told]}
-          </span>
-        ) : null}
+        {outcome ? <BoardOutcomeNote outcome={outcome} className="px-1.5" /> : null}
       </div>
     </>
   )

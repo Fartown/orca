@@ -1,12 +1,12 @@
 import { contrastRatio, luminance, over, type Rgba } from '../../../../shared/color/rgba-contrast'
 import { parseTerminalColor } from '../../../../shared/terminal-themes/terminal-title-contrast'
+import { NOT_DRAWN_HERE, TEXTS } from './board-text'
 
 const LIGHT: Rgba = [255, 255, 255, 1]
 const DARK: Rgba = [27, 27, 27, 1]
 
 const FILLED = 'rect, circle, ellipse, path, polygon, image, use'
 const LINES = 'path, line, polyline'
-const NOT_DRAWN_HERE = 'defs, symbol, marker, clipPath, mask, pattern'
 /** Below this share, what cannot be seen is a detail. */
 const HIDDEN_SHARE = 0.02
 
@@ -53,12 +53,12 @@ function tintsUnder(shapes: readonly Shape[], x: number, y: number): Rgba[] | nu
 function marksOnPage(root: SVGSVGElement): Mark[] {
   const shapes: Shape[] = []
   const marks: Mark[] = []
-  for (const element of root.querySelectorAll(`${FILLED}, line, polyline, text, foreignObject`)) {
+  for (const element of root.querySelectorAll(`${FILLED}, line, polyline, ${TEXTS}`)) {
     const box = element.getBoundingClientRect()
     if ((box.width === 0 && box.height === 0) || element.closest(NOT_DRAWN_HERE)) {
       continue
     }
-    const isText = element.matches('text, foreignObject')
+    const isText = element.matches(TEXTS)
     const fill = isText || element.matches('line, polyline') ? null : paint(element, 'fill')
     const drawsFill = element.matches('image, use') || getComputedStyle(element).fill !== 'none'
     if (!isText && !element.matches(LINES) && !drawsFill) {

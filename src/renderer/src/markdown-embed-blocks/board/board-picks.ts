@@ -1,5 +1,5 @@
 import type { BoardNodes } from './board-nodes'
-import { drawnLines, TEXTS } from './board-text'
+import { drawnLines, NOT_DRAWN_HERE, TEXTS } from './board-text'
 
 /** What the reader picked: one thing, or several that belong together, the outermost first. */
 export type BoardPick = readonly SVGGraphicsElement[]
@@ -10,7 +10,6 @@ export type BoardScene = { root: SVGSVGElement; nodes: () => BoardNodes }
 const NODE_ID = /^[a-z]+\d+:\d+$/i
 const CLOSED_SHAPES = 'rect, circle, ellipse, polygon, image, use'
 const SHAPES = `${CLOSED_SHAPES}, path, polyline, line`
-const NOT_DRAWN_HERE = 'defs, symbol, marker, clipPath, mask, pattern'
 /** What covers this much of the drawing both ways is the board it is on, not something on it. */
 const BACKDROP_SHARE = 0.9
 const SLACK = 2

@@ -1,4 +1,6 @@
 export const TEXTS = 'text, foreignObject'
+/** What only other elements show, wherever they use it. */
+export const NOT_DRAWN_HERE = 'defs, symbol, marker, clipPath, mask, pattern'
 
 /** The lines of a `text`: a run placed at a height of its own starts another one. */
 function svgTextLines(text: Element): string[] {

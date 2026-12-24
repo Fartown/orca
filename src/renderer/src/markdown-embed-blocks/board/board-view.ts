@@ -1,5 +1,6 @@
 import { getWheelDeltaPixels } from '@/components/editor/viewer-viewport/image-viewer-zoom'
 import {
+  clampPanZoom,
   containPanZoomView,
   getFittedPanZoomView,
   getMaxPanZoom,
@@ -148,6 +149,11 @@ export function createBoardView(
     wasDragged: pointers.wasDragged,
     zoomBy: (factor: number): void => zoomBy(factor),
     panBy,
+    /** Brings a point of the drawing to the middle, shown at `scale` or as large as it already is. */
+    centerOn: (point: PanZoomPoint, scale: number): void => {
+      const zoom = Math.max(current().zoom, clampPanZoom(scale / fitScale(), fitScale()))
+      show({ zoom, center: point })
+    },
     fit: (): void => show(null),
     /** Call once the canvas has its new size; the document's own view waits for the way back. */
     setFilling: (fills: boolean): void => {
