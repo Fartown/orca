@@ -7,12 +7,14 @@ export type HtmlBoxTraits = {
   heightMode: HtmlBoxHeightMode
   /** The page's own name for itself, for the frame's label and the full-window header. */
   title: string | null
-  /** Whether the page wears the app's colours. One that never thought of dark is shown light. */
-  followsTheme: boolean
+  /** It asks for the app's colours by name, or has none of its own and reads as part of the document. */
+  wearsTheme: boolean
+  /** Its dark look hangs on a class of the root element, which only the app can keep in step. */
+  usesDarkClass: boolean
 }
 
 const THEME_TOKENS: ReadonlySet<string> = new Set(NATIVE_CHAT_VISUAL_THEME_TOKENS)
-const ADAPTS_TO_SCHEME = /prefers-color-scheme|color-scheme|light-dark\(/i
+const SETS_DARK_CLASS = /darkMode|classList[^;\n]{0,80}\bdark\b/
 const SETS_COLOUR = /color|background|fill|stroke/i
 const MAY_DRAW_COLOUR = 'script, link, canvas, iframe, svg, [bgcolor], [color]'
 
@@ -35,24 +37,17 @@ function usesThemeVariables(css: string): boolean {
   return false
 }
 
-function followsTheme(page: Document): boolean {
+export function readHtmlBoxTraits(page: Document): HtmlBoxTraits {
   const texts = Array.from(page.querySelectorAll('style, script'), (node) => node.textContent)
   const inline = Array.from(page.querySelectorAll('[style]'), (node) => node.getAttribute('style'))
   const written = [...texts, ...inline].join('\n')
-  return (
-    ADAPTS_TO_SCHEME.test(written) ||
-    page.querySelector('meta[name="color-scheme" i], [class*="dark:"]') !== null ||
-    usesThemeVariables(written) ||
-    // A fragment that colours nothing reads as part of the document around it.
-    (!SETS_COLOUR.test(written) && page.querySelector(MAY_DRAW_COLOUR) === null)
-  )
-}
-
-export function readHtmlBoxTraits(page: Document): HtmlBoxTraits {
   return {
     heightMode:
       metaContent(page, 'html-box-height-mode')?.toLowerCase() === 'viewport' ? 'viewport' : 'auto',
     title: page.title || metaContent(page, 'description'),
-    followsTheme: followsTheme(page)
+    wearsTheme:
+      usesThemeVariables(written) ||
+      (!SETS_COLOUR.test(written) && page.querySelector(MAY_DRAW_COLOUR) === null),
+    usesDarkClass: SETS_DARK_CLASS.test(written) || page.querySelector('[class*="dark:"]') !== null
   }
 }

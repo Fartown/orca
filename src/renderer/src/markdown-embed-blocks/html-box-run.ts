@@ -20,11 +20,12 @@ import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/
 import { readHtmlBoxHeight, rememberHtmlBoxHeight } from './html-box-heights'
 import { writeHtmlBoxFrame } from './html-box-frame-page'
 
-/** How long a page that never reports a height, like one fixed to a screen, stays behind the spinner. */
+/** How long a page that is busy starting up stays behind the spinner. */
 const SHOW_ANYWAY_MS = 1_500
 
 export type HtmlBoxRunState = {
-  phase: 'loading' | 'shown' | 'left'
+  /** `answered`: what a form of the page was sent to is in the frame. `left`: nobody knows what is. */
+  phase: 'loading' | 'shown' | 'answered' | 'left'
   /** As tall as the page asks to be; null while it is shown as one 16:9 screen. */
   height: number | null
 }
@@ -82,13 +83,14 @@ export function startHtmlBoxRun(
   const listeners = new Set<() => void>()
   let state: HtmlBoxRunState = { phase: 'loading', height: readHtmlBoxHeight(source) }
   let filling = false
+  let posted = false
   let showing: number | undefined
 
   const update = (change: Partial<HtmlBoxRunState>): void => {
     const next = { ...state, ...change }
     if (next.phase !== state.phase || next.height !== state.height) {
       state = next
-      frame.classList.toggle('invisible', state.phase !== 'shown')
+      frame.classList.toggle('invisible', state.phase === 'loading' || state.phase === 'left')
       listeners.forEach((listener) => listener())
     }
   }
@@ -96,6 +98,8 @@ export function startHtmlBoxRun(
     if (message.kind === 'ready') {
       window.clearTimeout(showing)
       showing = window.setTimeout(() => update({ phase: 'shown' }), SHOW_ANYWAY_MS)
+    } else if (message.kind === 'loaded') {
+      update({ phase: 'shown' })
     } else if (message.kind === 'height') {
       // Full screen has a height of its own; the document's waits for the page's return.
       if (filling) {
@@ -104,6 +108,8 @@ export function startHtmlBoxRun(
         rememberHtmlBoxHeight(source, message.height)
         update({ phase: 'shown', height: message.height })
       }
+    } else if (message.kind === 'posted') {
+      posted = true
     } else if (message.kind === 'open-link') {
       openAppHttpLink(message.url)
     } else if (message.kind === 'touched') {
@@ -120,12 +126,11 @@ export function startHtmlBoxRun(
     onMessage,
     onLeft: () => update({ phase: 'left' })
   })
-  frame.addEventListener('load', link.loaded)
+  frame.addEventListener('load', () => (posted ? update({ phase: 'answered' }) : link.loaded()))
 
   const wearFrame = ({ colorScheme }: NativeChatVisualTheme): void => {
-    frame.style.colorScheme = traits.followsTheme ? colorScheme : 'light'
-    // A page that brings its own colours was written for white paper.
-    frame.classList.toggle('bg-white', !traits.followsTheme && colorScheme === 'dark')
+    // The page prefers the same scheme then, and one that knows only light gets white behind it.
+    frame.style.colorScheme = colorScheme
   }
   wearFrame(theme)
   const stopWriting = writeHtmlBoxFrame(

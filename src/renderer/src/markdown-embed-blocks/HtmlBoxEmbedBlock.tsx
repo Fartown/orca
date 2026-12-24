@@ -65,6 +65,8 @@ export function HtmlBoxEmbedBlock({
     holder: { onEscape: () => setFilling(false), onPointer }
   })
   const { phase, height } = state
+  // Nothing in it tells the app of its size, or of the pointer over it.
+  const isAnswer = phase === 'answered'
   const title = run?.traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
   useEffect(() => {
     if (run) {
@@ -101,7 +103,7 @@ export function HtmlBoxEmbedBlock({
     <div
       ref={boxRef}
       data-html-box={phase}
-      data-pointed={pointed || undefined}
+      data-pointed={pointed || isAnswer || undefined}
       className={cn('group/embed relative my-3', className)}
     >
       <EmbedBlockToolbar>
@@ -129,9 +131,9 @@ export function HtmlBoxEmbedBlock({
       <div
         className={cn(
           'min-h-6 w-full rounded-md ring-1 ring-transparent transition-shadow group-hover/embed:ring-ring group-data-[pointed]/embed:ring-ring',
-          height === null && 'aspect-video'
+          (height === null || isAnswer) && 'aspect-video'
         )}
-        style={height === null ? undefined : { height }}
+        style={height === null ? undefined : isAnswer ? { minHeight: height } : { height }}
       >
         <div
           ref={setSurface}
@@ -154,7 +156,7 @@ export function HtmlBoxEmbedBlock({
               ref={slotRef}
               className={cn('absolute inset-0', dragging && 'pointer-events-none')}
             />
-            {phase === 'shown' ? null : (
+            {phase === 'shown' || isAnswer ? null : (
               <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
                 {phase === 'loading' ? (
                   <>

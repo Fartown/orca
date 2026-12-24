@@ -17,8 +17,12 @@ export type HtmlBoxSnapshot = { html: string; width: number; height: number }
 
 export type HtmlBoxGuestMessage =
   | { kind: 'ready' }
+  /** A page fixed to a screen has something to show; any other says so with its first height. */
+  | { kind: 'loaded' }
   | { kind: 'height'; height: number }
   | { kind: 'open-link'; url: string }
+  /** The page posts a form, and what answers it will be in the frame instead. */
+  | { kind: 'posted' }
   | ({ kind: 'store' } & HtmlBoxStorageChange)
   /** The mouse came over the page, or went. */
   | { kind: 'pointer'; over: boolean }
@@ -102,6 +106,8 @@ export function readHtmlBoxGuestMessage(
   }
   switch (data.kind) {
     case 'ready':
+    case 'loaded':
+    case 'posted':
     case 'escape':
     case 'touched':
       return { kind: data.kind }

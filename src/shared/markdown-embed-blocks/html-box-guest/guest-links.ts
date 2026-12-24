@@ -26,6 +26,18 @@ window.open = (address = '', ...rest) => {
   if (address) openLink(address)
   return openedWindow(String(address))
 }
+// The browser keeps a file from another address only when the address says it is one, and would go there otherwise.
+const saveFile = async (url, name) => {
+  try {
+    const answer = await fetch(url)
+    if (!answer.ok) throw new Error(answer.statusText)
+    const file = document.createElement('a')
+    file.href = URL.createObjectURL(await answer.blob())
+    file.download = name || decodeURIComponent(url.pathname.split('/').pop()) || 'download'
+    file.click()
+    setTimeout(URL.revokeObjectURL, 60000, file.href)
+  } catch (_) { openLink(url.href) }
+}
 const goToFragment = (fragment) => {
   let id = fragment
   try { id = decodeURIComponent(fragment) } catch (_) {}
@@ -49,21 +61,36 @@ addEventListener('click', (event) => {
   const url = urlOf(href)
   if (url && !isWeb(url) && url.protocol !== 'about:' && url.protocol !== 'file:') return
   event.preventDefault()
-  openLink(href)
+  if (url && isWeb(url) && anchor.hasAttribute('download')) saveFile(url, anchor.getAttribute('download'))
+  else openLink(href)
 })
+// —— Forms. One that asks opens the answer outside, like a link. The answer to one that posts takes the
+// page's place, as in a browser, and the app has the way back. Says whether the browser is to send it.
+const sendForm = (form, by) => {
+  const setting = (name) => (by && by.getAttribute('form' + name)) || form.getAttribute(name) || ''
+  const address = setting('action'), posts = /^post$/i.test(setting('method')), target = setting('target')
+  if (!/^https?:/i.test(address) || (posts && C.formsBlocked)) return false
+  if (target && !target.startsWith('_') && document.getElementsByName(target).length) return true
+  if (!posts) {
+    const url = new URL(address)
+    new FormData(form, by).forEach((value, name) => { if (typeof value === 'string') url.searchParams.append(name, value) })
+    openLink(url.href)
+    return false
+  }
+  form.target = '_self'
+  if (by) by.removeAttribute('formtarget')
+  send('posted')
+  return true
+}
 addEventListener('submit', (event) => {
   if (event.defaultPrevented) return
   const form = event.target, by = event.submitter
-  const setting = (name) => (by && by.getAttribute('form' + name)) || form.getAttribute(name) || ''
-  if (/^dialog$/i.test(setting('method')) && !C.formsBlocked) return
-  // Left alone, the frame would load the form's address in the page's place.
-  event.preventDefault()
-  if (/^https?:/i.test(setting('action')) && !/^post$/i.test(setting('method'))) {
-    const url = new URL(setting('action'))
-    new FormData(form).forEach((value, name) => { if (typeof value === 'string') url.searchParams.append(name, value) })
-    openLink(url.href)
-  }
+  const method = (by && by.getAttribute('formmethod')) || form.getAttribute('method') || ''
+  if (/^dialog$/i.test(method) && !C.formsBlocked) return
+  if (!sendForm(form, by)) event.preventDefault()
 })
+const submitNow = HTMLFormElement.prototype.submit
+HTMLFormElement.prototype.submit = function () { if (sendForm(this, null)) submitNow.call(this) }
 if (C.formsBlocked) {
   // The phone's frame may not submit forms, and then the browser never tells the page about one.
   const submit = (form, submitter) => {

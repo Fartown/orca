@@ -139,5 +139,9 @@ if (C.fitted) {
     schedule()
   })
   if (document.fonts) document.fonts.ready.then(schedule)
+} else {
+  let loaded = false
+  const show = () => { if (!loaded) { loaded = true; send('loaded') } }
+  document.addEventListener('DOMContentLoaded', () => { requestAnimationFrame(show); setTimeout(show, 100) })
 }
 `

@@ -22,19 +22,16 @@ export type HtmlBoxSurface = {
   gestures?: boolean
 }
 
-const wearsDark = (traits: HtmlBoxTraits, theme: NativeChatVisualTheme): boolean =>
-  traits.followsTheme && theme.colorScheme === 'dark'
-
-/** The app's colours for a page that wears them, or plain light for one that brings its own. */
+/** What the app adds to the colours of a page; most follow the theme by themselves, or never do. */
 export function htmlBoxTheme(
-  traits: HtmlBoxTraits,
+  { wearsTheme, usesDarkClass }: HtmlBoxTraits,
   theme: NativeChatVisualTheme
 ): { css: string; dark: boolean } {
   return {
-    css: traits.followsTheme
+    css: wearsTheme
       ? `${nativeChatVisualThemeCss(theme)}:where(html){color:var(--foreground)}`
       : '',
-    dark: wearsDark(traits, theme)
+    dark: (wearsTheme || usesDarkClass) && theme.colorScheme === 'dark'
   }
 }
 

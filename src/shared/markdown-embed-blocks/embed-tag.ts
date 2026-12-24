@@ -1,7 +1,5 @@
 import { decodeHtmlEntities } from '../text/html-entities'
 
-export { decodeHtmlEntities as decodeHtmlText }
-
 /** Feishu's Markdown writes a web page and a drawing as these two tags instead of as fences. */
 export type MarkdownEmbedTag = {
   name: 'html5-block' | 'whiteboard'
