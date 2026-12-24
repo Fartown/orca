@@ -171,6 +171,27 @@ it('leaves room beside a quotation in a shape, and starts at the top when that i
   expect(draw(84, 'bottom', [27.32, 50.488, 73.656], 31.664)).toEqual(cut)
 })
 
+it('ends a board where its words and its turned nodes do, and where Feishu does otherwise', () => {
+  const canvas = (exported: string[], turn: string, ...words: [x: number, y: number][]) => {
+    const node = { id: 'a1:1', type: 'text_shape', width: 200, height: 70 }
+    const lines = words.map(
+      ([x, y]) => `<tspan x="${x}" y="${y}"><tspan x="${x}">国国</tspan></tspan>`
+    )
+    const [width, height, viewBox] = exported
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewBox}"><g id="a1:1" transform="translate(0, 0)${turn}"><text font-size="16" x="0">${lines.join('')}</text></g></svg>`
+    const [root] = writeFeishuBoardFile(svg, { nodes: [node] }, new Map()).split('>')
+    return Array.from(root.matchAll(/ (?:viewBox|width|height)="([^"]*)"/g), ([, value]) => value)
+  }
+  const around = ['240', '110', '-20 -20 240 110']
+  expect(canvas(around, '', [0, 18.824], [168, 65.16])).toEqual(around)
+  expect(canvas(around, '', [0, 88.328])).toEqual(['240', '133', '-20 -20 240 132.672'])
+  expect(canvas(around, '', [0, -27.016])).toEqual(['240', '156', '-20 -65.84 240 155.84'])
+  expect(canvas(around, '', [190, 18.824])).toEqual(['262', '110', '-20 -20 262 110'])
+  // Feishu's export has this turn around the middle, and its screen around the corner.
+  const turned = canvas(['110', '240', '45 -85 110 240'], ' rotate(90)', [0, 18.824])
+  expect(turned).toEqual(['245', '305', '-90 -85 245 305'])
+})
+
 it('draws the line of a shape inside it, as round and as open as on screen', () => {
   const draw = (type: string, content: string, border_radius?: object) => {
     const node = { id: 'o1:1', type: 'composite_shape', width: 100, height: 40 }

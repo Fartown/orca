@@ -1,3 +1,4 @@
+import { widenBoardCanvas } from './board-canvas'
 import { readFeishuBoardNodes } from './board-node'
 import {
   readBoardArrowReaches,
@@ -78,7 +79,7 @@ export function restoreFeishuBoardSvg(
     }
   )
   const definitions = hasNotes ? `<defs>${BOARD_STICKY_DEFINITIONS}</defs>` : ''
-  return fitBoardText(restoreBoardArrows(drawn, arrowScales))
+  return fitBoardText(widenBoardCanvas(restoreBoardArrows(drawn, arrowScales), nodes))
     .replace(
       /<svg\b[^>]*>/,
       (root) => writeSvgAttribute(root, 'style', KEEP_PUNCTUATION_WIDE) + definitions
