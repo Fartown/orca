@@ -7455,6 +7455,8 @@
         "src/shared/file-write/windows-retry-file-operations.ts",
         "src/shared/file-access/cross-platform-path.ts",
         "src/shared/file-access/local-file-access.ts",
+        "src/shared/file-access/strict-ancestor-paths.ts",
+        "src/shared/file-watch/filesystem-change-event.ts",
         "src/shared/keybindings/matching.ts",
         "src/shared/document-preview/pan-zoom-view.ts",
         "src/shared/file-content/image-file-signature.ts",

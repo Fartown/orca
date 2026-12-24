@@ -12,9 +12,11 @@ import type { RendererRuntimeFilePreviewResult } from '@/runtime/files/reads/run
 import { ORCA_WORKTREE_FILE_CHANGE_EVENT } from '@/runtime/files/watching/worktree-file-change-event'
 import { useAppStore } from '@/store/index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
-import { relativePathInsideRoot } from '../../../shared/file-access/cross-platform-path'
+import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import type { LocalFileAccess } from '../../../shared/file-access/local-file-access'
+import { collectStrictAncestorPaths } from '../../../shared/file-access/strict-ancestor-paths'
 import { decodeSvgBase64 } from '../../../shared/file-preview/svg-document'
+import type { FsChangedPayload } from '../../../shared/file-watch/filesystem-change-event'
 import { createNativeChatFileHref } from '../../../shared/native-chat/file-access/native-chat-href-routing'
 import { embedFileHref, type EmbedFiles } from './embed-files'
 
@@ -40,6 +42,33 @@ function onBackInContact(host: LocalImageRuntimeContext, listener: () => void): 
   })
 }
 
+const changedPaths = new WeakMap<FsChangedPayload, ReadonlySet<string>>()
+
+/** What a host says has changed: worked out once for all blocks, as a build changes thousands of files. */
+function changedIn(payload: FsChangedPayload): ReadonlySet<string> {
+  const known = changedPaths.get(payload)
+  if (known) {
+    return known
+  }
+  const changed = new Set<string>()
+  const add = (path: string | undefined): void => {
+    if (path) {
+      changed.add(normalizeRuntimePathForComparison(path))
+    }
+  }
+  for (const { kind, absolutePath, oldAbsolutePath, isDirectory } of payload.events) {
+    if (kind === 'overflow') {
+      add(payload.worktreePath)
+      // A folder is updated by each file that comes or goes.
+    } else if (kind !== 'update' || !isDirectory) {
+      add(absolutePath)
+      add(oldAbsolutePath)
+    }
+  }
+  changedPaths.set(payload, changed)
+  return changed
+}
+
 /** A file saved by replacing it is gone for a moment. */
 const SETTLE_MS = 250
 
@@ -50,8 +79,8 @@ function onChanged(
   listener: () => void
 ): () => void {
   const environmentId = host?.target.kind === 'environment' ? host.target.environmentId : null
-  const holdsFile = (path: string | undefined): boolean =>
-    path !== undefined && relativePathInsideRoot(path, absolutePath) !== null
+  const own = normalizeRuntimePathForComparison(absolutePath)
+  const ownAndFolders = [own, ...collectStrictAncestorPaths(own)]
   let telling: number | undefined
   const onChange = ({
     detail: { payload, runtimeEnvironmentId }
@@ -62,9 +91,7 @@ function onChanged(
     if (
       telling === undefined &&
       isSameHost &&
-      payload.events.some(
-        (event) => holdsFile(event.absolutePath) || holdsFile(event.oldAbsolutePath)
-      )
+      ownAndFolders.some((path) => changedIn(payload).has(path))
     ) {
       telling = window.setTimeout(() => {
         telling = undefined
