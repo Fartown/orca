@@ -30,11 +30,17 @@ window.setTimeout = (handler, delay, ...args) => keepTimer(false, task(handler, 
 window.setInterval = (handler, delay, ...args) => keepTimer(true, task(handler, args), delay)
 window.clearTimeout = window.clearInterval = dropTimer
 // Frames have numbers of their own, which could name one of the timers above.
-const frames = new Map()
+const frames = new Map(), missed = new Set()
+const runFrame = (id, now) => {
+  const handler = frames.get(id)
+  if (!handler) return
+  if (resting) { missed.add(id); return }
+  frames.delete(id)
+  handler(now)
+}
 window.requestAnimationFrame = (handler) => {
-  let id = 0
-  const paint = (now) => { if (resting) frames.set(id, handler); else { frames.delete(id); handler(now) } }
-  id = startFrame(paint)
+  const id = startFrame((now) => runFrame(id, now))
+  frames.set(id, handler)
   return id
 }
 window.cancelAnimationFrame = (id) => { frames.delete(id); stopFrame(id) }
@@ -58,8 +64,7 @@ const rest = (on) => {
     timers.delete(id)
     try { timer.run() } catch (error) { reportError(error) }
   }
-  const waiting = Array.from(frames.values())
-  frames.clear()
-  waiting.forEach((handler) => startFrame(handler))
+  missed.forEach((id) => startFrame((now) => runFrame(id, now)))
+  missed.clear()
 }
 `

@@ -9,9 +9,8 @@ import { PAPER_WIDTH, sheetsOf } from './page-sheets'
 import { isDocumentDark } from './use-document-dark-mode'
 
 const STARTS_WITHIN_MS = 8_000
-const CHANGES_COLOURS_IN_MS = 400
 
-const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+const wait = (ms: number): Promise<null> => new Promise((resolve) => setTimeout(resolve, ms, null))
 
 /** The light colours Orca comes with, whatever theme the window wears. */
 function paperTheme(): NativeChatVisualTheme {
@@ -41,29 +40,13 @@ function paperTheme(): NativeChatVisualTheme {
   }
 }
 
-/** The page the reader has worked in, as they left it. */
-async function takeAsItIs(run: HtmlBoxRun, block: Element): Promise<HtmlBoxSnapshot | null> {
-  const paper = paperTheme()
-  if (!isDocumentDark()) {
-    return run.snapshot(paper)
-  }
-  const { resting } = run
-  run.rest(false)
-  run.wear(paper)
-  await wait(CHANGES_COLOURS_IN_MS)
-  try {
-    return await run.snapshot(paper)
-  } finally {
-    run.wear(readNativeChatVisualTheme(block))
-    run.rest(resting)
-  }
-}
-
-const shown = (run: HtmlBoxRun): Promise<boolean> =>
+/** Once there is a page to ask for its looks; false when another one is in the frame, or none after a while. */
+const isThere = (run: HtmlBoxRun): Promise<boolean> =>
   new Promise((resolve) => {
     const look = (): void => {
-      if (run.state().phase === 'shown') {
-        resolve(true)
+      const { phase } = run.state()
+      if (phase !== 'loading') {
+        resolve(phase === 'shown')
       }
     }
     run.subscribe(look)
@@ -71,8 +54,33 @@ const shown = (run: HtmlBoxRun): Promise<boolean> =>
     setTimeout(resolve, STARTS_WITHIN_MS, false)
   })
 
+/** The page the reader has in the document, as it stands: what it did to get there is not done again. */
+async function takeAsItIs(run: HtmlBoxRun, block: Element): Promise<HtmlBoxSnapshot | null> {
+  const isNew = run.state().phase === 'loading'
+  if (!(await isThere(run))) {
+    return null
+  }
+  const paper = paperTheme()
+  // What no script draws changes its colours by itself.
+  if (!isDocumentDark() || !/<script/i.test(run.source)) {
+    return run.snapshot(paper, isNew)
+  }
+  const { resting } = run
+  run.rest(false)
+  run.wear(paper)
+  try {
+    return await run.snapshot(paper, true)
+  } finally {
+    run.wear(readNativeChatVisualTheme(block))
+    run.rest(resting)
+  }
+}
+
 /** A run for this alone: in light colours from the start, and whole, so nothing waits to be scrolled to. */
-async function takeAfresh(source: string, width: number): Promise<HtmlBoxSnapshot | null> {
+async function takeAfresh(source: string | null, width: number): Promise<HtmlBoxSnapshot | null> {
+  if (!source?.trim()) {
+    return null
+  }
   const paper = paperTheme()
   const run = startHtmlBoxRun(source, paper, {})
   const stage = document.createElement('div')
@@ -90,12 +98,18 @@ async function takeAfresh(source: string, width: number): Promise<HtmlBoxSnapsho
   stage.append(run.frame)
   document.body.append(stage)
   try {
-    return (await shown(run)) ? await run.snapshot(paper, true) : null
+    return (await isThere(run)) ? await run.snapshot(paper, true) : null
   } finally {
     run.close()
     stage.remove()
   }
 }
+
+/** The text of a page nobody has reached yet; its host may never say. */
+const written = async (text: PageText | undefined): Promise<string | null> =>
+  typeof text === 'function'
+    ? Promise.race([text().catch(() => null), wait(STARTS_WITHIN_MS)])
+    : (text ?? null)
 
 /** What stands on paper for the page in `block`: the page as it looks, or a line that says it is missing. */
 export async function pageOnPaper(
@@ -103,12 +117,9 @@ export async function pageOnPaper(
   text: PageText | undefined
 ): Promise<HTMLElement> {
   const run = htmlBoxIn(block)
-  const source = typeof text === 'function' ? await text().catch(() => null) : text
-  const page = run?.touched
+  const page = run
     ? await takeAsItIs(run, block)
-    : source?.trim()
-      ? await takeAfresh(source, Math.max(block.clientWidth, PAPER_WIDTH))
-      : null
+    : await takeAfresh(await written(text), Math.max(block.clientWidth, PAPER_WIDTH))
   if (page) {
     return sheetsOf(page)
   }

@@ -11,26 +11,47 @@ const dataUrl = (blob) => new Promise((resolve) => {
   reader.onload = () => resolve(reader.result)
   reader.readAsDataURL(blob)
 })
-// Charts draw themselves in, and numbers count up, for a second or two after a page has started: in
-// frames of its own, which come late when many pages start at once.
+// Charts draw themselves in, and numbers count up, for a second or two after a page has started or changed
+// its colours: in frames, which come late when many pages start at once, and never to one that is out of view.
 const drawnIn = () => new Promise((resolve) => {
-  let frames = 0, from = 0
-  const next = (now) => {
-    if (document.readyState === 'complete') { frames++; from ||= now }
-    if (frames < 90 || now - from < 2000) startFrame(next)
+  let drawn = 0, from = 0, late = false
+  const next = () => {
+    if (late) return
+    const now = performance.now()
+    if (document.readyState === 'complete') { drawn++; from ||= now }
+    for (const id of Array.from(frames.keys())) try { runFrame(id, now) } catch (error) { reportError(error) }
+    if (drawn < 90 || now - from < 2000) startTimeout(next, 16)
     else resolve()
   }
-  startFrame(next)
-  startTimeout(resolve, 6000)
+  next()
+  startTimeout(() => { late = true; resolve() }, 6000)
 })
+// Nothing on paper can be scrolled there, so what is scrolled starts out so.
+const holdScrolled = (live, printed) => {
+  const isRoot = live === document.scrollingElement
+  const box = isRoot ? document.body : live
+  const style = getComputedStyle(box)
+  let top = live.scrollTop, left = live.scrollLeft
+  if (isRoot && style.position !== 'static') {
+    const { top: above, left: before } = box.getBoundingClientRect()
+    top -= above + scrollY + box.clientTop
+    left -= before + scrollX + box.clientLeft
+  } else if (!isRoot && style.position === 'static') printed.style.position = 'relative'
+  const mark = document.createElement('i')
+  mark.style.cssText = 'all:initial;position:absolute;scroll-initial-target:nearest;top:' + top + 'px;left:' + left + 'px;width:' +
+    live.clientWidth + 'px;height:' + live.clientHeight + 'px'
+  ;(isRoot ? printed.querySelector('body') : printed).append(mark)
+}
 const snapshot = async (themeCss) => {
   const copy = root.cloneNode(true)
   const pairs = (selector) => {
     const copies = copy.querySelectorAll(selector)
-    return Array.from(document.querySelectorAll(selector), (live, index) => [live, copies[index]])
+    return Array.from(root.querySelectorAll(selector), (live, index) => [live, copies[index]])
   }
   // Before a canvas becomes one more picture in the copy.
   const images = pairs('img')
+  const scrolled = [[root, copy], ...pairs('*')].filter(([live]) =>
+    (live.scrollTop || live.scrollLeft) && !/^(textarea|input|select)$/.test(live.localName))
   for (const element of copy.querySelectorAll('*')) {
     for (const name of element.getAttributeNames()) if (/^on/i.test(name)) element.removeAttribute(name)
   }
@@ -63,6 +84,7 @@ const snapshot = async (themeCss) => {
     if (media) element.media = media
     return element
   }
+  for (const [live, printed] of scrolled) holdScrolled(live, printed)
   const head = copy.querySelector('head') || copy
   const unit = filling ? innerHeight / 100 : (innerWidth * 9) / 1600
   // What fades in would be caught before it has.

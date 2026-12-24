@@ -10,6 +10,8 @@ const refill = () => {
 }
 document.addEventListener('fullscreenchange', refill)
 let schedule = () => {}, pageHeight = () => root.clientHeight
+let toldLoaded = false
+const tellLoaded = () => { if (!toldLoaded) { toldLoaded = true; send('loaded') } }
 if (C.fitted) {
   const windowHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight')
   const oneScreen = () => (innerWidth * 9) / 16
@@ -83,11 +85,12 @@ if (C.fitted) {
     return Math.max(lowestPlaced(flow), body.getBoundingClientRect().top + body.scrollHeight)
   }
 
-  let queued = false, reported = 0, shrank = false, floor = 0, restyled = true
+  let queued = false, reported = 0, shrank = false, floor = 0, restyled = true, whole = false
   const measure = () => {
     if (!queued) return
     queued = false
-    if (!document.body || filling) return
+    if (!document.body) return
+    if (filling) { if (whole) tellLoaded(); return }
     // Half a page has half its height: the first answer waits for the scripts that build the rest.
     if (!reported && document.readyState !== 'complete' && performance.now() < 1500) return
     if (restyled) { restyled = false; holdToScreen() }
@@ -101,6 +104,7 @@ if (C.fitted) {
       if (height >= C.maxHeight !== capped) { capped = !capped; dressScreen() }
       send('height', { height })
     }
+    if (whole) tellLoaded()
   }
   schedule = () => {
     if (queued) return
@@ -121,7 +125,7 @@ if (C.fitted) {
   new MutationObserver(changed).observe(document, { childList: true, subtree: true, characterData: true, attributes: true })
   const sizes = new ResizeObserver(schedule)
   sizes.observe(root)
-  document.addEventListener('DOMContentLoaded', () => { sizes.observe(document.body); schedule() })
+  document.addEventListener('DOMContentLoaded', () => { whole = true; sizes.observe(document.body); schedule() })
   document.addEventListener('load', () => { restyled = true; schedule() }, true)
   document.addEventListener('error', schedule, true)
   addEventListener('load', schedule)
@@ -140,8 +144,6 @@ if (C.fitted) {
   })
   if (document.fonts) document.fonts.ready.then(schedule)
 } else {
-  let loaded = false
-  const show = () => { if (!loaded) { loaded = true; send('loaded') } }
-  document.addEventListener('DOMContentLoaded', () => { requestAnimationFrame(show); setTimeout(show, 100) })
+  document.addEventListener('DOMContentLoaded', () => { requestAnimationFrame(tellLoaded); setTimeout(tellLoaded, 100) })
 }
 `

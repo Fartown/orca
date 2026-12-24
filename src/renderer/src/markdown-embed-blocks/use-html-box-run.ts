@@ -63,29 +63,32 @@ export function useHtmlBoxRun({
     live.current = { source, near, filling, theme, holder, onGesture }
   })
 
-  const start = useCallback((): HtmlBoxRun | null => {
-    const slot = slotRef.current
-    return (
-      slot &&
-      showHtmlBox(
-        live.current.source,
-        { document: owner, slot },
-        live.current.theme,
-        { gestures: live.current.onGesture !== undefined },
-        {
-          onEscape: () => live.current.holder.onEscape(),
-          onPointer: (over) => live.current.holder.onPointer(over),
-          onGesture: (message) => live.current.onGesture?.(message),
-          onDropped: () => {
-            setRun(null)
-            setWanted(false)
-            // The reader may be on their way back already.
-            setAttempt((count) => count + 1)
+  const start = useCallback(
+    (isTaken: boolean): HtmlBoxRun | null => {
+      const slot = slotRef.current
+      return (
+        slot &&
+        showHtmlBox(
+          live.current.source,
+          { document: owner, slot, isTaken },
+          live.current.theme,
+          { gestures: live.current.onGesture !== undefined },
+          {
+            onEscape: () => live.current.holder.onEscape(),
+            onPointer: (over) => live.current.holder.onPointer(over),
+            onGesture: (message) => live.current.onGesture?.(message),
+            onDropped: () => {
+              setRun(null)
+              setWanted(false)
+              // The reader may be on their way back already.
+              setAttempt((count) => count + 1)
+            }
           }
-        }
+        )
       )
-    )
-  }, [owner, slotRef])
+    },
+    [owner, slotRef]
+  )
   const forgetNext = useCallback(() => {
     if (next.current) {
       closeHtmlBox(next.current)
@@ -99,7 +102,7 @@ export function useHtmlBoxRun({
     if (!wanted) {
       return
     }
-    shown.current = start()
+    shown.current = start(false)
     setRun(shown.current)
     const leave = (): void => {
       forgetNext()
@@ -130,14 +133,20 @@ export function useHtmlBoxRun({
       setAttempt((count) => count + 1)
       return
     }
-    const page = start()
+    const page = start(true)
     if (!page) {
       return
     }
     next.current = page
     page.fill(live.current.filling)
     const takeOver = (): void => {
-      if (next.current === page && page.state().phase !== 'loading') {
+      const { phase } = page.state()
+      if (next.current !== page || phase === 'loading') {
+        return
+      }
+      if (phase === 'left') {
+        forgetNext()
+      } else {
         next.current = null
         shown.current = page
         closeHtmlBox(before)

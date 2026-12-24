@@ -17,7 +17,7 @@ export type HtmlBoxSnapshot = { html: string; width: number; height: number }
 
 export type HtmlBoxGuestMessage =
   | { kind: 'ready' }
-  /** A page fixed to a screen has something to show; any other says so with its first height. */
+  /** All of the page is there, and its height has been told if it has one. */
   | { kind: 'loaded' }
   | { kind: 'height'; height: number }
   | { kind: 'open-link'; url: string }

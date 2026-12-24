@@ -20,6 +20,8 @@ type Place = {
   /** The document the page is part of; null where a page has nothing to come back to. */
   document: EmbedDocument | null
   slot: HTMLElement
+  /** Another page is there until this one has all of itself to show. */
+  isTaken?: boolean
 }
 
 /** A page no block shows, until one does again or its document is closed. */
@@ -128,7 +130,7 @@ export function showHtmlBox(
     }
   }
   makeRoom()
-  const run = startHtmlBoxRun(source, theme, surface)
+  const run = startHtmlBoxRun(source, theme, surface, place.isTaken)
   run.holder = holder
   live.set(run, { document: place.document, wait: null, startedAt: performance.now() })
   run.subscribe(tell)
@@ -136,9 +138,11 @@ export function showHtmlBox(
   return run
 }
 
-/** The page that runs in `block`, if any does. */
-export const htmlBoxIn = (block: Element): HtmlBoxRun | null =>
-  Array.from(live.keys()).find((run) => block.contains(run.frame)) ?? null
+/** The page that runs in `block`, if any does; of two, the one the reader sees. */
+export function htmlBoxIn(block: Element): HtmlBoxRun | null {
+  const runs = Array.from(live.keys()).filter((run) => block.contains(run.frame))
+  return runs.find((run) => run.state().phase !== 'loading') ?? runs[0] ?? null
+}
 
 /** Marks a page as the one looked at last. */
 export function seeHtmlBox(run: HtmlBoxRun): void {

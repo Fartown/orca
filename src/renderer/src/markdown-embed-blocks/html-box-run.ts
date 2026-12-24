@@ -79,10 +79,12 @@ function createFrame(): HTMLIFrameElement {
   return frame
 }
 
+/** With `isReplacement` nothing is shown of it before all of it is there: the reader still sees the page before it. */
 export function startHtmlBoxRun(
   source: string,
   theme: NativeChatVisualTheme,
-  surface: HtmlBoxSurface
+  surface: HtmlBoxSurface,
+  isReplacement = false
 ): HtmlBoxRun {
   const page = parseHtmlBoxPage(source)
   const traits = readHtmlBoxTraits(page)
@@ -92,6 +94,8 @@ export function startHtmlBoxRun(
   let state: HtmlBoxRunState = { phase: 'loading', height: readHtmlBoxHeight(source) }
   let filling = false
   let posted = false
+  let isWhole = false
+  let { height } = state
   let showing: number | undefined
   let stopWaiting = (): void => undefined
 
@@ -103,26 +107,45 @@ export function startHtmlBoxRun(
       listeners.forEach((listener) => listener())
     }
   }
-  const onMessage = (message: HtmlBoxGuestMessage): void => {
+  const stopShowing = (): void => {
+    window.clearTimeout(showing)
+    stopWaiting()
+  }
+  const show = (change: Partial<HtmlBoxRunState> = {}): void =>
+    update(isWhole || !isReplacement ? { ...change, phase: 'shown' } : change)
+  const showWhenReaderLets = (): void => {
+    // What the reader waits for comes at once; what they already see grows when they stand still.
+    const isInTheWay = state.phase === 'loading' ? isRushedPast : isScrolledPast
+    stopWaiting()
+    stopWaiting = onceReaderLets(
+      () => distanceFromWindow(frame) > 0 || !isInTheWay(frame),
+      () => show({ height })
+    )
+  }
+  const onPageMessage = (message: HtmlBoxGuestMessage): void => {
     if (message.kind === 'ready') {
       window.clearTimeout(showing)
-      showing = window.setTimeout(() => update({ phase: 'shown' }), SHOW_ANYWAY_MS)
-    } else if (message.kind === 'loaded') {
-      update({ phase: 'shown' })
-    } else if (message.kind === 'height') {
-      // Full screen has a height of its own; the document's waits for the page's return.
-      if (filling) {
-        update({ phase: 'shown' })
-      } else {
-        const { height } = message
-        rememberHtmlBoxHeight(source, height)
-        // What the reader waits for comes at once; what they already see grows when they stand still.
-        const isInTheWay = state.phase === 'loading' ? isRushedPast : isScrolledPast
-        stopWaiting()
-        stopWaiting = onceReaderLets(
-          () => distanceFromWindow(frame) > 0 || !isInTheWay(frame),
-          () => update({ phase: 'shown', height })
-        )
+      showing = window.setTimeout(() => show(), SHOW_ANYWAY_MS)
+      return
+    }
+    if (message.kind === 'loaded') {
+      isWhole = true
+    } else if (message.kind === 'height' && !filling) {
+      height = message.height
+      rememberHtmlBoxHeight(source, height)
+    }
+    // Full screen has a height of its own; the document's waits for the page's return.
+    if (filling || traits.heightMode === 'viewport') {
+      show()
+    } else {
+      showWhenReaderLets()
+    }
+  }
+  const onMessage = (message: HtmlBoxGuestMessage): void => {
+    if (message.kind === 'ready' || message.kind === 'loaded' || message.kind === 'height') {
+      // The answer to a form is there to stay, whatever the page before it still had to say.
+      if (state.phase !== 'answered') {
+        onPageMessage(message)
       }
     } else if (message.kind === 'posted') {
       posted = true
@@ -142,7 +165,14 @@ export function startHtmlBoxRun(
     onMessage,
     onLeft: () => update({ phase: 'left' })
   })
-  frame.addEventListener('load', () => (posted ? update({ phase: 'answered' }) : link.loaded()))
+  frame.addEventListener('load', () => {
+    if (posted) {
+      stopShowing()
+      update({ phase: 'answered' })
+    } else {
+      link.loaded()
+    }
+  })
 
   const wearFrame = ({ colorScheme }: NativeChatVisualTheme): void => {
     // The page prefers the same scheme then, and one that knows only light gets white behind it.
@@ -184,8 +214,7 @@ export function startHtmlBoxRun(
     },
     snapshot: (next, fresh = false) => link.snapshot(htmlBoxTheme(traits, next).css, fresh),
     close() {
-      window.clearTimeout(showing)
-      stopWaiting()
+      stopShowing()
       stopWriting()
       link.close()
       listeners.clear()
