@@ -20,12 +20,12 @@ external_ids:
 | 调研     | -                                                                              | not-required | 调研结论已写进需求和方案，过程材料只留在本地                                 |
 | 方案     | [solutions/画板块技术方案.md](solutions/画板块技术方案.md)                     | reviewing    | 画布怎么画、选中、搜索、下载和垫底色，各处接入点，机器归属                   |
 | 方案     | [solutions/HTML嵌入块技术方案.md](solutions/HTML嵌入块技术方案.md)             | reviewing    | 网页在沙箱里怎么跑、缺的能力由谁补、不随组件重跑、滚动为什么卡和怎么改       |
-| 方案     | [solutions/手机HTML嵌入块技术方案.md](solutions/手机HTML嵌入块技术方案.md)     | reviewing    | 网页在手机上运行、联网由电脑代办、写请求只发一次、音视频由 App 播放          |
+| 方案     | [solutions/手机HTML嵌入块技术方案.md](solutions/手机HTML嵌入块技术方案.md)     | reviewing    | 网页在手机上运行、联网由电脑代办、写请求只发一次；会话文档先画好再改         |
 | 方案     | [solutions/高亮块与分栏技术方案.md](solutions/高亮块与分栏技术方案.md)         | reviewing    | 高亮块、分栏和文字颜色怎么读、怎么画、富文本里怎么编辑，深色主题的配色从哪来 |
 | 测试用例 | [tests/cases/画板块测试用例.md](tests/cases/画板块测试用例.md)                 | ready        | 画板的二十六条用例，夹具在 tests/samples                                     |
 | 测试用例 | [tests/cases/飞书互相导入测试用例.md](tests/cases/飞书互相导入测试用例.md)     | ready        | 和飞书互相导入的十条用例                                                     |
 | 测试用例 | [tests/cases/HTML嵌入块测试用例.md](tests/cases/HTML嵌入块测试用例.md)         | ready        | 电脑上网页块的十八条用例，含 SSH 和四项重点异常                              |
-| 测试用例 | [tests/cases/手机HTML嵌入块测试用例.md](tests/cases/手机HTML嵌入块测试用例.md) | ready        | 手机上网页块的十三条用例                                                     |
+| 测试用例 | [tests/cases/手机HTML嵌入块测试用例.md](tests/cases/手机HTML嵌入块测试用例.md) | ready        | 手机上网页块、先显示画好的样子和引用文件重读的十五条用例                     |
 | 测试用例 | [tests/cases/高亮块与分栏测试用例.md](tests/cases/高亮块与分栏测试用例.md)     | ready        | 高亮块、分栏和文字样式的七条用例                                             |
 
 ## 2. 决策点记录
@@ -211,6 +211,18 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-25 手机上从聊天点开的文档先显示画好的样子，引用的文件改过后会换新
+
+- 本轮目标：读者在手机上从聊天点开文档、打开电脑上开着的文档时，直接看到画板、网页和高亮块；电脑上改了引用的文件，手机上能看到新的
+- 完成内容：会话里的文档有要画的内容时先显示画好的样子，底部「编辑」进编辑界面，「完成」回来，两次都停在原来那一段；有未保存的改动时不会被换走。引用的画板、流程图和网页在回到 App、重新连上、点「刷新」时重读，没变的不动，变了的直接从旧的换到新的，全屏看着时不退出；读不到时留着旧的。工作区外的文档里引用的文件也能显示，和普通图片一致
+- 代码或文档变更：分支 feat/markdown-html-box；mobile/src/markdown-embed-blocks/；需求 6.7、6.8 和重点异常、验收标准，手机方案新增 7.9 到 7.11，用例加两条
+- 验证证据：
+  - 手机测试页在 Chromium 和 WebKit 里全部通过：看和改各 24 条，停在原处各 13 条，重读 17 条和 15 条，工作区外各 6 条；重读时逐帧录屏没有空白，只在 Chromium 上录过
+  - 原来的网页块回归重跑：Chromium 深色 121 项通过；WebKit 浅色 115 项里有两项外网取图首轮失败，同一组再跑两次都通过，改动前的版本也通过
+  - 脚本和截图在 .docs/markdown-embed-blocks-ui-validation/2026-12-25/callout/ 的 scripts/phone 和 orca/session、orca/place、orca/reread、orca/outside
+- 未解决问题：真机、SSH 工作区和真实聊天里的点开都还没走，按用例 TC-314、TC-315 补
+- 下一步：手机上把 HTML 表格画成表格，再由测试代理上真机走一轮
 
 ### 2026-12-25 切回标签时网页不闪，刚改完源码就导出的 PDF 是新的
 
