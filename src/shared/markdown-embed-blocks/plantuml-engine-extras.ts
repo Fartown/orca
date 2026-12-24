@@ -14,7 +14,8 @@ export function providePlantUmlExtras(
   surface: string,
   bundled: Record<string, () => Promise<unknown>>
 ): void {
-  ;(globalThis as EngineGlobals).PLANTUML_STDLIB_LOADER = (url, ok, err) => {
+  const globals: EngineGlobals = globalThis
+  globals.PLANTUML_STDLIB_LOADER = (url, ok, err) => {
     const load = bundled[url]
     if (load) {
       load().then(ok, (error: unknown) => err(String(error)))
@@ -27,7 +28,7 @@ export function providePlantUmlExtras(
 
 /** For a surface without the 1.9 MB of emoji: the diagram draws, with each emoji's name in its place. */
 export async function registerNoEmojiSprites(): Promise<void> {
-  const globals = globalThis as EngineGlobals
+  const globals: EngineGlobals = globalThis
   globals.PLANTUML_EMOJI ??= {}
   globals.PLANTUML_EMOJI_SHORTCUT ??= {}
 }

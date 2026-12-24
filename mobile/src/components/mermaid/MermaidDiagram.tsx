@@ -140,7 +140,15 @@ export const MermaidDiagram = memo(function MermaidDiagram({ source, base }: Mer
   )
 })
 
-function ExpandedDiagram({ svg, onClose }: { svg: string; onClose: () => void }) {
+export function ExpandedDiagram({
+  svg,
+  label,
+  onClose
+}: {
+  svg: string
+  label?: string
+  onClose: () => void
+}) {
   const t = useMobileTranslation()
   // An <img> never runs the markup, and the viewer redraws the vector at every zoom.
   const uri = useMemo(() => svgMarkupDataUri(svg), [svg])
@@ -150,7 +158,7 @@ function ExpandedDiagram({ svg, onClose }: { svg: string; onClose: () => void })
       uri={uri}
       size={size}
       upscale
-      label={t('components.mermaidDiagram.label', 'Mermaid diagram')}
+      label={label ?? t('components.mermaidDiagram.label', 'Mermaid diagram')}
       onClose={onClose}
     />
   )

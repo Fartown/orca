@@ -8,8 +8,7 @@ import {
   useSyncExternalStore
 } from 'react'
 import { Pressable, ScrollView, Text, View, type HostInstance } from 'react-native'
-import { MermaidFrame } from '../components/mermaid/MermaidDiagram'
-import { MobileImageViewer } from '../files/media/presentation/MobileImageViewer'
+import { ExpandedDiagram, MermaidFrame } from '../components/mermaid/MermaidDiagram'
 import { pressedStyle, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
@@ -109,10 +108,8 @@ export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
         <View ref={hostRef} style={styles.host} />
       </Pressable>
       {expanded ? (
-        <MobileImageViewer
-          uri={uri}
-          size={image.size}
-          upscale
+        <ExpandedDiagram
+          svg={image.markup}
           label={TITLES[language]}
           onClose={() => setExpanded(false)}
         />

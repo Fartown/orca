@@ -7346,7 +7346,6 @@
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/lib/class-names.ts",
         "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
-        "mobile/src/files/media/presentation/MobileImageViewer.tsx",
         "mobile/src/theme/mobile-theme.ts",
         "mobile/src/theme/themed-styles.ts",
         "mobile/src/theme/use-mobile-color-scheme.ts",
@@ -7367,6 +7366,11 @@
           "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
           "mustContain": "<Text style={styles.labelText}>{label}</Text>",
           "why": "the shared frame shows the fence's language instead of a fixed mermaid"
+        },
+        {
+          "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
+          "mustContain": "export function ExpandedDiagram({",
+          "why": "a tapped svg or plantuml drawing opens in the full-screen viewer Mermaid diagrams open in"
         },
         {
           "file": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",

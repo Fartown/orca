@@ -7,7 +7,7 @@ import { providePlantUmlExtras } from '../../../shared/markdown-embed-blocks/pla
 type EngineGlobals = typeof globalThis & { Viz?: unknown; PLANTUML_VIZ?: unknown }
 
 async function loadPlantUmlEngine(): Promise<PlantUmlEngine> {
-  const globals = globalThis as EngineGlobals
+  const globals: EngineGlobals = globalThis
   const [viz, core] = await Promise.all([
     import('@plantuml/core/viz-global.js'),
     import('@plantuml/core')

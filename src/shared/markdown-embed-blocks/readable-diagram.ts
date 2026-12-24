@@ -114,8 +114,8 @@ async function measureText({
       }
       const under = pixelOnPage(bare, index, page)
       const marker = pixelOnPage(marked, index, page)
-      const contrasts = [255 - under[0], under[1], 255 - under[2]]
-      const channel = contrasts.indexOf(Math.max(...contrasts)) as 0 | 1 | 2
+      const strongest = Math.max(255 - under[0], under[1], 255 - under[2])
+      const channel = strongest === 255 - under[0] ? 0 : strongest === under[1] ? 1 : 2
       const covered = (marker[channel] - under[channel]) / (MARKER[channel] - under[channel])
       if (!(covered >= MIN_COVERAGE)) {
         continue
