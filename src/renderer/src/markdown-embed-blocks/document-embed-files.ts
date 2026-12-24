@@ -3,12 +3,16 @@ import { getLocalImageCacheKey } from '@/components/editor/document-images/local
 import { readLocalImagePreview } from '@/components/editor/document-images/local-image-src-reader'
 import { subscribeToLocalImageCacheInvalidation } from '@/components/editor/document-images/local-image-src-cache'
 import { resolveImageAbsolutePath } from '@/components/editor/markdown/link-routing/markdown-preview-links'
+import { resolveNativeChatFileLink } from '@/components/native-chat/links/actions/native-chat-file-link'
+import type { NativeChatFileLinkContext } from '@/components/native-chat/links/actions/native-chat-file-link-context'
 import { getReachableRuntimeEnvironmentIds } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { documentResourceAccess } from '@/lib/files/access/local-file-access'
 import type { RendererRuntimeFilePreviewResult } from '@/runtime/files/reads/runtime-paged-file-read'
 import { useAppStore } from '@/store/index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
+import type { LocalFileAccess } from '../../../shared/file-access/local-file-access'
 import { decodeSvgBase64 } from '../../../shared/file-preview/svg-document'
+import { createNativeChatFileHref } from '../../../shared/native-chat/file-access/native-chat-href-routing'
 import { embedFileHref, type EmbedFiles } from './embed-files'
 
 /** Where a document's files are: undefined on this computer, null while that is not known yet. */
@@ -45,11 +49,12 @@ function textOf(file: RendererRuntimeFilePreviewResult): string {
   return text
 }
 
-/** Reads the files a document names the way its images are read, from the host it is on. */
-export function documentEmbedFiles(filePath: string, host: DocumentHost): EmbedFiles {
-  const access = documentResourceAccess(filePath)
-  const locate = (path: string): string | null =>
-    resolveImageAbsolutePath(embedFileHref(path), filePath)
+/** Reads files the way images are read, from the host they are on. */
+function hostEmbedFiles(
+  host: DocumentHost,
+  access: LocalFileAccess,
+  locate: (path: string) => string | null
+): EmbedFiles {
   return {
     key(path) {
       const absolutePath = locate(path)
@@ -78,3 +83,22 @@ export function documentEmbedFiles(filePath: string, host: DocumentHost): EmbedF
     }
   }
 }
+
+/** The files a document names: a path starts at the document's folder. */
+export const documentEmbedFiles = (filePath: string, host: DocumentHost): EmbedFiles =>
+  hostEmbedFiles(host, documentResourceAccess(filePath), (path) =>
+    resolveImageAbsolutePath(embedFileHref(path), filePath)
+  )
+
+/** The files a chat names: a path starts where the agent works. */
+export const chatEmbedFiles = (
+  context: NativeChatFileLinkContext | null,
+  host: DocumentHost
+): EmbedFiles =>
+  hostEmbedFiles(
+    host,
+    documentResourceAccess(`${context?.pathBase ?? context?.worktreePath ?? ''}/chat`),
+    (path) =>
+      resolveNativeChatFileLink(createNativeChatFileHref(path, 'literal'), context)?.absolutePath ??
+      null
+  )

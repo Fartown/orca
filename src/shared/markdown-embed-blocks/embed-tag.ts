@@ -40,8 +40,16 @@ export function decodeHtmlText(text: string): string {
   )
 }
 
-/** The tag that starts at `index`, or null when there is none there or it is never closed. */
-export function matchMarkdownEmbedTag(source: string, index: number): MarkdownEmbedTag | null {
+/**
+ * The tag that starts at `index`, or null when there is none there or it is never closed. With
+ * `takesRest`, one that has a line to itself goes on to the end of the source instead: the rest of
+ * it is still being written.
+ */
+export function matchMarkdownEmbedTag(
+  source: string,
+  index: number,
+  takesRest = false
+): MarkdownEmbedTag | null {
   OPENING.lastIndex = index
   const opening = OPENING.exec(source)
   if (!opening) {
@@ -72,8 +80,11 @@ export function matchMarkdownEmbedTag(source: string, index: number): MarkdownEm
       end: closing.index + closing[0].length
     }
   }
-  return REFERENCES.some((key) => attributes.get(key))
-    ? { name, attributes, content: '', end: start }
+  if (REFERENCES.some((key) => attributes.get(key))) {
+    return { name, attributes, content: '', end: start }
+  }
+  return takesRest && !closing && /^[ \t]*(?:[\r\n]|$)/.test(source.slice(start, start + 200))
+    ? { name, attributes, content: source.slice(start), end: source.length }
     : null
 }
 

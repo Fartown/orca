@@ -13,7 +13,11 @@ import {
   mentionsMarkdownEmbedTag,
   replaceMarkdownEmbedTags
 } from './embed-tag'
-import { markdownEmbedTagCode, type MarkdownEmbedTagCode } from './embed-tag-code'
+import {
+  markdownEmbedTagCode,
+  unmarkedImagePath,
+  type MarkdownEmbedTagCode
+} from './embed-tag-code'
 
 const TOKEN = 'markdownEmbedTag'
 // The parser finds the lines of a block by the tokens inside it.
@@ -54,13 +58,13 @@ const continues: Construct = {
  * of it is taken: a block that takes lines and then gives them back has already hidden the lists
  * and quotes among them.
  */
-function embedTagSyntax(source: string): SyntaxExtension {
+function embedTagSyntax(source: string, takesRest: boolean): SyntaxExtension {
   const construct = (inText: boolean): Construct => ({
     name: TOKEN,
     concrete: !inText,
     tokenize(this: TokenizeContext, effects, ok, nok) {
       const { offset } = this.now()
-      const end = matchMarkdownEmbedTag(source, offset)?.end ?? offset
+      const end = matchMarkdownEmbedTag(source, offset, takesRest && !inText)?.end ?? offset
       // Text beside the tag makes the line a paragraph.
       const stands =
         end > offset && (inText || /[ \t]*(?:[\r\n]|$)/y.test(source.slice(end, end + 200)))
@@ -130,13 +134,13 @@ function embedTagSyntax(source: string): SyntaxExtension {
   return { flow: { [LESS_THAN]: construct(false) }, text: { [LESS_THAN]: construct(true) } }
 }
 
-function readTag(written: string): MarkdownEmbedTagCode {
-  const tag = matchMarkdownEmbedTag(written, 0)
+function readTag(written: string, takesRest: boolean): MarkdownEmbedTagCode {
+  const tag = matchMarkdownEmbedTag(written, 0, takesRest)
   // Only a quote or list that ends inside the tag leaves it open here.
   return tag ? markdownEmbedTagCode(tag, written) : { language: 'html', value: written }
 }
 
-const embedTagFromMarkdown: FromMarkdownExtension = {
+const embedTagFromMarkdown = (takesRest: boolean): FromMarkdownExtension => ({
   enter: {
     [TOKEN](token) {
       this.enter({ type: 'code', lang: null, meta: null, value: '' }, token)
@@ -146,14 +150,14 @@ const embedTagFromMarkdown: FromMarkdownExtension = {
     [TOKEN](token) {
       const node = this.stack.at(-1)
       if (node?.type === 'code') {
-        const { language, value } = readTag(this.sliceSerialize(token))
+        const { language, value } = readTag(this.sliceSerialize(token), takesRest)
         node.lang = language
         node.value = value
       }
       this.exit(token)
     }
   }
-}
+})
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -208,6 +212,8 @@ function splitParagraph(paragraph: Paragraph): RootContent[] {
 function placeTags(node: Nodes): void {
   if (node.type === 'html') {
     rewriteHtml(node)
+  } else if (node.type === 'image' || node.type === 'definition') {
+    node.url = unmarkedImagePath(node.url)
   } else if ('children' in node) {
     node.children.forEach(placeTags)
     if ('children' in node && node.type !== 'paragraph') {
@@ -222,11 +228,17 @@ function placeTags(node: Nodes): void {
   }
 }
 
+/** Only the tags inside other HTML, for a list with a plugin in it that turns such tags into text. */
+export const remarkEmbedTagsInHtml = (): ((tree: Root) => void) => placeTags
+
 /**
  * Reads Feishu's `html5-block` and `whiteboard` tags as the fences that show the same thing. Runs
  * before the plugins that look at raw HTML, and after the ones that replace the parser.
  */
-export function remarkEmbedTags(this: Processor): (tree: Root) => void {
+export function remarkEmbedTags(
+  this: Processor,
+  { takesRest = false }: { takesRest?: boolean } = {}
+): (tree: Root) => void {
   const parse = this.parser
   if (parse) {
     this.parser = (source, file) => {
@@ -240,8 +252,8 @@ export function remarkEmbedTags(this: Processor): (tree: Root) => void {
         .use(remarkParse)
         .data({
           settings,
-          micromarkExtensions: [...micromarkExtensions, embedTagSyntax(text)],
-          fromMarkdownExtensions: [...fromMarkdownExtensions, embedTagFromMarkdown]
+          micromarkExtensions: [...micromarkExtensions, embedTagSyntax(text, takesRest)],
+          fromMarkdownExtensions: [...fromMarkdownExtensions, embedTagFromMarkdown(takesRest)]
         })
         .parse(source)
     }

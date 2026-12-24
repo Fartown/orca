@@ -37,6 +37,7 @@ import {
   commentMarkdownRehypePlugins,
   unknownHtmlAsTextRemarkPlugins
 } from '../../../../shared/markdown/chat-markdown-pipeline'
+import { useEmbedTagPlugins } from '@/markdown-embed-blocks/chat/chat-embed-fence'
 import { CommentMarkdownWords } from './CommentMarkdownWords'
 import { rehypeTaskCheckboxGap } from './markdown-text-direction'
 import {
@@ -215,8 +216,9 @@ const CommentMarkdown = React.memo(
           : rehypePlugins,
       [extension, trackCodeFences]
     )
+    const htmlAsTextPlugins = useEmbedTagPlugins(unknownHtmlAsTextRemarkPlugins)
     const activeRemarkPlugins = React.useMemo<RemarkPlugins>(() => {
-      const htmlPlugins = unknownHtmlAsText ? unknownHtmlAsTextRemarkPlugins : remarkPlugins
+      const htmlPlugins = unknownHtmlAsText ? htmlAsTextPlugins : remarkPlugins
       const basePlugins = singleTildeStrikethrough
         ? htmlPlugins
         : [...htmlPlugins, doubleTildeStrikethrough]
@@ -246,6 +248,7 @@ const CommentMarkdown = React.memo(
       fileLinkRootName,
       fileLinkWindowsHost,
       githubRepo,
+      htmlAsTextPlugins,
       linkQualifiedGitHubReferences,
       math,
       trackCodeFences,

@@ -1,9 +1,8 @@
 import type React from 'react'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
-import { hasCustomTitleBar, hasMacTrafficLights } from '@/app-shell/chrome/app-window-chrome'
 import type { MarkdownCarouselImageContext } from '@/components/editor/document-images/markdown-image-carousel-export'
 import { useAppStore } from '@/store/index'
-import { subscribeAppStoreKeys, useAppStoreKey } from '@/store/use-app-store-keys'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { documentEmbedFiles } from './document-embed-files'
 import { EmbedSurfaceContext, type EmbedDocument, type EmbedSurface } from './embed-surface'
 
@@ -44,7 +43,6 @@ export function DocumentEmbeds({
   renderMermaid: EmbedSurface['renderMermaid']
   children: React.ReactNode
 }): React.JSX.Element {
-  const windowFullScreen = useAppStoreKey('isFullScreen')
   const document = useMemo(() => (fileId === null ? null : openFileDocument(fileId)), [fileId])
   const files = useMemo(
     () => documentEmbedFiles(filePath, runtimeContext),
@@ -56,10 +54,9 @@ export function DocumentEmbeds({
       document,
       files,
       beforeLeaving,
-      renderMermaid,
-      windowButtons: { start: hasMacTrafficLights && !windowFullScreen, end: hasCustomTitleBar }
+      renderMermaid
     }),
-    [beforeLeaving, document, files, renderMermaid, windowFullScreen]
+    [beforeLeaving, document, files, renderMermaid]
   )
   return <EmbedSurfaceContext value={surface}>{children}</EmbedSurfaceContext>
 }

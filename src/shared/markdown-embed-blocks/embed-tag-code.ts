@@ -10,6 +10,9 @@ export const EMBED_IN_FEISHU_LANGUAGE = 'embed-in-feishu'
 /** The same for a block nothing was put into yet. */
 export const EMPTY_EMBED_LANGUAGE = 'embed-empty'
 
+/** An image beside the document, as Feishu's Markdown writes it, by its path alone. */
+export const unmarkedImagePath = (path: string): string => path.replace(/^@(?=\.\.?\/)/, '')
+
 /** The language whose block shows the file its text names. */
 export const embedFileLanguage = (language: string): string => FILE_LANGUAGE + language
 

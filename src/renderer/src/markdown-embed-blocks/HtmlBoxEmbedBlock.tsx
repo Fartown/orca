@@ -11,6 +11,7 @@ import { cn } from '@/lib/class-names'
 import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
 import { CopySourceButton, EmbedBlockToolbar, EmbedIconButton } from './EmbedBlockToolbar'
 import { FillingHeader } from './FillingHeader'
+import { useFillingWindow } from './use-filling-window'
 import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
 import { useWithinReach } from './use-within-reach'
@@ -45,7 +46,7 @@ export function HtmlBoxEmbedBlock({
   const t = useTranslate()
   const { source: sourceView } = useContext(EmbedSurfaceContext)
   const boxRef = useRef<HTMLDivElement>(null)
-  const surfaceRef = useRef<HTMLDivElement>(null)
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null)
   const slotRef = useRef<HTMLDivElement>(null)
   const expandRef = useRef<HTMLButtonElement>(null)
   const near = useWithinReach(boxRef, NEAR, FAR)
@@ -64,11 +65,12 @@ export function HtmlBoxEmbedBlock({
     holder: { onEscape: () => setFilling(false), onPointer }
   })
   const { phase, height } = state
+  const title = run?.traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
   useEffect(() => {
     if (run) {
-      run.frame.title = run.traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
+      run.frame.title = title
     }
-  }, [run, t])
+  }, [run, title])
 
   // Chat rows re-measure only when a block reports that its size has changed.
   useLayoutEffect(() => {
@@ -78,7 +80,6 @@ export function HtmlBoxEmbedBlock({
 
   // The page joins the top layer to fill the window: its frame keeps its parent and keeps running.
   useLayoutEffect(() => {
-    const surface = surfaceRef.current
     if (surface && filling !== surface.matches(':popover-open')) {
       if (filling) {
         surface.showPopover()
@@ -87,7 +88,8 @@ export function HtmlBoxEmbedBlock({
         surface.hidePopover()
       }
     }
-  }, [filling])
+  }, [filling, surface])
+  useFillingWindow(surface, filling, { close: () => setFilling(false) })
 
   const fill = (): void => {
     // Leaving full screen gives focus back to whatever had it.
@@ -132,8 +134,11 @@ export function HtmlBoxEmbedBlock({
         style={height === null ? undefined : { height }}
       >
         <div
-          ref={surfaceRef}
+          ref={setSurface}
           popover="auto"
+          {...(filling
+            ? { role: 'dialog', 'aria-modal': true, 'aria-label': title, 'data-state': 'open' }
+            : null)}
           onToggle={(event) => event.newState === 'closed' && setFilling(false)}
           className={cn(
             'm-0 border-0 p-0 text-inherit',
@@ -142,12 +147,7 @@ export function HtmlBoxEmbedBlock({
               : 'static! block! size-full overflow-hidden rounded-md bg-transparent'
           )}
         >
-          {filling ? (
-            <FillingHeader
-              title={run?.traits.title ?? undefined}
-              onExit={() => setFilling(false)}
-            />
-          ) : null}
+          {filling ? <FillingHeader title={title} onExit={() => setFilling(false)} /> : null}
           <div className={cn('relative', filling ? 'min-h-0 flex-1' : 'size-full')}>
             {/* The page's frame is put here by hand: it can move elsewhere without starting over. */}
             <div

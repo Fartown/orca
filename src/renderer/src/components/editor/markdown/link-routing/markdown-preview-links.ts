@@ -1,3 +1,4 @@
+import { unmarkedImagePath } from '../../../../../../shared/markdown-embed-blocks/embed-tag-code'
 import {
   filesystemPathHrefToFileUri,
   filesystemPathToFileUri,
@@ -135,7 +136,7 @@ export function resolveImageAbsolutePath(
     return null
   }
 
-  const resolved = resolveMarkdownPreviewHref(rawSrc, filePath)
+  const resolved = resolveMarkdownPreviewHref(unmarkedImagePath(rawSrc), filePath)
   if (!resolved || resolved.protocol !== 'file:') {
     return null
   }

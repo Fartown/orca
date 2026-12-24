@@ -36,7 +36,8 @@ export function MarkdownEmbedBlock({
   const t = useTranslate()
   const file = languageOfEmbedFile(language)
   if (file !== null) {
-    return <EmbedFileBlock language={file} path={source} {...place} />
+    // The file is whole, however much of the message that names it is still to come.
+    return <EmbedFileBlock language={file} path={source} className={place.className} />
   }
   if (language === EMBED_IN_FEISHU_LANGUAGE) {
     return <InFeishuNote tag={source} />

@@ -23,8 +23,6 @@ export type EmbedSurface = {
   renderMermaid?: (source: string) => ReactNode
   /** Set where the reader's scrolling is followed, which cannot be seen over a page. */
   onGesture?: HtmlBoxHolder['onGesture']
-  /** The top corners the window's own buttons are in, over a block that fills the window. */
-  windowButtons?: { start: boolean; end: boolean }
   /** Set for one block whose source can be shown beside it. */
   source?: { isShown: boolean; toggle: () => void }
   /**

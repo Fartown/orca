@@ -1,3 +1,4 @@
+import type { Nodes } from 'hast'
 import { fenceLanguageNames, markdownDiagramEmbedLanguage } from './diagram-embed-language'
 import {
   EMBED_IN_FEISHU_LANGUAGE,
@@ -27,3 +28,9 @@ export function markdownEmbedLanguageOfClass(className: unknown): string | null 
   }
   return null
 }
+
+/** Whether a node of rendered Markdown is code that is shown as what it describes. */
+export const isEmbedCode = (node: Nodes): boolean =>
+  node.type === 'element' &&
+  node.tagName === 'code' &&
+  markdownEmbedLanguageOfClass(node.properties.className) !== null

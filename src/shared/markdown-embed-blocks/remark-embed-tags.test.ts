@@ -75,3 +75,17 @@ it('keeps a tag that is still in Feishu as it was written, and stands for one in
     '<div>\n<pre><code class="language-mermaid">A&lt;B\n</code></pre>\n</div>'
   ])
 })
+
+it("reads Feishu's mark for a file beside the document in the address of an image", () => {
+  const tree = unified()
+    .use(remarkParse)
+    .use(remarkEmbedTags)
+    .runSync(
+      unified().use(remarkParse).parse('![a](@./a.png) ![b][b] ![c](@org/c.png)\n\n[b]: @../b.png')
+    )
+  expect(JSON.stringify(tree).match(/"url":"[^"]*"/g)).toEqual([
+    '"url":"./a.png"',
+    '"url":"@org/c.png"',
+    '"url":"../b.png"'
+  ])
+})
