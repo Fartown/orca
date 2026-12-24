@@ -209,7 +209,7 @@ function viewerResolvePlugin(appStyles) {
       }))
       // Why: the app loads the PlantUML engine as a bundler chunk, which a one-script page has none of.
       pluginBuild.onResolve({ filter: /^\.\/plantuml-diagrams$/ }, (args) =>
-        args.importer.split('\\').join('/').endsWith('/MarkdownDiagramEmbedBlock.tsx')
+        args.resolveDir === EMBED_BLOCKS_DIR
           ? { path: join(EMBED_BLOCKS_DIR, 'plantuml-diagrams.share-viewer.ts') }
           : undefined
       )
