@@ -10245,13 +10245,17 @@
     "stillInFeishu": "Bu blok hâlâ Feishu’da. Burada görmek için bilgisayarınızda içe aktarın.",
     "copyText": "Metni kopyala",
     "webPage": "Web sayfası",
-    "noMedia": "Ses ve video telefonda oynatılmıyor",
     "noFrame": "Telefonda başka siteler burada gösterilemez",
     "openInBrowser": "Tarayıcıda aç",
-    "noSending": "Sayfalar telefondan veri gönderemez. Bilgisayarınızı kullanın.",
     "onComputer": "Bu, telefonda çalışmıyor. Bilgisayarınızı kullanın.",
     "askAgain": "{{question}} Onaylamak için tekrar yapın.",
     "startedOver": "Sayfa başka bir adrese gitti ve yeniden açıldı",
-    "notStarted": "Sayfa açılmadı. Yeniden denemek için dokunun."
+    "notStarted": "Sayfa açılmadı. Yeniden denemek için dokunun.",
+    "playVideo": "Videoyu oynat",
+    "playAudio": "Sesi oynat",
+    "fileMissing": "Bu dosya alınamadı. Çok büyük olabilir.",
+    "noAnswer": "Siteden yanıt gelmedi",
+    "sent": "Gönderildi",
+    "backToPage": "Sayfaya dön"
   }
 }

@@ -10332,13 +10332,17 @@
     "stillInFeishu": "This block is still in Feishu. Import it on your computer to see it here.",
     "copyText": "Copy text",
     "webPage": "Web page",
-    "noMedia": "Audio and video don’t play on the phone",
     "noFrame": "Other sites can’t be shown here on the phone",
     "openInBrowser": "Open in browser",
-    "noSending": "Pages can’t send data from the phone. Use your computer.",
     "onComputer": "This doesn’t work on the phone. Use your computer.",
     "askAgain": "{{question}} Do it again to confirm.",
     "startedOver": "The page left for another address and was reopened",
-    "notStarted": "The page didn’t start. Tap to try again."
+    "notStarted": "The page didn’t start. Tap to try again.",
+    "playVideo": "Play video",
+    "playAudio": "Play audio",
+    "fileMissing": "Couldn’t get this file. It may be too large.",
+    "noAnswer": "No answer from the site",
+    "sent": "Sent",
+    "backToPage": "Back to the page"
   }
 }

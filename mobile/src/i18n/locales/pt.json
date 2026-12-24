@@ -10457,13 +10457,17 @@
     "stillInFeishu": "Este bloco ainda está no Feishu. Importe-o no computador para vê-lo aqui.",
     "copyText": "Copiar texto",
     "webPage": "Página da web",
-    "noMedia": "Áudio e vídeo não são reproduzidos no telefone",
     "noFrame": "Outros sites não podem ser mostrados aqui no telefone",
     "openInBrowser": "Abrir no navegador",
-    "noSending": "As páginas não podem enviar dados pelo telefone. Use o computador.",
     "onComputer": "Isso não funciona no telefone. Use o computador.",
     "askAgain": "{{question}} Faça de novo para confirmar.",
     "startedOver": "A página foi para outro endereço e foi reaberta",
-    "notStarted": "A página não abriu. Toque para tentar de novo."
+    "notStarted": "A página não abriu. Toque para tentar de novo.",
+    "playVideo": "Reproduzir vídeo",
+    "playAudio": "Reproduzir áudio",
+    "fileMissing": "Não foi possível obter este arquivo. Ele pode ser grande demais.",
+    "noAnswer": "O site não respondeu",
+    "sent": "Enviado",
+    "backToPage": "Voltar à página"
   }
 }

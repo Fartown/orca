@@ -7383,6 +7383,10 @@
         "mobile/src/markdown-embed-blocks/drawing-as-png.ts"
       ],
       "dependsOn": [
+        "src/shared/file-preview/media-mime-types.ts",
+        "mobile/src/files/media/MobileMediaPlayback.tsx",
+        "mobile/src/platform/random-v4-uuid.ts",
+        "mobile/src/transport/rpc/rpc-delivery-ambiguity.ts",
         "mobile/src/device-store/device-store-value-codec.ts",
         "mobile/src/i18n/mobile-i18n.ts",
         "mobile/src/layout/side-safe-area.tsx",

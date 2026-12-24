@@ -32,6 +32,27 @@ export const pageModulesRead = bindDeferredRpcOperation(
   })
 )
 
+export const pageRequestSend = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'markdown-embed.page-send',
+    method: 'markdownEmbed.pageSend',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('markdown-embed-page-send', replySchema)
+  })
+)
+
+/** The beginning of a request's body that one message has no room for. */
+export const pageBodySend = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'markdown-embed.page-body',
+    method: 'markdownEmbed.pageBody',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('markdown-embed-page-body', z.looseObject({}))
+  })
+)
+
 /** What `pageModulesRead` brings, as JSON in the body. */
 export const pageModulesSchema = z.object({
   sources: z.array(z.string()),

@@ -4,7 +4,6 @@ import {
   buildHtmlBoxDocument,
   htmlBoxTheme
 } from '../../../../src/shared/markdown-embed-blocks/html-box-document'
-import type { HtmlBoxTraits } from '../../../../src/shared/markdown-embed-blocks/html-box-page'
 import {
   MOBILE_NATIVE_CHAT_VISUAL_FRAME_PATH,
   mobileNativeChatVisualDocumentMessage
@@ -13,7 +12,9 @@ import { mobileNativeChatVisualTheme } from '../../session/native-chat/visual/mo
 import type { MobileColorScheme } from '../../theme/mobile-theme'
 import { phoneGuestScript, type PhoneGuestSettings } from './guest/phone-guest'
 import { openKeepingOnPhone } from './kept-on-phone'
-import type { PageFile, PageFiles } from './page-files'
+import type { PageToRun } from './page-answer'
+import { PAGE_REQUEST_METHODS, type PageFile, type PageFiles, type PageRequest } from './page-files'
+import type { PageMedia } from './page-media'
 import { withStartingFiles } from './page-start'
 
 /** A page sent elsewhere shows nothing; one that starts over speaks again well before this. */
@@ -21,8 +22,16 @@ const LEFT_MS = 1_500
 const SILENT_MS = 15_000
 
 /** What a page asked for that its frame does not do. */
-export type PageLack = 'post' | 'media' | 'said' | 'confirm' | 'prompt' | 'other'
-const LACKS: ReadonlySet<unknown> = new Set(['post', 'media', 'said', 'confirm', 'prompt', 'other'])
+export type PageLack = 'silence' | 'sound' | 'codec' | 'said' | 'confirm' | 'prompt' | 'other'
+const LACKS: ReadonlySet<unknown> = new Set([
+  'silence',
+  'sound',
+  'codec',
+  'said',
+  'confirm',
+  'prompt',
+  'other'
+])
 const isLack = (name: unknown): name is PageLack => LACKS.has(name)
 
 export type MadeFile = { name: string; type: string; body: ArrayBuffer }
@@ -34,6 +43,9 @@ export type PhonePageEvent =
   | { kind: 'link'; url: string }
   | { kind: 'lack'; lack: PageLack; text: string }
   | { kind: 'file'; file: MadeFile }
+  /** The page posts a form, and what the site answers is to be shown in its place. */
+  | { kind: 'post'; request: PageRequest }
+  | { kind: 'play'; media: PageMedia }
   /** The page wants the whole screen, or is done with it. */
   | { kind: 'fill'; on: boolean }
   /** The reader did something in the page. */
@@ -59,11 +71,17 @@ function readHeaders(value: unknown): Record<string, string> {
   return Object.fromEntries(entries.map(([name, text]) => [name, String(text)]))
 }
 
+const readRequest = ({ url, method, headers, body }: Fields): PageRequest => ({
+  url: String(url),
+  method: PAGE_REQUEST_METHODS.find((each) => each === method) ?? 'POST',
+  headers: readHeaders(headers),
+  body: body instanceof ArrayBuffer ? body : new ArrayBuffer(0)
+})
+
 /** Starts a page inside `holder`; null when it was no longer wanted by the time it could start. */
 export async function startPhonePage(args: {
   holder: HTMLElement
-  page: Document
-  traits: HtmlBoxTraits
+  run: PageToRun
   title: string
   files: PageFiles
   scheme: MobileColorScheme
@@ -71,10 +89,11 @@ export async function startPhonePage(args: {
   onEvent: (event: PhonePageEvent) => void
   signal: AbortSignal
 }): Promise<PhonePageRun | null> {
-  const { holder, traits, title, files, scheme, words, onEvent, signal } = args
+  const { holder, title, files, scheme, words, onEvent, signal } = args
+  const { traits, isAnswer } = args.run
   const [page, { storage, keeping }] = await Promise.all([
-    withStartingFiles(args.page, files),
-    openKeepingOnPhone()
+    withStartingFiles(args.run.page, files),
+    openKeepingOnPhone(isAnswer)
   ])
   if (signal.aborted) {
     return null
@@ -107,13 +126,18 @@ export async function startPhonePage(args: {
     clearTimeout(ending)
     ending = setTimeout(() => onEvent({ kind: 'ended', why }), wait)
   }
-  const bring = async ({ as, url, headers }: Fields): Promise<PageFile> => {
-    const address = String(url)
-    return as === 'style'
-      ? files.style(address)
-      : as === 'data'
-        ? files.ask(address, readHeaders(headers))
-        : files.file(address)
+  const bring = async (wanted: Fields): Promise<PageFile> => {
+    const address = String(wanted.url)
+    switch (wanted.as) {
+      case 'style':
+        return files.style(address)
+      case 'data':
+        return files.ask(address, readHeaders(wanted.headers))
+      case 'send':
+        return files.send(readRequest(wanted))
+      default:
+        return files.file(address)
+    }
   }
   const hear = (body: Fields): void => {
     const { what, id, name, text, type, on } = body
@@ -128,6 +152,20 @@ export async function startPhonePage(args: {
         kind: 'file',
         file: { name: String(name), type: String(type), body: body.body }
       })
+    } else if (what === 'post') {
+      onEvent({ kind: 'post', request: readRequest(body) })
+    } else if (what === 'play') {
+      onEvent({
+        kind: 'play',
+        media: {
+          kind: body.media === 'video' ? 'video' : 'audio',
+          name: String(name),
+          url: typeof body.url === 'string' ? body.url : null,
+          file: body.body instanceof ArrayBuffer ? { type: String(type), body: body.body } : null
+        }
+      })
+    } else if (what === 'ground') {
+      frame.style.background = body.white === true ? '#fff' : 'transparent'
     } else if (what === 'fill') {
       onEvent({ kind: 'fill', on: on === true })
     } else if (what === 'reveal' && typeof body.top === 'number') {
@@ -140,8 +178,8 @@ export async function startPhonePage(args: {
   const now = { scheme, resting: false, filling: false }
   const tellScheme = (): void => {
     const { css, dark } = htmlBoxTheme(traits, mobileNativeChatVisualTheme(now.scheme))
-    connection.post({ kind: 'extra', body: { what: 'scheme', scheme: now.scheme } })
     connection.post({ kind: 'theme', css, dark })
+    connection.post({ kind: 'extra', body: { what: 'scheme', scheme: now.scheme } })
   }
   const tellRest = (): void => connection.post({ kind: 'rest', on: now.resting })
   const tellFill = (): void => connection.post({ kind: 'filling', on: now.filling })

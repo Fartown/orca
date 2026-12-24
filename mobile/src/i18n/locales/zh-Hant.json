@@ -10263,13 +10263,17 @@
     "stillInFeishu": "這個區塊還在飛書裡，在電腦上匯入後就能在這裡看到。",
     "copyText": "複製文字",
     "webPage": "網頁",
-    "noMedia": "手機上不能播放音訊和影片",
     "noFrame": "手機上不能在這裡顯示其他網站",
     "openInBrowser": "在瀏覽器中打開",
-    "noSending": "手機上不能從網頁裡提交資料，請在電腦上操作",
     "onComputer": "手機上用不了這個功能，請在電腦上操作",
     "askAgain": "{{question}} 再點一次確認",
     "startedOver": "網頁跳去了別的位址，已重新打開",
-    "notStarted": "網頁沒有打開，點一下重試"
+    "notStarted": "網頁沒有打開，點一下重試",
+    "playVideo": "播放影片",
+    "playAudio": "播放音訊",
+    "fileMissing": "無法取得這個檔案，可能太大",
+    "noAnswer": "沒有收到網站的回應",
+    "sent": "已送出",
+    "backToPage": "回到原來的網頁"
   }
 }

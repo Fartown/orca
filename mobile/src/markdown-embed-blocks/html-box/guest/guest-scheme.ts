@@ -31,18 +31,24 @@ window.matchMedia = (query) => {
 }
 
 // The browser's own colours follow the property; a page that can wear both gets the one the app wears.
-let imposed = ''
+// One that stays light while the app is dark stands on white, as browsers have it.
+let imposed = '', isOnWhite = false
 const impose = () => {
   if (imposed && root.style.colorScheme === imposed) root.style.colorScheme = ''
-  const both = (text) => /dark/.test(text) && /light/.test(text)
-  const asks = getComputedStyle(root).colorScheme
-  imposed = both(asks === 'normal' ? document.querySelector('meta[name="color-scheme" i]')?.content || '' : asks) ? scheme : ''
+  const said = getComputedStyle(root).colorScheme
+  const asks = said === 'normal' ? document.querySelector('meta[name="color-scheme" i]')?.content || '' : said
+  const goesDark = /dark/.test(asks)
+  imposed = goesDark && /light/.test(asks) ? scheme : ''
   if (imposed) root.style.colorScheme = imposed
+  const next = scheme === 'dark' && !goesDark
+  if (next !== isOnWhite) tell('ground', { white: next })
+  isOnWhite = next
 }
+const redress = () => { dress(); impose() }
+document.addEventListener('DOMContentLoaded', redress)
 hears.scheme = (body) => {
   scheme = body.scheme
-  dress()
-  impose()
+  redress()
   for (const entry of lists) {
     const { list } = entry, { matches, media } = list
     if (matches === entry.matched) continue
@@ -54,9 +60,9 @@ hears.scheme = (body) => {
 }
 const isStyling = (node) => node instanceof HTMLStyleElement || node instanceof HTMLLinkElement || node instanceof HTMLMetaElement || (node instanceof Text && node.parentNode instanceof HTMLStyleElement)
 new MutationObserver((records) => {
-  if (records.some(({ target, addedNodes }) => target instanceof HTMLStyleElement || Array.from(addedNodes).some(isStyling))) { dress(); impose() }
+  if (records.some(({ target, addedNodes }) => target instanceof HTMLStyleElement || Array.from(addedNodes).some(isStyling))) redress()
 }).observe(document, { childList: true, subtree: true })
-document.addEventListener('load', ({ target }) => { if (target instanceof HTMLLinkElement) { dress(); impose() } }, true)
+document.addEventListener('load', ({ target }) => { if (target instanceof HTMLLinkElement) redress() }, true)
 for (const name of ['insertRule', 'replaceSync']) {
   const change = CSSStyleSheet.prototype[name]
   if (change) CSSStyleSheet.prototype[name] = function (...parts) {

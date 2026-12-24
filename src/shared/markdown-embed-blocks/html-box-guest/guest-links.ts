@@ -66,18 +66,17 @@ addEventListener('click', (event) => {
 })
 // —— Forms. One that asks opens the answer outside, like a link. The answer to one that posts takes the
 // page's place, as in a browser, and the app has the way back. Says whether the browser is to send it.
-let refusePost = () => {}
+let postForm = () => {}
 const sendForm = (form, by) => {
   const setting = (name) => (by && by.getAttribute('form' + name)) || form.getAttribute(name) || ''
-  const address = setting('action'), posts = /^post$/i.test(setting('method')), target = setting('target')
-  if (!/^https?:/i.test(address)) return false
+  const url = urlOf(setting('action')), posts = /^post$/i.test(setting('method')), target = setting('target')
+  if (!url || !isWeb(url)) return false
   if (posts && C.formsBlocked) {
-    refusePost()
+    postForm(form, by, url, target)
     return false
   }
   if (target && !target.startsWith('_') && document.getElementsByName(target).length) return true
   if (!posts) {
-    const url = new URL(address)
     new FormData(form, by).forEach((value, name) => { if (typeof value === 'string') url.searchParams.append(name, value) })
     openLink(url.href)
     return false
@@ -97,22 +96,24 @@ addEventListener('submit', (event) => {
 const submitNow = HTMLFormElement.prototype.submit
 HTMLFormElement.prototype.submit = function () { if (sendForm(this, null)) submitNow.call(this) }
 if (C.formsBlocked) {
-  // The phone's frame may not submit forms, and then the browser never tells the page about one.
-  const submit = (form, submitter) => {
+  // The phone's frame may not submit forms. Some browsers then tell the page of no submission and some
+  // still do, so each is taken from the browser and announced here, once.
+  const submit = (event, form, submitter) => {
+    if (event) event.preventDefault()
     if (form.noValidate || form.reportValidity()) {
       form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter }))
     }
   }
-  HTMLFormElement.prototype.requestSubmit = function (submitter) { submit(this, submitter || null) }
+  HTMLFormElement.prototype.requestSubmit = function (submitter) { submit(null, this, submitter || null) }
   const isSubmit = (control) => /^(submit|image)$/.test(control.type)
   addEventListener('click', (event) => {
     const button = event.target instanceof Element && event.target.closest('button, input')
-    if (!event.defaultPrevented && button && button.form && isSubmit(button)) submit(button.form, button)
+    if (!event.defaultPrevented && button && button.form && isSubmit(button)) submit(event, button.form, button)
   })
   addEventListener('keydown', (event) => {
     const field = event.target
     if (event.key === 'Enter' && !event.defaultPrevented && !event.isComposing && field instanceof HTMLInputElement &&
-      field.form && !isSubmit(field) && !Array.from(field.form.elements).some(isSubmit)) submit(field.form, null)
+      field.form && !isSubmit(field) && !Array.from(field.form.elements).some(isSubmit)) submit(event, field.form, null)
   })
 }
 `

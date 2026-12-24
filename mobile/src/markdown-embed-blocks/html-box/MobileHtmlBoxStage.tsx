@@ -1,4 +1,4 @@
-import { Maximize2, X } from 'lucide-react-native'
+import { Undo2 } from 'lucide-react-native'
 import {
   useContext,
   useEffect,
@@ -10,12 +10,9 @@ import {
   type CSSProperties
 } from 'react'
 import { createPortal } from 'react-dom'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
 import { BoundedMap } from '../../../../src/shared/collections/bounded-map'
-import {
-  parseHtmlBoxPage,
-  readHtmlBoxTraits
-} from '../../../../src/shared/markdown-embed-blocks/html-box-page'
+import { parseHtmlBoxPage } from '../../../../src/shared/markdown-embed-blocks/html-box-page'
 import { TransientToast, useTransientToast } from '../../components/feedback/TransientToast'
 import { MarkdownLinkHandlerContext } from '../../components/markdown/links/markdown-link-handler'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -28,8 +25,12 @@ import { useMobileColors, useMobileColorScheme } from '../../theme/use-mobile-co
 import { encodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
 import { MobileEmbedDocumentContext } from '../mobile-embed-files'
 import { joinLivePages } from './live-pages'
-import { pageFilesFrom } from './page-files'
+import { MobilePageBar, PAGE_BAR_HEIGHT, PAGE_DIALOG_STYLE, wholeScreen } from './MobilePageBar'
+import { MobilePageMedia } from './MobilePageMedia'
+import { answerToRun, pageToRun, type PageToRun } from './page-answer'
+import { pageFilesFrom, type PageRequest } from './page-files'
 import { pageLackText } from './page-lack-text'
+import type { PageMedia } from './page-media'
 import { distanceFromScreen, revealInFrame, scrollerAround } from './page-place'
 import {
   startPhonePage,
@@ -37,6 +38,7 @@ import {
   type PhonePageEvent,
   type PhonePageRun
 } from './phone-page-run'
+import { usePageContact } from './use-page-contact'
 
 const FIRST_HEIGHT = 240
 /** How far past the screen a page runs, in screens: what is scrolled to is there already. */
@@ -57,20 +59,20 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const t = useMobileTranslation()
   const openLink = useContext(MarkdownLinkHandlerContext)
   const embedDocument = useContext(MobileEmbedDocumentContext)
-  const client = embedDocument?.connected ? embedDocument.client : null
+  const contact = usePageContact(embedDocument?.connected ? embedDocument.client : null)
+  const [files] = useState(() => pageFilesFrom(contact))
   const actionsFor = useImageActions()
   const { message, showToast } = useTransientToast()
-  const { page, traits } = useMemo(() => {
-    const parsed = parseHtmlBoxPage(source)
-    return { page: parsed, traits: readHtmlBoxTraits(parsed) }
-  }, [source])
-  const title = traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
+  const written = useMemo(() => pageToRun(parseHtmlBoxPage(source)), [source])
+  /** What a site answered a form of the page with, shown in its place. */
+  const [answer, setAnswer] = useState<PageToRun | null>(null)
+  const toRun = answer ?? written
+  const title = toRun.traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
 
   const blockRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const holderRef = useRef<HTMLDivElement>(null)
   const runRef = useRef<PhonePageRun | null>(null)
-  const clientRef = useRef(client)
   const wantedRef = useRef(false)
   const touchedRef = useRef(false)
   const [height, setHeight] = useState(() => heights.peek(source) ?? FIRST_HEIGHT)
@@ -78,6 +80,8 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const [full, setFull] = useState(false)
   const [state, setState] = useState<'stopped' | 'starting' | 'shown' | 'failed'>('stopped')
   const [times, setTimes] = useState(0)
+  const [posting, setPosting] = useState(false)
+  const [playing, setPlaying] = useState<PageMedia | null>(null)
   const wanted = near || full
   if (wanted && state === 'stopped') {
     setState('starting')
@@ -93,10 +97,32 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       showToast(pageLackText(t, 'other', ''))
     }
   }
+  const showInstead = (next: PageToRun | null): void => {
+    setAnswer(next)
+    setHeight((!next && heights.peek(source)) || FIRST_HEIGHT)
+    setState('stopped')
+  }
+  const post = async (request: PageRequest): Promise<void> => {
+    setPosting(true)
+    try {
+      const next = answerToRun(await files.send(request))
+      if (next) {
+        showInstead(next)
+      } else {
+        showToast(t('markdownEmbedBlocks.sent', 'Sent'))
+      }
+    } catch {
+      showToast(pageLackText(t, 'silence', ''))
+    } finally {
+      setPosting(false)
+    }
+  }
   const hear = useEffectEvent((event: PhonePageEvent): void => {
     switch (event.kind) {
       case 'height':
-        heights.set(source, event.height)
+        if (!answer) {
+          heights.set(source, event.height)
+        }
         setHeight(event.height)
         break
       case 'shown':
@@ -112,6 +138,12 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         share(event.file).catch(() =>
           showToast(t('chat.nativeChatImageViewer.shareFailed', "Couldn't share image"))
         )
+        break
+      case 'post':
+        void post(event.request)
+        break
+      case 'play':
+        setPlaying(event.media)
         break
       case 'fill':
         setFull(event.on)
@@ -142,13 +174,13 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const start = useEffectEvent((signal: AbortSignal) =>
     startPhonePage({
       holder: holderRef.current!,
-      page,
-      traits,
+      run: toRun,
       title,
-      files: pageFilesFrom(() => clientRef.current),
+      files,
       scheme,
       words: {
-        media: t('markdownEmbedBlocks.noMedia', 'Audio and video don’t play on the phone'),
+        film: t('markdownEmbedBlocks.playVideo', 'Play video'),
+        sound: t('markdownEmbedBlocks.playAudio', 'Play audio'),
         frame: t('markdownEmbedBlocks.noFrame', 'Other sites can’t be shown here on the phone'),
         open: t('markdownEmbedBlocks.openInBrowser', 'Open in browser')
       },
@@ -167,9 +199,6 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     run.fill(full)
   })
 
-  useEffect(() => {
-    clientRef.current = client
-  }, [client])
   useEffect(() => {
     const block = blockRef.current!
     const reach = new IntersectionObserver(
@@ -218,6 +247,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     const dialog = dialogRef.current!
     if (full) {
       dialog.showModal()
+      dialog.focus()
       return () => dialog.close()
     }
   }, [full])
@@ -230,25 +260,27 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       : null
   )
 
-  const isScreen = traits.heightMode === 'viewport'
+  const isScreen = toRun.traits.heightMode === 'viewport'
   const toast = (
     <TransientToast message={message} bottomInset={insets.bottom + (full ? 0 : TOAST_CLEARANCE)} />
   )
   return (
     <div ref={blockRef} data-testid="html-box" style={BLOCK_STYLE}>
       {/* Holds the place while the page is over the whole screen. */}
-      <div style={{ paddingTop: HEADER, ...(isScreen ? { aspectRatio: '16 / 9' } : { height }) }} />
+      <div
+        style={{
+          paddingTop: PAGE_BAR_HEIGHT,
+          ...(isScreen ? { aspectRatio: '16 / 9' } : { height })
+        }}
+      />
       <dialog
         ref={dialogRef}
+        tabIndex={-1}
         role={full ? undefined : 'group'}
         aria-label={title}
         style={
           full
-            ? {
-                ...FULL_STYLE,
-                backgroundColor: colors.bgBase,
-                padding: `${insets.top}px ${insets.right}px ${insets.bottom}px ${insets.left}px`
-              }
+            ? wholeScreen(insets, colors.bgBase)
             : { ...INLINE_STYLE, boxShadow: `0 0 0 1px ${colors.borderSubtle}` }
         }
         onCancel={(event) => {
@@ -256,28 +288,30 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
           setFull(false)
         }}
       >
-        <View style={[styles.header, full && styles.fullHeader]}>
-          <Text style={[styles.title, full && styles.fullTitle]} numberOfLines={1}>
-            {title}
-          </Text>
-          <Pressable
-            style={({ pressed }) => [full ? styles.close : styles.expand, pressed && pressedStyle]}
-            onPress={() => setFull(!full)}
-            hitSlop={full ? 0 : 8}
-            accessibilityRole="button"
-            accessibilityLabel={
-              full
-                ? t('common.close', 'Close')
-                : t('chat.nativeChatVisual.openFullscreen', 'Open {{title}} full screen', { title })
-            }
-          >
-            {full ? (
-              <X size={20} color={colors.textSecondary} strokeWidth={2.2} />
-            ) : (
-              <Maximize2 size={13} color={colors.textSecondary} strokeWidth={2} />
-            )}
-          </Pressable>
-        </View>
+        <MobilePageBar
+          title={title}
+          full={full}
+          label={
+            full
+              ? t('common.close', 'Close')
+              : t('chat.nativeChatVisual.openFullscreen', 'Open {{title}} full screen', { title })
+          }
+          onPress={() => setFull(!full)}
+        >
+          {posting ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
+          {answer ? (
+            <Pressable
+              style={({ pressed }) => [styles.back, pressed && pressedStyle]}
+              onPress={() => showInstead(null)}
+              accessibilityRole="button"
+            >
+              <Undo2 size={13} color={colors.textSecondary} strokeWidth={2} />
+              <Text style={styles.backText}>
+                {t('markdownEmbedBlocks.backToPage', 'Back to the page')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </MobilePageBar>
         <div style={BODY_STYLE}>
           <div ref={holderRef} style={HOLDER_STYLE} />
           {state === 'shown' ? null : (
@@ -298,56 +332,42 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         </div>
         {full ? toast : null}
       </dialog>
+      {playing ? (
+        <MobilePageMedia
+          media={playing}
+          files={files}
+          onOpenLink={openLink}
+          onClose={() => setPlaying(null)}
+        />
+      ) : null}
       {/* A page can be taller than the screen, and its bottom out of sight. */}
       {full ? null : createPortal(toast, document.body)}
     </div>
   )
 }
 
-const HEADER = 28
 const BLOCK_STYLE: CSSProperties = { position: 'relative', marginBottom: spacing.sm }
-const DIALOG_STYLE: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  boxSizing: 'border-box',
-  inset: 0,
-  width: '100%',
-  height: '100%',
-  maxWidth: 'none',
-  maxHeight: 'none',
-  margin: 0,
-  border: 0,
-  color: 'inherit',
-  overflow: 'hidden'
-}
 const INLINE_STYLE: CSSProperties = {
-  ...DIALOG_STYLE,
+  ...PAGE_DIALOG_STYLE,
   position: 'absolute',
   padding: 0,
   borderRadius: radii.surface,
   background: 'transparent'
 }
-const FULL_STYLE: CSSProperties = { ...DIALOG_STYLE, position: 'fixed' }
 const BODY_STYLE: CSSProperties = { position: 'relative', flex: '1 1 0', minHeight: 0 }
 const HOLDER_STYLE: CSSProperties = { position: 'absolute', inset: 0 }
 /** Keeps a message off what is at the bottom of a screen, such as where a chat is written. */
 const TOAST_CLEARANCE = 72
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  header: {
+  back: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: HEADER,
-    paddingLeft: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
-    backgroundColor: colors.bgPanel
+    gap: spacing.xs,
+    height: '100%',
+    paddingHorizontal: spacing.sm
   },
-  fullHeader: { height: 44, paddingLeft: spacing.md, backgroundColor: colors.bgBase },
-  title: { flex: 1, color: colors.textSecondary, fontSize: type.meta.fontSize },
-  fullTitle: { color: colors.textPrimary, fontSize: type.body.fontSize, fontWeight: '600' },
-  expand: { width: 36, height: HEADER, alignItems: 'center', justifyContent: 'center' },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backText: { color: colors.textSecondary, fontSize: type.meta.fontSize },
   cover: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',

@@ -168,11 +168,26 @@ const onPhone: HtmlBoxKeeping = {
   }
 }
 
+/** For what a site answered with: it neither sees what the reader's pages keep nor adds to it. */
+const nothingKept: HtmlBoxKeeping = {
+  change: () => null,
+  subscribe: () => () => undefined,
+  databases: {
+    read: async () => null,
+    list: async () => [],
+    save: async ({ version }) => ({ kept: true, version }),
+    remove: async () => undefined
+  }
+}
+
 /** Where pages on this phone keep things: the phone's own store, since the app's page has none. */
-export async function openKeepingOnPhone(): Promise<{
+export async function openKeepingOnPhone(isAnswer: boolean): Promise<{
   storage: HtmlBoxStorage
   keeping: HtmlBoxKeeping
 }> {
+  if (isAnswer) {
+    return { storage: {}, keeping: nothingKept }
+  }
   await loadStorage()
   return { storage: Object.fromEntries(storage), keeping: onPhone }
 }

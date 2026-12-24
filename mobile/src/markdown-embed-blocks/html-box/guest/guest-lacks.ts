@@ -1,7 +1,6 @@
 /** What the page wants of the reader or the phone that a frame cannot give: the app says or does it. */
 export const GUEST_LACKS = String.raw`// —— What the frame cannot do is done by the app, or said where the reader sees it.
 const lack = (name, text = '') => tell('lack', { name, text })
-refusePost = () => lack('post')
 window.alert = (text = '') => lack('said', String(text))
 window.prompt = (text = '') => { lack('prompt', String(text)); return null }
 // A question cannot hold the page up for an answer, so asking again is the answer.
@@ -14,6 +13,13 @@ window.confirm = (text = '') => {
   return isAnswer
 }
 window.print = () => lack('other')
+// A line held open to a site is nothing the computer could pass on.
+let toldOfLines = false
+document.addEventListener('securitypolicyviolation', ({ effectiveDirective }) => {
+  if (effectiveDirective !== 'connect-src' || toldOfLines) return
+  toldOfLines = true
+  lack('other')
+})
 
 const hand = async (address, name) => {
   const file = ownFile(address)

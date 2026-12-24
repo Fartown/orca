@@ -18,12 +18,12 @@ const copyOf = (address, as = 'file') => {
 }
 const { setAttribute } = Element.prototype
 // Takes over an address property; bring says whether it takes the element's new address on itself.
-const addressed = ({ prototype }, name, bring) => {
+const addressed = ({ prototype }, name, bring, takes = webAddress) => {
   const native = Object.getOwnPropertyDescriptor(prototype, name)
   define(prototype, name,
     function () { return given.get(this) ?? (this.getAttribute('data-orca-' + name) || native.get.call(this)) },
     function (value) {
-      const address = webAddress(value)
+      const address = takes(value)
       if (address && bring(this, address)) return
       given.delete(this); waiting.delete(this)
       native.set.call(this, value)
@@ -139,9 +139,9 @@ const setSheet = addressed(HTMLLinkElement, 'href', (link, address) => {
   return true
 })
 
-// —— Sound, film and other sites. A card in their place says so, and leads to where they do work.
+// —— Other sites, films and sounds. A card in their place leads to where they can be seen or heard.
 const cards = new WeakMap()
-const standIn = (element, address, text) => {
+const standIn = (element, lines, act) => {
   const card = cards.get(element) || document.createElement('button')
   if (!card.isConnected) {
     const tall = Math.min(220, Math.max(64, element.getBoundingClientRect().height))
@@ -149,37 +149,24 @@ const standIn = (element, address, text) => {
     card.style.cssText = 'all:initial;display:flex;flex-direction:column;justify-content:center;gap:4px;box-sizing:border-box;' +
       'width:100%;min-height:' + tall + 'px;margin:4px 0;padding:12px 14px;border-radius:10px;background:rgba(127,127,127,.16);' +
       'color:inherit;font:14px/1.4 system-ui,sans-serif;text-align:start;overflow-wrap:anywhere'
-    card.addEventListener('click', (event) => { event.stopPropagation(); if (card.value) openLink(card.value) })
     element.style.setProperty('display', 'none', 'important')
     element.after(card)
     cards.set(element, card)
   }
-  card.value = address || ''
-  const says = [text, address && new URL(address).host, address && PHONE.words.open + ' ↗']
-  card.replaceChildren(...says.filter(Boolean).map((line, index) => {
+  card.onclick = (event) => { event.stopPropagation(); act() }
+  card.replaceChildren(...lines.filter(Boolean).map((line, index) => {
     const part = document.createElement('span')
     part.textContent = line
     part.style.cssText = index ? 'opacity:.7;font-size:13px' : ''
     return part
   }))
-}
-const adoptMedia = (media) => {
-  const source = media.getAttribute('src') || media.querySelector('source[src]')?.getAttribute('src')
-  if (!source || media.srcObject) return
-  // A film behind the text and a sound without buttons are no loss worth a card.
-  const isScenery = media instanceof HTMLVideoElement ? media.autoplay && (media.muted || media.defaultMuted) && !media.controls : !media.controls
-  if (!isScenery) return standIn(media, webAddress(source), PHONE.words.media)
-  const poster = webAddress(media.getAttribute('poster'))
-  if (poster) copyOf(poster).then((url) => media.setAttribute('poster', url), () => {})
+  return card
 }
 const adoptFrame = (frame) => {
   const address = webAddress(frame.getAttribute(frame instanceof HTMLObjectElement ? 'data' : 'src'))
-  if (address && !frame.hasAttribute('srcdoc')) standIn(frame, address, PHONE.words.frame)
-}
-const { play } = HTMLMediaElement.prototype
-HTMLMediaElement.prototype.play = function () {
-  if (!this.srcObject && navigator.userActivation?.isActive !== false) lack('media')
-  return play.call(this)
+  if (address && !frame.hasAttribute('srcdoc')) {
+    standIn(frame, [PHONE.words.frame, new URL(address).host, PHONE.words.open + ' \u2197'], () => openLink(address))
+  }
 }
 
 const adopt = (node) => {
