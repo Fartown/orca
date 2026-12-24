@@ -5,7 +5,7 @@ window.alert = (text = '') => lack('said', String(text))
 window.prompt = (text = '') => { lack('prompt', String(text)); return null }
 // A question cannot hold the page up for an answer, so the reader answers by doing the same again.
 let presses = 0
-const press = (event) => { if (event.isTrusted) presses += 1 }
+const press = (event) => { if (event.isTrusted && !event.repeat) presses += 1 }
 for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, press, { capture: true, passive: true })
 let question = null, questionAt = 0, questionPress = 0
 window.confirm = (text = '') => {
