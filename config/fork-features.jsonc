@@ -7396,6 +7396,7 @@
         "src/renderer/src/markdown-embed-blocks/rich-text/layout-tag-tokens.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/layout-nodes.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/layout-keys.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/replace-changed-blocks.ts",
         "src/renderer/src/markdown-embed-blocks/layout-blocks.css",
         "src/renderer/src/markdown-embed-blocks/layout-block-notes.css",
         "src/renderer/src/markdown-embed-blocks/long-layout-blocks.ts",
@@ -7518,6 +7519,7 @@
         "src/renderer/src/components/editor/rich-markdown/document/rich-markdown-source-transport.ts",
         "src/renderer/src/components/editor/rich-markdown/images/rich-markdown-image-context.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
+        "src/renderer/src/components/editor/rich-markdown/schema/rich-markdown-trailing-paragraph.ts",
         "src/renderer/src/components/editor/viewer-viewport/image-viewer-zoom.ts",
         "src/renderer/src/components/editor/viewer-viewport/viewer-zoom-request.ts",
         "src/renderer/src/components/native-chat/media/visuals/use-native-chat-visual-theme.ts",
@@ -7917,6 +7919,11 @@
           "why": "tells the editor surface which open file those pages belong to"
         },
         {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/useRichMarkdownProgrammaticSync.ts",
+          "mustContain": "    replaceChangedBlocks(",
+          "why": "text that an agent writes into the file replaces only the blocks it changed: with the whole document replaced every page in it starts over, and the cursor is no longer in its words"
+        },
+        {
           "file": "src/renderer/src/components/editor/rich-markdown/raw-source/raw-markdown-html.ts",
           "mustContain": "matchEmbedTag(source, index) ??",
           "why": "an html5-block or whiteboard tag goes through the rich editor in one piece and is saved as it was written"
@@ -8101,6 +8108,7 @@
         "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/text-look-tags.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/layout-nodes.test.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/replace-changed-blocks.test.ts",
         "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts",
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts",
         "mobile/src/markdown-embed-blocks/mobile-layout-tags.test.ts",
