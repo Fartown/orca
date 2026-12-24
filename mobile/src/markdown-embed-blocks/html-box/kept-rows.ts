@@ -47,7 +47,11 @@ async function readRows(store: PageDeviceStore, keys: string[]): Promise<(string
 async function writeRows(rows: { key: string; value: string | null }[]): Promise<void> {
   const result = await deviceStore()?.write(TABLE, rows)
   if (!result?.written) {
-    throw new DOMException('The phone had no room for it.', 'QuotaExceededError')
+    const isFull = result?.refusal === 'over-cap' || result?.refusal === 'too-large'
+    throw new DOMException(
+      'The phone did not keep it.',
+      isFull ? 'QuotaExceededError' : 'UnknownError'
+    )
   }
 }
 

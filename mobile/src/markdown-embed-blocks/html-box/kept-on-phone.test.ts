@@ -4,7 +4,7 @@ import type { PageDeviceStore } from '../../mobile-web-shell/bridge/page-storage
 
 /** A phone's own store: `rows` outlives the app, `room` and `answers` are the phone's to change. */
 function phone() {
-  const state = { rows: new Map<string, string>(), room: Infinity, answers: true }
+  const state = { rows: new Map<string, string>(), room: Infinity, answers: true, writes: 0 }
   const store: PageDeviceStore = {
     available: () => true,
     read: async (_table, keys) =>
@@ -12,10 +12,14 @@ function phone() {
         ? { status: 'ok', values: keys.map((key) => state.rows.get(key) ?? null) }
         : { status: 'unavailable' },
     async write(_table, ops) {
+      state.writes += 1
+      if (!state.answers) {
+        return { written: false, refusal: 'unavailable' }
+      }
       for (const { key, value } of ops) {
         const size = Array.from(state.rows.values()).reduce((sum, row) => sum + row.length, 0)
-        if (!state.answers || size + (value?.length ?? 0) > state.room) {
-          return { written: false, refusal: 'unavailable' }
+        if (size + (value?.length ?? 0) > state.room) {
+          return { written: false, refusal: 'over-cap' }
         }
         if (value === null) {
           state.rows.delete(key)
@@ -137,56 +141,64 @@ describe('what pages keep on a phone', () => {
 
   it('stays as it was when the phone has no room for a change, and other pages hear nothing of it', async () => {
     const { storage, keeping } = await (await device.openApp())(false)
-    const heard: unknown[] = []
-    keeping.subscribe((change) => heard.push(change))
     await keeping.change({ key: 'draft', value: 'first' }, 'page')
     await createDatabase(keeping, 'notes', 'first')
     device.state.room = 5_000
 
-    const refused = await Promise.all([
-      keeping.change({ key: 'small', value: 'fits' }, 'page'),
-      keeping.change({ key: 'draft', value: noise(9_000) }, 'page'),
-      keeping.change({ key: 'draft', value: 'second' }, 'other page'),
-      keeping.change({ key: 'more', value: noise(9_000) }, 'page')
+    const said: unknown[] = []
+    keeping.subscribe(({ key, value }, from) => said.push(['heard', key, value, from]))
+    const change = async (key: string, value: string, from: string) =>
+      said.push([from, await keeping.change({ key, value }, from)])
+    await Promise.all([
+      change('small', 'fits', 'page'),
+      change('draft', noise(9_000), 'page'),
+      change('draft', 'second', 'other page'),
+      change('more', noise(9_000), 'page')
     ])
-    // A page is told what is there by now, or it would go on with what there was.
-    expect(refused.map((change) => change && [change.key, change.kept])).toEqual([
-      null,
-      ['draft', 'second'],
-      null,
-      ['more', null]
+    expect(said).toEqual([
+      ['heard', 'small', 'fits', 'page'],
+      ['page', null],
+      ['page', [{ key: 'draft', value: 'first' }]],
+      ['heard', 'draft', 'second', 'other page'],
+      ['other page', null],
+      ['page', [{ key: 'more', value: null }]]
     ])
     await expect(createDatabase(keeping, 'more', noise(9_000))).rejects.toMatchObject({
       name: 'QuotaExceededError'
     })
     const kept = { draft: 'second', small: 'fits' }
     expect(storage()).toEqual(kept)
-    expect(heard).toEqual([
-      { key: 'draft', value: 'first' },
-      { key: 'small', value: 'fits' },
-      { key: 'draft', value: 'second' }
-    ])
     const later = await (await device.openApp())(false)
     expect(later.storage()).toEqual(kept)
     expect(await later.keeping.databases.read('more')).toBeNull()
   })
 
-  it('is still there, for every page, when it could not be removed', async () => {
+  it('comes back to the page that could not remove it, and no other page hears of that', async () => {
     const { storage, keeping } = await (await device.openApp())(false)
     await keeping.change({ key: 'draft', value: 'kept' }, 'page')
+    await keeping.change({ key: 'list', value: 'kept too' }, 'page')
     await createDatabase(keeping, 'notes', 'kept')
     const heard: unknown[] = []
-    keeping.subscribe((change, from) => heard.push([change, from]))
+    keeping.subscribe((change) => heard.push(change))
 
     device.state.answers = false
-    expect(await keeping.change({ key: null, value: null }, 'page')).toBeNull()
-    // Said to be done, or whatever other pages write later would be taken for older than it.
-    expect(heard).toEqual([
-      [{ key: null, value: null }, 'page'],
-      [{ key: 'draft', value: 'kept' }, null]
+    device.state.writes = 0
+    const all = [
+      { key: 'draft', value: 'kept' },
+      { key: 'list', value: 'kept too' }
+    ]
+    expect(await keeping.change({ key: null, value: null }, 'page')).toEqual(all)
+    const answers = await Promise.all([
+      keeping.change({ key: 'draft', value: null }, 'page'),
+      keeping.change({ key: 'new', value: 'x' }, 'page'),
+      keeping.change({ key: null, value: null }, 'page')
     ])
-    expect(storage()).toEqual({ draft: 'kept' })
-    await expect(keeping.databases.remove('notes')).rejects.toThrow()
+    expect(answers).toEqual([[all[0]], [{ key: 'new', value: null }], all])
+    expect(heard).toEqual([])
+    expect(storage()).toEqual({ draft: 'kept', list: 'kept too' })
+    // A phone that takes nothing is not asked again for each of them.
+    expect(device.state.writes).toBe(2)
+    await expect(keeping.databases.remove('notes')).rejects.toMatchObject({ name: 'UnknownError' })
     expect(await valueIn(keeping, 'notes')).toBe('kept')
   })
 })

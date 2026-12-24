@@ -69,14 +69,14 @@ export function htmlBoxStorageRoom(): number {
   return measured.room
 }
 
-/** A value the device had no room for, and what its key still holds. */
-export type HtmlBoxStorageRefusal = { key: string; value: string; kept: string | null }
-
-/** Keeps what the page on channel `from` wrote and tells the other pages, unless there is no room. */
+/**
+ * Keeps what the page on channel `from` wrote and tells the other pages. When there is no room for
+ * it, answers with what its key still holds.
+ */
 export function changeHtmlBoxStorage(
   change: HtmlBoxStorageChange,
   from: string
-): HtmlBoxStorageRefusal | null {
+): HtmlBoxStorageChange[] | null {
   const { key, value } = change
   if (key === null) {
     storedKeys().forEach((stored) => localStorage.removeItem(stored))
@@ -88,7 +88,7 @@ export function changeHtmlBoxStorage(
     } catch {
       surelyFits = 0
       measured.used = -1
-      return { key, value, kept: localStorage.getItem(PREFIX + key) }
+      return [{ key, value: localStorage.getItem(PREFIX + key) }]
     }
   }
   listeners.forEach((listener) => listener(change, from))

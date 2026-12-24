@@ -204,6 +204,32 @@ describe('the storage of html-box pages', () => {
     expect(() => page.setItem('draft', 'x'.repeat(200))).toThrow('exceeded the quota')
   })
 
+  it('gives all of it back to a page that cleared it when that was not kept', async () => {
+    let takes = true
+    const keeping: HtmlBoxKeeping = {
+      ...LATER,
+      change: async (change, from) =>
+        takes
+          ? LATER.change(change, from)
+          : Object.entries(readHtmlBoxStorage()).map(([key, value]) => ({ key, value }))
+    }
+    const [page, other] = [openPage(keeping), openPage(keeping)]
+    page.setItem('one', '1')
+    page.setItem('two', '2')
+    await allMessages()
+    takes = false
+    page.clear()
+    await allMessages()
+    expect(Object.entries(page)).toEqual([
+      ['one', '1'],
+      ['two', '2']
+    ])
+    takes = true
+    other.setItem('one', 'newer')
+    await allMessages()
+    expect(page.getItem('one')).toBe('newer')
+  })
+
   it.each([
     ['at once', IN_ORDER],
     ['later', LATER]

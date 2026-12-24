@@ -12,8 +12,7 @@ import {
 import {
   changeHtmlBoxStorage,
   htmlBoxStorageRoom,
-  subscribeHtmlBoxStorage,
-  type HtmlBoxStorageRefusal
+  subscribeHtmlBoxStorage
 } from './html-box-storage'
 
 /** What the app says of these holds for every page that starts in the frame from then on. */
@@ -40,13 +39,14 @@ export type HtmlBoxEvents = {
 /** Where the storage and the databases of all pages are kept. */
 export type HtmlBoxKeeping = {
   /**
-   * Keeps what the page on channel `from` wrote and then tells the listeners, or answers with what
-   * there was no room for. Changes are handed over in the order they were made.
+   * Keeps what the page on channel `from` wrote and then tells the listeners. What could not be kept
+   * they never hear of: the answer is what there still is, for that page to go back to. Changes are
+   * handed over in the order they were made.
    */
   change: (
     change: HtmlBoxStorageChange,
     from: string
-  ) => HtmlBoxStorageRefusal | null | Promise<HtmlBoxStorageRefusal | null>
+  ) => HtmlBoxStorageChange[] | null | Promise<HtmlBoxStorageChange[] | null>
   subscribe: typeof subscribeHtmlBoxStorage
   /** Characters all pages may keep between them, on a device that may have room for fewer than usual. */
   room?: () => number
@@ -120,12 +120,11 @@ export function connectHtmlBox(
     } else if (message.kind === 'store') {
       const { key, value } = message
       writes.handed += 1
-      void Promise.resolve(keeping.change({ key, value }, channel)).then((refused) => {
-        if (refused) {
-          const left = { key: refused.key, value: refused.kept }
+      void Promise.resolve(keeping.change({ key, value }, channel)).then((still) => {
+        if (still) {
           writes.done += 1
-          noteChange(left)
-          tellStored([left])
+          still.forEach(noteChange)
+          tellStored(still)
           post({ kind: 'storage-room', room: keeping.room?.() ?? null })
         }
       })

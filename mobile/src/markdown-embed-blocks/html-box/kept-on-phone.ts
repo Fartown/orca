@@ -43,7 +43,11 @@ type Listener = (change: HtmlBoxStorageChange, from: string | null) => void
 const listeners = new Set<Listener>()
 const tell: Listener = (change, from) => listeners.forEach((listener) => listener(change, from))
 
-type Wanted = { change: HtmlBoxStorageChange; from: string; isRefused: boolean }
+type Wanted = {
+  change: HtmlBoxStorageChange
+  from: string
+  answer: (still: HtmlBoxStorageChange[] | null) => void
+}
 /** Changes that came while the ones before them were being kept, in the order they were made. */
 const waiting: Wanted[] = []
 const inTurn = createCoalescingKeyedRunner<void>()
@@ -62,28 +66,23 @@ function changed(before: ReadonlyMap<string, string>, wanted: Wanted[]): Map<str
   return after
 }
 
-function refuse(wanted: Wanted): void {
-  const { change, from } = wanted
-  if (change.value !== null) {
-    wanted.isRefused = true
-    return
-  }
-  // It is gone from the page that removed it, and has to come back there.
-  tell(change, from)
-  for (const [key, value] of storage) {
-    if (change.key === null || change.key === key) {
-      tell({ key, value }, null)
-    }
-  }
-}
+/** What a page has to go back to whose change was not kept. */
+const stillThere = ({ key }: HtmlBoxStorageChange): HtmlBoxStorageChange[] =>
+  key === null
+    ? Array.from(storage, ([each, value]) => ({ key: each, value }))
+    : [{ key, value: storage.get(key) ?? null }]
 
+const isTooMuch = (error: unknown): boolean =>
+  error instanceof DOMException && error.name === 'QuotaExceededError'
+
+/** Every page is answered in its turn, or the count of what was done for it would be off. */
 async function keepChanges(wanted: Wanted[]): Promise<void> {
   const next = changed(storage, wanted)
   try {
     await writeKeptRows(STORAGE, Object.fromEntries(next))
-  } catch {
-    if (wanted.length === 1) {
-      refuse(wanted[0])
+  } catch (error) {
+    if (wanted.length === 1 || !isTooMuch(error)) {
+      wanted.forEach(({ change, answer }) => answer(stillThere(change)))
       return
     }
     // One of them may be too large; the others need not go with it.
@@ -93,7 +92,10 @@ async function keepChanges(wanted: Wanted[]): Promise<void> {
     return
   }
   storage = next
-  wanted.forEach(({ change, from }) => tell(change, from))
+  for (const { change, from, answer } of wanted) {
+    tell(change, from)
+    answer(null)
+  }
 }
 
 /** Databases a page has asked for since the app started; null for one there is not. */
@@ -162,15 +164,11 @@ function writtenDatabase({ version, stores, records }: Database): Promise<unknow
 const inOrder = ([one]: KeptRecord, [other]: KeptRecord): number => indexedDB.cmp(one, other)
 
 const onPhone: HtmlBoxKeeping = {
-  async change(change, from) {
-    const wanted: Wanted = { change, from, isRefused: false }
-    waiting.push(wanted)
-    await inTurn(STORAGE, 'keep', () => keepChanges(waiting.splice(0)))
-    const { key, value } = change
-    return wanted.isRefused && key !== null && value !== null
-      ? { key, value, kept: storage.get(key) ?? null }
-      : null
-  },
+  change: (change, from) =>
+    new Promise((answer) => {
+      waiting.push({ change, from, answer })
+      void inTurn(STORAGE, 'keep', () => keepChanges(waiting.splice(0)))
+    }),
   subscribe(listener) {
     listeners.add(listener)
     return () => listeners.delete(listener)
