@@ -21,26 +21,37 @@ const THINNEST_FRAME = 0.7
 const FONTS = "'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
 type ShownTitle = Box & { words: string; fontSize: number; baseline: number }
+/** A title with how wide its letters are at a font size of 1, which zooming asks for in every frame. */
+type MeasuredTitle = { words: string; letters: readonly number[]; width: number }
+
+const CUT = '...'
+const CUT_WIDTH = boardTextWidth(CUT, true)
+
+const measured = (words: string): MeasuredTitle => ({
+  words,
+  letters: boardCharacterWidths(words, true),
+  width: boardTextWidth(words, true)
+})
 
 /** As much of a title as there is room for, at a font size of 1. */
-function cutTo(title: string, room: number): string {
-  if (boardTextWidth(title, true) <= room) {
-    return title
+function cutTo({ words, letters, width }: MeasuredTitle, room: number): string {
+  if (width <= room) {
+    return words
   }
-  let left = room - boardTextWidth('...', true)
-  const end = boardCharacterWidths(title, true).findIndex((width) => (left -= width) < 0)
-  return `${Array.from(title).slice(0, end).join('')}...`
+  let left = room - CUT_WIDTH
+  const end = letters.findIndex((letter) => (left -= letter) < 0)
+  return `${Array.from(words).slice(0, end).join('')}${CUT}`
 }
 
 /** How the title of a section is shown that is `width` pixels wide on screen; null where it is not. */
-function sectionTitleAt(title: string, width: number, scale: number): ShownTitle | null {
+function sectionTitleAt(title: MeasuredTitle, width: number, scale: number): ShownTitle | null {
   if (width < NARROWEST) {
     return null
   }
   const { fontSize, left, top, height, baseline } = scale > INSIDE_UP_TO ? ABOVE : INSIDE
   const room = width - 2 * left - 2 * PADDING
   // One that is cut takes all the room there is.
-  const wide = Math.min(boardTextWidth(title, true) * fontSize, room) + 2 * PADDING
+  const wide = Math.min(title.width * fontSize, room) + 2 * PADDING
   const words = cutTo(title, room / fontSize)
   return { words, fontSize, baseline, x: left, y: top, width: wide, height }
 }
@@ -48,6 +59,12 @@ function sectionTitleAt(title: string, width: number, scale: number): ShownTitle
 function frameOf(section: Element): SVGRectElement | null {
   const frame = section.querySelector(':scope > rect')
   return frame instanceof SVGRectElement ? frame : null
+}
+
+/** The section whose title shown here an element is part of. The title itself is not in the file. */
+export function sectionTitledBy(element: Element): SVGGraphicsElement | null {
+  const section = element.closest(`g[${LIVE}]`)?.parentElement
+  return section instanceof SVGGraphicsElement ? section : null
 }
 
 /** What takes the place of an element: the title of a section stands beside it. */
@@ -86,7 +103,7 @@ function drawTitle(group: Element, { words, fontSize, baseline, height }: ShownT
 }
 
 function createTitle(section: Element, frame: SVGRectElement) {
-  const title = section.getAttribute(SECTION_TITLE) ?? ''
+  const title = measured(section.getAttribute(SECTION_TITLE) ?? '')
   const line = Number.parseFloat(frame.getAttribute('stroke-width') ?? '') || 0
   // The line of a section lies within it, so its frame starts half a line further in.
   const width = frame.width.baseVal.value + 2 * frame.x.baseVal.value
@@ -97,7 +114,7 @@ function createTitle(section: Element, frame: SVGRectElement) {
   const at = (scale: number): ShownTitle | null =>
     sectionTitleAt(title, width * unit * scale, scale)
   return {
-    words: title,
+    words: title.words,
     /** Where it is, in the drawing's own pixels; a section too small for a title is marked itself. */
     place(scale: number): Box {
       const shown = at(scale)

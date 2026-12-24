@@ -1,6 +1,6 @@
 import type { BoardNodes } from './board-nodes'
 import { drawnLines, NOT_DRAWN_HERE, TEXTS } from './board-text'
-import { bodyOf } from './board-titles'
+import { bodyOf, sectionTitledBy } from './board-titles'
 
 /** What the reader picked: one thing, or several that belong together, the outermost first. */
 export type BoardPick = readonly SVGGraphicsElement[]
@@ -51,7 +51,7 @@ function thingsOf(root: SVGSVGElement): SVGGraphicsElement[] {
     ? nodes
     : Array.from(root.querySelectorAll(`${SHAPES}, ${TEXTS}`))
         .filter(isGraphics)
-        .filter((element) => !element.closest(NOT_DRAWN_HERE))
+        .filter((element) => !element.closest(NOT_DRAWN_HERE) && !sectionTitledBy(element))
 }
 
 const isInside = (inner: DOMRect, outer: DOMRect): boolean =>
@@ -148,6 +148,10 @@ function groupOf(
 
 /** What a click on `target` picks; null on the board itself. */
 export function pickAt(target: Element, { root }: BoardScene): BoardPick | null {
+  const section = sectionTitledBy(target)
+  if (section) {
+    return [section]
+  }
   const drawn = target.closest(`${SHAPES}, ${TEXTS}`)
   if (!drawn || !isGraphics(drawn) || !root.contains(drawn) || isBackdrop(drawn, root)) {
     return null
