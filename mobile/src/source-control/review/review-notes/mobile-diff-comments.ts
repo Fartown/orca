@@ -3,6 +3,7 @@ import type {
   DiffReviewScope
 } from '../../../../../src/shared/file-review/diff-comment-types'
 import { DiffCommentSchema } from '../../../../../src/shared/file-review/diff-comment-schema'
+import { matchesDeliveredDiffComment } from '../../../../../src/shared/file-review/diff-comment-mutation'
 import {
   mobileDiffReviewCommentMatchesItem,
   type MobileDiffReviewQueueItem
@@ -51,6 +52,8 @@ export function normalizeMobileDiffComments(value: unknown, worktreeId: string):
       worktreeId: typeof candidate.worktreeId === 'string' ? candidate.worktreeId : worktreeId,
       filePath,
       source: candidate.source === 'markdown' ? 'markdown' : 'diff',
+      htmlAnchor: candidate.htmlAnchor,
+      htmlImport: candidate.htmlImport,
       selectedText: typeof candidate.selectedText === 'string' ? candidate.selectedText : undefined,
       startLine: typeof candidate.startLine === 'number' ? candidate.startLine : undefined,
       lineNumber,
@@ -67,8 +70,9 @@ export function normalizeMobileDiffComments(value: unknown, worktreeId: string):
 }
 
 // Why: the host refuses a note list holding any note its schema rejects, so keep only notes it accepts.
-function hostAcceptedNote(comment: DiffComment): DiffComment[] {
-  return DiffCommentSchema.safeParse(comment).success ? [comment] : []
+function hostAcceptedNote(comment: unknown): DiffComment[] {
+  const parsed = DiffCommentSchema.safeParse(comment)
+  return parsed.success ? [parsed.data] : []
 }
 
 export function createMobileDiffComment(input: CreateMobileDiffCommentInput): DiffComment | null {
@@ -126,18 +130,6 @@ export function removeMobileDiffComments(
   return comments.filter((comment) => !ids.has(comment.id))
 }
 
-function deliveredCommentMatches(comment: DiffComment, delivered: DiffComment): boolean {
-  return (
-    comment.id === delivered.id &&
-    comment.body === delivered.body &&
-    comment.filePath === delivered.filePath &&
-    comment.lineNumber === delivered.lineNumber &&
-    comment.selectedText === delivered.selectedText &&
-    comment.source === delivered.source &&
-    comment.startLine === delivered.startLine
-  )
-}
-
 export function removeDeliveredMobileDiffComments(
   comments: readonly DiffComment[],
   delivered: readonly DiffComment[]
@@ -148,7 +140,7 @@ export function removeDeliveredMobileDiffComments(
   const deliveredById = new Map(delivered.map((comment) => [comment.id, comment]))
   return comments.filter((comment) => {
     const snapshot = deliveredById.get(comment.id)
-    return !snapshot || !deliveredCommentMatches(comment, snapshot)
+    return !snapshot || !matchesDeliveredDiffComment(comment, snapshot)
   })
 }
 

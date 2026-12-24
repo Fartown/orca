@@ -1,8 +1,18 @@
 import type { DiffComment } from './diff-comment-types'
+import { canonicalJson } from '../self-hosted-artifacts/html-fingerprint'
 
 export type DiffCommentDeliverySnapshot = Pick<
   DiffComment,
-  'body' | 'filePath' | 'id' | 'lineNumber' | 'selectedText' | 'source' | 'startLine' | 'updatedAt'
+  | 'body'
+  | 'filePath'
+  | 'id'
+  | 'lineNumber'
+  | 'selectedText'
+  | 'source'
+  | 'startLine'
+  | 'updatedAt'
+  | 'htmlAnchor'
+  | 'htmlImport'
 >
 
 /** Mutation-only snapshot; never persisted with workspace metadata. */
@@ -23,6 +33,10 @@ export function matchesDeliveredDiffComment(
     comment.startLine === snapshot.startLine &&
     comment.selectedText === snapshot.selectedText &&
     comment.source === snapshot.source &&
+    comment.htmlImport?.version === snapshot.htmlImport?.version &&
+    comment.htmlImport?.fingerprint === snapshot.htmlImport?.fingerprint &&
+    (comment.htmlAnchor === snapshot.htmlAnchor ||
+      canonicalJson(comment.htmlAnchor) === canonicalJson(snapshot.htmlAnchor)) &&
     comment.updatedAt === snapshot.updatedAt
   )
 }
@@ -95,8 +109,26 @@ export function mergeDiffCommentMutation(
       return [comment]
     }
     const after = requestedById.get(comment.id)
+    // Older clients may omit HTML fields, and a concurrent edit must survive a stale update or delete.
+    if (
+      (comment.htmlAnchor || comment.htmlImport || before.htmlAnchor || before.htmlImport) &&
+      (!matchesDeliveredDiffComment(comment, before) ||
+        (after &&
+          ((comment.htmlAnchor && !after.htmlAnchor) || (comment.htmlImport && !after.htmlImport))))
+    ) {
+      return [comment]
+    }
     if (!after) {
       return []
+    }
+    // Restoring the old wording is still a private edit, even if its digest matches again.
+    if (
+      comment.htmlImport &&
+      after.htmlImport &&
+      comment.htmlImport.version === after.htmlImport.version &&
+      (comment.htmlImport.detached || !matchesDeliveredDiffComment(comment, after))
+    ) {
+      return [{ ...after, htmlImport: { ...comment.htmlImport, detached: true } }]
     }
     return [JSON.stringify(before) === JSON.stringify(after) ? comment : after]
   })
@@ -119,7 +151,7 @@ export function applyDiffCommentWrite(
   const merged = diffComments
     ? diffCommentsBase
       ? mergeDiffCommentMutation(diffCommentsBase, current ?? [], diffComments)
-      : diffComments
+      : preserveImportedHtmlNotes(current ?? [], diffComments)
     : undefined
   if (deliveredDiffCommentSnapshots) {
     const expected = new Map(deliveredDiffCommentSnapshots.map((note) => [note.id, note]))
@@ -129,4 +161,19 @@ export function applyDiffCommentWrite(
     })
   }
   return merged
+}
+
+/** A full list without a base cannot prove an imported HTML note was intentionally changed. */
+function preserveImportedHtmlNotes(
+  current: readonly DiffComment[],
+  requested: DiffComment[]
+): DiffComment[] {
+  const imported = (note: DiffComment): boolean =>
+    Boolean(note.htmlImport || (note.htmlAnchor && note.id.startsWith('share-comment-')))
+  const protectedNotes = current.filter(imported)
+  if (!protectedNotes.length && !requested.some(imported)) {
+    return requested
+  }
+  const ids = new Set(protectedNotes.map((note) => note.id))
+  return [...requested.filter((note) => !ids.has(note.id) && !imported(note)), ...protectedNotes]
 }

@@ -33,7 +33,12 @@ export type DiffCommentsSlice = {
     owner: DiffCommentOwner,
     input: Omit<DiffComment, 'id' | 'createdAt'>
   ) => Promise<DiffComment | null>
-  updateDiffComment: (owner: DiffCommentOwner, commentId: string, body: string) => Promise<boolean>
+  updateDiffComment: (
+    owner: DiffCommentOwner,
+    commentId: string,
+    body: string,
+    htmlPosition?: Pick<DiffComment, 'selectedText' | 'htmlAnchor' | 'lineNumber' | 'startLine'>
+  ) => Promise<boolean>
   clearDeliveredDiffComments: (
     owner: DiffCommentOwner,
     comments: readonly DiffCommentDeliverySnapshot[]
@@ -133,7 +138,7 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
     return comment
   },
 
-  updateDiffComment: async (owner, commentId, body) => {
+  updateDiffComment: async (owner, commentId, body, htmlPosition) => {
     if (!readOwnedDiffComments(get(), owner)) {
       reportLostDiffCommentOwner('save')
       return false
@@ -151,7 +156,7 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
     if (existingIdx === -1) {
       return false
     }
-    if (existing[existingIdx].body === trimmed) {
+    if (!htmlPosition && existing[existingIdx].body === trimmed) {
       return true
     }
 
@@ -160,12 +165,20 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
       if (idx === -1) {
         return null
       }
-      if (current[idx].body === trimmed) {
+      if (!htmlPosition && current[idx].body === trimmed) {
         return null
       }
       const next = current.slice()
       // Why: editing a sent note makes the agent's copy stale, so reset sentAt to re-queue it for the next Send.
-      next[idx] = { ...current[idx], body: trimmed, sentAt: undefined }
+      next[idx] = {
+        ...current[idx],
+        ...htmlPosition,
+        body: trimmed,
+        sentAt: undefined,
+        ...(current[idx].htmlAnchor && {
+          updatedAt: Math.max(Date.now(), (current[idx].updatedAt ?? current[idx].createdAt) + 1)
+        })
+      }
       return next
     })
     if (!result) {

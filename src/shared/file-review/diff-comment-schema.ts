@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { HtmlAnchorEvidence } from '../self-hosted-artifacts/html-anchor'
 
 export const MobileDiffReviewSchema = lazyZodSchema(() =>
   z.object({
@@ -28,6 +29,21 @@ export const DiffCommentSchema = lazyZodSchema(() =>
     worktreeId: z.string(),
     filePath: z.string(),
     source: z.enum(['diff', 'markdown']).optional(),
+    htmlAnchor: z
+      .object({
+        html: HtmlAnchorEvidence.optional(),
+        prefix: z.string().max(64).optional(),
+        suffix: z.string().max(64).optional(),
+        offset: z.number().int().nonnegative().optional()
+      })
+      .optional(),
+    htmlImport: z
+      .object({
+        version: z.string().datetime(),
+        fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+        detached: z.boolean().optional()
+      })
+      .optional(),
     selectedText: z.string().optional(),
     startLine: z.number().int().positive().optional(),
     // 0 is a whole-file note (the phone's File Note; formatDiffComment prints "Scope: file").
@@ -46,6 +62,8 @@ export const DiffCommentSchema = lazyZodSchema(() =>
 export const DiffCommentDeliverySnapshotSchema = lazyZodSchema(() =>
   DiffCommentSchema.pick({
     id: true,
+    htmlAnchor: true,
+    htmlImport: true,
     body: true,
     filePath: true,
     lineNumber: true,

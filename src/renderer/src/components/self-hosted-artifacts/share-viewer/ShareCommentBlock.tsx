@@ -1,10 +1,8 @@
-import React, { useCallback, useContext, useState } from 'react'
+import React, { useContext, useState } from 'react'
 import { revealMarkdownNavigationDetails } from '@/components/editor/markdown/navigation/markdown-navigation-details'
 import { getMarkdownReviewAnchorLabel } from '@/components/markdown-review-anchor-recovery/review-anchor-position'
-import { CornerDownLeft, Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Plus } from 'lucide-react'
 import { DiffCommentCard } from '@/components/diff-comments/DiffCommentCard'
-import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { formatMarkdownReviewCardQuote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import {
@@ -13,7 +11,7 @@ import {
 } from '@/components/editor/markdown-preview/review/markdown-preview-block-model'
 import type { MarkdownPreviewPositionNode } from '@/components/editor/markdown-preview/render-tree/markdown-preview-types'
 import type { ArtifactShareComment } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
-import type { ShareCommentPostError } from './share-viewer-comments-client'
+import { ReviewCommentComposer } from './ReviewCommentComposer'
 import { captureShareCommentBlock, type ShareCommentPlacement } from './share-comment-anchors'
 import {
   SHARE_COMMENT_BLOCK_ATTRIBUTE,
@@ -30,33 +28,13 @@ import { useShareComments, type ShareCommentRange } from './share-viewer-comment
 /** True when the page is too narrow for a side rail; cards then sit under their block. */
 export const ShareCommentInlineContext = React.createContext(false)
 
-function formatCommentTime(createdAt: string): string {
+export function formatCommentTime(createdAt: string): string {
   return new Intl.DateTimeFormat(getIntlLocale(), {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit'
   }).format(new Date(createdAt))
-}
-
-function postErrorMessage(error: ShareCommentPostError): string {
-  switch (error) {
-    case 'rate-limited':
-      return translate(
-        'auto.components.selfHostedArtifacts.shareViewer.commentRateLimited',
-        'Too many comments in a short time. Try again in a minute.'
-      )
-    case 'too-many-comments':
-      return translate(
-        'auto.components.selfHostedArtifacts.shareViewer.commentLimit',
-        'This file has reached its comment limit.'
-      )
-    case 'failed':
-      return translate(
-        'auto.components.selfHostedArtifacts.shareViewer.commentFailed',
-        "Couldn't save the comment. Check that the link still opens, then try again."
-      )
-  }
 }
 
 /** The app's review-note card; a link carries no identity, so any reader may edit or delete. */
@@ -170,81 +148,7 @@ export function ShareCommentCardFrame({
 
 export function ShareCommentComposer(): React.JSX.Element {
   const { submit, cancelDraft, draft } = useShareComments()
-  const [body, setBody] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<ShareCommentPostError | null>(null)
-  const focusBodyRef = useCallback((textarea: HTMLTextAreaElement | null) => textarea?.focus(), [])
-  const canSubmit = !submitting && body.trim().length > 0
-  const quote = formatMarkdownReviewCardQuote(draft?.quote)
-
-  const send = async (): Promise<void> => {
-    if (!canSubmit) {
-      return
-    }
-    setSubmitting(true)
-    setError(null)
-    const failure = await submit(body.trim())
-    setSubmitting(false)
-    setError(failure)
-  }
-
-  return (
-    <div
-      {...{ [SHARE_COMMENT_CHROME_ATTRIBUTE]: '' }}
-      className="markdown-annotation-composer"
-      onClick={(event) => event.stopPropagation()}
-    >
-      {quote ? (
-        <div className="orca-diff-comment-quote mb-2">
-          <div className="orca-diff-comment-quote-text">{quote}</div>
-        </div>
-      ) : null}
-      <ImeTextarea
-        ref={focusBodyRef}
-        className="orca-diff-comment-popover-textarea"
-        placeholder={translate(
-          'auto.components.selfHostedArtifacts.shareViewer.commentPlaceholder',
-          'Add a comment'
-        )}
-        value={body}
-        maxLength={4_000}
-        rows={3}
-        onChange={(event) => {
-          setBody(event.target.value)
-          const textarea = event.currentTarget
-          textarea.style.height = 'auto'
-          textarea.style.height = `${Math.min(textarea.scrollHeight, 240)}px`
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            cancelDraft()
-            return
-          }
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing && !event.shiftKey) {
-            event.preventDefault()
-            void send()
-          }
-        }}
-      />
-      {error ? (
-        <p role="alert" className="mt-1 text-xs text-destructive">
-          {postErrorMessage(error)}
-        </p>
-      ) : null}
-      <div className="orca-diff-comment-popover-footer">
-        <Button variant="ghost" size="sm" onClick={cancelDraft} disabled={submitting}>
-          {translate('auto.components.selfHostedArtifacts.shareViewer.commentCancel', 'Cancel')}
-        </Button>
-        <Button size="sm" onClick={() => void send()} disabled={!canSubmit}>
-          {submitting
-            ? translate('auto.components.selfHostedArtifacts.shareViewer.commentSaving', 'Saving…')
-            : translate('auto.components.selfHostedArtifacts.shareViewer.commentSubmit', 'Comment')}
-          {!submitting && <CornerDownLeft className="ml-1 size-3 opacity-70" />}
-        </Button>
-      </div>
-    </div>
-  )
+  return <ReviewCommentComposer submit={submit} cancelDraft={cancelDraft} draft={draft} />
 }
 
 /** On narrow pages there is no rail, so the composer and cards follow the block they are on. */

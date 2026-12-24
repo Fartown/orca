@@ -1,3 +1,4 @@
+import { installHtmlCommentGuest } from '../shared/self-hosted-artifacts/html-comment-guest'
 import { installBrowserGuestNativeToolKeys } from './browser/element-grab/browser-guest-native-tool-keys'
 import { installBrowserGuestExecution } from './browser/element-grab/browser-guest-execution'
 import type { ContextBridge, IpcRenderer, WebFrame } from 'electron'
@@ -35,6 +36,7 @@ installNativeChatVisualGuestTheme(ipcRenderer, electron.webFrame)
 
 // Subframe window.close() is already inert; preserve the frame's own implementation.
 if (process.isMainFrame) {
+  installHtmlCommentGuest(ipcRenderer)
   const retireNativePolicy = installBrowserGuestNativeToolKeys({
     send: (channel, payload) => ipcRenderer.send(channel, payload),
     on: (channel, listener) =>

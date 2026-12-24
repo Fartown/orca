@@ -1,59 +1,43 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { readdirSync } from 'node:fs'
-import { join } from 'node:path'
-import { z } from 'zod'
-import { writeDurableSecureJsonFile } from '../../../shared/secure-storage/secure-file'
+import { readdir } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { relativePathInsideRoot } from '../artifact-share-owner-paths'
+import { moveHtmlPosition } from '../../../shared/self-hosted-artifacts/html-anchor'
+import { writeSecureFileAsync } from '../../../shared/secure-storage/secure-file-async-write'
 import {
   ARTIFACT_SHARE_COMMENT_LIMITS,
-  ArtifactShareComment,
+  type ArtifactShareComment,
   type ArtifactShareCommentAnchorContext,
   type ArtifactShareCommentInput
 } from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
+import { ARTIFACT_SHARE_FILE_VERSION } from './artifact-share-json-file'
 import {
-  ARTIFACT_SHARE_FILE_VERSION,
-  readVersionedArtifactShareFile
-} from './artifact-share-json-file'
+  HTML_COMMENT_FILE_VERSION,
+  commentFilePath,
+  readComments,
+  toFile,
+  type ArtifactShareCommentTarget,
+  type StoredArtifactShareCommentFile,
+  type StoredCommentFileShape
+} from './artifact-share-comment-file'
+import {
+  readArtifactShareCommentImportLedger,
+  type ArtifactShareCommentImportRecord
+} from './artifact-share-comment-import-ledger'
 import { artifactShareCommentsDir } from './artifact-share-store-layout'
 
-const StoredCommentFile = z.object({
-  version: z.number().int(),
-  rootPath: z.string().min(1),
-  relativePath: z.string().min(1),
-  // Why the plain schema: unknown fields from earlier versions (an author token hash) are dropped.
-  comments: z.array(ArtifactShareComment),
-  /** Removed comment ids, so the Orca that imported them also removes their review notes. */
-  deletedIds: z.array(z.string()).optional()
-})
-type StoredCommentFileShape = z.infer<typeof StoredCommentFile>
+export type {
+  ArtifactShareCommentTarget,
+  StoredArtifactShareCommentFile
+} from './artifact-share-comment-file'
 
-export type StoredArtifactShareCommentFile = {
-  rootPath: string
-  relativePath: string
-  comments: ArtifactShareComment[]
-  deletedIds: string[]
-}
-
-export type ArtifactShareCommentTarget = { rootPath: string; relativePath: string }
-
+const RECEIPT_WINDOW = 24 * 60 * 60 * 1000
 export class ArtifactShareCommentsFullError extends Error {}
+export class ArtifactShareConflict extends Error {}
 
-/** Keyed by workspace folder, not token, so comments outlive stopping and re-sharing a workspace. */
-function commentFilePath(home: string, target: ArtifactShareCommentTarget): string {
-  const key = createHash('sha256')
-    .update(`${target.rootPath}\0${target.relativePath}`)
-    .digest('hex')
-    .slice(0, 32)
-  return join(artifactShareCommentsDir(home), `${key}.json`)
-}
-
-function toFile(stored: StoredCommentFileShape): StoredArtifactShareCommentFile {
-  return {
-    rootPath: stored.rootPath,
-    relativePath: stored.relativePath,
-    comments: stored.comments,
-    deletedIds: stored.deletedIds ?? []
-  }
+async function writeCommentData(path: string, data: object): Promise<void> {
+  await writeSecureFileAsync(path, JSON.stringify(data, null, 2), { durable: true })
 }
 
 /** Every write goes through one cross-process lock, like the share records. */
@@ -64,16 +48,18 @@ function mutateCommentFile<T>(
 ): Promise<T> {
   const path = commentFilePath(home, target)
   return withFileTransactionLock(path, async () => {
-    const file = readVersionedArtifactShareFile(path, StoredCommentFile) ?? {
+    const file = (await readComments(path)) ?? {
       version: ARTIFACT_SHARE_FILE_VERSION,
       rootPath: target.rootPath,
       relativePath: target.relativePath,
       comments: []
     }
     const result = apply(file)
-    writeDurableSecureJsonFile(path, {
+    await writeCommentData(path, {
       ...file,
-      version: ARTIFACT_SHARE_FILE_VERSION,
+      version: /\.html?$/i.test(target.relativePath)
+        ? HTML_COMMENT_FILE_VERSION
+        : ARTIFACT_SHARE_FILE_VERSION,
       // Why bounded: tombstones only need to outlive the next import, not grow forever.
       deletedIds: (file.deletedIds ?? []).slice(-ARTIFACT_SHARE_COMMENT_LIMITS.perFile)
     })
@@ -81,11 +67,11 @@ function mutateCommentFile<T>(
   })
 }
 
-export function readArtifactShareComments(
+export async function readArtifactShareComments(
   home: string,
   target: ArtifactShareCommentTarget
-): ArtifactShareComment[] {
-  const stored = readVersionedArtifactShareFile(commentFilePath(home, target), StoredCommentFile)
+): Promise<ArtifactShareComment[]> {
+  const stored = await readComments(commentFilePath(home, target))
   return stored ? stored.comments : []
 }
 
@@ -96,6 +82,8 @@ function compactAnchorContext(
     return undefined
   }
   const compacted: ArtifactShareCommentAnchorContext = {
+    ...(context.html ? { html: context.html } : {}),
+    ...(context.offset !== undefined ? { offset: context.offset } : {}),
     ...(context.prefix ? { prefix: context.prefix } : {}),
     ...(context.suffix ? { suffix: context.suffix } : {}),
     ...(context.heading ? { heading: context.heading } : {})
@@ -107,9 +95,38 @@ export function addArtifactShareComment(
   home: string,
   target: ArtifactShareCommentTarget,
   input: ArtifactShareCommentInput,
-  now: Date
+  now: Date,
+  operation?: string
 ): Promise<ArtifactShareComment> {
   return mutateCommentFile(home, target, (file) => {
+    const fingerprint = createHash('sha256')
+      .update(JSON.stringify([input.body, input.quote, input.anchorContext, input.author]))
+      .digest('hex')
+    if (operation) {
+      const cutoff = now.getTime() - RECEIPT_WINDOW
+      const time = Number(operation.split('-')[0])
+      if (
+        !/^\d{13}-[a-f0-9]{32}$/.test(operation) ||
+        time < cutoff ||
+        time > now.getTime() + 600_000
+      ) {
+        throw new ArtifactShareConflict()
+      }
+      file.receipts = (file.receipts ?? []).filter(
+        (r) => Number(r.operation.split('-')[0]) >= cutoff
+      )
+      const previous = file.receipts.find((r) => r.operation === operation)
+      if (previous) {
+        const existing = file.comments.find((c) => c.id === previous.id)
+        if (!existing || fingerprint !== previous.fingerprint) {
+          throw new ArtifactShareConflict()
+        }
+        return existing
+      }
+      if (file.receipts.length >= 2048) {
+        throw new ArtifactShareCommentsFullError()
+      }
+    }
     if (file.comments.length >= ARTIFACT_SHARE_COMMENT_LIMITS.perFile) {
       throw new ArtifactShareCommentsFullError(`${target.relativePath} has too many comments`)
     }
@@ -125,6 +142,9 @@ export function addArtifactShareComment(
       createdAt: now.toISOString()
     }
     file.comments.push(comment)
+    if (operation) {
+      file.receipts?.push({ operation, fingerprint, id: comment.id })
+    }
     return comment
   })
 }
@@ -133,7 +153,13 @@ export function addArtifactShareComment(
 export function editArtifactShareComment(
   home: string,
   target: ArtifactShareCommentTarget,
-  change: { id: string; body: string; now: Date }
+  change: {
+    id: string
+    body: string
+    now: Date
+    version?: string
+    position?: Pick<ArtifactShareComment, 'quote' | 'anchorContext' | 'startLine' | 'endLine'>
+  }
 ): Promise<ArtifactShareComment | null> {
   return mutateCommentFile(home, target, (file) => {
     const index = file.comments.findIndex((comment) => comment.id === change.id)
@@ -141,7 +167,19 @@ export function editArtifactShareComment(
     if (!stored) {
       return null
     }
-    const updated = { ...stored, body: change.body, updatedAt: change.now.toISOString() }
+    const version = stored.updatedAt ?? stored.createdAt
+    if (change.version !== undefined && change.version !== version) {
+      throw new ArtifactShareConflict()
+    }
+    const updatedAt = new Date(
+      Math.max(change.now.getTime(), (Date.parse(version) || 0) + 1)
+    ).toISOString()
+    const updated = {
+      ...stored,
+      ...(change.position && moveHtmlPosition(stored, change.position)),
+      body: change.body,
+      updatedAt
+    }
     file.comments[index] = updated
     return updated
   })
@@ -151,10 +189,23 @@ export function editArtifactShareComment(
 export function deleteArtifactShareComments(
   home: string,
   target: ArtifactShareCommentTarget,
-  ids: ReadonlySet<string> | 'all'
+  ids: ReadonlySet<string> | 'all',
+  version?: string | ReadonlyMap<string, string>
 ): Promise<ArtifactShareComment[]> {
   return mutateCommentFile(home, target, (file) => {
     const removed = file.comments.filter((comment) => ids === 'all' || ids.has(comment.id))
+    if (
+      version !== undefined &&
+      removed.some(
+        (c) =>
+          (c.updatedAt ?? c.createdAt) !==
+          (typeof version === 'string' ? version : version.get(c.id))
+      )
+    ) {
+      throw new ArtifactShareConflict(
+        'The comment changed. Read the latest comments before deleting.'
+      )
+    }
     file.comments = file.comments.filter((comment) => !removed.includes(comment))
     file.deletedIds = [...(file.deletedIds ?? []), ...removed.map((comment) => comment.id)]
     return removed
@@ -162,10 +213,12 @@ export function deleteArtifactShareComments(
 }
 
 /** Every commented file on this computer; unreadable or newer-format files are skipped, not fatal. */
-export function listArtifactShareCommentFiles(home: string): StoredArtifactShareCommentFile[] {
+export async function listArtifactShareCommentFiles(
+  home: string
+): Promise<StoredArtifactShareCommentFile[]> {
   let names: string[]
   try {
-    names = readdirSync(artifactShareCommentsDir(home))
+    names = await readdir(artifactShareCommentsDir(home))
   } catch {
     return []
   }
@@ -175,10 +228,7 @@ export function listArtifactShareCommentFiles(home: string): StoredArtifactShare
       continue
     }
     try {
-      const stored = readVersionedArtifactShareFile(
-        join(artifactShareCommentsDir(home), name),
-        StoredCommentFile
-      )
+      const stored = await readComments(join(artifactShareCommentsDir(home), name))
       if (stored) {
         files.push(toFile(stored))
       }
@@ -190,51 +240,68 @@ export function listArtifactShareCommentFiles(home: string): StoredArtifactShare
 }
 
 /** Comment files for one file; a folder shared at different depths over time can hold several. */
-export function findArtifactShareCommentFiles(
+export async function findArtifactShareCommentFiles(
   home: string,
   absolutePath: string
-): StoredArtifactShareCommentFile[] {
-  return listArtifactShareCommentFiles(home).filter(
-    (file) => join(file.rootPath, file.relativePath) === absolutePath
-  )
+): Promise<StoredArtifactShareCommentFile[]> {
+  // A damaged file must fail an explicit read or bulk deletion, never look like an empty list.
+  const matches: StoredArtifactShareCommentFile[] = []
+  for (let rootPath = dirname(absolutePath); ; rootPath = dirname(rootPath)) {
+    const relativePath = relativePathInsideRoot(rootPath, absolutePath)
+    if (relativePath) {
+      const file = await readComments(commentFilePath(home, { rootPath, relativePath }))
+      if (file) {
+        if (file.rootPath !== rootPath || file.relativePath !== relativePath) {
+          throw new Error('Comment file does not belong to the selected document.')
+        }
+        matches.push(toFile(file))
+      }
+    }
+    if (rootPath === dirname(rootPath)) {
+      return matches
+    }
+  }
 }
 
-/** What one Orca profile last wrote for each imported comment: its version and the note text. */
-export type ArtifactShareCommentImportRecord = { version: string; noteBody: string | null }
-
-const StoredImportLedger = z.object({
-  version: z.number().int(),
-  /** Ledgers before edit sync listed ids only; those notes are never rewritten. */
-  importedCommentIds: z.array(z.string()).optional(),
-  imported: z
-    .record(z.string(), z.object({ version: z.string(), noteBody: z.string().nullable() }))
-    .optional()
-})
-
-export function readArtifactShareCommentImportLedger(
-  path: string
-): Map<string, ArtifactShareCommentImportRecord> {
-  const stored = readVersionedArtifactShareFile(path, StoredImportLedger)
-  const ledger = new Map<string, ArtifactShareCommentImportRecord>()
-  for (const id of stored?.importedCommentIds ?? []) {
-    ledger.set(id, { version: '', noteBody: null })
-  }
-  for (const [id, record] of Object.entries(stored?.imported ?? {})) {
-    ledger.set(id, record)
-  }
-  return ledger
+/** Directory scans are hints. Keep public edits and deletes out until the workspace write resolves. */
+export function withCurrentArtifactShareCommentFile(
+  home: string,
+  target: ArtifactShareCommentTarget,
+  sync: (file: StoredArtifactShareCommentFile) => Promise<number>
+): Promise<number> {
+  const path = commentFilePath(home, target)
+  return withFileTransactionLock(path, async () => {
+    const stored = await readComments(path)
+    if (
+      !stored ||
+      stored.rootPath !== target.rootPath ||
+      stored.relativePath !== target.relativePath
+    ) {
+      return 0
+    }
+    return sync(toFile(stored))
+  })
 }
 
-export function recordArtifactShareCommentImports(
+/** Serialize the read and the merge too, so an old importer cannot overwrite a later receipt. */
+export function withArtifactShareCommentImportLedger(
   path: string,
-  records: ReadonlyMap<string, ArtifactShareCommentImportRecord>
+  sync: (
+    ledger: ReadonlyMap<string, ArtifactShareCommentImportRecord>,
+    records: Map<string, ArtifactShareCommentImportRecord>
+  ) => Promise<void>
 ): Promise<void> {
   return withFileTransactionLock(path, async () => {
-    const ledger = readArtifactShareCommentImportLedger(path)
+    const ledger = await readArtifactShareCommentImportLedger(path)
+    const records = new Map<string, ArtifactShareCommentImportRecord>()
+    await sync(ledger, records)
+    if (!records.size) {
+      return
+    }
     for (const [id, record] of records) {
       ledger.set(id, record)
     }
-    writeDurableSecureJsonFile(path, {
+    await writeCommentData(path, {
       version: ARTIFACT_SHARE_FILE_VERSION,
       imported: Object.fromEntries(ledger)
     })

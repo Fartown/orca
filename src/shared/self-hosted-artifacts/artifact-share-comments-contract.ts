@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { HtmlAnchorEvidence } from './html-anchor'
 import { ArtifactShareFileRequest, ArtifactShareHostLabel } from './artifact-share-contract'
 
 export const ARTIFACT_SHARE_COMMENT_LIMITS = {
@@ -16,6 +17,8 @@ export const ARTIFACT_SHARE_COMMENT_LIMITS = {
 /** Optional surrounding context that keeps comments anchored across repeated text and edits. */
 export const ArtifactShareCommentAnchorContext = z.lazy(() =>
   z.object({
+    html: HtmlAnchorEvidence.optional(),
+    offset: z.number().int().nonnegative().optional(),
     prefix: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.anchorContextText).optional(),
     suffix: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.anchorContextText).optional(),
     heading: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.anchorHeading).optional()
@@ -25,8 +28,10 @@ export type ArtifactShareCommentAnchorContext = z.infer<typeof ArtifactShareComm
 
 /** Readers post to `/_share/comments/<token>/<path>`; the page shares the path after its own token. */
 export const ARTIFACT_SHARE_COMMENTS_SEGMENT = 'comments'
+export const ARTIFACT_SHARE_HTML_COMMENTS_SEGMENT = 'html-comments'
 
-const SourceLine = z.number().int().min(1).max(10_000_000)
+// Zero denotes rendered HTML text with no literal source line.
+const SourceLine = z.number().int().min(0).max(10_000_000)
 
 export const ArtifactShareCommentInput = z
   .object({
@@ -38,12 +43,18 @@ export const ArtifactShareCommentInput = z
     quote: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.quote).optional(),
     anchorContext: ArtifactShareCommentAnchorContext.optional()
   })
+  .refine(
+    (input) =>
+      input.startLine > 0 ||
+      (input.endLine === 0 && input.anchorContext?.offset !== undefined && !!input.quote),
+    { message: 'Missing HTML anchor' }
+  )
   .refine((input) => input.endLine >= input.startLine, { message: 'endLine before startLine' })
 export type ArtifactShareCommentInput = z.infer<typeof ArtifactShareCommentInput>
 
 const CommentId = z.string().regex(/^[A-Za-z0-9_-]{16}$/)
 
-/** Lines are 1-based source lines of the shared file, the same anchors Orca's review notes use. */
+/** Lines are 1-based, or both zero for rendered HTML with no matching source. */
 export const ArtifactShareComment = z.object({
   id: CommentId,
   author: z.string().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.author).optional(),
@@ -52,6 +63,38 @@ export const ArtifactShareComment = z.object({
   endLine: SourceLine,
   quote: z.string().max(ARTIFACT_SHARE_COMMENT_LIMITS.quote).optional(),
   anchorContext: ArtifactShareCommentAnchorContext.optional(),
+  /** Computed by the file owner on read. The top-level lines remain the saved values. */
+  sourceLocation: z
+    .object({
+      page: z.literal('not-checked'),
+      currentSource: z.union([
+        z.object({
+          state: z.literal('verified'),
+          range: z
+            .object({
+              startLine: SourceLine.min(1),
+              endLine: SourceLine.min(1),
+              precision: z.literal('text'),
+              fileVersion: z.string().regex(/^[0-9a-f]{64}$/)
+            })
+            .refine((range) => range.startLine <= range.endLine)
+        }),
+        z.object({
+          state: z.enum(['stale', 'unverified']),
+          reason: z.enum([
+            'changed',
+            'ambiguous',
+            'no-static-match',
+            'legacy',
+            'unreadable',
+            'too-large',
+            'timeout',
+            'not-checked'
+          ])
+        })
+      ])
+    })
+    .optional(),
   createdAt: z.string(),
   /** Set when the author edits the text; Orca refreshes the review note it became. */
   updatedAt: z.string().optional()
@@ -91,6 +134,12 @@ export const ArtifactShareDeleteCommentsResult = z.object({
 export type ArtifactShareDeleteCommentsResult = z.infer<typeof ArtifactShareDeleteCommentsResult>
 
 export const ArtifactShareCommentEdit = z.object({
+  position: z
+    .object({
+      quote: z.string().trim().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.quote),
+      anchorContext: ArtifactShareCommentAnchorContext
+    })
+    .optional(),
   body: z.string().trim().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.body)
 })
 

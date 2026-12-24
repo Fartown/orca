@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from 'react'
+import { HtmlCommentPanel } from '../html-comments/HtmlCommentPanel'
+import { ShareViewerHeader } from './ShareViewerHeader'
+import { useShareComments } from './share-viewer-comments-state'
+import type { ShareDocument } from './viewer-document'
+
+function originalUrl(): string {
+  const url = new URL(window.location.href)
+  url.searchParams.set('raw', '1')
+  return url.href
+}
+
+export function ShareHtmlViewer({
+  document: shared
+}: {
+  document: ShareDocument
+}): React.JSX.Element {
+  const { available, comments, submit, editComment, deleteComment } = useShareComments()
+  const [raw] = useState(originalUrl)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [generation, setGeneration] = useState(0)
+
+  useEffect(() => {
+    const doc = generation ? frame.current?.contentDocument : null
+    const child = doc?.defaultView
+    if (!child || !doc) {
+      return
+    }
+    const mirrorHash = (): void => {
+      const url = new URL(window.location.href)
+      url.hash = child.location.hash
+      history.replaceState(null, '', url)
+    }
+    const followHash = (): void => {
+      if (child.location.hash !== location.hash) {
+        child.location.hash = location.hash
+      }
+    }
+    const followLink = (event: MouseEvent): void => {
+      const link = event.target instanceof child.Element ? event.target.closest('a[href]') : null
+      if (
+        !link ||
+        event.defaultPrevented ||
+        event.button ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        link.hasAttribute('download') ||
+        (link.getAttribute('target') && link.getAttribute('target') !== '_self')
+      ) {
+        return
+      }
+      let url: URL
+      try {
+        url = new URL(link.getAttribute('href')!, doc.baseURI)
+      } catch {
+        return
+      }
+      if (
+        !['http:', 'https:'].includes(url.protocol) ||
+        (url.pathname === location.pathname &&
+          url.search === child.location.search &&
+          url.origin === location.origin)
+      ) {
+        return
+      }
+      event.preventDefault()
+      location.assign(url)
+    }
+    child.addEventListener('hashchange', mirrorHash)
+    window.addEventListener('hashchange', followHash)
+    doc.addEventListener('click', followLink)
+    return () => {
+      child.removeEventListener('hashchange', mirrorHash)
+      window.removeEventListener('hashchange', followHash)
+      doc.removeEventListener('click', followLink)
+    }
+  }, [generation])
+
+  return (
+    <div className="flex h-dvh flex-col">
+      <ShareViewerHeader document={shared} original={raw} />
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <iframe
+          ref={frame}
+          title={shared.title}
+          className="min-w-0 flex-1 border-0"
+          style={{ backgroundColor: 'Canvas', colorScheme: 'normal' }}
+          src={raw}
+          onLoad={(event) => {
+            const current = event.currentTarget
+            const url = current.contentDocument?.location
+            if (!url || url.pathname !== location.pathname) {
+              setGeneration(0)
+              if (url && url.origin === location.origin) {
+                location.replace(url.href)
+              }
+              return
+            }
+            setGeneration((n) => n + 1)
+          }}
+        />
+        {generation > 0 && available ? (
+          <HtmlCommentPanel
+            key={generation}
+            webviewRef={frame}
+            comments={comments}
+            onSubmit={submit}
+            onEdit={editComment}
+            onDelete={deleteComment}
+            shared
+            file={location.pathname}
+          />
+        ) : null}
+      </div>
+    </div>
+  )
+}

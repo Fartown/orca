@@ -3810,6 +3810,22 @@
       "goal": "文件在哪台电脑就由那台电脑的 Orca 在局域网提供链接，本机文件与 SSH 主机上的文件走同一套规则",
       "journal": "docs/issue/自托管产物后端/journal.md",
       "dependsOn": [
+        "src/shared/hashing/sha256.ts",
+        "src/shared/secure-storage/secure-file-async-write.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/file-review/diff-comment-mutation.ts",
+        "src/renderer/src/runtime/files/reads/runtime-file-read-client.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/lib/path.ts",
+        "src/renderer/src/components/editor/review-note-delivery/SendNotesButton.tsx",
+        "src/renderer/src/components/diff-comments/use-diff-comment-owner.ts",
+        "src/renderer/src/components/editor/review-note-delivery/NotesSendMenu.tsx",
+        "src/shared/document-preview/doc-preview-scheme.ts",
+        "src/renderer/src/runtime/rpc/targets/runtime-worktree-selector.ts",
+        "src/shared/file-review/diff-comments-format.ts",
+        "src/shared/git/status/git-path-decoration.ts",
+        "src/renderer/src/runtime/hosts/platform/worktree-host-folds-unicode-spellings.ts",
+        "src/renderer/src/store/slices/diff-comments/diff-comment-owner.ts",
         "src/main/runtime/rpc/callers/rpc-caller-scope.ts",
         "src/renderer/src/components/native-chat/media/visuals/native-chat-visual-owner.tsx",
         "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
@@ -3909,6 +3925,14 @@
         "config/scripts/build-artifact-share-viewer.test.mjs"
       ],
       "requiredFiles": [
+        "docs/issue/自托管产物后端/requirements/HTML评论与元素定位.md",
+        "docs/issue/自托管产物后端/solutions/HTML评论与元素定位.md",
+        "docs/issue/自托管产物后端/tests/cases/HTML评论与元素定位.md",
+        "src/renderer/src/components/self-hosted-artifacts/html-comments/HtmlCommentPanel.tsx",
+        "src/renderer/src/components/self-hosted-artifacts/html-comments/HtmlPreviewComments.tsx",
+        "src/shared/self-hosted-artifacts/html-comment-document.ts",
+        "src/shared/self-hosted-artifacts/html-anchor.ts",
+        "src/shared/self-hosted-artifacts/html-document-index.ts",
         "src/main/self-hosted-artifacts/artifact-share-main-process.ts",
         "src/main/self-hosted-artifacts/artifact-share-runtime-registry.ts",
         "src/main/self-hosted-artifacts/artifact-share-owner-service.ts",
@@ -3927,6 +3951,66 @@
         "config/scripts/build-artifact-share-viewer.mjs"
       ],
       "seams": [
+        {
+          "file": "src/renderer/src/store/slices/diff-comments/create-diff-comments-slice.ts",
+          "mustContain": "htmlPosition",
+          "why": "Apply a confirmed position change through the existing note write queue."
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-mutation.ts",
+          "mustContain": "htmlImport",
+          "why": "Protect imported HTML notes during workspace writes."
+        },
+        {
+          "file": "mobile/src/source-control/review/review-notes/mobile-diff-comments.ts",
+          "mustContain": "htmlAnchor",
+          "why": "Keep anchor and provenance when mobile updates notes."
+        },
+        {
+          "file": "src/preload/doc-preview-link.ts",
+          "mustContain": "installHtmlCommentGuest",
+          "why": "Bind only the main document of remote HTML previews."
+        },
+        {
+          "file": "src/preload/browser-guest.ts",
+          "mustContain": "installHtmlCommentGuest",
+          "why": "Enable review of local HTML files in the isolated world."
+        },
+        {
+          "file": "src/renderer/src/components/browser-pane/assemble-chrome/browser-page-pane.tsx",
+          "mustContain": "htmlCommentsPortal(",
+          "why": "Local file preview uses the browser viewport."
+        },
+        {
+          "file": "src/renderer/src/components/browser-pane/workspace-doc/HtmlDocPreview.tsx",
+          "mustContain": "<HtmlDocComments",
+          "why": "SSH preview uses the granted document viewport."
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-types.ts",
+          "mustContain": "htmlAnchor",
+          "why": "Keep HTML selection context on document notes."
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-schema.ts",
+          "mustContain": "htmlAnchor",
+          "why": "Preserve HTML anchors through workspace persistence."
+        },
+        {
+          "file": "src/shared/file-review/diff-comments-format.ts",
+          "mustContain": "Source: html",
+          "why": "Identify the file format in handoffs."
+        },
+        {
+          "file": "package.json",
+          "mustContain": "\"parse5\"",
+          "why": "Map HTML text to source lines without running the page."
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "mustContain": "parse5:",
+          "why": "Pin the HTML parser used by both preview surfaces."
+        },
         {
           "file": "src/main/startup/runtime-startup/main-process-runtime-service.ts",
           "mustContain": "startArtifactShareForMainProcess",
@@ -4149,6 +4233,7 @@
         }
       ],
       "tests": [
+        "src/shared/self-hosted-artifacts/html-source-lines.test.ts",
         "src/main/self-hosted-artifacts/store/artifact-share-records.test.ts",
         "src/main/self-hosted-artifacts/server/artifact-share-app-server.test.ts",
         "src/main/self-hosted-artifacts/server/artifact-share-http-handler.test.ts",
@@ -4177,7 +4262,7 @@
         "src/renderer/src/components/self-hosted-artifacts/share-button/DocPreviewToolbar.lan-share.test.tsx"
       ],
       "checks": [
-        "pnpm exec vitest run --config config/vitest.config.ts src/main/self-hosted-artifacts src/cli/self-hosted-artifacts src/renderer/src/components/self-hosted-artifacts src/cli/self-hosted-artifacts/artifact-share-cli-comments.test.ts src/renderer/src/components/browser-pane/workspace-doc src/renderer/src/components/unexpected-signout config/scripts/build-artifact-share-viewer.test.mjs",
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/self-hosted-artifacts/html-source-lines.test.ts src/main/self-hosted-artifacts src/cli/self-hosted-artifacts src/renderer/src/components/self-hosted-artifacts src/cli/self-hosted-artifacts/artifact-share-cli-comments.test.ts src/renderer/src/components/browser-pane/workspace-doc src/renderer/src/components/unexpected-signout config/scripts/build-artifact-share-viewer.test.mjs",
         "pnpm run build:artifact-share-viewer"
       ]
     },

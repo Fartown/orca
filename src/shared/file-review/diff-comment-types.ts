@@ -1,3 +1,5 @@
+import type { HtmlAnchorEvidence } from '../self-hosted-artifacts/html-anchor'
+
 // Persist line review notes on WorktreeMeta for existing orca-data.json storage and later agent handoff.
 export type DiffCommentSource = 'diff' | 'markdown'
 export type DiffReviewScope = 'unstaged' | 'staged' | 'branch'
@@ -26,6 +28,9 @@ export type DiffComment = {
   filePath: string
   /** Undefined means a legacy diff note. */
   source?: DiffCommentSource
+  htmlAnchor?: { prefix?: string; suffix?: string; offset?: number; html?: HtmlAnchorEvidence }
+  /** The last public revision applied to this private copy and its unmodified content. */
+  htmlImport?: { version: string; fingerprint: string; detached?: boolean }
   /** Exact text selected when creating a markdown note, when available. */
   selectedText?: string
   /** Inclusive range start. Must be <= lineNumber when present. */

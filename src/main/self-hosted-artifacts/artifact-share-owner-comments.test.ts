@@ -37,8 +37,12 @@ function ownerWithNotes() {
   const state: { notes: DiffComment[] } = { notes: [] }
   const worktree = () => ({ id: 'repo::ws', path: workspace, diffComments: state.notes })
   const runtime: ArtifactShareCommentImportRuntime = {
-    resolveWorktreeForContainedPath: async (path) =>
-      path.startsWith(`${workspace}/`) ? worktree() : null,
+    peekPublishedWorkspaceFileTarget: ({ absolutePath }) =>
+      absolutePath.startsWith(workspace)
+        ? { worktree: worktree(), executionHostId: 'local' }
+        : null,
+    listManagedWorktrees: async () => [],
+    updateFolderWorkspace: async () => null,
     showManagedWorktree: async () => worktree(),
     updateManagedWorktreeMeta: async (_selector, updates) => {
       state.notes = mergeDiffCommentMutation(
@@ -98,7 +102,7 @@ describe('reading and deleting comments on the computer that holds the file', ()
       deletedComments: 1,
       removedNotes: 1
     })
-    expect(listArtifactShareCommentFiles(home).flatMap((file) => file.comments)).toEqual([])
+    expect((await listArtifactShareCommentFiles(home)).flatMap((file) => file.comments)).toEqual([])
     expect(state.notes).toEqual([])
   })
 

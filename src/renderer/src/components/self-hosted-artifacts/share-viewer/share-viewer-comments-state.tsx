@@ -1,6 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   ArtifactShareComment,
   ArtifactShareCommentAnchorContext
@@ -37,10 +37,19 @@ export type ShareCommentsState = {
   /** Briefly flashed card and text, so the eye finds which pair a click connected. */
   attentionCommentId: string | null
   flashComment: (id: string) => void
-  submit: (body: string) => Promise<ShareCommentPostError | null>
+  submit: (
+    body: string,
+    target?: ShareCommentDraft,
+    operation?: string
+  ) => Promise<ShareCommentPostError | ArtifactShareComment>
   /** A share link carries no identity, so every reader may edit or delete every comment. */
-  editComment: (id: string, body: string) => Promise<boolean>
-  deleteComment: (id: string) => Promise<boolean>
+  editComment: (
+    id: string,
+    body: string,
+    version?: string,
+    position?: ShareCommentDraft
+  ) => Promise<boolean>
+  deleteComment: (id: string, version?: string) => Promise<boolean>
 }
 
 const ShareCommentsContext = React.createContext<ShareCommentsState | null>(null)
@@ -48,11 +57,29 @@ const ShareCommentsContext = React.createContext<ShareCommentsState | null>(null
 // Matches the app's review-note attention animation.
 const ATTENTION_MS = 900
 
+async function trackWrite<T>(
+  epoch: React.RefObject<number>,
+  pending: React.RefObject<number>,
+  request: () => Promise<T>
+): Promise<T> {
+  epoch.current++
+  pending.current++
+  try {
+    return await request()
+  } finally {
+    pending.current--
+    epoch.current++
+  }
+}
+
 export function ShareCommentsProvider({
-  children
+  children,
+  html = false
 }: {
+  html?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
   const [available, setAvailable] = useState(false)
   const [comments, setComments] = useState<ArtifactShareComment[]>([])
   const [draft, setDraft] = useState<ShareCommentDraft | null>(null)
@@ -68,13 +95,35 @@ export function ShareCommentsProvider({
   }, [])
   useEffect(() => () => window.clearTimeout(attentionTimer.current), [])
 
+  const epoch = useRef(0)
+  const pending = useRef(0)
+  const write = useCallback(
+    <T,>(request: () => Promise<T>) => trackWrite(epoch, pending, request),
+    []
+  )
+
   // Why on return to the tab: other readers comment meanwhile; the page never polls on its own.
   useEffect(() => {
     let cancelled = false
     const load = (): void => {
-      void fetchShareComments().then((loaded) => {
-        if (!cancelled && loaded) {
-          setComments(loaded)
+      if (pending.current) {
+        return
+      }
+      const generation = ++epoch.current
+      void fetchShareComments(html).then((loaded) => {
+        if (!cancelled && generation === epoch.current && loaded) {
+          // A remote deletion must not unmount an edit in progress.
+          const editing = new Set(
+            [...document.querySelectorAll('[data-html-comment] textarea')].map((node) =>
+              node.closest('[data-html-comment]')?.getAttribute('data-html-comment')
+            )
+          )
+          setComments((current) => [
+            ...loaded,
+            ...current.filter(
+              (row) => editing.has(row.id) && !loaded.some((next) => next.id === row.id)
+            )
+          ])
           setAvailable(true)
         }
       })
@@ -90,62 +139,101 @@ export function ShareCommentsProvider({
       cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [])
+  }, [html])
 
   const cancelDraft = useCallback(() => setDraft(null), [])
 
   const submit = useCallback<ShareCommentsState['submit']>(
-    async (body) => {
-      if (!draft) {
+    async (body, target = draft ?? undefined, operation) => {
+      if (!target || (html && !operation)) {
         return 'failed'
       }
-      const result = await postShareComment({
-        body,
-        startLine: draft.range.startLine,
-        endLine: draft.range.endLine,
-        ...(draft.quote ? { quote: draft.quote } : {}),
-        ...(draft.anchorContext ? { anchorContext: draft.anchorContext } : {})
-      })
+      const result = await write(() =>
+        postShareComment(
+          {
+            body,
+            startLine: target.range.startLine,
+            endLine: target.range.endLine,
+            ...(target.quote ? { quote: target.quote } : {}),
+            ...(target.anchorContext ? { anchorContext: target.anchorContext } : {})
+          },
+          operation
+        )
+      )
       if ('failure' in result) {
         return result.failure
       }
-      setComments((current) => [...current, result.comment])
+      setComments((current) =>
+        current.some((item) => item.id === result.comment.id)
+          ? current
+          : [...current, result.comment]
+      )
       setActiveCommentId(result.comment.id)
       setDraft(null)
-      return null
+      return result.comment
     },
-    [draft]
+    [draft, html, write]
   )
 
-  const editComment = useCallback(async (id: string, body: string) => {
-    const updated = await editShareComment(id, body)
-    if (updated) {
-      setComments((current) => current.map((comment) => (comment.id === id ? updated : comment)))
-    } else {
-      toast.error(
-        translate(
-          'auto.components.selfHostedArtifacts.shareViewer.commentEditFailed',
-          "Couldn't save the change. Check that the link still opens, then try again."
+  const editComment = useCallback(
+    async (id: string, body: string, version?: string, position?: ShareCommentDraft) => {
+      if (html && !version) {
+        return false
+      }
+      const updated = await write(() => editShareComment(id, body, version, position))
+      if (updated === 'conflict') {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.commentConflict',
+            'This comment changed or was deleted. Copy your edit and refresh the page.'
+          )
         )
-      )
-    }
-    return updated !== null
-  }, [])
+        return false
+      }
+      if (updated) {
+        setComments((current) => current.map((comment) => (comment.id === id ? updated : comment)))
+      } else {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.commentEditFailed',
+            "Couldn't save the change. Check that the link still opens, then try again."
+          )
+        )
+      }
+      return updated !== null
+    },
+    [html, write, t]
+  )
 
-  const deleteComment = useCallback(async (id: string) => {
-    const result = await deleteShareComment(id)
-    if (result === 'failed') {
-      toast.error(
-        translate(
-          'auto.components.selfHostedArtifacts.shareViewer.commentDeleteFailed',
-          "Couldn't delete the comment. Check that the link still opens, then try again."
+  const deleteComment = useCallback(
+    async (id: string, version?: string) => {
+      if (html && !version) {
+        return false
+      }
+      const result = await write(() => deleteShareComment(id, version))
+      if (result === 'conflict') {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.deleteConflict',
+            'This comment changed. Refresh the page before deleting it.'
+          )
         )
-      )
-      return false
-    }
-    setComments((current) => current.filter((comment) => comment.id !== id))
-    return true
-  }, [])
+        return false
+      }
+      if (result === 'failed') {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.commentDeleteFailed',
+            "Couldn't delete the comment. Check that the link still opens, then try again."
+          )
+        )
+        return false
+      }
+      setComments((current) => current.filter((comment) => comment.id !== id))
+      return true
+    },
+    [html, write, t]
+  )
 
   const value = useMemo<ShareCommentsState>(
     () => ({

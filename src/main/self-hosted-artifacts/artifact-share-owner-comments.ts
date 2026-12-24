@@ -1,4 +1,5 @@
 import { realpath } from 'node:fs/promises'
+import { extname } from 'node:path'
 import type {
   ArtifactShareComment,
   ArtifactShareOwnerDeleteCommentsRequest
@@ -11,6 +12,7 @@ import {
   deleteArtifactShareComments,
   findArtifactShareCommentFiles
 } from './store/artifact-share-comments'
+import { verifyHtmlSourceFile } from './html-source-verification'
 
 export type ArtifactShareReviewNoteRemover = (
   absolutePath: string,
@@ -34,9 +36,14 @@ export async function listArtifactShareFileComments(
   sourcePath: string
 ): Promise<ArtifactShareComment[]> {
   const absolutePath = await canonicalSourcePath(sourcePath)
-  return findArtifactShareCommentFiles(home, absolutePath)
+  const comments = (await findArtifactShareCommentFiles(home, absolutePath))
     .flatMap((file) => file.comments)
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+  if (!comments.length || !/^\.html?$/i.test(extname(absolutePath))) {
+    return comments
+  }
+  const locations = await verifyHtmlSourceFile(absolutePath, comments)
+  return comments.map((comment, i) => ({ ...comment, sourceLocation: locations[i]! }))
 }
 
 export async function deleteArtifactShareFileComments(
@@ -50,8 +57,21 @@ export async function deleteArtifactShareFileComments(
   const absolutePath = await canonicalSourcePath(request.sourcePath)
   const ids = request.all ? 'all' : new Set(request.commentIds)
   const removed: string[] = []
-  for (const file of findArtifactShareCommentFiles(home, absolutePath)) {
-    const deleted = await deleteArtifactShareComments(home, file, ids)
+  for (const file of await findArtifactShareCommentFiles(home, absolutePath)) {
+    const versions = new Map(
+      file.comments
+        .filter((c) => ids === 'all' || ids.has(c.id))
+        .map((c) => [c.id, c.updatedAt ?? c.createdAt])
+    )
+    if (!versions.size) {
+      continue
+    }
+    const deleted = await deleteArtifactShareComments(
+      home,
+      file,
+      new Set(versions.keys()),
+      versions
+    )
     removed.push(...deleted.map((comment) => comment.id))
   }
   const removedNotes = removeReviewNotes ? await removeReviewNotes(absolutePath, removed) : 0

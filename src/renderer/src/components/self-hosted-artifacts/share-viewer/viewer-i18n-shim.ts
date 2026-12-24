@@ -15,7 +15,12 @@ function pickLanguage(languages: readonly string[]): { catalog: string; tag: str
     const candidates = traditional ? ['zh-Hant'] : [tag, lower.split('-')[0] ?? lower]
     const catalog = candidates.find((candidate) => candidate === 'en' || candidate in MESSAGES)
     if (catalog) {
-      return { catalog, tag }
+      // Chromium on Linux can expose a POSIX locale such as en-US@posix.
+      try {
+        return { catalog, tag: Intl.getCanonicalLocales(tag)[0] ?? catalog }
+      } catch {
+        return { catalog, tag: catalog }
+      }
     }
   }
   return { catalog: 'en', tag: 'en-US' }

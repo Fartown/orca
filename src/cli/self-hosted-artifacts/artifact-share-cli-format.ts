@@ -55,6 +55,27 @@ function lineLabel(startLine: number, endLine: number): string {
   return startLine === endLine ? `L${startLine}` : `L${startLine}-${endLine}`
 }
 
+function commentLocation(comment: ArtifactShareCommentsResult['comments'][number]): string {
+  const { startLine, endLine, sourceLocation, anchorContext } = comment
+  if (!sourceLocation && startLine && !anchorContext?.html && anchorContext?.offset === undefined) {
+    return lineLabel(startLine, endLine)
+  }
+  const saved = startLine ? lineLabel(startLine, endLine) : 'no source line'
+  const source = sourceLocation?.currentSource
+  const current =
+    source?.state === 'verified'
+      ? `${lineLabel(source.range.startLine, source.range.endLine)} (verified)`
+      : source
+        ? `${source.state} (${source.reason})`
+        : 'not checked'
+  const kind = anchorContext?.html?.element
+    ? anchorContext.html.element.region
+      ? 'region'
+      : 'element'
+    : 'text'
+  return `HTML ${kind} · saved: ${saved} · current: ${current} · page not checked`
+}
+
 /** One block per comment: id first so it can be passed straight to `comments delete`. */
 export function formatArtifactShareComments(result: ArtifactShareCommentsResult): string {
   if (result.comments.length === 0) {
@@ -63,7 +84,7 @@ export function formatArtifactShareComments(result: ArtifactShareCommentsResult)
   return result.comments
     .map((comment) =>
       [
-        `${comment.id}  ${comment.author ?? '(anonymous)'}  ${comment.createdAt}  ${lineLabel(comment.startLine, comment.endLine)}`,
+        `${comment.id}  ${comment.author ?? '(anonymous)'}  ${comment.createdAt}  ${commentLocation(comment)}`,
         ...(comment.quote ? [`  > ${comment.quote}`] : []),
         ...comment.body.split('\n').map((line) => `  ${line}`)
       ].join('\n')

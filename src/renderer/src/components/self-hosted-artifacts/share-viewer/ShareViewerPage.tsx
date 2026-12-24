@@ -19,6 +19,7 @@ import { ShareCommentHighlights, ShareSelectionCommentButton } from './ShareComm
 import { ShareCommentPlacementsProvider } from './ShareCommentPlacements'
 import { ShareCommentRail } from './ShareCommentRail'
 import { ShareImageViewerProvider } from './ShareImageViewer'
+import { ShareHtmlViewer } from './ShareHtmlViewer'
 import { ShareViewerHeader } from './ShareViewerHeader'
 import { ShareCommentsProvider, useShareComments } from './share-viewer-comments-state'
 import {
@@ -112,11 +113,18 @@ export function ShareViewerPage({
   document: ShareDocument
 }): React.JSX.Element {
   const isDark = usePrefersDark()
+  useEffect(() => {
+    window.document.documentElement.classList.toggle('dark', isDark)
+  }, [isDark])
   const diagramOpen = useAppStoreKey('activeModal') === 'diagram-viewer'
   return (
-    <ShareCommentsProvider>
+    <ShareCommentsProvider html={shared.html}>
       <ShareImageViewerProvider>
-        <ShareViewerLayout document={shared} isDark={isDark} />
+        {shared.html ? (
+          <ShareHtmlViewer document={shared} />
+        ) : (
+          <ShareViewerLayout document={shared} isDark={isDark} />
+        )}
       </ShareImageViewerProvider>
       {/* Same diagram viewer the app opens from its Markdown preview. */}
       {diagramOpen ? <DiagramViewerModal /> : null}
@@ -149,10 +157,6 @@ function ShareViewerLayout({
   const bodyRef = useRef<HTMLDivElement>(null)
   const inlineComments = useNarrow(scrollRef, COMMENT_RAIL_MIN_WIDTH)
   const showRail = commentsAvailable && !inlineComments && (comments.length > 0 || draft !== null)
-
-  useEffect(() => {
-    window.document.documentElement.classList.toggle('dark', isDark)
-  }, [isDark])
 
   // Why: the browser's own fragment scroll runs before React renders the headings.
   useEffect(() => {
