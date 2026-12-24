@@ -176,6 +176,7 @@
             "src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx",
             "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoCard.tsx",
             "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.tsx",
+            "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.test.tsx",
             "src/renderer/src/i18n/locales/en.json"
           ],
           "message": "Change is outside the nested repository source control feature."
@@ -809,6 +810,7 @@
             "src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx",
             "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoCard.tsx",
             "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.tsx",
+            "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.test.tsx",
             "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
             "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
             "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",

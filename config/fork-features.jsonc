@@ -563,6 +563,11 @@
           "why": "The plain-folder repository list reads through the fork RPC and shows the incomplete notice"
         },
         {
+          "file": "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.test.tsx",
+          "mustContain": "callRuntimeRpc",
+          "why": "The upstream test's fake scan follows the section's data source to the fork RPC"
+        },
+        {
           "file": "src/main/integration-builds/fork-teammate-method-classes.ts",
           "mustContain": "'nestedRepos.workspaceStatus'",
           "why": "The fork's own teammate table refuses the four methods; the upstream census is left untouched"
