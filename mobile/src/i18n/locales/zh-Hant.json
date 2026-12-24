@@ -10261,6 +10261,15 @@
   "markdownEmbedBlocks": {
     "nothingInIt": "這個區塊裡還沒有內容",
     "stillInFeishu": "這個區塊還在飛書裡，在電腦上匯入後就能在這裡看到。",
-    "copyText": "複製文字"
+    "copyText": "複製文字",
+    "webPage": "網頁",
+    "noMedia": "手機上不能播放音訊和影片",
+    "noFrame": "手機上不能在這裡顯示其他網站",
+    "openInBrowser": "在瀏覽器中打開",
+    "noSending": "手機上不能從網頁裡提交資料，請在電腦上操作",
+    "onComputer": "手機上用不了這個功能，請在電腦上操作",
+    "askAgain": "{{question}} 再點一次確認",
+    "startedOver": "網頁跳去了別的位址，已重新打開",
+    "notStarted": "網頁沒有打開，點一下重試"
   }
 }

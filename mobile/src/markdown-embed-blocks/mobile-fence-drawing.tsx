@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { markdownDiagramEmbedLanguage } from '../../../src/shared/markdown-embed-blocks/diagram-embed-language'
+import { HTML_BOX_LANGUAGE } from '../../../src/shared/markdown-embed-blocks/embed-language'
 import {
   EMBED_IN_FEISHU_LANGUAGE,
   EMPTY_EMBED_LANGUAGE,
@@ -11,6 +12,7 @@ import { renderMobileMarkdownCarouselCode } from '../components/markdown/blocks/
 import { MermaidDiagram } from '../components/mermaid/MermaidDiagram'
 import { MobileDiagramEmbedBlock } from './MobileDiagramEmbedBlock'
 import { MobileEmbedFileBlock } from './MobileEmbedFileBlock'
+import { MobileHtmlBoxBlock } from './MobileHtmlBoxBlock'
 import { MobileEmbedFileLink, MobileEmbedNote } from './MobileEmbedNote'
 
 type FenceContext = Pick<
@@ -19,7 +21,7 @@ type FenceContext = Pick<
 >
 
 /** The languages of a file's text that is shown in its place, as in a fence. */
-const DRAWN_FROM_FILES = new Set(['svg', 'mermaid', 'plantuml'])
+const DRAWN_FROM_FILES = new Set(['svg', 'mermaid', 'plantuml', HTML_BOX_LANGUAGE])
 
 function renderEmbedFile(
   language: string,
@@ -39,7 +41,9 @@ function renderEmbedFile(
       path={path}
       fallback={(language === 'svg' && ctx.renderImage?.(path, '')) || link}
       draw={(text) =>
-        language === 'mermaid' ? (
+        language === HTML_BOX_LANGUAGE ? (
+          <MobileHtmlBoxBlock source={text} fallback={link} />
+        ) : language === 'mermaid' ? (
           <MermaidDiagram source={text} base={base} />
         ) : language === 'svg' ? (
           <MobileDiagramEmbedBlock source={text} base={base} />
@@ -74,6 +78,22 @@ export function renderMobileFenceDrawing(
   }
   if (language === EMBED_IN_FEISHU_LANGUAGE || language === EMPTY_EMBED_LANGUAGE) {
     return <MobileEmbedNote key={key} tag={source} empty={language === EMPTY_EMBED_LANGUAGE} />
+  }
+  if (language === HTML_BOX_LANGUAGE) {
+    return (
+      <MobileHtmlBoxBlock
+        key={key}
+        source={source}
+        fallback={
+          <MobileMarkdownCodeBlock
+            code={source.trimEnd()}
+            language="html"
+            codeText={ctx.styles.codeText}
+            textScale={ctx.textScale}
+          />
+        }
+      />
+    )
   }
   return markdownDiagramEmbedLanguage(language) ? (
     <MobileDiagramEmbedBlock key={key} source={source} base={base} />

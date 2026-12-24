@@ -10261,6 +10261,15 @@
   "markdownEmbedBlocks": {
     "nothingInIt": "이 블록에는 아직 내용이 없습니다",
     "stillInFeishu": "이 블록은 아직 Feishu에 있습니다. 컴퓨터에서 가져오면 여기에 표시됩니다.",
-    "copyText": "텍스트 복사"
+    "copyText": "텍스트 복사",
+    "webPage": "웹 페이지",
+    "noMedia": "휴대폰에서는 오디오와 동영상을 재생할 수 없습니다",
+    "noFrame": "휴대폰에서는 다른 사이트를 여기에 표시할 수 없습니다",
+    "openInBrowser": "브라우저에서 열기",
+    "noSending": "휴대폰에서는 페이지가 데이터를 보낼 수 없습니다. 컴퓨터를 사용하세요.",
+    "onComputer": "휴대폰에서는 사용할 수 없습니다. 컴퓨터를 사용하세요.",
+    "askAgain": "{{question}} 한 번 더 하면 확인됩니다.",
+    "startedOver": "페이지가 다른 주소로 이동하여 다시 열었습니다",
+    "notStarted": "페이지가 열리지 않았습니다. 탭하여 다시 시도하세요."
   }
 }

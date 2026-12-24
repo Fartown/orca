@@ -10455,6 +10455,15 @@
   "markdownEmbedBlocks": {
     "nothingInIt": "Este bloque aún está vacío",
     "stillInFeishu": "Este bloque sigue en Feishu. Impórtalo en tu ordenador para verlo aquí.",
-    "copyText": "Copiar texto"
+    "copyText": "Copiar texto",
+    "webPage": "Página web",
+    "noMedia": "El audio y el vídeo no se reproducen en el teléfono",
+    "noFrame": "En el teléfono no se pueden mostrar aquí otros sitios",
+    "openInBrowser": "Abrir en el navegador",
+    "noSending": "Las páginas no pueden enviar datos desde el teléfono. Usa tu ordenador.",
+    "onComputer": "Esto no funciona en el teléfono. Usa tu ordenador.",
+    "askAgain": "{{question}} Hazlo otra vez para confirmar.",
+    "startedOver": "La página fue a otra dirección y se ha vuelto a abrir",
+    "notStarted": "La página no se ha abierto. Toca para volver a intentarlo."
   }
 }

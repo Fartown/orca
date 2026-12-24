@@ -3489,6 +3489,7 @@
             "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
             "mobile/src/files/media/presentation/MobileImageViewer.tsx",
             "mobile/src/files/markdown/MobileFileMarkdownPreview.tsx",
+            "mobile/src/session/native-chat/MobileNativeChatOverlay.tsx",
             "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
             "src/main/integration-builds/fork-teammate-method-classes.ts",
             "src/main/link-preview/link-preview-page-fetch.ts",

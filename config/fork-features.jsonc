@@ -7312,6 +7312,13 @@
         "docs/issue/Markdown嵌入块/**"
       ],
       "requiredFiles": [
+        "mobile/src/markdown-embed-blocks/MobileHtmlBoxBlock.tsx",
+        "mobile/src/markdown-embed-blocks/MobileChatEmbeds.tsx",
+        "mobile/src/markdown-embed-blocks/html-box/MobileHtmlBoxStage.tsx",
+        "mobile/src/markdown-embed-blocks/html-box/phone-page-run.ts",
+        "mobile/src/markdown-embed-blocks/html-box/page-start.ts",
+        "mobile/src/markdown-embed-blocks/html-box/kept-on-phone.ts",
+        "mobile/src/markdown-embed-blocks/html-box/guest/phone-guest.ts",
         "src/main/markdown-embed-blocks/page-file-methods.ts",
         "src/main/markdown-embed-blocks/page-modules.ts",
         "src/shared/rpc-contract/markdown-embed-params.ts",
@@ -7374,6 +7381,22 @@
         "mobile/src/markdown-embed-blocks/drawing-as-png.ts"
       ],
       "dependsOn": [
+        "mobile/src/device-store/device-store-value-codec.ts",
+        "mobile/src/i18n/mobile-i18n.ts",
+        "mobile/src/layout/side-safe-area.tsx",
+        "mobile/src/mobile-web-shell/bridge/page-storage/page-device-store.ts",
+        "mobile/src/platform/image-actions/image-actions.ts",
+        "mobile/src/session/native-chat/visual/mobile-native-chat-visual-context.ts",
+        "mobile/src/session/native-chat/visual/mobile-native-chat-visual-frame-contract.ts",
+        "mobile/src/session/native-chat/visual/mobile-native-chat-visual-theme.ts",
+        "mobile/src/session/native-chat/visual/use-mobile-native-chat-visual-frame-grant.ts",
+        "mobile/src/transport/connection/connection-state.ts",
+        "mobile/src/transport/encryption/base64-byte-codec.ts",
+        "mobile/src/transport/rpc/rpc-operation-result-reader.ts",
+        "mobile/src/transport/rpc/rpc-operation.ts",
+        "src/shared/concurrency/coalescing-keyed-runner.ts",
+        "src/shared/concurrency/memoize-successful-load.ts",
+        "src/shared/concurrency/priority-semaphore.ts",
         "src/main/link-preview/link-preview-page-fetch.ts",
         "src/main/runtime/rpc/core.ts",
         "src/cli/arguments/args.ts",
@@ -7470,6 +7493,11 @@
         "mobile/src/theme/use-mobile-color-scheme.ts"
       ],
       "seams": [
+        {
+          "file": "mobile/src/session/native-chat/MobileNativeChatOverlay.tsx",
+          "mustContain": "<MobileChatEmbeds visuals={visuals}",
+          "why": "the messages of a chat on the phone run pages and show the files they name"
+        },
         {
           "file": "src/main/link-preview/link-preview-page-fetch.ts",
           "mustContain": "request.anyAnswer || request.mimeTypes.has(mimeType)",
@@ -7847,6 +7875,7 @@
         }
       ],
       "tests": [
+        "mobile/src/markdown-embed-blocks/html-box/kept-values.test.ts",
         "src/main/markdown-embed-blocks/page-modules.test.ts",
         "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",
         "src/shared/markdown-embed-blocks/html-box-database-host.test.ts",

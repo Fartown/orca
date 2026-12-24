@@ -10264,6 +10264,15 @@
   "markdownEmbedBlocks": {
     "nothingInIt": "Dieser Block ist noch leer",
     "stillInFeishu": "Dieser Block liegt noch in Feishu. Auf dem Computer importieren, um ihn hier zu sehen.",
-    "copyText": "Text kopieren"
+    "copyText": "Text kopieren",
+    "webPage": "Webseite",
+    "noMedia": "Audio und Video werden auf dem Smartphone nicht wiedergegeben",
+    "noFrame": "Andere Websites können hier auf dem Smartphone nicht angezeigt werden",
+    "openInBrowser": "Im Browser öffnen",
+    "noSending": "Seiten können auf dem Smartphone keine Daten senden. Verwende deinen Computer.",
+    "onComputer": "Das funktioniert auf dem Smartphone nicht. Verwende deinen Computer.",
+    "askAgain": "{{question}} Zum Bestätigen noch einmal ausführen.",
+    "startedOver": "Die Seite hat zu einer anderen Adresse gewechselt und wurde neu geöffnet",
+    "notStarted": "Die Seite wurde nicht geöffnet. Tippe, um es erneut zu versuchen."
   }
 }

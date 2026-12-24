@@ -10265,6 +10265,15 @@
   "markdownEmbedBlocks": {
     "nothingInIt": "这个块里还没有内容",
     "stillInFeishu": "这个块还在飞书里，在电脑上导入后就能在这里看到。",
-    "copyText": "复制文字"
+    "copyText": "复制文字",
+    "webPage": "网页",
+    "noMedia": "手机上不能播放音频和视频",
+    "noFrame": "手机上不能在这里显示别的网站",
+    "openInBrowser": "在浏览器中打开",
+    "noSending": "手机上不能从网页里提交数据，请在电脑上操作",
+    "onComputer": "手机上用不了这个功能，请在电脑上操作",
+    "askAgain": "{{question}} 再点一次确认",
+    "startedOver": "网页跳去了别的地址，已重新打开",
+    "notStarted": "网页没有打开，点一下重试"
   }
 }
