@@ -201,6 +201,8 @@ mcp-gateway/
 # Consolidated feature requirements and their lightweight index.
 !docs/issue/
 !docs/issue/README.md
+!docs/issue/项目内多仓库变更查看/
+!docs/issue/项目内多仓库变更查看/**
 !docs/issue/侧栏项目合并/
 !docs/issue/侧栏项目合并/**
 docs/issue/侧栏项目合并/**/.DS_Store

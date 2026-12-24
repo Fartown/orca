@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/react'
 import { useLayoutEffect } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MultiRepoWorkspaceStatusSnapshot } from '../../../../../shared/project/source-control/multi-repo-source-control-types'
+import type { WorkspaceNestedReposStatus } from '../../../../../shared/nested-repo-source-control/types'
 import { makeFolderWorkspace } from '../../../store/folder-workspaces/folder-workspace.test-fixture'
 import { FolderWorkspaceNestedReposSection } from './FolderWorkspaceNestedReposSection'
 
@@ -36,22 +37,24 @@ function snapshot(root: string, repoName: string): MultiRepoWorkspaceStatusSnaps
 
 afterEach(() => cleanup())
 
+const { mockPending } = vi.hoisted(() => ({
+  mockPending: new Map<string, (value: WorkspaceNestedReposStatus) => void>()
+}))
+
+// The section reads through the fork RPC that also reports an incomplete scan.
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
+  callRuntimeRpc: (_target: unknown, _method: string, params: { workspaceRoot: string }) =>
+    new Promise<WorkspaceNestedReposStatus>((resolve) => {
+      mockPending.set(params.workspaceRoot, resolve)
+    })
+}))
+
 // Each scan waits until the test answers it; `answer` resolves the latest scan of that folder.
 function fakeScans() {
-  const pending = new Map<string, (value: MultiRepoWorkspaceStatusSnapshot) => void>()
-  Object.assign(window, {
-    api: {
-      projects: {
-        getMultiRepoStatus: ({ workspaceRoot }: { workspaceRoot: string }) =>
-          new Promise<MultiRepoWorkspaceStatusSnapshot>((resolve) => {
-            pending.set(workspaceRoot, resolve)
-          })
-      }
-    }
-  })
+  mockPending.clear()
   return async (folderPath: string, repoName: string) => {
     await act(async () => {
-      pending.get(folderPath)?.(snapshot(folderPath, repoName))
+      mockPending.get(folderPath)?.({ snapshot: snapshot(folderPath, repoName), incomplete: null })
     })
   }
 }

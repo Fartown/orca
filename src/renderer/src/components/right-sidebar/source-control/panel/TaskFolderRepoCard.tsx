@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight, GitPullRequest } from 'lucide-react'
 import type { MultiRepoRepositoryStatus } from '../../../../../../shared/project/source-control/multi-repo-source-control-types'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
+import { RepoBranchCompareSection } from '@/components/nested-repo-source-control/RepoBranchCompareSection'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { basename, dirname } from '@/lib/path'
@@ -27,6 +28,8 @@ type TaskFolderRepoCardProps = {
   onTogglePath?: (path: string) => void
   pushDisabled: boolean
   onPushAndPr: () => void
+  /** Changes whenever the repository's status was read again, so an open comparison is read again. */
+  refreshToken?: string | number
 }
 
 function statusDecorationColor(statusChar: string): string {
@@ -59,7 +62,8 @@ export function TaskFolderRepoCard({
   omitted,
   onTogglePath,
   pushDisabled,
-  onPushAndPr
+  onPushAndPr,
+  refreshToken
 }: TaskFolderRepoCardProps): React.JSX.Element {
   const t = useTranslate()
   const [expandedOverride, setExpandedOverride] = useState<boolean | null>(null)
@@ -229,6 +233,14 @@ export function TaskFolderRepoCard({
               })}
             </ul>
           )}
+          <RepoBranchCompareSection
+            target={route.target}
+            repoRootPath={repo.rootPath}
+            worktreeId={route.worktreeId}
+            memberId={repo.memberId}
+            defaultOpen={!showIncludeToggle}
+            refreshToken={refreshToken}
+          />
         </div>
       ) : null}
     </section>

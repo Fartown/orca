@@ -20,6 +20,7 @@ import { SourceControlOperationRow } from './panel-operation-row'
 import { TaskFolderUnifiedSourceControl } from './TaskFolderUnifiedSourceControl'
 import { useTaskFolderSourceControlRoute } from './use-task-folder-source-control-route'
 import { ProjectSecretsMissingBanner } from './ProjectSecretsMissingBanner'
+import { WorkspaceNestedReposSourceControl } from '@/components/nested-repo-source-control/WorkspaceNestedReposSourceControl'
 
 export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
   const { currentWorktreeId, model, worktreePath } = props
@@ -231,7 +232,15 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
               }
             />
           ) : (
-            <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
+            <WorkspaceNestedReposSourceControl
+              key={props.activeWorktree.id}
+              hostId={props.activeWorktree.hostId}
+              worktreeId={props.activeWorktree.id}
+              workspaceRoot={worktreePath}
+              anchorContent={
+                <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
+              }
+            />
           )}
         </div>
 

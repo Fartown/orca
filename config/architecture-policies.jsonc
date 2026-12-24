@@ -142,6 +142,48 @@
       ]
     },
     {
+      "id": "nested-repo-source-control",
+      "description": "项目内多仓库变更查看：fork 自己的模块、需求目录，以及它们登记进上游文件的接缝。",
+      "rules": [
+        {
+          "id": "nested-repo-source-control-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/shared/nested-repo-source-control/**",
+            "src/shared/rpc-contract/nested-repo-source-control-params.ts",
+            "src/main/nested-repo-source-control/**",
+            "src/renderer/src/nested-repo-source-control/**",
+            "src/renderer/src/components/nested-repo-source-control/**",
+            "docs/issue/项目内多仓库变更查看/**"
+          ],
+          "allowedPaths": [
+            "src/shared/nested-repo-source-control/**",
+            "src/shared/rpc-contract/nested-repo-source-control-params.ts",
+            "src/main/nested-repo-source-control/**",
+            "src/renderer/src/nested-repo-source-control/**",
+            "src/renderer/src/components/nested-repo-source-control/**",
+            "docs/issue/项目内多仓库变更查看/**",
+            "docs/issue/README.md",
+            ".gitignore",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+            "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+            "src/main/integration-builds/fork-teammate-method-classes.ts",
+            "src/main/runtime/workspaces/source-control/nested-git-root-discovery.ts",
+            "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+            "src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx",
+            "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoCard.tsx",
+            "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.tsx",
+            "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.test.tsx",
+            "src/renderer/src/i18n/locales/en.json"
+          ],
+          "message": "Change is outside the nested repository source control feature."
+        }
+      ]
+    },
+    {
       "id": "multihost-skills",
       "description": "Keep host-side skill mutations, workbench UI and their integration seams together.",
       "rules": [
@@ -754,6 +796,21 @@
             "src/main/runtime/orchestration/mailbox/terminal-pointer/mailbox-pointer-delivery-contract.ts",
             "src/main/runtime/construction/runtime-service-state.ts",
             "docs/site/content/docs/cli/orchestration.mdx",
+            "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+            "src/shared/nested-repo-source-control/**",
+            "src/shared/rpc-contract/nested-repo-source-control-params.ts",
+            "src/main/nested-repo-source-control/**",
+            "src/renderer/src/nested-repo-source-control/**",
+            "src/renderer/src/components/nested-repo-source-control/**",
+            "docs/issue/项目内多仓库变更查看/**",
+            "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+            "src/main/integration-builds/fork-teammate-method-classes.ts",
+            "src/main/runtime/workspaces/source-control/nested-git-root-discovery.ts",
+            "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+            "src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx",
+            "src/renderer/src/components/right-sidebar/source-control/panel/TaskFolderRepoCard.tsx",
+            "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.tsx",
+            "src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.test.tsx",
             "src/renderer/src/store/slices/editor/markdown/markdown-link-action.test.ts",
             "src/main/updater/lifecycle/updater-off-and-rollout.test.ts",
             "src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx",

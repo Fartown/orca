@@ -45,5 +45,19 @@ export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       (await import('../remote-host-path-grant/host-path-grant-rpc-methods'))
         .HOST_PATH_GRANT_METHODS,
     { exactNames: ['files.grantHostPath'] }
+  ),
+  prefixRpcMethodGroup(
+    [],
+    async () =>
+      (await import('../nested-repo-source-control/nested-repo-source-control-methods'))
+        .NESTED_REPO_SOURCE_CONTROL_METHODS,
+    {
+      exactNames: [
+        'nestedRepos.workspaceStatus',
+        'nestedRepos.repoFileDiff',
+        'nestedRepos.repoBranchCompare',
+        'nestedRepos.repoBranchFileDiff'
+      ]
+    }
   )
 ]
