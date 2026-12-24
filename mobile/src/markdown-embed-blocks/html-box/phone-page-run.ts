@@ -193,33 +193,22 @@ export async function startPhonePage(args: {
     channel,
     {
       onMessage(message) {
-        switch (message.kind) {
-          case 'ready':
-            clearTimeout(starting)
-            tellAll()
-            break
-          case 'height':
-            onEvent({ kind: 'height', height: message.height })
-            onEvent({ kind: 'shown' })
-            break
-          case 'loaded':
-            onEvent({ kind: 'shown' })
-            break
-          case 'open-link':
-            onEvent({ kind: 'link', url: message.url })
-            break
-          case 'touched':
-            onEvent({ kind: 'touched' })
-            break
-          case 'gesture':
-            onEvent({ kind: 'finger' })
-            break
-          case 'extra':
-            if (isFields(message.body)) {
-              hear(message.body)
-            }
-            break
-          default:
+        if (message.kind === 'ready') {
+          clearTimeout(starting)
+          tellAll()
+        } else if (message.kind === 'height') {
+          onEvent({ kind: 'height', height: message.height })
+          onEvent({ kind: 'shown' })
+        } else if (message.kind === 'loaded') {
+          onEvent({ kind: 'shown' })
+        } else if (message.kind === 'open-link') {
+          onEvent({ kind: 'link', url: message.url })
+        } else if (message.kind === 'touched') {
+          onEvent({ kind: 'touched' })
+        } else if (message.kind === 'gesture') {
+          onEvent({ kind: 'finger' })
+        } else if (message.kind === 'extra' && isFields(message.body)) {
+          hear(message.body)
         }
       },
       onLeft: () => onEvent({ kind: 'ended', why: 'left' })

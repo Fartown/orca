@@ -19,7 +19,8 @@ export function pageLackText(t: Translate, lack: PageLack, text: string): string
         'files.fileMediaPreview.unsupportedCodec',
         'Unable to play this media file. Its codec may not be supported on this device.'
       )
-    default:
+    case 'prompt':
+    case 'other':
       return t(
         'markdownEmbedBlocks.onComputer',
         'This doesn’t work on the phone. Use your computer.'
