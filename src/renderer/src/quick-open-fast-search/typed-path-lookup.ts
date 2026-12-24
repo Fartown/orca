@@ -10,11 +10,12 @@ import {
 } from '../../../shared/quick-open/quick-open-filter'
 import {
   isQuickOpenRemoteQueryTooLarge,
-  lowerQuickOpenText
+  lowerQuickOpenText,
+  QUICK_OPEN_RESULT_LIMIT
 } from '../../../shared/quick-open/quick-open-path-search'
 import { isQuickOpenAbsolutePath } from '../../../shared/quick-open/quick-open-query-target'
 
-const MAX_FILES = 200
+const MAX_FILES = QUICK_OPEN_RESULT_LIMIT
 const MAX_NESTED_DIRECTORIES = 8
 
 export type TypedPath = { directory: string; name: string }
@@ -23,9 +24,10 @@ export type TypedPathMatch = {
   files: string[]
   /** The file the query names in full. */
   exactPath: string | null
+  truncated: boolean
 }
 
-export const NO_TYPED_PATH_MATCH: TypedPathMatch = { files: [], exactPath: null }
+export const NO_TYPED_PATH_MATCH: TypedPathMatch = { files: [], exactPath: null, truncated: false }
 
 /** Splits a workspace-relative path; null for keywords, absolute paths and anything that climbs out. */
 export function parseTypedPath(query: string): TypedPath | null {
@@ -50,63 +52,109 @@ export function parseTypedPath(query: string): TypedPath | null {
   return climbs || !shouldIncludeQuickOpenPath(directory) ? null : { directory, name }
 }
 
+/** What an earlier lookup already answers while the next keystroke's lookup runs. */
+export function narrowTypedPathMatch(
+  previous: { typed: TypedPath; match: TypedPathMatch },
+  { directory, name }: TypedPath
+): TypedPathMatch {
+  if (previous.typed.directory !== directory) {
+    return NO_TYPED_PATH_MATCH
+  }
+  const typed = lowerQuickOpenText(name)
+  const files = previous.match.files.filter((path) =>
+    lowerQuickOpenText(path.split('/')[directory.split('/').length] ?? '').includes(typed)
+  )
+  return { ...NO_TYPED_PATH_MATCH, files }
+}
+
 /**
  * Reads only the typed directory (and the folders its last segment names), through the same host
  * call as the Explorer, so search ignore files and full scans never stand between a path and its file.
  */
 export async function lookupTypedPath(
   context: RuntimeFileOperationArgs & { worktreeId: string; worktreePath: string },
-  { directory, name }: TypedPath,
-  options: { includeIgnored: boolean; followSymlinks: boolean; excludePaths?: string[] }
+  typedPath: TypedPath,
+  options: { hideGitIgnored: boolean; followSymlinks: boolean; excludePaths?: string[] }
 ): Promise<TypedPathMatch> {
   const read = (relativePath: string): Promise<DirEntry[]> =>
-    readRuntimeDirectory(context, joinPath(context.worktreePath, relativePath), {
-      followSymlinks: options.followSymlinks
-    }).catch(() => [])
+    readRuntimeDirectory(
+      context,
+      relativePath ? joinPath(context.worktreePath, relativePath) : context.worktreePath,
+      { followSymlinks: options.followSymlinks }
+    ).catch(() => [])
   const excluded = buildExcludePathPrefixes(context.worktreePath, options.excludePaths)
   const listable = (path: string): boolean =>
     shouldIncludeQuickOpenPath(path) && !shouldExcludeQuickOpenRelPath(path, excluded)
+  const isSearched = (entry: DirEntry): boolean => !entry.isSymlink || options.followSymlinks
 
-  const typed = lowerQuickOpenText(name)
-  const entries = (await read(directory)).filter(
-    (entry) =>
-      lowerQuickOpenText(entry.name).includes(typed) && listable(`${directory}/${entry.name}`)
-  )
+  const [directory, listed] = await Promise.all([
+    findDirectoryOnDisk(typedPath.directory, read, isSearched),
+    read(typedPath.directory)
+  ])
+  if (directory === null || !listable(directory)) {
+    return NO_TYPED_PATH_MATCH
+  }
+  const typed = lowerQuickOpenText(typedPath.name)
   const isTyped = (entry: DirEntry): boolean => lowerQuickOpenText(entry.name) === typed
-  const isListedFile = (entry: DirEntry): boolean =>
-    !entry.isDirectory && (!entry.isSymlink || options.followSymlinks || isTyped(entry))
-
+  const entries = listed
+    .filter((entry) => lowerQuickOpenText(entry.name).includes(typed))
+    .sort((a, b) => Number(isTyped(b)) - Number(isTyped(a)))
   // A trailing slash names one folder; reading every child of it would be the scan this avoids.
-  const nested = name
-    ? entries
-        .filter((entry) => entry.isDirectory && (!entry.isSymlink || options.followSymlinks))
-        .sort((a, b) => Number(isTyped(b)) - Number(isTyped(a)))
-        .slice(0, MAX_NESTED_DIRECTORIES)
-    : []
-  const nestedFiles = await Promise.all(
-    nested.map(async ({ name: folder }) =>
-      (await read(`${directory}/${folder}`))
-        .filter((entry) => !entry.isDirectory && (!entry.isSymlink || options.followSymlinks))
-        .map((entry) => `${directory}/${folder}/${entry.name}`)
-        .filter(listable)
-    )
+  const folders = typed ? entries.filter((entry) => entry.isDirectory && isSearched(entry)) : []
+  const nested = await Promise.all(
+    folders
+      .slice(0, MAX_NESTED_DIRECTORIES)
+      .map(async (folder) =>
+        (await read(`${directory}/${folder.name}`))
+          .filter((entry) => !entry.isDirectory && isSearched(entry))
+          .map((entry) => `${directory}/${folder.name}/${entry.name}`)
+      )
   )
-  const files = [
-    ...entries.filter(isListedFile).map((entry) => `${directory}/${entry.name}`),
-    ...nestedFiles.flat()
-  ]
-  const typedPath = `${directory}/${name}`
-  const exactPath =
-    files.find((path) => path === typedPath) ??
-    files.find((path) => lowerQuickOpenText(path) === lowerQuickOpenText(typedPath)) ??
-    null
-  const shown = [...new Set([...(exactPath ? [exactPath] : []), ...files])].slice(0, MAX_FILES)
-  if (options.includeIgnored || shown.length === 0) {
-    return { files: shown, exactPath }
-  }
-  const ignored = new Set(await getRuntimeGitIgnoredPaths(context, shown))
+  const matched = [
+    ...entries
+      .filter((entry) => !entry.isDirectory && (isSearched(entry) || isTyped(entry)))
+      .map((entry) => `${directory}/${entry.name}`),
+    ...nested.flat()
+  ].filter(listable)
+  const candidates = matched.slice(0, MAX_FILES)
+  const ignored = new Set(
+    options.hideGitIgnored ? await getRuntimeGitIgnoredPaths(context, candidates) : []
+  )
+  const files = candidates.filter((path) => !ignored.has(path))
+  const full = `${directory}/${typedPath.name}`
   return {
-    files: shown.filter((path) => !ignored.has(path)),
-    exactPath: exactPath && ignored.has(exactPath) ? null : exactPath
+    files,
+    exactPath:
+      files.find((path) => path === full) ??
+      files.find((path) => lowerQuickOpenText(path) === lowerQuickOpenText(full)) ??
+      null,
+    truncated: matched.length > MAX_FILES || folders.length > MAX_NESTED_DIRECTORIES
   }
+}
+
+/**
+ * The directory as its host spells it: macOS and Windows open `sources/` for `Sources/`, and showing
+ * the typed spelling would list one file twice and slip past name-based exclusions.
+ */
+async function findDirectoryOnDisk(
+  directory: string,
+  read: (relativePath: string) => Promise<DirEntry[]>,
+  isSearched: (entry: DirEntry) => boolean
+): Promise<string | null> {
+  const segments = directory.split('/')
+  const parents = await Promise.all(
+    segments.map((_, index) => read(segments.slice(0, index).join('/')))
+  )
+  const names: string[] = []
+  for (const [index, segment] of segments.entries()) {
+    const folders = parents[index].filter((entry) => entry.isDirectory && isSearched(entry))
+    const found =
+      folders.find((entry) => entry.name === segment) ??
+      folders.find((entry) => lowerQuickOpenText(entry.name) === lowerQuickOpenText(segment))
+    if (!found) {
+      return null
+    }
+    names.push(found.name)
+  }
+  return names.join('/')
 }

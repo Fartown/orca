@@ -16,16 +16,23 @@ import { workspaceFileRoot } from '@/lib/files/search/workspace-file-root'
 import { debounceRuntimeFileRequest } from '@/runtime/files/runtime-file-request-debounce'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import { useAppStore } from '@/store'
+import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useFileListWorktree } from '@/store/workspaces/selection/use-selected-worktree'
+import type { QuickOpenSearchResult } from '../../../shared/quick-open/quick-open-result-heap'
+import { isGitRepoKind } from '../../../shared/repository/repo-kind'
 import {
   lookupTypedPath,
+  narrowTypedPathMatch,
   NO_TYPED_PATH_MATCH,
   parseTypedPath,
+  type TypedPath,
   type TypedPathMatch
 } from './typed-path-lookup'
+
+type FoundPath = { scope: string; typed: TypedPath; match: TypedPathMatch }
 
 type TypedPathFiles = Pick<
   RuntimeFileListState,
@@ -55,6 +62,7 @@ export function useTypedPathFiles(
 ): TypedPathFiles {
   const worktree = useFileListWorktree(worktreeId)
   const worktreePath = workspaceFileRoot(worktree)
+  const repo = useRepoById(worktree?.repoId ?? null)
   const repoWorktrees = useWorktreesForRepo(worktree?.repoId ?? null)
   const target = useMemo(
     () => getRuntimeFileListTarget(worktreeId, worktreePath, repoWorktrees),
@@ -75,14 +83,26 @@ export function useTypedPathFiles(
     (settings) => settings?.followSymlinkedDirectories ?? false
   )
   const typed = useMemo(() => parseTypedPath(query), [query])
-  const lookupKey = JSON.stringify([worktreeId, environmentId, connectionId, query])
-  const [found, setFound] = useState<{ key: string; match: TypedPathMatch } | null>(null)
+  // A plain folder has no Git ignore rules, and asking for them there fails the whole lookup.
+  const hideGitIgnored = !includeIgnored && repo !== null && isGitRepoKind(repo)
+  const scope = JSON.stringify([
+    worktreeId,
+    environmentId,
+    connectionId,
+    hideGitIgnored,
+    followSymlinks
+  ])
+  const looksUp =
+    enabled && typed !== null && worktreeId !== null && worktreePath !== null && routed
+  const [found, setFound] = useState<FoundPath | null>(null)
 
   useEffect(() => {
-    if (!enabled || !typed || !worktreeId || !worktreePath || !routed) {
+    if (!looksUp || !typed || !worktreeId || !worktreePath) {
       return
     }
+    const settle = (match: TypedPathMatch): void => setFound({ scope, typed, match })
     if (!isHostInContact(environmentId, connectionId)) {
+      settle(NO_TYPED_PATH_MATCH)
       return
     }
     const controller = new AbortController()
@@ -95,33 +115,42 @@ export function useTypedPathFiles(
           connectionId
         },
         typed,
-        { includeIgnored, followSymlinks, excludePaths }
+        { hideGitIgnored, followSymlinks, excludePaths }
       )
     )
+      // Best effort: the full listing reports the host's own errors.
+      .catch(() => NO_TYPED_PATH_MATCH)
       .then((match) => {
         if (!controller.signal.aborted) {
-          setFound({ key: lookupKey, match })
+          settle(match)
         }
       })
-      // Best effort: the full listing reports the host's own errors.
-      .catch(() => undefined)
     return () => controller.abort()
   }, [
-    enabled,
+    looksUp,
     typed,
-    lookupKey,
+    scope,
     worktreeId,
     worktreePath,
-    routed,
     environmentId,
     connectionId,
-    includeIgnored,
+    hideGitIgnored,
     followSymlinks,
     excludePaths
   ])
 
   const { files: listed, loading, loadError, truncated } = listing
-  const match = enabled && found?.key === lookupKey ? found.match : NO_TYPED_PATH_MATCH
+  const current = looksUp && found?.scope === scope ? found : null
+  const pending = looksUp && current?.typed !== typed
+  const match = useMemo(
+    () =>
+      !current || !typed
+        ? NO_TYPED_PATH_MATCH
+        : current.typed === typed
+          ? current.match
+          : narrowTypedPathMatch(current, typed),
+    [current, typed]
+  )
   const listedPaths = useMemo(() => new Set(listed), [listed])
   const files = useMemo(() => {
     const added = match.files.filter((path) => !listedPaths.has(path))
@@ -131,17 +160,18 @@ export function useTypedPathFiles(
   return {
     files,
     exactPath: match.exactPath,
-    loading: loading && !answered,
+    loading: (loading || pending) && !answered,
     loadError: answered ? null : loadError,
-    truncated: truncated || (answered && (loading || loadError !== null))
+    truncated: truncated || match.truncated || (answered && (loading || loadError !== null))
   }
 }
 
 /** The file named in full goes first; fuzzy scores may favor a longer path. */
-export function rankTypedPathFirst<T extends { path: string }>(
-  ranked: T[],
+export function rankTypedPathFirst(
+  ranked: QuickOpenSearchResult[],
   exactPath: string | null
-): T[] {
-  const exact = ranked.find((item) => item.path === exactPath)
-  return exact ? [exact, ...ranked.filter((item) => item !== exact)] : ranked
+): QuickOpenSearchResult[] {
+  return exactPath === null
+    ? ranked
+    : [{ path: exactPath, score: 0 }, ...ranked.filter(({ path }) => path !== exactPath)]
 }

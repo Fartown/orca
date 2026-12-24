@@ -270,13 +270,13 @@ export function useRuntimeFileListForWorktree({
 
     void request
       .then((result) => {
-        if (result.refreshing && !cancelled) {
-          void searchPaths(true)
-            .then(({ files, truncated }) => settle({ files, truncated }))
-            // The older list's results stand when the rescan fails.
-            .catch(() => !cancelled && setLoadingRequest({ requestKey, loading: false }))
-        }
-        return settle(result)
+        const rescan =
+          result.refreshing && !cancelled
+            ? searchPaths(true).then(({ files, truncated }) => settle({ files, truncated }))
+            : undefined
+        // An older list's hits stand when the rescan fails; its miss does not.
+        const hasHits = result.files.length > 0
+        return Promise.all([settle(result), hasHits ? rescan?.catch(() => undefined) : rescan])
       })
       .catch((error) => {
         if (!cancelled) {

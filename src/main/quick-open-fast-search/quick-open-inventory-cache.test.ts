@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QuickOpenPathRanker } from '../../shared/quick-open/quick-open-path-search'
-import { QuickOpenInventoryCache, type InventoryScan } from './quick-open-inventory-cache'
+import {
+  QuickOpenInventoryCache,
+  searchQuickOpenInventory,
+  type InventoryScan
+} from './quick-open-inventory-cache'
 
 /** A disk whose scans finish only when told to, reading the files present when each one started. */
 function fakeDisk(initial: string[]) {
@@ -111,6 +115,40 @@ describe('QuickOpenInventoryCache', () => {
     expect(stopped).toBe(true)
     expect(await cache.search({ ...base, session: 'a', query: 'file-1', scan })).toBeNull()
     expect(started).toBe(1)
+  })
+
+  it('rescans an open search box once its list is 30 seconds old', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] })
+    const { disk, scan, finishNext } = fakeDisk(['old.md'])
+    const cache = new QuickOpenInventoryCache()
+    const first = cache.search({ ...base, session: 'a', query: 'md', scan })
+    await finishNext()
+    await first
+    disk.files = ['old.md', 'created.md']
+    vi.advanceTimersByTime(29_999)
+    expect(await cache.search({ ...base, session: 'a', query: 'md', scan })).toMatchObject({
+      refreshing: false
+    })
+    vi.advanceTimersByTime(1)
+    expect(await cache.search({ ...base, session: 'a', query: 'md', scan })).toMatchObject({
+      refreshing: true
+    })
+    const refreshed = cache.search({ ...base, session: 'a', query: 'md', scan, awaitRefresh: true })
+    await finishNext()
+    expect((await refreshed)?.paths).toContain('created.md')
+  })
+
+  it('never answers from a list taken under other rules', async () => {
+    const request = { inventorySession: 'a', query: 'env', limit: 32 }
+    const withIgnored = await searchQuickOpenInventory(
+      request,
+      ['/repo', '--no-ignore-vcs'],
+      async (ranker) => ranker.consider('secret.env')
+    )
+    const withoutIgnored = await searchQuickOpenInventory(request, ['/repo'], async (ranker) =>
+      ranker.consider('sample.env')
+    )
+    expect([withIgnored?.paths, withoutIgnored?.paths]).toEqual([['secret.env'], ['sample.env']])
   })
 
   it('ranks a multi-chunk list exactly like the streaming scan', async () => {

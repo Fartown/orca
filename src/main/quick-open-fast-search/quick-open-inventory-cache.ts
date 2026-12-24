@@ -15,7 +15,8 @@ const MAX_ENTRIES = 4
 const MAX_SESSIONS = 16
 const MAX_AGE_MS = 30_000
 const IDLE_MS = 5 * 60_000
-const SCAN_WAIT_MS = 10_000
+/** Inside the client's 15s RPC limit even when a request waits out an older scan first. */
+const REQUEST_WAIT_MS = 13_000
 /** Shared scans outlive one request, so a slow tree still answers the next keystroke. */
 const SCAN_TIMEOUT_MS = 60_000
 
@@ -82,9 +83,10 @@ export class QuickOpenInventoryCache {
       }
       return { ...(await rankInventory(held, request)), refreshing }
     }
+    const deadline = performance.now() + REQUEST_WAIT_MS
     let inventory = held
     while (!inventory || (request.awaitRefresh && !isFresh(entry, inventory, request.session))) {
-      inventory = await waitForScan(this.scan(entry, request), request.signal)
+      inventory = await waitForScan(this.scan(entry, request), deadline, request.signal)
       if (!inventory) {
         return null
       }
@@ -215,10 +217,17 @@ function isFresh(entry: Entry, inventory: Inventory, session: string): boolean {
   return inventory.startedAt >= openedAt && performance.now() - inventory.finishedAt < MAX_AGE_MS
 }
 
-async function waitForScan<T>(scan: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+async function waitForScan<T>(
+  scan: Promise<T>,
+  deadline: number,
+  signal: AbortSignal | undefined
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const expired = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('rg file-path search timed out')), SCAN_WAIT_MS)
+    timer = setTimeout(
+      () => reject(new Error('rg file-path search timed out')),
+      deadline - performance.now()
+    )
   })
   try {
     return await waitForPromiseWithSignal(Promise.race([scan, expired]), signal)

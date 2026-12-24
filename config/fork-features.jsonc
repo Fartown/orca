@@ -7307,6 +7307,7 @@
         "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
         "src/renderer/src/runtime/source-control/git/runtime-git-status-client.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/repos/use-repository-catalog.ts",
         "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
         "src/renderer/src/store/slices/worktrees/listing/use-worktree-catalog.ts",
         "src/renderer/src/store/use-app-store-keys.ts",
@@ -7317,7 +7318,9 @@
         "src/shared/identifiers/non-secure-context-uuid.ts",
         "src/shared/quick-open/quick-open-filter.ts",
         "src/shared/quick-open/quick-open-path-search.ts",
-        "src/shared/quick-open/quick-open-query-target.ts"
+        "src/shared/quick-open/quick-open-query-target.ts",
+        "src/shared/quick-open/quick-open-result-heap.ts",
+        "src/shared/repository/repo-kind.ts"
       ],
       "policyId": "quick-open-fast-search",
       "ownedPaths": [
@@ -7364,7 +7367,7 @@
         },
         {
           "file": "src/renderer/src/components/file-actions/quick-open/quick-open-file-list.ts",
-          "mustContain": "void searchPaths(true)",
+          "mustContain": "? searchPaths(true).then(",
           "why": "an older list is replaced once the host rescanned"
         },
         {
