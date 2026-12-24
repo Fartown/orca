@@ -3,6 +3,7 @@ import MermaidBlock, {
 } from '@/components/editor/diagrams/MermaidBlock'
 import { embedFileHref, type EmbedFiles } from '@/markdown-embed-blocks/embed-files'
 import type { EmbedSurface } from '@/markdown-embed-blocks/embed-surface'
+import { openAppHttpLink } from './viewer-app-link-shim'
 
 /** The address of a file beside the shared document; only this site's files are shared with it. */
 function sharedFile(path: string): URL | null {
@@ -30,7 +31,7 @@ const files: EmbedFiles = {
 }
 
 const openDiagram = ({ svg }: RenderedMermaidDiagram): void => {
-  window.open(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })))
+  openAppHttpLink(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })))
 }
 
 export const renderShareMermaid = (source: string): React.JSX.Element => (
