@@ -32,7 +32,8 @@ const created = z.object({
     url: z.string(),
     new_blocks: z.array(z.object({ block_type: z.string(), block_token: z.string() })).nullish()
   }),
-  warnings: z.array(z.string()).nullish()
+  warnings: z.array(z.string()).nullish(),
+  local_resource_failures: z.array(z.object({ kind: z.string(), occurrence: z.number() })).nullish()
 })
 const uploaded = z.object({ file_token: z.string() })
 
@@ -78,13 +79,18 @@ export async function pushMarkdownToFeishu(
   await writeFile(join(lark.folder, 'document.md'), upload.content)
 
   const title = upload.title ?? basename(request.file, extname(request.file))
-  const { document, warnings } = await lark.run(
+  const { document, warnings, local_resource_failures } = await lark.run(
     ['docs', '+create', '--title', title, '--doc-format', 'markdown']
       .concat(['--content', '@./document.md'])
       .concat(request.parent ? ['--parent-token', request.parent] : []),
     created
   )
-  const left = upload.left.concat(warnings ?? [])
+  const left = upload.left.concat(
+    warnings ?? [],
+    (local_resource_failures ?? []).map(
+      ({ kind, occurrence }) => `${kind} ${occurrence}: Feishu did not take it`
+    )
+  )
 
   const tokens = (document.new_blocks ?? []).flatMap(({ block_type, block_token }) =>
     block_type === 'whiteboard' ? [block_token] : []

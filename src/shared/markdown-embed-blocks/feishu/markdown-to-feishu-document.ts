@@ -6,6 +6,7 @@ import { extractFrontMatter } from '../../markdown/markdown-front-matter'
 import { escapeXml } from './board-svg-markup'
 import { readFeishuBoardFile } from './feishu-board-file'
 import type { FeishuBoardCopy } from './feishu-board-nodes'
+import { markdownForFeishu } from './markdown-for-feishu'
 import {
   editMarkdown,
   readMarkdownParts,
@@ -45,7 +46,7 @@ const TAKEN_IMAGE = /^(?:png|jpe?g|gif|webp|bmp|tiff?)$/i
 const MISSING = 'there is no such file'
 const AMONG_WORDS = 'Feishu shows a drawing only on lines of its own'
 const BLANK_BOARD = '<whiteboard type="blank"></whiteboard>'
-const IMAGE_ATTRIBUTES = ['width', 'height', 'caption', 'name', 'scale']
+const IMAGE_ATTRIBUTES = ['width', 'height', 'align', 'caption', 'name', 'scale']
 
 function decodeAddress(address: string): string {
   try {
@@ -250,7 +251,7 @@ export function markdownToFeishuDocument(
   if (heading?.text === upload.title && !parts.some(({ start }) => start < heading.end)) {
     edits.push({ start: heading.start, end: heading.end, text: '' })
   }
-  upload.content = editMarkdown(source, edits).replace(/^(?:[ \t]*\r?\n)+/, '')
+  upload.content = markdownForFeishu(editMarkdown(source, edits)).replace(/^(?:[ \t]*\r?\n)+/, '')
   return upload
 }
 

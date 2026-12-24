@@ -63,7 +63,7 @@ export async function pullFeishuDocument(
   request: { link: string; into: string; overwrite: boolean }
 ): Promise<FeishuPullResult> {
   const { document } = await lark.run(
-    ['docs', '+fetch', '--doc', request.link, '--doc-format', 'markdown'],
+    ['docs', '+fetch', '--doc', request.link, '--doc-format', 'xml', '--detail', 'full'],
     fetched
   )
   const resources = readFeishuResources(document.content)
