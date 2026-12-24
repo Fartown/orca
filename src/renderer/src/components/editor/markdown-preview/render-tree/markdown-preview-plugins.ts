@@ -106,7 +106,16 @@ export const MARKDOWN_PREVIEW_HTML_ID_PREFIX = 'user-content-'
 const markdownPreviewSanitizeSchema = {
   ...defaultSchema,
   clobberPrefix: MARKDOWN_PREVIEW_HTML_ID_PREFIX,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'details', 'summary', 'kbd', 'sub', 'sup', 'ins'],
+  tagNames: [
+    ...(defaultSchema.tagNames ?? []),
+    'details',
+    'summary',
+    'kbd',
+    'sub',
+    'sup',
+    'ins',
+    'u'
+  ],
   protocols: {
     ...defaultSchema.protocols,
     // Why: keep file:// through sanitize so the click handler can open the target.

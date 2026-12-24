@@ -5,7 +5,16 @@ import { TEXT_COLORS } from '../markdown-embed-blocks/text-colors'
 
 export const commentMarkdownSanitizeSchema: SanitizeSchema = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'details', 'summary', 'sub', 'sup', 'ins', 'kbd'],
+  tagNames: [
+    ...(defaultSchema.tagNames ?? []),
+    'details',
+    'summary',
+    'sub',
+    'sup',
+    'ins',
+    'u',
+    'kbd'
+  ],
   attributes: {
     ...defaultSchema.attributes,
     a: [...(defaultSchema.attributes?.a ?? []), 'href', 'title'],

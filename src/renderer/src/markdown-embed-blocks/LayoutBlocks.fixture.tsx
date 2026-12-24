@@ -92,7 +92,7 @@ ${callout(
 
 > 引用
 
-最后一段，有<span style="color: rgb(36,91,219)">蓝字</span>、<span style="background-color: rgba(255,246,122,0.8)">黄底</span>和<span style="color: red">red</span>。`
+最后一段，有<span style="color: rgb(36,91,219)">蓝字</span>、<span style="background-color: rgba(255,246,122,0.8)">黄底</span>、<span style="color: red">red</span>和<u>下划线</u>。`
 )}
 `
 
