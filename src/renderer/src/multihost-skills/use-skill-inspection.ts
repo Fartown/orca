@@ -53,7 +53,7 @@ export function useSkillInspection({
   const [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false)
-  const [confirmNormalize, setConfirmNormalize] = useState(false)
+  const [confirmed, setConfirmed] = useState('')
   const pkg = useSkillPackage(
     tab === 'overview' || !readable ? undefined : location,
     name,
@@ -180,8 +180,20 @@ export function useSkillInspection({
   function toggle(p?: WorkbenchPlacement) {
     void runToggle(p)
   }
+  const confirmKey = JSON.stringify([
+    key,
+    agent?.agent,
+    agent?.path,
+    agent?.toggleToken,
+    left.data?.version,
+    pkg.data?.version
+  ])
+  const confirmNormalize = confirmed === confirmKey && tab === 'diff' && diff === 'agent'
+  const setConfirmNormalize = (open: boolean) => setConfirmed(open ? confirmKey : '')
   async function runNormalize() {
     if (
+      !confirmNormalize ||
+      draft ||
       !writeable ||
       !left.ready ||
       agent?.state !== 'copy' ||

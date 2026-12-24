@@ -84,13 +84,13 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
                 label: sources[value],
                 disabled:
                   (value === 'head' && location.scope !== 'project') ||
-                  (value === 'agent' && !agent) ||
+                  (value === 'agent' && !forked.some((p) => p !== model.independent)) ||
                   (value === 'host' && !otherHosts.length)
               }))}
               onChange={(value) => {
                 const diff = comparisonSources.find((item) => item === value)
                 if (diff) {
-                  work({ diff })
+                  work({ diff, agent: diff === 'agent' ? agent?.agent : undefined })
                 }
               }}
             />

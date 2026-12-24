@@ -3,23 +3,24 @@ import { readdir, readlink, realpath, symlink } from 'node:fs/promises'
 import { basename, dirname, join, relative, isAbsolute, sep, toNamespacedPath } from 'node:path'
 import { createNativeSkillAlias } from '../skills/filesystem/skill-native-alias'
 import { SKILL_INSTALL_PROVIDERS } from '../../shared/skills/installation/skill-install-providers'
-import { summarizeSkillMarkdown } from '../../shared/skills/discovery/skill-metadata'
 import type {
   WorkbenchPlacement,
   WorkbenchSkill
 } from '../../shared/multihost-skills/workbench-contract'
 import { directory, statIfPresent, validateName } from './workbench-package'
-import { readHostPackage } from './workbench-windows-modes'
+import { reviewInventoryRow } from './workbench-placement-review'
 import { workbenchGitStatus } from './workbench-git-read'
 
-import type { AgentRoot, Roots } from './workbench-roots'
-export { workbenchRoots, type HostContext, type Roots, type AgentRoot } from './workbench-roots'
-export function parkedPath(agent: AgentRoot, name: string) {
-  return join(dirname(agent.root), '.orca-disabled-skills', basename(agent.root), name)
-}
-export function disabledRoot(roots: Roots) {
-  return join(dirname(roots.root), '.orca-disabled-skills', 'skills')
-}
+import { disabledRoot, parkedPath, type AgentRoot, type Roots } from './workbench-roots'
+export {
+  disabledRoot,
+  parkedPath,
+  selectedAgent,
+  workbenchRoots,
+  type HostContext,
+  type Roots,
+  type AgentRoot
+} from './workbench-roots'
 export function relativeSkillLink(agentDirectory: string, canonical: string) {
   const link = relative(agentDirectory, canonical)
   if (relative(agentDirectory, dirname(canonical)) === '' || isAbsolute(link)) {
@@ -43,14 +44,6 @@ export async function createWorkbenchLink(target: string, canonical: string, fin
   }
   // A staged POSIX link must already be relative to its final parent.
   await symlink(relativeSkillLink(dirname(finalPath), canonical), target, 'dir')
-}
-
-export function selectedAgent(roots: Roots, agent: string) {
-  const match = roots.agents.find((a) => a.agent === agent)
-  if (!match) {
-    throw new Error('Unknown agent')
-  }
-  return match
 }
 
 export async function placement(
@@ -189,9 +182,6 @@ export async function listWorkbench(roots: Roots, selectedName?: string) {
     const canonical = !unsafe.has(roots.root) && !!entry
     const hasParked = entries.has(join(disabledRoot(roots), name))
     const parked = !canonical && hasParked
-    const copy =
-      placements.find((p) => p.state === 'copy') ??
-      placements.find((p) => p.state === 'disabled-copy')
     const row: WorkbenchSkill = {
       name,
       canonical,
@@ -209,35 +199,12 @@ export async function listWorkbench(roots: Roots, selectedName?: string) {
       if (unsafe.has(roots.root)) {
         throw new Error('The shared Skill directory is inaccessible')
       }
-      const path = canonical
-        ? join(roots.root, name)
-        : parked
-          ? join(disabledRoot(roots), name)
-          : copy?.state === 'disabled-copy'
-            ? parkedPath(selectedAgent(roots, copy.agent), name)
-            : copy?.path
-      if (path) {
-        const target = parked
-          ? join(roots.root, name)
-          : !canonical && copy?.state === 'disabled-copy'
-            ? copy.path
-            : path
-        const packet = await readHostPackage(roots.state, path, name, undefined, target)
-        const md = packet.files.find((f) => f.path === 'SKILL.md')
-        row.description =
-          md?.encoding === 'utf8' ? summarizeSkillMarkdown(md.content).description : null
-        row.version = canonical ? packet.version : null
-        if (parked && packet.version) {
-          row.parkedVersion = packet.version
-        }
-        row.updatedAt = packet.updatedAt
-        row.fileCount = packet.files.length
-      }
+      await reviewInventoryRow(roots, row)
     } catch (error) {
       if (
         error instanceof Error &&
         error.message === 'Package needs SKILL.md' &&
-        !placements.some((p) => p.state === 'disabled-copy')
+        !placements.some((p) => p.state === 'disabled-copy' || (p.state === 'copy' && !p.error))
       ) {
         continue
       }

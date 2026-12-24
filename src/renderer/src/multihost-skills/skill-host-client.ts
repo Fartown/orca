@@ -85,6 +85,7 @@ export async function callSkillHost<T extends WorkbenchRequest>(
   const reviewedCommit =
     request.action === 'commit' && request.skills.some((skill) => skill.links !== undefined)
   const management =
+    (request.action === 'toggle' && request.expectedToken !== undefined) ||
     request.action === 'setShared' ||
     request.action === 'setAgent' ||
     (request.action === 'apply' && (request.agent !== undefined || request.files.length > 512))
@@ -103,7 +104,15 @@ export async function callSkillHost<T extends WorkbenchRequest>(
     lastVerifiedRuntimeStatus(
       readRuntimeStatuses().get(target.environmentId)
     )?.capabilities?.includes(WORKBENCH_TRANSFER_CAPABILITY)
-  const rpc = <R>(params: WorkbenchWireParams) => {
+  const expectedWorkspacePath =
+    projectId && host.managementSupported
+      ? host.workspaces.find((w) => w.id === projectId)?.path
+      : undefined
+  const rpc = <R>(wire: WorkbenchWireParams) => {
+    const params =
+      expectedWorkspacePath && ('request' in wire || wire.transfer === 'begin')
+        ? { ...wire, expectedWorkspacePath }
+        : wire
     // A transport signal would open a per-read subscription instead of using shared control.
     const signal =
       'transfer' in params && params.transfer === 'release' ? undefined : admissionSignal

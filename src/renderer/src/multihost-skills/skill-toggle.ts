@@ -45,11 +45,20 @@ export async function changeEnabled(
       throw new Error(t('multihostSkills.verifyFailed', 'Agent did not confirm this change.'))
     }
   } else {
+    if (!managed || !p.toggleToken) {
+      throw new Error(
+        t(
+          'multihostSkills.upgrade',
+          'Read-only inventory. Update Orca on this host to manage packages.'
+        )
+      )
+    }
     await callSkillHost(
       location.host,
       {
         scope,
         action: 'toggle',
+        expectedToken: p.toggleToken,
         name,
         agent: p.agent,
         enabled: p.state === 'absent' || p.state === 'disabled-copy'

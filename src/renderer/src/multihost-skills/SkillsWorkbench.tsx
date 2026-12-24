@@ -18,6 +18,7 @@ import {
   useWorkbenchState,
   type SkillLocation
 } from './skill-workbench-state'
+import { bindSelection, resolveSelection } from './skill-selection'
 import { SkillMatrix } from './SkillMatrix'
 import { SkillInspector, type Inspection } from './SkillInspector'
 import { SkillHistory } from './SkillHistory'
@@ -43,7 +44,11 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => setRevision((n) => n + 1), [])
   const [targets, plan] = useState<PlanTarget[] | null>(null),
-    [dialog, setDialog] = useState<'new' | 'history' | 'commit' | null>(null)
+    [dialog, setDialog] = useState<{
+      kind: 'new' | 'history' | 'commit'
+      key: string
+      name: string
+    } | null>(null)
   const [expanded, setExpanded] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const page = useRef<HTMLElement>(null)
@@ -89,26 +94,19 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
       ])
     ].map((name) => ({ location, name }))
   })
-  const requested = locations.find((l) => l.host.id === selection.hostId)
-  const keepSelection =
-    !!selection.name &&
-    (selection.tab !== 'overview' ||
-      names.includes(selection.name) ||
-      (requested && !inventoryReady(requested, inventoryFor(requested))))
-  const chosenName = keepSelection ? selection.name : (names[0] ?? '')
-  const selectedLocation =
-    (chosenName && !keepSelection
-      ? locations.find((l) =>
-          inventoryFor(l).data?.skills.some((s) => s.name === chosenName && !s.error)
-        )
-      : undefined) ??
-    requested ??
-    base
-  const selected: Inspection = {
-    ...(keepSelection ? selection : { tab: 'overview' as const }),
-    hostId: selectedLocation?.host.id ?? selection.hostId,
-    name: chosenName
+  const { selectedLocation, chosenName, selected, unavailable } = resolveSelection(
+    selection,
+    locations,
+    base,
+    names,
+    inventoryFor
+  )
+  function choose(next: Inspection) {
+    setSelection(bindSelection(next, locations, inventoryFor))
   }
+  const commitLocation =
+    dialog?.kind === 'commit' ? locations.find((l) => locationKey(l) === dialog.key) : undefined
+  const initialCreateLocation = dialog?.kind === 'new' ? dialog.key : undefined
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (
@@ -147,19 +145,24 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   }, [expanded, selection, setSelection, onBack])
-  function openDialog(value: typeof dialog) {
-    setDialog(value)
+  function openDialog(kind: 'new' | 'history' | 'commit') {
+    const key = selectedLocation
+      ? kind === 'history'
+        ? packageKey(selectedLocation, chosenName)
+        : locationKey(selectedLocation)
+      : ''
+    setDialog({ kind, key, name: chosenName })
   }
   const pendingTargets = syncTargets(base, locations, inventoryFor)
   const ready = selectedLocation && inventoryReady(selectedLocation, inventoryFor(selectedLocation))
   const inspector =
-    base && chosenName ? (
+    base && chosenName && selectedLocation ? (
       <SkillInspector
         key={JSON.stringify([packageKey(selectedLocation, chosenName), selected.editAgent])}
         selection={selected}
         locations={locations}
         base={base}
-        select={setSelection}
+        select={choose}
         revision={revision}
         refresh={refresh}
         plan={plan}
@@ -168,7 +171,12 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
       />
     ) : (
       <p className="m-auto p-4 text-sm text-muted-foreground">
-        {t('multihostSkills.selectSkill', 'Select a skill to inspect its package.')}
+        {unavailable
+          ? t(
+              'multihostSkills.targetChanged',
+              'The selected host or workspace changed. Select a Skill again to continue.'
+            )
+          : t('multihostSkills.selectSkill', 'Select a skill to inspect its package.')}
       </p>
     )
   return (
@@ -210,7 +218,12 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
           ))}
         </div>
         <div className="ml-auto flex flex-wrap gap-1.5">
-          <Button size="xs" variant="outline" disabled={!ready} onClick={() => openDialog('new')}>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={!locations.some((l) => inventoryReady(l, inventoryFor(l)))}
+            onClick={() => openDialog('new')}
+          >
             <Plus />
             {t('multihostSkills.newSkill', 'New skill')}
           </Button>
@@ -265,7 +278,12 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
             size="xs"
             variant="ghost"
             disabled={!chosenName || !ready}
-            onClick={() => setSelection({ ...selected, tab: 'diff', diff: 'head' })}
+            onClick={() => {
+              choose({ ...selected, tab: 'diff', diff: 'head', editAgent: undefined })
+              if (compact) {
+                setExpanded(true)
+              }
+            }}
           >
             {t('multihostSkills.gitDiff', 'Git diff')}
           </Button>
@@ -277,7 +295,7 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
         </div>
       )}
       {base &&
-        (expanded ? (
+        (expanded && !unavailable ? (
           inspector
         ) : (
           <WorkbenchSplit
@@ -291,10 +309,8 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
                 base={base}
                 selection={selected}
                 select={(next) => {
-                  setSelection(next)
-                  if (compact) {
-                    setExpanded(true)
-                  }
+                  choose(next)
+                  setExpanded(compact)
                 }}
                 names={names}
                 plan={plan}
@@ -326,31 +342,30 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
           onApplied={refresh}
         />
       )}
-      {dialog === 'history' && selectedLocation && (
+      {dialog?.kind === 'history' && (
         <SkillHistory
           targets={historyTargets}
-          preferred={packageKey(selectedLocation, chosenName)}
+          preferred={dialog.key}
           revision={revision}
           refresh={refresh}
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog === 'commit' && selectedLocation && (
+      {dialog?.kind === 'commit' && commitLocation && (
         <SkillCommitDialog
-          key={locationKey(selectedLocation)}
-          location={selectedLocation}
-          name={chosenName}
+          key={dialog.key}
+          location={commitLocation}
+          name={dialog.name}
           onClose={() => setDialog(null)}
           refresh={refresh}
         />
       )}
-      {dialog === 'new' && selectedLocation && (
+      {initialCreateLocation !== undefined && (
         <SkillCreateDialog
-          key={locationKey(selectedLocation)}
-          selectedLocation={selectedLocation}
-          ready={ready}
+          locations={locations}
+          initialLocation={initialCreateLocation}
           compact={compact}
-          setSelection={setSelection}
+          setSelection={choose}
           setExpanded={setExpanded}
           close={() => setDialog(null)}
           refresh={refresh}

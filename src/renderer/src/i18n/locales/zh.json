@@ -35781,6 +35781,11 @@
     "targetChanged": "粘贴已取消：完成前目标终端已变化。"
   },
   "multihostSkills": {
+    "historyUnavailable": "所选主机或包已不可用。请重新选择要查看历史的包。",
+    "pickDestination": "请选择要创建 Skill 的目标主机。",
+    "planUnavailable": "来源或目标主机不可用，相关包已暂停同步。",
+    "targetChanged": "选中的主机或工作区已变更，请重新选择 Skill。",
+    "upgradeToggle": "请更新此主机上的 Orca 后再更改 Agent 设置。",
     "missingCopy": "当前 Agent 副本不可用，请选择其他来源。",
     "historyPaused": "请先在概览里启用所选包，再恢复快照。",
     "parkedConflict": "{{path}} 已有同名停用副本。现有包和停用副本均已保留。",

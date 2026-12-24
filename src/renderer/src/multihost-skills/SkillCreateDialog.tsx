@@ -1,3 +1,4 @@
+import { WorkbenchPicker } from './WorkbenchPicker'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -12,6 +13,8 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { callSkillHost } from './skill-host-client'
 import {
+  inventoryReady,
+  locationKey,
   failureText,
   packageKey,
   useInventoryLookup,
@@ -21,16 +24,16 @@ import {
 import type { Inspection } from './skill-inspection-types'
 
 export function SkillCreateDialog({
-  selectedLocation,
-  ready,
+  locations,
+  initialLocation,
   compact,
   setSelection,
   setExpanded,
   refresh,
   close
 }: {
-  selectedLocation: SkillLocation
-  ready: boolean
+  locations: SkillLocation[]
+  initialLocation: string
   compact: boolean
   setSelection: (s: Inspection) => void
   setExpanded: (v: boolean) => void
@@ -39,19 +42,26 @@ export function SkillCreateDialog({
 }) {
   const t = useTranslate()
   const inventoryFor = useInventoryLookup()
-  const scope = selectedLocation.scope
+  const [target, setTarget] = useState(() =>
+    locations.some((l) => locationKey(l) === initialLocation && inventoryReady(l, inventoryFor(l)))
+      ? initialLocation
+      : ''
+  )
+  const selectedLocation = locations.find((l) => locationKey(l) === target)
+  const ready = selectedLocation && inventoryReady(selectedLocation, inventoryFor(selectedLocation))
   const [newName, setNewName] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('')
   async function create() {
-    if (busy || !ready || !newName.trim()) {
+    if (!selectedLocation || busy || !ready || !newName.trim()) {
       return
     }
     setBusy(true)
     setError('')
     try {
       const name = newName.trim(),
-        loc = selectedLocation
+        loc = selectedLocation,
+        scope = loc.scope
       const file = {
         path: 'SKILL.md',
         encoding: 'utf8' as const,
@@ -97,7 +107,9 @@ export function SkillCreateDialog({
         <DialogHeader>
           <DialogTitle>{t('multihostSkills.newSkill', 'New skill')}</DialogTitle>
           <DialogDescription>
-            {selectedLocation.host.label} · {inventoryFor(selectedLocation).data?.root}
+            {selectedLocation
+              ? inventoryFor(selectedLocation).data?.root
+              : t('multihostSkills.pickDestination', 'Select a destination to create this Skill.')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -107,6 +119,17 @@ export function SkillCreateDialog({
           }}
           className="grid gap-3"
         >
+          <WorkbenchPicker
+            label={t('multihostSkills.copyHost', 'Package host')}
+            value={selectedLocation ? target : ''}
+            disabled={busy}
+            options={locations.map((l) => ({
+              value: locationKey(l),
+              label: l.host.label,
+              disabled: !inventoryReady(l, inventoryFor(l))
+            }))}
+            onChange={setTarget}
+          />
           <label className="grid gap-1 text-sm">
             {t('multihostSkills.packageName', 'Package name')}
             <Input

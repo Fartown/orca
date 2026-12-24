@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Ellipsis, Search, CircleDashed } from 'lucide-react'
 import { cellColors, icons, matrixLabels } from './skill-matrix-labels'
 import { Button } from '@/components/ui/button'
@@ -18,13 +17,18 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkbenchSkill } from '../../../shared/multihost-skills/workbench-contract'
-import { inventoryReady, useInventoryLookup, type SkillLocation } from './skill-workbench-state'
+import {
+  inventoryReady,
+  useInventoryLookup,
+  useWorkbenchState,
+  type SkillLocation
+} from './skill-workbench-state'
 import type { Inspection } from './SkillInspector'
 import { WorkbenchPicker } from './WorkbenchPicker'
 import type { PlanTarget } from './SkillSyncPlan'
 
 import { syncTargets } from './skill-sync-targets'
-import { matrixCell } from './skill-matrix-state'
+import { matrixCell, matrixSource } from './skill-matrix-state'
 export function SkillMatrix({
   locations,
   base,
@@ -44,9 +48,9 @@ export function SkillMatrix({
 }): React.JSX.Element {
   const inventoryFor = useInventoryLookup()
   const t = useTranslate(),
-    [query, setQuery] = useState(''),
-    [filter, setFilter] = useState('all'),
-    [agent, setAgent] = useState('all')
+    [query, setQuery] = useWorkbenchState(`search-${base.scope}`, ''),
+    [filter, setFilter] = useWorkbenchState(`filter-${base.scope}`, 'all'),
+    [agent, setAgent] = useWorkbenchState(`agent-${base.scope}`, 'all')
   const inventories = new Map(
     locations.map((l) => [l.host.id, new Map(inventoryFor(l).data?.skills.map((s) => [s.name, s]))])
   )
@@ -55,19 +59,6 @@ export function SkillMatrix({
   const baseInventory = inventoryFor(base)
   const currentBase = base.host.reachable && base.host.workbenchSupported && !baseInventory.error
   const baselineFor = (name: string) => (currentBase ? lookup(base, name) : undefined)
-  const preferred = (name: string) => {
-    const options = [base, ...locations].filter((l) => lookup(l, name))
-    return (
-      options.find(
-        (l) =>
-          inventoryReady(l, inventoryFor(l)) &&
-          !lookup(l, name)?.error &&
-          lookup(l, name)?.sharedEnabled !== false
-      ) ??
-      options[0] ??
-      base
-    )
-  }
   const cell = (
     loc: SkillLocation,
     skill: WorkbenchSkill | undefined,
@@ -89,6 +80,27 @@ export function SkillMatrix({
       skill,
       baseline,
       agent
+    )
+  }
+  const preferred = (name: string) => {
+    const options = [base, ...locations].filter((l) =>
+      filter === 'all'
+        ? matrixSource(lookup(l, name), agent).matches
+        : cell(l, lookup(l, name), baselineFor(name)) === filter
+    )
+    return (
+      options.find(
+        (l) =>
+          inventoryReady(l, inventoryFor(l)) &&
+          matrixSource(lookup(l, name), agent, filter).editable
+      ) ??
+      options.find(
+        (l) =>
+          inventoryReady(l, inventoryFor(l)) &&
+          matrixSource(lookup(l, name), agent, filter).readable
+      ) ??
+      options[0] ??
+      base
     )
   }
   const byAgent = new Map<string, string>()
@@ -119,7 +131,12 @@ export function SkillMatrix({
   )
   const pick = (name: string) => {
     const l = preferred(name)
-    select({ name, hostId: l.host.id, tab: 'overview' })
+    select({
+      name,
+      hostId: l.host.id,
+      tab: 'overview',
+      editAgent: matrixSource(lookup(l, name), agent, filter).editAgent
+    })
   }
   return (
     <section
@@ -235,24 +252,19 @@ export function SkillMatrix({
             {filtered.map((name) => {
               const baseline = baselineFor(name),
                 picked = preferred(name),
-                copy = lookup(picked, name)
+                copy = lookup(picked, name),
+                { editable, readable, editAgent } = matrixSource(copy, agent, filter)
               const targets = planned.filter((target) => target.name === name)
               const actions = [
                 {
                   label: t('multihostSkills.editFiles', 'Edit package files'),
-                  disabled:
-                    !picked.host.workbenchSupported ||
-                    !!copy?.error ||
-                    copy?.sharedEnabled === false,
-                  run: () => select({ name, hostId: picked.host.id, tab: 'edit' })
+                  disabled: !picked.host.workbenchSupported || !editable,
+                  run: () => select({ name, hostId: picked.host.id, tab: 'edit', editAgent })
                 },
                 {
                   label: t('multihostSkills.review', 'Review'),
-                  disabled:
-                    !picked.host.workbenchSupported ||
-                    !!copy?.error ||
-                    copy?.sharedEnabled === false,
-                  run: () => select({ name, hostId: picked.host.id, tab: 'review' })
+                  disabled: !picked.host.workbenchSupported || !readable,
+                  run: () => select({ name, hostId: picked.host.id, tab: 'review', editAgent })
                 },
                 {
                   label: t('multihostSkills.align', 'Align to baseline…'),
@@ -313,6 +325,10 @@ export function SkillMatrix({
                                           ? 'diff'
                                           : 'overview',
                                       agent: agent === 'all' ? undefined : agent,
+                                      editAgent:
+                                        state === 'fork' && s?.canonical
+                                          ? undefined
+                                          : matrixSource(s, agent).editAgent,
                                       diff: state === 'fork' && s?.canonical ? 'agent' : 'host'
                                     })
                                   }

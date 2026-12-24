@@ -55,3 +55,18 @@ export async function workbenchRoots(scope: WorkbenchScope, context: HostContext
   }
 }
 export type Roots = Awaited<ReturnType<typeof workbenchRoots>>
+
+export function parkedPath(agent: AgentRoot, name: string) {
+  return join(dirname(agent.root), '.orca-disabled-skills', basename(agent.root), name)
+}
+export function disabledRoot(roots: Roots) {
+  return join(dirname(roots.root), '.orca-disabled-skills', 'skills')
+}
+
+export function selectedAgent(roots: Roots, agent: string) {
+  const match = roots.agents.find((a) => a.agent === agent)
+  if (!match) {
+    throw new Error('Unknown agent')
+  }
+  return match
+}

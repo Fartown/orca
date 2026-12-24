@@ -35988,6 +35988,11 @@
     "targetChanged": "Paste cancelled: terminal target changed before paste completed."
   },
   "multihostSkills": {
+    "historyUnavailable": "The selected host or package is unavailable. Choose a package to view its history.",
+    "pickDestination": "Select a destination to create this Skill.",
+    "planUnavailable": "A source or destination is unavailable. Sync is paused for affected packages.",
+    "targetChanged": "The selected host or workspace changed. Select a Skill again to continue.",
+    "upgradeToggle": "Update Orca on this host to safely change Agent settings.",
     "missingCopy": "The selected Agent copy is unavailable. Choose another package source.",
     "historyPaused": "Enable the selected package in Overview before restoring a snapshot.",
     "parkedConflict": "A disabled copy with this name already exists at {{path}}. Both copies are preserved.",

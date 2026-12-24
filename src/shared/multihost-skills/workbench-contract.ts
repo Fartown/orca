@@ -37,7 +37,14 @@ export const WorkbenchRequestSchema = lazyZodSchema(() => {
       agent: agent.optional(),
       files: z.array(file).min(1).max(WORKBENCH_MAX_FILES)
     }),
-    z.strictObject({ scope, action: z.literal('toggle'), name, agent, enabled: z.boolean() }),
+    z.strictObject({
+      scope,
+      action: z.literal('toggle'),
+      name,
+      agent,
+      enabled: z.boolean(),
+      expectedToken: version.optional()
+    }),
     z.strictObject({
       scope,
       action: z.literal('setShared'),
@@ -111,6 +118,7 @@ export type WorkbenchPlacement = {
   repoRelativePath?: string
   nonGitLink?: boolean
   runtime?: AgentRuntimeStatus
+  toggleToken?: string
   parkedConflict?: string
   error?: string
   state: 'shared' | 'linked' | 'copy' | 'disabled-copy' | 'absent' | 'external'

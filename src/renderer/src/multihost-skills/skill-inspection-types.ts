@@ -11,6 +11,8 @@ export type Inspection = {
   diff?: 'host' | 'agent' | 'head' | 'draft'
   agent?: string
   editAgent?: string
+  targetKey?: string
+  sharedOnly?: boolean
 }
 
 export type InspectorProps = {
@@ -30,12 +32,13 @@ export function inspectionSource(skill: WorkbenchSkill | undefined, selection: I
     skill?.placements.filter((p) => p.state === 'copy' || p.state === 'disabled-copy') ?? []
   const independent = selection.editAgent
     ? forked.find((p) => p.agent === selection.editAgent)
-    : !skill?.canonical && skill?.sharedEnabled !== false
+    : !selection.sharedOnly && !skill?.canonical && skill?.sharedEnabled !== false
       ? (forked.find((p) => p.state === 'copy') ?? forked[0])
       : undefined
   const agent =
-    forked.find((p) => p.agent === selection.agent && p !== independent) ??
-    forked.find((p) => p !== independent)
+    selection.agent && selection.diff === 'agent'
+      ? forked.find((p) => p.agent === selection.agent && p !== independent)
+      : forked.find((p) => p !== independent)
   const sourceAgent = selection.editAgent ?? independent?.agent
   const readable = sourceAgent ? !!independent : !!skill?.canonical && !skill.error
   return { forked, independent, agent, sourceAgent, readable }

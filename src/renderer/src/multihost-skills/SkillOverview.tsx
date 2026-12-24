@@ -69,8 +69,12 @@ export function SkillOverview({ model }: { model: SkillInspection }) {
         <Button
           size="xs"
           variant="outline"
-          disabled={!skill || disabled || !!skill.error || !location.host.workbenchSupported}
-          onClick={() => work({ tab: 'edit', editAgent: undefined })}
+          disabled={
+            !skill ||
+            (model.independent ? model.independent.state !== 'copy' : disabled || !!skill.error) ||
+            !location.host.workbenchSupported
+          }
+          onClick={() => work({ tab: 'edit' })}
         >
           {t('multihostSkills.editFiles', 'Edit package files')}
         </Button>
@@ -178,6 +182,14 @@ export function SkillOverview({ model }: { model: SkillInspection }) {
             'Agent reports confirm availability for this directory. Other rows describe files and links only.'
           )}
         </p>
+        {skill && !managed && location.host.workbenchSupported && (
+          <p className="mb-2 text-xs text-muted-foreground">
+            {t(
+              'multihostSkills.upgradeToggle',
+              'Update Orca on this host to safely change Agent settings.'
+            )}
+          </p>
+        )}
         {!placements.length && (
           <p className="text-xs">
             {inventory.error ||
@@ -201,7 +213,9 @@ export function SkillOverview({ model }: { model: SkillInspection }) {
                 !!p.error ||
                 (!!p.parkedConflict && !native) ||
                 (!native &&
-                  (shared ||
+                  (!managed ||
+                    !p.toggleToken ||
+                    shared ||
                     p.state === 'external' ||
                     (!copy && (disabled || !skill?.canonical)) ||
                     !!p.runtime))

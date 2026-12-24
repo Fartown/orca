@@ -1,4 +1,26 @@
 import type { WorkbenchSkill } from '../../../shared/multihost-skills/workbench-contract'
+export function matrixSource(skill: WorkbenchSkill | undefined, agent: string, filter = 'all') {
+  const placement =
+    agent === 'all'
+      ? filter === 'fork' || (!skill?.canonical && skill?.sharedEnabled !== false)
+        ? (skill?.placements.find((p) => p.state === 'copy') ??
+          skill?.placements.find((p) => p.state === 'disabled-copy'))
+        : undefined
+      : skill?.placements.find((p) => p.agent === agent && p.state !== 'absent')
+  const matches = !!skill && (agent === 'all' || !!placement)
+  const independent = placement?.state === 'copy' || placement?.state === 'disabled-copy'
+  const readable =
+    matches &&
+    !placement?.error &&
+    (independent || (!!skill.canonical && !skill.error && placement?.state !== 'external'))
+  return {
+    matches,
+    readable,
+    editable: readable && placement?.state !== 'disabled-copy',
+    editAgent: independent ? placement.agent : undefined
+  }
+}
+
 export function matrixCell(
   reachable: boolean,
   available: boolean,

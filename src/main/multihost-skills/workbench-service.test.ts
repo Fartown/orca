@@ -340,10 +340,44 @@ it('preserves a divergent agent directory through normalization, rollback and di
     run({ ...key, action: 'rollback', snapshot: linked.id, expectedVersion: copy.version })
   ).rejects.toThrow('version changed')
   expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
+  await expect(
+    run({
+      ...key,
+      action: 'toggle',
+      agent: 'claude',
+      enabled: false,
+      expectedToken: placement?.toggleToken
+    })
+  ).rejects.toThrow('Agent placement changed')
   await run({ ...key, action: 'toggle', agent: 'claude', enabled: false })
   await expect(readFile(join(agent, 'SKILL.md'))).rejects.toMatchObject({ code: 'ENOENT' })
   await run({ ...key, action: 'toggle', agent: 'claude', enabled: true })
   expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
+})
+
+it('only restores the reviewed disabled copy, even when another agent copy is unreadable', async () => {
+  const { run, home } = await fixture()
+  const parked = join(home, '.claude', '.orca-disabled-skills', 'skills', 'example')
+  const active = join(home, '.claude', 'skills', 'example', 'SKILL.md')
+  const token = async () =>
+    (await run({ scope: 'global', action: 'list' })).skills[0].placements.find(
+      (p) => p.agent === 'claude'
+    )?.toggleToken
+  const enable = (expectedToken?: string) =>
+    run({ ...key, action: 'toggle', agent: 'claude', enabled: true, expectedToken })
+  const absent = await token()
+  await mkdir(parked, { recursive: true })
+  await writeFile(join(parked, 'SKILL.md'), 'first copy')
+  await expect(enable(absent)).rejects.toThrow('Agent placement changed')
+  const first = await token()
+  await writeFile(join(parked, 'SKILL.md'), 'changed copy')
+  await expect(enable(first)).rejects.toThrow('Agent placement changed')
+  await expect(readFile(active)).rejects.toMatchObject({ code: 'ENOENT' })
+  await mkdir(join(home, '.cursor', 'skills', 'example'), { recursive: true })
+  const current = await token()
+  expect(current).toBeDefined()
+  await enable(current)
+  expect(await readFile(active, 'utf8')).toBe('changed copy')
 })
 
 it('keeps history discoverable after reverting a new package to absence and restores it again', async () => {

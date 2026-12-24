@@ -46,7 +46,8 @@ export function locationKey({ host, scope, workspaceId }: SkillLocation): string
     host.id,
     host.pairingRevision,
     scope,
-    scope === 'project' ? workspaceId : ''
+    scope === 'project' ? workspaceId : '',
+    ...(scope === 'project' ? [host.workspaces.find((w) => w.id === workspaceId)?.path] : [])
   ])
 }
 export function canRead(location: SkillLocation): boolean {
@@ -64,16 +65,13 @@ export function inventoryReady(location: SkillLocation, inventory: Inventory): b
 }
 
 function readIdentity(location: SkillLocation): string {
-  const { host, scope, workspaceId } = location
-  const path =
-    scope === 'project' ? host.workspaces.find((w) => w.id === workspaceId)?.path : undefined
+  const { host } = location
   return JSON.stringify([
     locationKey(location),
     host.connectionGeneration,
     host.workbenchSupported,
     host.managementSupported,
-    host.reviewedLinksSupported,
-    path
+    host.reviewedLinksSupported
   ])
 }
 

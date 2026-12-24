@@ -16,7 +16,7 @@ import { unpackWorkbenchValue } from '../../shared/multihost-skills/workbench-tr
 import { workbenchTransfers } from './workbench-transfers'
 
 async function runWorkbenchRpc(
-  params: { workspaceId?: string; request: WorkbenchRequest },
+  params: { workspaceId?: string; expectedWorkspacePath?: string; request: WorkbenchRequest },
   runtime: Pick<OrcaRuntimeService, 'showManagedWorktree' | 'resolveStructuredAgentAccountHome'>,
   access: 'read' | 'write'
 ) {
@@ -29,6 +29,14 @@ async function runWorkbenchRpc(
     const worktree = await runtime.showManagedWorktree(`id:${params.workspaceId}`, 'local')
     if (worktree.id !== params.workspaceId || !isAbsolute(worktree.path)) {
       throw new Error('Workspace is unavailable on this Skills host.')
+    }
+    if (
+      params.expectedWorkspacePath !== undefined &&
+      params.expectedWorkspacePath !== worktree.path
+    ) {
+      throw new Error(
+        'Project folder changed. Reopen the Skills workbench and review the destination.'
+      )
     }
     workspacePath = worktree.path
   }
@@ -83,7 +91,8 @@ async function handleWorkbench(
         chunks: [],
         receivedLength: 0,
         expectedLength: params.length,
-        workspaceId: params.workspaceId
+        workspaceId: params.workspaceId,
+        expectedWorkspacePath: params.expectedWorkspacePath
       })
     }
   }
@@ -106,7 +115,11 @@ async function handleWorkbench(
       throw new Error('Invalid staged Skills operation or workspace.')
     }
     const result = await runWorkbenchRpc(
-      { request, workspaceId: upload.workspaceId },
+      {
+        request,
+        workspaceId: upload.workspaceId,
+        expectedWorkspacePath: upload.expectedWorkspacePath
+      },
       context.runtime,
       access
     )

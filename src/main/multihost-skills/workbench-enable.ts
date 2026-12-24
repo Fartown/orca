@@ -10,8 +10,9 @@ import {
   createWorkbenchLink,
   type Roots
 } from './workbench-inventory'
-import { directory, statIfPresent, readPackage } from './workbench-package'
+import { directory, statIfPresent } from './workbench-package'
 import { readHostPackage } from './workbench-windows-modes'
+import { reviewToggle } from './workbench-placement-review'
 
 export async function hasParkedPackage(roots: Roots, name: string) {
   return (
@@ -53,27 +54,41 @@ export async function toggle(
     throw new Error('Refusing to change an unrelated agent placement')
   }
   const parked = parkedPath(agent, name)
-  if (enabled) {
-    if (p.state === 'linked' || p.state === 'copy') {
+  const reviewed = request.expectedToken !== undefined
+  if (enabled !== (p.state === 'absent' || p.state === 'disabled-copy')) {
+    // Legacy callers can repeat an already completed request.
+    if (!reviewed) {
       return
     }
+    throw new Error('Agent placement changed. Refresh and review it again.')
+  }
+  if (reviewed || p.state !== 'linked') {
+    const { token } = await reviewToggle(roots, name, p)
+    if (reviewed && token !== request.expectedToken) {
+      throw new Error('Agent placement changed. Refresh and review it again.')
+    }
+  }
+  if (
+    reviewed &&
+    p.state !== 'disabled-copy' &&
+    (await directory(dirname(parked))) &&
+    (await statIfPresent(parked))
+  ) {
+    throw new Error('A disabled copy already exists')
+  }
+  if (enabled) {
     await directory(agent.root, true)
     if (p.state === 'disabled-copy') {
-      await readPackage(parked, name)
       if (await statIfPresent(p.path)) {
         throw new Error('Agent placement changed')
       }
       await move(parked, p.path)
     } else {
-      if (!(await readHostPackage(roots.state, join(roots.root, name), name)).version) {
-        throw new Error('Canonical skill is missing')
-      }
       await createWorkbenchLink(p.path, join(roots.root, name))
     }
   } else if (p.state === 'linked') {
     await unlink(p.path)
   } else if (p.state === 'copy') {
-    await readPackage(p.path, name)
     await directory(dirname(parked), true)
     if (await statIfPresent(parked)) {
       throw new Error('A disabled copy already exists')
