@@ -36,6 +36,7 @@ import {
 import { drawnSvgSize } from '../../../src/shared/markdown-embed-blocks/svg-embed-source'
 import { MarkdownLinkHandlerContext } from '../components/markdown/links/markdown-link-handler'
 import type { MobilePanZoomImage } from '../files/media/presentation/MobilePanZoomImage'
+import { useWindowSafeAreaInsets } from '../layout/side-safe-area'
 import { useBackClaim } from '../navigation/use-back-claim'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import { MobileBoardPick } from './MobileBoardPick'
@@ -84,6 +85,7 @@ export function MobileBoardStage({
   onError
 }: ComponentProps<typeof MobilePanZoomImage> & { markup: string }) {
   const dark = useMobileColorScheme() === 'dark'
+  const statusBar = useWindowSafeAreaInsets().top
   const openLink = useContext(MarkdownLinkHandlerContext)
   const canvasRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
@@ -174,14 +176,16 @@ export function MobileBoardStage({
     setPicked(again ? (pickAround(picked, board) ?? picked) : pick)
   }
 
+  // The clock and the battery are in the colours of the app, and cannot be read on other paper.
+  const top = paper ? statusBar : 0
   const place = {
-    top: insets?.top ?? 0,
+    top: (insets?.top ?? 0) - top,
     right: insets?.right ?? 0,
     bottom: insets?.bottom ?? 0,
     left: insets?.left ?? 0
   }
   return (
-    <div style={{ ...STAGE_STYLE, background: paper ?? undefined }}>
+    <div style={{ ...STAGE_STYLE, top, background: paper ?? undefined }}>
       {/* The drawing keeps clear of the buttons at rest, and goes under them once it is larger. */}
       <div ref={canvasRef} style={{ ...CANVAS_STYLE, ...place }} onClick={onTap}>
         <div
