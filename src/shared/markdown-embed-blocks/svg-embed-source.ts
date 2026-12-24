@@ -1,8 +1,10 @@
 import { readSvgIntrinsicSize, type SvgIntrinsicSize } from '../file-preview/svg-document'
 
-export type MarkdownDiagramEmbedImage = { markup: string; size: SvgIntrinsicSize | null }
+export type MarkdownDiagramEmbedImage = { markup: string; size: SvgIntrinsicSize }
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
+/** What a browser gives an image that declares no size of its own. */
+const UNSIZED: SvgIntrinsicSize = { width: 300, height: 150 }
 const TEXT_NODE = 3
 const COMMENT_NODE = 8
 
@@ -46,6 +48,10 @@ export function parseSvgSource(source: string): { root: Element; wellFormed: boo
   return root && { root, wellFormed: root === strict }
 }
 
+/** The size SVG markup is shown at when nothing else sets one. */
+export const drawnSvgSize = (markup: string): SvgIntrinsicSize =>
+  readSvgIntrinsicSize(markup) ?? UNSIZED
+
 /** The drawing a `svg` fence holds as image markup, or null when it is not one SVG document. */
 export function readSvgEmbedImage(source: string): MarkdownDiagramEmbedImage | null {
   const parsed = parseSvgSource(source)
@@ -55,5 +61,5 @@ export function readSvgEmbedImage(source: string): MarkdownDiagramEmbedImage | n
   const markup = parsed.wellFormed
     ? source.trim()
     : new XMLSerializer().serializeToString(parsed.root)
-  return { markup, size: readSvgIntrinsicSize(markup) }
+  return { markup, size: drawnSvgSize(markup) }
 }

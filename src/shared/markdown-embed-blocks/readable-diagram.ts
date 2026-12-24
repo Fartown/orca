@@ -1,6 +1,6 @@
 import { contrastRatio, luminance, type Rgba } from '../color/rgba-contrast'
-import { readSvgIntrinsicSize, svgMarkupDataUri } from '../file-preview/svg-document'
-import type { MarkdownDiagramEmbedImage } from './svg-embed-source'
+import { svgMarkupDataUri } from '../file-preview/svg-document'
+import { drawnSvgSize, type MarkdownDiagramEmbedImage } from './svg-embed-source'
 
 // Grey levels: white, and a dark page that light drawings read on.
 const LIGHT_PAGE = 255
@@ -27,18 +27,15 @@ function withStyle(markup: string, css: string): string {
 const onPage = (markup: string, page: number): string =>
   withStyle(markup, `:root{background:rgb(${page} ${page} ${page})!important}`)
 
-function isMeasurable(markup: string): boolean {
-  if (!/<(?:text|foreignObject)\b/.test(markup)) {
-    return false
-  }
+function hasTooManyTags(markup: string): boolean {
   let tag = -1
   for (let tags = 0; tags <= MAX_MEASURED_TAGS; tags += 1) {
     tag = markup.indexOf('<', tag + 1)
     if (tag === -1) {
-      return true
+      return false
     }
   }
-  return false
+  return true
 }
 
 /** The drawing's pixels with nothing under it. */
@@ -80,7 +77,7 @@ async function measureText({
   markup,
   size
 }: MarkdownDiagramEmbedImage): Promise<(page: number) => number> {
-  if (!size || !isMeasurable(markup)) {
+  if (!/<(?:text|foreignObject)\b/.test(markup)) {
     return () => 0
   }
   const [drawn, marked, bare] = await Promise.all([
@@ -137,9 +134,12 @@ async function measureText({
   }
 }
 
-// A drawing that follows the reader's scheme by itself is left to it, as is one drawn off a page.
-const settlesItsOwnColours = (markup: string): boolean =>
-  typeof document === 'undefined' || markup.includes('prefers-color-scheme')
+/** Whether a drawing is shown as it is: it follows the reader's scheme by itself, or is too large to measure. */
+export const keepsItsColours = (markup: string): boolean =>
+  markup.includes('prefers-color-scheme') || hasTooManyTags(markup)
+
+const cannotMeasure = (markup: string): boolean =>
+  typeof document === 'undefined' || keepsItsColours(markup)
 
 /**
  * The drawing to show in a colour scheme. One in colours of its own is usually made for a white
@@ -149,7 +149,7 @@ export async function readableDiagram(
   image: MarkdownDiagramEmbedImage,
   dark: boolean
 ): Promise<MarkdownDiagramEmbedImage> {
-  if (settlesItsOwnColours(image.markup)) {
+  if (cannotMeasure(image.markup)) {
     return image
   }
   const [page, otherPage] = dark ? [DARK_PAGE, LIGHT_PAGE] : [LIGHT_PAGE, DARK_PAGE]
@@ -170,11 +170,11 @@ export async function readableDiagram(
 
 /** An SVG file is loaded once for both schemes: when its text reads on one page only, that page comes with it. */
 export async function readableSvgMarkup(markup: string): Promise<string> {
-  if (settlesItsOwnColours(markup)) {
+  if (cannotMeasure(markup)) {
     return markup
   }
   try {
-    const hiddenOn = await measureText({ markup, size: readSvgIntrinsicSize(markup) })
+    const hiddenOn = await measureText({ markup, size: drawnSvgSize(markup) })
     const onLight = hiddenOn(LIGHT_PAGE)
     const onDark = hiddenOn(DARK_PAGE)
     if (onDark > HIDDEN_SHARE && onLight < onDark / 4) {

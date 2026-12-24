@@ -1,5 +1,12 @@
+import type { PanZoomSize } from '../../document-preview/pan-zoom-view'
+
 /** What a whiteboard says about one of its nodes: the text in it, and the node it belongs to. */
-export type BoardNode = { text: string; parent: string | null }
+export type BoardNode = {
+  text: string
+  parent: string | null
+  /** How large a group is. Nothing names its members: they are what lies in it. */
+  group?: PanZoomSize
+}
 export type BoardNodes = ReadonlyMap<string, BoardNode>
 
 /** Where an SVG exported from a Feishu whiteboard keeps the board's native nodes, as JSON. */
@@ -28,7 +35,18 @@ function readNode(node: unknown): [string, BoardNode][] {
     .flatMap(wordsOf)
     .join('\n')
   const parent = at(node, 'parent_id') ?? at(node, 'mind_map', 'parent_id')
-  return [[id, { text, parent: typeof parent === 'string' && parent !== '' ? parent : null }]]
+  const [width, height] = [Number(at(node, 'width')), Number(at(node, 'height'))]
+  const group = at(node, 'type') === 'group' && width > 0 && height > 0 && { width, height }
+  return [
+    [
+      id,
+      {
+        text,
+        parent: typeof parent === 'string' && parent !== '' ? parent : null,
+        ...(group ? { group } : {})
+      }
+    ]
+  ]
 }
 
 /** The nodes an exported whiteboard brought along; none for any other drawing. */

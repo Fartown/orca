@@ -117,6 +117,34 @@ function branchOf(id: string, { root, nodes }: BoardScene): SVGGraphicsElement[]
   )
 }
 
+/** The smallest group around a pick that has more in it, with the area it takes. */
+function groupOf(
+  pick: BoardPick,
+  { root, nodes }: BoardScene
+): { members: SVGGraphicsElement[]; area: number } | null {
+  let nearest: { members: SVGGraphicsElement[]; area: number } | null = null
+  for (const [id, { group }] of nodes()) {
+    const place = group ? root.getElementById(id) : null
+    const toScreen = place instanceof SVGGraphicsElement ? place.getScreenCTM() : null
+    if (!group || !toScreen) {
+      continue
+    }
+    const from = new DOMPoint(0, 0).matrixTransform(toScreen)
+    const to = new DOMPoint(group.width, group.height).matrixTransform(toScreen)
+    const box = new DOMRect(from.x, from.y, to.x - from.x, to.y - from.y)
+    const area = Math.abs(box.width * box.height)
+    const lies = (thing: Element): boolean =>
+      thing !== place && isInside(thing.getBoundingClientRect(), box)
+    if (area < (nearest?.area ?? Infinity) && pick.every(lies)) {
+      const members = thingsOf(root).filter(lies)
+      if (members.length > pick.length) {
+        nearest = { members, area }
+      }
+    }
+  }
+  return nearest
+}
+
 /** What a click on `target` picks; null on the board itself. */
 export function pickAt(target: Element, { root }: BoardScene): BoardPick | null {
   const drawn = target.closest(`${SHAPES}, ${TEXTS}`)
@@ -139,7 +167,9 @@ export function pickAround(pick: BoardPick, scene: BoardScene): BoardPick | null
     return above
   }
   const around = groupAround(head, scene.root) ?? shapeUnder(head, scene.root)
-  return around && [around]
+  const group = groupOf(pick, scene)
+  const { width, height } = around?.getBoundingClientRect() ?? { width: Infinity, height: 1 }
+  return group && group.area < width * height ? group.members : around && [around]
 }
 
 /** A pick with everything drawn on it, in drawing order and each thing once. */

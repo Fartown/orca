@@ -34,6 +34,7 @@ import {
 } from './local-image-src-path'
 import { readBrowserAttachmentFile } from '@/lib/files/drop/browser-attachment-files'
 import { readableSvgBlob } from '../../../../../shared/markdown-embed-blocks/readable-svg-image'
+import { rememberImageFile } from '@/markdown-embed-blocks/shown-image-file-sizes'
 
 export {
   getLocalImageCacheKey,
@@ -262,6 +263,7 @@ export function loadLocalImageAbsolutePath(
           }
           const url =
             match && reclaimLocalImageUrl(cacheKey, match) ? match : URL.createObjectURL(blob)
+          rememberImageFile(url, decoded, blob)
           return cacheLocalImageBlob(cacheKey, url, blob.size) ? url : null
         }
       ),

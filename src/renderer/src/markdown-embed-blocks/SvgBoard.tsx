@@ -1,15 +1,11 @@
 import React, { useMemo } from 'react'
 import '@/assets/mermaid-diagrams.css'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
 import { escapeLiteralPercent } from '../../../shared/file-links/file-uri-path'
 import { readSvgEmbedImage } from '../../../shared/markdown-embed-blocks/svg-embed-source'
 import { BoardBlock } from './BoardBlock'
 import type { EmbedPlace } from './EmbedSourceBlock'
 import { useSettled } from './use-settled'
-
-// What a browser gives an image that declares no size of its own.
-const UNSIZED: PanZoomSize = { width: 300, height: 150 }
 
 const EDIT_SETTLE_MS = 250
 
@@ -58,7 +54,7 @@ export function SvgBoard({
   return (
     <BoardBlock
       markup={image.markup}
-      size={image.size ?? UNSIZED}
+      size={image.size}
       title={
         title ||
         titleIn(image.markup) ||

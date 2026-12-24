@@ -2,11 +2,20 @@ import { useEffect, useState } from 'react'
 import { isSvgFilePath, svgMarkupDataUri } from '../../../shared/file-preview/svg-document'
 import { readableSvgMarkup } from '../../../shared/markdown-embed-blocks/readable-diagram'
 
+function addressOf(src: string): URL | null {
+  try {
+    return new URL(src, window.location.href)
+  } catch {
+    // Mistyped: the image shows as broken, and the rest of the page as it is.
+    return null
+  }
+}
+
 /** The source to show for an image this site serves: an SVG whose text needs a page behind it brings one. */
 export function useReadableSvgImage(src: string | undefined): string | undefined {
   const [readable, setReadable] = useState<{ src: string; uri: string } | null>(null)
   useEffect(() => {
-    const url = src ? new URL(src, window.location.href) : null
+    const url = src ? addressOf(src) : null
     if (!src || url?.origin !== window.location.origin || !isSvgFilePath(url.pathname)) {
       return
     }

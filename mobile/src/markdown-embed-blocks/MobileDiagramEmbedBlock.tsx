@@ -49,10 +49,8 @@ export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
     const picture = document.createElement('img')
     picture.src = uri
     picture.alt = TITLE
-    if (image.size) {
-      picture.width = image.size.width
-      picture.height = image.size.height
-    }
+    picture.width = image.size.width
+    picture.height = image.size.height
     picture.style.cssText = 'display:block;max-width:100%;height:auto'
     host.replaceChildren(picture)
     return () => host.replaceChildren()

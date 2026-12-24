@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Maximize2, Search } from 'lucide-react'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/components/editor/viewer-viewport/image-viewer-zoom'
 import { Button } from '@/components/ui/button'
@@ -98,12 +98,10 @@ export function Board({
     markMissingPictures(root)
     drawInto(layer, root)
     const view = createBoardView(canvas, layer, size, memory)
-    const letWheelGo = followBoardWheel(canvas, view)
     // Read with the first pick: most boards are only looked at.
     let nodes: BoardNodes | undefined
     setDrawn({ root, view, nodes: () => (nodes ??= readBoardNodes(markup)) })
     return () => {
-      letWheelGo()
       view.dispose()
       layer.shadowRoot?.replaceChildren()
       setDrawn(null)
@@ -116,7 +114,7 @@ export function Board({
       return
     }
     if (!mermaid) {
-      setPaper(boardPaper(drawn.root, dark))
+      setPaper(boardPaper(drawn.root, markup, dark))
     } else if (mermaidSvgHasAuthoredLabelColors(markup)) {
       readableMermaidLabels(drawn.root)
     }
@@ -137,6 +135,13 @@ export function Board({
   }, [filling, surface])
   // After the canvas has its new size.
   useLayoutEffect(() => drawn?.view.setFilling(filling), [drawn, filling])
+  useEffect(
+    () =>
+      filling && drawn && canvasRef.current
+        ? followBoardWheel(canvasRef.current, drawn.view)
+        : undefined,
+    [drawn, filling]
+  )
 
   const fill = (fills: boolean): void => {
     setFilling(fills)

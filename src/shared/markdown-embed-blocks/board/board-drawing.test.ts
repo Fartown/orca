@@ -44,6 +44,7 @@ test('an exported whiteboard says what its nodes hold and which node each one is
         connector: { captions: { data: [{ text: 'yes' }, { text: 'no' }] } }
       },
       { id: 'm1:2', type: 'mind_map', mind_map: { parent_id: 'm1:1' }, text: { text: 'leaf' } },
+      { id: 'n1:1', type: 'group', width: 220, height: 50 },
       { type: 'group' }
     ]
   }
@@ -59,7 +60,8 @@ test('an exported whiteboard says what its nodes hold and which node each one is
     'o1:1': { text: 'a < b & c', parent: null },
     's1:1': { text: 'Plan', parent: null },
     'c1:1': { text: 'yes\nno', parent: 's1:1' },
-    'm1:2': { text: 'leaf', parent: 'm1:1' }
+    'm1:2': { text: 'leaf', parent: 'm1:1' },
+    'n1:1': { text: '', parent: null, group: { width: 220, height: 50 } }
   })
   expect(readBoardNodes(svg('')).size).toBe(0)
   expect(readBoardNodes(svg('<metadata id="feishu-whiteboard">{"nodes":[</metadata>')).size).toBe(0)

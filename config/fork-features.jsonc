@@ -7563,6 +7563,11 @@
           "why": "an SVG file drawn for a white page, such as a Feishu whiteboard export, keeps its text readable in the dark theme wherever Orca shows local images"
         },
         {
+          "file": "src/renderer/src/components/editor/document-images/local-image-src-cache.ts",
+          "mustContain": "imageFileSize(blobUrlCache.get(key))",
+          "why": "a chat tells the size of such a file, not of the picture made of it"
+        },
+        {
           "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareImageViewer.tsx",
           "mustContain": "useReadableSvgImage(src)",
           "why": "the same for the images of a shared page"

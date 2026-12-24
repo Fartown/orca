@@ -20,6 +20,7 @@ import {
 import { BoardOutcomeNote } from './BoardOutcomeNote'
 import { boardBackground, boardFileName, type DrawnBoard } from './BoardTools'
 import { useBoardKeys } from './use-board-keys'
+import { useBoardOutcome } from './use-board-outcome'
 
 const GAP = 4
 /** The menu as wide as `w-44`, and what it needs under its button before it opens upwards. */
@@ -27,8 +28,8 @@ const ROOM = { width: 176, height: 200 }
 const DONE_MS = 1_500
 
 /**
- * What a whole board can be taken away as. It is a popover of its own: with the app's menu, readers
- * of a shared page would load five times the canvas's own code.
+ * What a whole board can be taken away as. It is a popover of its own: with the app's menu, the
+ * canvas's file would be three and a half times as large for the readers of a shared page.
  */
 export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Element {
   const t = useTranslate()
@@ -36,8 +37,7 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
   const buttonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const [running, setRunning] = useState<string | null>(null)
-  const [outcome, setOutcome] = useState<BoardOutcome | null>(null)
+  const { outcome, running, run, clear } = useBoardOutcome()
 
   useEffect(() => {
     if (!open) {
@@ -61,17 +61,31 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
     return () => window.clearTimeout(timer)
   }, [outcome])
 
-  // Asked of the menu itself: `open` follows a moment after it opens.
-  useBoardKeys(true, ({ key }) => {
-    const menu = key === 'Escape' && menuRef.current?.matches(':popover-open') && menuRef.current
-    return menu ? () => menu.hidePopover() : undefined
+  useBoardKeys(open, ({ key }) => {
+    const menu = menuRef.current
+    const step = { ArrowDown: 1, ArrowUp: -1 }[key]
+    if (!menu || (key !== 'Escape' && !step)) {
+      return undefined
+    }
+    return () => {
+      if (!step) {
+        menu.hidePopover()
+        return
+      }
+      const items = Array.from(menu.querySelectorAll<Element>('button'))
+      const at = document.activeElement ? items.indexOf(document.activeElement) : -1
+      const next = items.at(at < 0 && step < 0 ? -1 : (at + step) % items.length)
+      if (next instanceof HTMLElement) {
+        next.focus()
+      }
+    }
   })
 
   const placeMenu = (event: React.ToggleEvent<HTMLDivElement>): void => {
     if (event.newState !== 'open' || !buttonRef.current) {
       return
     }
-    setOutcome(null)
+    clear()
     const { left, top, bottom } = buttonRef.current.getBoundingClientRect()
     const below = window.innerHeight - bottom >= ROOM.height
     const { style } = event.currentTarget
@@ -140,14 +154,8 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
             variant="ghost"
             size="xs"
             className="w-full justify-start font-normal"
-            onClick={() => {
-              setOutcome(null)
-              setRunning(label)
-              void act().then((ended) => {
-                setRunning(null)
-                setOutcome(ended)
-              })
-            }}
+            aria-disabled={running !== null}
+            onClick={() => run(label, act)}
           >
             {label}
             {running === label ? <LoadingSpinner className="ml-auto size-3" /> : null}

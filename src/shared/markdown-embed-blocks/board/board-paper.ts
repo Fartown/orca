@@ -1,5 +1,6 @@
 import { contrastRatio, luminance, over, type Rgba } from '../../color/rgba-contrast'
 import { parseTerminalColor } from '../../terminal-themes/terminal-title-contrast'
+import { keepsItsColours } from '../readable-diagram'
 import { NOT_DRAWN_HERE, TEXTS } from './board-text'
 
 const LIGHT: Rgba = [255, 255, 255, 1]
@@ -9,6 +10,7 @@ const FILLED = 'rect, circle, ellipse, path, polygon, image, use'
 const LINES = 'path, line, polyline'
 /** Below this share, what cannot be seen is a detail. */
 const HIDDEN_SHARE = 0.02
+const SQUARES = 32
 
 type Mark = { ink: Rgba; minimum: (page: Rgba) => number; tints: readonly Rgba[] }
 type Shape = { element: Element; box: DOMRect }
@@ -33,10 +35,38 @@ function covers({ element, box }: Shape, x: number, y: number): boolean {
   return !toElement || element.isPointInFill(new DOMPoint(x, y).matrixTransform(toElement))
 }
 
+/** Shapes by the squares of the drawing they reach into, so that a point asks only about those near it. */
+function shapesByPlace(board: DOMRect) {
+  const squares = new Map<number, Shape[]>()
+  const square = (at: number, from: number, length: number): number =>
+    Math.min(SQUARES - 1, Math.max(0, Math.floor(((at - from) / length) * SQUARES)))
+  const column = (x: number): number => square(x, board.left, board.width)
+  const row = (y: number): number => square(y, board.top, board.height)
+  return {
+    add: (shape: Shape): void => {
+      const { left, right, top, bottom } = shape.box
+      for (let y = row(top); y <= row(bottom); y += 1) {
+        for (let x = column(left); x <= column(right); x += 1) {
+          const place = y * SQUARES + x
+          const shapes = squares.get(place)
+          if (shapes) {
+            shapes.push(shape)
+          } else {
+            squares.set(place, [shape])
+          }
+        }
+      }
+    },
+    near: (x: number, y: number): readonly Shape[] =>
+      squares.get(row(y) * SQUARES + column(x)) ?? []
+  }
+}
+
 /** The see-through fills under a point, lowest first; null where something there hides the page. */
 function tintsUnder(shapes: readonly Shape[], x: number, y: number): Rgba[] | null {
   const tints: Rgba[] = []
-  for (const shape of shapes.toReversed()) {
+  for (let index = shapes.length - 1; index >= 0; index -= 1) {
+    const shape = shapes[index]
     if (covers(shape, x, y)) {
       const fill = paint(shape.element, 'fill')
       // A picture or a gradient has no single colour, and hides the page as well as any.
@@ -51,7 +81,7 @@ function tintsUnder(shapes: readonly Shape[], x: number, y: number): Rgba[] | nu
 
 /** What the drawing puts straight on the page, or on tints the page shows through. */
 function marksOnPage(root: SVGSVGElement): Mark[] {
-  const shapes: Shape[] = []
+  const shapes = shapesByPlace(root.getBoundingClientRect())
   const marks: Mark[] = []
   for (const element of root.querySelectorAll(`${FILLED}, line, polyline, ${TEXTS}`)) {
     const box = element.getBoundingClientRect()
@@ -73,13 +103,13 @@ function marksOnPage(root: SVGSVGElement): Mark[] {
           ? paint(words, 'fill')
           : parseTerminalColor(getComputedStyle(words).color)
         : paint(element, 'stroke')
-      const tints = color && color[3] > 0.2 ? tintsUnder(shapes, x, y) : null
+      const tints = color && color[3] > 0.2 ? tintsUnder(shapes.near(x, y), x, y) : null
       if (color && tints) {
         marks.push({ ink: color, minimum: isText ? TEXT_MINIMUM : LINE_MINIMUM, tints })
       }
     }
     if (!isText && drawsFill) {
-      shapes.push({ element, box })
+      shapes.add({ element, box })
     }
   }
   return marks
@@ -97,7 +127,10 @@ function hiddenShare(marks: readonly Mark[], page: Rgba): number {
  * The page a drawing needs under it to be seen in this scheme; null when it shows as it is. One in
  * colours of its own is usually made for a white page.
  */
-export function boardPaper(root: SVGSVGElement, dark: boolean): string | null {
+export function boardPaper(root: SVGSVGElement, markup: string, dark: boolean): string | null {
+  if (keepsItsColours(markup)) {
+    return null
+  }
   const [page, other] = dark ? [DARK, LIGHT] : [LIGHT, DARK]
   const marks = marksOnPage(root)
   const hidden = hiddenShare(marks, page)

@@ -40,7 +40,7 @@ export function boardOnPaper(source: BoardSource): HTMLElement {
   sheet.style.cssText = `display:block;width:min(100%,${widest}px);aspect-ratio:${width}/${height};margin:12px auto;break-inside:avoid`
   whileLaidOut(root, source, () => {
     if (!mermaid) {
-      sheet.style.background = boardPaper(root, false) ?? ''
+      sheet.style.background = boardPaper(root, markup, false) ?? ''
     } else if (!isDocumentDark()) {
       // Left alone a diagram is drawn in light colours, which is what the dark theme's become.
       pinMermaidColors(root)

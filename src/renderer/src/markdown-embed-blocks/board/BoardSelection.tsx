@@ -9,10 +9,11 @@ import {
   pickedThings,
   type BoardPick
 } from '../../../../shared/markdown-embed-blocks/board/board-picks'
-import { copyPicture, copyWords, type BoardOutcome } from './board-export'
+import { copyPicture, copyWords } from './board-export'
 import { BoardOutcomeNote } from './BoardOutcomeNote'
 import { boardBackground, boardFileName, type DrawnBoard } from './BoardTools'
 import { isCommand, useBoardKeys } from './use-board-keys'
+import { useBoardOutcome } from './use-board-outcome'
 
 const GAP = 10
 const EDGE = 8
@@ -30,12 +31,12 @@ export function BoardSelection({
   const outlineRef = useRef<SVGPolygonElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
-  const [outcome, setOutcome] = useState<BoardOutcome | null>(null)
+  const { outcome, run, clear } = useBoardOutcome()
 
   useLayoutEffect(() => {
     setText(pickedText(pick, board))
-    setOutcome(null)
-  }, [board, pick])
+    clear()
+  }, [board, clear, pick])
 
   useLayoutEffect(() => {
     const corners = pickCorners(pick, board)
@@ -69,15 +70,17 @@ export function BoardSelection({
 
   const copyText = (): void => {
     if (text) {
-      void copyWords(text).then(setOutcome)
+      run('text', () => copyWords(text))
     }
   }
   const copyImage = (): void =>
-    void copyPicture({
-      picture: () => boardPicture(root, pickedThings(pick, root)),
-      background: boardBackground(board),
-      name: boardFileName(title, 'png')
-    }).then(setOutcome)
+    run('picture', () =>
+      copyPicture({
+        picture: () => boardPicture(root, pickedThings(pick, root)),
+        background: boardBackground(board),
+        name: boardFileName(title, 'png')
+      })
+    )
 
   useBoardKeys(true, (event) =>
     isCommand(event, 'c') && !(event.target instanceof HTMLInputElement)

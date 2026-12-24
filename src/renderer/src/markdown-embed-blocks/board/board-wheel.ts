@@ -5,14 +5,11 @@ import type { BoardView } from '../../../../shared/markdown-embed-blocks/board/b
 const NOTCH = 33.5
 const PER_ZOOM = 150
 
-/** Moves a drawing with the wheel; in the document the page keeps it, unless it zooms. */
+/** Moves a drawing that fills the window with the wheel; in the document the page keeps it. */
 export function followBoardWheel(canvas: HTMLElement, view: BoardView): () => void {
   const onWheel = (event: WheelEvent): void => {
     // A pinch on a trackpad arrives as Ctrl and the wheel.
     const zooms = event.ctrlKey || event.metaKey
-    if (!zooms && !view.fillsWindow()) {
-      return
-    }
     event.preventDefault()
     event.stopPropagation()
     const x = getWheelDeltaPixels(event.deltaX, event.deltaMode)

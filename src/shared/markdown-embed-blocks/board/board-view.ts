@@ -123,7 +123,6 @@ export function createBoardView(
     percent: (): number => Math.round(placement.scale * 100),
     canZoomIn: (): boolean => current().zoom < getMaxPanZoom(fitScale()),
     canZoomOut: (): boolean => current().zoom > getMinPanZoom(fitScale()),
-    fillsWindow: (): boolean => filling,
     wasDragged: pointers.wasDragged,
     zoomBy: (factor: number): void => zoomBy(factor),
     /** Zooms around a point of the screen, which stays where it is. */
