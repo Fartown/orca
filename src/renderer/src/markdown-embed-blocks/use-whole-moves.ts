@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react'
+import { holdPageGrounds } from './page-ground'
 
 const movesWhole = new WeakSet<Element>()
 
@@ -11,6 +12,9 @@ function moveWholeIn(parent: Element): void {
   parent.insertBefore = (node, next) => {
     if (!node.isConnected || !parent.isConnected) {
       return insert(node, next)
+    }
+    if (node instanceof Element) {
+      holdPageGrounds(node)
     }
     parent.moveBefore(node, next)
     return node

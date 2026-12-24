@@ -27,6 +27,8 @@ export type HtmlBoxGuestMessage =
   /** Another page takes its place in the frame, be it the same one starting over. */
   | { kind: 'gone' }
   | { kind: 'height'; height: number }
+  /** The CSS background that all of the page is on; null when that is what the document is on. */
+  | { kind: 'ground'; css: string | null }
   | { kind: 'open-link'; url: string }
   /** The page posts a form, and what answers it will be in the frame instead. */
   | { kind: 'posted' }
@@ -153,6 +155,10 @@ export function readHtmlBoxGuestMessage(
     case 'height':
       return isFiniteNumber(data.height) && data.height > 0
         ? { kind: 'height', height: Math.min(Math.round(data.height), HTML_BOX_MAX_HEIGHT) }
+        : null
+    case 'ground':
+      return data.css === null || typeof data.css === 'string'
+        ? { kind: 'ground', css: data.css }
         : null
     case 'open-link': {
       const url = readWebUrl(data.url)

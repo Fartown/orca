@@ -22,6 +22,7 @@ import {
 import { newNativeChatVisualChannel } from '../../../shared/native-chat/visuals/native-chat-visual-shell'
 import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/native-chat-visual-theme'
 import { readHtmlBoxHeight, rememberHtmlBoxHeight } from './html-box-heights'
+import { setPageGround } from './page-ground'
 import { distanceFromWindow } from './window-distance'
 import { writeHtmlBoxFrame } from './html-box-frame-page'
 import { isRushedPast, isScrolledPast, onceReaderLets } from './reader-rush'
@@ -147,6 +148,9 @@ export function startHtmlBoxRun(
     }
   }
   const onMessage = (message: HtmlBoxGuestMessage): void => {
+    if (message.kind === 'ready' || message.kind === 'posted') {
+      setPageGround(frame, null)
+    }
     if (message.kind === 'ready' || message.kind === 'loaded' || message.kind === 'height') {
       // The answer to a form is there to stay, whatever the page before it still had to say.
       if (state.phase !== 'answered') {
@@ -154,6 +158,8 @@ export function startHtmlBoxRun(
       }
     } else if (message.kind === 'posted') {
       posted = true
+    } else if (message.kind === 'ground') {
+      setPageGround(frame, message.css)
     } else if (message.kind === 'open-link') {
       openAppHttpLink(message.url)
     } else if (message.kind === 'touched') {
@@ -171,6 +177,7 @@ export function startHtmlBoxRun(
     onLeft: () => {
       stopShowing()
       link.close()
+      setPageGround(frame, null)
       update({ phase: 'left' })
       // Another site is not to go on unseen behind the words that say it took the page's place.
       frame.src = 'about:blank'

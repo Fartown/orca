@@ -3,6 +3,7 @@ import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/
 import type { EmbedDocument } from './embed-surface'
 import { startHtmlBoxRun, type HtmlBoxHolder, type HtmlBoxRun } from './html-box-run'
 import { placeOfPage } from './page-blocks'
+import { holdPageGrounds } from './page-ground'
 import { distanceFromWindow } from './window-distance'
 
 /** Pages kept going at once; past it the one farthest from the reader starts over when it is needed. */
@@ -122,6 +123,7 @@ export function showHtmlBox(
       run.source === source &&
       entry.wait.place === placeOfPage(slot, source)
     ) {
+      holdPageGrounds(run.frame)
       slot.moveBefore(run.frame, null)
       entry.wait.end()
       entry.wait = null
