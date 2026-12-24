@@ -19,19 +19,22 @@ const files: EmbedFiles = {
   key: (path) => sharedFile(path)?.href ?? null,
   async read(path) {
     const response = await fetch(sharedFile(path) ?? '').catch(() => null)
-    if (!response) {
-      return null
-    }
-    if (!response.ok) {
+    if (response && !response.ok) {
       throw new Error(`${response.status}`)
     }
-    return response.text()
+    // The connection may also break halfway through the file.
+    return response?.text().catch(() => null) ?? null
   },
   subscribe: () => () => undefined
 }
 
+/** Long enough for the tab it opens in to have read it. */
+const REVOKE_MS = 30_000
+
 const openDiagram = ({ svg }: RenderedMermaidDiagram): void => {
-  openAppHttpLink(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })))
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+  openAppHttpLink(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_MS)
 }
 
 export const renderShareMermaid = (source: string): React.JSX.Element => (
