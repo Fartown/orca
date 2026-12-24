@@ -6,6 +6,7 @@ import {
 } from '../../../../shared/markdown-embed-blocks/embed-language'
 import { EmbedSurfaceContext, showsEmbeds } from '../embed-surface'
 import { MarkdownEmbedBlock } from '../MarkdownEmbedBlock'
+import { useOpenedEmbedSource } from './hidden-embed-source'
 
 const PAGE_ONLY =
   'my-0! border-0! bg-transparent! [&>pre]:hidden! [&>select]:hidden! [&>.code-block-copy-btn]:hidden!'
@@ -33,6 +34,7 @@ export function useRichEmbedFence({
   const language = markdownEmbedLanguage(node.attrs.language)
   const source = node.textContent.trimEnd()
   const isPage = language === HTML_BOX_LANGUAGE
+  useOpenedEmbedSource(node, isPage && isSourceShown)
   if (!language || !source.trim() || (isPage && !showsEmbeds(surface))) {
     return { shown: null }
   }
