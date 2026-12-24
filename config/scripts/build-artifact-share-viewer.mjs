@@ -66,7 +66,7 @@ const VIEWER_STAND_INS = [
     importers: [
       'components/diff-comments/DiffCommentCard.tsx',
       'markdown-embed-blocks/html-box-run.ts',
-      'markdown-embed-blocks/board/Board.tsx'
+      'markdown-embed-blocks/board/use-board-clicks.ts'
     ]
   }
 ]
