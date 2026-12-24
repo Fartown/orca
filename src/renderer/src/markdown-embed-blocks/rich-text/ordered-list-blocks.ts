@@ -1,27 +1,50 @@
 import type { MarkdownLexerConfiguration, MarkdownToken } from '@tiptap/core'
+import { isLayoutTagLine } from './layout-tag-tokens'
 
-/** The text of a list item, and after it the raw HTML that has a line of it for itself. */
-function splitText(token: MarkdownToken, lexer: MarkdownLexerConfiguration): MarkdownToken[] {
-  const lines = (token.raw ?? '').split('\n')
-  const block = lines.findIndex(
-    (line, index) =>
-      index > 0 &&
-      line.trimStart().startsWith('[[') &&
-      lexer.blockTokens(line.trim())[0]?.type === 'rawMarkdownHtmlBlock'
-  )
-  if (block === -1) {
-    return [token]
+const MARKER = /^[ \t]*\S+[ \t]{1,4}/
+
+/** The lines of an item without what they are indented by for being in it. */
+function linesOf({ raw = '' }: MarkdownToken): string[] {
+  const { length } = MARKER.exec(raw)?.[0] ?? ''
+  return raw
+    .split('\n')
+    .map((line, index) =>
+      line.slice(index === 0 ? length : Math.min(length, line.search(/[^ \t]|$/)))
+    )
+}
+
+const isHtmlLine = (line: string, lexer: MarkdownLexerConfiguration): boolean =>
+  line.trimStart().startsWith('[[') &&
+  (isLayoutTagLine(line) || lexer.blockTokens(line.trim())[0]?.type === 'rawMarkdownHtmlBlock')
+
+function readItem(item: MarkdownToken, lexer: MarkdownLexerConfiguration): MarkdownToken[] {
+  const tokens = item.tokens ?? []
+  const lines = linesOf(item)
+  const html = lines.findIndex((line, index) => index > 0 && isHtmlLine(line, lexer))
+  if (html === -1) {
+    return tokens
   }
-  const text = lines.slice(0, block).join('\n')
+  const [first, last] = [tokens[0], tokens.at(-1)]
+  const textLines = first?.type === 'paragraph' ? (first.raw ?? '').split('\n').length : 0
+  const below = Math.min(textLines, html)
+  const text = lines.slice(0, below).join('\n').trim()
   return [
-    { type: 'paragraph', raw: text, tokens: lexer.inlineTokens(text) },
-    ...lexer.blockTokens(lines.slice(block).join('\n').trim())
+    ...(text ? [{ type: 'paragraph', raw: text, tokens: lexer.inlineTokens(text) }] : []),
+    ...lexer.blockTokens(
+      lines
+        .slice(below)
+        .join('\n')
+        .replace(/^(?:[ \t]*\n)+|\s+$/g, '')
+    ),
+    // The numbered lists in an item were taken out of it.
+    ...(last?.type === 'list' && last.ordered ? [last] : [])
   ]
 }
 
 /**
- * Raw HTML on a line of its own ends the text above it. The parser of numbered lists knows a few
- * blocks that do, but not this one, and would leave it in the text as the code it travels as.
+ * The parser of numbered lists knows a few blocks that end the text above them, but not raw HTML, and
+ * would leave that in the text as the code it travels as. It also takes one space too few off the
+ * lines of an item.
  */
 export function splitHtmlFromItems(
   list: MarkdownToken,
@@ -31,12 +54,8 @@ export function splitHtmlFromItems(
     ...list,
     items: list.items?.map((item) => ({
       ...item,
-      tokens: item.tokens?.flatMap((token) =>
-        token.type === 'paragraph'
-          ? splitText(token, lexer)
-          : token.type === 'list' && token.ordered
-            ? splitHtmlFromItems(token, lexer)
-            : token
+      tokens: readItem(item, lexer).map((token) =>
+        token.type === 'list' && token.ordered ? splitHtmlFromItems(token, lexer) : token
       )
     }))
   }

@@ -7,6 +7,8 @@ import { htmlBoxIn, leaveHtmlBox } from '../html-box-runs'
 import { placesInOrder } from './places-in-order'
 import { readRichEmbedTag } from './RichEmbedTag'
 
+const NOWHERE = -1
+
 /** What is to be between two positions of a document instead of what is there. */
 type Change = { from: number; to: number; nodes: ProseMirrorNode[] }
 
@@ -33,21 +35,47 @@ const blockOf = (node: ProseMirrorNode): DocumentBlock => ({
   isLive: embedsIn(node).length > 0
 })
 
+/** How many blocks at the start, and then at the end, are the same in both. */
+function sameEnds(before: ProseMirrorNode, after: ProseMirrorNode): [number, number] {
+  const [last, lastAfter] = [before.childCount - 1, after.childCount - 1]
+  const most = Math.min(last, lastAfter) + 1
+  let [first, end] = [0, 0]
+  while (first < most && before.child(first).eq(after.child(first))) {
+    first += 1
+  }
+  while (end < most - first && before.child(last - end).eq(after.child(lastAfter - end))) {
+    end += 1
+  }
+  return [first, end]
+}
+
+/** Which of `blocks` is at `position`, when the first one starts at `start`. */
+function placeOf(position: number, blocks: readonly ProseMirrorNode[], start: number): number {
+  let end = start
+  return position < start ? NEW : blocks.findIndex(({ nodeSize }) => (end += nodeSize) > position)
+}
+
 /**
- * What has to change in `before`, whose content starts at `start`, for it to be `after`. Changes with
- * a page or a board between them are apart: made at once, the editor could take the one that stays
- * for what is new next to it.
+ * What has to change in `before`, whose content starts at `start`, for it to be `after`, without the
+ * block at `held` going away. Changes with a page or a board between them are apart: made at once,
+ * the editor could take the one that stays for what is new next to it.
  */
 function changesBetween(
   before: ProseMirrorNode,
   after: ProseMirrorNode,
-  start: number
+  start: number,
+  held: number
 ): Change[][] {
-  const [old, next] = [before, after].map(({ children }) => children.map(blockOf))
-  const from = placesInOrder(old, next)
+  const [first, end] = sameEnds(before, after)
+  const [known, wanted] = [before, after].map(({ children }) =>
+    children.slice(first, children.length - end)
+  )
+  const [old, next] = [known, wanted].map((nodes) => nodes.map(blockOf))
   const changes: Change[][] = [[]]
   let open: Change | null = null
-  let [was, at] = [0, start]
+  let was = 0
+  let at = before.children.slice(0, first).reduce((sum, { nodeSize }) => sum + nodeSize, start)
+  const from = placesInOrder(old, next, placeOf(held, known, at))
   const change = (to: number, nodes: ProseMirrorNode[]): void => {
     if (!open) {
       open = { from: at, to: at, nodes: [] }
@@ -59,37 +87,36 @@ function changesBetween(
   }
   const removeUpTo = (place: number): void => {
     for (; was < place; was += 1) {
-      change(at + before.child(was).nodeSize, [])
+      change(at + known[was].nodeSize, [])
     }
   }
-  after.children.forEach((node, index) => {
+  wanted.forEach((node, index) => {
     if (from[index] === NEW) {
       change(at, [node])
       return
     }
     removeUpTo(from[index])
-    const known = before.child(was)
-    const end = at + known.nodeSize
-    const isSame = old[was].text === next[index].text
-    const inside =
-      !isSame &&
-      old[was].isLive &&
-      !known.isTextblock &&
-      !known.isAtom &&
-      known.sameMarkup(node) &&
-      changesBetween(known, node, at + 1)
-    if (isSame || inside) {
-      open = null
-      if (old[was].isLive) {
-        changes.push(...(inside || []), [])
-      }
+    const block = known[was]
+    const { isLive, text } = old[was]
+    const to = at + block.nodeSize
+    if (
+      text !== next[index].text &&
+      (block.isTextblock || block.isAtom || !block.sameMarkup(node))
+    ) {
+      change(to, [node])
     } else {
-      change(end, [node])
+      open = null
+      const inside = text === next[index].text ? [] : changesBetween(block, node, at + 1, held)
+      if (isLive) {
+        changes.push(...inside, [])
+      } else {
+        changes.at(-1)?.push(...inside.flat())
+      }
     }
-    at = end
+    at = to
     was += 1
   })
-  removeUpTo(before.childCount)
+  removeUpTo(known.length)
   return changes.filter(({ length }) => length > 0)
 }
 
@@ -148,7 +175,10 @@ export function replaceChangedBlocks(editor: Editor, markdown: string): void {
     next.lastChild?.type.name === 'paragraph'
       ? state.doc
       : getRichMarkdownSerializationDocument(editor)
-  const changes = changesBetween(before, next, 0)
+  // A page that the reader has over the whole window would leave it if it were to move.
+  const filling = editor.view.dom.querySelector('[popover][data-state="open"]')
+  const held = filling ? editor.view.posAtDOM(filling, 0) : NOWHERE
+  const changes = changesBetween(before, next, 0, held)
   leaveMovedPages(editor, changes.flat())
   const isMade = changes.toReversed().every((group) => canMake(editor, group))
   // Never half of it: what the reader types next would be saved with that.

@@ -39,6 +39,7 @@ const WRITTEN: [string, string][] = [
     '10. 一\n    1. 二\n       <html5-block path="a.html"></html5-block>\n11. 三'
   ],
   ['引用里的编号列表项下面', '> 1. 一\n>    <whiteboard path="a.svg"/>\n> 2. 二'],
+  ['编号列表项下面的高亮块', '1. 一\n   <callout emoji="💡">\n   甲\n   </callout>\n2. 二'],
   [
     '列表项下面的图片',
     '- 一\n  <img src="a.png" width="20"/>\n\n1. 二\n   <img src="a.png" width="20"/>\n   <img src="b.png"/>'
@@ -78,6 +79,17 @@ describe('Feishu tags in the rich editor', () => {
     expect(matchEmbedTag('<table><tr><td>\n\n甲\n\n</td></tr></table>', 0)).toBeNull()
     expect(matchEmbedTag('<table><tr><td>甲', 0)).toBeNull()
     expect(matchEmbedTag(`看 ${TABLE}`, 2)).toBeNull()
+  })
+
+  it('leaves a tag alone that is too far in to be a block of the item above it', () => {
+    const source = '- [ ] 一\n\n      <callout>'
+    expect(getRichMarkdownRoundTripOutput(source)).toBe(source)
+    expect(getRichMarkdownRoundTripOutput('- [ ] 一\n      <callout>')).toBe(source)
+  })
+
+  it('keeps columns together that are right below the text of a numbered item', () => {
+    const source = '1. 一\n   <grid><column>\n\n   左\n\n   </column></grid>\n2. 二'
+    expect(getRichMarkdownRoundTripOutput(source)?.replace(/ +$/gm, '')).toBe(source)
   })
 
   it('does not open a document it would write differently', () => {

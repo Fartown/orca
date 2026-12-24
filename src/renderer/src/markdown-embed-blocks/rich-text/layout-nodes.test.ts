@@ -11,6 +11,8 @@ import { createRichMarkdownExtensions } from '@/components/editor/rich-markdown/
 const CALLOUT =
   '<callout background-color="rgb(254,241,241)" border-color="rgb(249,142,139)" emoji="💡">'
 
+const CODE = '```html-box\n|甲 <input>\n```'
+
 const callout = (text: string): string => `${CALLOUT}\n\n${text}\n\n</callout>`
 
 const grid = (...columns: [share: string, text: string][]): string =>
@@ -74,6 +76,13 @@ const backspace = ({ view }: Editor): void => {
 }
 
 describe('callouts and columns', () => {
+  it('writes no other line of a list item when a line in it is split', () => {
+    const source = `1. 甲\n   ${CALLOUT}\n   一|二\n   </callout>\n2. 乙`
+    expect(saved(source, ({ commands }) => commands.splitBlock()).replace(/ +$/gm, '')).toBe(
+      source.replace('|', '\n\n   ')
+    )
+  })
+
   it.each([
     ['高亮块', `前\n\n${callout('一|\n\n* 二\n* 三')}\n\n后`],
     ['分栏', grid(['0.300000', '左|'], ['0.700000', '# 右\n\n第二段'])],
@@ -82,6 +91,7 @@ describe('callouts and columns', () => {
     ['栏里的高亮块', grid(['0.500000', callout('一|')], ['0.500000', '右'])],
     ['引用里', `> ${CALLOUT}\n>\n> 一|\n>\n> </callout>`],
     ['列表项里', `- 甲\n\n  ${CALLOUT}\n\n  一|\n\n  </callout>\n\n- 乙`],
+    ['编号列表项里', `1. 甲\n   ${CALLOUT}\n   一|\n   </callout>\n2. 乙`],
     ['不空行', `前\n${CALLOUT}\n一|\n</callout>\n后`],
     ['写在一行', `${CALLOUT}一|</callout>`],
     ['代码里的标签', callout('一|\n\n```\n</callout>\n```')]
@@ -111,7 +121,25 @@ describe('callouts and columns', () => {
       grid(['0.200000', '一'], ['0.300000', '二'], ['0.500000', '|']),
       grid(['0.500000', '一'], ['0.500000', '二'])
     ],
-    ['两栏里空的一栏', grid(['0.300000', '一'], ['0.700000', '|']), '一']
+    ['两栏里空的一栏', grid(['0.300000', '一'], ['0.700000', '|']), '一'],
+    [
+      '有一栏没写宽度',
+      grid(['0.200000', '一'], ['0.300000', '二'], ['0.500000', '|']).replace(
+        ' width-ratio="0.300000"',
+        ''
+      ),
+      grid(['0.500000', '一'], ['0.500000', '二'])
+    ],
+    [
+      '分栏后面的代码开头',
+      `${grid(['1.000000', '一'])}\n\n${CODE}`,
+      `${grid(['1.000000', '一'])}\n\n${CODE.replace('|', '')}`
+    ],
+    [
+      '一栏开头的代码',
+      grid(['0.500000', '一'], ['0.500000', CODE]),
+      grid(['0.500000', '一'], ['0.500000', CODE.replace('|', '')])
+    ]
   ])('Backspace leaves whole tags and all other text, and is undone: %s', (_, source, left) => {
     expect(saved(source, backspace)).toBe(left)
     const undone = saved(source, (editor) => {

@@ -21,14 +21,15 @@ export const normalizeOuterLinks = (source: string): string =>
 
 const unquoted = (line: string): string => line.replace(/^(?: {0,3}> ?)+/, '')
 
-/** Whether a line indented by `indent` goes on with a list item above it. */
+/** Whether a line indented by `indent` starts a block of a list item above it. */
 function continuesListItem(source: string, lineStart: number, indent: number): boolean {
   for (let end = lineStart - 1; end > 0;) {
     const start = source.lastIndexOf('\n', end - 1) + 1
     const line = unquoted(source.slice(start, end))
     const text = line.search(/\S/)
     if (text !== -1 && text < indent) {
-      return (LIST_MARKER.exec(line)?.[0].length ?? Infinity) <= indent
+      const inside = indent - (LIST_MARKER.exec(line)?.[0].length ?? Infinity)
+      return inside >= 0 && inside < 4
     }
     end = start - 1
   }

@@ -16,7 +16,7 @@ export function withEmbedTags(node: Node): Node {
         ? {
             ...tokenizer,
             tokenize(source, tokens, lexer) {
-              // Ordered lists leave a space in front of the blocks of an item.
+              // A block of a list item can be indented more than the text of the item.
               const start = source.search(/[^ ]/)
               const token =
                 start < 4 ? tokenizer.tokenize(source.slice(start), tokens, lexer) : undefined

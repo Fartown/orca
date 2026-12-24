@@ -40,7 +40,7 @@ function endOfText(node: Node, end: number): number | null {
 /** Puts the line of text the caret is in behind the text that ends at `end`. */
 function joinTextTo(state: EditorState, end: number | null): Transaction | null {
   const { $from } = state.selection
-  if (end === null) {
+  if (end === null || $from.parent.type.spec.code) {
     return null
   }
   const { parent } = state.doc.resolve(end)
@@ -101,8 +101,10 @@ function deleteBackward(state: EditorState): Transaction | null {
 
 const SHARE = /(\swidth(?:-ratio)?\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s"'>]+)/gi
 
+const hasShare = (open: string): boolean => open.search(SHARE) !== -1
+
 const withShare = (open: string, count: number): string =>
-  open.replace(
+  (hasShare(open) ? open : open.replace(/<column/i, '$& width-ratio=""')).replace(
     SHARE,
     (_written, name: string) =>
       `${name}"${/ratio/i.test(name) ? (1 / count).toFixed(6) : Math.round(100 / count)}"`
@@ -178,8 +180,8 @@ export const layoutKeys = (): Plugin =>
         if (grid?.childCount === 1) {
           const end = pos + grid.nodeSize
           tr.step(new ReplaceAroundStep(pos, end, pos + 2, end - 2, Slice.empty, 0, true))
-        } else {
-          grid?.forEach((column, offset) => {
+        } else if (grid?.children.some(({ attrs }) => hasShare(String(attrs.open)))) {
+          grid.forEach((column, offset) => {
             const open = withShare(String(column.attrs.open), grid.childCount)
             if (open !== column.attrs.open) {
               tr.setNodeAttribute(pos + 1 + offset, 'open', open)

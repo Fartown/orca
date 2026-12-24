@@ -11,6 +11,7 @@ import { createMarkdownFenceTracker } from '../../../../../../shared/markdown/ma
 import { replaceInlineCodeSpans } from '../../../../../../shared/markdown/markdown-inline-code-spans'
 import { extractFrontMatter } from '../../../../../../shared/markdown/markdown-front-matter'
 import { sealMarkdownEmbedTags } from '../../../../../../shared/markdown-embed-blocks/embed-tag'
+import { mentionsLayoutTag } from '../../../../../../shared/markdown-embed-blocks/layout-tag'
 import {
   canRenderMarkdownAtSize,
   exceedsMarkdownRenderOverrideSizeLimit
@@ -222,7 +223,11 @@ function isHtmlOrJsxFragment(fragment: string): boolean {
   }
 
   const suffix = fragment.slice(tagName.length + 1, -1)
-  return suffix.length > 0 || KNOWN_MARKDOWN_HTML_TAG_NAMES.has(tagName.toLowerCase())
+  return (
+    suffix.length > 0 ||
+    KNOWN_MARKDOWN_HTML_TAG_NAMES.has(tagName.toLowerCase()) ||
+    mentionsLayoutTag(fragment)
+  )
 }
 
 function stripMarkdownCode(source: string): string {

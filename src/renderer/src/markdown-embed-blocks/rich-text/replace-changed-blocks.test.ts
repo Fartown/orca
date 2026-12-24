@@ -130,13 +130,34 @@ it('lets the reader undo what they typed themselves, and nothing that came from 
   expect(documentOf(editor)).toEqual(documentOf(open(text('新段', '重写', ONE, '乙改'))))
 })
 
-it('leaves the cursor in the words it was in', () => {
-  const editor = open(text('甲乙', ONE, '丙丁'))
-  const last = editor.state.doc.content.size - 2
-  editor.commands.setTextSelection(last)
-  takeOver(editor, text('新段', '甲', ONE, NEW, '丙丁'))
+it.each([
+  [
+    'below a page',
+    text('甲乙', ONE, '丙丁'),
+    text('新段', '甲', ONE, NEW, '丙丁'),
+    text('新段', '甲', ONE, NEW, '丙字丁')
+  ],
+  ['in a list', list('丙丁', '戊'), list('丙丁', '戊改'), list('丙字丁', '戊改')],
+  [
+    'in a quote in a callout',
+    text(callout(quote('甲', '丙丁'), '戊')),
+    text(callout(quote('甲改', '丙丁', '新句'), '戊')),
+    text(callout(quote('甲改', '丙字丁', '新句'), '戊'))
+  ]
+])('leaves the cursor in the words it was in, and what was typed there: %s', (_, ...sources) => {
+  const [before, after, typed] = sources
+  const editor = open(before)
+  let place = 0
+  editor.state.doc.descendants((node, pos) => {
+    place = node.text === '丙丁' ? pos + 1 : place
+  })
+  editor.commands.setTextSelection(place)
+  editor.commands.insertContent('字')
+  takeOver(editor, typed)
   const { $from } = editor.state.selection
-  expect([$from.parent.textContent, $from.parentOffset]).toEqual(['丙丁', 1])
+  expect([$from.parent.textContent, $from.parentOffset]).toEqual(['丙字丁', 2])
+  editor.commands.undo()
+  expect(documentOf(editor)).toEqual(documentOf(open(after)))
 })
 
 it.each<[string, (fail: () => void) => Plugin]>([

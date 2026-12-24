@@ -22,6 +22,13 @@ type Siblings = {
 
 const AFTER_NAME = '(?:%20|%0A|%09|%3E)'
 const LAYOUT_TAG = `(?:%20){0,3}%3C(?:%2F)?(?:callout|grid|column)${AFTER_NAME}`
+const LAYOUT_TAG_LINE = new RegExp(
+  `^\\s*(?:\\[\\[[^\\]]*-html:${LAYOUT_TAG}[^\\]]*\\]\\]\\s*)+$`,
+  'i'
+)
+
+/** Whether there are only layout tags, each in an envelope, on a line of the source. */
+export const isLayoutTagLine = (line: string): boolean => LAYOUT_TAG_LINE.test(line)
 
 function readInside(source: string): { lead: string; body: string; tail: string } {
   let [start, end] = [0, source.length]
