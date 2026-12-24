@@ -64,6 +64,17 @@ it('puts what is between two tags into one block, as Feishu writes them and as p
   ])
 })
 
+it('leaves tags alone that a sentence names', () => {
+  expect(blocks('提到 <callout> 这个词和 </callout> 这个词')).toEqual([
+    'paragraph(提到 |<callout>| 这个词和 |</callout>| 这个词)'
+  ])
+  expect(blocks('前\n<callout emoji="🎁">一</callout><callout emoji="📌">二</callout>')).toEqual([
+    'paragraph(前)',
+    'callout🎁(paragraph(一))',
+    'callout📌(paragraph(二))'
+  ])
+})
+
 it('nests blocks, and finds them in quotes and lists', () => {
   expect(
     blocks(COLUMNS.replace('左', `<callout emoji="🎁">\n\n左\n\n${COLUMNS}\n\n</callout>`))
@@ -81,18 +92,16 @@ it('nests blocks, and finds them in quotes and lists', () => {
 })
 
 it('shows what is between tags that do not belong together as if they were not there', () => {
-  const contentOf = (source: string): string[] =>
-    blocks(source).filter((block) => !block.startsWith('<'))
-  expect(contentOf('<callout emoji="🎁">\n\n一\n\n二')).toEqual(['paragraph(一)', 'paragraph(二)'])
-  expect(contentOf('一\n\n</callout>\n\n二')).toEqual(['paragraph(一)', 'paragraph(二)'])
-  expect(contentOf('<column>\n\n一\n\n</column>')).toEqual(['paragraph(一)'])
-  expect(contentOf(`<grid>\n\n说明\n\n<column>\n\n一\n\n</column>\n</grid>`)).toEqual([
+  expect(blocks('<callout emoji="🎁">\n\n一\n\n二')).toEqual(['paragraph(一)', 'paragraph(二)'])
+  expect(blocks('一\n\n</callout>\n\n二')).toEqual(['paragraph(一)', 'paragraph(二)'])
+  expect(blocks('<column>\n\n一\n\n</column>')).toEqual(['paragraph(一)'])
+  expect(blocks(`<grid>\n\n说明\n\n<column>\n\n一\n\n</column>\n</grid>`)).toEqual([
     'paragraph(说明)',
     'paragraph(一)'
   ])
-  expect(
-    contentOf('<callout emoji="🎁">\n\n<grid>\n<column>\n\n一\n\n</grid>\n\n</callout>')
-  ).toEqual(['callout🎁(<grid>|<column>|paragraph(一)|</grid>)'])
+  expect(blocks('<callout emoji="🎁">\n\n<grid>\n<column>\n\n一\n\n</grid>\n\n</callout>')).toEqual(
+    ['callout🎁(paragraph(一))']
+  )
   expect(blocks('说一下 <callout> 这个标签')).toEqual(['paragraph(说一下 |<callout>| 这个标签)'])
   expect(blocks('```html\n<callout>\n</callout>\n```')).toEqual(['<callout>\n</callout>'])
 })

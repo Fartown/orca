@@ -222,7 +222,7 @@ const CommentMarkdown = React.memo(
           : rehypePlugins,
       [extension, trackCodeFences]
     )
-    const htmlAsTextPlugins = useEmbedTagPlugins(unknownHtmlAsTextRemarkPlugins)
+    const htmlAsTextPlugins = useEmbedTagPlugins(unknownHtmlAsTextRemarkPlugins, growing)
     const activeRemarkPlugins = React.useMemo<RemarkPlugins>(() => {
       const htmlPlugins = unknownHtmlAsText ? htmlAsTextPlugins : remarkPlugins
       const basePlugins = singleTildeStrikethrough

@@ -76,7 +76,8 @@ const SETTLE_MS = 250
 function onChanged(
   absolutePath: string,
   host: LocalImageRuntimeContext | undefined,
-  listener: () => void
+  listener: () => void,
+  onStir: () => void
 ): () => void {
   const environmentId = host?.target.kind === 'environment' ? host.target.environmentId : null
   const own = normalizeRuntimePathForComparison(absolutePath)
@@ -88,16 +89,14 @@ function onChanged(
     const isSameHost =
       runtimeEnvironmentId === environmentId &&
       (environmentId !== null || (payload.connectionId ?? null) === (host?.connectionId ?? null))
-    if (
-      telling === undefined &&
-      isSameHost &&
-      ownAndFolders.some((path) => changedIn(payload).has(path))
-    ) {
-      telling = window.setTimeout(() => {
-        telling = undefined
-        listener()
-      }, SETTLE_MS)
+    if (!isSameHost || !ownAndFolders.some((path) => changedIn(payload).has(path))) {
+      return
     }
+    onStir()
+    telling ??= window.setTimeout(() => {
+      telling = undefined
+      listener()
+    }, SETTLE_MS)
   }
   window.addEventListener(ORCA_WORKTREE_FILE_CHANGE_EVENT, onChange)
   return () => {
@@ -153,12 +152,12 @@ function hostEmbedFiles(
         throw error
       }
     },
-    subscribe(path, listener) {
+    subscribe(path, listener, onStir) {
       const absolutePath = locate(path)
       const stopInvalidation = subscribeToLocalImageCacheInvalidation(listener)
       const stopContact = host ? onBackInContact(host, listener) : null
       const stopChanges =
-        host !== null && absolutePath ? onChanged(absolutePath, host, listener) : null
+        host !== null && absolutePath ? onChanged(absolutePath, host, listener, onStir) : null
       return () => {
         stopInvalidation()
         stopContact?.()

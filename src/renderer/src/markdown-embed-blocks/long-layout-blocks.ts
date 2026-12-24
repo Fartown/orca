@@ -4,6 +4,7 @@ import {
   getMarkdownPreviewTreeText,
   isMarkdownPreviewBlockTooLarge
 } from '@/components/editor/markdown-preview/render-tree/markdown-preview-tree-content'
+import { LAYOUT_CLASSES } from '../../../shared/markdown-embed-blocks/layout-look'
 import { hasWebPage } from './preview-pages'
 
 const PIECE_NODES = 1024
@@ -37,14 +38,15 @@ function groupsOf(children: readonly ElementContent[]): ElementContent[][] {
 }
 
 function shortBlocksOf(node: RootContent): RootContent[] {
-  if (node.type !== 'element' || !isMarkdownPreviewBlockTooLarge(node)) {
+  if (
+    node.type !== 'element' ||
+    !LAYOUT_CLASSES.some((name) => hasClass(node, name)) ||
+    !isMarkdownPreviewBlockTooLarge(node)
+  ) {
     return [node]
-  }
-  if (hasClass(node, 'orca-grid') || hasClass(node, 'orca-column')) {
-    return node.children.flatMap(shortBlocksOf)
   }
   if (!hasClass(node, 'orca-callout')) {
-    return [node]
+    return node.children.flatMap(shortBlocksOf)
   }
   const groups = groupsOf(node.children)
   return groups.flatMap((children, index): RootContent[] => {

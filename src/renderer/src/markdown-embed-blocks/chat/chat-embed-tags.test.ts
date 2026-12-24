@@ -8,8 +8,12 @@ import {
   type MarkdownBlockSplit
 } from '@/components/comment-markdown/markdown-top-level-blocks'
 import { chatMarkdownRemarkPlugins } from '../../../../shared/markdown/chat-markdown-pipeline'
+import { withChatEmbedTags } from '../../../../shared/markdown-embed-blocks/chat-embed-tags'
 
 const parser = unified().use(remarkParse).use(chatMarkdownRemarkPlugins)
+const arrivingParser = unified()
+  .use(remarkParse)
+  .use(withChatEmbedTags(chatMarkdownRemarkPlugins.slice(1, -1), true))
 
 const read = (node: Nodes): string =>
   node.type === 'code'
@@ -20,11 +24,12 @@ const read = (node: Nodes): string =>
         ? node.value
         : node.type
 
-function blocks(source: string): string[] {
-  const tree: Root = parser.parse(source)
-  parser.runSync(tree, source)
+function blocks(source: string, reader: typeof parser = parser): string[] {
+  const tree: Root = reader.parse(source)
+  reader.runSync(tree, source)
   return tree.children.map(read)
 }
+const arriving = (source: string): string[] => blocks(source, arrivingParser)
 
 /** The blocks of a message that arrives `step` characters at a time. */
 function streamed(
@@ -35,11 +40,11 @@ function streamed(
   let split: MarkdownBlockSplit | null = null
   for (let end = step; end < source.length + step; end += step) {
     split = splitMarkdownTopLevelBlocks(source.slice(0, end), split, true, (part) =>
-      parser.parse(part)
+      arrivingParser.parse(part)
     )
     onStep(split.blocks.map(({ text }) => text))
   }
-  return split?.blocks.flatMap(({ text }) => blocks(text)) ?? []
+  return split?.blocks.flatMap(({ text }) => arriving(text)) ?? []
 }
 
 const PAGE = `<!doctype html>
@@ -123,11 +128,17 @@ it('keeps callouts and columns whole while they arrive, without a glimpse of the
     const shown = new Set<string>()
     const arrived = streamed(reply, step, (texts) => {
       const last = texts.at(-1) ?? ''
-      const text = [...texts.slice(0, -1), remend(last)].flatMap(blocks).join('')
+      const text = [...texts.slice(0, -1), remend(last)].flatMap(arriving).join('')
       shown.add(/<.*/s.exec(text)?.[0] ?? '')
     })
     expect(arrived).toEqual(expected)
     // A lone `<` after text could still be anything.
     expect([...shown].filter((text) => !/^<\)+$/.test(text))).toEqual([''])
   }
+})
+
+it('shows what is in a callout that has no end as any other text once the reply is over', () => {
+  const reply = '<callout emoji="💡">\n\n正文\n\n后续'
+  expect(arriving(reply)).toEqual(['layoutBlock(paragraph(正文)|paragraph(后续))'])
+  expect(blocks(reply)).toEqual(['paragraph(正文)', 'paragraph(后续)'])
 })

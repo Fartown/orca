@@ -117,9 +117,12 @@ function matchDrawnHtml(source: string, index: number, prefix: string): EmbedTag
   }
 }
 
+const READ_HERE = /<\/?(?:html5-block|whiteboard|callout|grid|column|table|img)[\s/>]/iy
+
 /** The tag that starts at `index`: a block when its lines hold nothing else, or part of a text. */
 export function matchEmbedTag(source: string, index: number): EmbedTagMatch | null {
-  if (source[index] !== '<') {
+  READ_HERE.lastIndex = index
+  if (!READ_HERE.test(source)) {
     return null
   }
   const lineStart = source.lastIndexOf('\n', index - 1) + 1

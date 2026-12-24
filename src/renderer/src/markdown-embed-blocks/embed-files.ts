@@ -9,8 +9,8 @@ export type EmbedFiles = {
   key: (path: string) => string | null
   /** The text of a file, or null when it could not be had just now; rejects when there is none. */
   read: (path: string) => Promise<string | null>
-  /** Tells when a file may have changed since it was read. */
-  subscribe: (path: string, listener: () => void) => () => void
+  /** Tells when a file may have changed since it was read, and `onStir` as soon as anything happens to it. */
+  subscribe: (path: string, listener: () => void, onStir: () => void) => () => void
 }
 
 /** A file path as a link would write it: `#`, `?` and a lone `%` are part of a file's name. */
@@ -46,6 +46,7 @@ export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boo
     known.current = text ?? null
   })
   const turn = useRef(0)
+  const clearing = useRef<number | undefined>(undefined)
   const reread = useCallback(async (): Promise<boolean> => {
     if (!files || key === null) {
       return false
@@ -70,7 +71,8 @@ export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boo
       setResult({ key, text: latest })
     }
     if (read === null && known.current !== null) {
-      window.setTimeout(show, GONE_MS)
+      window.clearTimeout(clearing.current)
+      clearing.current = window.setTimeout(show, GONE_MS)
     } else {
       show()
     }
@@ -87,7 +89,8 @@ export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boo
         await reread()
       })
     follow()
-    const stop = files?.subscribe(path, follow)
+    // A file that is being written again is not gone.
+    const stop = files?.subscribe(path, follow, () => window.clearTimeout(clearing.current))
     return () => {
       stop?.()
       reads.dispose()

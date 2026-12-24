@@ -1,5 +1,13 @@
+import { over, readableOn, rgbaToHex } from '../color/rgba-contrast'
 import type { LayoutTag } from './layout-tag'
-import { readEdgeColor, readFillColor, readInkColor, type PageColor } from './page-colors'
+import {
+  DARK_PAGE,
+  readEdgeColor,
+  readFillColor,
+  readInkColor,
+  readRgba,
+  type PageColor
+} from './page-colors'
 
 export type CalloutLook = {
   emoji: string
@@ -22,11 +30,17 @@ const PLAIN_CALLOUT: Attributes = new Map([
 
 export function calloutLook(written: Attributes): CalloutLook {
   const attributes = written.size > 0 ? written : PLAIN_CALLOUT
+  const fill = readFillColor(attributes.get('background-color'))
+  const ink = readInkColor(attributes.get('text-color'))
+  const behind = fill ? over(readRgba(fill.dark), DARK_PAGE) : DARK_PAGE
   return {
     emoji: EMOJI.exec(attributes.get('emoji') ?? '')?.[0] ?? DEFAULT_EMOJI,
-    fill: readFillColor(attributes.get('background-color')),
+    fill,
     edge: readEdgeColor(attributes.get('border-color')),
-    ink: readInkColor(attributes.get('text-color'))
+    ink: ink && {
+      ...ink,
+      dark: rgbaToHex(readableOn(readRgba(ink.dark), [behind], false, 4.5))
+    }
   }
 }
 

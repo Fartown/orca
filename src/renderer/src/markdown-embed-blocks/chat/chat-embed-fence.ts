@@ -7,9 +7,12 @@ import { markdownEmbedFence, type MarkdownEmbedFence } from '../embed-fence'
 import { EmbedSurfaceContext, showsEmbeds } from '../embed-surface'
 
 /** The plugins of a message, reading embed tags where those can be shown. */
-export function useEmbedTagPlugins(plugins: PluggableList): PluggableList {
+export function useEmbedTagPlugins(plugins: PluggableList, growing: boolean): PluggableList {
   const shown = showsEmbeds(useContext(EmbedSurfaceContext))
-  return useMemo(() => (shown ? withChatEmbedTags(plugins) : plugins), [plugins, shown])
+  return useMemo(
+    () => (shown ? withChatEmbedTags(plugins, growing) : plugins),
+    [growing, plugins, shown]
+  )
 }
 
 /** What a fence is shown as: any embed block in a chat, and only drawings in a comment. */

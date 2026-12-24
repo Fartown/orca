@@ -88,6 +88,11 @@ export function readChannels(written: string): number[] | null {
     : null
 }
 
+export function readRgba(color: string): Rgba {
+  const [r = 0, g = 0, b = 0, alpha = 1] = readChannels(color) ?? []
+  return [r, g, b, alpha]
+}
+
 function colorReader(
   rows: string,
   onDark: (channels: number[]) => string

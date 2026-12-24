@@ -2,9 +2,9 @@ import { accentInkHex } from '../color/accent-ink'
 import { over, readableOn, rgbaToHex, type Rgba } from '../color/rgba-contrast'
 import {
   DARK_PAGE,
-  readChannels,
   readHighlightColor,
   readInkColor,
+  readRgba,
   type PageColor
 } from './page-colors'
 
@@ -15,11 +15,6 @@ const RULE = String.raw`\s*(?:background-)?color\s*:\s*${COLOR}\s*`
 export const TEXT_COLORS = new RegExp(`^${RULE}(?:;${RULE})*;?\\s*$`, 'i')
 
 const LIGHT_PAGE: Rgba = [255, 255, 255, 1]
-
-function readRgba(color: string): Rgba {
-  const [r = 0, g = 0, b = 0, alpha = 1] = readChannels(color) ?? []
-  return [r, g, b, alpha]
-}
 
 /**
  * The colors of a text as the theme shows them, with words that can be read on what is behind them.

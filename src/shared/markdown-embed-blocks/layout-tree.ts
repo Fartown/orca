@@ -27,6 +27,9 @@ export const holdsBlocks = (node: Nodes): node is Nodes & Parent =>
   node.type !== 'heading' &&
   node.type !== 'table'
 
+const isOnlyTags = (node: Nodes): boolean =>
+  node.type === 'html' && !withoutLayoutTags(node.value).trim()
+
 type Part = LayoutPart & {
   /** The block the part was read from, which stays as it is when none of its tags count. */
   from: RootContent
@@ -51,10 +54,14 @@ function pieceOf(html: Html, start: number, end: number): Html {
 const tagOf = (node: PhrasingContent): LayoutTag | undefined =>
   node.type === 'html' ? readLayoutTags(node.value)[0] : undefined
 
+/** Whether a line starts behind `node`, in front of which one does if `isStart`. */
+const endsAtLineStart = (node: PhrasingContent, isStart: boolean): boolean =>
+  node.type === 'break' ||
+  (node.type === 'text' && (isStart ? /(?:^|\n)[ \t]*$/ : /\n[ \t]*$/).test(node.value))
+
 function partsOfHtml(html: Html, { takesRest, splitsHtml }: Layout): Part[] {
   const tags = readLayoutTags(html.value)
-  const isOnlyTags = !withoutLayoutTags(html.value).trim()
-  if (tags.length === 0 || !(isOnlyTags || splitsHtml)) {
+  if (tags.length === 0 || !(isOnlyTags(html) || splitsHtml)) {
     return [{ tag: null, from: html, nodes: [] }]
   }
   const parts: Part[] = []
@@ -69,7 +76,7 @@ function partsOfHtml(html: Html, { takesRest, splitsHtml }: Layout): Part[] {
     read = tag.end
     parts.push({
       tag,
-      isOpenEnded: takesRest && (isOnlyTags || tag.attributes.size > 0),
+      isOpenEnded: takesRest && (isOnlyTags(html) || tag.attributes.size > 0),
       from: html,
       nodes: [pieceOf(html, tag.start, tag.end)]
     })
@@ -87,8 +94,12 @@ function partsOf(block: RootContent, layout: Layout): Part[] {
   }
   const parts: Part[] = []
   let isOpenEnded = layout.takesRest && (tagOf(block.children[0])?.attributes.size ?? 0) > 0
+  let isLineStart = true
   for (const node of block.children) {
-    const tag = tagOf(node)
+    const named = tagOf(node)
+    // In the middle of a sentence it is only a name.
+    const tag = named?.closes || isLineStart ? named : undefined
+    isLineStart = tag !== undefined || endsAtLineStart(node, isLineStart)
     const last = parts.at(-1)
     if (tag) {
       parts.push({ tag, isOpenEnded, from: block, nodes: [node] })
@@ -150,7 +161,7 @@ function layOut(children: readonly RootContent[], layout: Layout): RootContent[]
       continue
     }
     if (!taken.has(from)) {
-      if (isNext) {
+      if (isNext && !isOnlyTags(from)) {
         put(from)
       }
     } else if (tag && ends.has(part)) {

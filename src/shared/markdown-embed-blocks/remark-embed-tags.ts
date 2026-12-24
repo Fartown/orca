@@ -256,12 +256,13 @@ export const remarkEmbedTagsInHtml = (): ((tree: Root) => void) => placeAllTags
 
 /**
  * Reads Feishu's `html5-block` and `whiteboard` tags as the fences that show the same thing, and
- * its `callout`, `grid` and `column` tags as blocks around what is between them. Runs before the
- * plugins that look at raw HTML, and after the ones that replace the parser.
+ * its `callout`, `grid` and `column` tags as blocks around what is between them. The end of a text
+ * closes the last of the former with `takesRest`, and of the latter while it is `growing`. Runs before
+ * the plugins that look at raw HTML, and after the ones that replace the parser.
  */
 export function remarkEmbedTags(
   this: Processor,
-  { takesRest = false }: { takesRest?: boolean } = {}
+  { takesRest = false, growing = takesRest }: { takesRest?: boolean; growing?: boolean } = {}
 ): (tree: Root) => void {
   const parse = this.parser
   if (parse) {
@@ -286,7 +287,7 @@ export function remarkEmbedTags(
         })
         .parse(source)
       if (isLaidOut) {
-        layOutTree(tree, takesRest)
+        layOutTree(tree, growing)
       }
       return tree
     }
