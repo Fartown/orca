@@ -5,6 +5,7 @@ import {
   escapeXml,
   readSvgAttribute,
   unescapeXml,
+  writeSvgAttribute,
   type BoardSvgGroup
 } from './board-svg-markup'
 import { BOARD_LIST_GROUP, restoreBoardOverflow } from './board-text-area'
@@ -71,6 +72,8 @@ export function restoreBoardMindMapNode(group: BoardSvgGroup, node: FeishuBoardN
   return boardGroupMarkup({ ...group, content })
 }
 
+/** The export cuts a title to the width its section has at full size. */
+const FULL_TITLE = 'data-section-title'
 const TITLE = /(<text\b[^>]*\sx="([^"]*)"[^>]*>)([^<]+)(?=<\/text>)/
 
 export function restoreBoardSection(group: BoardSvgGroup, node: FeishuBoardNode): string {
@@ -79,5 +82,7 @@ export function restoreBoardSection(group: BoardSvgGroup, node: FeishuBoardNode)
       insetBoardRect(frame, node.style?.border_radius?.top_left ?? 4)
     )
     .replace(TITLE, '$1<tspan x="$2">$3</tspan>')
-  return boardGroupMarkup({ ...group, content })
+  const title = node.section?.title
+  const opening = title ? writeSvgAttribute(group.opening, FULL_TITLE, title) : group.opening
+  return boardGroupMarkup({ ...group, opening, content })
 }

@@ -76,6 +76,7 @@ const boardNode = lazyZodSchema(() =>
     width: z.number(),
     height: z.number(),
     text: nodeText.optional(),
+    section: z.looseObject({ title: z.string().optional() }).optional(),
     style: z
       .looseObject({
         border_width: z.string().optional(),
