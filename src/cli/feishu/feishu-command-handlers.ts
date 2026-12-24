@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { resolveCallerFilePath } from '../arguments/caller-file-path'
+import { getPresentNonBlankStringFlag } from '../arguments/flags'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'
 import { writeStdoutLine } from '../output/stdout-line'
@@ -8,14 +9,12 @@ import { pullFeishuDocument } from './feishu-pull'
 import { pushMarkdownToFeishu } from './feishu-push'
 import { withLarkCli } from './lark-cli'
 
-function textFlag(ctx: HandlerContext, name: string): string | null {
-  const value = ctx.flags.get(name)
-  return typeof value === 'string' && value.trim() ? value.trim() : null
-}
+const textFlag = (ctx: HandlerContext, name: string): string | null =>
+  getPresentNonBlankStringFlag(ctx.flags, name) ?? null
 
 function requiredFlag(ctx: HandlerContext, name: string): string {
   const value = textFlag(ctx, name)
-  if (!value) {
+  if (value === null) {
     throw new RuntimeClientError('invalid_argument', `Missing <${name}>.`)
   }
   return value

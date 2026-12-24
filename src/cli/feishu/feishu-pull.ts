@@ -1,15 +1,16 @@
-import { existsSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { escapeWindowsDeviceName } from '../../shared/browser/downloads/browser-download-filename'
 import { mapSettledWithConcurrency } from '../../shared/concurrency/map-with-concurrency'
+import { errorMessage } from '../../shared/errors/error-message'
 import {
   feishuDocumentToMarkdown,
   readFeishuResources
 } from '../../shared/markdown-embed-blocks/feishu/feishu-document-to-markdown'
-import { RuntimeClientError } from '../runtime/connection/types'
 import { downloadImage, pullBoard } from './feishu-board'
-import { reasonOf, type LarkCli } from './lark-cli'
+import type { LarkCli } from './lark-cli'
+import { findReplaced, saveTogether } from './save-together'
 
 /** Feishu limits how fast one account may ask. */
 const AT_ONCE = 4
@@ -36,14 +37,15 @@ export type FeishuPullResult = {
   leftInFeishu: string[]
 }
 
+/** A name for files that go to any computer, and that a link can hold as it is. */
 function fileName(title: string): string {
   const name = title
     // eslint-disable-next-line no-control-regex -- Windows takes no control characters in names.
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+|%(?=[\da-f]{2})/gi, ' ')
     .replace(/\s+/g, ' ')
     .slice(0, 80)
     .replace(/^[\s.]+|[\s.]+$/g, '')
-  return /^(?:con|prn|aux|nul|com\d|lpt\d)$/i.test(name) ? `_${name}` : name
+  return escapeWindowsDeviceName(name, 'win32')
 }
 
 /** Saves a Feishu document as a Markdown file, with what it shows in a folder of the same name. */
@@ -59,33 +61,31 @@ export async function pullFeishuDocument(
   const name = fileName(resources.title) || document.document_id
   const file = join(request.into, `${name}.md`)
   const folder = join(request.into, name)
-  const taken = [file, folder].find((path) => existsSync(path))
-  if (taken && !request.overwrite) {
-    throw new RuntimeClientError(
-      'file_exists',
-      `${taken} is already there. Add --overwrite to replace what an earlier pull saved, or choose another folder with --out <folder>.`
-    )
+  await findReplaced(file, 'file', request.overwrite)
+  if (resources.pages.length + resources.boards.length + resources.images.length > 0) {
+    await findReplaced(folder, 'folder', request.overwrite)
   }
 
-  const saved: { name: string; content: string | Buffer }[] = []
+  const saved: { path: string; content: string | Buffer }[] = []
   const leftInFeishu: string[] = []
   const pages = new Map<string, string>()
   const boards = new Map<string, string | null>()
   const images = new Map<string, string>()
   const save = (fileName: string, content: string | Buffer): string => {
-    saved.push({ name: fileName, content })
+    saved.push({ path: join(folder, fileName), content })
     return `${name}/${fileName}`
   }
 
   for (const [index, reference] of resources.pages.entries()) {
-    const page = document.reference_map?.['html5-block']?.[reference]
+    const { data, path } = document.reference_map?.['html5-block']?.[reference] ?? {}
     const html =
-      page?.data ??
-      (page?.path ? await readFile(join(lark.folder, page.path.replace(/^@/, '')), 'utf8') : null)
-    if (html === null) {
-      leftInFeishu.push(`page ${index + 1}: Feishu did not send it`)
-    } else {
+      data ??
+      (path &&
+        (await readFile(join(lark.folder, path.replace(/^@/, '')), 'utf8').catch(() => null)))
+    if (typeof html === 'string') {
       pages.set(reference, save(`page-${index + 1}.html`, html))
+    } else {
+      leftInFeishu.push(`page ${index + 1}: Feishu did not send it`)
     }
   }
 
@@ -94,7 +94,7 @@ export async function pullFeishuDocument(
   )
   for (const [index, board] of drawn.entries()) {
     if (board.status === 'rejected') {
-      leftInFeishu.push(`whiteboard ${index + 1}: ${reasonOf(board.reason)}`)
+      leftInFeishu.push(`whiteboard ${index + 1}: ${errorMessage(board.reason)}`)
     } else {
       const path = board.value === null ? null : save(`board-${index + 1}.svg`, board.value)
       boards.set(resources.boards[index], path)
@@ -106,17 +106,14 @@ export async function pullFeishuDocument(
   )
   for (const [index, picture] of pictures.entries()) {
     if (picture.status === 'rejected') {
-      leftInFeishu.push(`image ${index + 1}: ${reasonOf(picture.reason)}`)
+      leftInFeishu.push(`image ${index + 1}: ${errorMessage(picture.reason)}`)
     } else {
       const { fileName: imageName, content } = picture.value
       images.set(resources.images[index], save(imageName, content))
     }
   }
 
-  await mkdir(saved.length > 0 ? folder : request.into, { recursive: true })
-  for (const { name: fileName, content } of saved) {
-    await writeFile(join(folder, fileName), content)
-  }
-  await writeFile(file, feishuDocumentToMarkdown(document.content, { pages, boards, images }))
+  const markdown = feishuDocumentToMarkdown(document.content, { pages, boards, images })
+  await saveTogether(request.into, [...saved, { path: file, content: markdown }], request.overwrite)
   return { file, boards: boards.size, pages: pages.size, images: images.size, leftInFeishu }
 }

@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
+import type { ProcessResult } from '@orca/process-host/process-spec'
 import { z } from 'zod'
 import { McpCommandNotFoundError, prepareMcpCommandLaunch } from '../mcp/mcp-command-launch'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -16,6 +17,10 @@ const failure = z.looseObject({
   missing_scopes: z.array(z.string()).optional()
 })
 const reply = z.looseObject({ error: failure.optional() })
+/** What it answers when it made a document without some of its files: it exits as if it had failed. */
+const madeInPart = z.looseObject({
+  data: z.looseObject({ local_resource_failures: z.array(z.unknown()).min(1) })
+})
 const loginStatus = z.looseObject({
   identities: z.looseObject({ user: z.looseObject({ openId: z.string() }) })
 })
@@ -28,9 +33,6 @@ export type LarkCli = {
   /** How Feishu knows the account. */
   account(): Promise<string>
 }
-
-export const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
 
 function explain({ type = '', message, missing_scopes }: z.infer<typeof failure>) {
   if (type === 'config') {
@@ -65,29 +67,45 @@ function readReply(printed: string): z.infer<typeof reply> | null {
   }
 }
 
+/** What a command of lark-cli answered, or the reason why it did not do what it was asked. */
+export function readLarkAnswer<T>(
+  command: string,
+  {
+    code,
+    stdout,
+    stderr,
+    timedOut
+  }: Pick<ProcessResult, 'code' | 'stdout' | 'stderr' | 'timedOut'>,
+  answer: z.ZodType<T>
+): T {
+  const printed = readReply(stdout)
+  const isDone = !timedOut && (code === 0 || madeInPart.safeParse(printed).success)
+  const refusal = printed?.error ?? (isDone ? undefined : readReply(stderr)?.error)
+  if (refusal) {
+    throw explain(refusal)
+  }
+  const parsed = answer.safeParse(printed)
+  if (isDone && parsed.success) {
+    return parsed.data
+  }
+  const said = timedOut ? 'it took too long' : stderr.trim().slice(0, 500)
+  throw new RuntimeClientError(
+    'feishu_failed',
+    `lark-cli ${command} did not answer as expected${said ? `: ${said}` : '.'}`
+  )
+}
+
 /** Gives `work` lark-cli and a folder of its own, which is gone afterwards. */
 export async function withLarkCli<T>(work: (lark: LarkCli) => Promise<T>): Promise<T> {
   const folder = await mkdtemp(join(tmpdir(), 'orca-feishu-'))
   const call = async <T>(args: readonly string[], answer: z.ZodType<T>): Promise<T> => {
-    const { stdout, stderr, timedOut } = await runProcess({
+    const result = await runProcess({
       ...prepareLarkCli(args, folder),
       cwd: folder,
       timeoutMs: TIMEOUT_MS,
       maxOutputBytes: MAX_OUTPUT_BYTES
     })
-    const printed = readReply(stdout) ?? readReply(stderr)
-    if (printed?.error) {
-      throw explain(printed.error)
-    }
-    const parsed = answer.safeParse(printed)
-    if (!parsed.success) {
-      const said = timedOut ? 'it took too long' : stderr.trim().slice(0, 500)
-      throw new RuntimeClientError(
-        'feishu_failed',
-        `lark-cli ${args.slice(0, 2).join(' ')} did not answer as expected${said ? `: ${said}` : '.'}`
-      )
-    }
-    return parsed.data
+    return readLarkAnswer(args.slice(0, 2).join(' '), result, answer)
   }
   let account: Promise<string> | null = null
   try {
