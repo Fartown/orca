@@ -488,7 +488,7 @@
         "src/renderer/src/lib/source-control/paths/git-path-decoration.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/source-control/git/runtime-task-folder-client.ts",
-        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
         "src/shared/execution-host/execution-host.ts",
         "src/shared/file-preview/binary-buffer.ts",
         "src/shared/git/diff/git-diff-compare-types.ts",

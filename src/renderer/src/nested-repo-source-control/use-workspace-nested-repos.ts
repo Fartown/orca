@@ -5,7 +5,7 @@ import {
   getReachableRuntimeEnvironmentIds,
   type RuntimeEnvironmentStoreSyncState
 } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
-import { useAppStore } from '@/store'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useSourceControlSectionActive } from '@/components/right-sidebar/source-control/panel/worktree-scope'
 import {
   classifyNestedReposFailure,
@@ -65,7 +65,11 @@ export function useWorkspaceNestedRepos(
   }))
   const [loading, setLoading] = useState(false)
   const loadSeqRef = useRef(0)
-  const reachable = useAppStore((store) => isNestedReposHostReachable(store, target))
+  // Subscribed by field, with a boolean result: a write to any other part of the store is not a wake.
+  const reachable = useAppStoreFields(
+    ['runtimeEnvironments', 'settings', 'sshStateByEnvironment', 'runtimeStatusByEnvironmentId'],
+    (state) => isNestedReposHostReachable(state, target)
+  )
   // The panel's section may be mounted while another sidebar section is showing; read only while it shows.
   const active = useSourceControlSectionActive()
   const current = nestedReposStateForKey(state, key)
