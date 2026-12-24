@@ -2200,6 +2200,7 @@
     "multihostSkills.preparing",
     "multihostSkills.preview",
     "multihostSkills.publishBranch",
+    "multihostSkills.publishUpgrade",
     "multihostSkills.readOnly",
     "multihostSkills.rebaseDraft",
     "multihostSkills.relativePath",

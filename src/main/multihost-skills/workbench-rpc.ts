@@ -23,6 +23,9 @@ async function runWorkbenchRpc(
   if (isWorkbenchRead(params.request) !== (access === 'read')) {
     throw new Error('The requested Skills operation requires a different permission.')
   }
+  if (params.request.action === 'publish' && !params.expectedWorkspacePath) {
+    throw new Error('The reviewed project folder is required.')
+  }
   let workspacePath: string | undefined
   if (params.workspaceId) {
     // The same workspace ID can exist on several hosts. Only this server's catalog may authorize its files.

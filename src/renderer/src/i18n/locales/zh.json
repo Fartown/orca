@@ -35781,6 +35781,7 @@
     "targetChanged": "粘贴已取消：完成前目标终端已变化。"
   },
   "multihostSkills": {
+    "publishUpgrade": "请更新此主机上的 Orca 后再推送已审阅的提交。",
     "historyUnavailable": "所选主机或包已不可用。请重新选择要查看历史的包。",
     "pickDestination": "请选择要创建 Skill 的目标主机。",
     "planUnavailable": "来源或目标主机不可用，相关包已暂停同步。",

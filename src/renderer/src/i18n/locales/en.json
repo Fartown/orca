@@ -35988,6 +35988,7 @@
     "targetChanged": "Paste cancelled: terminal target changed before paste completed."
   },
   "multihostSkills": {
+    "publishUpgrade": "Update Orca on this host to push the reviewed commit.",
     "historyUnavailable": "The selected host or package is unavailable. Choose a package to view its history.",
     "pickDestination": "Select a destination to create this Skill.",
     "planUnavailable": "A source or destination is unavailable. Sync is paused for affected packages.",

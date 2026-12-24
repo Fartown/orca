@@ -1,3 +1,4 @@
+import { publishWorkbenchCommit } from './workbench-publish'
 import { hasParkedPackage, setShared, toggle } from './workbench-enable'
 import { join } from 'node:path'
 import type {
@@ -164,7 +165,7 @@ async function row(roots: Roots, name: string) {
 }
 async function execute(
   roots: Roots,
-  request: WorkbenchRequest
+  request: Exclude<WorkbenchRequest, { action: 'publish' }>
 ): Promise<WorkbenchResults[keyof WorkbenchResults]> {
   switch (request.action) {
     case 'list': {
@@ -222,6 +223,12 @@ export function runSkillWorkbench<T extends WorkbenchRequest>(
 ): Promise<WorkbenchResults[T['action']]>
 export async function runSkillWorkbench(input: WorkbenchRequest, context: HostContext = {}) {
   const request = WorkbenchRequestSchema.parse(input)
+  if (request.action === 'publish') {
+    if (!context.workspacePath) {
+      throw new Error('A project workspace is required')
+    }
+    return publishWorkbenchCommit(context.workspacePath, request)
+  }
   const roots = await workbenchRoots(request.scope, context)
   const names =
     request.action === 'list'

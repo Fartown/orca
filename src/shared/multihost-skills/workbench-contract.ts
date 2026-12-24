@@ -77,6 +77,12 @@ export const WorkbenchRequestSchema = lazyZodSchema(() => {
       expectedVersion: version.nullable()
     }),
     z.strictObject({
+      scope: z.literal('project'),
+      action: z.literal('publish'),
+      branch: z.string().min(1).max(1024),
+      commit: z.string().regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)
+    }),
+    z.strictObject({
       scope,
       action: z.literal('commit'),
       skills: z
@@ -167,4 +173,5 @@ export type WorkbenchResults = {
   history: { snapshots: WorkbenchSnapshot[] }
   rollback: WorkbenchPackage
   commit: { commit: string; branch: string }
+  publish: { commit: string; branch: string }
 }

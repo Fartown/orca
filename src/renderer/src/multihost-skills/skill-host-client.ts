@@ -86,6 +86,7 @@ export async function callSkillHost<T extends WorkbenchRequest>(
     request.action === 'commit' && request.skills.some((skill) => skill.links !== undefined)
   const management =
     (request.action === 'toggle' && request.expectedToken !== undefined) ||
+    request.action === 'publish' ||
     request.action === 'setShared' ||
     request.action === 'setAgent' ||
     (request.action === 'apply' && (request.agent !== undefined || request.files.length > 512))
