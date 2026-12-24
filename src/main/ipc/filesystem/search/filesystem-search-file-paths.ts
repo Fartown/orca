@@ -36,11 +36,13 @@ import { readListingFilenameChunk } from './filesystem-listing-filenames'
 import { bundledRipgrepUnavailableError } from '../../../ripgrep/bundled-ripgrep-path'
 import { spawnBundledRipgrep } from '../../../ripgrep/bundled-ripgrep-spawn'
 import { assertBundledRipgrepRootDistroRunning } from '../../../ripgrep/bundled-ripgrep-wsl-distro-gate'
+import { searchQuickOpenInventory } from '../../../quick-open-fast-search/quick-open-inventory-cache'
 
 export type QuickOpenFilePathSearchResult = {
   paths: string[]
   totalCount: number
   truncated: boolean
+  refreshing?: boolean
 }
 
 export async function searchQuickOpenFilePaths(
@@ -53,6 +55,8 @@ export async function searchQuickOpenFilePaths(
     limit: number
     excludePaths?: string[]
     signal?: AbortSignal
+    inventorySession?: string
+    awaitRefresh?: boolean
   }
 ): Promise<QuickOpenFilePathSearchResult> {
   if (args.limit <= 0 || !args.query.trim() || isQuickOpenQueryTooLarge(args.query)) {
@@ -86,17 +90,26 @@ export async function searchQuickOpenFilePaths(
     forceSlashSeparator: sep === '\\'
   })
   // Fresh ranker per attempt so a retry cannot double-count paths from the aborted scan.
-  const scanOnce = async (): Promise<QuickOpenFilePathSearchResult> => {
-    const ranker = new QuickOpenPathRanker(args.query, args.limit)
-    await scanRipgrepPaths({
-      args: args.includeIgnored === false ? primary : ignoredPass,
+  const rgArgs = args.includeIgnored === false ? primary : ignoredPass
+  const listedBy = [authorizedRootPath, wslDistro, rgArgs]
+  const scan = (ranker: PathConsumer, signal?: AbortSignal, timeoutMs?: number): Promise<void> =>
+    scanRipgrepPaths({
+      args: rgArgs,
       authorizedRootPath,
       excludePathPrefixes,
       wslDistro,
       ranker,
-      signal: args.signal,
-      wslDistroForOutput
+      signal,
+      wslDistroForOutput,
+      timeoutMs
     })
+  const scanOnce = async (): Promise<QuickOpenFilePathSearchResult> => {
+    const cached = await searchQuickOpenInventory(args, listedBy, scan)
+    if (cached) {
+      return cached
+    }
+    const ranker = new QuickOpenPathRanker(args.query, args.limit)
+    await scan(ranker, args.signal)
     const result = ranker.result()
     return { ...result, truncated: result.totalCount > args.limit }
   }
@@ -120,14 +133,17 @@ export async function searchQuickOpenFilePaths(
   throw new Error('unreachable Quick Open retry state')
 }
 
+type PathConsumer = Pick<QuickOpenPathRanker, 'consider'>
+
 function scanRipgrepPaths(args: {
   args: string[]
   authorizedRootPath: string
   excludePathPrefixes: readonly string[]
   wslDistro?: string
-  ranker: QuickOpenPathRanker
+  ranker: PathConsumer
   signal?: AbortSignal
   wslDistroForOutput?: string
+  timeoutMs?: number
 }): Promise<void> {
   if (args.signal?.aborted) {
     return Promise.reject(fileListingCancellationError(args.signal))
@@ -289,7 +305,7 @@ function scanRipgrepPaths(args: {
     timer = setTimeout(() => {
       killSpawnedRipgrepProcess(child)
       finish(new Error('rg file-path search timed out'))
-    }, 10_000)
+    }, args.timeoutMs ?? 10_000)
     if (args.signal?.aborted) {
       handleAbort()
     }

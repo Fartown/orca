@@ -198,10 +198,12 @@
             "docs/issue/multihost-skills/**"
           ],
           "allowedPaths": [
+            "config/whole-hot-map-selector-baseline.txt",
             "src/main/multihost-skills/**",
             "src/shared/multihost-skills/**",
             "src/renderer/src/multihost-skills/**",
             "docs/issue/multihost-skills/**",
+            "src/renderer/src/lib/agent-session/messaging/terminal/active-agent-note-send-delivery.ts",
             "src/renderer/src/components/editor/diff/monaco-view/DiffViewer.tsx",
             "src/renderer/src/components/editor/diff/monaco-view/diff-viewer-props.ts",
             "src/shared/plugins/languages/protected-copy-keys.json",
@@ -1738,7 +1740,16 @@
             "src/shared/rpc-contract/automation-bot-params.ts",
             "docs/issue/任务页显示Bot工单/**",
             "src/renderer/src/components/task-page/SourceBar.tsx",
-            "src/renderer/src/components/task-page/Frame.tsx"
+            "src/renderer/src/components/task-page/Frame.tsx",
+            "src/main/quick-open-fast-search/**",
+            "src/renderer/src/quick-open-fast-search/**",
+            "docs/issue/快速打开路径直达与提速/**",
+            "src/main/ipc/filesystem/search/filesystem-search-file-paths.ts",
+            "src/main/runtime/files/search/file-search.ts",
+            "src/shared/file-listing/runtime-file-list.ts",
+            "src/renderer/src/runtime/files/search/runtime-file-search-client.ts",
+            "src/renderer/src/components/file-actions/quick-open/quick-open-file-list.ts",
+            "src/renderer/src/components/file-actions/quick-open/QuickOpen.tsx"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -2184,6 +2195,42 @@
             "docs/maintenance/**"
           ],
           "message": "Change is outside the in-pane HTML preview feature and its journal."
+        }
+      ]
+    },
+    {
+      "id": "quick-open-fast-search",
+      "description": "Quick Open reads a typed path directly and ranks remote keystrokes from a host-side list; both live in their own modules and reach upstream only through registered seams.",
+      "rules": [
+        {
+          "id": "quick-open-fast-search-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": [
+            "src/main/quick-open-fast-search/**",
+            "src/renderer/src/quick-open-fast-search/**",
+            "docs/issue/快速打开路径直达与提速/**"
+          ],
+          "allowedPaths": [
+            "src/main/quick-open-fast-search/**",
+            "src/renderer/src/quick-open-fast-search/**",
+            "docs/issue/快速打开路径直达与提速/**",
+            "src/main/ipc/filesystem/search/filesystem-search-file-paths.ts",
+            "src/main/runtime/files/search/file-search.ts",
+            "src/main/runtime/rpc/methods/files/files.ts",
+            "src/shared/rpc-contract/filesystem/files-params.ts",
+            "src/shared/file-listing/runtime-file-list.ts",
+            "src/renderer/src/runtime/files/search/runtime-file-search-client.ts",
+            "src/renderer/src/components/file-actions/quick-open/quick-open-file-list.ts",
+            "src/renderer/src/components/file-actions/quick-open/QuickOpen.tsx",
+            ".gitignore",
+            "AGENTS.md",
+            "config/architecture-policies.jsonc",
+            "config/fork-features.jsonc",
+            "docs/reference/fork-maintenance.md",
+            "docs/issue/**"
+          ],
+          "message": "This working tree mixes Quick Open fast search with another change; keep it to its own paths and registered seams."
         }
       ]
     },

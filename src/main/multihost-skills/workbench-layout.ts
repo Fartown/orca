@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
 import type { WorkbenchFile } from '../../shared/multihost-skills/workbench-contract'
-import { SKILL_PACKAGE_OBSERVATION_LIMITS as limits } from '../skills/package-archive/skill-package-identity'
+import { limits } from './workbench-limits'
 import { validateFilePath } from './workbench-package'
 
 type LayoutEntry = { path: string; directory: boolean; mode: number }

@@ -34,7 +34,11 @@ type Entry = PlanTarget & {
 }
 function connected(current: SkillLocation[], where: SkillLocation) {
   return current.find(
-    (loc) => locationKey(loc) === locationKey(where) && canRead(loc) && loc.host.workbenchSupported
+    (loc) =>
+      locationKey(loc) === locationKey(where) &&
+      loc.host.connectionGeneration === where.host.connectionGeneration &&
+      canRead(loc) &&
+      loc.host.workbenchSupported
   )
 }
 function readPackage(loc: SkillLocation, name: string) {
@@ -67,14 +71,17 @@ async function prepareEntry(
     return { ...item, paths: [], error: failureText(error) }
   }
 }
-async function applyEntry(row: Entry, current: SkillLocation[], t: Translate): Promise<Entry> {
+async function applyEntry(
+  row: Entry,
+  live: React.RefObject<SkillLocation[]>,
+  t: Translate
+): Promise<Entry> {
   if (!row.before || !row.after || row.done || row.error) {
     return row
   }
   try {
-    const source = connected(current, row.source)
-    const dest = connected(current, row.location)
-    if (!source || !dest) {
+    const source = connected(live.current, row.source)
+    if (!source || !connected(live.current, row.location)) {
       throw new Error(t('multihostSkills.contactLost', 'The host is unavailable.'))
     }
     const latest = await readPackage(source, row.name)
@@ -82,6 +89,10 @@ async function applyEntry(row: Entry, current: SkillLocation[], t: Translate): P
       throw new Error(
         t('multihostSkills.changedSource', 'Source changed. Reopen the plan to review it again.')
       )
+    }
+    const dest = connected(live.current, row.location)
+    if (!dest || !connected(live.current, row.source)) {
+      throw new Error(t('multihostSkills.contactLost', 'The host is unavailable.'))
     }
     await callSkillHost(
       dest.host,
@@ -120,6 +131,9 @@ export function SkillSyncPlan({
   const live = useRef(current)
   useLayoutEffect(() => {
     live.current = current
+    return () => {
+      live.current = []
+    }
   }, [current])
   useEffect(() => {
     let active = true
@@ -151,7 +165,7 @@ export function SkillSyncPlan({
       if (!row) {
         continue
       }
-      const result = await applyEntry(row, live.current, t)
+      const result = await applyEntry(row, live, t)
       setEntries((all) => all.map((entry, i) => (i === index ? result : entry)))
     }
     setBusy(false)
@@ -184,6 +198,17 @@ export function SkillSyncPlan({
             {t('multihostSkills.preparing', 'Reading packages…')} {entries.length}/{targets.length}
           </p>
         )}
+        {entries.some(
+          (row) =>
+            !row.done && (!connected(current, row.location) || !connected(current, row.source))
+        ) && (
+          <p role="alert" className="text-xs text-destructive">
+            {t(
+              'multihostSkills.planUnavailable',
+              'A source or destination is unavailable. Sync is paused for affected packages.'
+            )}
+          </p>
+        )}
         {!targets.length ? (
           <p>
             {t('multihostSkills.noTargets', 'No reachable destinations with a different package.')}
@@ -208,8 +233,8 @@ export function SkillSyncPlan({
                         !!row.error ||
                         row.done ||
                         !row.paths.length ||
-                        !connected(current, row.location) ||
-                        !connected(current, row.source)
+                        (!checked.includes(i) &&
+                          (!connected(current, row.location) || !connected(current, row.source)))
                       }
                       onCheckedChange={(v) =>
                         setChecked((all) => (v === true ? [...all, i] : all.filter((n) => n !== i)))

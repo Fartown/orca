@@ -17,6 +17,7 @@ import {
   searchRuntimeFilePaths
 } from '@/runtime/files/search/runtime-file-search-client'
 import { debounceRuntimeFileRequest } from '@/runtime/files/runtime-file-request-debounce'
+import { useQuickOpenInventorySession } from '@/quick-open-fast-search/use-quick-open-inventory-session'
 import { splitFileNameFilterTokens } from '../../../../../shared/file-listing/file-name-filter-tokens'
 import {
   nextCappedLocalListing,
@@ -134,6 +135,7 @@ export function useRuntimeFileListForWorktree({
       : ''
   const eligibilityKey = `${listingKey}\n${recentKey}`
   const eligibleRecentCache = useQuickOpenRecentCache(enabled, eligibilityKey)
+  const inventorySession = useQuickOpenInventorySession(enabled)
   const requestKey = `${listingKey}\n${recentKey}${usesRuntimePathSearch ? `\n${remoteQuery}` : ''}${hostNameFilter ? `\nname-filter\n${hostNameFilter}` : ''}`
   // Hide results immediately on request-key changes, before passive effects start the replacement request.
   const currentListing = listing.requestKey === requestKey ? listing : NO_LISTING
@@ -184,13 +186,17 @@ export function useRuntimeFileListForWorktree({
       connectionId
     }
 
+    const listingOptions = {
+      includeIgnored,
+      ...(includeIgnored === false ? { allowLegacyIncludeIgnored: true } : {}),
+      followSymlinks,
+      excludePaths
+    }
+
     const listFiles = (nameFilter?: string) =>
       listRuntimeFiles(requestContext, {
-        includeIgnored,
-        ...(includeIgnored === false ? { allowLegacyIncludeIgnored: true } : {}),
-        followSymlinks,
+        ...listingOptions,
         rootPath: worktreePath,
-        excludePaths,
         requestToken,
         maxResults: QUICK_OPEN_LISTING_MAX_RESULTS,
         ...(nameFilter ? { nameFilter } : {}),
@@ -200,67 +206,77 @@ export function useRuntimeFileListForWorktree({
         files,
         truncated: files.length >= QUICK_OPEN_LISTING_MAX_RESULTS
       }))
-    const request =
+    const searchPaths = (awaitRefresh?: boolean) =>
+      searchRuntimeFilePaths(requestContext, {
+        ...listingOptions,
+        query: remoteQuery,
+        limit: 32,
+        ...(connectionId ? { requestToken } : {}),
+        signal: requestAbortController.signal,
+        inventorySession: inventorySession(),
+        awaitRefresh
+      })
+    const request: ReturnType<typeof searchPaths> =
       usesRuntimePathSearch && remoteQuery.length > 0
-        ? debounceRuntimeFileRequest(120, requestAbortController.signal, () =>
-            searchRuntimeFilePaths(requestContext, {
-              includeIgnored,
-              ...(includeIgnored === false ? { allowLegacyIncludeIgnored: true } : {}),
-              followSymlinks,
-              query: remoteQuery,
-              limit: 32,
-              excludePaths,
-              ...(connectionId ? { requestToken } : {}),
-              signal: requestAbortController.signal
-            })
-          )
+        ? debounceRuntimeFileRequest(120, requestAbortController.signal, searchPaths)
         : hostNameFilter
           ? debounceRuntimeFileRequest(120, requestAbortController.signal, () =>
               listFiles(hostNameFilter)
             )
           : listFiles()
 
+    let latestResult: Awaited<typeof request> | null = null
+    const settle = (result: Awaited<typeof request>): Promise<void> | undefined => {
+      if (cancelled) {
+        return
+      }
+      latestResult = result
+      const superseded = (): boolean => cancelled || latestResult !== result
+      const publish = (next: typeof result & { recentError?: string }): void => {
+        if (!superseded()) {
+          setListing({ requestKey, ...next })
+          setListedOperationOwner(requestOperationOwner)
+        }
+      }
+      publish(result)
+      // An older list's miss is not an answer yet.
+      setLoadingRequest({
+        requestKey,
+        loading: result.refreshing === true && result.files.length === 0
+      })
+      if (!usesRuntimePathSearch && !hostNameFilter) {
+        setCappedLocalListing((current) =>
+          nextCappedLocalListing(current, listingKey, result.truncated)
+        )
+      }
+      return mergeQuickOpenRecentCandidates({
+        result,
+        completeInventory:
+          !result.truncated &&
+          !hostNameFilter &&
+          (!usesRuntimePathSearch || remoteQuery.length === 0),
+        candidatePaths: JSON.parse(recentKey),
+        cache: eligibleRecentCache,
+        key: eligibilityKey,
+        context: requestContext,
+        options: { ...listingOptions, rootPath: worktreePath },
+        cancelled: superseded
+      }).then((merged) => {
+        if (merged) {
+          publish(merged)
+        }
+      })
+    }
+
     void request
       .then((result) => {
-        if (cancelled) {
-          return
-        }
-        const publish = (next: typeof result & { recentError?: string }): void => {
-          if (!cancelled) {
-            setListing({ requestKey, ...next })
-            setListedOperationOwner(requestOperationOwner)
-          }
-        }
-        publish(result)
-        setLoadingRequest({ requestKey, loading: false })
-        if (!usesRuntimePathSearch && !hostNameFilter) {
-          setCappedLocalListing((current) =>
-            nextCappedLocalListing(current, listingKey, result.truncated)
-          )
-        }
-        return mergeQuickOpenRecentCandidates({
-          result,
-          completeInventory:
-            !result.truncated &&
-            !hostNameFilter &&
-            (!usesRuntimePathSearch || remoteQuery.length === 0),
-          candidatePaths: JSON.parse(recentKey),
-          cache: eligibleRecentCache,
-          key: eligibilityKey,
-          context: requestContext,
-          options: {
-            rootPath: worktreePath,
-            includeIgnored,
-            ...(includeIgnored === false ? { allowLegacyIncludeIgnored: true } : {}),
-            followSymlinks,
-            excludePaths
-          },
-          cancelled: () => cancelled
-        }).then((merged) => {
-          if (merged) {
-            publish(merged)
-          }
-        })
+        const rescan =
+          result.refreshing && !cancelled
+            ? searchPaths(true).then(({ files, truncated }) => settle({ files, truncated }))
+            : undefined
+        // An older list's hits stand when the rescan fails; its miss does not.
+        const hasHits = result.files.length > 0
+        return Promise.all([settle(result), hasHits ? rescan?.catch(() => undefined) : rescan])
       })
       .catch((error) => {
         if (!cancelled) {
@@ -295,6 +311,7 @@ export function useRuntimeFileListForWorktree({
     operationRouteAvailable,
     requestKey,
     hostNameFilter,
+    inventorySession,
     listingKey,
     runtimeEnvironmentId,
     target.canList,

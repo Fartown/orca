@@ -35,12 +35,20 @@ export function SkillNoteDelivery({
   const [notice, setNotice] = useState('')
   const { host } = location
   const params = location.scope === 'project' ? { worktreeId: location.workspaceId } : {}
+  const stillReachable = () => {
+    getReachableSkillTarget(host)
+    return true
+  }
+  const guard = {
+    expectedEnvironmentPairingRevision: host.pairingRevision,
+    beforeSend: stillReachable
+  }
   const list = async () => {
     const result = await callRuntimeRpc<AgentListResult>(
       getReachableSkillTarget(host),
       'agent.list',
       params,
-      { wake: false, expectedEnvironmentPairingRevision: host.pairingRevision }
+      { wake: false, ...guard }
     )
     return result.agents.filter((row) => row.hostId === 'local' && row.orcaSessionId)
   }
@@ -77,10 +85,6 @@ export function SkillNoteDelivery({
         return [anchor, note.quote, note.comment].join('\n')
       })
     ].join('\n\n')
-    const stillReachable = () => {
-      getReachableSkillTarget(host)
-      return true
-    }
     stillReachable()
     const chat = row.kind === 'chat' ? structuredAgentSessionIdFromTabId(pane.tabId) : null
     let delivered = false
@@ -93,13 +97,14 @@ export function SkillNoteDelivery({
       })
       delivered = (await receipt?.outcome) === 'recorded'
     } else if (row.kind === 'terminal') {
-      const terminal = await findActiveRuntimeTerminal(target, row.worktreeId, pane, 8000)
+      const terminal = await findActiveRuntimeTerminal(target, row.worktreeId, pane, 8000, guard)
       if (terminal) {
         delivered =
           (
             await sendPromptWithGuardedPasteAndEnter(target, terminal, prompt, {
               allowLegacyFallback: false,
               submit: true,
+              beforeReadiness: stillReachable,
               beforeTerminalSend: stillReachable
             })
           ).status === 'sent'
