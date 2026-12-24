@@ -34,6 +34,7 @@ const nodeText = lazyZodSchema(() =>
             paragraph_type: z.number().optional(),
             indent: z.number().optional(),
             list_begin_index: z.number().optional(),
+            quote: z.boolean().optional(),
             elements: z.array(
               z.looseObject({
                 text_element: textPart.optional(),

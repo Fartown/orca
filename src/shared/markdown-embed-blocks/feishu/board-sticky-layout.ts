@@ -10,13 +10,36 @@ const SMALLEST_TEXT = 4
 /** How often Feishu halves the sizes that are left, and how far it lets a line reach over. */
 const HALVINGS = 6
 const LINE_TOLERANCE = 1
+/** Above and below a quotation. */
+const QUOTE_MARGIN = 4
+
+/** `top` is from the top of the note. */
+export type BoardStickyLine = BoardTextLine & { top: number }
 
 export type BoardStickyLayout = {
   fontSize: number
-  lines: BoardTextLine[]
+  lines: BoardStickyLine[]
   padding: number
-  /** Where the block of lines starts, from the top of the note. */
-  top: number
+}
+
+function stackLines(
+  lines: readonly BoardTextLine[],
+  fontSize: number
+): { lines: BoardStickyLine[]; height: number } {
+  let height = 0
+  let isQuote = false
+  const besideQuote = (next: boolean): void => {
+    height += next === isQuote ? 0 : QUOTE_MARGIN
+    isQuote = next
+  }
+  const stacked = lines.map((line) => {
+    besideQuote(line.isQuote)
+    const top = height
+    height += fontSize * BOARD_LINE_HEIGHT
+    return { ...line, top }
+  })
+  besideQuote(false)
+  return { lines: stacked, height }
 }
 
 /** Feishu ignores the font size of a note: the text is as large as still fits on it. */
@@ -31,25 +54,31 @@ export function layoutBoardSticky(note: {
   const side = Math.min(note.width, note.height)
   const padding = side * PADDING
   const space = note.height - padding * 2 - (note.hasAuthor ? side * AUTHOR : 0)
-  const wrapAt = (size: number): BoardTextLine[] =>
-    wrapBoardText(note.paragraphs, note.width - padding * 2 + LINE_TOLERANCE, size)
-  const heightAt = (size: number): number => wrapAt(size).length * size * BOARD_LINE_HEIGHT
+  const setAt = (size: number): ReturnType<typeof stackLines> =>
+    stackLines(
+      wrapBoardText(note.paragraphs, note.width - padding * 2 + LINE_TOLERANCE, size),
+      size
+    )
 
   let fontSize = Math.max(SMALLEST_TEXT, note.width * LARGEST_TEXT)
-  if (heightAt(fontSize) > space) {
+  if (setAt(fontSize).height > space) {
     let tooLarge = fontSize
     fontSize = SMALLEST_TEXT
     for (let step = 0; step < HALVINGS; step += 1) {
       const size = (fontSize + tooLarge) / 2
-      if (heightAt(size) > space) {
+      if (setAt(size).height > space) {
         tooLarge = size
       } else {
         fontSize = size
       }
     }
   }
-  const lines = wrapAt(fontSize)
-  const free = Math.max(0, space - heightAt(fontSize))
+  const { lines, height } = setAt(fontSize)
+  const free = Math.max(0, space - height)
   const above = note.verticalAlign === 'top' ? 0 : note.verticalAlign === 'bottom' ? free : free / 2
-  return { fontSize, lines, padding, top: padding + above }
+  return {
+    fontSize,
+    lines: lines.map((line) => ({ ...line, top: line.top + padding + above })),
+    padding
+  }
 }

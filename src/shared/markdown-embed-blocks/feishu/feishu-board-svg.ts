@@ -25,6 +25,10 @@ const restoreOpacity = (svg: string): string =>
     return share === 1 ? `rgb(${color})` : `rgba(${color}, ${share})`
   })
 
+/** Browsers do not fade a part of a text by its opacity, which quotations are written with. */
+const restoreFadedText = (svg: string): string =>
+  svg.replace(/(<tspan\b[^>]*?\s)opacity="/g, '$1fill-opacity="')
+
 /**
  * The drawing of a whiteboard as Feishu shows it on screen. Its SVG export leaves out how notes set
  * their text, how wide lines are and where the words on them stand; `raw` is the export with the
@@ -40,36 +44,39 @@ export function restoreFeishuBoardSvg(
   const arrowScales = new Map<string, number>()
   let parts = 0
   let hasNotes = false
-  const drawn = rewriteBoardGroups(scaleBoardShadows(restoreOpacity(svg)), (group) => {
-    const node = nodes.get(group.id)
-    if (!node) {
-      return boardGroupMarkup(group)
-    }
-    parts += 1
-    const clipId = `feishu-cut-${parts}`
-    switch (node.type) {
-      case 'sticky_note':
-        hasNotes = true
-        return restoreBoardSticky(group, node)
-      case 'connector':
-        return restoreBoardConnector(group, node, clipId, reaches, arrowScales)
-      case 'section':
-        return restoreBoardSection(group, node)
-      case 'mind_map':
-        return restoreBoardMindMapNode(group, node)
-      case 'image': {
-        const address = images.get(node.id)
-        const content = address
-          ? group.content.replace(/<image\b[^>]*>/, (image) =>
-              writeSvgAttribute(image, 'href', address)
-            )
-          : group.content
-        return boardGroupMarkup({ ...group, content })
+  const drawn = rewriteBoardGroups(
+    restoreFadedText(scaleBoardShadows(restoreOpacity(svg))),
+    (group) => {
+      const node = nodes.get(group.id)
+      if (!node) {
+        return boardGroupMarkup(group)
       }
-      default:
-        return restoreBoardShape(group, node, clipId)
+      parts += 1
+      const clipId = `feishu-cut-${parts}`
+      switch (node.type) {
+        case 'sticky_note':
+          hasNotes = true
+          return restoreBoardSticky(group, node)
+        case 'connector':
+          return restoreBoardConnector(group, node, clipId, reaches, arrowScales)
+        case 'section':
+          return restoreBoardSection(group, node)
+        case 'mind_map':
+          return restoreBoardMindMapNode(group, node)
+        case 'image': {
+          const address = images.get(node.id)
+          const content = address
+            ? group.content.replace(/<image\b[^>]*>/, (image) =>
+                writeSvgAttribute(image, 'href', address)
+              )
+            : group.content
+          return boardGroupMarkup({ ...group, content })
+        }
+        default:
+          return restoreBoardShape(group, node, clipId)
+      }
     }
-  })
+  )
   const definitions = hasNotes ? `<defs>${BOARD_STICKY_DEFINITIONS}</defs>` : ''
   return fitBoardText(restoreBoardArrows(drawn, arrowScales))
     .replace(

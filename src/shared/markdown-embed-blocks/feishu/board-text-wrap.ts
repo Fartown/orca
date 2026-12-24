@@ -1,5 +1,5 @@
 import { boardCharacterWidths, boardKernedWidth } from './board-text-measure'
-import type { BoardParagraph, BoardTextRun } from './board-text-runs'
+import type { BoardListItem, BoardParagraph, BoardTextRun } from './board-text-runs'
 
 const NOT_AT_START = /^(?:[,.!?:;)\]}%=℃°，。、！？：；）】》〉」』”…ー々]|\p{Mn}|\p{Cf})/u
 // A single quotation mark holds on to what is on both sides of it, whichever way it faces.
@@ -16,11 +16,17 @@ export type BoardTextLine = {
   /** From where the text of the note starts. */
   indent: number
   width: number
-  marker: string | null
+  /** For the first line of a list item. */
+  item: BoardListItem | null
+  isQuote: boolean
 }
 
-/** The width of a list item's marker, in font sizes. */
-const LIST_INDENT = 1.295
+/** Where the text of a list item starts, and each level further on, in font sizes. */
+const LIST_INDENT = 1.665
+const LEVEL_INDENT = 1.38955
+/** The room for the bar along a quotation, a list in which starts closer to it. */
+const QUOTE_INDENT = 10
+const QUOTED_LIST_INDENT = 2
 
 type Character = { text: string; run: BoardTextRun; width: number }
 
@@ -121,13 +127,15 @@ export function wrapBoardText(
   width: number,
   fontSize: number
 ): BoardTextLine[] {
-  return paragraphs.flatMap(({ runs, marker, indent: level }) => {
-    const indent = (level + (marker ? 1 : 0)) * LIST_INDENT * fontSize
+  return paragraphs.flatMap(({ runs, list, isQuote }) => {
+    const besideBar = isQuote ? (list ? QUOTED_LIST_INDENT : QUOTE_INDENT) : 0
+    const indent = besideBar + (list ? (LIST_INDENT + list.level * LEVEL_INDENT) * fontSize : 0)
     return wrapCharacters(charactersOf(runs, fontSize), width - indent).map((line, index) => ({
       runs: runsOf(line),
       indent,
       width: widthOf(line),
-      marker: index === 0 ? marker : null
+      item: index === 0 ? list : null,
+      isQuote
     }))
   })
 }

@@ -70,7 +70,11 @@ it('sets the text of a note in the size and lines Feishu shows it in', () => {
 })
 
 it('gives marks the room they take in the font Feishu uses', () => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40">${text('说“好”·ab', 10, 20)}</svg>`
+  const decorated = text('说“好”·ab', 10, 20).replace(
+    'text-anchor="start">说',
+    'text-anchor="start" text-decoration="underline line-through">说'
+  )
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40">${decorated}</svg>`
   const file = writeFeishuBoardFile(svg, { nodes: [NODES[1]] }, new Map())
   const placed = Array.from(file.matchAll(/<tspan([^>]*)>([^<]+)<\/tspan>/g), ([, tag, mark]) => [
     mark,
@@ -86,6 +90,61 @@ it('gives marks the room they take in the font Feishu uses', () => {
     ['ab', '80', 'start']
   ])
   expect(file).toContain('textLength="16.451"')
+  const line = 'fill="none" stroke="#1f2329" stroke-width'
+  expect(file).toContain(
+    `</text><path ${line}="0.7" d="M 10 22.66 L 96.451 22.66"/><path ${line}="1" d="M 10 14.4 L 96.451 14.4"/><circle cx="73" cy="14.68" r="1.491" fill="#1f2329"/>`
+  )
+})
+
+it('numbers the lists of a note and sets quotations apart as on screen', () => {
+  const paragraph = (words: string, paragraph_type = 0, indent = 0, more = {}) => ({
+    paragraph_type,
+    indent,
+    elements: [{ text_element: { text: words } }],
+    ...more
+  })
+  const read = (...paragraphs: ReturnType<typeof paragraph>[]) =>
+    readBoardParagraphs({
+      text: paragraphs.map(({ elements }) => elements[0].text_element.text).join('\n'),
+      rich_text: { paragraphs }
+    })
+  const items = read(
+    paragraph('甲', 2, 0, { list_begin_index: 7 }),
+    paragraph('乙', 2),
+    paragraph('丙', 2, 1),
+    paragraph('丁', 2, 1),
+    paragraph('戊', 2, 2),
+    paragraph('己', 2),
+    paragraph('点', 1),
+    paragraph('庚', 2)
+  )
+  expect(items.map(({ list }) => list?.number)).toEqual(['8', '9', 'a', 'b', 'i', '10', null, '1'])
+
+  const quote = { quote: true }
+  const { fontSize, lines } = layoutBoardSticky({
+    width: 300,
+    height: 300,
+    hasAuthor: false,
+    verticalAlign: 'top',
+    paragraphs: read(
+      paragraph('普通'),
+      paragraph('引一', 0, 0, quote),
+      paragraph('引二连着', 0, 0, quote),
+      paragraph('中间'),
+      paragraph('引用编号', 2, 0, quote),
+      paragraph('引用圆点', 1, 0, quote)
+    )
+  })
+  expect(fontSize).toBeCloseTo(28.984, 3)
+  const places = lines.map(({ indent, top }) => [indent, top].map((at) => Math.round(at * 10) / 10))
+  expect(places).toEqual([
+    [0, 15],
+    [10, 61],
+    [10, 102.9],
+    [0, 148.9],
+    [50.3, 194.9],
+    [50.3, 236.8]
+  ])
 })
 
 it('draws the line of a shape inside it, as round and as open as on screen', () => {
@@ -100,6 +159,9 @@ it('draws the line of a shape inside it, as round and as open as on screen', () 
   expect(draw('round_rect', rect)).toContain(
     `<rect x="1" y="1" width="98" height="38" ${paint} rx="6" ry="6"/>`
   )
+  const list =
+    '<g><ellipse cx="9" cy="20" rx="3" ry="3" fill="none" stroke="#1f2329" stroke-width="1"/><text font-size="14"></text></g>'
+  expect(draw('round_rect', rect + list)).toContain(list)
   const corners = { top_left: 0, top_right: 0, bottom_right: 4, bottom_left: 4 }
   expect(draw('round_rect', rect, corners)).toContain(
     'd="M 0 0 L 100 0 L 100 35 A 5 5 0 0 1 95 40 L 5 40 A 5 5 0 0 1 0 35 Z"'

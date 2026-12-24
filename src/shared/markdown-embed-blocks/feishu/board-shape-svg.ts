@@ -7,7 +7,7 @@ import {
   unescapeXml,
   type BoardSvgGroup
 } from './board-svg-markup'
-import { restoreBoardOverflow } from './board-text-area'
+import { BOARD_LIST_GROUP, restoreBoardOverflow } from './board-text-area'
 import { readBoardParagraphs } from './board-text-runs'
 
 const LINKED = /<tspan\b[^>]*\sfill="#3370ff"[^>]*>([^<]*)<\/tspan>/g
@@ -41,7 +41,9 @@ export function restoreBoardShape(
 ): string {
   let content = restoreLinks(group.content, node)
   if (node.type === 'composite_shape') {
-    content = restoreBoardOutline(content, node, clipId)
+    const list = content.search(BOARD_LIST_GROUP)
+    const end = list < 0 ? content.length : list
+    content = restoreBoardOutline(content.slice(0, end), node, clipId) + content.slice(end)
   }
   if (node.type === 'composite_shape' || node.type === 'text_shape') {
     content = restoreBoardOverflow(content, node, clipId)

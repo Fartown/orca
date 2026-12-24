@@ -13,13 +13,27 @@ export type BoardTextRun = {
 
 export type BoardParagraph = {
   runs: BoardTextRun[]
-  /** What stands before the first line of a list item. */
-  marker: string | null
-  indent: number
+  list: BoardListItem | null
+  isQuote: boolean
 }
 
-const NUMBERED = 1
-const BULLETED = 2
+export type BoardListItem = {
+  level: number
+  /** Null for one with a dot. */
+  number: string | null
+}
+
+const BULLETED = 1
+const NUMBERED = 2
+const ROMAN = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix']
+
+/** 1, 2 on the first level, a, b on the next and i, ii on the one after, then from the start. */
+const listNumber = (count: number, level: number): string =>
+  [
+    String(count),
+    String.fromCharCode(97 + ((count - 1) % 26)),
+    'x'.repeat(count / 10) + ROMAN[count % 10]
+  ][level % 3]
 const LINK_COLOR = '#3370ff'
 
 type Style = Omit<BoardTextRun, 'text' | 'href'>
@@ -56,10 +70,14 @@ export function readBoardParagraphs(text: FeishuBoardText): BoardParagraph[] {
   const plain = text.text ?? ''
   const numbers: number[] = []
   const paragraphs = (text.rich_text?.paragraphs ?? []).map((paragraph): BoardParagraph => {
-    const indent = paragraph.indent ?? 0
-    const numbered = paragraph.paragraph_type === NUMBERED
-    numbers.length = numbered ? indent + 1 : indent
-    numbers[indent] = numbered ? (numbers[indent] ?? (paragraph.list_begin_index || 1) - 1) + 1 : 0
+    const level = paragraph.indent ?? 0
+    const isNumbered = paragraph.paragraph_type === NUMBERED
+    const count = (numbers[level] ?? paragraph.list_begin_index ?? 0) + 1
+    numbers.length = level
+    if (isNumbered) {
+      numbers[level] = count
+    }
+    const isItem = isNumbered || paragraph.paragraph_type === BULLETED
     return {
       runs: paragraph.elements.flatMap(({ text_element, link_element }) => {
         const part = link_element ?? text_element
@@ -69,8 +87,8 @@ export function readBoardParagraphs(text: FeishuBoardText): BoardParagraph[] {
           ? [{ ...style, text: part.text, href, color: href ? LINK_COLOR : style.color }]
           : []
       }),
-      marker: numbered ? `${numbers[indent]}.` : paragraph.paragraph_type === BULLETED ? '•' : null,
-      indent
+      list: isItem ? { level, number: isNumbered ? listNumber(count, level) : null } : null,
+      isQuote: paragraph.quote === true
     }
   })
   // Mentions and formulas are only in the plain text.
@@ -80,7 +98,7 @@ export function readBoardParagraphs(text: FeishuBoardText): BoardParagraph[] {
     ? paragraphs
     : plain.split(/\r?\n/).map((line) => ({
         runs: line ? [{ ...base, text: line, href: null }] : [],
-        marker: null,
-        indent: 0
+        list: null,
+        isQuote: false
       }))
 }

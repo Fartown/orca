@@ -30,6 +30,9 @@ const MARGINS: Record<string, readonly [number, number]> = {
 
 const LINE = /(<tspan x="[^"]*" y=")([-\d.]+)"/g
 
+/** What the text of a list is in, with its dots. */
+export const BOARD_LIST_GROUP = /<g>(?=(?:<[^>]*\/>)+<text\b)/
+
 /**
  * Text too high for its shape starts at the top and is cut off at the bottom in Feishu, or not
  * drawn at all where the shape has no room for any. The export writes all of it, wherever it ends.
@@ -63,16 +66,19 @@ export function restoreBoardOverflow(
     return content.replace(/<text\b[\s\S]*<\/text>/, '')
   }
   const move = (isPlain ? (node.height - height) / 2 : above) - first
-  const moved = content.replace(
-    LINE,
-    (_, start: string, y: string) => `${start}${svgNumber(Number(y) + move)}"`
-  )
+  const isList = BOARD_LIST_GROUP.test(content)
+  const list = `<g transform="translate(0, ${svgNumber(move)})">`
+  const moved = isList
+    ? content.replace(BOARD_LIST_GROUP, list)
+    : content.replace(
+        LINE,
+        (_, start: string, y: string) => `${start}${svgNumber(Number(y) + move)}"`
+      )
   if (isPlain) {
     return moved
   }
-  const clip = `<clipPath id="${clipId}"><rect x="-99999" y="${svgNumber(above)}" width="199998" height="${svgNumber(room)}"/></clipPath>`
-  return moved.replace(
-    text[0],
-    () => clip + writeSvgAttribute(text[0], 'clip-path', `url(#${clipId})`)
-  )
+  const top = isList ? above - move : above
+  const clip = `<clipPath id="${clipId}"><rect x="-99999" y="${svgNumber(top)}" width="199998" height="${svgNumber(room)}"/></clipPath>`
+  const cut = isList ? list : text[0]
+  return moved.replace(cut, () => clip + writeSvgAttribute(cut, 'clip-path', `url(#${clipId})`))
 }
