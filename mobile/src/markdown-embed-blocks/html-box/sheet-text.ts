@@ -1,5 +1,5 @@
 import { webAddress } from '../../../../src/shared/markdown-embed-blocks/web-address'
-import type { PageFile } from './page-files'
+import type { PageFile } from './page-file-reads'
 
 const IMPORTS_DEEP = 5
 /** What may stand before the imports of a style sheet. */
@@ -19,13 +19,17 @@ function under(conditions: string, rules: string): string {
   return layer ? `@layer ${layer[1] ?? ''}{${inSupports}}` : inSupports
 }
 
-/** A style sheet that stands on its own: what it imports is in it, and every address is whole. */
+/**
+ * A style sheet that stands on its own: what it imports is in it, and every address is whole.
+ * Without `isWhole`, some of what it imports could not be had.
+ */
 export async function wholeSheet(
   text: string,
   base: string | undefined,
   file: (url: string) => Promise<PageFile>,
   above: readonly string[] = []
-): Promise<string> {
+): Promise<{ text: string; isWhole: boolean }> {
+  let isWhole = true
   let before = ''
   let rest = text
   for (;;) {
@@ -43,18 +47,19 @@ export async function wholeSheet(
       continue
     }
     const sheet = await file(url).catch(() => null)
-    if (sheet && sheet.status < 400) {
-      const imported = new TextDecoder().decode(sheet.body)
-      before += under(
-        conditions.trim(),
-        await wholeSheet(imported, sheet.url, file, [...above, url])
-      )
+    if (!sheet || sheet.status >= 400) {
+      isWhole = false
+      continue
     }
+    const imported = new TextDecoder().decode(sheet.body)
+    const inIt = await wholeSheet(imported, sheet.url, file, [...above, url])
+    isWhole &&= inIt.isWhole
+    before += under(conditions.trim(), inIt.text)
   }
   const own = rest.replace(ADDRESS, (written: string, ...groups: (string | undefined)[]) => {
     const address = groups[0] ?? groups[1] ?? groups[2] ?? ''
     const url = /^(?:#|[a-z][a-z\d+.-]*:)/i.test(address) ? null : webAddress(address, base)
     return url ? `url("${url}")` : written
   })
-  return before + own
+  return { text: before + own, isWhole }
 }

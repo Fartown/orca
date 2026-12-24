@@ -1,10 +1,13 @@
-import { gunzipSync, strFromU8, strToU8 } from 'fflate'
-import { BoundedMap } from '../../../../src/shared/collections/bounded-map'
+import { strFromU8, strToU8 } from 'fflate'
 import {
   throwIfSignalAborted,
   waitForPromiseWithSignal
 } from '../../../../src/shared/concurrency/abort-signal-reason'
-import { PrioritySemaphore } from '../../../../src/shared/concurrency/priority-semaphore'
+import {
+  beforeDeadline,
+  DEADLINE_PASSED,
+  monotonicNow
+} from '../../../../src/shared/concurrency/deadline-settle-notifier'
 import { sharedPromiseSettlementWaiters } from '../../../../src/shared/concurrency/promise-settlement-waiters'
 import {
   PAGE_FILE_PARTIAL,
@@ -13,7 +16,7 @@ import {
   type PageModules
 } from '../../../../src/shared/markdown-embed-blocks/page-file-reply'
 import { randomV4Uuid } from '../../platform/random-v4-uuid'
-import { decodeBase64Bytes, encodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
+import { encodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
 import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity'
 import {
   pageBodySend,
@@ -22,12 +25,10 @@ import {
   pageModulesSchema,
   pageRequestSend
 } from './page-file-operations'
+import { remembered, whole, wholeInTurn, type PageFile } from './page-file-reads'
 import { wholeSheet } from './sheet-text'
 import type { PageContact } from './use-page-contact'
 
-export type PageFile = Pick<PageFileReply, 'status' | 'url' | 'type' | 'headers'> & {
-  body: Uint8Array
-}
 export const PAGE_REQUEST_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'] as const
 export type PageRequestMethod = (typeof PAGE_REQUEST_METHODS)[number]
 /** A request that may change something at a site. */
@@ -59,87 +60,31 @@ export type PageFiles = {
   /** Asked anew every time, like the request of a script it answers. */
   ask: (url: string, headers: Record<string, string>, method?: 'GET' | 'HEAD') => Promise<PageFile>
   /** Goes out once, whatever happens to the phone's connection while it is on its way. */
-  send: (request: PageRequest, signal: AbortSignal) => Promise<PageFile>
+  send: (request: PageRequest) => Promise<PageFile>
   file: (url: string) => Promise<PageFile>
   /** A style sheet with everything it imports in it. */
   style: (url: string) => Promise<PageFile>
   modules: (names: PageModuleNames) => Promise<PageModules>
 }
 
-const ASKED_AT_ONCE = 6
-const asking = new PrioritySemaphore(ASKED_AT_ONCE)
 /** With base64 around it and what comes along, as much of a body as one message of the app takes. */
 const BODY_PART_BYTES = 390_000
+/** The connection gives up sooner: an answer still not here got lost between the app and its page. */
+const LOST_AFTER_MS = 40_000
 /** How long a phone out of contact waits to be back for an answer; the computer keeps it no longer. */
 const BACK_WITHIN_MS = 60_000
+/** The app holds no message until the phone is back: by then the page may be gone, or was told otherwise. */
+const NOW_OR_NEVER = { failWhenDisconnected: true }
 
-/** Scripts and pictures pages come back to, for as long as the app runs. */
-const KEPT_BYTES = 24 * 1024 * 1024
-const kept = new BoundedMap<string, PageFile>({
-  maxEntries: 300,
-  maxBytes: KEPT_BYTES,
-  sizeOf: ({ body }) => body.length
-})
-const coming = new Map<string, Promise<PageFile>>()
+const inTime = <Answer>(answer: Promise<Answer>): Promise<Answer | typeof DEADLINE_PASSED> =>
+  beforeDeadline(answer, monotonicNow() + LOST_AFTER_MS)
 
-/** The first message says what is asked for; the later ones name it by its id alone. */
-type AskForPart = (offset: number, isFirst: boolean) => Promise<PageFileReply>
-
-async function whole(ask: AskForPart): Promise<PageFile> {
-  const parts: Uint8Array[] = []
-  let had = 0
-  for (let isFirst = true; ; isFirst = false) {
-    const { status, url, type, headers, gzip, size, bodyBase64 } = await ask(had, isFirst)
-    if (status === 0) {
-      continue
-    }
-    const part = decodeBase64Bytes(bodyBase64)
-    parts.push(part)
-    had += part.length
-    if (had >= size) {
-      const bytes = new Uint8Array(had)
-      let at = 0
-      for (const each of parts) {
-        bytes.set(each, at)
-        at += each.length
-      }
-      return { status, url, type, headers, body: gzip ? gunzipSync(bytes) : bytes }
-    }
-    if (part.length === 0) {
-      throw new Error('page_file_incomplete')
-    }
+async function orFail<Answer>(answer: Promise<Answer>): Promise<Answer> {
+  const had = await inTime(answer)
+  if (had === DEADLINE_PASSED) {
+    throw new Error('page_file_unavailable')
   }
-}
-
-async function wholeInTurn(ask: AskForPart): Promise<PageFile> {
-  const release = await asking.acquire(0)
-  try {
-    return await whole(ask)
-  } finally {
-    release()
-  }
-}
-
-/** What was brought before, or what `bring` brings; an answer that says no, or lacks a part, is not kept. */
-function remembered(key: string, bring: () => Promise<PageFile>): Promise<PageFile> {
-  const known = kept.get(key)
-  if (known) {
-    return Promise.resolve(known)
-  }
-  const underWay = coming.get(key)
-  if (underWay) {
-    return underWay
-  }
-  const file = bring()
-    .then((brought) => {
-      if (brought.status < 400 && brought.status !== PAGE_FILE_PARTIAL) {
-        kept.set(key, brought)
-      }
-      return brought
-    })
-    .finally(() => coming.delete(key))
-  coming.set(key, file)
-  return file
+  return had
 }
 
 function readAnswer(response: Parameters<typeof pageRequestSend.interpret>[0]): PageFileReply {
@@ -151,7 +96,8 @@ function readAnswer(response: Parameters<typeof pageRequestSend.interpret>[0]): 
   }
 }
 
-export function pageFilesFrom(contact: PageContact): PageFiles {
+/** `signal` says that the page they are for is gone. */
+export function pageFilesFrom(contact: PageContact, signal?: AbortSignal): PageFiles {
   // Sites pick what to send by the browser that asks: which fonts, which JavaScript.
   const own = { 'user-agent': navigator.userAgent, 'accept-language': navigator.language }
   const reachable = () => {
@@ -161,30 +107,35 @@ export function pageFilesFrom(contact: PageContact): PageFiles {
     }
     return client
   }
-  const ask: PageFiles['ask'] = async (url, headers, method) => {
+  const read = (
+    asked: { url: string; method?: 'GET' | 'HEAD'; headers: Record<string, string> },
+    until?: AbortSignal
+  ): Promise<PageFile> => {
     const id = randomV4Uuid()
-    const asked = { url, method, headers: { ...own, ...headers } }
-    return wholeInTurn(async (offset, isFirst) =>
-      pageFileRead.interpret(
-        await pageFileRead.request(reachable(), { id, offset, file: isFirst ? asked : undefined })
+    const file = { ...asked, headers: { ...own, ...asked.headers } }
+    return wholeInTurn(async (offset, isFirst) => {
+      const params = { id, offset, file: isFirst ? file : undefined }
+      return pageFileRead.interpret(
+        await orFail(pageFileRead.request(reachable(), params, NOW_OR_NEVER))
       )
-    )
+    }, until)
   }
-  const file: PageFiles['file'] = (url) =>
-    remembered(`file ${url}`, () => ask(url, { accept: '*/*' }))
-  const sendAhead = async (id: string, body: Uint8Array, signal: AbortSignal): Promise<void> => {
+  const file = (url: string, until = signal): Promise<PageFile> =>
+    remembered(`file ${url}`, (ended) => read({ url, headers: { accept: '*/*' } }, ended), until)
+  const sendAhead = async (id: string, body: Uint8Array): Promise<void> => {
     for (let offset = 0; offset < body.length; offset += BODY_PART_BYTES) {
       throwIfSignalAborted(signal)
       const bodyBase64 = encodeBase64Bytes(body.subarray(offset, offset + BODY_PART_BYTES))
-      pageBodySend.interpret(await pageBodySend.request(reachable(), { id, offset, bodyBase64 }))
+      const params = { id, offset, bodyBase64 }
+      pageBodySend.interpret(await orFail(pageBodySend.request(reachable(), params, NOW_OR_NEVER)))
     }
     throwIfSignalAborted(signal)
   }
-  const send: PageFiles['send'] = async ({ url, method, headers, body }, signal) => {
+  const send: PageFiles['send'] = async ({ url, method, headers, body }) => {
     const id = randomV4Uuid()
     const bytes = new Uint8Array(body)
     const ahead = Math.max(0, Math.ceil(bytes.length / BODY_PART_BYTES) - 1) * BODY_PART_BYTES
-    await sendAhead(id, bytes.subarray(0, ahead), signal).catch((error: unknown) => {
+    await sendAhead(id, bytes.subarray(0, ahead)).catch((error: unknown) => {
       throw new PageRequestNotSentError(error)
     })
     const request = {
@@ -195,50 +146,66 @@ export function pageFilesFrom(contact: PageContact): PageFiles {
       bodySize: bytes.length
     }
     return whole(async (offset, isFirst) => {
-      // What may have reached the site never goes out again: from then on only its answer is asked for.
-      for (let sent = isFirst ? request : undefined; ; sent = undefined) {
+      for (let asks = 0; ; asks += 1) {
+        // What may have reached the site never goes out again: from then on only its answer is asked for.
+        const sent = isFirst && asks === 0 ? request : undefined
         // Taken before asking: the phone may be back by the time it learns that it was gone.
         const back = contact.back()
         const asked = async () =>
-          pageRequestSend.request(reachable(), { id, offset, request: sent })
-        const response = await waitForPromiseWithSignal(asked(), signal).catch((error: unknown) => {
-          throwIfSignalAborted(signal)
-          if (sent && !isRpcDeliveryUnknown(error)) {
-            throw new PageRequestNotSentError(error)
+          pageRequestSend.request(reachable(), { id, offset, request: sent }, NOW_OR_NEVER)
+        const response = await waitForPromiseWithSignal(inTime(asked()), signal).catch(
+          (error: unknown) => {
+            throwIfSignalAborted(signal)
+            if (sent && !isRpcDeliveryUnknown(error)) {
+              throw new PageRequestNotSentError(error)
+            }
+            return null
           }
-          return null
-        })
-        if (response) {
+        )
+        if (response && response !== DEADLINE_PASSED) {
           return readAnswer(response)
         }
-        await sharedPromiseSettlementWaiters(back).wait({ signal, timeoutMs: BACK_WITHIN_MS })
+        // An answer lost on the phone is still at the computer: it is asked for right away, if only once.
+        if (response === null || asks > 0) {
+          await sharedPromiseSettlementWaiters(back).wait({ signal, timeoutMs: BACK_WITHIN_MS })
+        }
       }
     })
   }
   return {
-    ask,
+    ask: (url, headers, method) => read({ url, method, headers }, signal),
     send,
     file,
     style: (url) =>
-      remembered(`style ${url}`, async () => {
-        const sheet = await file(url)
-        const text = await wholeSheet(new TextDecoder().decode(sheet.body), sheet.url, file, [url])
-        return { ...sheet, type: 'text/css;charset=utf-8', body: strToU8(text) }
-      }),
+      remembered(
+        `style ${url}`,
+        async (ended) => {
+          const part = (address: string): Promise<PageFile> => file(address, ended)
+          const sheet = await part(url)
+          if (sheet.status >= 400) {
+            return sheet
+          }
+          const written = new TextDecoder().decode(sheet.body)
+          const { text, isWhole } = await wholeSheet(written, sheet.url, part, [url])
+          const status = isWhole ? sheet.status : PAGE_FILE_PARTIAL
+          return { ...sheet, status, type: 'text/css;charset=utf-8', body: strToU8(text) }
+        },
+        signal
+      ),
     async modules(names) {
-      const { body } = await remembered(`modules ${JSON.stringify(names)}`, () => {
-        const id = randomV4Uuid()
-        const page = { ...names, headers: own }
-        return wholeInTurn(async (offset, isFirst) =>
-          pageModulesRead.interpret(
-            await pageModulesRead.request(reachable(), {
-              id,
-              offset,
-              page: isFirst ? page : undefined
-            })
-          )
-        )
-      })
+      const id = randomV4Uuid()
+      const page = { ...names, headers: own }
+      const { body } = await remembered(
+        `modules ${JSON.stringify(names)}`,
+        (ended) =>
+          wholeInTurn(async (offset, isFirst) => {
+            const params = { id, offset, page: isFirst ? page : undefined }
+            return pageModulesRead.interpret(
+              await orFail(pageModulesRead.request(reachable(), params, NOW_OR_NEVER))
+            )
+          }, ended),
+        signal
+      )
       return pageModulesSchema.parse(JSON.parse(strFromU8(body)))
     }
   }

@@ -13,9 +13,11 @@ import type { MobileColorScheme } from '../../theme/mobile-theme'
 import { phoneGuestScript, type PhoneGuestSettings } from './guest/phone-guest'
 import { openKeepingOnPhone } from './kept-on-phone'
 import type { PageToRun } from './page-answer'
-import { PAGE_REQUEST_METHODS, type PageFile, type PageFiles, type PageRequest } from './page-files'
+import type { PageFile } from './page-file-reads'
+import { PAGE_REQUEST_METHODS, pageFilesFrom, type PageRequest } from './page-files'
 import type { PageMedia } from './page-media'
 import { withStartingFiles } from './page-start'
+import type { PageContact } from './use-page-contact'
 
 /** A page sent elsewhere shows nothing; one that starts over speaks again well before this. */
 const LEFT_MS = 1_500
@@ -83,14 +85,15 @@ export async function startPhonePage(args: {
   holder: HTMLElement
   run: PageToRun
   title: string
-  files: PageFiles
+  contact: PageContact
   scheme: MobileColorScheme
   words: PhoneGuestSettings['words']
   onEvent: (event: PhonePageEvent) => void
   signal: AbortSignal
 }): Promise<PhonePageRun | null> {
-  const { holder, title, files, scheme, words, onEvent, signal } = args
+  const { holder, title, contact, scheme, words, onEvent, signal } = args
   const { traits, isAnswer } = args.run
+  const files = pageFilesFrom(contact, signal)
   const [page, { storage, keeping }] = await Promise.all([
     withStartingFiles(args.run.page, files),
     openKeepingOnPhone(isAnswer)
@@ -138,7 +141,7 @@ export async function startPhonePage(args: {
           wanted.method === 'HEAD' ? 'HEAD' : 'GET'
         )
       case 'send':
-        return files.send(readRequest(wanted), signal)
+        return files.send(readRequest(wanted))
       default:
         return files.file(address)
     }

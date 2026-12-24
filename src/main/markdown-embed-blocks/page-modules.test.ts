@@ -105,9 +105,9 @@ describe('gatherPageModules', () => {
     expect(asked.length).toBeLessThan(14)
   })
 
-  it('asks for nothing more once there is too much of it, and lets go of what is on its way', async () => {
+  it('asks for nothing more once there is too much of it, lets go of what is on its way, and says so', async () => {
     const asked: AbortSignal[] = []
-    const { modules } = await gatherPageModules(
+    const { modules, isWhole } = await gatherPageModules(
       {
         entries: Array.from({ length: 30 }, (_, index) => `https://large.test/${index}.js`),
         sources: [],
@@ -120,7 +120,26 @@ describe('gatherPageModules', () => {
       never
     )
     expect(modules).toHaveLength(2)
+    expect(isWhole).toBe(false)
     expect(asked.length).toBeLessThan(14)
     expect(asked[0]?.aborted).toBe(true)
+  })
+
+  it('says that some are missing when a page imports more of them than it may have', async () => {
+    const gather = (count: number) =>
+      gatherPageModules(
+        {
+          entries: [],
+          sources: Array.from(
+            { length: count },
+            (_, index) => `import 'https://many.test/${index}.js'`
+          ),
+          imports: {}
+        },
+        async (url) => scriptAt(url, Buffer.from('')),
+        never
+      )
+    expect(await gather(400)).toMatchObject({ isWhole: true, modules: { length: 400 } })
+    expect(await gather(401)).toMatchObject({ isWhole: false, modules: { length: 400 } })
   })
 })

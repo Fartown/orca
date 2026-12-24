@@ -8,18 +8,19 @@ import { useWindowSafeAreaInsets } from '../../layout/side-safe-area'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { MobilePageBar, wholeScreen } from './MobilePageBar'
-import type { PageFiles } from './page-files'
+import { pageFilesFrom } from './page-files'
 import { mediaMimeType, type PageMedia } from './page-media'
+import type { PageContact } from './use-page-contact'
 
 /** A film or a sound of a page, played over the whole screen: the page's own frame may load neither. */
 export function MobilePageMedia({
   media,
-  files,
+  contact,
   onOpenLink,
   onClose
 }: {
   media: PageMedia
-  files: PageFiles
+  contact: PageContact
   onOpenLink: (url: string) => void
   onClose: () => void
 }) {
@@ -50,11 +51,12 @@ export function MobilePageMedia({
   })
   useEffect(() => {
     let uri: string | null = null
-    let isGone = false
+    const closed = new AbortController()
+    const files = pageFilesFrom(contact, closed.signal)
     const bring = async (): Promise<void> => {
       const file =
         media.file ?? (await files.ask(media.url ?? '', { accept: `${media.kind}/*,*/*;q=0.1` }))
-      if (isGone) {
+      if (closed.signal.aborted) {
         return
       }
       if ('status' in file && file.status >= 400) {
@@ -64,14 +66,14 @@ export function MobilePageMedia({
       uri = URL.createObjectURL(new Blob([new Uint8Array(file.body)], { type: mimeType }))
       setPlayable({ uri, mimeType })
     }
-    bring().catch(() => isGone || setPlayable('missing'))
+    bring().catch(() => closed.signal.aborted || setPlayable('missing'))
     return () => {
-      isGone = true
+      closed.abort()
       if (uri) {
         URL.revokeObjectURL(uri)
       }
     }
-  }, [files, media])
+  }, [contact, media])
   useEffect(() => {
     // The reader has asked for it. A phone that wants to be asked again shows its own button.
     const player = stageRef.current?.querySelector<HTMLMediaElement>('video, audio')

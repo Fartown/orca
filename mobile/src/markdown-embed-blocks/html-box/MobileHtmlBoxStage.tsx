@@ -58,7 +58,6 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const openLink = useContext(MarkdownLinkHandlerContext)
   const embedDocument = useContext(MobileEmbedDocumentContext)
   const contact = usePageContact(embedDocument?.connected ? embedDocument.client : null)
-  const [files] = useState(() => pageFilesFrom(contact))
   const actionsFor = useImageActions()
   const { message, showToast } = useTransientToast()
   const written = useMemo(() => pageToRun(parseHtmlBoxPage(source)), [source])
@@ -108,7 +107,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     const turn = ++turnRef.current
     setPosting((count) => count + 1)
     try {
-      const next = answerToRun(await files.send(request, closed))
+      const next = answerToRun(await pageFilesFrom(contact, closed).send(request))
       if (next && turn === turnRef.current) {
         showInstead(next)
       } else {
@@ -183,7 +182,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       holder: holderRef.current!,
       run: toRun,
       title,
-      files,
+      contact,
       scheme,
       words: {
         film: t('markdownEmbedBlocks.playVideo', 'Play video'),
@@ -333,7 +332,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       {playing ? (
         <MobilePageMedia
           media={playing}
-          files={files}
+          contact={contact}
           onOpenLink={openLink}
           onClose={() => setPlaying(null)}
         />

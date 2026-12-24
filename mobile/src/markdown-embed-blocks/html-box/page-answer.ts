@@ -4,7 +4,7 @@ import {
   type HtmlBoxTraits
 } from '../../../../src/shared/markdown-embed-blocks/html-box-page'
 import { encodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
-import type { PageFile } from './page-files'
+import type { PageFile } from './page-file-reads'
 
 /** A page to run; `isAnswer` when a site answered a form with it. */
 export type PageToRun = { page: Document; traits: HtmlBoxTraits; isAnswer: boolean }

@@ -91,7 +91,7 @@ export function withWholeAddresses(
 
 /**
  * Everything the modules of a page import, until there is more of it than a page may have, or
- * `signal` ends it. What cannot be had is left out; without `isWhole`, it may be there another time.
+ * `signal` ends it. Without `isWhole`, some of it is left out.
  */
 export async function gatherPageModules(
   page: {
@@ -112,10 +112,15 @@ export async function gatherPageModules(
   let size = 0
   let isWhole = true
   const want = (url: string): void => {
-    if (!seen.has(url) && seen.size < MODULES_MAX) {
-      seen.add(url)
-      waiting.push(url)
+    if (seen.has(url)) {
+      return
     }
+    if (seen.size === MODULES_MAX) {
+      isWhole = false
+      return
+    }
+    seen.add(url)
+    waiting.push(url)
   }
   const sources = page.sources.map((source) => {
     const { code, imported } = withWholeAddresses(source, page.base, imports)
@@ -136,6 +141,7 @@ export async function gatherPageModules(
     }
     size += file.body.length
     if (size > CODE_MAX) {
+      isWhole = false
       full.abort()
       return
     }

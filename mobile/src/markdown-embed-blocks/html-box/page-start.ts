@@ -112,7 +112,7 @@ export async function withStartingFiles(written: Document, files: PageFiles): Pr
   })
   const styles = Array.from(page.querySelectorAll('style'), async (style) => {
     if (style.textContent.includes('@import')) {
-      style.textContent = await wholeSheet(style.textContent, base, files.file)
+      style.textContent = (await wholeSheet(style.textContent, base, files.file)).text
     }
   })
   await Promise.allSettled([...scripts, ...links, ...styles, bringModules(page, base, files)])

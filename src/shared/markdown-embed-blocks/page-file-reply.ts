@@ -20,7 +20,7 @@ export type PageModules = {
   modules: { url: string; code: string }[]
 }
 
-/** The status of an answer some of which could not be had this time. */
+/** The status of an answer that lacks some of what was asked for; it is not to be kept. */
 export const PAGE_FILE_PARTIAL = 206
 
 /** What the computer refuses a request with that never left it, so that the reader may try again. */
