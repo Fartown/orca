@@ -14,6 +14,7 @@ import {
   writeSvgAttribute,
   type BoardSvgGroup
 } from './board-svg-markup'
+import { boardQuoteRoom, moveBoardText } from './board-text-area'
 import { BOARD_LINE_HEIGHT, boardTextWidth } from './board-text-measure'
 
 /** Feishu's line widths. Its export draws the lines and arrows of all of them 2 wide. */
@@ -104,7 +105,8 @@ function restoreCaption(
     )
   )
   const width = Math.max(0, ...widths) * fontSize + CAPTION_SPACE.x
-  const height = widths.length * fontSize * BOARD_LINE_HEIGHT + CAPTION_SPACE.y
+  const height =
+    widths.length * fontSize * BOARD_LINE_HEIGHT + CAPTION_SPACE.y + boardQuoteRoom(written)
   const exportedHalf = -Number(exportedLeft)
   const left =
     align === 'center'
@@ -131,7 +133,7 @@ function restoreCaption(
     below === undefined ? '' : ` rotate(${svgNumber(angle)}) translate(0, ${svgNumber(beside)})`
   const move = `translate(${svgNumber(x)}, ${svgNumber(y)})${turned} translate(${svgNumber(left)}, ${svgNumber(-height / 2)})`
   return {
-    markup: `<g transform="${move}${rest}">${written.slice(all.length)}`,
+    markup: `<g transform="${move}${rest}">${moveBoardText(written.slice(all.length), 0)}`,
     hole: ` M ${corners.join(' L ')} Z`
   }
 }

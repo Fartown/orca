@@ -8,7 +8,7 @@ import {
   writeSvgAttribute,
   type BoardSvgGroup
 } from './board-svg-markup'
-import { BOARD_LIST_GROUP, restoreBoardOverflow } from './board-text-area'
+import { BOARD_TEXT_GROUP, restoreBoardTextPlace, setBoardQuotesApart } from './board-text-area'
 import { readBoardParagraphs } from './board-text-runs'
 
 const LINKED = /<tspan\b[^>]*\sfill="#3370ff"[^>]*>([^<]*)<\/tspan>/g
@@ -42,12 +42,12 @@ export function restoreBoardShape(
 ): string {
   let content = restoreLinks(group.content, node)
   if (node.type === 'composite_shape') {
-    const list = content.search(BOARD_LIST_GROUP)
-    const end = list < 0 ? content.length : list
+    const text = content.search(BOARD_TEXT_GROUP)
+    const end = text < 0 ? content.length : text
     content = restoreBoardOutline(content.slice(0, end), node, clipId) + content.slice(end)
   }
   if (node.type === 'composite_shape' || node.type === 'text_shape') {
-    content = restoreBoardOverflow(content, node, clipId)
+    content = restoreBoardTextPlace(content, node, clipId)
   }
   if (/\sfill-opacity="/.test(group.opening)) {
     // Only the shape is see-through in Feishu, not what is written in it.
@@ -60,7 +60,7 @@ export function restoreBoardShape(
 const BRANCH = /(M (\S+) (\S+) L )\S+ (\S+) A \S+ \S+ \S+ \S+ \S+ (\S+) ([^\s"]+)/
 
 export function restoreBoardMindMapNode(group: BoardSvgGroup, node: FeishuBoardNode): string {
-  const content = restoreLinks(group.content, node)
+  const content = setBoardQuotesApart(restoreLinks(group.content, node), node.text?.vertical_align)
     .replace(BRANCH, (_, start, x, y, turnY, endX, endY) =>
       Number(y) === Number(turnY)
         ? `${start}${endX} ${y} L ${endX} ${endY}`

@@ -1,6 +1,6 @@
 import type { FeishuBoardNode } from './board-node'
-import { readSvgAttribute, svgNumber, writeSvgAttribute } from './board-svg-markup'
-import { BOARD_BASELINE, BOARD_LINE_HEIGHT } from './board-text-measure'
+import { readSvgAttribute, svgNumber } from './board-svg-markup'
+import { BOARD_BASELINE, BOARD_LINE_HEIGHT, BOARD_QUOTE_MARGIN } from './board-text-measure'
 
 /**
  * How far from the top and from the bottom of a shape its text has to stay, where these differ or
@@ -28,16 +28,58 @@ const MARGINS: Record<string, readonly [number, number]> = {
   triangle: [0.5, 0.1053]
 }
 
-const LINE = /(<tspan x="[^"]*" y=")([-\d.]+)"/g
+const USUAL_MARGIN = 6
 
-/** What the text of a list is in, with its dots. */
-export const BOARD_LIST_GROUP = /<g>(?=(?:<[^>]*\/>)+<text\b)/
+/** What text is in with its dots, the colors behind it and the bars beside quotations. */
+export const BOARD_TEXT_GROUP = /<g>(?=(?:<[^>]*\/>)*<text\b)/
+const TEXT = /<g>(?:<[^>]*\/>)*<text\b[\s\S]*?<\/text>(?:<[^>]*\/>)*<\/g>|<text\b[\s\S]*?<\/text>/
+const LINE = /(<tspan x="[^"]*" y=")([^"]*)/g
+const LINE_OR_DOT = /(<tspan x="[^"]*" y="|<ellipse\b[^>]*? cy=")([^"]*)/g
+const BOX = /(<rect\b[^>]*? y=")([^"]*)("[^>]*? height="([^"]*))/g
+const BAR = /(<path d="M \S+ )(\S+)( L \S+ )(\S+)( L \S+ )\2(?= Z")/g
+
+/** What Feishu leaves free above and below quotations on screen; its export does not. */
+export const boardQuoteRoom = (content: string): number =>
+  [...(TEXT.exec(content)?.[0] ?? '').matchAll(BAR)].length * 2 * BOARD_QUOTE_MARGIN
+
+/** Moves text down by `move`, and apart above and below its quotations. */
+export function moveBoardText(content: string, move: number): string {
+  return content.replace(TEXT, (text) => {
+    const edges = [...text.matchAll(BAR)].flatMap(([, , from, , to]) => [Number(from), Number(to)])
+    const place = (y: string, middle = Number(y)): string =>
+      svgNumber(
+        Number(y) + move + BOARD_QUOTE_MARGIN * edges.filter((edge) => edge < middle).length
+      )
+    return text
+      .replace(LINE_OR_DOT, (_, start: string, y: string) => start + place(y))
+      .replace(
+        BOX,
+        (_, start: string, y: string, rest: string, height: string) =>
+          start + place(y, Number(y) + Number(height) / 2) + rest
+      )
+      .replace(
+        BAR,
+        (_, start: string, from: string, down: string, to: string, back: string): string => {
+          const [top, bottom] = [from, to].map((y) => place(y, (Number(from) + Number(to)) / 2))
+          return start + top + down + bottom + back + top
+        }
+      )
+  })
+}
+
+const SHARE_ABOVE: Record<string, number> = { top: 0, bottom: 1 }
+
+/** Leaves room beside quotations, which text that does not start at the top takes from above it. */
+export function setBoardQuotesApart(content: string, align = 'mid'): string {
+  const room = boardQuoteRoom(content)
+  return room > 0 ? moveBoardText(content, -room * (SHARE_ABOVE[align] ?? 0.5)) : content
+}
 
 /**
  * Text too high for its shape starts at the top and is cut off at the bottom in Feishu, or not
  * drawn at all where the shape has no room for any. The export writes all of it, wherever it ends.
  */
-export function restoreBoardOverflow(
+export function restoreBoardTextPlace(
   content: string,
   node: FeishuBoardNode,
   clipId: string
@@ -48,37 +90,34 @@ export function restoreBoardOverflow(
     return content
   }
   const fontSize = Number(readSvgAttribute(text[0], 'font-size'))
-  const height = baselines.length * fontSize * BOARD_LINE_HEIGHT
+  const exported = baselines.length * fontSize * BOARD_LINE_HEIGHT
+  const height = exported + boardQuoteRoom(content)
   const first = baselines[0] - fontSize * BOARD_BASELINE
   const type = node.composite_shape?.type ?? ''
+  const align = node.text?.vertical_align
   const share = (margin: number): number => (margin < 1 ? margin * node.height : margin)
-  const exported = node.text?.vertical_align === 'bottom' ? node.height - first - height : first
-  // The rear end of a cube is as far from its top as the export starts to write.
-  const [above, below] = (
-    type === 'cube' ? [first, 6] : (MARGINS[type] ?? [exported, exported])
-  ).map(share)
+  const below = node.height - first - exported
   const isPlain = node.type === 'text_shape'
-  const room = node.height - above - below
-  if (height <= room + 0.1 || (isPlain && node.text?.vertical_align !== 'mid')) {
-    return content
+  // Text in the middle does not show how close to an edge it may come.
+  const usual = isPlain ? 0 : USUAL_MARGIN
+  const margin = Math.abs(first - below) < 0.1 ? usual : align === 'bottom' ? below : first
+  // The rear end of a cube is as far from its top as the export starts to write.
+  const margins = type === 'cube' ? [first, 6] : (MARGINS[type] ?? [margin, margin])
+  const [top, bottom] = margins.map(share)
+  const room = node.height - top - bottom
+  if (height <= room + 0.1 || (isPlain && align !== 'mid')) {
+    return setBoardQuotesApart(content, align)
   }
   if (!isPlain && room <= 0) {
-    return content.replace(/<text\b[\s\S]*<\/text>/, '')
+    return content.replace(TEXT, '')
   }
-  const move = (isPlain ? (node.height - height) / 2 : above) - first
-  const isList = BOARD_LIST_GROUP.test(content)
-  const list = `<g transform="translate(0, ${svgNumber(move)})">`
-  const moved = isList
-    ? content.replace(BOARD_LIST_GROUP, list)
-    : content.replace(
-        LINE,
-        (_, start: string, y: string) => `${start}${svgNumber(Number(y) + move)}"`
-      )
+  const moved = moveBoardText(content, (isPlain ? (node.height - height) / 2 : top) - first)
   if (isPlain) {
     return moved
   }
-  const top = isList ? above - move : above
-  const clip = `<clipPath id="${clipId}"><rect x="-99999" y="${svgNumber(top)}" width="199998" height="${svgNumber(room)}"/></clipPath>`
-  const cut = isList ? list : text[0]
-  return moved.replace(cut, () => clip + writeSvgAttribute(cut, 'clip-path', `url(#${clipId})`))
+  const area = `<rect x="-99999" y="${svgNumber(top)}" width="199998" height="${svgNumber(room)}"/>`
+  return moved.replace(TEXT, (all) => {
+    const inside = all.startsWith('<g>') ? all.slice('<g>'.length) : `${all}</g>`
+    return `<clipPath id="${clipId}">${area}</clipPath><g clip-path="url(#${clipId})">${inside}`
+  })
 }

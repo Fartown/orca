@@ -1,4 +1,4 @@
-import { BOARD_LINE_HEIGHT } from './board-text-measure'
+import { BOARD_LINE_HEIGHT, BOARD_QUOTE_MARGIN } from './board-text-measure'
 import type { BoardParagraph } from './board-text-runs'
 import { wrapBoardText, type BoardTextLine } from './board-text-wrap'
 
@@ -10,8 +10,6 @@ const SMALLEST_TEXT = 4
 /** How often Feishu halves the sizes that are left, and how far it lets a line reach over. */
 const HALVINGS = 6
 const LINE_TOLERANCE = 1
-/** Above and below a quotation. */
-const QUOTE_MARGIN = 4
 
 /** `top` is from the top of the note. */
 export type BoardStickyLine = BoardTextLine & { top: number }
@@ -29,7 +27,7 @@ function stackLines(
   let height = 0
   let isQuote = false
   const besideQuote = (next: boolean): void => {
-    height += next === isQuote ? 0 : QUOTE_MARGIN
+    height += next === isQuote ? 0 : BOARD_QUOTE_MARGIN
     isQuote = next
   }
   const stacked = lines.map((line) => {

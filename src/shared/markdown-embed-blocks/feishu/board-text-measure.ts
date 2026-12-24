@@ -35,6 +35,8 @@ const HAS_UNKNOWN = /[^ -~°·×÷±§\u2010-\u203b\u2100-\u25ff\u2e80-\ufdff\uf
 export const BOARD_LINE_HEIGHT = 1.448
 /** From the top of a line to its baseline. */
 export const BOARD_BASELINE = 1.1765
+/** Above and below a quotation, however large its text is. */
+export const BOARD_QUOTE_MARGIN = 4
 
 /** Chinese, and the punctuation a Chinese font draws in a full square. */
 const isFullWidth = (character: string, code: number): boolean =>

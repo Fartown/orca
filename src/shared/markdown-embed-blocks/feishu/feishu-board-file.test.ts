@@ -149,6 +149,28 @@ it('numbers the lists of a note and sets quotations apart as on screen', () => {
   ])
 })
 
+it('leaves room beside a quotation in a shape, and starts at the top when that is too much', () => {
+  const draw = (height: number, vertical_align: string, lines: number[], from: number) => {
+    const shape = { composite_shape: { type: 'round_rect' }, text: { vertical_align } }
+    const node = { id: 'o1:1', type: 'composite_shape', width: 240, height, ...shape }
+    const words = lines.map((y) => `<tspan x="6" y="${y}"><tspan x="6">字</tspan></tspan>`)
+    const bar = `M 7 ${from} L 7 ${from + 23.168} L 7 ${from} Z`
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200"><g id="o1:1" transform="translate(0, 0)"><g><ellipse cx="21" cy="${from + 11.584}" rx="2" ry="2"/><text font-size="16" x="6">${words.join('')}</text><path d="${bar}"/></g></g></svg>`
+    const file = writeFeishuBoardFile(svg, { nodes: [node] }, new Map())
+    const read = (pattern: RegExp) => Array.from(file.matchAll(pattern), ([, value]) => value)
+    return [
+      ...read(/<tspan x="6" y="([^"]*)"/g),
+      ...read(/ cy="([^"]*)"/g),
+      ...read(/ d="([^"]*)"/g)
+    ]
+  }
+  // All of it was read off Feishu's screen.
+  const inside = ['80.072', '107.24', '134.408', '100', 'M 7 88.416 L 7 111.584 L 7 88.416 Z']
+  expect(draw(200, 'mid', [84.072, 107.24, 130.408], 88.416)).toEqual(inside)
+  const cut = ['24.824', '51.992', '79.16', '44.752', 'M 7 33.168 L 7 56.336 L 7 33.168 Z']
+  expect(draw(84, 'bottom', [27.32, 50.488, 73.656], 31.664)).toEqual(cut)
+})
+
 it('draws the line of a shape inside it, as round and as open as on screen', () => {
   const draw = (type: string, content: string, border_radius?: object) => {
     const node = { id: 'o1:1', type: 'composite_shape', width: 100, height: 40 }
