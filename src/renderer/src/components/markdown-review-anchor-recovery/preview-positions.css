@@ -1,0 +1,3 @@
+.markdown-preview ::highlight(orca-markdown-review-selection) {
+  text-decoration: underline dotted var(--muted-foreground);
+}

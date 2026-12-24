@@ -1,3 +1,4 @@
+import { MarkdownPositionActions } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
 import {
   diffCommentOwnerKey,
   type DiffCommentOwner
@@ -24,6 +25,7 @@ function isRichMarkdownReviewNoteNavigationClick(target: EventTarget | null): bo
 
 type RichMarkdownReviewNoteLayerProps = {
   positions: RichMarkdownReviewNotePosition[]
+  moveNote?: (comment: DiffComment) => void
   activeCommentId: string | null
   attentionCommentId: string | null
   copiedCommentId: string | null
@@ -41,6 +43,7 @@ type RichMarkdownReviewNoteLayerProps = {
 
 export function RichMarkdownReviewNoteLayer({
   positions,
+  moveNote,
   activeCommentId,
   attentionCommentId,
   copiedCommentId,
@@ -64,10 +67,11 @@ export function RichMarkdownReviewNoteLayer({
         'Review notes'
       )}
     >
-      {positions.map(({ comment, top, anchorUnresolved }) => (
+      {positions.map(({ comment, top, anchorUnresolved, anchorState }) => (
         <div
           key={`${owner ? diffCommentOwnerKey(owner) : ''}:${comment.id}`}
           data-rich-markdown-review-note-id={comment.id}
+          data-anchor-state={anchorState ?? 'exact'}
           className={`rich-markdown-review-note-card ${
             activeCommentId === comment.id ? 'is-active' : ''
           } ${attentionCommentId === comment.id ? 'is-attention' : ''}`.trim()}
@@ -83,8 +87,12 @@ export function RichMarkdownReviewNoteLayer({
           <DiffCommentCard
             lineNumber={comment.lineNumber}
             startLine={comment.startLine}
-            label={getMarkdownReviewAnchorLabel(anchorUnresolved)}
-            quote={getMarkdownReviewCardQuote(markdownReviewContent, comment)}
+            label={getMarkdownReviewAnchorLabel(anchorUnresolved, anchorState)}
+            quote={
+              comment.selectedText
+                ? getMarkdownReviewCardQuote(markdownReviewContent, comment)
+                : undefined
+            }
             body={comment.body}
             sentAt={comment.sentAt}
             onDelete={() => onDeleteComment(comment.id)}
@@ -159,6 +167,9 @@ export function RichMarkdownReviewNoteLayer({
               </>
             }
           />
+          {owner && moveNote ? (
+            <MarkdownPositionActions comment={comment} start={moveNote} disabled={false} />
+          ) : null}
         </div>
       ))}
     </div>

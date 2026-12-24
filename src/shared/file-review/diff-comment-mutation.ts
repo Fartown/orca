@@ -1,8 +1,20 @@
+import {
+  assertMarkdownPositionFresh,
+  sameMarkdownPosition
+} from '../markdown-review-anchor-recovery/markdown-note'
 import type { DiffComment } from './diff-comment-types'
 
 export type DiffCommentDeliverySnapshot = Pick<
   DiffComment,
-  'body' | 'filePath' | 'id' | 'lineNumber' | 'selectedText' | 'source' | 'startLine' | 'updatedAt'
+  | 'markdownAnchor'
+  | 'body'
+  | 'filePath'
+  | 'id'
+  | 'lineNumber'
+  | 'selectedText'
+  | 'source'
+  | 'startLine'
+  | 'updatedAt'
 >
 
 /** Mutation-only snapshot; never persisted with workspace metadata. */
@@ -16,6 +28,7 @@ export function matchesDeliveredDiffComment(
   snapshot: DiffCommentDeliverySnapshot
 ): boolean {
   return (
+    sameMarkdownPosition(comment.markdownAnchor, snapshot.markdownAnchor) &&
     comment.id === snapshot.id &&
     comment.body === snapshot.body &&
     comment.filePath === snapshot.filePath &&
@@ -94,6 +107,7 @@ export function mergeDiffCommentMutation(
     if (!before) {
       return [comment]
     }
+    assertMarkdownPositionFresh(comment, before, requestedById.get(comment.id))
     const after = requestedById.get(comment.id)
     if (!after) {
       return []

@@ -1,3 +1,4 @@
+import { MarkdownNoteAnchorSchema } from '../markdown-review-anchor-recovery/markdown-note'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
@@ -39,12 +40,14 @@ export const DiffCommentSchema = lazyZodSchema(() =>
     scope: z.enum(['unstaged', 'staged', 'branch']).optional(),
     oldPath: z.string().optional(),
     diffIdentity: z.string().optional(),
-    side: z.literal('modified')
+    side: z.literal('modified'),
+    markdownAnchor: MarkdownNoteAnchorSchema.optional()
   })
 )
 
 export const DiffCommentDeliverySnapshotSchema = lazyZodSchema(() =>
   DiffCommentSchema.pick({
+    markdownAnchor: true,
     id: true,
     body: true,
     filePath: true,

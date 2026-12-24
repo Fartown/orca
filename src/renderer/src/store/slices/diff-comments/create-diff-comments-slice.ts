@@ -1,3 +1,7 @@
+import {
+  moveMarkdownNote,
+  type MarkdownTarget
+} from '@/components/markdown-review-anchor-recovery/move-markdown-note'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { StateCreator } from 'zustand'
@@ -29,6 +33,11 @@ import { readOwnedDiffComments, type DiffCommentOwner } from './diff-comment-own
 
 export type DiffCommentsSlice = {
   getDiffComments: (worktreeId: string | null | undefined) => DiffComment[]
+  moveMarkdownNote: (
+    owner: DiffCommentOwner,
+    before: DiffComment,
+    target: MarkdownTarget
+  ) => Promise<boolean>
   addDiffComment: (
     owner: DiffCommentOwner,
     input: Omit<DiffComment, 'id' | 'createdAt'>
@@ -109,6 +118,7 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
   // Why the shared selector: rendered surfaces and actions must read the same twin's notes.
   getDiffComments: (worktreeId) => selectWorktreeDiffCommentsOrEmpty(get(), worktreeId),
 
+  moveMarkdownNote: (owner, before, target) => moveMarkdownNote(set, get, owner, before, target),
   addDiffComment: async (owner, input) => {
     if (!readOwnedDiffComments(get(), owner) || owner.worktreeId !== input.worktreeId) {
       return null

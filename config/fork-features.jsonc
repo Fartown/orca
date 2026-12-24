@@ -5771,24 +5771,43 @@
     {
       "id": "markdown-review-anchor-recovery",
       "title": "Markdown评论失效锚点恢复",
-      "goal": "原文变更后保留可查看、编辑和删除的评论卡片，恢复可匹配的引文定位",
+      "goal": "原文变更后按可验证的上下文恢复选文，区分歧义、改写和删除，支持私有笔记确认换绑",
       "journal": "docs/issue/Markdown评论失效锚点恢复/journal.md",
       "policyId": "markdown-review-anchor-recovery",
       "ownedPaths": [
         "src/renderer/src/components/markdown-review-anchor-recovery/**",
         "docs/issue/Markdown评论失效锚点恢复/**",
-        "tests/e2e/markdown-review-anchor-recovery.spec.ts"
+        "tests/e2e/markdown-review-anchor-recovery.spec.ts",
+        "src/shared/markdown-review-anchor-recovery/**"
       ],
       "requiredFiles": [
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts",
-        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts"
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-position.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/MarkdownPositionEditor.tsx",
+        "src/shared/markdown-review-anchor-recovery/markdown-note.ts"
       ],
       "dependsOn": [
         "src/shared/file-review/diff-comment-types.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-comment-blocks.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
-        "src/renderer/src/i18n/i18n.ts"
+        "src/renderer/src/i18n/i18n.ts",
+        "src/renderer/src/components/ui/button.tsx",
+        "src/renderer/src/components/ui/popover.tsx",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/shared/hashing/sha256.ts",
+        "src/renderer/src/store/slices/diff-comments/diff-comment-host-write.ts",
+        "src/renderer/src/store/slices/diff-comments/diff-comment-persistence.ts",
+        "src/renderer/src/store/slices/diff-comments/diff-comment-owner.ts",
+        "src/renderer/src/store/actions.ts",
+        "src/renderer/src/store/types.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/renderer/src/components/editor/markdown-preview/review/markdown-preview-annotation-context.ts",
+        "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-review-actions.ts",
+        "src/renderer/src/components/diff-comments/diff-comment-line-meta-label.ts",
+        "src/shared/file-review/diff-comment-schema.ts",
+        "src/shared/file-review/diff-comment-mutation.ts"
       ],
       "seams": [
         {
@@ -5830,12 +5849,73 @@
           "file": ".gitignore",
           "mustContain": "!docs/issue/Markdown评论失效锚点恢复/**",
           "why": "Keep saved review notes accessible when source anchors change."
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditorSurface.tsx",
+          "mustContain": "MarkdownPositionEditor",
+          "why": "Retain original selections and confirm Markdown review position changes on the owning host."
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewController.ts",
+          "mustContain": "captureRichMarkdownPosition",
+          "why": "Retain original selections and confirm Markdown review position changes on the owning host."
+        },
+        {
+          "file": "src/renderer/src/store/slices/diff-comments/create-diff-comments-slice.ts",
+          "mustContain": "moveMarkdownNote",
+          "why": "Retain original selections and confirm Markdown review position changes on the owning host."
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-types.ts",
+          "mustContain": "markdownAnchor",
+          "why": "Retain original selections and confirm Markdown review position changes on the owning host."
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-schema.ts",
+          "mustContain": "markdownAnchor",
+          "why": "Retain original selections and confirm Markdown review position changes on the owning host."
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-mutation.ts",
+          "mustContain": "assertMarkdownPositionFresh",
+          "why": "Retain original selections and confirm Markdown review position changes on the owning host."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-review-actions.ts",
+          "mustContain": "usePreviewPositions",
+          "why": "Apply the same position and private reassignment rules to standalone Markdown previews."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
+          "mustContain": "MarkdownPositionActions",
+          "why": "Apply the same position and private reassignment rules to standalone Markdown previews."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/MarkdownPreviewSurface.tsx",
+          "mustContain": "MarkdownPreviewPositionPanel",
+          "why": "Apply the same position and private reassignment rules to standalone Markdown previews."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-source-foundation.ts",
+          "mustContain": "reviewRoot",
+          "why": "Allow notes in folder previews only when the source owner and root are both known."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-foundation.ts",
+          "mustContain": "source.commentOwner",
+          "why": "Allow notes in folder previews only when the source owner and root are both known."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewReviewToolbar.tsx",
+          "mustContain": "commentOwner.worktreeId",
+          "why": "Allow notes in folder previews only when the source owner and root are both known."
         }
       ],
       "tests": [
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.test.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.test.ts",
-        "tests/e2e/markdown-review-anchor-recovery.spec.ts"
+        "tests/e2e/markdown-review-anchor-recovery.spec.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-position.test.ts"
       ],
       "checks": [
         "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/components/markdown-review-anchor-recovery"

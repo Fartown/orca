@@ -1,3 +1,7 @@
+import {
+  MarkdownPositionEditor,
+  useMarkdownPositionChange
+} from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import type React from 'react'
 import 'katex/dist/katex.min.css'
@@ -201,6 +205,7 @@ export function RichMarkdownEditorSurface({
   onCloseTableOfContents
 }: RichMarkdownEditorSurfaceProps): React.JSX.Element {
   const wrapCode = useRichMarkdownCodeWrap(editor)
+  const move = useMarkdownPositionChange(commentOwner, filePath, markdownComments)
   return (
     <div className="rich-markdown-editor-layout" data-wrap-code={wrapCode}>
       <RichMarkdownTableOfContentsCollapse
@@ -250,6 +255,7 @@ export function RichMarkdownEditorSurface({
               <RichMarkdownReviewNoteLayer
                 owner={commentOwner}
                 positions={notePositions}
+                moveNote={annotationPopover || move.note ? undefined : move.start}
                 activeCommentId={activeReviewCommentId}
                 attentionCommentId={attentionReviewCommentId}
                 copiedCommentId={copiedReviewNoteId}
@@ -337,8 +343,19 @@ export function RichMarkdownEditorSurface({
             onClose={onCloseDocLinkMenu}
           />
         ) : null}
+        {move.note && commentOwner && editor && reviewRailVisible && !annotationPopover ? (
+          <MarkdownPositionEditor
+            key={move.note.id}
+            owner={commentOwner}
+            comment={move.note}
+            notes={markdownComments}
+            editor={editor}
+            offset={markdownSourceLineOffset}
+            onCancel={move.cancel}
+          />
+        ) : null}
         <RichMarkdownAnnotationOverlay
-          target={annotationTarget}
+          target={move.note ? null : annotationTarget}
           popover={annotationPopover}
           markdownSourceLineOffset={markdownSourceLineOffset}
           onOpenPopover={onOpenAnnotationPopover}

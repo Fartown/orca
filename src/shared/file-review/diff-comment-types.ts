@@ -1,3 +1,4 @@
+import type { MarkdownNoteAnchor } from '../markdown-review-anchor-recovery/markdown-note'
 // Persist line review notes on WorktreeMeta for existing orca-data.json storage and later agent handoff.
 export type DiffCommentSource = 'diff' | 'markdown'
 export type DiffReviewScope = 'unstaged' | 'staged' | 'branch'
@@ -41,4 +42,5 @@ export type DiffComment = {
   diffIdentity?: string
   // Reserved for future "comments on the original side" — always 'modified' in v1.
   side: 'modified'
+  markdownAnchor?: MarkdownNoteAnchor
 }

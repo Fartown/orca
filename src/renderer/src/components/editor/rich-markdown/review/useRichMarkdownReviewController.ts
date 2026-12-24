@@ -1,3 +1,4 @@
+import { captureRichMarkdownPositionInput } from '../../../markdown-review-anchor-recovery/rich-markdown-anchor-document'
 import { useOwnedDiffCommentTarget } from '../../../diff-comments/use-diff-comment-owner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
@@ -178,12 +179,11 @@ export function useRichMarkdownReviewController({
         worktreeId,
         filePath: sourceRelativePath,
         source: 'markdown',
-        startLine:
-          annotationPopover.startLine === undefined
-            ? undefined
-            : annotationPopover.startLine + markdownSourceLineOffset,
-        lineNumber: annotationPopover.lineNumber + markdownSourceLineOffset,
-        selectedText: annotationPopover.selectedText,
+        ...captureRichMarkdownPositionInput(
+          submittedEditor,
+          annotationPopover,
+          markdownSourceLineOffset
+        ),
         body,
         side: 'modified'
       })

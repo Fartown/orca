@@ -7,7 +7,11 @@ import {
   type RichMarkdownAnnotationHighlightRange
 } from './rich-markdown-annotation-highlight'
 import { getRichMarkdownCommentBlocks } from './rich-markdown-comment-blocks'
-import { clearRichMarkdownNotePositions } from './rich-markdown-review-annotations'
+import { observeMarkdownVisibility } from '../../../markdown-review-anchor-recovery/markdown-visibility'
+import {
+  clearRichMarkdownNotePositions,
+  getRichMarkdownAnnotationHighlightRanges
+} from './rich-markdown-review-annotations'
 import { resolveMarkdownReviewScrollTarget } from '../../../markdown-review-anchor-recovery/review-anchor-position'
 import type { RichMarkdownReviewNotePosition } from './rich-markdown-review-note-layout'
 import { measureRichMarkdownReviewNotePositions } from './rich-markdown-review-note-positioning'
@@ -205,6 +209,33 @@ export function useRichMarkdownReviewRailController({
     },
     [editorRef, markdownSourceLineOffsetRef, pulseRichMarkdownSourceRange, scrollContainerRef]
   )
+
+  useEffect(() => {
+    const editor = editorRef.current
+    if (!canAnnotateRichMarkdown || !editor || editor.isDestroyed || !markdownComments.length) {
+      return
+    }
+    return observeMarkdownVisibility(editor.view.dom, () => {
+      if (editor.isDestroyed) {
+        return
+      }
+      const noteRanges = getRichMarkdownAnnotationHighlightRanges(
+        editor,
+        markdownComments,
+        markdownSourceLineOffset
+      )
+      editor.view.dispatch(
+        editor.state.tr.setMeta(richMarkdownAnnotationHighlightPluginKey, { noteRanges })
+      )
+      requestSyncNotePositions()
+    })
+  }, [
+    canAnnotateRichMarkdown,
+    editorRef,
+    markdownComments,
+    markdownSourceLineOffset,
+    requestSyncNotePositions
+  ])
 
   // Replace a queued frame so it measures with the current comments and offset.
   useEffect(() => {

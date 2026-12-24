@@ -5,175 +5,98 @@ import type { RichMarkdownCommentBlock } from '../editor/rich-markdown/review/ri
 import type { RichMarkdownReviewNotePosition } from '../editor/rich-markdown/review/rich-markdown-review-note-layout'
 import {
   getPreparedRichMarkdownDocument,
-  posAtNormalizedOffset,
   resolveCachedRichMarkdownAnchor,
   segmentsToSourceRanges,
   type MarkdownReviewSourceRange
 } from './rich-markdown-anchor-document'
+import { hiddenMarkdownNode } from './markdown-visibility'
+import type { MarkdownPositionResult } from './markdown-position'
 
 export type { MarkdownReviewSourceRange } from './rich-markdown-anchor-document'
-
-export type MarkdownReviewScrollTarget = MarkdownReviewSourceRange & {
-  /** True only for exact text matches so stale/fallback anchors scroll without misleading highlights. */
-  pulse: boolean
+export type MarkdownReviewScrollTarget = MarkdownReviewSourceRange & { pulse: boolean }
+export type MarkdownPositionState = MarkdownPositionResult['kind'] | 'hidden'
+type Options = {
+  editor: Editor
+  comment: DiffComment
+  blocks: readonly RichMarkdownCommentBlock[]
+  markdownSourceLineOffset: number
 }
 
-function measureTopAtPos(
-  editor: Editor,
-  pos: number,
-  containerRect: DOMRect,
-  scrollTop: number
-): number | null {
-  try {
-    const coordinates = editor.view.coordsAtPos(
-      Math.max(1, Math.min(pos, editor.state.doc.content.size))
-    )
-    return coordinates.top - containerRect.top + scrollTop
-  } catch {
+function hidden(editor: Editor, pos: number): boolean {
+  const { node } = editor.view.domAtPos(pos)
+  return hiddenMarkdownNode(node, editor.view.dom)
+}
+
+function locate({ editor, comment, blocks, markdownSourceLineOffset }: Options): {
+  kind: MarkdownPositionState
+  ranges: MarkdownReviewSourceRange[]
+} {
+  const prepared = getPreparedRichMarkdownDocument(editor, blocks)
+  const result = resolveCachedRichMarkdownAnchor(prepared, comment, markdownSourceLineOffset)
+  const ranges = 'segments' in result ? segmentsToSourceRanges(prepared.items, result.segments) : []
+  if (ranges.some((range) => hidden(editor, range.from) || hidden(editor, range.to - 1))) {
+    return { kind: 'hidden', ranges: [] }
+  }
+  return { kind: result.kind, ranges }
+}
+
+export function resolveMarkdownReviewHighlightRanges(
+  options: Options
+): MarkdownReviewSourceRange[] {
+  const { kind, ranges } = locate(options)
+  return kind === 'exact' ? ranges : []
+}
+
+export function resolveMarkdownReviewScrollTarget(
+  options: Options
+): MarkdownReviewScrollTarget | null {
+  const { kind, ranges } = locate(options)
+  if (!ranges.length) {
     return null
   }
+  return { from: ranges[0]!.from, to: ranges.at(-1)!.to, pulse: kind === 'exact' }
 }
 
-export function resolveMarkdownReviewHighlightRanges({
-  editor,
-  comment,
-  blocks,
-  markdownSourceLineOffset
-}: {
-  editor: Editor
-  comment: DiffComment
-  blocks: readonly RichMarkdownCommentBlock[]
-  markdownSourceLineOffset: number
-}): MarkdownReviewSourceRange[] {
-  if (!comment.selectedText?.trim()) {
-    return []
+export function resolveMarkdownReviewAnchorPosition(
+  options: Options & { containerRect: DOMRect; scrollTop: number }
+): RichMarkdownReviewNotePosition {
+  const { comment, editor, containerRect, scrollTop } = options
+  const { kind, ranges } = locate(options)
+  if (ranges.length) {
+    try {
+      const top = editor.view.coordsAtPos(ranges[0]!.from).top - containerRect.top + scrollTop
+      if (kind === 'exact') {
+        return { comment, top }
+      }
+      return { comment, top, anchorUnresolved: true, anchorState: kind }
+    } catch {
+      return { comment, top: 0, anchorUnresolved: true, anchorState: 'hidden' }
+    }
   }
-  const prepared = getPreparedRichMarkdownDocument(editor, blocks)
-  const resolution = resolveCachedRichMarkdownAnchor(prepared, comment, markdownSourceLineOffset)
-  if (resolution.kind !== 'exact') {
-    return []
-  }
-  return segmentsToSourceRanges(prepared.items, resolution.segments)
+  return { comment, top: 0, anchorUnresolved: true, anchorState: kind }
 }
 
-export function resolveMarkdownReviewScrollTarget({
-  editor,
-  comment,
-  blocks,
-  markdownSourceLineOffset
-}: {
-  editor: Editor
-  comment: DiffComment
-  blocks: readonly RichMarkdownCommentBlock[]
-  markdownSourceLineOffset: number
-}): MarkdownReviewScrollTarget | null {
-  const prepared = getPreparedRichMarkdownDocument(editor, blocks)
-  const resolution = resolveCachedRichMarkdownAnchor(prepared, comment, markdownSourceLineOffset)
-
-  if (resolution.kind === 'exact') {
-    const ranges = segmentsToSourceRanges(prepared.items, resolution.segments)
-    if (ranges.length === 0) {
+export function getMarkdownReviewAnchorLabel(
+  unresolved: boolean | undefined,
+  state?: MarkdownPositionState
+): string | null {
+  if (!unresolved) {
+    return null
+  }
+  switch (state) {
+    case 'hidden':
+      return translate('markdownReviewAnchorRecovery.hidden', 'Original text hidden')
+    case 'deleted':
+      return translate('markdownReviewAnchorRecovery.deleted', 'Original text deleted')
+    case 'rewritten':
+      return translate('markdownReviewAnchorRecovery.rewritten', 'Original text rewritten')
+    case 'ambiguous':
+      return translate('markdownReviewAnchorRecovery.ambiguous', 'Multiple possible matches')
+    case 'missing':
+      return translate('markdownReviewAnchorRecovery.missing', 'Original text not found')
+    case 'exact':
       return null
-    }
-    return {
-      from: Math.min(...ranges.map((range) => range.from)),
-      to: Math.max(...ranges.map((range) => range.to)),
-      pulse: true
-    }
+    case undefined:
+      return translate('markdownReviewAnchorRecovery.originalTextChanged', 'Original text changed')
   }
-
-  if (resolution.kind === 'fuzzy') {
-    const ranges = segmentsToSourceRanges(prepared.items, [
-      { blockIndex: resolution.blockIndex, start: resolution.start, end: resolution.end }
-    ])
-    if (ranges.length > 0) {
-      return {
-        from: Math.min(...ranges.map((range) => range.from)),
-        to: Math.max(...ranges.map((range) => range.to)),
-        pulse: false
-      }
-    }
-    const block = prepared.items[resolution.blockIndex]?.block
-    return block ? { from: block.from, to: block.to, pulse: false } : null
-  }
-
-  if (resolution.kind === 'block' || resolution.kind === 'nearby') {
-    const block = prepared.items[resolution.blockIndex]?.block
-    return block ? { from: block.from, to: block.to, pulse: false } : null
-  }
-
-  return null
-}
-
-export function resolveMarkdownReviewAnchorPosition({
-  editor,
-  comment,
-  blocks,
-  containerRect,
-  scrollTop,
-  markdownSourceLineOffset
-}: {
-  editor: Editor
-  comment: DiffComment
-  blocks: readonly RichMarkdownCommentBlock[]
-  containerRect: DOMRect
-  scrollTop: number
-  markdownSourceLineOffset: number
-}): RichMarkdownReviewNotePosition {
-  const prepared = getPreparedRichMarkdownDocument(editor, blocks)
-  const resolution = resolveCachedRichMarkdownAnchor(prepared, comment, markdownSourceLineOffset)
-
-  if (resolution.kind === 'exact') {
-    const first = resolution.segments[0]
-    const item = first ? prepared.items[first.blockIndex] : undefined
-    const anchorPos = item && first ? posAtNormalizedOffset(item, first.start) : undefined
-    if (anchorPos !== undefined) {
-      const top = measureTopAtPos(editor, anchorPos, containerRect, scrollTop)
-      if (top !== null) {
-        return { comment, top }
-      }
-    }
-    return { comment, top: 0, anchorUnresolved: true }
-  }
-
-  if (resolution.kind === 'block') {
-    const item = prepared.items[resolution.blockIndex]
-    if (item) {
-      const top = measureTopAtPos(editor, item.block.from, containerRect, scrollTop)
-      if (top !== null) {
-        return { comment, top }
-      }
-    }
-    return { comment, top: 0, anchorUnresolved: true }
-  }
-
-  if (resolution.kind === 'fuzzy') {
-    const item = prepared.items[resolution.blockIndex]
-    if (item) {
-      const anchorPos = posAtNormalizedOffset(item, resolution.start)
-      const top = measureTopAtPos(editor, anchorPos, containerRect, scrollTop)
-      if (top !== null) {
-        return { comment, top, anchorUnresolved: true }
-      }
-    }
-    return { comment, top: 0, anchorUnresolved: true }
-  }
-
-  if (resolution.kind === 'nearby') {
-    const item = prepared.items[resolution.blockIndex]
-    if (item) {
-      const top = measureTopAtPos(editor, item.block.from, containerRect, scrollTop)
-      if (top !== null) {
-        return { comment, top, anchorUnresolved: true }
-      }
-    }
-  }
-
-  return { comment, top: 0, anchorUnresolved: true }
-}
-
-export function getMarkdownReviewAnchorLabel(unresolved: boolean | undefined): string | null {
-  return unresolved
-    ? translate('markdownReviewAnchorRecovery.originalTextChanged', 'Original text changed')
-    : null
 }
