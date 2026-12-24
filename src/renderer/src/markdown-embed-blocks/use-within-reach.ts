@@ -6,17 +6,16 @@ const FAR = '2400px'
 
 /** What `element` scrolls in, past any code or table that only scrolls sideways. */
 function scrollerOf(element: Element): Element | null {
-  let around = element.parentElement
-  while (
-    around &&
-    !(
-      around.scrollHeight > around.clientHeight &&
-      /auto|scroll/.test(getComputedStyle(around).overflowY)
-    )
-  ) {
-    around = around.parentElement
+  const around: Element[] = []
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) {
+      around.push(parent)
+    }
   }
-  return around && around.contains(element.ownerDocument.body) ? null : around
+  // A document whose pictures are still to come does not scroll yet.
+  const scroller =
+    around.find(({ scrollHeight, clientHeight }) => scrollHeight > clientHeight) ?? around.at(-1)
+  return scroller && !scroller.contains(element.ownerDocument.body) ? scroller : null
 }
 
 /** The app clips its panes, which a margin around the window does not get past: it goes around the scroller. */
