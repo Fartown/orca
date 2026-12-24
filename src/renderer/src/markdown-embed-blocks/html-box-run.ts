@@ -15,7 +15,10 @@ import {
   readHtmlBoxTraits,
   type HtmlBoxTraits
 } from '../../../shared/markdown-embed-blocks/html-box-page'
-import { readHtmlBoxStorage } from '../../../shared/markdown-embed-blocks/html-box-storage'
+import {
+  htmlBoxStorageRoom,
+  readHtmlBoxStorage
+} from '../../../shared/markdown-embed-blocks/html-box-storage'
 import { newNativeChatVisualChannel } from '../../../shared/native-chat/visuals/native-chat-visual-shell'
 import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/native-chat-visual-theme'
 import { readHtmlBoxHeight, rememberHtmlBoxHeight } from './html-box-heights'
@@ -181,7 +184,15 @@ export function startHtmlBoxRun(
   wearFrame(theme)
   const stopWriting = writeHtmlBoxFrame(
     frame,
-    buildHtmlBoxDocument({ page, traits, channel, theme, storage: readHtmlBoxStorage(), surface })
+    buildHtmlBoxDocument({
+      page,
+      traits,
+      channel,
+      theme,
+      storage: readHtmlBoxStorage(),
+      storageRoom: htmlBoxStorageRoom(),
+      surface
+    })
   )
 
   const run: HtmlBoxRun = {

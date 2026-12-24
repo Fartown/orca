@@ -14,9 +14,10 @@ const ask = (kind, fields) => new Promise((done, fail) => {
 })
 const openDatabases = () => (databases ??= loadDatabases()({
   read: (name, version) => ask('database-read', { name, version }),
-  list: async () => (await ask('database-read', { name: null, version: null })) || [],
+  list: async () => (await ask('database-read', { name: null, version: null })).kept || [],
+  turn: (name) => ask('database-turn', { name }),
   save: (change) => ask('database-save', { change }),
-  remove: (name) => send('database-remove', { name }),
+  remove: (name) => ask('database-remove', { name }),
   letGo: (name) => send('database-let-go', { name })
 }))
 for (const name of ['indexedDB', 'IDBCursor', 'IDBCursorWithValue', 'IDBDatabase', 'IDBFactory', 'IDBIndex', 'IDBKeyRange',

@@ -6,6 +6,7 @@ import { HTML_BOX_GUEST_SCRIPT } from './html-box-guest-script'
 import {
   HTML_BOX_MAX_HEIGHT,
   HTML_BOX_STORAGE_LIMIT,
+  HTML_BOX_STORAGE_PREFIX,
   type HtmlBoxStorage
 } from './html-box-messages'
 import type { HtmlBoxTraits } from './html-box-page'
@@ -56,9 +57,11 @@ export function buildHtmlBoxDocument(args: {
   channel: string
   theme: NativeChatVisualTheme
   storage: HtmlBoxStorage
+  /** Characters all pages may keep between them on this device. */
+  storageRoom?: number
   surface: HtmlBoxSurface
 }): string {
-  const { traits, channel, storage } = args
+  const { traits, channel, storage, storageRoom = HTML_BOX_STORAGE_LIMIT } = args
   const { extra = '', ...surface } = args.surface
   const page = args.page.cloneNode(true)
   if (!(page instanceof Document)) {
@@ -68,7 +71,9 @@ export function buildHtmlBoxDocument(args: {
   const config = JSON.stringify({
     channel,
     storage,
+    storageRoom,
     storageLimit: HTML_BOX_STORAGE_LIMIT,
+    storageKeyCost: HTML_BOX_STORAGE_PREFIX.length,
     maxHeight: HTML_BOX_MAX_HEIGHT,
     fitted: traits.heightMode === 'auto',
     dark: theme.dark,

@@ -5,23 +5,32 @@ try { kept = JSON.parse(window.name) } catch (_) {}
 if (!kept || kept.channel !== C.channel) kept = { local: C.storage, session: {} }
 const local = new Map(Object.entries(kept.local))
 const session = new Map(Object.entries(kept.session))
-const sizeOf = (items) => { let total = 0; items.forEach((value, key) => { total += key.length + value.length }); return total }
-local.room = session.room = C.storageLimit
-// The device is full. The value written is taken back, and the next one that needs room fails at once.
-const refuse = ({ key, value, kept }) => {
-  if (local.get(key) === value) {
-    if (kept === null) local.delete(key)
-    else local.set(key, kept)
-    dispatchEvent(new StorageEvent('storage', { key, oldValue: value, newValue: kept }))
-  }
-  local.room = sizeOf(local)
+const sizeOf = (items) => { let total = 0; items.forEach((value, key) => { total += C.storageKeyCost + key.length + value.length }); return total }
+session.room = C.storageLimit
+local.room = kept.room ?? C.storageRoom
+// Key -> which of this page's writes was the last to it; null for the last time it cleared them all.
+const writes = new Map()
+let written = 0
+const isPending = (key, heard) => writes.get(key) > heard || writes.get(null) > heard
+// What the app has now, after so many of this page's writes: one that is still on its way stands.
+const hearStored = ({ key, value, heard }) => {
+  if (isPending(key, heard)) return
+  const oldValue = key === null ? null : local.get(key) ?? null
+  if (key === null) Array.from(local.keys()).forEach((each) => isPending(each, heard) || local.delete(each))
+  else if (value === null) local.delete(key)
+  else local.set(key, value)
+  dispatchEvent(new StorageEvent('storage', { key, oldValue, newValue: value }))
 }
+let isRoomAsked = false
+const hearRoom = ({ room }) => { local.room = room ?? sizeOf(local); isRoomAsked = false }
+const askRoom = () => { if (!isRoomAsked) { isRoomAsked = true; send('storage-room') } }
 // The next page may already be on its way by pagehide; WebKit on phones fires only that one.
 let leaving = false
 const carry = () => {
   leaving = true
   window.name = JSON.stringify({
     channel: C.channel,
+    room: local.room,
     local: Object.fromEntries(local),
     session: Object.fromEntries(session)
   })
@@ -36,8 +45,9 @@ const storageOf = (items, changed) => {
     setItem(key, value) {
       key = String(key); value = String(value)
       const before = items.get(key)
-      const growth = before === undefined ? key.length + value.length : value.length - before.length
+      const growth = before === undefined ? C.storageKeyCost + key.length + value.length : value.length - before.length
       if (growth > 0 && sizeOf(items) + growth > items.room) {
+        if (items.room < C.storageLimit) askRoom()
         throw new DOMException("Setting the value of '" + key + "' exceeded the quota.", 'QuotaExceededError')
       }
       items.set(key, value); changed(key, value)
@@ -55,7 +65,12 @@ const storageOf = (items, changed) => {
       items.has(name) ? { value: items.get(name), writable: true, enumerable: true, configurable: true } : undefined
   })
 }
-const localStore = storageOf(local, (key, value) => { send('store', { key, value }); if (leaving) carry() })
+const localStore = storageOf(local, (key, value) => {
+  if (key === null) writes.clear()
+  writes.set(key, ++written)
+  send('store', { key, value })
+  if (leaving) carry()
+})
 const sessionStore = storageOf(session, () => { if (leaving) carry() })
 define(window, 'localStorage', () => localStore)
 define(window, 'sessionStorage', () => sessionStore)

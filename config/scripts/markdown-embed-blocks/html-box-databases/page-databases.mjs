@@ -1,7 +1,8 @@
 /**
  * IndexedDB for a page whose frame has no origin of its own: the databases live in the page's memory
- * and the app keeps them. A database is fetched when it is first opened; a transaction that wrote
- * something completes once the app has kept it. `app` is the page's line to the app.
+ * and the app keeps them. A database is fetched when it is first opened; a transaction that may write
+ * starts when no other page is at it, and completes once the app has kept what it wrote. `app` is the
+ * page's line to the app.
  */
 // First: the library's modules import each other in a circle that only starts right from this one.
 import FDBFactory from 'fake-indexeddb/build/esm/FDBFactory.js'
@@ -110,23 +111,60 @@ function fail(request, name) {
 export function createPageDatabases(app) {
   /** Database name -> settled once the app's copy of it is in this page. */
   const copies = new Map()
-  /** Database name -> what the page asked of it while its copy is on its way. */
-  const waiting = new Map()
   /** Databases being put back; what that writes is not the page's doing. */
   const filling = new Set()
+  /** Transactions no other page can write beside, and databases kept free for an upgrade about to start. */
+  const turns = new WeakSet()
+  const held = new Set()
+
+  const forget = (name) => {
+    copies.delete(name)
+    factory._databases.delete(name)
+  }
+  const endTurn = (transaction) =>
+    turns.delete(transaction) ||
+    (transaction.mode === 'versionchange' && held.delete(transaction.db.name))
+  /** Not one on a copy the page had to forget while it waited. */
+  const isCurrent = ({ db }) => factory._databases.get(db.name) === db._rawDatabase
 
   const { _start: start, _abort: abort } = FDBTransaction.prototype
   FDBTransaction.prototype._start = function () {
-    const busy = this._requests.some(({ request }) => request.readyState !== 'done')
-    const change =
-      busy || this.mode === 'readonly' || this._state === 'finished' || filling.has(this.db.name)
-        ? null
-        : changeOf(this)
-    if (!change || (change.from === change.version && change.changes.length === 0)) {
+    const { name } = this.db
+    const writes = this.mode !== 'readonly' && !filling.has(name)
+    if (writes && !this._started) {
+      this._started = true
+      if (this.mode !== 'versionchange' || !held.delete(name)) {
+        app.turn(name).then(
+          () => {
+            if (this._state === 'finished') {
+              app.letGo(name)
+              return
+            }
+            turns.add(this)
+            if (isCurrent(this)) {
+              this._start()
+            } else {
+              this._abort('AbortError')
+            }
+          },
+          (error) => this._state !== 'finished' && this._abort(error.name)
+        )
+        return
+      }
+      turns.add(this)
+    }
+    const isBusy = this._requests.some(({ request }) => request.readyState !== 'done')
+    if (!writes || isBusy || this._state === 'finished') {
       start.call(this)
       return
     }
-    this._started = true
+    const change = changeOf(this)
+    endTurn(this)
+    if (change.from === change.version && change.changes.length === 0) {
+      app.letGo(name)
+      start.call(this)
+      return
+    }
     this._state = 'committing'
     app.save(change).then(
       () => start.call(this),
@@ -137,95 +175,151 @@ export function createPageDatabases(app) {
     abort.apply(this, args)
     // Undoing went through the methods above, which took it for writing.
     storesOf(this).forEach((store) => written.delete(store))
-    if (this.mode === 'versionchange' && !filling.has(this.db.name)) {
+    if (endTurn(this)) {
       app.letGo(this.db.name)
     }
   }
 
+  /** What the page asked of its databases and the library has yet to begin with, in that order. */
+  const asked = []
+  /** Database name -> settled when the last thing asked of it is done. */
+  const tails = new Map()
+  /** The library takes the queue of a database and puts itself at its end, one request after the other. */
+  let begun
+  const queues = {
+    get(name) {
+      const ask = asked.splice(
+        asked.findIndex((one) => one.name === name),
+        1
+      )[0]
+      ask.ready = (tails.get(name) ?? Promise.resolve()).then(() => prepare(ask))
+      begun = ask
+      // Its step for one that could not be made ready never comes.
+      return new Promise((go) => ask.ready.then((isReady) => isReady && go()))
+    },
+    set(name, done) {
+      const ask = begun
+      tails.set(
+        name,
+        ask.ready.then((isReady) => (isReady ? done.then(() => ask.after) : undefined))
+      )
+    }
+  }
+
+  async function prepare({ name, version, request }) {
+    const database = factory._databases.get(name)
+    const isInUse =
+      database?.connections.length > 0 ||
+      database?.transactions.some(({ _state: state }) => state !== 'finished')
+    if (!isInUse && version !== 0 && (version ?? 1) > (database?.version ?? 0)) {
+      // Read anew: the app then lets no other page in before the upgrade is done.
+      forget(name)
+    }
+    try {
+      while (!copies.has(name)) {
+        const { kept, isTurn } = await app.read(name, version)
+        if (isTurn) {
+          held.add(name)
+        }
+        const copy = kept ? fill(name, kept) : Promise.resolve()
+        copies.set(name, copy)
+        await copy
+      }
+      return true
+    } catch (error) {
+      // Starting with none instead would write over the one there is.
+      forget(name)
+      if (held.delete(name)) {
+        app.letGo(name)
+      }
+      queueTask(() => fail(request, error.name))
+      return false
+    }
+  }
+
+  function fill(name, saved) {
+    const builder = new FDBFactory()
+    builder._databases = factory._databases
+    filling.add(name)
+    return new Promise((done, failed) => {
+      const request = builder.open(name, saved.version)
+      request.onupgradeneeded = () => {
+        for (const { records, indexes, lastKey, ...shape } of saved.stores) {
+          const store = request.result.createObjectStore(shape.name, shape)
+          for (const [key, value] of records) {
+            storeRecord.call(store._rawObjectStore, { key, value }, false)
+          }
+          if (store._rawObjectStore.keyGenerator) {
+            store._rawObjectStore.keyGenerator.num = lastKey
+          }
+          for (const index of indexes) {
+            store.createIndex(index.name, index.keyPath, index)
+          }
+        }
+      }
+      request.onerror = () => failed(request.error)
+      request.onsuccess = () => {
+        request.result.close()
+        done()
+      }
+    }).finally(() => filling.delete(name))
+  }
+
   class PageDatabases extends FDBFactory {
+    _connectionQueues = queues
+
     open(name, ...version) {
       const request = super.open(...(arguments.length > 0 ? [String(name), ...version] : []))
-      this._fetch(String(name), version[0] === undefined ? null : Math.floor(version[0]), request)
+      asked.push({
+        name: String(name),
+        version: version[0] === undefined ? null : Math.floor(version[0]),
+        request
+      })
       return request
     }
 
     deleteDatabase(name) {
       const request = super.deleteDatabase(...(arguments.length > 0 ? [String(name)] : []))
-      request.addEventListener('success', () => app.remove(String(name)))
-      this._fetch(String(name), 0, request)
+      const ask = { name: String(name), version: 0, request }
+      asked.push(ask)
+      const tell = request.dispatchEvent
+      request.dispatchEvent = (event) => {
+        if (event.type !== 'success') {
+          return tell.call(request, event)
+        }
+        // The page hears that it is gone once it is gone from the app too.
+        request.readyState = 'pending'
+        ask.after = app.remove(ask.name).then(
+          () =>
+            queueTask(() => {
+              request.readyState = 'done'
+              tell.call(request, event)
+            }),
+          (error) => {
+            forget(ask.name)
+            queueTask(() => fail(request, error.name))
+          }
+        )
+        return true
+      }
       return request
     }
 
     async databases() {
       const [open, kept] = await Promise.all([super.databases(), app.list()])
-      return [...open, ...kept.filter(({ name }) => !copies.has(name))]
-    }
-
-    /** Whatever the page asks of a database waits in its queue until what was kept is back in it. */
-    _fetch(name, version, request) {
-      waiting.get(name)?.push(request)
-      if (copies.has(name)) {
-        return
-      }
-      const requests = [request]
-      waiting.set(name, requests)
-      const queue = this._connectionQueues.get(name)
-      const copy = Promise.resolve(queue)
-        .then(() => app.read(name, version))
-        .then((saved) => (saved ? this._fill(name, saved) : undefined))
-      const ready = new Promise((done) => {
-        copy.then(
-          () => {
-            waiting.delete(name)
-            done()
-          },
-          (error) => {
-            // Starting with none instead would write over the one there is, so `ready` never comes.
-            waiting.delete(name)
-            copies.delete(name)
-            this._databases.delete(name)
-            this._connectionQueues.delete(name)
-            requests.forEach((asked) => queueTask(() => fail(asked, error.name)))
-          }
-        )
-      })
-      copies.set(name, ready)
-      this._connectionQueues.set(name, ready)
-    }
-
-    _fill(name, saved) {
-      const builder = new FDBFactory()
-      builder._databases = this._databases
-      filling.add(name)
-      return new Promise((done, failed) => {
-        const request = builder.open(name, saved.version)
-        request.onupgradeneeded = () => {
-          for (const { records, indexes, lastKey, ...shape } of saved.stores) {
-            const store = request.result.createObjectStore(shape.name, shape)
-            for (const [key, value] of records) {
-              storeRecord.call(store._rawObjectStore, { key, value }, false)
-            }
-            if (store._rawObjectStore.keyGenerator) {
-              store._rawObjectStore.keyGenerator.num = lastKey
-            }
-            for (const index of indexes) {
-              store.createIndex(index.name, index.keyPath, index)
-            }
-          }
-        }
-        request.onerror = () => failed(request.error)
-        request.onsuccess = () => {
-          request.result.close()
-          done()
-        }
-      }).finally(() => filling.delete(name))
+      return [...open, ...kept.filter(({ name }) => !factory._databases.has(name))]
     }
   }
 
   const factory = new PageDatabases()
-  const write = ({ name, version, changes }) => {
+  const write = ({ name, version, stores, changes }) => {
     const database = factory._databases.get(name)
-    if (!database || database.version !== version) {
+    if (!database) {
+      return
+    }
+    if (database.version !== version) {
+      // An upgrade under way here missed this; it must not be kept.
+      forget(name)
       return
     }
     for (const change of changes) {
@@ -238,17 +332,26 @@ export function createPageDatabases(app) {
         change.deletes.forEach((key) => deleteRecord.call(store, key))
       }
     }
+    // A key that was given out is not given out again, though its record may be gone.
+    for (const { name: store, lastKey } of stores) {
+      const keys = database.rawObjectStores.get(store)?.keyGenerator
+      if (keys) {
+        keys.num = Math.max(keys.num, lastKey)
+      }
+    }
   }
   return {
     /** Another page wrote to a database this one has. */
     changed(change) {
-      copies.get(change.name)?.then(() => write(change))
+      copies.get(change.name)?.then(
+        () => write(change),
+        () => undefined
+      )
     },
     /** Another page upgraded a database this one has, or removed it: this copy must not be written back. */
     gone({ name, version }) {
-      copies.delete(name)
       const database = factory._databases.get(name)
-      factory._databases.delete(name)
+      forget(name)
       const isOpen = (connection) => !connection._closePending
       for (const connection of database?.connections.filter(isOpen) ?? []) {
         const { version: oldVersion } = database

@@ -1,6 +1,7 @@
 import { hostHtmlBoxDatabases } from './html-box-database-host'
 import { browserDatabases, type HtmlBoxDatabases } from './html-box-databases'
 import {
+  HTML_BOX_STORAGE_LIMIT,
   htmlBoxHostMessage,
   readHtmlBoxGuestMessage,
   type HtmlBoxGuestMessage,
@@ -10,6 +11,7 @@ import {
 } from './html-box-messages'
 import {
   changeHtmlBoxStorage,
+  htmlBoxStorageRoom,
   subscribeHtmlBoxStorage,
   type HtmlBoxStorageRefusal
 } from './html-box-storage'
@@ -51,6 +53,7 @@ export type HtmlBoxKeeping = {
 const IN_BROWSER: HtmlBoxKeeping = {
   change: changeHtmlBoxStorage,
   subscribe: subscribeHtmlBoxStorage,
+  room: htmlBoxStorageRoom,
   databases: browserDatabases
 }
 
@@ -61,6 +64,7 @@ export function connectHtmlBox(
   events: HtmlBoxEvents,
   keeping: HtmlBoxKeeping = IN_BROWSER
 ): HtmlBoxConnection {
+  /** A page has spoken whose `load` is still to come. */
   let started = false
   let leaving: ReturnType<typeof setTimeout> | null = null
   let asked = 0
@@ -78,23 +82,37 @@ export function connectHtmlBox(
     snapshots.get(id)?.(page)
     snapshots.delete(id)
   }
-  const databases = hostHtmlBoxDatabases(post, keeping.databases)
+  let databases = hostHtmlBoxDatabases(post, keeping.databases)
+  /** Writes of this frame's pages: handed on, done with, and those before the page there is now. */
+  const writes = { handed: 0, done: 0, before: 0 }
+  const tellStored = (change: HtmlBoxStorageChange): void =>
+    post({ kind: 'stored', ...change, heard: writes.done - writes.before })
   const onWindowMessage = (event: MessageEvent): void => {
     const message = readHtmlBoxGuestMessage(event.data, channel)
     if (!message) {
       return
     }
     if (message.kind === 'ready') {
-      started = true
+      // Its `load` may have been told first.
+      started = leaving === null
       stay()
-      databases.letGo()
+      writes.before = writes.handed
+      databases.close()
+      databases = hostHtmlBoxDatabases(post, keeping.databases)
+    } else if (message.kind === 'here') {
+      stay()
     } else if (message.kind === 'store') {
       const { key, value } = message
+      writes.handed += 1
       void Promise.resolve(keeping.change({ key, value }, channel)).then((refused) => {
         if (refused) {
-          post({ kind: 'store-refused', ...refused })
+          writes.done += 1
+          tellStored({ key: refused.key, value: refused.kept })
+          post({ kind: 'storage-room', room: keeping.room?.() ?? null })
         }
       })
+    } else if (message.kind === 'storage-room') {
+      post({ kind: 'storage-room', room: keeping.room?.() ?? HTML_BOX_STORAGE_LIMIT })
     } else if (message.kind === 'snapshot') {
       settle(message.id, message.page)
     } else {
@@ -104,8 +122,10 @@ export function connectHtmlBox(
   }
   window.addEventListener('message', onWindowMessage)
   const unsubscribe = keeping.subscribe((change, from) => {
-    if (from !== channel) {
-      post({ kind: 'stored', ...change })
+    if (from === channel) {
+      writes.done += 1
+    } else {
+      tellStored(change)
     }
   })
 

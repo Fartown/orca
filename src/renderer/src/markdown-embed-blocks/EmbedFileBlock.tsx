@@ -62,5 +62,11 @@ export function EmbedFileBlock({
       <EmbedSourceBlock language={language} source={file.text} reread={file.reread} {...place} />
     )
   // Watched whatever stands in it: a page shown from memory is still read again once it is reached.
-  return isPage ? <div ref={placeRef}>{shown}</div> : <>{shown}</>
+  return isPage ? (
+    <div ref={placeRef} data-page-file={path}>
+      {shown}
+    </div>
+  ) : (
+    <>{shown}</>
+  )
 }

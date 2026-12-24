@@ -7934,6 +7934,8 @@
         "src/main/markdown-embed-blocks/page-modules.test.ts",
         "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",
         "src/shared/markdown-embed-blocks/html-box-database-host.test.ts",
+        "src/shared/markdown-embed-blocks/html-box-storage.test.ts",
+        "src/renderer/src/markdown-embed-blocks/page-blocks.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-board-file.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-document.test.ts",
         "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",

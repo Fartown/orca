@@ -1,4 +1,5 @@
 /** The IndexedDB databases of html-box pages, kept in the app's own; see `html-box-guest/guest-databases`. */
+import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
 type KeptIndex = { name: string; keyPath: string | string[]; unique: boolean; multiEntry: boolean }
 
@@ -137,6 +138,12 @@ function readShape(value: unknown): Shape | null {
     : null
 }
 
+/** The state a kept database is in, null for none; those kept before there were such marks have an empty one. */
+function revisionOf(shape: unknown): string | null {
+  const { name, revision } = fieldsOf(shape)
+  return typeof name === 'string' ? (readName(revision) ?? '') : null
+}
+
 function resultOf<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
@@ -185,7 +192,8 @@ function under(...path: string[]): IDBKeyRange {
 
 async function read(name: string): Promise<HtmlBoxKeptDatabase | null> {
   const { shapes, records } = await openKept('readonly')
-  const shape = readShape(await resultOf(shapes.get(name)))
+  const kept = await resultOf(shapes.get(name))
+  const shape = readShape(kept)
   if (!shape) {
     return null
   }
@@ -202,7 +210,11 @@ async function read(name: string): Promise<HtmlBoxKeptDatabase | null> {
       )
     }
   })
-  return { version: shape.version, stores: await Promise.all(stores) }
+  return {
+    version: shape.version,
+    revision: revisionOf(kept) ?? '',
+    stores: await Promise.all(stores)
+  }
 }
 
 async function list(): Promise<{ name: string; version: number }[]> {
@@ -213,19 +225,24 @@ async function list(): Promise<{ name: string; version: number }[]> {
   }))
 }
 
-/**
- * Keeps a change and answers with the version there is then, 0 for none. That is another one than the
- * change's when it was made to a copy that has been overtaken: nothing of it is kept.
- */
-async function save(change: HtmlBoxDatabaseChange): Promise<{ kept: boolean; version: number }> {
+async function revision(name: string): Promise<string | null> {
+  const { shapes } = await openKept('readonly')
+  return revisionOf(await resultOf(shapes.get(name)))
+}
+
+type Saved = Awaited<ReturnType<HtmlBoxDatabases['save']>>
+
+async function save(change: HtmlBoxDatabaseChange, madeTo?: string | null): Promise<Saved> {
   const { name, from, version, stores } = change
   const { transaction, shapes, records } = await openKept('readwrite')
-  const write = async (): Promise<{ kept: boolean; version: number }> => {
-    const present = readShape(await resultOf(shapes.get(name)))?.version ?? 0
-    if (present !== from) {
+  const write = async (): Promise<Saved> => {
+    const kept = await resultOf(shapes.get(name))
+    const present = readShape(kept)?.version ?? 0
+    if (present !== from || (madeTo !== undefined && madeTo !== revisionOf(kept))) {
       return { kept: false, version: present }
     }
-    shapes.put({ name, version, stores }, name)
+    const revision = createNonSecureContextUuid()
+    shapes.put({ name, version, stores, revision }, name)
     if (from !== version) {
       // An upgrade may have dropped or renamed stores; it comes with every record there still is.
       records.delete(under(name))
@@ -237,7 +254,7 @@ async function save(change: HtmlBoxDatabaseChange): Promise<{ kept: boolean; ver
       puts.forEach(([key, value]) => records.put(value, [name, store, key]))
       deletes.forEach((key) => records.delete([name, store, key]))
     }
-    return { kept: true, version }
+    return { kept: true, version, revision }
   }
   const [outcome] = await Promise.all([write(), ended(transaction)])
   return outcome
@@ -251,4 +268,4 @@ async function remove(name: string): Promise<void> {
 }
 
 /** Keeps them in an IndexedDB of the app's own. */
-export const browserDatabases: HtmlBoxDatabases = { read, list, save, remove }
+export const browserDatabases: HtmlBoxDatabases = { read, list, save, remove, revision }

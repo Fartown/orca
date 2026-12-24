@@ -32,19 +32,23 @@ const device: (app: object) => Databases = runInThisContext(
   `(() => { ${PAGE_DATABASES_SCRIPT}\nreturn pageDatabases.createPageDatabases })()`
 )
 const { globals: app } = device({
-  read: async () => null,
+  read: async () => ({ kept: null, isTurn: false }),
   list: async () => [],
+  turn: async () => undefined,
   save: async () => {
     if (diskIsFull) {
       throw new DOMException('', 'QuotaExceededError')
     }
   },
-  remove: () => undefined,
+  remove: async () => undefined,
   letGo: () => undefined
 })
 
 /** An html-box page and the app's end of it, with messages between them that take a while. */
-function openPage(): { indexedDB: IDBFactory; hold: () => () => void } {
+function openPage(hostDatabases = hostHtmlBoxDatabases): {
+  indexedDB: IDBFactory
+  hold: () => () => void
+} {
   let held: HtmlBoxHostMessage[] | null = null
   const receive = (message: HtmlBoxHostMessage): void => {
     if (message.kind === 'database') {
@@ -52,7 +56,7 @@ function openPage(): { indexedDB: IDBFactory; hold: () => () => void } {
       if (message.error) {
         line?.fail(new DOMException('', message.error))
       } else {
-        line?.done(message.kept)
+        line?.done(message)
       }
     } else if (message.kind === 'database-changed') {
       guest.openDatabases().changed(message.change)
@@ -60,7 +64,7 @@ function openPage(): { indexedDB: IDBFactory; hold: () => () => void } {
       guest.openDatabases().gone(message)
     }
   }
-  const host = hostHtmlBoxDatabases((message) => {
+  const host = hostDatabases((message) => {
     const copy = structuredClone(message)
     setImmediate(() => (held ? held.push(copy) : receive(copy)))
   })
@@ -118,6 +122,23 @@ function put(database: IDBDatabase, key: string, value: string): Promise<string>
   })
 }
 
+const createJobs = (database: IDBDatabase): void => {
+  database.createObjectStore('jobs', { autoIncrement: true })
+}
+
+/** Adds a record under a key the database gives out, and says which; or what came of it instead. */
+function add(database: IDBDatabase, value: string): Promise<IDBValidKey | undefined> {
+  const transaction = database.transaction('jobs', 'readwrite')
+  const request = transaction.objectStore('jobs').add(value)
+  return new Promise((resolve) => {
+    transaction.oncomplete = () => resolve(request.result)
+    transaction.onabort = () => resolve(transaction.error?.name)
+  })
+}
+
+const allJobs = (database: IDBDatabase): Promise<unknown[]> =>
+  settled(database.transaction('jobs').objectStore('jobs').getAll())
+
 /** Lets every message between the pages and the app arrive. */
 async function allThatCanHappen(): Promise<void> {
   for (let turn = 0; turn < 50; turn++) {
@@ -155,6 +176,64 @@ describe('the databases of html-box pages', () => {
     const after = await open(openPage(), 'upgraded', 2)
     expect(Array.from(after.objectStoreNames)).toEqual(['notes', 'tags'])
     expect(await allNotes(after)).toEqual(['one', 'two'])
+  })
+
+  it.each([
+    ['closed', 'the one it upgrades'],
+    ['open', 'none, and is told to try again']
+  ])('never upgrades a copy another page has overtaken: %s before, %s', async (before) => {
+    const name = `overtaken while ${before}`
+    const [writer, upgrader] = [openPage(), openPage()]
+    const writing = await open(writer, name, 1, createNotes)
+    await put(writing, 'a', 'one')
+    const copy = await open(upgrader, name, 1)
+    copy.onversionchange = () => copy.close()
+    if (before === 'closed') {
+      copy.close()
+    }
+    const letThrough = upgrader.hold()
+    expect(await put(writing, 'b', 'committed')).toBe('kept')
+    const createTags = (database: IDBDatabase): void => {
+      database.createObjectStore('tags')
+    }
+    const upgrading = open(upgrader, name, 2, createTags).catch((error: DOMException) => error.name)
+    await allThatCanHappen()
+    letThrough()
+
+    const upgraded = await upgrading
+    if (before === 'open') {
+      expect(upgraded).toBe('AbortError')
+      await open(upgrader, name, 2, createTags)
+    }
+    const after = await open(openPage(), name, 2)
+    expect(Array.from(after.objectStoreNames)).toEqual(['notes', 'tags'])
+    expect(await allNotes(after)).toEqual(['one', 'committed'])
+  })
+
+  it('gives every record a key of its own that two pages add at once', async () => {
+    const one = await open(openPage(), 'jobs', 1, createJobs)
+    const other = await open(openPage(), 'jobs', 1)
+    const keys = await Promise.all([add(one, 'first'), add(other, 'second')])
+    expect(keys.toSorted()).toEqual([1, 2])
+    const all = await allJobs(await open(openPage(), 'jobs', 1))
+    expect(all.toSorted()).toEqual(['first', 'second'])
+  })
+
+  it('tells one of two windows that write at once that nothing of its own was kept', async () => {
+    const here = await open(openPage(), 'windows', 1, createJobs)
+    vi.resetModules()
+    const otherWindow = await import('./html-box-database-host')
+    const there = await open(openPage(otherWindow.hostHtmlBoxDatabases), 'windows', 1)
+    expect(await add(here, 'before')).toBe(1)
+    expect(await add(there, 'after')).toBe(2)
+
+    const ends = await Promise.all([add(here, 'one'), add(there, 'other')])
+    expect(ends).toContain(3)
+    expect(ends).toContain('AbortError')
+    const [refused, value] = ends[0] === 3 ? [there, 'other'] : [here, 'one']
+    expect(await add(refused, value)).toBe(4)
+    const all = await allJobs(await open(openPage(), 'windows', 1))
+    expect(all.toSorted()).toEqual(['after', 'before', 'one', 'other'])
   })
 
   it('waits for a slow app instead of starting with no database', async () => {
@@ -197,6 +276,23 @@ describe('the databases of html-box pages', () => {
     expect(await allNotes(database)).toEqual(['one'])
     diskIsFull = false
     expect(await allNotes(await open(openPage(), 'full', 1))).toEqual(['one'])
+  })
+
+  it('tells a page that a database could not be removed, and has it still', async () => {
+    const page = openPage()
+    const database = await open(page, 'stuck', 1, createNotes)
+    await put(database, 'a', 'one')
+    database.close()
+    diskIsFull = true
+    await expect(settled(page.indexedDB.deleteDatabase('stuck'))).rejects.toMatchObject({
+      name: 'QuotaExceededError'
+    })
+    diskIsFull = false
+    const still = await open(page, 'stuck', 1)
+    expect(await allNotes(still)).toEqual(['one'])
+    still.close()
+    await settled(page.indexedDB.deleteDatabase('stuck'))
+    expect(await page.indexedDB.databases()).not.toContainEqual({ name: 'stuck', version: 1 })
   })
 
   it('keeps what two pages write that create the same database at once', async () => {

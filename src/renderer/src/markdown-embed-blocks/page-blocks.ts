@@ -21,9 +21,12 @@ export function usePageText(ref: RefObject<Element | null>, text: PageText): voi
   }, [ref, text])
 }
 
+/** On the place of a page that is in a file of its own, whatever there is to show of it so far. */
+const PAGE_FILE = 'data-page-file'
+
 /**
- * Where the page of `source` around `inside` is among those written just like it, or null when
- * the text there has changed since.
+ * Where the page of `source` around `inside` is among those the document has written just like it,
+ * and how many there are; null when the text there has changed since.
  */
 export function placeOfPage(inside: Element, source: string): string | null {
   const block = inside.closest(PAGE_BLOCK)
@@ -31,8 +34,14 @@ export function placeOfPage(inside: Element, source: string): string | null {
   if (!block || !root || pageTexts.get(block) !== source) {
     return null
   }
-  const alike = Array.from(root.querySelectorAll(PAGE_BLOCK)).filter(
-    (other) => pageTexts.get(other) === source
+  const place = block.closest(`[${PAGE_FILE}]`)
+  const file = place?.getAttribute(PAGE_FILE) ?? null
+  // A file that is slow to come, or never does, still has its place before the next one.
+  const alike = Array.from(root.querySelectorAll(place ? `[${PAGE_FILE}]` : PAGE_BLOCK)).filter(
+    place
+      ? (other) => other.getAttribute(PAGE_FILE) === file
+      : (other) => pageTexts.get(other) === source && !other.closest(`[${PAGE_FILE}]`)
   )
-  return `${root.getAttribute(NUMBERED_PART)} ${alike.indexOf(block)}`
+  const part = root.getAttribute(NUMBERED_PART)
+  return JSON.stringify([part, file, alike.indexOf(place ?? block), alike.length])
 }

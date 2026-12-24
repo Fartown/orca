@@ -24,20 +24,14 @@ addEventListener('message', (event) => {
   const data = event.data
   if (!data || data.orcaHtmlBox !== C.channel) return
   event.stopImmediatePropagation()
-  if (data.kind === 'ping') send('ready')
+  if (data.kind === 'ping') send('here')
   else if (data.kind === 'theme') {
     if (themeStyle) themeStyle.textContent = data.css
     root.classList.toggle('dark', data.dark)
     schedule()
-  } else if (data.kind === 'stored') {
-    const oldValue = data.key === null ? null : local.get(data.key) ?? null
-    if (data.key === null) local.clear()
-    else if (data.value === null) local.delete(data.key)
-    else local.set(data.key, data.value)
-    dispatchEvent(new StorageEvent('storage', { key: data.key, oldValue, newValue: data.value }))
-  } else if (data.kind === 'store-refused') {
-    refuse(data)
-  } else if (data.kind === 'filling') {
+  } else if (data.kind === 'stored') hearStored(data)
+  else if (data.kind === 'storage-room') hearRoom(data)
+  else if (data.kind === 'filling') {
     spread = data.on
     refill()
   } else if (data.kind === 'rest') rest(data.on)
@@ -46,7 +40,7 @@ addEventListener('message', (event) => {
     asked.delete(data.id)
     if (!answer) return
     if (data.error) answer.fail(new DOMException('The database could not be read or kept', data.error))
-    else answer.done(data.kept)
+    else answer.done(data)
   } else if (data.kind === 'database-changed') {
     if (databases) databases.changed(data.change)
   } else if (data.kind === 'database-gone') {

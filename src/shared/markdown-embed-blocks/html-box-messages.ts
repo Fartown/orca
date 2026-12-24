@@ -7,6 +7,8 @@ export const HTML_BOX_FRAME_NAME = 'orca-html-box'
 export const HTML_BOX_MAX_HEIGHT = 30_000
 /** Characters all html-box pages may keep between them; browsers allow one origin about 5 million. */
 export const HTML_BOX_STORAGE_LIMIT = 1_000_000
+/** Every html-box page on a device reads and writes the same keys, as pages of one site do. */
+export const HTML_BOX_STORAGE_PREFIX = 'orca.htmlBox/'
 
 export type HtmlBoxStorage = Record<string, string>
 
@@ -16,7 +18,10 @@ export type HtmlBoxStorageChange = { key: string | null; value: string | null }
 export type HtmlBoxSnapshot = { html: string; width: number; height: number }
 
 export type HtmlBoxGuestMessage =
+  /** The page starts, or starts over. */
   | { kind: 'ready' }
+  /** Answers `ping`. */
+  | { kind: 'here' }
   /** All of the page is there, and its height has been told if it has one. */
   | { kind: 'loaded' }
   | { kind: 'height'; height: number }
@@ -24,6 +29,8 @@ export type HtmlBoxGuestMessage =
   /** The page posts a form, and what answers it will be in the frame instead. */
   | { kind: 'posted' }
   | ({ kind: 'store' } & HtmlBoxStorageChange)
+  /** The device had too little room for what the page wanted to write. Has it more by now? */
+  | { kind: 'storage-room' }
   /** The mouse came over the page, or went. */
   | { kind: 'pointer'; over: boolean }
   | { kind: 'gesture'; input: 'touch' | 'press' }
@@ -34,30 +41,34 @@ export type HtmlBoxGuestMessage =
   /** Asks for a database as it was kept, or with no name for the list of them. `version` is the one
    *  about to be opened: null for whichever there is, 0 when it is about to be removed. */
   | { kind: 'database-read'; id: number; name: string | null; version: number | null }
+  /** Asks to be the only one to write to a database. That ends with a save, or without one. */
+  | { kind: 'database-turn'; id: number; name: string }
   | { kind: 'database-save'; id: number; change: unknown }
-  | { kind: 'database-remove'; name: string }
-  /** The upgrade a `database-read` announced did not happen. */
   | { kind: 'database-let-go'; name: string }
+  | { kind: 'database-remove'; id: number; name: string }
   /** What a surface's own script says to its app, which knows how to read it. */
   | { kind: 'extra'; body: unknown }
   | { kind: 'snapshot'; id: number; page: HtmlBoxSnapshot | null }
 
 export type HtmlBoxHostMessage =
-  /** Answered with `ready` while the page is still the one in the frame. */
+  /** Answered while the page is still the one in the frame. */
   | { kind: 'ping' }
   | { kind: 'theme'; css: string; dark: boolean }
-  | ({ kind: 'stored' } & HtmlBoxStorageChange)
-  /** The device had no room for `value`; `kept` is what the key still holds. */
-  | { kind: 'store-refused'; key: string; value: string; kept: string | null }
+  /** What a key holds now that the app is through with the page's first `heard` writes. */
+  | ({ kind: 'stored'; heard: number } & HtmlBoxStorageChange)
+  /** Characters all pages may keep between them here; null for no more than they keep now. */
+  | { kind: 'storage-room'; room: number | null }
   /** The frame now fills the window, or is back in the document. */
   | { kind: 'filling'; on: boolean }
   /** The page is far from the reader and should stand still, or is back. */
   | { kind: 'rest'; on: boolean }
-  /** Answers `database-read` and `database-save`; `error` names the `DOMException` when it failed. */
+  /** Answers everything asked of a database; `error` names the `DOMException` when it failed. */
   | {
       kind: 'database'
       id: number
       kept: HtmlBoxKeptDatabase | { name: string; version: number }[] | null
+      /** What was read is about to be upgraded, and so it is the page's turn already. */
+      isTurn: boolean
       error: string | null
     }
   /** Another page changed a database this one has open. */
@@ -108,6 +119,8 @@ export function readHtmlBoxGuestMessage(
   }
   switch (data.kind) {
     case 'ready':
+    case 'here':
+    case 'storage-room':
     case 'loaded':
     case 'posted':
     case 'escape':
@@ -125,9 +138,13 @@ export function readHtmlBoxGuestMessage(
       return isFiniteNumber(data.id)
         ? { kind: 'database-save', id: data.id, change: data.change }
         : null
+    case 'database-turn':
     case 'database-remove':
+      return isFiniteNumber(data.id) && typeof data.name === 'string'
+        ? { kind: data.kind, id: data.id, name: data.name }
+        : null
     case 'database-let-go':
-      return typeof data.name === 'string' ? { kind: data.kind, name: data.name } : null
+      return typeof data.name === 'string' ? { kind: 'database-let-go', name: data.name } : null
     case 'height':
       return isFiniteNumber(data.height) && data.height > 0
         ? { kind: 'height', height: Math.min(Math.round(data.height), HTML_BOX_MAX_HEIGHT) }
