@@ -9,6 +9,8 @@ const content = `# 发布检查
 
 请在 <span style="color: rgb(216,57,49)">**周五** 之前</span>完成<ins>灰度验证</ins>，<span style="background-color: rgba(255,246,122,0.8)">逾期顺延一周</span>，负责人<span style="color: rgb(36,91,219); background-color: rgba(183,237,177,0.8)">见下表</span>。
 
+飞书的七种字色：<span style="color: rgb(216,57,49)">红</span>、<span style="color: rgb(222,120,2)">橙</span>、<span style="color: rgb(220,155,4)">黄</span>、<span style="color: rgb(46,161,33)">绿</span>、<span style="color: rgb(36,91,219)">蓝</span>、<span style="color: rgb(100,37,208)">紫</span>、<span style="color: rgb(143,149,158)">灰</span>；写名字的：<span style="color: red">red</span>、<span style="color: blue">blue</span>、<span style="color: black">black</span>、<span style="color: nothing">nothing</span>；套在一起：<span style="background-color: rgba(186,206,253,0.7)">蓝底里的<span style="color: rgb(216,57,49)">红字</span>和<span style="background-color: rgba(251,191,188,1)">红底</span></span>。
+
 <div align="center">
 
 ## 居中的标题

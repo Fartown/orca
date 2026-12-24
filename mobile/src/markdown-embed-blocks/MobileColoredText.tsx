@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import type { TextStyle } from 'react-native'
+import { shownTextColors } from '../../../src/shared/markdown-embed-blocks/text-colors'
 import type {
   MarkdownInlineContext,
   SpanStyle
@@ -7,7 +8,7 @@ import type {
 import type { MarkdownTone } from '../components/markdown/mobile-markdown-styles'
 import { MarkdownText } from '../components/markdown/mobile-markdown-text'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
-import { shownTextColors } from './mobile-text-colors'
+import { rgbOfName } from './mobile-text-colors'
 
 /** The tone of words that have a color of their own, whatever else they are. */
 export function tonedIn(tone: MarkdownTone, color: string | undefined): MarkdownTone {
@@ -36,7 +37,10 @@ export function MobileColoredText({
   children: (ctx: MarkdownInlineContext, outer: SpanStyle) => ReactNode
 }) {
   const dark = useMobileColorScheme() === 'dark'
-  const { color, backgroundColor } = useMemo(() => shownTextColors(colors, dark), [colors, dark])
+  const { color, backgroundColor } = useMemo(
+    () => shownTextColors(colors, dark, rgbOfName),
+    [colors, dark]
+  )
   const inked = color ? [outer, { color }] : outer
   return (
     // What is behind the words is drawn once: it lets some of the page through.

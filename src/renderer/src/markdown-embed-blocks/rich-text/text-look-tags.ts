@@ -1,7 +1,7 @@
 import type { Node, ResolvedPos } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, Selection, TextSelection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
-import { forEachLooks, isLookTagBeside } from './look-tags'
+import { forEachLooks, isLookTagBeside, type Look } from './look-tags'
 import { mendLookTags, withoutCutLookTags } from './mend-look-tags'
 
 const STEPS: Partial<Record<string, 1 | -1>> = {
@@ -11,22 +11,46 @@ const STEPS: Partial<Record<string, 1 | -1>> = {
   Delete: 1
 }
 
+/** As all the looks around it have it: of two that differ, the inner one, which is the last. */
+function mergeLooks(around: readonly Look['shown'][]): Look['shown'] {
+  const classes = around.flatMap((shown) => shown.class ?? [])
+  return {
+    ...(classes.length > 0 && { class: classes.join(' ') }),
+    style: around.map(({ style }) => style).join(';')
+  }
+}
+
 function decorate(doc: Node): DecorationSet {
   const decorations: Decoration[] = []
   forEachLooks(doc, ({ looks }, start, parent) => {
-    for (const { css, open, close } of looks) {
-      for (const { from, to } of [open, close]) {
-        decorations.push(Decoration.node(start + from, start + to, { style: 'display: none' }))
+    const tags = looks
+      .flatMap(({ shown, open, close }) => [
+        { ...open, shown },
+        { ...close, shown: null }
+      ])
+      .toSorted((one, other) => one.from - other.from)
+    const around: Look['shown'][] = []
+    let last = 0
+    for (const { node, from, to, shown } of tags) {
+      decorations.push(Decoration.node(start + from, start + to, { style: 'display: none' }))
+      if (around.length > 0 && last < from) {
+        const look = mergeLooks(around)
+        const showBlock = (block: Node, pos: number): boolean => {
+          decorations.push(Decoration.node(pos, pos + block.nodeSize, look))
+          return false
+        }
+        if (node.isInline) {
+          decorations.push(Decoration.inline(start + last, start + from, look))
+        } else {
+          parent.nodesBetween(last, from, showBlock, start)
+        }
       }
-      if (open.node.isInline) {
-        decorations.push(Decoration.inline(start + open.to, start + close.from, { style: css }))
-        continue
+      if (shown) {
+        around.push(shown)
+      } else {
+        around.pop()
       }
-      const align = (node: Node, pos: number): boolean => {
-        decorations.push(Decoration.node(pos, pos + node.nodeSize, { style: css }))
-        return false
-      }
-      parent.nodesBetween(open.to, close.from, align, start)
+      last = to
     }
   })
   return DecorationSet.create(doc, decorations)

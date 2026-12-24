@@ -7399,6 +7399,7 @@
         "src/renderer/src/markdown-embed-blocks/rich-text/replace-changed-blocks.ts",
         "src/renderer/src/markdown-embed-blocks/layout-blocks.css",
         "src/renderer/src/markdown-embed-blocks/layout-block-notes.css",
+        "src/renderer/src/markdown-embed-blocks/text-colors.ts",
         "src/renderer/src/markdown-embed-blocks/long-layout-blocks.ts",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/BoardBlock.tsx",
@@ -7737,6 +7738,16 @@
           "file": "src/shared/markdown/comment-markdown-sanitize-schema.ts",
           "mustContain": "...LAYOUT_ATTRIBUTES",
           "why": "the same past the sanitizer of a chat"
+        },
+        {
+          "file": "src/shared/markdown/comment-markdown-sanitize-schema.ts",
+          "mustContain": "['style', TEXT_COLORS]",
+          "why": "so do the colors a reply gives its text"
+        },
+        {
+          "file": "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+          "mustContain": "  rehypeTextColors,",
+          "why": "the colors a reply gives its text show in a chat, each as it is read in the theme"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",

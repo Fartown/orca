@@ -38,6 +38,7 @@ import {
   unknownHtmlAsTextRemarkPlugins
 } from '../../../../shared/markdown/chat-markdown-pipeline'
 import { useEmbedTagPlugins } from '@/markdown-embed-blocks/chat/chat-embed-fence'
+import { rehypeTextColors } from '@/markdown-embed-blocks/text-colors'
 import { CommentMarkdownWords } from './CommentMarkdownWords'
 import { rehypeTaskCheckboxGap } from './markdown-text-direction'
 import {
@@ -78,7 +79,11 @@ export function remarkGitHubReferences(
 const unknownHtmlRendersAsText = (html: string): boolean =>
   htmlRendersAsText(html, commentMarkdownAllowedTagNames)
 
-const rehypePlugins: MarkdownPlugins = [...commentMarkdownRehypePlugins, rehypeTaskCheckboxGap]
+const rehypePlugins: MarkdownPlugins = [
+  ...commentMarkdownRehypePlugins,
+  rehypeTextColors,
+  rehypeTaskCheckboxGap
+]
 
 /** Keep extensions stable per surface; new objects rebuild components and remount their contents. */
 export type CommentMarkdownExtension = {
@@ -105,6 +110,7 @@ function extensionRehypePlugins(
   return [
     rehypeRaw,
     [rehypeSanitize, { ...commentMarkdownSanitizeSchema, attributes }],
+    rehypeTextColors,
     rehypeTaskCheckboxGap
   ]
 }

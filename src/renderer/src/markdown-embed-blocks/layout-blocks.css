@@ -1,4 +1,20 @@
-/* The callouts and columns of a Feishu document, sized as on its pages. Also part of what is printed. */
+/* The callouts, columns and text colors of a Feishu document, as on its pages. Also part of what is printed. */
+.orca-text-ink {
+  color: var(--text-ink);
+}
+
+.orca-text-fill {
+  background-color: var(--text-fill);
+}
+
+.dark .orca-text-ink {
+  color: var(--text-ink-dark);
+}
+
+.dark .orca-text-fill {
+  background-color: var(--text-fill-dark);
+}
+
 .orca-callout {
   position: relative;
   box-sizing: border-box;

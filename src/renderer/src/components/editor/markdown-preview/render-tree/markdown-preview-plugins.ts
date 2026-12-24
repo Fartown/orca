@@ -15,10 +15,7 @@ import {
   LAYOUT_CLASSES
 } from '../../../../../../shared/markdown-embed-blocks/layout-look'
 import { remarkEmbedTags } from '../../../../../../shared/markdown-embed-blocks/remark-embed-tags'
-import {
-  rehypeTextColors,
-  TEXT_COLORS
-} from '../../../../../../shared/markdown-embed-blocks/text-colors'
+import { TEXT_COLORS } from '../../../../../../shared/markdown-embed-blocks/text-colors'
 import { remarkGitHubCallouts } from '../../../../../../shared/markdown/remark-github-callouts'
 import { remarkLineBreaks } from '../../../../../../shared/markdown/remark-line-breaks'
 import { remarkSkipImpossibleGfm } from '../../../../../../shared/markdown/remark-gfm-probes'
@@ -28,6 +25,7 @@ import { rehypePierreHighlight } from '@/lib/markdown/markdown-code-highlight'
 import { MARKDOWN_MATH_KATEX_SETTINGS } from '../../../../../../shared/markdown/markdown-math-rules'
 import { remarkSingleDollarMath } from '../../../../../../shared/markdown/chat-markdown-math'
 import { splitLongLayoutBlocks } from '@/markdown-embed-blocks/long-layout-blocks'
+import { rehypeTextColors } from '@/markdown-embed-blocks/text-colors'
 import {
   escapeLiteralPercent,
   filesystemPathToFileUri

@@ -1,25 +1,29 @@
 import type { Fragment, Node, ResolvedPos } from '@tiptap/pm/model'
-import { readTextColors } from '../../../../shared/markdown-embed-blocks/text-colors'
 import { decodeHtmlEntities } from '../../../../shared/text/html-entities'
 import { readStartTagAttributes } from '../../../../shared/text/html-start-tag-attributes'
+import { readTextColors } from '../text-colors'
 
 export type LookTag = { node: Node; from: number; to: number }
+/** The attributes of what is to look like it. */
+type Shown = { class?: string; style: string }
 /** Two tags with something between them, and how that looks. */
-export type Look = { css: string; open: LookTag; close: LookTag }
-type Tag = LookTag & { name: string; css: string | null; closes: boolean }
+export type Look = { shown: Shown; open: LookTag; close: LookTag }
+type Tag = LookTag & { name: string; shown: Shown | null; closes: boolean }
 /** `byTag` has the look of each tag, by where the tag starts. */
 type Looks = { looks: readonly Look[]; byTag: ReadonlyMap<number, Look> }
 
 const TAG = /^\s*<(\/?)(ins|u|span|div)\b([^>]*)>\s*$/i
 
-function readCss(name: string, attributes: ReadonlyMap<string, string>): string | null {
+function readShown(name: string, attributes: ReadonlyMap<string, string>): Shown | null {
   if (name === 'div') {
     const align = attributes.get('align')?.toLowerCase()
-    return align && /^(?:left|center|right)$/.test(align) ? `text-align: ${align}` : null
+    return align && /^(?:left|center|right)$/.test(align) ? { style: `text-align: ${align}` } : null
   }
-  return name === 'span'
-    ? readTextColors(decodeHtmlEntities(attributes.get('style') ?? ''))
-    : 'text-decoration: underline'
+  if (name === 'span') {
+    const look = readTextColors(decodeHtmlEntities(attributes.get('style') ?? ''))
+    return look && { class: look.classes.join(' '), style: look.style }
+  }
+  return { style: 'text-decoration: underline' }
 }
 
 function readTag(node: Node, from: number): Tag | null {
@@ -33,7 +37,7 @@ function readTag(node: Node, from: number): Tag | null {
     ? {
         node,
         name,
-        css: readCss(name, readStartTagAttributes(attributes)),
+        shown: readShown(name, readStartTagAttributes(attributes)),
         closes: slash === '/',
         from,
         to: from + node.nodeSize
@@ -60,8 +64,8 @@ export function looksOf(parent: Node | Fragment): Looks {
     } else {
       const at = open.findLastIndex(({ tag: { name } }) => name === tag.name)
       const [opening] = at === -1 ? [] : open.splice(at)
-      if (opening?.tag.css && !opening.isEmpty) {
-        looks.push({ css: opening.tag.css, open: opening.tag, close: tag })
+      if (opening?.tag.shown && !opening.isEmpty) {
+        looks.push({ shown: opening.tag.shown, open: opening.tag, close: tag })
       }
     }
   })

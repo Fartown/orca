@@ -64,7 +64,7 @@ purple 147,90,246,0.55 151,98,245,0.51
 gray 187,191,196 95,95,95,0.6`
 
 /** What a dark page of Orca is at its lightest. */
-const DARK_PAGE: Rgba = [38, 38, 38, 1]
+export const DARK_PAGE: Rgba = [38, 38, 38, 1]
 
 const css = (channels: string): string =>
   `${channels.split(',').length > 3 ? 'rgba' : 'rgb'}(${channels})`
