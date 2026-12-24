@@ -7875,6 +7875,11 @@
           "why": "the blocks of a document on the phone read the files beside it"
         },
         {
+          "file": "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
+          "mustContain": "centersCaption && styles.centeredCaption",
+          "why": "what is said of a picture that a document puts in the middle or on the right is in the middle under it, as in Feishu"
+        },
+        {
           "file": "mobile/src/files/markdown/mobile-markdown-image-source.ts",
           "mustContain": "readableSvgDataUri(await readMarkdownPreviewImage(...request))",
           "why": "the same for the images of a document on the phone"

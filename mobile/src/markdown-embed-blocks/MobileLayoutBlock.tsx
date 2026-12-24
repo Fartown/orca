@@ -1,6 +1,13 @@
 import type { Blockquote, RootContent } from 'mdast'
-import { Fragment, useState, type ReactNode } from 'react'
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { cloneElement, Fragment, isValidElement, useState, type ReactNode } from 'react'
+import {
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle
+} from 'react-native'
 import type { CalloutLook } from '../../../src/shared/markdown-embed-blocks/layout-look'
 import type { PageColor } from '../../../src/shared/markdown-embed-blocks/page-colors'
 import type {
@@ -10,6 +17,7 @@ import type {
 import { mobileMarkdownBlockIsLiteral } from '../components/markdown/blocks/mobile-markdown-image-placement'
 import { spacing } from '../theme/mobile-theme'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { CenteredCaptionsContext } from './centered-captions'
 import { tonedIn } from './MobileColoredText'
 
 type RenderBlock = (
@@ -68,7 +76,7 @@ function MobileColumns({
   columns
 }: {
   gap: number
-  columns: readonly { share: number; blocks: ReactNode }[]
+  columns: readonly { place: number; share: number; blocks: ReactNode }[]
 }) {
   // Until it is measured, a grid is taken to be as wide as the page.
   const [width, setWidth] = useState(useWindowDimensions().width)
@@ -78,9 +86,9 @@ function MobileColumns({
       style={isRow ? styles.row : { gap }}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
     >
-      {columns.map(({ share, blocks }, index) => (
+      {columns.map(({ place, share, blocks }) => (
         <View
-          key={index}
+          key={place}
           style={[styles.column, { gap }, isRow && { flexBasis: 0, flexGrow: share * 100 }]}
         >
           {blocks}
@@ -111,10 +119,18 @@ function renderAligned(
     tone: { ...tone, heading: { ...(tone.heading ?? tone.text), ...words } },
     styles: { ...sheet, imageParagraph: { ...sheet.imageParagraph, ...styles.wide, ...blocks } }
   }
+  const drawn = renderBlock(node, key, aligned, { ...text, style: [text.style, words] }, depth)
+  const isPictures =
+    'children' in node && node.children.some(({ type }) => type === 'image' || type === 'link')
   return (
-    <View key={key} style={blocks}>
-      {renderBlock(node, key, aligned, { ...text, style: [text.style, words] }, depth)}
-    </View>
+    <CenteredCaptionsContext key={key} value>
+      <View style={blocks}>
+        {/* A row of pictures can be of more than one line, each on its side. */}
+        {isPictures && side === 'right' && isValidElement<{ style?: StyleProp<ViewStyle> }>(drawn)
+          ? cloneElement(drawn, { style: [drawn.props.style, styles.rightInRow] })
+          : drawn}
+      </View>
+    </CenteredCaptionsContext>
   )
 }
 
@@ -170,10 +186,11 @@ export function renderLaidOut(
         <MobileColumns
           key={key}
           gap={ctx.styles.root.gap}
-          columns={node.children.flatMap((column) =>
+          columns={node.children.flatMap((column, place) =>
             column.type === 'blockquote' && column.data?.layout?.name === 'column'
               ? [
                   {
+                    place,
                     share: column.data.layout.share,
                     blocks: renderIn(column, ctx, text, depth + 2, column.children.length === 1)
                   }
@@ -182,7 +199,8 @@ export function renderLaidOut(
           )}
         />
       )
-    default:
+    case 'column':
+    case 'side':
       return <Fragment key={key}>{renderIn(node, ctx, text, depth + 1)}</Fragment>
   }
 }
@@ -202,5 +220,6 @@ const styles = StyleSheet.create({
   column: { flexShrink: 1, minWidth: 0 },
   wide: { alignSelf: 'stretch' },
   center: { alignItems: 'center' },
-  right: { alignItems: 'flex-end' }
+  right: { alignItems: 'flex-end' },
+  rightInRow: { justifyContent: 'flex-end' }
 })

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { ImageFadeIn } from '../../components/motion/ImageFadeIn'
 import { spacing, typography, pressedStyle } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { MobileLoadErrorState } from '../../components/feedback/MobileStateView'
+import { CenteredCaptionsContext } from '../../markdown-embed-blocks/centered-captions'
 import type { MarkdownImageLayout } from '../../components/markdown/blocks/mobile-markdown-blocks'
 import { MobileImageViewer } from '../media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../session/native-chat/visual/MobileImageViewerActions'
@@ -40,6 +41,7 @@ export function MobileMarkdownPreviewImage({
 }: Props) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const centersCaption = useContext(CenteredCaptionsContext)
   const [load, setLoad] = useState<{ uri?: string; error?: string }>({})
   const [attempt, setAttempt] = useState(0)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
@@ -162,7 +164,11 @@ export function MobileMarkdownPreviewImage({
       )}
       {alt && !inline ? (
         <Text
-          style={[styles.caption, load.error && onOpenLink && styles.link]}
+          style={[
+            styles.caption,
+            centersCaption && styles.centeredCaption,
+            load.error && onOpenLink && styles.link
+          ]}
           onPress={load.error ? onOpenLink : undefined}
         >
           {alt}
@@ -184,5 +190,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   frame: { gap: spacing.xs },
   centered: { alignSelf: 'center' },
   caption: { color: colors.textSecondary, fontSize: typography.metaSize },
+  centeredCaption: { textAlign: 'center' },
   link: { textDecorationLine: 'underline', textDecorationColor: colors.textMuted }
 }))

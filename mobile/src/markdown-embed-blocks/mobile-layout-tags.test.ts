@@ -13,7 +13,8 @@ function read(node: Nodes): string {
   }
   const isText = node.type === 'paragraph' || node.type === 'heading'
   const inside = node.children.map(read)
-  const side = node.data && 'side' in node.data ? `@${node.data.side}` : ''
+  const on = node.data && 'side' in node.data ? node.data.side : undefined
+  const side = typeof on === 'string' ? `@${on}` : ''
   if (isText) {
     return `${inside.join('')}${side}`
   }
