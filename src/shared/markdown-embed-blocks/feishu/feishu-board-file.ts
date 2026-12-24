@@ -7,8 +7,12 @@ import {
 } from './board-svg-markup'
 
 const NODES = /<metadata id="feishu-whiteboard">([\s\S]*?)<\/metadata>/
-/** Who wrote a node is nobody else's business, and an image's token only works on its own board. */
-const LEFT_OUT = new Set(['user_id', 'creator_id', 'modifier_id', 'token'])
+/** Who wrote a node is nobody else's business. */
+const AUTHORS = new Set(['user_id', 'creator_id', 'modifier_id'])
+
+/** Whether an image node carries its picture as SVG, where others have the token of a file. */
+export const isBoardDrawing = (token: unknown): token is string =>
+  typeof token === 'string' && token.trimStart().startsWith('<')
 
 export type FeishuBoardImage = { mimeType: string; base64: string }
 
@@ -21,8 +25,9 @@ export function writeFeishuBoardFile(
   const addresses = new Map(
     [...images].map(([id, { mimeType, base64 }]) => [id, `data:${mimeType};base64,${base64}`])
   )
+  // The token of a file only works on its own board.
   const nodes = JSON.stringify(raw, (key, value: unknown) =>
-    LEFT_OUT.has(key) ? undefined : value
+    AUTHORS.has(key) || (key === 'token' && !isBoardDrawing(value)) ? undefined : value
   )
   const metadata = `<metadata id="feishu-whiteboard">${escapeXmlText(nodes)}</metadata>`
   return restoreFeishuBoardSvg(svg, raw, addresses)

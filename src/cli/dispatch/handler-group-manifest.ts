@@ -11,6 +11,7 @@ import { PLUGIN_HANDLER_GROUPS } from '../plugins/plugin-handler-groups'
 import { HOST_HANDLER_GROUPS } from '../hosts/host-handler-groups'
 import { WORKTREE_HANDLER_GROUPS } from '../workspaces/worktree-handler-groups'
 
+import { FEISHU_HANDLER_GROUP } from '../feishu/feishu-handler-group'
 import { GOAL_HANDLER_GROUP } from '../goals/goal-handler-group'
 import { ARTIFACT_SHARE_HANDLER_GROUP } from '../self-hosted-artifacts/artifact-share-handler-group'
 import { PROJECT_SESSIONS_HANDLER_GROUP } from '../cross-host-project-sessions/project-sessions-handler-group'
@@ -276,5 +277,6 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   SESSION_NOTE_HANDLER_GROUP,
   SESSION_STATUS_BOT_WAKE_HANDLER_GROUP,
-  GOAL_HANDLER_GROUP
+  GOAL_HANDLER_GROUP,
+  FEISHU_HANDLER_GROUP
 ]

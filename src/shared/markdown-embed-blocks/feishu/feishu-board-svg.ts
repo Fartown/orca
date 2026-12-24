@@ -30,7 +30,7 @@ export function restoreFeishuBoardSvg(
 ): string {
   const nodes = new Map(readFeishuBoardNodes(raw).map((node) => [node.id, node]))
   const reaches = readBoardArrowReaches(svg)
-  const arrowWidths = new Map<string, number>()
+  const arrowScales = new Map<string, number>()
   let parts = 0
   let hasNotes = false
   const drawn = rewriteBoardGroups(restoreOpacity(svg), (group) => {
@@ -45,7 +45,7 @@ export function restoreFeishuBoardSvg(
         hasNotes = true
         return restoreBoardSticky(group, node)
       case 'connector':
-        return restoreBoardConnector(group, node, clipId, reaches, arrowWidths)
+        return restoreBoardConnector(group, node, clipId, reaches, arrowScales)
       case 'section':
         return restoreBoardSection(group, node)
       case 'mind_map':
@@ -64,7 +64,7 @@ export function restoreFeishuBoardSvg(
     }
   })
   const definitions = hasNotes ? `<defs>${BOARD_STICKY_DEFINITIONS}</defs>` : ''
-  return fitBoardText(restoreBoardArrows(drawn, arrowWidths))
+  return fitBoardText(restoreBoardArrows(drawn, arrowScales))
     .replace(/<svg\b[^>]*>/, (root) => root + definitions)
     .replaceAll('font-family="Noto Sans SC"', () => `font-family="${FONTS}"`)
 }

@@ -47,6 +47,8 @@ const cornerRadius = z.looseObject({ top_left: z.number().optional() })
 const boardNode = z.looseObject({
   id: z.string(),
   type: z.string(),
+  x: z.number().default(0),
+  y: z.number().default(0),
   width: z.number(),
   height: z.number(),
   text: nodeText.optional(),
@@ -54,6 +56,7 @@ const boardNode = z.looseObject({
     .looseObject({
       border_width: z.string().optional(),
       border_style: z.string().optional(),
+      border_dasharrays: z.array(z.number()).optional(),
       border_radius: cornerRadius.optional()
     })
     .optional(),
@@ -62,6 +65,7 @@ const boardNode = z.looseObject({
   image: z.looseObject({ token: z.string().optional() }).optional(),
   connector: z
     .looseObject({
+      shape: z.string().optional(),
       caption_position: z.number().optional(),
       captions: z.looseObject({ data: z.array(nodeText) }).optional(),
       start: connectorEnd.optional(),

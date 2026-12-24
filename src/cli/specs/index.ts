@@ -52,6 +52,7 @@ import { WORKSPACE_CLEANUP_COMMAND_SPECS } from './workspace-cleanup'
 import { MCP_COMMAND_SPECS } from './mcp'
 import { WINDOW_COMMAND_SPECS } from './window'
 
+import { FEISHU_COMMAND_SPECS } from '../feishu/feishu-command-specs'
 import { GOAL_COMMAND_SPECS } from '../goals/goal-command-specs'
 import { PROJECT_SESSIONS_COMMAND_SPECS } from '../cross-host-project-sessions/project-sessions-command-spec'
 import { SESSION_NOTE_COMMAND_SPECS } from '../session-notes/note-commands'
@@ -113,5 +114,6 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...PAIR_COMMAND_SPECS,
   ...WINDOW_COMMAND_SPECS,
   ...PROJECT_SESSIONS_COMMAND_SPECS,
-  ...SESSION_STATUS_BOT_WAKE_COMMAND_SPECS
+  ...SESSION_STATUS_BOT_WAKE_COMMAND_SPECS,
+  ...FEISHU_COMMAND_SPECS
 ]

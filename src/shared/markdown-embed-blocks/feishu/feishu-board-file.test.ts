@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { layoutBoardSticky } from './board-sticky-layout'
 import { readBoardParagraphs } from './board-text-runs'
 import { readFeishuBoardFile, writeFeishuBoardFile } from './feishu-board-file'
+import { boardNodesToWrite } from './feishu-board-nodes'
 
 function setNote(text: string, width: number, height: number, hasAuthor = false) {
   const { fontSize, lines } = layoutBoardSticky({
@@ -90,6 +91,52 @@ it('puts the words of a connector on its middle and leaves the line open there',
   expect(x).toBeCloseTo((3 + 210) / 2, 0)
   expect(left).toBeCloseTo(-holeWidth / 2, 1)
   expect(holeX + holeWidth / 2).toBeCloseTo(x, 1)
-  expect(Number(/ d="M ([\d.]+) 0 C /.exec(file)?.[1])).toBeCloseTo(3, 1)
-  expect(file).toContain(' L 216 0"')
+  expect(file).toContain(' d="M 3 0 C 18 0 38 0 110 0 L 209 0"')
+})
+
+it('makes nodes Feishu takes, and draws what its nodes leave out', () => {
+  const line = (id: string, width: number, d: string) =>
+    `<g id="${id}" transform="translate(40, 30)"><path fill="none" stroke="#e3b587" stroke-width="${width}" d="${d}"/></g>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">${line('c1:1', 16, 'M 0 0 L 100 0')}${line('c1:2', 2, 'M 0 0 C 50 0 50 60 100 60')}${line('c1:3', 2, 'M 0 0 L 100 0')}</svg>`
+  const connector = (id: string, shape: string, height: number) => ({
+    id,
+    type: 'connector',
+    x: 40,
+    y: 30,
+    width: 100,
+    height,
+    z_index: 1,
+    text: {},
+    style: { border_width: 'narrow', border_style: 'solid' },
+    connector: { shape, start: { arrow_style: 'none' }, end: { arrow_style: 'none' } }
+  })
+  const nodes = [
+    connector('c1:1', 'straight', 0),
+    connector('c1:2', 'curve', 60),
+    connector('c1:3', 'straight', 0),
+    NODES[1],
+    NODES[2],
+    { ...NODES[2], id: 'd1:2', image: { token: '<svg><path d="M0 0"/></svg>' } }
+  ]
+  const image = { mimeType: 'image/png', base64: 'aGk=' }
+  const file = writeFeishuBoardFile(svg, { nodes }, new Map([['d1:1', image]]))
+  const board = readFeishuBoardFile(file)
+  if (!board) {
+    throw new Error('not a whiteboard')
+  }
+  const tokens = new Map([['d1:1', 'on-the-new-board']])
+  const written = boardNodesToWrite({ ...board, svg: file }, 'ou_me', tokens).nodes
+
+  expect(written).toMatchObject([
+    // Drawn from 8 units left of it, because a plain end stops half its width early.
+    { id: 'c1:1', type: 'svg', x: 32, y: 22, width: 116, height: 16, z_index: 1 },
+    { id: 'c1:2', type: 'svg', x: 39, y: 29, width: 102, height: 62 },
+    { id: 'c1:3', type: 'connector', connector: { shape: 'straight' } },
+    { id: 'w1:1', type: 'sticky_note', sticky_note: { user_id: 'ou_me' } },
+    { id: 'd1:1', type: 'image', image: { token: 'on-the-new-board' } },
+    { id: 'd1:2', type: 'svg', svg: { svg_code: '<svg><path d="M0 0"/></svg>' } }
+  ])
+  expect(written[2]).not.toHaveProperty('text')
+  expect(JSON.stringify(written[0])).toContain('viewBox=\\"-8 -8 116 16\\"')
+  expect(JSON.stringify(written[0])).toContain('stroke-width=\\"16\\"')
 })

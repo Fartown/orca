@@ -7307,6 +7307,7 @@
         "src/renderer/src/markdown-embed-blocks/**",
         "mobile/src/markdown-embed-blocks/**",
         "config/scripts/markdown-embed-blocks/**",
+        "src/cli/feishu/**",
         "resources/licenses/fake-indexeddb/**",
         "docs/issue/Markdown嵌入块/**"
       ],
@@ -7326,6 +7327,13 @@
         "src/shared/markdown-embed-blocks/svg-diagram-store.ts",
         "src/shared/markdown-embed-blocks/readable-diagram.ts",
         "src/shared/markdown-embed-blocks/readable-svg-image.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-board-file.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-board-nodes.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-document-to-markdown.ts",
+        "src/shared/markdown-embed-blocks/feishu/markdown-to-feishu-document.ts",
+        "src/cli/feishu/feishu-command-handlers.ts",
+        "src/cli/feishu/feishu-pull.ts",
+        "src/cli/feishu/feishu-push.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/MarkdownEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/HtmlBoxEmbedBlock.tsx",
@@ -7351,12 +7359,23 @@
         "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx"
       ],
       "dependsOn": [
+        "src/cli/arguments/args.ts",
+        "src/cli/arguments/caller-file-path.ts",
+        "src/cli/discovery/command-spec.ts",
+        "src/cli/dispatch/dispatch.ts",
+        "src/cli/dispatch/remote-selection-flag-rejection.ts",
+        "src/cli/mcp/mcp-command-launch.ts",
+        "src/cli/output/stdout-line.ts",
+        "src/cli/runtime/connection/types.ts",
         "src/shared/collections/bounded-map.ts",
         "src/shared/color/rgba-contrast.ts",
+        "src/shared/concurrency/map-with-concurrency.ts",
         "src/shared/document-preview/mermaid-diagram.ts",
         "src/shared/file-links/file-uri-path.ts",
         "src/shared/document-preview/pan-zoom-view.ts",
+        "src/shared/file-content/image-file-signature.ts",
         "src/shared/file-preview/svg-document.ts",
+        "src/shared/markdown/markdown-front-matter.ts",
         "src/shared/native-chat/visuals/native-chat-visual-shell.ts",
         "src/shared/native-chat/visuals/native-chat-visual-theme.ts",
         "src/shared/terminal-themes/terminal-title-contrast.ts",
@@ -7398,6 +7417,31 @@
         "mobile/src/theme/use-mobile-color-scheme.ts"
       ],
       "seams": [
+        {
+          "file": "src/cli/dispatch/handler-group-manifest.ts",
+          "mustContain": "  FEISHU_HANDLER_GROUP",
+          "why": "orca feishu pull and push reach their handlers"
+        },
+        {
+          "file": "src/cli/specs/index.ts",
+          "mustContain": "...FEISHU_COMMAND_SPECS",
+          "why": "the same commands are known, checked and explained by --help"
+        },
+        {
+          "file": "src/cli/dispatch/remote-selection-scope.ts",
+          "mustContain": "commandPath[0] === 'feishu'",
+          "why": "they work on the files of the computer they run on, whichever server is selected"
+        },
+        {
+          "file": "src/cli/discovery/command-scoped-flag-help.ts",
+          "mustContain": "...FEISHU_FLAG_HELP",
+          "why": "their flags have help of their own"
+        },
+        {
+          "file": "src/cli/discovery/root-help-text-primary.ts",
+          "mustContain": "'  feishu pull ",
+          "why": "orca --help lists them"
+        },
         {
           "file": "src/renderer/src/components/editor/diagrams/MermaidBlock.tsx",
           "mustContain": "renderDiagram(result.svg)",
@@ -7581,6 +7625,8 @@
       ],
       "tests": [
         "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-board-file.test.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-document.test.ts",
         "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts"
       ],

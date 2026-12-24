@@ -1,3 +1,4 @@
+import { FEISHU_FLAG_HELP } from '../feishu/feishu-command-specs'
 import { SESSION_NOTE_FLAG_HELP } from '../session-notes/note-commands'
 import { COMPUTER_WAIT_DEFAULT_TIMEOUT_MS } from '../../shared/computer/computer-wait-timeout'
 
@@ -17,6 +18,7 @@ const SKILLS_FORCE_FLAG_HELP =
   '--force                Replace skipped copies where possible, moving each to ~/.agents/.orca-skill-backups first.'
 
 const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
+  ...FEISHU_FLAG_HELP,
   ...SESSION_NOTE_FLAG_HELP,
   'bot item add': {
     title: BOT_ITEM_TITLE_HELP,

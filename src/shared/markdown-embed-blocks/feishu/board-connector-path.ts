@@ -4,7 +4,6 @@ import {
   pointBetween,
   pointDistance,
   readBoardPathParts,
-  splitCurve,
   writeBoardPathParts,
   type BoardPathPart,
   type BoardPoint
@@ -61,28 +60,24 @@ export function boardLinePoint(line: BoardLine, along: number): BoardPoint {
 
 const toValues = (points: readonly BoardPoint[]): number[] => points.flatMap(({ x, y }) => [x, y])
 
-/** Cuts `amount` off the start; a first part that is shorter than that stays as it is. */
-function trimStart(line: BoardLine, amount: number): BoardLine {
+/** Moves the start into the line. A curve takes the handle of that end along, as Feishu does. */
+function moveStart(line: BoardLine, amount: number): BoardLine {
   const [first, ...rest] = line
-  const length = lengthOf(first.points)
-  if (amount <= 0 || length <= amount || first.command === 'A') {
+  if (amount <= 0 || lengthOf(first.points) <= amount || first.command === 'A') {
     return line
   }
   const [start] = first.points
-  const end = partEnd(first)
-  if (first.command === 'L') {
-    return [segmentFrom(pointBetween(start, end, amount / length), 'L', first.values), ...rest]
+  const ahead = first.values
+    .flatMap((x, index) => (index % 2 ? [] : [{ x, y: first.values[index + 1] }]))
+    .find((point) => pointDistance(start, point) > 0.01)
+  if (!ahead) {
+    return line
   }
-  const [a, b, c, d] = first.values
-  const curve = [start, { x: a, y: b }, { x: c, y: d }, end]
-  let share = amount / length
-  // A curve is not evenly fast; two corrections get closer than a pixel.
-  for (let round = 0; round < 2; round += 1) {
-    const [, ...cut] = splitCurve(curve, share)[0]
-    share *= amount / (lengthOf(segmentFrom(start, 'C', toValues(cut)).points) || amount)
-  }
-  const [from, ...left] = splitCurve(curve, share)[1]
-  return [segmentFrom(from, 'C', toValues(left)), ...rest]
+  const moved = pointBetween(start, ahead, amount / pointDistance(start, ahead))
+  const [x, y, ...others] = first.values
+  const values =
+    first.command === 'C' ? [x + moved.x - start.x, y + moved.y - start.y, ...others] : first.values
+  return [segmentFrom(moved, first.command, values), ...rest]
 }
 
 const reversed = (line: BoardLine): BoardLine =>
@@ -95,8 +90,8 @@ const reversed = (line: BoardLine): BoardLine =>
     return segmentFrom(partEnd(segment), command, [...turned, start.x, start.y])
   })
 
-export const trimBoardLine = (line: BoardLine, start: number, end: number): BoardLine =>
-  reversed(trimStart(reversed(trimStart(line, start)), end))
+export const shortenBoardLine = (line: BoardLine, start: number, end: number): BoardLine =>
+  reversed(moveStart(reversed(moveStart(line, start)), end))
 
 export const writeBoardLine = (line: BoardLine): string =>
   writeBoardPathParts([{ command: 'M', values: toValues([line[0].points[0]]) }, ...line])
