@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createEditorWatcherReloadCoalescer } from '@/components/editor/external-changes/editor-watcher-reload-coalescer'
 import { BoundedMap } from '../../../shared/collections/bounded-map'
 import { escapeLiteralPercent } from '../../../shared/file-links/file-uri-path'
 
@@ -8,8 +9,8 @@ export type EmbedFiles = {
   key: (path: string) => string | null
   /** The text of a file, or null when it could not be had just now; rejects when there is none. */
   read: (path: string) => Promise<string | null>
-  /** Tells when files may have changed since they were read. */
-  subscribe: (listener: () => void) => () => void
+  /** Tells when a file may have changed since it was read. */
+  subscribe: (path: string, listener: () => void) => () => void
 }
 
 /** A file path as a link would write it: `#`, `?` and a lone `%` are part of a file's name. */
@@ -66,13 +67,20 @@ export function useEmbedFile(files: EmbedFiles | null, path: string, wanted: boo
     if (!wanted) {
       return
     }
-    void reread()
-    const stop = files?.subscribe(() => void reread())
+    // A file that keeps changing must not keep a far host's answer from landing.
+    const reads = createEditorWatcherReloadCoalescer()
+    const follow = (): void =>
+      reads.run(path, async () => {
+        await reread()
+      })
+    follow()
+    const stop = files?.subscribe(path, follow)
     return () => {
       stop?.()
+      reads.dispose()
       turn.current += 1
     }
-  }, [files, reread, wanted])
+  }, [files, path, reread, wanted])
 
   return text === undefined
     ? { state: 'reading', reread }

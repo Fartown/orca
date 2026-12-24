@@ -9,8 +9,10 @@ import { getReachableRuntimeEnvironmentIds } from '@/hooks/ipc-events/runtime-ev
 import { documentResourceAccess } from '@/lib/files/access/local-file-access'
 import { isMissingRuntimePathError } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import type { RendererRuntimeFilePreviewResult } from '@/runtime/files/reads/runtime-paged-file-read'
+import { ORCA_WORKTREE_FILE_CHANGE_EVENT } from '@/runtime/files/watching/worktree-file-change-event'
 import { useAppStore } from '@/store/index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
+import { relativePathInsideRoot } from '../../../shared/file-access/cross-platform-path'
 import type { LocalFileAccess } from '../../../shared/file-access/local-file-access'
 import { decodeSvgBase64 } from '../../../shared/file-preview/svg-document'
 import { createNativeChatFileHref } from '../../../shared/native-chat/file-access/native-chat-href-routing'
@@ -36,6 +38,45 @@ function onBackInContact(host: LocalImageRuntimeContext, listener: () => void): 
       listener()
     }
   })
+}
+
+/** A file saved by replacing it is gone for a moment. */
+const SETTLE_MS = 250
+
+/** Hosts tell what changed in the workspaces that have a document open. */
+function onChanged(
+  absolutePath: string,
+  host: LocalImageRuntimeContext | undefined,
+  listener: () => void
+): () => void {
+  const environmentId = host?.target.kind === 'environment' ? host.target.environmentId : null
+  const holdsFile = (path: string | undefined): boolean =>
+    path !== undefined && relativePathInsideRoot(path, absolutePath) !== null
+  let telling: number | undefined
+  const onChange = ({
+    detail: { payload, runtimeEnvironmentId }
+  }: WindowEventMap[typeof ORCA_WORKTREE_FILE_CHANGE_EVENT]): void => {
+    const isSameHost =
+      runtimeEnvironmentId === environmentId &&
+      (environmentId !== null || (payload.connectionId ?? null) === (host?.connectionId ?? null))
+    if (
+      telling === undefined &&
+      isSameHost &&
+      payload.events.some(
+        (event) => holdsFile(event.absolutePath) || holdsFile(event.oldAbsolutePath)
+      )
+    ) {
+      telling = window.setTimeout(() => {
+        telling = undefined
+        listener()
+      }, SETTLE_MS)
+    }
+  }
+  window.addEventListener(ORCA_WORKTREE_FILE_CHANGE_EVENT, onChange)
+  return () => {
+    window.clearTimeout(telling)
+    window.removeEventListener(ORCA_WORKTREE_FILE_CHANGE_EVENT, onChange)
+  }
 }
 
 /** Hosts send an SVG file as the image it is, and any other text as text. */
@@ -85,12 +126,16 @@ function hostEmbedFiles(
         throw error
       }
     },
-    subscribe(listener) {
+    subscribe(path, listener) {
+      const absolutePath = locate(path)
       const stopInvalidation = subscribeToLocalImageCacheInvalidation(listener)
       const stopContact = host ? onBackInContact(host, listener) : null
+      const stopChanges =
+        host !== null && absolutePath ? onChanged(absolutePath, host, listener) : null
       return () => {
         stopInvalidation()
         stopContact?.()
+        stopChanges?.()
       }
     }
   }
