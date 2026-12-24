@@ -20,6 +20,7 @@ const USER_AGENT =
 export type LinkPreviewResource = {
   /** The URL that answered, after redirects. */
   url: URL
+  status: number
   mimeType: string
   contentType: string
   body: Buffer
@@ -34,6 +35,10 @@ export type LinkPreviewResourceRequest = {
   lookup?: LookupFunction
   /** Refuse every cleartext hop, redirects included. */
   httpsOnly?: boolean
+  /** Sent in place of a preview's own. */
+  headers?: Record<string, string>
+  /** Hand over whatever answers, an error page included; `mimeTypes` then counts for nothing. */
+  anyAnswer?: boolean
 }
 
 type Hop =
@@ -79,10 +84,12 @@ export async function fetchLinkPreviewResource(
 }
 
 function requestHeaders(request: LinkPreviewResourceRequest): Record<string, string> {
-  return {
-    accept: request.kind === 'page' ? 'text/html' : 'image/*',
-    'user-agent': USER_AGENT
-  }
+  return (
+    request.headers ?? {
+      accept: request.kind === 'page' ? 'text/html' : 'image/*',
+      'user-agent': USER_AGENT
+    }
+  )
 }
 
 function readHead(
@@ -91,23 +98,24 @@ function readHead(
   request: LinkPreviewResourceRequest
 ): Hop | null | BodyReader {
   const { status, location } = head
-  if (REDIRECT_STATUSES.has(status) || status < 200 || status >= 300) {
+  const found = status >= 200 && status < 300
+  if (REDIRECT_STATUSES.has(status) || !(found || request.anyAnswer)) {
     return REDIRECT_STATUSES.has(status) && location ? { kind: 'redirect', location } : null
   }
   const mimeType = head.contentType.split(';')[0].trim().toLowerCase()
   if (
-    !request.mimeTypes.has(mimeType) ||
+    !(request.anyAnswer || request.mimeTypes.has(mimeType)) ||
     (request.kind === 'image' && Number(head.contentLength) > request.maxBytes)
   ) {
     return null
   }
-  return bodyReader(url, mimeType, head.contentType, request)
+  return bodyReader(url, mimeType, head, request)
 }
 
 function bodyReader(
   url: URL,
   mimeType: string,
-  contentType: string,
+  { status, contentType }: ResponseHead,
   request: LinkPreviewResourceRequest
 ): BodyReader {
   const chunks: Buffer[] = []
@@ -115,7 +123,7 @@ function bodyReader(
   let headTail = ''
   const end = (): Hop => ({
     kind: 'resource',
-    resource: { url, mimeType, contentType, body: Buffer.concat(chunks) }
+    resource: { url, status, mimeType, contentType, body: Buffer.concat(chunks) }
   })
   return {
     end,

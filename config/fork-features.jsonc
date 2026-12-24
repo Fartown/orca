@@ -7301,6 +7301,8 @@
       "journal": "docs/issue/Markdown嵌入块/journal.md",
       "policyId": "markdown-embed-blocks",
       "ownedPaths": [
+        "src/shared/rpc-contract/markdown-embed-params.ts",
+        "src/main/markdown-embed-blocks/**",
         "src/shared/markdown-embed-blocks/**",
         "src/renderer/src/markdown-embed-blocks/**",
         "mobile/src/markdown-embed-blocks/**",
@@ -7310,6 +7312,9 @@
         "docs/issue/Markdown嵌入块/**"
       ],
       "requiredFiles": [
+        "src/main/markdown-embed-blocks/page-file-methods.ts",
+        "src/main/markdown-embed-blocks/page-modules.ts",
+        "src/shared/rpc-contract/markdown-embed-params.ts",
         "src/shared/markdown-embed-blocks/diagram-embed-language.ts",
         "src/shared/markdown-embed-blocks/embed-language.ts",
         "src/shared/markdown-embed-blocks/embed-tag.ts",
@@ -7367,6 +7372,8 @@
         "mobile/src/markdown-embed-blocks/drawing-as-png.ts"
       ],
       "dependsOn": [
+        "src/main/link-preview/link-preview-page-fetch.ts",
+        "src/main/runtime/rpc/core.ts",
         "src/cli/arguments/args.ts",
         "src/cli/arguments/caller-file-path.ts",
         "src/cli/discovery/command-spec.ts",
@@ -7457,6 +7464,36 @@
         "mobile/src/theme/use-mobile-color-scheme.ts"
       ],
       "seams": [
+        {
+          "file": "src/main/link-preview/link-preview-page-fetch.ts",
+          "mustContain": "request.anyAnswer || request.mimeTypes.has(mimeType)",
+          "why": "the pages a phone runs get their files through the same guarded fetch as link previews, with the status and type they came with"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+          "mustContain": "...PAGE_FILE_METHODS",
+          "why": "the computer fetches public files for the pages a phone runs"
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "['markdownEmbed.']",
+          "why": "the same methods on a computer without a window"
+        },
+        {
+          "file": "src/main/runtime/rpc/server/fork-mobile-rpc-method-allowlist.ts",
+          "mustContain": "'markdownEmbed.pageFile'",
+          "why": "phones may ask for those files"
+        },
+        {
+          "file": "src/main/integration-builds/fork-teammate-method-classes.ts",
+          "mustContain": "'markdownEmbed.pageFile'",
+          "why": "teammates may not"
+        },
+        {
+          "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+          "mustContain": "'markdownEmbed.pageFile': MarkdownEmbedPageFileParams",
+          "why": "the generated table of what each method takes"
+        },
         {
           "file": "src/cli/dispatch/handler-group-manifest.ts",
           "mustContain": "  FEISHU_HANDLER_GROUP",
@@ -7794,6 +7831,7 @@
         }
       ],
       "tests": [
+        "src/main/markdown-embed-blocks/page-modules.test.ts",
         "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",
         "src/shared/markdown-embed-blocks/html-box-database-host.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-board-file.test.ts",

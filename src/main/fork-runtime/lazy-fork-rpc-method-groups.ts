@@ -40,6 +40,10 @@ export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       (await import('../runtime/rpc/methods/file-attachment-upload')).FILE_ATTACHMENT_UPLOAD_METHODS
   ),
   prefixRpcMethodGroup(
+    ['markdownEmbed.'],
+    async () => (await import('../markdown-embed-blocks/page-file-methods')).PAGE_FILE_METHODS
+  ),
+  prefixRpcMethodGroup(
     [],
     async () =>
       (await import('../remote-host-path-grant/host-path-grant-rpc-methods'))
