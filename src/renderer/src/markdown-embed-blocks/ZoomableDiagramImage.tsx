@@ -63,6 +63,7 @@ export function ZoomableDiagramImage({
             height={box.height}
             role="img"
             aria-label={title}
+            className="rounded-md"
           >
             <image href={src} width={box.width} height={box.height} />
           </svg>
