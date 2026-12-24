@@ -3,9 +3,6 @@ import { readFeishuBoardNodes } from './board-node'
 import { readUndescribedBoardParts, type BoardPicture } from './board-undescribed-parts'
 import { isBoardDrawing, type FeishuBoardFile } from './feishu-board-file'
 
-/** A whiteboard to fill with the nodes it had, and its picture. */
-export type FeishuBoardCopy = FeishuBoardFile & { svg: string }
-
 /** What makes a whiteboard the same again: first a drawing, if any, then nodes around its parts. */
 export type FeishuBoardWrites = { drawing: string; nodes: Record<string, unknown>[] }
 
@@ -27,7 +24,7 @@ export const needsBoardAuthor = ({ nodes }: FeishuBoardFile): boolean =>
 
 /** A board as Feishu takes it for another one, where its images have new tokens. */
 export function boardToWrite(
-  board: FeishuBoardCopy,
+  board: FeishuBoardFile,
   author: string,
   imageTokens: ReadonlyMap<string, string>
 ): FeishuBoardWrites {
@@ -45,10 +42,15 @@ export function boardToWrite(
     }
     if (node.type === 'image') {
       const token = isRecord(node.image) ? node.image.token : undefined
-      // It gives a drawing out as an image, and takes it back only as what it is.
-      return isBoardDrawing(token)
-        ? pictureNode(node, { code: token })
-        : { ...node, image: { token: imageTokens.get(id) } }
+      if (isBoardDrawing(token)) {
+        // It gives a drawing out as an image, and takes it back only as what it is.
+        return pictureNode(node, { code: token })
+      }
+      const uploaded = imageTokens.get(id)
+      if (!uploaded) {
+        throw new Error('a picture on it is missing')
+      }
+      return { ...node, image: { token: uploaded } }
     }
     const { text: _, ...textless } = node
     const known = node.type === 'connector' ? textless : node

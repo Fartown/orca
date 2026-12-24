@@ -250,6 +250,19 @@ it('finds the nodes of a whiteboard however they are written down, and none when
   expect(read('id="something-else"', escaped({ nodes }))).toBeUndefined()
 })
 
+it('finds the pictures of a whiteboard after a formatter changed the quotes', () => {
+  const image = { mimeType: 'image/png', base64: 'aGk=' }
+  const file = writeFeishuBoardFile(EXPORTED, { nodes: NODES }, new Map([['d1:1', image]]))
+  const formatted = file.replace(/<(?!\/|metadata)[^>]*>/g, (tag) => tag.replaceAll('"', "'"))
+  expect(formatted).toContain("href='data:image/png;base64,aGk='")
+  expect(readFeishuBoardFile(formatted)?.images).toEqual(new Map([['d1:1', image]]))
+
+  const board = readFeishuBoardFile(file)
+  expect(board && (() => boardToWrite(board, 'ou_me', new Map()))).toThrow(
+    'a picture on it is missing'
+  )
+})
+
 it('puts the words of a connector on its middle and leaves the line open there', () => {
   const file = writeFeishuBoardFile(EXPORTED, { nodes: NODES }, new Map())
   const [, x, , left] =

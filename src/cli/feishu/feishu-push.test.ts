@@ -20,6 +20,9 @@ const PICTURE = 'data:image/png;base64,iVBORw0KGgo='
 const board = (nodes: object[], drawing: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg"><metadata id="feishu-whiteboard">${JSON.stringify({ nodes })}</metadata>${drawing}</svg>`
 
+const document = { document_id: 'doc', url: 'https://example.com/docx/doc' }
+const blockOf = (token: string) => ({ block_type: 'whiteboard', block_token: token })
+
 /** Feishu as far as a push sees it; `answer` says what is not as usual. */
 function lark(
   boards: readonly string[],
@@ -29,13 +32,7 @@ function lark(
     const valueOf = (name: string): string => args[args.indexOf(name) + 1]
     switch (command) {
       case '+create':
-        return {
-          document: {
-            document_id: 'doc',
-            url: 'https://example.com/docx/doc',
-            new_blocks: boards.map((token) => ({ block_type: 'whiteboard', block_token: token }))
-          }
-        }
+        return { document: { ...document, new_blocks: boards.map(blockOf) } }
       case '+update': {
         const source = await readFile(join(folder, 'lark', valueOf('--source').slice(1)), 'utf8')
         const before = args.includes('--overwrite')
@@ -85,25 +82,62 @@ it('draws a whiteboard from its picture when its nodes cannot go, and says which
   })
 })
 
+it('leaves no whiteboard blank for nodes that are damaged, in a file or in Feishu', async () => {
+  const [node, drawing] = [{ id: 'a', type: 'svg' }, '<g id="a"><rect width="9" height="9"/></g>']
+  await writeFile(join(folder, 'damaged.svg'), board([node, []], drawing))
+  const token = 'BoardInFeishu0123456789'
+  const answers = lark(['one', 'two'], (command, args) =>
+    command !== '+export'
+      ? undefined
+      : args.includes('raw')
+        ? { nodes: [node, { id: 'b' }] }
+        : { svg_content: `<svg xmlns="http://www.w3.org/2000/svg">${drawing}</svg>` }
+  )
+  expect(
+    await push(
+      answers,
+      `<whiteboard path="damaged.svg"></whiteboard>\n\n<whiteboard token="${token}"></whiteboard>\n`
+    )
+  ).toEqual([
+    'whiteboard 1 (damaged.svg): redrawn from its picture, because its nodes are damaged',
+    'whiteboard 2: redrawn from its picture, because its nodes are damaged'
+  ])
+  expect(written.one).toBe(`svg:<svg xmlns="http://www.w3.org/2000/svg">${drawing}</svg>`)
+  expect(written.two).toContain('<rect width="9" height="9"/>')
+})
+
 it('writes to no whiteboard when it cannot tell which is which', async () => {
   const markdown = '```mermaid\ngraph TD\n```\n\n```plantuml\n@startuml\n```\n'
-  const answers = (unreadable: string): LarkCli =>
-    lark(['one', 'made by Feishu', 'two'], (command, args) => {
+  /** `drawn` is one that Feishu made by itself. */
+  const answers = (boards: string[], unreadable: string, more: object = {}): LarkCli =>
+    lark(boards, (command, args) => {
       if (command === '+export' && args.includes(unreadable)) {
         throw new Error('busy')
       }
       return command === '+export'
-        ? args.includes('made by Feishu')
+        ? args.includes('drawn')
           ? { nodes: [{ id: 'a' }] }
           : { msg: 'whiteboard is empty' }
-        : undefined
+        : command === '+create'
+          ? { document: { ...document, new_blocks: boards.map(blockOf) }, ...more }
+          : undefined
     })
-  expect(await push(answers('one'), markdown)).toEqual([
-    'whiteboard 1: left blank, because Feishu made others besides it',
-    'whiteboard 2: left blank, because Feishu made others besides it'
+  const unclear = [
+    'whiteboard 1: left blank, because Feishu does not say which of the new ones it is',
+    'whiteboard 2: left blank, because Feishu does not say which of the new ones it is'
+  ]
+  expect(await push(answers(['one', 'drawn', 'two'], 'one'), markdown)).toEqual(unclear)
+  const warned = { warnings: ['one is left out'] }
+  expect(await push(answers(['one', 'drawn'], 'none', warned), markdown)).toEqual([
+    'one is left out',
+    ...unclear
   ])
   expect(written).toEqual({})
 
-  expect(await push(answers('none'), markdown)).toEqual([])
-  expect(written).toEqual({ one: 'mermaid:graph TD', two: 'plantuml:@startuml' })
+  const drawings = { one: 'mermaid:graph TD', two: 'plantuml:@startuml' }
+  expect(await push(answers(['one', 'drawn', 'two'], 'none'), markdown)).toEqual([])
+  expect(written).toEqual(drawings)
+  written = {}
+  expect(await push(answers(['one', 'two'], 'none', warned), markdown)).toEqual(warned.warnings)
+  expect(written).toEqual(drawings)
 })

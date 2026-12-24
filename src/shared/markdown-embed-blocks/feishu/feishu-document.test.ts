@@ -315,7 +315,7 @@ graph TD
   expect(left).toEqual(['none.png: there is no such file'])
 })
 
-it('finds the file a tag names, whatever is in its name', () => {
+it('sends the file a tag names, whatever is in its name, and never another one', () => {
   const { files, boards, left } = push(`<whiteboard path="@./周报#1 5%/board-1.svg"></whiteboard>
 
 <html5-block path="@./周报%231/page-1.html"></html5-block>
@@ -324,14 +324,21 @@ it('finds the file a tag names, whatever is in its name', () => {
 
 ![图](旧%20图.svg#top)
 `)
-  expect(boards.map(({ kind }) => kind)).toEqual(['native', 'code', 'code'])
+  expect(boards.map(({ kind, label }) => [kind, label])).toEqual([
+    ['native', 'whiteboard 1 (周报#1 5%/board-1.svg)'],
+    ['code', 'whiteboard 3 (旧 图.svg)']
+  ])
   expect(files).toEqual([{ path: 'files/1/page-1.html', kind: 'page', text: '<p>按文件名</p>' }])
-  expect(left).toEqual([])
+  expect(left).toEqual(['whiteboard 2 (旧%20图.svg): there is no such file'])
 })
 
 it('sends the rest of a document when one part of it cannot go', () => {
   const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PLAIN)}`
-  const { content, boards, left } = push(`<whiteboard path="damaged.svg"></whiteboard>
+  const { content, boards, left } = push(`<whiteboard path="gone.svg"></whiteboard>
+
+<whiteboard path="damaged.svg"></whiteboard>
+
+<html5-block path="gone.html"></html5-block>
 
 <html5-block path="large.html"></html5-block>
 
@@ -345,6 +352,8 @@ it('sends the rest of a document when one part of it cannot go', () => {
 
 
 
+
+
 <div></div><p>坏的 </p><whiteboard type="blank"></whiteboard>
 
 <whiteboard type="blank"></whiteboard>
@@ -353,18 +362,18 @@ it('sends the rest of a document when one part of it cannot go', () => {
 `)
   expect(boards).toEqual([
     {
-      kind: 'code',
-      language: 'svg',
-      code: '<svg><g/></svg>',
-      label: 'whiteboard 1 (damaged.svg)'
+      kind: 'native',
+      board: { svg: DAMAGED, nodes: [], images: new Map() },
+      label: 'whiteboard 2 (damaged.svg)'
     },
-    { kind: 'code', language: 'svg', code: PLAIN, label: 'whiteboard 2' },
-    { kind: 'copy', token: BOARD, label: 'whiteboard 3' }
+    { kind: 'code', language: 'svg', code: PLAIN, label: 'whiteboard 4' },
+    { kind: 'copy', token: BOARD, label: 'whiteboard 5' }
   ])
   expect(left).toEqual([
-    'whiteboard 1 (damaged.svg): redrawn from its picture: its nodes are damaged',
-    'web page 1 (large.html): Feishu takes web pages of up to 500 KB',
-    '坏的: it is damaged'
+    'whiteboard 1 (gone.svg): there is no such file',
+    'web page 1 (gone.html): there is no such file',
+    'web page 2 (large.html): Feishu takes web pages of up to 500 KB',
+    'whiteboard 3: it is damaged'
   ])
 })
 
@@ -415,6 +424,12 @@ it('keeps the words of a list that follow something else in an item', () => {
 `)
   ).toBe(
     '<div></div><ol><li seq="3">甲<pre lang="js"><code>if (a &lt; b) {<br/><br/>  c()</code></pre><p align="left"><b>乙</b> *</p></li><li>丙<checkbox done="true">丁 <img path="@./files/1/A.jpg" caption="A"/><p align="left"> 戊</p><p align="left"><whiteboard type="blank"></whiteboard></p><p align="left">己</p></checkbox></li></ol>\n\n## 庚\n'
+  )
+  // Links outside of it still lead where it says.
+  expect(
+    written('- 甲 ![A](A.jpg)\n\n  [手册]: https://example.com/a\n  "标题"\n\n[看][手册]\n')
+  ).toBe(
+    '[手册]: https://example.com/a "标题"\n\n<div></div><ul><li>甲 <img path="@./files/1/A.jpg" caption="A"/></li></ul>\n\n[看][手册]\n'
   )
   const plain = '- 甲\n  - 乙\n\n    ```\n    丙\n    ```\n- 丁\n'
   expect(written(plain)).toBe(plain)

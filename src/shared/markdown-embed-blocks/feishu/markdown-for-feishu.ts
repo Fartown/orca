@@ -27,8 +27,11 @@ function writeHtml(html: string): string {
 /** Puts right what Feishu reads otherwise than the Markdown it is given means. */
 export function markdownForFeishu(source: string): string {
   const root = parseMarkdown(source)
-  const xml = new FeishuXml(source, readDefinitions(root))
+  const addresses = readDefinitions(root)
+  const xml = new FeishuXml(source, addresses)
   const edits: MarkdownEdit[] = []
+  /** Those of references that stand in what becomes XML; links anywhere else may need them. */
+  const definitions: string[] = []
   const write = (start: number, end: number, text: string): void => {
     if (source.slice(start, end) !== text) {
       edits.push({ start, end, text })
@@ -71,8 +74,19 @@ export function markdownForFeishu(source: string): string {
     }
   }
 
+  function keepDefinitions(node: Nodes): void {
+    if (node.type === 'definition' && addresses.get(node.identifier) === node.url) {
+      const { start, end } = node.position ?? {}
+      const written = source.slice(start?.offset, end?.offset)
+      definitions.push(`${written.replace(/\s*\n[\s>]*/g, ' ')}\n\n`)
+    } else if ('children' in node) {
+      node.children.forEach(keepDefinitions)
+    }
+  }
+
   /** HTML goes on until a blank line. */
   function writeXml(node: Nodes, next: Nodes | undefined, align?: string): void {
+    keepDefinitions(node)
     replace(node, () => xml.line(node, align))
     const [end, start] = [placeOf(node)?.end, next && placeOf(next)?.start]
     if (
@@ -131,5 +145,5 @@ export function markdownForFeishu(source: string): string {
   }
 
   visit(root)
-  return editMarkdown(source, edits)
+  return definitions.join('') + editMarkdown(source, edits)
 }

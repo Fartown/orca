@@ -1,13 +1,11 @@
 import { parse } from 'yaml'
 import type { MarkdownEmbedTag } from '../embed-tag'
 import { languageOfEmbedFile, markdownEmbedTagCode, unmarkedImagePath } from '../embed-tag-code'
-import { withoutNativeBoardNodes } from '../native-board-nodes'
 import { svgMarkupOfDataUri } from '../readable-svg-image'
 import { escapeLiteralPercent, fileUriToFilesystemPath } from '../../file-links/file-uri-path'
 import { extractFrontMatter } from '../../markdown/markdown-front-matter'
 import { escapeXml } from './board-svg-markup'
-import { readFeishuBoardFile } from './feishu-board-file'
-import type { FeishuBoardCopy } from './feishu-board-nodes'
+import { readFeishuBoardFile, type FeishuBoardFile } from './feishu-board-file'
 import { markdownForFeishu } from './markdown-for-feishu'
 import { editMarkdown, readMarkdownDocument, type MarkdownPart } from './markdown-parts'
 
@@ -29,7 +27,7 @@ export type FeishuUploadFile = { path: string } & (
 export type FeishuBoardContent =
   | { kind: 'blank' }
   | { kind: 'code'; language: string; code: string }
-  | { kind: 'native'; board: FeishuBoardCopy }
+  | { kind: 'native'; board: FeishuBoardFile }
   /** What is on another one in Feishu. */
   | { kind: 'copy'; token: string }
 
@@ -85,9 +83,6 @@ function readFields(frontMatter: string): Record<string, unknown> | null {
 const plainName = (path: string): string =>
   (path.split(/[\\/]/).at(-1) ?? '').replace(/[^\p{L}\p{N}._-]+/gu, '-').slice(-80) || 'file'
 
-const labelOf = (kind: string, order: number, path: string): string =>
-  `${kind} ${order}${path && ` (${path})`}`
-
 /** Markdown in the form Feishu takes: it knows no `html-box` fence, and draws no .svg image. */
 export function markdownToFeishuDocument(
   markdown: string,
@@ -117,58 +112,51 @@ export function markdownToFeishuDocument(
     upload.left.push(`${what}: ${why}`)
     return text.replace(/[\\`*_[\]$~<]/g, '\\$&')
   }
-  let pages = 0
-  const page = (path: string, html: string): string => {
-    pages += 1
-    return new TextEncoder().encode(html).length > LARGEST_PAGE_BYTES
-      ? leave(labelOf('web page', pages, path), 'Feishu takes web pages of up to 500 KB')
-      : `<html5-block path="${place(path || 'page.html', { kind: 'page', text: html })}"></html5-block>`
+  const counts = { whiteboard: 0, 'web page': 0 }
+  /** Which one it is in the document, whether or not it can go to Feishu. */
+  const nextLabel = (kind: keyof typeof counts, path = ''): string => {
+    counts[kind] += 1
+    return `${kind} ${counts[kind]}${path && ` (${path})`}`
   }
-  const board = (path: string, content: FeishuBoardContent): string => {
-    upload.boards.push({ ...content, label: labelOf('whiteboard', upload.boards.length + 1, path) })
+  const page = (label: string, path: string, html: string): string =>
+    new TextEncoder().encode(html).length > LARGEST_PAGE_BYTES
+      ? leave(label, 'Feishu takes web pages of up to 500 KB')
+      : `<html5-block path="${place(path || 'page.html', { kind: 'page', text: html })}"></html5-block>`
+  const board = (label: string, content: FeishuBoardContent): string => {
+    upload.boards.push({ ...content, label })
     return BLANK_BOARD
   }
-  const drawing = (path: string, svg: string): string => {
+  const drawing = (label: string, svg: string): string => {
     const native = readFeishuBoardFile(svg)
-    if (native?.nodes.length) {
-      return board(path, { kind: 'native', board: { ...native, svg } })
-    }
-    const written = board(path, {
-      kind: 'code',
-      language: 'svg',
-      code: withoutNativeBoardNodes(svg)
-    })
-    if (native) {
-      leave(upload.boards.at(-1)?.label ?? path, 'redrawn from its picture: its nodes are damaged')
-    }
-    return written
+    return board(
+      label,
+      native ? { kind: 'native', board: native } : { kind: 'code', language: 'svg', code: svg }
+    )
   }
 
   /** Null for an image Feishu can take as it is written. */
   function image(address: string, alt: string, tag: (path: string) => string): string | null {
     const type = DATA.exec(address)?.[1].toLowerCase()
-    if (type !== undefined) {
+    if (type === 'svg+xml') {
+      const label = nextLabel('whiteboard')
       const svg = svgMarkupOfDataUri(address)
-      if (svg !== null) {
-        return drawing('', svg)
-      }
+      return svg === null ? leave(label, 'it is damaged', alt) : drawing(label, svg)
+    }
+    if (type !== undefined) {
       const base64 = BASE64.exec(address)?.[1]
       const isTaken = TAKEN_IMAGE.test(type)
       return isTaken && base64
         ? tag(place(`image.${type}`, { kind: 'image', base64 }))
-        : leave(
-            alt || 'image',
-            isTaken || type === 'svg+xml' ? 'it is damaged' : `Feishu takes no ${type} images`,
-            alt
-          )
+        : leave(alt || 'image', isTaken ? 'it is damaged' : `Feishu takes no ${type} images`, alt)
     }
     if (REMOTE.test(address) || TOKEN.test(address)) {
       return null
     }
     const path = pathOfAddress(address)
     if (/\.svg$/i.test(path)) {
+      const label = nextLabel('whiteboard', path)
       const svg = beside.readText(path)
-      return svg === null ? leave(path, MISSING, alt) : drawing(path, svg)
+      return svg === null ? leave(label, MISSING, alt) : drawing(label, svg)
     }
     const problem = beside.imageProblem(path)
     return problem ? leave(path, problem, alt) : tag(place(path, { kind: 'copy', of: path }))
@@ -196,25 +184,22 @@ export function markdownToFeishuDocument(
     const { language, value } = markdownEmbedTagCode(tag, written)
     const fileLanguage = languageOfEmbedFile(language)
     const path = fileLanguage === null ? '' : besideDocument(value)
-    // All of it is the name of a file, unless only the one it would name as a link is there.
-    const text = path
-      ? (beside.readText(path) ?? beside.readText(decodeAddress(path)))
-      : content.trim()
-        ? value
-        : null
+    const label = nextLabel(name === 'html5-block' ? 'web page' : 'whiteboard', path)
+    // All of it is the name of the file: unlike an address, it says nothing in another way.
+    const text = path ? beside.readText(path) : content.trim() ? value : null
     if (path && text === null) {
-      return leave(path, MISSING)
+      return leave(label, MISSING)
     }
     if (name === 'html5-block') {
-      return text === null ? leave(name, 'it names no file') : page(path, text)
+      return text === null ? leave(label, 'it names no file') : page(label, path, text)
     }
     if (text === null) {
       const token = attributes.get('token') ?? attributes.get('src')
-      return board('', token ? { kind: 'copy', token } : { kind: 'blank' })
+      return board(label, token ? { kind: 'copy', token } : { kind: 'blank' })
     }
     return /^\s*</.test(text)
-      ? drawing(path, text)
-      : board(path, { kind: 'code', language: fileLanguage ?? language, code: text })
+      ? drawing(label, text)
+      : board(label, { kind: 'code', language: fileLanguage ?? language, code: text })
   }
 
   function rewrite(part: MarkdownPart): string | null {
@@ -235,14 +220,14 @@ export function markdownToFeishuDocument(
       case 'fence': {
         const language = part.language.toLowerCase()
         if (language === 'html-box') {
-          return page('', part.value)
+          return page(nextLabel('web page'), '', part.value)
         }
         if (language === 'svg') {
-          return drawing('', part.value)
+          return drawing(nextLabel('whiteboard'), part.value)
         }
         // Feishu makes whiteboards of these by itself.
         return language === 'mermaid' || language === 'plantuml'
-          ? board('', { kind: 'code', language, code: part.value })
+          ? board(nextLabel('whiteboard'), { kind: 'code', language, code: part.value })
           : null
       }
     }

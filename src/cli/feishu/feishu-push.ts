@@ -76,14 +76,17 @@ export async function pushMarkdownToFeishu(
   const tokens = (document.new_blocks ?? []).flatMap(({ block_type, block_token }) =>
     block_type === 'whiteboard' ? [block_token] : []
   )
-  const blanks = await findBlankBoards(lark, tokens, upload.boards.length)
+  const isAsAsked = !warnings?.length && !local_resource_failures?.length
+  const blanks = await findBlankBoards(lark, tokens, upload.boards.length, isAsAsked)
   const problems = blanks
     ? await mapWithConcurrency(upload.boards, AT_ONCE, (board, index) => {
         const blank = { token: blanks[index], name: `board-${index + 1}` }
         return fillBoard(lark, { documentId: document.document_id, ...blank }, board)
       })
     : upload.boards.map(({ kind }) =>
-        kind === 'blank' ? null : 'left blank, because Feishu made others besides it'
+        kind === 'blank'
+          ? null
+          : 'left blank, because Feishu does not say which of the new ones it is'
       )
   for (const [index, problem] of problems.entries()) {
     if (problem) {
@@ -123,12 +126,13 @@ async function stage(
 async function findBlankBoards(
   lark: LarkCli,
   tokens: readonly string[],
-  count: number
+  count: number,
+  isAsAsked: boolean
 ): Promise<readonly string[] | null> {
-  if (tokens.length === count) {
+  if (tokens.length === count && isAsAsked) {
     return tokens
   }
-  // Feishu also makes some by itself, of what it takes for a diagram.
+  // Feishu may leave one out, and makes some by itself of what it takes for a diagram.
   const found = await mapWithConcurrency(tokens, AT_ONCE, (token) => readBoard(lark, token)).catch(
     () => null
   )

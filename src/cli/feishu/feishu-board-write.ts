@@ -3,11 +3,13 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { z } from 'zod'
 import { errorMessage } from '../../shared/errors/error-message'
-import { readFeishuBoardFile } from '../../shared/markdown-embed-blocks/feishu/feishu-board-file'
+import {
+  readFeishuBoardFile,
+  type FeishuBoardFile
+} from '../../shared/markdown-embed-blocks/feishu/feishu-board-file'
 import {
   boardToWrite,
-  needsBoardAuthor,
-  type FeishuBoardCopy
+  needsBoardAuthor
 } from '../../shared/markdown-embed-blocks/feishu/feishu-board-nodes'
 import type { FeishuBoardContent } from '../../shared/markdown-embed-blocks/feishu/markdown-to-feishu-document'
 import { withoutNativeBoardNodes } from '../../shared/markdown-embed-blocks/native-board-nodes'
@@ -40,7 +42,7 @@ async function whenReady<T>(write: () => Promise<T>): Promise<T> {
 async function uploadImages(
   lark: LarkCli,
   { documentId, token, name }: BlankBoard,
-  { images }: FeishuBoardCopy
+  { images }: FeishuBoardFile
 ): Promise<Map<string, string>> {
   const tokens = new Map<string, string>()
   for (const [id, { mimeType, base64 }] of images) {
@@ -79,8 +81,11 @@ export async function fillBoard(
       )
     )
   }
-  const writeNative = async (board: FeishuBoardCopy): Promise<string | null> => {
+  const writeNative = async (board: FeishuBoardFile): Promise<string | null> => {
     try {
+      if (board.nodes.length === 0) {
+        throw new Error('its nodes are damaged')
+      }
       const imageTokens = await uploadImages(lark, blank, board)
       const author = needsBoardAuthor(board) ? await lark.account() : ''
       const { drawing, nodes } = boardToWrite(board, author, imageTokens)
@@ -106,7 +111,7 @@ export async function fillBoard(
     if (content.kind === 'copy') {
       const svg = await pullBoard(lark, content.token, blank.name)
       const board = svg && readFeishuBoardFile(svg)
-      return board ? await writeNative({ ...board, svg }) : null
+      return board ? await writeNative(board) : null
     }
     if (content.kind === 'code') {
       await write(content.language, content.code)

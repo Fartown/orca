@@ -1,5 +1,10 @@
 import { boardValueAt, readNativeBoardNodes } from '../native-board-nodes'
-import { escapeXmlText, readSvgAttribute, rewriteBoardGroups } from './board-svg-markup'
+import {
+  escapeXmlText,
+  readSvgAttribute,
+  rewriteBoardGroups,
+  withDoubleQuotes
+} from './board-svg-markup'
 import { restoreFeishuBoardSvg } from './feishu-board-svg'
 
 /** Who wrote a node is nobody else's business. */
@@ -33,6 +38,8 @@ export function writeFeishuBoardFile(
 export type FeishuRawNode = Record<string, unknown> & { id: string; type: string }
 
 export type FeishuBoardFile = {
+  /** The whole file, written as Feishu writes one. */
+  svg: string
   /** None when they are damaged. */
   nodes: FeishuRawNode[]
   /** What an image node shows, by the id of the node. */
@@ -43,11 +50,12 @@ const isRawNode = (value: unknown): value is FeishuRawNode =>
   typeof boardValueAt(value, 'id') === 'string' && typeof boardValueAt(value, 'type') === 'string'
 
 /** The whiteboard in an .svg file; null when the file was not made from one. */
-export function readFeishuBoardFile(svg: string): FeishuBoardFile | null {
-  const nodes = readNativeBoardNodes(svg)
+export function readFeishuBoardFile(file: string): FeishuBoardFile | null {
+  const nodes = readNativeBoardNodes(file)
   if (nodes === null) {
     return null
   }
+  const svg = withDoubleQuotes(file)
   const images = new Map<string, FeishuBoardImage>()
   rewriteBoardGroups(svg, ({ id, content }) => {
     const image = /<image\b[^>]*>/.exec(content)?.[0] ?? ''
@@ -57,5 +65,5 @@ export function readFeishuBoardFile(svg: string): FeishuBoardFile | null {
     }
     return ''
   })
-  return { nodes: nodes.every(isRawNode) ? nodes : [], images }
+  return { svg, nodes: nodes.every(isRawNode) ? nodes : [], images }
 }

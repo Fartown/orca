@@ -41,6 +41,21 @@ function closingIndex(markup: string, start: number): number {
   return -1
 }
 
+const TAG_WITH_SINGLE_QUOTES = /<[a-z](?:"[^"]*"|'[^']*'|[^"'>])*>/gi
+const ATTRIBUTE = /(\s[\w:.-]+)\s*=\s*(?:("[^"]*")|'([^']*)')/g
+
+/** Every attribute as Feishu's export writes it: a formatter may have put it in single quotes. */
+export const withDoubleQuotes = (svg: string): string =>
+  /=\s*'/.test(svg)
+    ? svg.replace(TAG_WITH_SINGLE_QUOTES, (tag) =>
+        tag.replace(
+          ATTRIBUTE,
+          (_, name: string, written?: string, value = '') =>
+            `${name}=${written ?? `"${value.replaceAll('"', '&quot;')}"`}`
+        )
+      )
+    : svg
+
 /** Every group that stands for a node, the ones inside another first, as `rewrite` returns it. */
 export function rewriteBoardGroups(
   markup: string,
