@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { EmbedIconButton } from '../EmbedBlockToolbar'
 import { readBoardTexts, textsWith, type BoardText } from './board-search'
 import type { DrawnBoard } from './BoardTools'
+import { useBoardKeys } from './use-board-keys'
 
 /** Found text is brought at least this large on screen: a big board in one window is unreadable. */
 const READABLE = 14
@@ -61,17 +62,16 @@ export function BoardSearch({
       view.centerOn(middle, READABLE / text.fontSize)
     }
   }
-  const onKeyDown = (event: React.KeyboardEvent): void => {
-    // Typing here is not for the board, which has keys of its own.
-    event.stopPropagation()
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onClose()
-    } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
-      event.preventDefault()
-      inputRef.current?.select()
+  useBoardKeys(true, (event) => {
+    if (event.target !== inputRef.current) {
+      return undefined
     }
-  }
+    const keys: Record<string, () => void> = {
+      Enter: () => go(event.shiftKey ? -1 : 1),
+      Escape: onClose
+    }
+    return keys[event.key]
+  })
 
   const label = t('markdownEmbedBlocks.findOnBoard', 'Find on this board')
   const current = at < 0 ? undefined : texts[at]
@@ -102,19 +102,12 @@ export function BoardSearch({
       <div
         role="search"
         data-board-search=""
-        onKeyDown={onKeyDown}
         className="absolute top-2 right-2 flex items-center gap-0.5 rounded-md border border-border bg-background p-1 shadow-xs"
       >
         <Input
           ref={inputRef}
           value={query}
           onChange={(event) => search(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              go(event.shiftKey ? -1 : 1)
-            }
-          }}
           density="compact"
           focusFeedback="border"
           aria-label={label}

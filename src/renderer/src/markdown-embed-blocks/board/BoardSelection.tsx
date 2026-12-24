@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomPoint } from '../../../../shared/document-preview/pan-zoom-view'
@@ -7,6 +7,7 @@ import { boardPicture, copyPicture, copyWords, type BoardOutcome } from './board
 import { pickedText, pickedThings, type BoardPick } from './board-picks'
 import { BoardOutcomeNote } from './BoardOutcomeNote'
 import { boardBackground, boardFileName, type DrawnBoard } from './BoardTools'
+import { isCommand, useBoardKeys } from './use-board-keys'
 
 const GAP = 10
 const EDGE = 8
@@ -104,20 +105,13 @@ export function BoardSelection({
       name: boardFileName(title, 'png')
     }).then(setOutcome)
 
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'c') {
-      event.preventDefault()
-      if (event.shiftKey) {
-        copyImage()
-      } else {
-        copyText()
-      }
-    }
-  })
-  useEffect(() => {
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
+  useBoardKeys(true, (event) =>
+    isCommand(event, 'c') && !(event.target instanceof HTMLInputElement)
+      ? event.shiftKey
+        ? copyImage
+        : copyText
+      : undefined
+  )
 
   return (
     <>

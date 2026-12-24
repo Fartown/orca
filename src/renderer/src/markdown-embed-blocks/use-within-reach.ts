@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 
 /** Drawn this far ahead of the reader, and put away again this far behind them. */
 const NEAR = '800px'
@@ -11,6 +11,14 @@ export function useWithinReach(
   farMargin = FAR
 ): boolean {
   const [within, setWithin] = useState(false)
+  // An observer answers a frame later: what is on screen from the start would come up empty.
+  useLayoutEffect(() => {
+    const box = ref.current?.getClientRects()[0]
+    const near = Number.parseFloat(nearMargin)
+    if (box && box.bottom > -near && box.top < window.innerHeight + near) {
+      setWithin(true)
+    }
+  }, [nearMargin, ref])
   useEffect(() => {
     const element = ref.current
     if (!element) {

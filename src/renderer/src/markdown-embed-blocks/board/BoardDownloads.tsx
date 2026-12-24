@@ -17,6 +17,7 @@ import {
 } from './board-export'
 import { BoardOutcomeNote } from './BoardOutcomeNote'
 import { boardBackground, boardFileName, type DrawnBoard } from './BoardTools'
+import { useBoardKeys } from './use-board-keys'
 
 const GAP = 4
 /** The menu as wide as `w-44`, and what it needs under its button before it opens upwards. */
@@ -57,6 +58,10 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
     const timer = window.setTimeout(() => menuRef.current?.hidePopover(), DONE_MS)
     return () => window.clearTimeout(timer)
   }, [outcome])
+
+  useBoardKeys(open, ({ key }) =>
+    key === 'Escape' ? () => menuRef.current?.hidePopover() : undefined
+  )
 
   const placeMenu = (event: React.ToggleEvent<HTMLDivElement>): void => {
     if (event.newState !== 'open' || !buttonRef.current) {

@@ -1,5 +1,6 @@
-import React, { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Maximize2, Search } from 'lucide-react'
+import { IMAGE_VIEWER_ZOOM_STEP } from '@/components/editor/viewer-viewport/image-viewer-zoom'
 import { Button } from '@/components/ui/button'
 import { PortalContainerContext } from '@/components/ui/portal-container-context'
 import { useTranslate } from '@/i18n/use-translate'
@@ -13,6 +14,7 @@ import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-v
 import { EmbedBlockToolbar, EmbedIconButton } from '../EmbedBlockToolbar'
 import { FillingHeader } from '../FillingHeader'
 import { useDocumentDarkMode } from '../use-document-dark-mode'
+import { useFillingWindow } from '../use-filling-window'
 import { readBoardDrawing } from './board-drawing'
 import { readBoardNodes, type BoardNodes } from './board-nodes'
 import { boardPaper } from './board-paper'
@@ -23,6 +25,7 @@ import { BoardDownloads } from './BoardDownloads'
 import { BoardSearch } from './BoardSearch'
 import { BoardSelection } from './BoardSelection'
 import { BoardZoomControls, ToolDivider } from './BoardTools'
+import { isCommand, useBoardKeys } from './use-board-keys'
 
 export type BoardProps = {
   markup: string
@@ -123,60 +126,43 @@ export function Board({
       surface.hidePopover()
       expandRef.current?.focus({ preventScroll: true })
     }
-    drawn?.view.setFilling(filling)
-  }, [drawn, filling, surface])
+  }, [filling, surface])
+  // After the canvas has its new size.
+  useLayoutEffect(() => drawn?.view.setFilling(filling), [drawn, filling])
 
   const fill = (fills: boolean): void => {
     setFilling(fills)
     setSearching(0)
   }
 
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!drawn) {
-      return
-    }
-    if (event.key === 'Escape') {
-      // The browser closes an open menu with this key.
-      if (surface?.querySelector(':popover-open')) {
-        return
-      }
-      event.preventDefault()
-      if (picked) {
-        setPicked(null)
-      } else if (searching) {
-        setSearching(0)
-      } else {
-        fill(false)
-      }
-      return
-    }
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
-      event.preventDefault()
-      setSearching((times) => times + 1)
-      return
-    }
-    if (event.metaKey || event.ctrlKey || event.altKey) {
-      return
-    }
-    const keys: Record<string, () => void> = {
-      '+': () => drawn.view.zoomBy(1.25),
-      '=': () => drawn.view.zoomBy(1.25),
-      '-': () => drawn.view.zoomBy(0.8),
-      '0': drawn.view.fit
-    }
-    const act = keys[event.key]
-    if (act) {
-      event.preventDefault()
-      act()
-    }
+  const zoom = {
+    in: () => drawn?.view.zoomBy(IMAGE_VIEWER_ZOOM_STEP),
+    out: () => drawn?.view.zoomBy(1 / IMAGE_VIEWER_ZOOM_STEP),
+    reset: () => drawn?.view.fit()
+  }
+  const zoomKeys: Record<string, () => void> = {
+    '+': zoom.in,
+    '=': zoom.in,
+    '-': zoom.out,
+    '0': zoom.reset
+  }
+  useFillingWindow(surface, filling, {
+    close: () => fill(false),
+    zoom: (direction) => zoom[direction]()
   })
-  useEffect(() => {
-    if (!filling) {
-      return
+  useBoardKeys(filling, (event) => {
+    if (event.key === 'Escape') {
+      return picked ? () => setPicked(null) : searching ? () => setSearching(0) : () => fill(false)
     }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [filling])
+    if (isCommand(event, 'f')) {
+      return () => setSearching((times) => times + 1)
+    }
+    const takesText = event.target instanceof HTMLInputElement
+    if (event.metaKey || event.ctrlKey || event.altKey || takesText) {
+      return undefined
+    }
+    return zoomKeys[event.key]
+  })
 
   const onClick = (event: React.MouseEvent): void => {
     const target = event.nativeEvent.composedPath()[0]
@@ -237,7 +223,9 @@ export function Board({
         popover="manual"
         tabIndex={-1}
         data-board={drawn ? 'drawn' : 'empty'}
-        {...(filling ? { role: 'dialog', 'aria-modal': true, 'aria-label': title } : {})}
+        {...(filling
+          ? { role: 'dialog', 'aria-modal': true, 'aria-label': title, 'data-state': 'open' }
+          : {})}
         className={cn(
           'm-0 border-0 p-0 text-inherit outline-none',
           filling
