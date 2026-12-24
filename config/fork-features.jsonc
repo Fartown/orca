@@ -3763,7 +3763,9 @@
         "src/renderer/src/components/rail-page/RailPageHeader.tsx",
         "src/renderer/src/components/settings/host-scope/settings-host-scope.ts",
         "src/renderer/src/components/settings/host-scope/use-host-setting.ts",
-        "src/renderer/src/i18n/use-translate.ts"
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.ts"
       ],
       "policyId": "self-hosted-artifacts",
       "ownedPaths": [
@@ -7179,6 +7181,8 @@
         "src/shared/markdown-embed-blocks/plantuml-engine-extras.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
+        "src/renderer/src/markdown-embed-blocks/plantuml-diagrams.share-viewer.ts",
+        "src/renderer/src/markdown-embed-blocks/share-viewer-plantuml-engine.ts",
         "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts",
         "mobile/src/markdown-embed-blocks/MobileDiagramEmbedBlock.tsx",
         "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx",
@@ -7268,6 +7272,26 @@
           "file": "src/renderer/src/components/right-sidebar/checks-panel/comments/review-comment-markdown.tsx",
           "mustContain": "markdownDiagramEmbedFence(node)",
           "why": "pull request review comments draw svg and plantuml fences"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
+          "mustContain": "markdownDiagramEmbedCode(_node)",
+          "why": "shared pages draw svg and plantuml fences for readers without Orca"
+        },
+        {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "buildPlantUmlEngine(outDir, portable)",
+          "why": "the share page ships the PlantUML engine as its own file, fetched with a document's first plantuml fence"
+        },
+        {
+          "file": "src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts",
+          "mustContain": "artifact-share-viewer/plantuml-engine.orcad.js",
+          "why": "an SSH host that serves shared pages gets the engine file with the rest of the page"
+        },
+        {
+          "file": "src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts",
+          "mustContain": "artifact-share-viewer/plantuml-engine.orcad.js",
+          "why": "the standalone Bun distribution deploys the engine file too"
         },
         {
           "file": "src/renderer/src/i18n/locales/en.json",

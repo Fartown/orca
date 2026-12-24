@@ -5,6 +5,7 @@
  * Same shape as build-goal-driver.mjs: a self-contained bundle resolved from out/ in dev and
  * from extraResources when packaged. The Orca app serves these files; readers never need Orca.
  */
+import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -18,6 +19,7 @@ const VIEWER_DIR = join(RENDERER_SRC, 'components', 'self-hosted-artifacts', 'sh
 const OUT_DIR =
   process.env.ORCA_ARTIFACT_SHARE_VIEWER_OUT_DIR ?? join(ROOT, 'out', 'artifact-share-viewer')
 const APP_STYLES_MODULE = 'orca-share-viewer-app-styles.css'
+const EMBED_BLOCKS_DIR = join(RENDERER_SRC, 'markdown-embed-blocks')
 const require = createRequire(import.meta.url)
 
 /** How the page uses each sheet main.css imports; a new import fails the build until classified. */
@@ -166,6 +168,38 @@ async function compileAppStyles(sourceFiles) {
   ].join('\n')
 }
 
+/** Names what files hold whose own names stay the same from one version to the next. */
+function contentVersion(outDir, files) {
+  const hash = createHash('sha256')
+  for (const file of files) {
+    hash.update(readFileSync(join(outDir, file)))
+  }
+  return hash.digest('hex').slice(0, 12)
+}
+
+/**
+ * The PlantUML engine as its own file beside the page script, so a document without a plantuml
+ * fence never fetches its 3 MB. Returns the address the page script loads it by.
+ */
+async function buildPlantUmlEngine(outDir, portable) {
+  const result = await build({
+    absWorkingDir: ROOT,
+    entryPoints: [join(EMBED_BLOCKS_DIR, 'share-viewer-plantuml-engine.ts')],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: ['es2022'],
+    minify: true,
+    legalComments: 'none',
+    outdir: outDir,
+    entryNames: portable ? 'plantuml-engine.orcad' : 'plantuml-engine.[hash]',
+    metafile: true,
+    logLevel: 'warning'
+  })
+  const file = basename(Object.keys(result.metafile.outputs)[0])
+  return portable ? `${file}?v=${contentVersion(outDir, [file])}` : file
+}
+
 function viewerResolvePlugin(appStyles) {
   return {
     name: 'orca-share-viewer-resolve',
@@ -173,6 +207,12 @@ function viewerResolvePlugin(appStyles) {
       pluginBuild.onResolve({ filter: /^@\/i18n\/i18n$/ }, () => ({
         path: join(VIEWER_DIR, 'viewer-i18n-shim.ts')
       }))
+      // Why: the app loads the PlantUML engine as a bundler chunk, which a one-script page has none of.
+      pluginBuild.onResolve({ filter: /^\.\/plantuml-diagrams$/ }, (args) =>
+        args.importer.split('\\').join('/').endsWith('/MarkdownDiagramEmbedBlock.tsx')
+          ? { path: join(EMBED_BLOCKS_DIR, 'plantuml-diagrams.share-viewer.ts') }
+          : undefined
+      )
       // Why: useTranslate reads the catalog through its sibling module, which would ship every locale.
       pluginBuild.onResolve({ filter: /^\.\/i18n$/ }, (args) =>
         args.importer.split('\\').join('/').endsWith('i18n/use-translate.ts')
@@ -217,7 +257,12 @@ function viewerResolvePlugin(appStyles) {
   }
 }
 
-function viewerBuildOptions(outDir, portable, appStyles, messages = {}) {
+function viewerBuildOptions(
+  outDir,
+  portable,
+  appStyles,
+  { messages = {}, plantUmlEngine = '' } = {}
+) {
   return {
     absWorkingDir: ROOT,
     entryPoints: [join(VIEWER_DIR, 'viewer-entry.tsx')],
@@ -241,7 +286,8 @@ function viewerBuildOptions(outDir, portable, appStyles, messages = {}) {
     define: {
       'process.env.NODE_ENV': '"production"',
       'import.meta.hot': 'undefined',
-      __ORCA_SHARE_VIEWER_MESSAGES__: JSON.stringify(messages)
+      __ORCA_SHARE_VIEWER_MESSAGES__: JSON.stringify(messages),
+      __ORCA_SHARE_VIEWER_PLANTUML_ENGINE__: JSON.stringify(plantUmlEngine)
     },
     metafile: true,
     logLevel: 'warning',
@@ -265,12 +311,10 @@ export async function buildArtifactShareViewer(outDir = OUT_DIR, { portable = fa
   mkdirSync(outDir, { recursive: true })
   const sourceFiles = await collectViewerSourceFiles(outDir, portable)
   const result = await build(
-    viewerBuildOptions(
-      outDir,
-      portable,
-      () => compileAppStyles(sourceFiles),
-      collectViewerMessages(sourceFiles.map((file) => readFileSync(file, 'utf8')))
-    )
+    viewerBuildOptions(outDir, portable, () => compileAppStyles(sourceFiles), {
+      messages: collectViewerMessages(sourceFiles.map((file) => readFileSync(file, 'utf8'))),
+      plantUmlEngine: await buildPlantUmlEngine(outDir, portable)
+    })
   )
   const outputs = Object.keys(result.metafile.outputs).map((output) => basename(output))
   const script = outputs.find((name) => /^viewer\.[^.]+\.js$/.test(name))
@@ -283,8 +327,11 @@ export async function buildArtifactShareViewer(outDir = OUT_DIR, { portable = fa
   if (missing.length > 0) {
     throw new Error(`Share viewer stylesheet lacks app rules: ${missing.join(', ')}`)
   }
-  writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify({ script, style }, null, 2)}\n`)
-  return { script, style }
+  const manifest = portable
+    ? { script, style, version: contentVersion(outDir, [script, style]) }
+    : { script, style }
+  writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  return manifest
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

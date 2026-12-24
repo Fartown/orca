@@ -45,6 +45,8 @@ export function buildArtifactShareMarkdownPage(input: {
   if (!input.viewer) {
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title></head><body>${fallback}</body></html>`
   }
+  // Why: readers cache page assets for a year, so a file that keeps its name needs a new address per version.
+  const version = input.viewer.version ? `?v=${input.viewer.version}` : ''
   const documentJson = embedJson({
     title: basename(input.relativePath),
     relativePath: input.relativePath,
@@ -57,9 +59,9 @@ export function buildArtifactShareMarkdownPage(input: {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
-<link rel="stylesheet" href="/_share/assets/${input.viewer.style}">
+<link rel="stylesheet" href="/_share/assets/${input.viewer.style}${version}">
 <script id="${ARTIFACT_SHARE_DOCUMENT_ELEMENT_ID}" type="application/json">${documentJson}</script>
-<script src="/_share/assets/${input.viewer.script}" defer></script>
+<script src="/_share/assets/${input.viewer.script}${version}" defer></script>
 </head>
 <body>
 <div id="${ARTIFACT_SHARE_ROOT_ELEMENT_ID}"><noscript>${fallback}</noscript></div>

@@ -1,7 +1,9 @@
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { ORCAD_ARTIFACTS } from '../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { orcadStandaloneTemplateCommonFilenames } from '../../src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
 import { buildArtifactShareViewer } from './build-artifact-share-viewer.mjs'
 
 const directories = []
@@ -33,11 +35,38 @@ describe('artifact share viewer build', () => {
 
   it('ships exactly the files the SSH host deploy lists, with fonts inline', async () => {
     const { directory } = await buildInto({ portable: true })
-
-    expect(readdirSync(directory).sort()).toEqual([
+    const files = [
       'manifest.json',
+      'plantuml-engine.orcad.js',
       'viewer.orcad.css',
       'viewer.orcad.js'
-    ])
+    ]
+
+    expect(readdirSync(directory).sort()).toEqual(files)
+    // A file missing from either list is built but never reaches the host.
+    const deployed = [
+      ORCAD_ARTIFACTS.map(({ filename }) => filename),
+      orcadStandaloneTemplateCommonFilenames([])
+    ].map((list) =>
+      list
+        .filter((filename) => filename.startsWith('artifact-share-viewer/'))
+        .map((filename) => basename(filename))
+        .sort()
+    )
+    expect(deployed).toEqual([files, files])
   }, 120_000)
+
+  it('keeps the PlantUML engine out of the page script, which names the file beside it', async () => {
+    // A name the engine keeps its loading state under.
+    const engineMarker = '__pl_script_state'
+    for (const portable of [false, true]) {
+      const { directory, manifest } = await buildInto({ portable })
+      const engine = readdirSync(directory).find((name) => name.startsWith('plantuml-engine.'))
+      const pageScript = readFileSync(join(directory, manifest.script), 'utf8')
+
+      expect(readFileSync(join(directory, engine), 'utf8')).toContain(engineMarker)
+      expect(pageScript).toContain(engine)
+      expect(pageScript).not.toContain(engineMarker)
+    }
+  }, 240_000)
 })
