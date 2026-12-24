@@ -32,7 +32,28 @@ export type HtmlBoxDatabaseChange = {
 
 export type HtmlBoxKeptDatabase = {
   version: number
+  /** Tells this state of the database from the one before and after it. */
+  revision?: string
   stores: (KeptStore & { records: KeptRecord[] })[]
+}
+
+export type HtmlBoxDatabases = {
+  /** Null for one there is not; rejects when that cannot be told. */
+  read: (name: string) => Promise<HtmlBoxKeptDatabase | null>
+  list: () => Promise<{ name: string; version: number }[]>
+  /**
+   * Keeps a change and answers with the version there is then, 0 for none. Nothing of it is kept
+   * when it was made to a copy that has been overtaken: of another version, or of another
+   * `revision` where one is given.
+   */
+  save: (
+    change: HtmlBoxDatabaseChange,
+    revision?: string | null
+  ) => Promise<{ kept: boolean; version: number; revision?: string }>
+  /** Rejects when the database is still there. */
+  remove: (name: string) => Promise<void>
+  /** The state a database is in, null for none; only where other windows write to it too. */
+  revision?: (name: string) => Promise<string | null>
 }
 
 const SHAPES = 'databases'
@@ -230,5 +251,4 @@ async function remove(name: string): Promise<void> {
 }
 
 /** Keeps them in an IndexedDB of the app's own. */
-export const browserDatabases = { read, list, save, remove }
-export type HtmlBoxDatabases = typeof browserDatabases
+export const browserDatabases: HtmlBoxDatabases = { read, list, save, remove }

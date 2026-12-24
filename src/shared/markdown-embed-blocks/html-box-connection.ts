@@ -5,9 +5,14 @@ import {
   readHtmlBoxGuestMessage,
   type HtmlBoxGuestMessage,
   type HtmlBoxHostMessage,
-  type HtmlBoxSnapshot
+  type HtmlBoxSnapshot,
+  type HtmlBoxStorageChange
 } from './html-box-messages'
-import { changeHtmlBoxStorage, subscribeHtmlBoxStorage } from './html-box-storage'
+import {
+  changeHtmlBoxStorage,
+  subscribeHtmlBoxStorage,
+  type HtmlBoxStorageRefusal
+} from './html-box-storage'
 
 const SNAPSHOT_TIMEOUT_MS = 10_000
 /** As long as the chat's visuals wait: a page busy starting up must not be taken for one that left. */
@@ -29,8 +34,17 @@ export type HtmlBoxEvents = {
 
 /** Where the storage and the databases of all pages are kept. */
 export type HtmlBoxKeeping = {
-  change: typeof changeHtmlBoxStorage
+  /**
+   * Keeps what the page on channel `from` wrote and then tells the listeners, or answers with what
+   * there was no room for. Changes are handed over in the order they were made.
+   */
+  change: (
+    change: HtmlBoxStorageChange,
+    from: string
+  ) => HtmlBoxStorageRefusal | null | Promise<HtmlBoxStorageRefusal | null>
   subscribe: typeof subscribeHtmlBoxStorage
+  /** Characters all pages may keep between them, on a device that may have room for fewer than usual. */
+  room?: () => number
   databases: HtmlBoxDatabases
 }
 
@@ -76,10 +90,11 @@ export function connectHtmlBox(
       databases.letGo()
     } else if (message.kind === 'store') {
       const { key, value } = message
-      const refused = keeping.change({ key, value }, channel)
-      if (refused) {
-        post({ kind: 'store-refused', ...refused })
-      }
+      void Promise.resolve(keeping.change({ key, value }, channel)).then((refused) => {
+        if (refused) {
+          post({ kind: 'store-refused', ...refused })
+        }
+      })
     } else if (message.kind === 'snapshot') {
       settle(message.id, message.page)
     } else {
