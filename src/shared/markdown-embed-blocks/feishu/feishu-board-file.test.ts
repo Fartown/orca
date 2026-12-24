@@ -70,7 +70,7 @@ it('sets the text of a note in the size and lines Feishu shows it in', () => {
 })
 
 it('gives marks the room they take in the font Feishu uses', () => {
-  const decorated = text('说“好”·ab', 10, 20).replace(
+  const decorated = text('说“好”·ab 吧', 10, 20).replace(
     'text-anchor="start">说',
     'text-anchor="start" text-decoration="underline line-through">说'
   )
@@ -82,17 +82,19 @@ it('gives marks the room they take in the font Feishu uses', () => {
     /text-anchor="(\w+)"/.exec(tag)?.[1]
   ])
   expect(placed).toEqual([
-    ['说', '10', 'start'],
+    ['说', '10', undefined],
     ['“', '38', 'end'],
-    ['好', '38', 'start'],
+    ['好', '38', undefined],
     ['”', '52', 'start'],
     ['·', '73', 'middle'],
-    ['ab', '80', 'start']
+    ['ab', '80', undefined],
+    [' ', '96.451', undefined],
+    ['吧', '99.587', undefined]
   ])
   expect(file).toContain('textLength="16.451"')
   const line = 'fill="none" stroke="#1f2329" stroke-width'
   expect(file).toContain(
-    `</text><path ${line}="0.7" d="M 10 22.66 L 96.451 22.66"/><path ${line}="1" d="M 10 14.4 L 96.451 14.4"/><circle cx="73" cy="14.68" r="1.491" fill="#1f2329"/>`
+    `</text><path ${line}="0.7" d="M 10 22.66 L 113.587 22.66"/><path ${line}="1" d="M 10 14.4 L 113.587 14.4"/><circle cx="73" cy="14.68" r="1.491" fill="#1f2329"/>`
   )
 })
 

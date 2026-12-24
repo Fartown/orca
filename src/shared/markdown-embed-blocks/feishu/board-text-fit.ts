@@ -11,6 +11,14 @@ import { BOARD_SQUARE_MARK, boardTextWidth, narrowTextWidth } from './board-text
 const TEXT = /(<text\b[^>]*>)([\s\S]*?)<\/text>/g
 const RUN = /(<tspan\b[^>]*>)([^<]+)(?=<\/tspan>)/g
 const LAST_Y = /.*\sy="([^"]*)"/s
+const LETTERS = /([!-~–—°]+(?: +[!-~–—°]+)*| +)/
+
+/** Marks, letters, the spaces beside them and Chinese, each of which has a place of its own. */
+const piecesOf = (text: string): string[] =>
+  text
+    .split(BOARD_SQUARE_MARK)
+    .flatMap((part) => part.split(LETTERS))
+    .filter(Boolean)
 
 /** Where a mark narrower than its square stands in it, as a share of the square. */
 const placeOf = (mark: string): { anchor: string; share: number } =>
@@ -72,29 +80,32 @@ export function fitBoardText(svg: string): string {
         )
       }
       const run = tag.replace(/\stext-decoration="[^"]*"/, '')
-      // Every other part is a mark.
-      const parts = plain.split(BOARD_SQUARE_MARK)
-      const isUnsure = share > 0 && narrowTextWidth(plain, bold) === null
-      if (parts.length === 1 || isUnsure) {
+      const pieces = piecesOf(plain)
+      const isOne =
+        pieces.filter((piece) => piece.trim()).length < 2 && !BOARD_SQUARE_MARK.test(plain)
+      if (isOne || narrowTextWidth(plain, bold) === null) {
         return fit(run, plain)
       }
       let x = left
-      const placed = parts.map((part, index) => {
-        const width = widthOf(part)
-        const isMark = index % 2 === 1
-        const place = isMark ? placeOf(part) : { anchor: 'start', share: 0 }
-        const isDot = isMark && DOT.test(part)
+      const placed = pieces.map((piece) => {
+        const width = widthOf(piece)
+        const from = x
+        const start = `<tspan x="${svgNumber(from)}">`
+        x += width
+        if (!BOARD_SQUARE_MARK.test(piece)) {
+          return `${piece.trim() ? fit(start, piece) : start + piece}</tspan>`
+        }
+        const place = placeOf(piece)
+        const isDot = DOT.test(piece)
         if (isDot) {
           const radius = svgNumber((bold ? 0.128 : 0.1065) * fontSize)
           drawn.push(
-            `<circle cx="${svgNumber(x + width / 2)}" cy="${yAt(DOT_BELOW)}" r="${radius}" fill="${color}"/>`
+            `<circle cx="${svgNumber(from + width / 2)}" cy="${yAt(DOT_BELOW)}" r="${radius}" fill="${color}"/>`
           )
         }
-        const partTag = `<tspan x="${svgNumber(x + width * place.share)}" text-anchor="${place.anchor}"${isDot ? ' fill="none"' : ''}>`
-        x += width
-        return part && `${isMark ? partTag + part : fit(partTag, part)}</tspan>`
+        return `<tspan x="${svgNumber(from + width * place.share)}" text-anchor="${place.anchor}"${isDot ? ' fill="none"' : ''}>${piece}</tspan>`
       })
-      return run + placed.join('')
+      return writeSvgAttribute(run, 'text-anchor', 'start') + placed.join('')
     })
     return `${opening}${fitted}</text>${drawn.join('')}`
   })
