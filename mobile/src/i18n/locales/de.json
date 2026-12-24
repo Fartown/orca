@@ -10260,5 +10260,10 @@
     "clearFilters": "Filter zurücksetzen",
     "emptyBody": "Erstellen Sie einen Arbeitsbereich, dann erscheint er hier.",
     "search": "Arbeitsbereiche suchen"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "Dieser Block ist noch leer",
+    "stillInFeishu": "Dieser Block liegt noch in Feishu. Auf dem Computer importieren, um ihn hier zu sehen.",
+    "copyText": "Text kopieren"
   }
 }

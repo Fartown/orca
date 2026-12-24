@@ -19,7 +19,7 @@ import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import type { PanZoomSize } from '../../../../../src/shared/document-preview/pan-zoom-view'
-import { MobilePanZoomImage } from './MobilePanZoomImage'
+import { MobileViewerImage } from '../../../markdown-embed-blocks/MobileViewerImage'
 import { REDUCED_MOTION_FADE_MS, SHEET_CURVE } from '../../../components/motion/sheet-motion-values'
 import { useReduceMotion } from '../../../platform/accessibility/use-reduced-motion'
 import { useBackClaim } from '../../../navigation/use-back-claim'
@@ -111,7 +111,7 @@ export function MobileImageViewer({
     <Modal visible transparent animationType="none" onRequestClose={close}>
       <Animated.View style={[styles.backdrop, style]}>
         <Animated.View key={attempt.count} style={[styles.stage, stageStyle]}>
-          <MobilePanZoomImage
+          <MobileViewerImage
             uri={shownUri}
             label={label}
             size={size}

@@ -25,6 +25,7 @@ import {
 } from '../../../../src/shared/file-preview/svg-document'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { MobileImageViewer } from '../../files/media/presentation/MobileImageViewer'
+import { MobileImageViewerActions } from '../../session/native-chat/visual/MobileImageViewerActions'
 import { pageMermaidRenderer } from './mermaid-page-renderer'
 
 export type MermaidDiagramProps = {
@@ -159,6 +160,7 @@ export function ExpandedDiagram({
       size={size}
       upscale
       label={label ?? t('components.mermaidDiagram.label', 'Mermaid diagram')}
+      actions={MobileImageViewerActions}
       onClose={onClose}
     />
   )

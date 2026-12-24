@@ -39,3 +39,20 @@ export const onCanvas = (
   corners: readonly PanZoomPoint[],
   { scale, x, y }: BoardPlacement
 ): PanZoomPoint[] => corners.map((corner) => ({ x: corner.x * scale + x, y: corner.y * scale + y }))
+
+const directionOf = (from: PanZoomPoint, to: PanZoomPoint): PanZoomPoint | null => {
+  const length = Math.hypot(to.x - from.x, to.y - from.y)
+  return length > 0 ? { x: (to.x - from.x) / length, y: (to.y - from.y) / length } : null
+}
+
+/** The same corners `margin` further out: a line has no inside, and small words would be covered. */
+export function widened(corners: readonly PanZoomPoint[], margin: number): readonly PanZoomPoint[] {
+  const [first, right, , down] = corners
+  const across = directionOf(first, right)
+  const along = directionOf(first, down) ?? { x: -(across?.y ?? 0), y: across?.x ?? 1 }
+  const { x, y } = across ?? { x: along.y, y: -along.x }
+  return corners.map((corner, index) => {
+    const [outX, outY] = [index % 3 === 0 ? -margin : margin, index < 2 ? -margin : margin]
+    return { x: corner.x + outX * x + outY * along.x, y: corner.y + outX * y + outY * along.y }
+  })
+}

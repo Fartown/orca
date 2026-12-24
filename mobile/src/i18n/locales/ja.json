@@ -10234,5 +10234,10 @@
     "clearFilters": "フィルターをクリア",
     "emptyBody": "ワークスペースを作成すると、ここに表示されます。",
     "search": "ワークスペースを検索"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "このブロックにはまだ何もありません",
+    "stillInFeishu": "このブロックはまだ Feishu にあります。コンピュータで取り込むと、ここに表示されます。",
+    "copyText": "テキストをコピー"
   }
 }

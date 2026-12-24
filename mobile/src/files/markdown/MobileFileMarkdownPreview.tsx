@@ -1,4 +1,6 @@
+import { useMemo } from 'react'
 import { withFrontMatterAsCode } from './mobile-markdown-front-matter'
+import { MobileEmbedDocumentContext } from '../../markdown-embed-blocks/mobile-embed-files'
 import { MobileMarkdownPreviewImage } from './MobileMarkdownPreviewImage'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
@@ -42,6 +44,11 @@ export function MobileFileMarkdownPreview({
 }: Props) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const insets = useSafeAreaInsets()
+  const embedDocument = useMemo(
+    () =>
+      worktreeId ? { client: client ?? null, connected, worktreeId, path: relativePath } : null,
+    [client, connected, relativePath, worktreeId]
+  )
   return mode === 'preview' ? (
     <ScrollView
       style={styles.scroll}
@@ -51,37 +58,39 @@ export function MobileFileMarkdownPreview({
       ]}
     >
       {truncated ? <MobileFilePreviewTruncatedNote byteLength={byteLength} /> : null}
-      <MobileMarkdown
-        content={withFrontMatterAsCode(content)}
-        textScale={MOBILE_MARKDOWN_DOCUMENT_SCALE}
-        onOpenFile={onOpenFile}
-        documentImages={worktreeId !== undefined}
-        renderImage={
-          worktreeId
-            ? (href, alt, width, layout) => {
-                if (!/^https?:\/\//i.test(href)) {
-                  const kind = classifyMobileArtifact(href.split(/[?#]/, 1)[0] ?? '')
-                  if (kind !== 'image' && kind !== 'vector') {
-                    return null
+      <MobileEmbedDocumentContext value={embedDocument}>
+        <MobileMarkdown
+          content={withFrontMatterAsCode(content)}
+          textScale={MOBILE_MARKDOWN_DOCUMENT_SCALE}
+          onOpenFile={onOpenFile}
+          documentImages={worktreeId !== undefined}
+          renderImage={
+            worktreeId
+              ? (href, alt, width, layout) => {
+                  if (!/^https?:\/\//i.test(href)) {
+                    const kind = classifyMobileArtifact(href.split(/[?#]/, 1)[0] ?? '')
+                    if (kind !== 'image' && kind !== 'vector') {
+                      return null
+                    }
                   }
+                  return (
+                    <MobileMarkdownPreviewImage
+                      key={`${worktreeId}:${relativePath}:${href}`}
+                      client={client ?? null}
+                      connected={connected}
+                      worktreeId={worktreeId}
+                      documentPath={relativePath}
+                      href={href}
+                      alt={alt}
+                      width={width}
+                      layout={layout}
+                    />
+                  )
                 }
-                return (
-                  <MobileMarkdownPreviewImage
-                    key={`${worktreeId}:${relativePath}:${href}`}
-                    client={client ?? null}
-                    connected={connected}
-                    worktreeId={worktreeId}
-                    documentPath={relativePath}
-                    href={href}
-                    alt={alt}
-                    width={width}
-                    layout={layout}
-                  />
-                )
-              }
-            : undefined
-        }
-      />
+              : undefined
+          }
+        />
+      </MobileEmbedDocumentContext>
     </ScrollView>
   ) : (
     <MobileFilePreviewSourceText

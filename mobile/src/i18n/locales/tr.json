@@ -10239,5 +10239,10 @@
     "clearFilters": "Filtreleri temizle",
     "emptyBody": "Bir çalışma alanı oluşturun, burada görünür.",
     "search": "Çalışma alanlarında ara"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "Bu blokta henüz bir şey yok",
+    "stillInFeishu": "Bu blok hâlâ Feishu’da. Burada görmek için bilgisayarınızda içe aktarın.",
+    "copyText": "Metni kopyala"
   }
 }

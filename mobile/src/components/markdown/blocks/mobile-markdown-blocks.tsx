@@ -95,7 +95,7 @@ function renderCode(node: Code, key: number, ctx: MarkdownBlockContext): ReactNo
   }
   return (
     (!ctx.growing && closed
-      ? renderMobileFenceDrawing(node.lang, node.value, key, ctx.renderImage, MERMAID_BASE)
+      ? renderMobileFenceDrawing(node.lang, node.value, key, ctx, MERMAID_BASE)
       : null) ?? (
       <MobileMarkdownCodeBlock
         key={key}

@@ -16,6 +16,7 @@ import {
   type NativeVerbReason,
   type NativeVerbs
 } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
+import { drawingAsPng, isDrawingUri } from '../../markdown-embed-blocks/drawing-as-png'
 import {
   ImageActionRefusedError,
   type ImageAction,
@@ -66,12 +67,13 @@ let previous: Promise<unknown> = Promise.resolve()
 
 // The page holds host and inline images as base64 data URIs and stages them; the shell downloads web images itself.
 function imageAction(verbs: NativeVerbs, uri: string): ImageAction | null {
-  const inline = isRasterDataUri(uri)
+  const drawing = isDrawingUri(uri)
+  const inline = drawing || isRasterDataUri(uri)
   if (!inline && !isWebRaster(uri)) {
     return null
   }
   const act = async (operation: BridgeImageOperation) => {
-    const data = inline ? readRasterImageDataUri(uri) : null
+    const data = inline ? readRasterImageDataUri(drawing ? await drawingAsPng(uri) : uri) : null
     if (inline && !data) {
       throw new Error('the image has no bytes')
     }

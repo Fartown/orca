@@ -10451,5 +10451,10 @@
     "clearFilters": "Réinitialiser les filtres",
     "emptyBody": "Créez un espace de travail et il apparaîtra ici.",
     "search": "Rechercher des espaces de travail"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "Ce bloc est encore vide",
+    "stillInFeishu": "Ce bloc est toujours dans Feishu. Importez-le sur votre ordinateur pour le voir ici.",
+    "copyText": "Copier le texte"
   }
 }

@@ -7358,7 +7358,13 @@
         "src/renderer/src/markdown-embed-blocks/paper-boards.ts",
         "src/renderer/src/markdown-embed-blocks/board/board-on-paper.ts",
         "mobile/src/markdown-embed-blocks/MobileDiagramEmbedBlock.tsx",
-        "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx"
+        "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx",
+        "mobile/src/markdown-embed-blocks/mobile-embed-tags.ts",
+        "mobile/src/markdown-embed-blocks/MobileEmbedFileBlock.tsx",
+        "mobile/src/markdown-embed-blocks/MobileViewerImage.tsx",
+        "mobile/src/markdown-embed-blocks/MobileBoardStage.tsx",
+        "mobile/src/markdown-embed-blocks/MobileBoardPick.tsx",
+        "mobile/src/markdown-embed-blocks/drawing-as-png.ts"
       ],
       "dependsOn": [
         "src/cli/arguments/args.ts",
@@ -7374,6 +7380,7 @@
         "src/shared/concurrency/map-with-concurrency.ts",
         "src/shared/document-preview/mermaid-diagram.ts",
         "src/shared/file-links/file-uri-path.ts",
+        "src/shared/file-access/cross-platform-path.ts",
         "src/shared/file-access/local-file-access.ts",
         "src/shared/keybindings/matching.ts",
         "src/shared/document-preview/pan-zoom-view.ts",
@@ -7427,7 +7434,23 @@
         "src/renderer/src/runtime/files/reads/runtime-paged-file-read.ts",
         "src/renderer/src/store/index.ts",
         "src/renderer/src/store/use-app-store-keys.ts",
+        "mobile/src/components/feedback/MobileStateView.tsx",
+        "mobile/src/components/feedback/TransientToast.tsx",
+        "mobile/src/components/markdown/blocks/mobile-markdown-code-nodes.ts",
+        "mobile/src/components/markdown/blocks/MobileMarkdownCodeBlock.tsx",
         "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
+        "mobile/src/components/markdown/links/markdown-link-handler.ts",
+        "mobile/src/components/markdown/math/mobile-markdown-math.ts",
+        "mobile/src/components/markdown/math/mobile-markdown-math-nodes.ts",
+        "mobile/src/files/media/presentation/MobilePanZoomImage.tsx",
+        "mobile/src/files/preview/mobile-file-preview-operations.ts",
+        "mobile/src/files/preview/mobile-file-preview-request.ts",
+        "mobile/src/files/preview/mobile-html-chunk-read.ts",
+        "mobile/src/files/preview/use-mobile-file-preview-load.ts",
+        "mobile/src/i18n/use-mobile-translation.ts",
+        "mobile/src/navigation/use-back-claim.ts",
+        "mobile/src/platform/clipboard/clipboard.ts",
+        "mobile/src/session/native-chat/visual/MobileImageViewerActions.tsx",
         "mobile/src/theme/mobile-theme.ts",
         "mobile/src/theme/themed-styles.ts",
         "mobile/src/theme/use-mobile-color-scheme.ts"
@@ -7500,8 +7523,8 @@
         },
         {
           "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
-          "mustContain": "renderMobileFenceDrawing(node.lang, node.value, key, ctx.renderImage, MERMAID_BASE)",
-          "why": "the phone draws svg fences; the call also carries upstream's image carousel, because the file is at its line limit"
+          "mustContain": "renderMobileFenceDrawing(node.lang, node.value, key, ctx, MERMAID_BASE)",
+          "why": "the phone draws svg fences and the files that tags name; the call also carries upstream's image carousel, because the file is at its line limit"
         },
         {
           "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
@@ -7572,6 +7595,41 @@
           "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareImageViewer.tsx",
           "mustContain": "useReadableSvgImage(src)",
           "why": "the same for the images of a shared page"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
+          "mustContain": ".use(mobileEmbedTags)",
+          "why": "the phone reads Feishu's html5-block and whiteboard tags"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
+          "mustContain": "embedTagNode(token) ?? mathFenceNode(",
+          "why": "a tag becomes the code block that shows the same thing"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
+          "mustContain": "embedTagNode(token) || !mathClosed(token)",
+          "why": "while a reply arrives, nothing is appended to a tag that would open it again"
+        },
+        {
+          "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
+          "mustContain": "actions={MobileImageViewerActions}",
+          "why": "a drawing over the whole screen can be copied, saved and shared like an image"
+        },
+        {
+          "file": "mobile/src/files/media/presentation/MobileImageViewer.tsx",
+          "mustContain": "<MobileViewerImage",
+          "why": "a drawing over the whole screen is a board the reader can pick things from"
+        },
+        {
+          "file": "mobile/src/platform/image-actions/image-actions.web.ts",
+          "mustContain": "drawing ? await drawingAsPng(uri) : uri",
+          "why": "a drawing leaves the phone as a PNG, since the phone's apps take no SVG"
+        },
+        {
+          "file": "mobile/src/files/markdown/MobileFileMarkdownPreview.tsx",
+          "mustContain": "<MobileEmbedDocumentContext value={embedDocument}>",
+          "why": "the blocks of a document on the phone read the files beside it"
         },
         {
           "file": "mobile/src/files/markdown/mobile-markdown-image-source.ts",
@@ -7674,6 +7732,61 @@
           "why": "Chinese copy for a fence that cannot be drawn"
         },
         {
+          "file": "mobile/src/i18n/locales/de.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/en.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/es.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/fr.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ja.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ko.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/pt.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ru.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/tr.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/zh-Hant.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/zh.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
           "file": ".gitignore",
           "mustContain": "!docs/issue/Markdown嵌入块/**",
           "why": "track the feature's requirement documents"
@@ -7686,10 +7799,12 @@
         "src/shared/markdown-embed-blocks/feishu/feishu-document.test.ts",
         "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts",
-        "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts"
+        "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts",
+        "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts"
       ],
       "checks": [
-        "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks"
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks",
+        "pnpm --dir mobile exec vitest run src/markdown-embed-blocks"
       ]
     }
   ]

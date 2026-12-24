@@ -10257,5 +10257,10 @@
     "clearFilters": "필터 지우기",
     "emptyBody": "워크스페이스를 만들면 여기에 표시됩니다.",
     "search": "워크스페이스 검색"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "이 블록에는 아직 내용이 없습니다",
+    "stillInFeishu": "이 블록은 아직 Feishu에 있습니다. 컴퓨터에서 가져오면 여기에 표시됩니다.",
+    "copyText": "텍스트 복사"
   }
 }

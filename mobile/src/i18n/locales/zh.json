@@ -10261,5 +10261,10 @@
     "clearFilters": "清除筛选",
     "emptyBody": "创建工作区后会显示在这里。",
     "search": "搜索工作区"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "这个块里还没有内容",
+    "stillInFeishu": "这个块还在飞书里，在电脑上导入后就能在这里看到。",
+    "copyText": "复制文字"
   }
 }

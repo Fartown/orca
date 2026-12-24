@@ -11,19 +11,24 @@ export async function readableSvgBlob(blob: Blob): Promise<Blob> {
   return readable === markup ? blob : new Blob([readable], { type: blob.type })
 }
 
-/** `readableSvgBlob` for an image already loaded as a data URI. */
-export async function readableSvgDataUri(uri: string): Promise<string> {
+/** The markup of an SVG held in a data URI; null for any other image. */
+export function svgMarkupOfDataUri(uri: string): string | null {
   const comma = uri.indexOf(',')
   const header = uri.slice(0, comma)
   if (!/^data:image\/svg\+xml/i.test(header)) {
-    return uri
+    return null
   }
   try {
     const payload = uri.slice(comma + 1)
-    const markup = /;base64$/i.test(header) ? decodeSvgBase64(payload) : decodeURIComponent(payload)
-    const readable = markup && (await readableSvgMarkup(markup))
-    return readable && readable !== markup ? svgMarkupDataUri(readable) : uri
+    return /;base64$/i.test(header) ? decodeSvgBase64(payload) : decodeURIComponent(payload)
   } catch {
-    return uri
+    return null
   }
+}
+
+/** `readableSvgBlob` for an image already loaded as a data URI. */
+export async function readableSvgDataUri(uri: string): Promise<string> {
+  const markup = svgMarkupOfDataUri(uri)
+  const readable = markup && (await readableSvgMarkup(markup))
+  return readable && readable !== markup ? svgMarkupDataUri(readable) : uri
 }

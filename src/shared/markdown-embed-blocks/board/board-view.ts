@@ -33,7 +33,9 @@ export function createBoardView(
   canvas: HTMLElement,
   layer: HTMLElement,
   content: PanZoomSize,
-  memory: BoardMemory
+  memory: BoardMemory,
+  /** How it fits when it fills the window; `upscale` lets a small one grow to the edges. */
+  { padding = WINDOW_PADDING, upscale = false }: { padding?: number; upscale?: boolean } = {}
 ) {
   const listeners = new Set<() => void>()
   const stopped = new AbortController()
@@ -45,7 +47,8 @@ export function createBoardView(
   let frame = 0
   let settling: number | undefined
 
-  const fitScale = (): number => getPanZoomFitScale(content, viewport, filling ? WINDOW_PADDING : 0)
+  const fitScale = (): number =>
+    getPanZoomFitScale(content, viewport, filling ? padding : 0, filling && upscale)
   const current = (): PanZoomView => {
     const from = view ?? getFittedPanZoomView(content)
     return filling ? from : containPanZoomView(from, { content, viewport, fitScale: fitScale() })

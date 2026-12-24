@@ -10326,5 +10326,10 @@
     "clearFilters": "Clear filters",
     "emptyBody": "Create a workspace and it shows up here.",
     "search": "Search workspaces"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "This block has nothing in it yet",
+    "stillInFeishu": "This block is still in Feishu. Import it on your computer to see it here.",
+    "copyText": "Copy text"
   }
 }
