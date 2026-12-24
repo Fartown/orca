@@ -12,7 +12,7 @@ const PAGE = `<html5-block>
 const labels = {
   [key]: value,
 }
-show(\`共 \${labels[key][0]} 条\`)
+show(\`共 \${labels[key][0]} 条\`, '</html5-block>')
 </script>
 \`\`\`
 <details><summary>x</summary>

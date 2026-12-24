@@ -1,3 +1,7 @@
+import { decodeHtmlEntities } from '../text/html-entities'
+
+export { decodeHtmlEntities as decodeHtmlText }
+
 /** Feishu's Markdown writes a web page and a drawing as these two tags instead of as fences. */
 export type MarkdownEmbedTag = {
   name: 'html5-block' | 'whiteboard'
@@ -17,27 +21,54 @@ const ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)
 /** What a tag points at when its content is kept somewhere else. */
 const REFERENCES = ['path', 'data-ref', 'token', 'src']
 
-const NAMED_CHARACTERS: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: '\u00a0'
+/** A comment, or a tag with its attributes, whose values may hold anything. */
+const PAGE_PART = /<!--|<(\/?)([a-z][^\s/>]*)(?=[\s/>])[^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>/gi
+/** To a browser what is written in these is text until they are closed. */
+const TEXT_ELEMENTS = new Set(['script', 'style', 'textarea', 'title'])
+
+type TagPlace = { opens: boolean; start: number; end: number }
+
+/** The next `name` tag that a browser reading the page would take for one. */
+function nextTagOfPage(source: string, name: string, from: number): TagPlace | null {
+  const parts = new RegExp(PAGE_PART)
+  parts.lastIndex = from
+  for (let part = parts.exec(source); part; part = parts.exec(source)) {
+    const element = part[2]?.toLowerCase()
+    if (element === name) {
+      return { opens: !part[1], start: part.index, end: parts.lastIndex }
+    }
+    if (element === undefined || (!part[1] && TEXT_ELEMENTS.has(element))) {
+      const closing = new RegExp(element === undefined ? '-->' : `</${element}`, 'gi')
+      closing.lastIndex = parts.lastIndex
+      if (!closing.test(source)) {
+        return null
+      }
+      parts.lastIndex = closing.lastIndex
+    }
+  }
+  return null
 }
 
-export function decodeHtmlText(text: string): string {
-  return text.replace(
-    /&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w{2,4}));/gi,
-    (written, decimal, hex, name) => {
-      const code = decimal ? Number(decimal) : hex ? Number.parseInt(hex, 16) : null
-      return code === null
-        ? (NAMED_CHARACTERS[name.toLowerCase()] ?? written)
-        : code > 0 && code <= 0x10ffff
-          ? String.fromCodePoint(code)
-          : written
+function nextTagWritten(pattern: string, source: string, from: number): TagPlace | null {
+  const tag = new RegExp(pattern, 'gim')
+  tag.lastIndex = from
+  const found = tag.exec(source)
+  return found && { opens: !found[2], start: found.index + found[1].length, end: tag.lastIndex }
+}
+
+/** The tag that ends the block, or the opening one that shows it was never closed. */
+function nextTag(source: string, name: string, from: number, takesRest: boolean): TagPlace | null {
+  const written = `<(/?)${name}(?=[\\s/>])[^<>]*>`
+  if (name === 'html5-block' || /^\s*</.test(source.slice(from, from + 200))) {
+    // A script or comment that is left open hides the end too; that one has a line to itself.
+    const tag =
+      nextTagOfPage(source, name, from) ??
+      nextTagWritten(`(^[ \\t>]*)${written}(?=[ \\t]*$)`, source, from)
+    if (tag || takesRest) {
+      return tag
     }
-  )
+  }
+  return nextTagWritten(`()${written}`, source, from)
 }
 
 /**
@@ -62,28 +93,20 @@ export function matchMarkdownEmbedTag(
     // An unquoted value takes the slash of `/>` with it.
     closed ||= bare?.endsWith('/') === true && opening[0].endsWith(`${bare}>`)
     const value = double ?? single ?? (closed ? bare?.replace(/\/$/, '') : bare) ?? ''
-    attributes.set(key.toLowerCase(), decodeHtmlText(value))
+    attributes.set(key.toLowerCase(), decodeHtmlEntities(value))
   }
   const start = index + opening[0].length
   if (closed) {
     return { name, attributes, content: '', end: start }
   }
-  // Another opening tag before the closing one means this one was left open.
-  const next = new RegExp(`<(/?)${name}(?=[\\s/>])[^<>]*>?`, 'gi')
-  next.lastIndex = start
-  const closing = next.exec(source)
-  if (closing?.[1] && closing[0].endsWith('>')) {
-    return {
-      name,
-      attributes,
-      content: source.slice(start, closing.index),
-      end: closing.index + closing[0].length
-    }
+  const next = nextTag(source, name, start, takesRest)
+  if (next && !next.opens) {
+    return { name, attributes, content: source.slice(start, next.start), end: next.end }
   }
   if (REFERENCES.some((key) => attributes.get(key))) {
     return { name, attributes, content: '', end: start }
   }
-  return takesRest && !closing && /^[ \t]*(?:[\r\n]|$)/.test(source.slice(start, start + 200))
+  return takesRest && !next && /^[ \t]*(?:[\r\n]|$)/.test(source.slice(start, start + 200))
     ? { name, attributes, content: source.slice(start), end: source.length }
     : null
 }

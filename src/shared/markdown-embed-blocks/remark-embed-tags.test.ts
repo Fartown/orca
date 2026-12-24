@@ -57,6 +57,31 @@ it('does not let a tag that was never closed hide the blocks after it', () => {
   ])
 })
 
+it('ends a page at its own closing tag, not at one a browser would not take for a tag', () => {
+  const page = [
+    '<!-- </html5-block> -->',
+    '<style>b::after { content: "</html5-block>" }</style>',
+    `<button title="</html5-block>" onclick='add("<html5-block>")'>it's</button>`,
+    '<script>',
+    'const example = `',
+    '</html5-block>',
+    '`',
+    '</script>'
+  ].join('\n')
+  expect(blocks(`<html5-block>\n${page}\n</html5-block>\n\n# after`)).toEqual([
+    `[html-box] ${page}`,
+    'heading(after)'
+  ])
+  // A script that is never closed takes the closing tag in for a browser, but not for the document.
+  expect(blocks('<html5-block>\n<script>\nlet a = "</html5-block>"\n</html5-block>\n\nb')).toEqual([
+    '[html-box] <script>\nlet a = "</html5-block>"',
+    'paragraph(b)'
+  ])
+  expect(blocks(`<whiteboard type="mermaid">\nA[x <y it's] --> B\n</whiteboard>\n\ndon't`)).toEqual(
+    ["[mermaid] A[x <y it's] --> B", "paragraph(don't)"]
+  )
+})
+
 it('leaves tags written as code alone', () => {
   expect(
     blocks('`<html5-block path="a"/>`\n\n```html\n<whiteboard path="b"/>\n```\n\n\\<whiteboard/>')

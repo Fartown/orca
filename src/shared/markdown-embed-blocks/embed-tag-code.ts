@@ -1,5 +1,6 @@
 import { markdownDiagramEmbedLanguage } from './diagram-embed-language'
-import { decodeHtmlText, type MarkdownEmbedTag } from './embed-tag'
+import { decodeHtmlEntities } from '../text/html-entities'
+import type { MarkdownEmbedTag } from './embed-tag'
 
 /** What a tag says as a code block: the language that decides how it is shown, and its text. */
 export type MarkdownEmbedTagCode = { language: string; value: string }
@@ -50,7 +51,7 @@ function dedent(text: string): string {
 /** Markup is taken as it is; anything else, and markup that was escaped, is text of the element. */
 function writtenContent(content: string): string {
   const text = content.trim()
-  return text.startsWith('<') ? text : decodeHtmlText(dedent(content))
+  return text.startsWith('<') ? text : decodeHtmlEntities(dedent(content))
 }
 
 export function markdownEmbedTagCode(tag: MarkdownEmbedTag, written: string): MarkdownEmbedTagCode {

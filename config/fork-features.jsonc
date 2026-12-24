@@ -7379,6 +7379,7 @@
         "src/shared/document-preview/pan-zoom-view.ts",
         "src/shared/file-content/image-file-signature.ts",
         "src/shared/file-preview/svg-document.ts",
+        "src/shared/text/html-entities.ts",
         "src/shared/native-chat/file-access/native-chat-href-routing.ts",
         "src/shared/markdown/markdown-front-matter.ts",
         "src/shared/native-chat/visuals/native-chat-visual-shell.ts",
