@@ -7,7 +7,7 @@
  */
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { compile } from 'tailwindcss'
@@ -50,11 +50,8 @@ const VIEWER_STAND_INS = [
     file: 'viewer-store-shim.ts',
     importers: [
       'components/editor/markdown/navigation/MarkdownTableOfContentsPanel.tsx',
-      'components/editor/diagrams/use-mermaid-diagram-expand.ts',
-      'components/editor/diagrams/DiagramViewerModal.tsx',
       'components/editor/document-images/PanZoomImageDialog.tsx',
-      'components/editor/viewer-viewport/use-image-preview-close-shortcut.ts',
-      'components/self-hosted-artifacts/share-viewer/ShareViewerPage.tsx'
+      'components/editor/viewer-viewport/use-image-preview-close-shortcut.ts'
     ]
   },
   {
@@ -67,10 +64,30 @@ const VIEWER_STAND_INS = [
     file: 'viewer-app-link-shim.ts',
     importers: [
       'components/diff-comments/DiffCommentCard.tsx',
-      'markdown-embed-blocks/HtmlBoxFrame.tsx'
+      'markdown-embed-blocks/HtmlBoxFrame.tsx',
+      'markdown-embed-blocks/board/Board.tsx'
     ]
   }
 ]
+
+/**
+ * Parts of the page in a file of their own beside the page script, fetched by the first document
+ * that needs them: the name `importShareViewerFile` loads it by, and the module it holds.
+ */
+const LAZY_FILES = {
+  board: 'board/Board.tsx'
+}
+
+/** What the page script lends those files, so React and the app's own parts ship once. */
+const LENT_MODULES = [
+  'react',
+  'react/jsx-runtime',
+  'react-dom',
+  '@/components/ui/button',
+  '@/i18n/use-translate',
+  '@/lib/class-names'
+]
+const LENT_MODULES_GLOBAL = '__orcaShareViewerModules'
 
 /** App rules the page depends on; upstream moving a sheet out of the bundle fails the build instead of unstyling the page. */
 const REQUIRED_STYLE_RULES = [
@@ -203,6 +220,67 @@ async function buildPlantUmlEngine(outDir, portable) {
   return portable ? `${file}?v=${contentVersion(outDir, [file])}` : file
 }
 
+/** The page script: the viewer, and the lent modules where the other files look for them. */
+const viewerScript = () => ({
+  contents: [
+    ...LENT_MODULES.map((id, index) => `import * as lent${index} from ${JSON.stringify(id)}`),
+    `import ${JSON.stringify(join(VIEWER_DIR, 'viewer-entry.tsx'))}`,
+    `globalThis.${LENT_MODULES_GLOBAL} = {`,
+    ...LENT_MODULES.map((id, index) => `  ${JSON.stringify(id)}: lent${index},`),
+    '}'
+  ].join('\n'),
+  resolveDir: RENDERER_SRC
+})
+
+const borrowModulesPlugin = {
+  name: 'orca-share-viewer-borrow-modules',
+  setup(pluginBuild) {
+    const namespace = 'orca-borrowed-modules'
+    pluginBuild.onResolve({ filter: /.*/ }, ({ path }) =>
+      LENT_MODULES.includes(path) ? { path, namespace } : undefined
+    )
+    pluginBuild.onLoad({ filter: /.*/, namespace }, ({ path }) => ({
+      contents: `module.exports = globalThis.${LENT_MODULES_GLOBAL}[${JSON.stringify(path)}]`
+    }))
+  }
+}
+
+const sourceFilesOf = (metafile) =>
+  Object.keys(metafile.inputs)
+    .filter((input) => /\.[cm]?[jt]sx?$/.test(input) && !input.includes('node_modules'))
+    .map((input) => resolve(ROOT, input))
+
+/** Builds the lazy files; their addresses go into the page script, their sources into its styles. */
+async function buildLazyFiles(outDir, portable) {
+  const result = await build({
+    absWorkingDir: ROOT,
+    entryPoints: Object.fromEntries(
+      Object.entries(LAZY_FILES).map(([name, module]) => [name, join(EMBED_BLOCKS_DIR, module)])
+    ),
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: ['es2022'],
+    jsx: 'automatic',
+    minify: true,
+    legalComments: 'none',
+    outdir: outDir,
+    entryNames: portable ? '[name].orcad' : '[name].[hash]',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    metafile: true,
+    logLevel: 'warning',
+    plugins: [borrowModulesPlugin, viewerResolvePlugin(async () => '')]
+  })
+  const addresses = {}
+  for (const output of Object.keys(result.metafile.outputs)) {
+    const file = basename(output)
+    addresses[file.slice(0, file.indexOf('.'))] = portable
+      ? `${file}?v=${contentVersion(outDir, [file])}`
+      : file
+  }
+  return { addresses, sourceFiles: sourceFilesOf(result.metafile) }
+}
+
 function viewerResolvePlugin(appStyles) {
   return {
     name: 'orca-share-viewer-resolve',
@@ -210,12 +288,13 @@ function viewerResolvePlugin(appStyles) {
       pluginBuild.onResolve({ filter: /^@\/i18n\/i18n$/ }, () => ({
         path: join(VIEWER_DIR, 'viewer-i18n-shim.ts')
       }))
-      // Why: the app loads the PlantUML engine as a bundler chunk, which a one-script page has none of.
-      pluginBuild.onResolve({ filter: /^\.\/plantuml-diagrams$/ }, (args) =>
-        args.resolveDir === EMBED_BLOCKS_DIR
-          ? { path: join(EMBED_BLOCKS_DIR, 'plantuml-diagrams.share-viewer.ts') }
+      // Why: the app loads these through bundler chunks, which a one-script page has none of.
+      pluginBuild.onResolve({ filter: /^\.\/[\w-]+$/ }, (args) => {
+        const standIn = join(EMBED_BLOCKS_DIR, `${args.path}.share-viewer.ts`)
+        return args.resolveDir === EMBED_BLOCKS_DIR && existsSync(standIn)
+          ? { path: standIn }
           : undefined
-      )
+      })
       // Why: useTranslate reads the catalog through its sibling module, which would ship every locale.
       pluginBuild.onResolve({ filter: /^\.\/i18n$/ }, (args) =>
         args.importer.split('\\').join('/').endsWith('i18n/use-translate.ts')
@@ -264,11 +343,11 @@ function viewerBuildOptions(
   outDir,
   portable,
   appStyles,
-  { messages = {}, plantUmlEngine = '' } = {}
+  { messages = {}, plantUmlEngine = '', lazyFiles = {} } = {}
 ) {
   return {
     absWorkingDir: ROOT,
-    entryPoints: [join(VIEWER_DIR, 'viewer-entry.tsx')],
+    stdin: viewerScript(),
     bundle: true,
     format: 'iife',
     platform: 'browser',
@@ -290,7 +369,8 @@ function viewerBuildOptions(
       'process.env.NODE_ENV': '"production"',
       'import.meta.hot': 'undefined',
       __ORCA_SHARE_VIEWER_MESSAGES__: JSON.stringify(messages),
-      __ORCA_SHARE_VIEWER_PLANTUML_ENGINE__: JSON.stringify(plantUmlEngine)
+      __ORCA_SHARE_VIEWER_PLANTUML_ENGINE__: JSON.stringify(plantUmlEngine),
+      __ORCA_SHARE_VIEWER_FILES__: JSON.stringify(lazyFiles)
     },
     metafile: true,
     logLevel: 'warning',
@@ -304,19 +384,21 @@ async function collectViewerSourceFiles(outDir, portable) {
     ...viewerBuildOptions(outDir, portable, async () => ''),
     write: false
   })
-  return Object.keys(result.metafile.inputs)
-    .filter((input) => /\.[cm]?[jt]sx?$/.test(input) && !input.includes('node_modules'))
-    .map((input) => resolve(ROOT, input))
+  return sourceFilesOf(result.metafile)
 }
 
 export async function buildArtifactShareViewer(outDir = OUT_DIR, { portable = false } = {}) {
   rmSync(outDir, { recursive: true, force: true })
   mkdirSync(outDir, { recursive: true })
-  const sourceFiles = await collectViewerSourceFiles(outDir, portable)
+  const lazyFiles = await buildLazyFiles(outDir, portable)
+  const sourceFiles = [
+    ...new Set([...(await collectViewerSourceFiles(outDir, portable)), ...lazyFiles.sourceFiles])
+  ]
   const result = await build(
     viewerBuildOptions(outDir, portable, () => compileAppStyles(sourceFiles), {
       messages: collectViewerMessages(sourceFiles.map((file) => readFileSync(file, 'utf8'))),
-      plantUmlEngine: await buildPlantUmlEngine(outDir, portable)
+      plantUmlEngine: await buildPlantUmlEngine(outDir, portable),
+      lazyFiles: lazyFiles.addresses
     })
   )
   const outputs = Object.keys(result.metafile.outputs).map((output) => basename(output))

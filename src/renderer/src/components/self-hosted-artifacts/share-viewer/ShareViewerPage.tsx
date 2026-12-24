@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Toaster } from 'sonner'
-import DiagramViewerModal from '@/components/editor/diagrams/DiagramViewerModal'
 import { MarkdownPreviewBody } from '@/components/editor/markdown-preview/render-tree/MarkdownPreviewBody'
 import { MarkdownTableOfContentsPanel } from '@/components/editor/markdown/navigation/MarkdownTableOfContentsPanel'
 import { scrollToAnchorInEditor } from '@/components/editor/markdown/navigation/markdown-anchor-scroll'
@@ -13,7 +12,7 @@ import { revealMarkdownNavigationDetails } from '@/components/editor/markdown/na
 import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
 import { exceedsMarkdownRichModeSizeLimit } from '@/components/editor/markdown/render-mode/markdown-rich-size-limit'
 import { translate } from '@/i18n/i18n'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { BoardsContext } from '@/markdown-embed-blocks/boards-context'
 import { ShareCommentInlineContext } from './ShareCommentBlock'
 import { ShareCommentHighlights, ShareSelectionCommentButton } from './ShareCommentHighlights'
 import { ShareCommentPlacementsProvider } from './ShareCommentPlacements'
@@ -112,14 +111,13 @@ export function ShareViewerPage({
   document: ShareDocument
 }): React.JSX.Element {
   const isDark = usePrefersDark()
-  const diagramOpen = useAppStoreKey('activeModal') === 'diagram-viewer'
   return (
     <ShareCommentsProvider>
       <ShareImageViewerProvider>
-        <ShareViewerLayout document={shared} isDark={isDark} />
+        <BoardsContext value>
+          <ShareViewerLayout document={shared} isDark={isDark} />
+        </BoardsContext>
       </ShareImageViewerProvider>
-      {/* Same diagram viewer the app opens from its Markdown preview. */}
-      {diagramOpen ? <DiagramViewerModal /> : null}
       <Toaster theme={isDark ? 'dark' : 'light'} position="bottom-center" />
     </ShareCommentsProvider>
   )

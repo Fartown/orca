@@ -3810,8 +3810,6 @@
       "goal": "文件在哪台电脑就由那台电脑的 Orca 在局域网提供链接，本机文件与 SSH 主机上的文件走同一套规则",
       "journal": "docs/issue/自托管产物后端/journal.md",
       "dependsOn": [
-        "src/renderer/src/components/editor/diagrams/DiagramViewerModal.tsx",
-        "src/renderer/src/components/editor/diagrams/use-mermaid-diagram-expand.ts",
         "src/main/runtime/rpc/callers/rpc-caller-scope.ts",
         "src/renderer/src/components/native-chat/media/visuals/native-chat-visual-owner.tsx",
         "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
@@ -3897,6 +3895,9 @@
         "src/renderer/src/components/settings/host-scope/use-host-setting.ts",
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownEmbedBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/MermaidBoard.tsx",
+        "src/renderer/src/markdown-embed-blocks/SvgFileBoard.tsx",
+        "src/renderer/src/markdown-embed-blocks/boards-context.ts",
         "src/renderer/src/markdown-embed-blocks/embed-fence.ts",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts"
       ],
@@ -7383,6 +7384,21 @@
           "file": "src/renderer/src/components/editor/diagrams/MermaidBlock.tsx",
           "mustContain": "renderDiagram(result.svg)",
           "why": "a drawn Mermaid diagram can be handed to the board the other drawings are shown on"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
+          "mustContain": "<MermaidBoard svg={svg} source={source} />",
+          "why": "Mermaid diagrams on a shared page are boards too"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
+          "mustContain": "<SvgFileBoard {...image}",
+          "why": "an SVG file that stands alone in its paragraph, such as a Feishu whiteboard export, is a board"
+        },
+        {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "board: 'board/Board.tsx'",
+          "why": "the board's code is a file of its own, fetched only by a shared page that has a drawing"
         },
         {
           "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",

@@ -255,6 +255,7 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: 'artifact-share-viewer/manifest.json' },
   { filename: 'artifact-share-viewer/viewer.orcad.js' },
   { filename: 'artifact-share-viewer/viewer.orcad.css' },
+  { filename: 'artifact-share-viewer/board.orcad.js' },
   { filename: 'artifact-share-viewer/plantuml-engine.orcad.js' },
   ...['acceptance-judge.js', 'acceptance-draft.js'].map((filename) => ({ filename })),
   // Forked so a native @parcel/watcher fault kills the child, not the server.

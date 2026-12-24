@@ -15,6 +15,7 @@ const STANDALONE_COMMON_FILES: readonly string[] = [
   'artifact-share-viewer/manifest.json',
   'artifact-share-viewer/viewer.orcad.js',
   'artifact-share-viewer/viewer.orcad.css',
+  'artifact-share-viewer/board.orcad.js',
   'artifact-share-viewer/plantuml-engine.orcad.js',
   'acceptance-judge.js',
   'acceptance-draft.js',

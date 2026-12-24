@@ -36,6 +36,7 @@ describe('artifact share viewer build', () => {
   it('ships exactly the files the SSH host deploy lists, with fonts inline', async () => {
     const { directory } = await buildInto({ portable: true })
     const files = [
+      'board.orcad.js',
       'manifest.json',
       'plantuml-engine.orcad.js',
       'viewer.orcad.css',
@@ -56,17 +57,19 @@ describe('artifact share viewer build', () => {
     expect(deployed).toEqual([files, files])
   }, 120_000)
 
-  it('keeps the PlantUML engine out of the page script, which names the file beside it', async () => {
-    // A name the engine keeps its loading state under.
-    const engineMarker = '__pl_script_state'
+  it('keeps what few documents need out of the page script, which names the files beside it', async () => {
+    // By file, a name only its own code holds.
+    const markers = { board: 'data-board-outline', 'plantuml-engine': '__pl_script_state' }
     for (const portable of [false, true]) {
       const { directory, manifest } = await buildInto({ portable })
-      const engine = readdirSync(directory).find((name) => name.startsWith('plantuml-engine.'))
       const pageScript = readFileSync(join(directory, manifest.script), 'utf8')
+      for (const [name, marker] of Object.entries(markers)) {
+        const file = readdirSync(directory).find((candidate) => candidate.startsWith(`${name}.`))
 
-      expect(readFileSync(join(directory, engine), 'utf8')).toContain(engineMarker)
-      expect(pageScript).toContain(engine)
-      expect(pageScript).not.toContain(engineMarker)
+        expect(readFileSync(join(directory, file), 'utf8')).toContain(marker)
+        expect(pageScript).toContain(file)
+        expect(pageScript).not.toContain(marker)
+      }
     }
   }, 240_000)
 })

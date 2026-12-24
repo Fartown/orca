@@ -3,10 +3,11 @@ import type { Components } from 'react-markdown'
 import CodeBlockCopyButton from '@/components/editor/markdown-preview/render-tree/CodeBlockCopyButton'
 import MermaidBlock from '@/components/editor/diagrams/MermaidBlock'
 import { MARKDOWN_DOC_LINK_PREFIX } from '@/components/editor/markdown/documents/markdown-doc-links'
-import { useMermaidDiagramExpand } from '@/components/editor/diagrams/use-mermaid-diagram-expand'
 import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-github-callout'
 import { readGitHubCalloutKind } from '../../../../../shared/github/markdown/github-callouts'
 import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
+import { MermaidBoard } from '@/markdown-embed-blocks/MermaidBoard'
+import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 import { markdownEmbedCode, markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
 import { ShareCommentBlock, ShareCommentListItem } from './ShareCommentBlock'
 import { ShareImage } from './ShareImageViewer'
@@ -63,13 +64,16 @@ const ShareCode: NonNullable<Components['code']> = function ShareCode({
   children,
   ...props
 }) {
-  const expandDiagram = useMermaidDiagramExpand()
   const embed = markdownEmbedCode(_node)
   if (embed) {
     return <MarkdownEmbedBlock {...embed} />
   }
+  const source = String(children).trimEnd()
   return /language-mermaid/.test(className || '') ? (
-    <MermaidBlock content={String(children).trimEnd()} onExpand={expandDiagram} />
+    <MermaidBlock
+      content={source}
+      renderDiagram={(svg) => <MermaidBoard svg={svg} source={source} />}
+    />
   ) : (
     <code className={className} {...props}>
       {children}
@@ -77,7 +81,7 @@ const ShareCode: NonNullable<Components['code']> = function ShareCode({
   )
 }
 
-// Same copy button as the app's preview; a diagram keeps its source copy beside the expand button.
+// Same copy button as the app's preview; a board and a page copy their source from their own tools.
 const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) => {
   const isMermaid = Boolean(
     node?.children.some(
@@ -93,11 +97,10 @@ const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) 
   const embed = markdownEmbedFence(node)
   return (
     <ShareCommentBlock node={node}>
-      {/* An html-box copies its source from its own toolbar; a button here would cover the page. */}
-      {embed?.language === 'html-box' ? (
+      {isMermaid || embed?.language === 'html-box' || embed?.language === 'svg' ? (
         children
       ) : (
-        <CodeBlockCopyButton {...props} wrapInPre={!isMermaid && !embed}>
+        <CodeBlockCopyButton {...props} wrapInPre={!embed}>
           {children}
         </CodeBlockCopyButton>
       )}
@@ -106,11 +109,14 @@ const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) 
 }
 
 // Blocks a reader can comment on; each gets the app's annotation rail beside it.
-const ShareParagraph: NonNullable<Components['p']> = ({ node, ...props }) => (
-  <ShareCommentBlock node={node}>
-    <p {...props} />
-  </ShareCommentBlock>
-)
+const ShareParagraph: NonNullable<Components['p']> = ({ node, ...props }) => {
+  const image = soleSvgImage(node)
+  return (
+    <ShareCommentBlock node={node}>
+      {image ? <SvgFileBoard {...image} image={<p {...props} />} /> : <p {...props} />}
+    </ShareCommentBlock>
+  )
+}
 const ShareH1: NonNullable<Components['h1']> = ({ node, ...props }) => (
   <ShareCommentBlock node={node}>
     <h1 {...props} />
