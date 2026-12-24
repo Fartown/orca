@@ -282,10 +282,10 @@ function viewerResolvePlugin(appStyles) {
       pluginBuild.onResolve({ filter: /^@\/i18n\/i18n$/ }, () => ({
         path: join(VIEWER_DIR, 'viewer-i18n-shim.ts')
       }))
-      // Why: the app loads these through bundler chunks, which a one-script page has none of.
-      pluginBuild.onResolve({ filter: /^\.\/[\w-]+$/ }, (args) => {
-        const standIn = join(EMBED_BLOCKS_DIR, `${args.path}.share-viewer.ts`)
-        return args.resolveDir === EMBED_BLOCKS_DIR && existsSync(standIn)
+      // Why: these reach for the app's window or its bundler chunks, and the page has neither.
+      pluginBuild.onResolve({ filter: /^\.\.?\/[\w-]+$/ }, (args) => {
+        const standIn = `${resolve(args.resolveDir, args.path)}.share-viewer.ts`
+        return dirname(standIn) === EMBED_BLOCKS_DIR && existsSync(standIn)
           ? { path: standIn }
           : undefined
       })
