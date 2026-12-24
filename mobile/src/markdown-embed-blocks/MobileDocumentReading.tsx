@@ -1,4 +1,5 @@
-import { View } from 'react-native'
+import type { Ref } from 'react'
+import { View, type HostInstance } from 'react-native'
 import { MarkdownLinkHandlerContext } from '../components/markdown/links/markdown-link-handler'
 import { Presence } from '../components/motion/AutoHeight'
 import { MobileFileMarkdownPreview } from '../files/markdown/MobileFileMarkdownPreview'
@@ -12,6 +13,7 @@ import { useWorkspaceClient } from '../worktree/execution-hosts/use-workspace-cl
 
 /** A document of a session as the preview of its file shows it, with what can be done at its foot. */
 export function MobileDocumentReading({
+  frameRef,
   session: { client, hostId, worktreeId },
   path,
   content,
@@ -19,6 +21,7 @@ export function MobileDocumentReading({
   onOpenLink,
   onOpenFile
 }: {
+  frameRef: Ref<HostInstance> | undefined
   session: { client: MobileFilePreviewRpcSender | null; hostId: string; worktreeId: string }
   path: string
   content: string
@@ -29,7 +32,7 @@ export function MobileDocumentReading({
   const styles = useThemedStyles(stylesSheet)
   const connected = useWorkspaceClient(hostId).state === 'connected'
   return (
-    <View style={styles.frame}>
+    <View ref={frameRef} style={styles.frame}>
       <MarkdownLinkHandlerContext value={onOpenLink}>
         <MobileFileMarkdownPreview
           mode="preview"

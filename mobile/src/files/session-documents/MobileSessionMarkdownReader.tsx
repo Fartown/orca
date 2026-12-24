@@ -93,7 +93,7 @@ export function MarkdownReader({
   const loadImageSource = (path: string) =>
     loadMarkdownPreviewImage(client, worktreeId, documentPath, path)
   const ready = doc?.status === 'ready' ? doc : null
-  const { isReading, editing, setEditing, withWay } = useReadingFirst(documentId, ready)
+  const { isReading, editing, setEditing, withWay, frameRef } = useReadingFirst(documentId, ready)
   const editDraft = useDocumentEditDraft({
     draftKey,
     base: ready?.content ?? null,
@@ -122,6 +122,7 @@ export function MarkdownReader({
     return (
       <MobileDocumentReading
         key={documentId}
+        frameRef={frameRef}
         session={session}
         path={documentPath}
         content={doc.localContent}
@@ -132,7 +133,7 @@ export function MarkdownReader({
     )
   }
   return (
-    <View style={styles.markdownEditor}>
+    <View ref={frameRef} style={styles.markdownEditor}>
       <MobileRichMarkdownEditor
         key={documentId}
         content={doc.localContent}

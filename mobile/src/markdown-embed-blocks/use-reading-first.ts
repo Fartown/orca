@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
+import type { HostInstance } from 'react-native'
 import type { MobileMarkdownNoteBarProps } from '../files/session-documents/MobileMarkdownNoteBar'
 import type { MarkdownDocState } from '../files/session-documents/session-document-state'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { isDrawnInReading } from './drawn-in-reading'
+import { useKeptPlace } from './use-kept-place'
 
 type ReadyDoc = Extract<MarkdownDocState, { status: 'ready' }>
 type Bar = MobileMarkdownNoteBarProps | null
@@ -23,6 +25,8 @@ export function useReadingFirst(
   setEditing: (editing: boolean) => void
   /** Adds the way between the two to what is at the foot of the document. */
   withWay: (bar: Bar) => Bar
+  /** Of what either of them is in, so that one opens where the other was. */
+  frameRef: ((host: HostInstance | null) => void) | undefined
 } {
   const t = useMobileTranslation()
   const content = doc?.content ?? ''
@@ -30,6 +34,7 @@ export function useReadingFirst(
   const [state, setState] = useState({ documentId, ...UNTOUCHED })
   const isClean = doc !== null && !doc.isDirty && !doc.saving
   const isReading = isDrawn && isClean && !(state.edits && doc.editable)
+  const keptPlaceRef = useKeptPlace(documentId, isReading)
   // The same reader shows one tab after another, and one that can no longer be edited is read again.
   if (state.documentId !== documentId || (isReading && state.edits)) {
     setState({ documentId, ...UNTOUCHED })
@@ -57,6 +62,7 @@ export function useReadingFirst(
     isReading,
     editing: state.editing,
     setEditing,
+    frameRef: isDrawn ? keptPlaceRef : undefined,
     withWay: (bar) =>
       !way
         ? bar
