@@ -13,13 +13,18 @@ import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/
 import { readHtmlBoxHeight } from './html-box-heights'
 import type { HtmlBoxHolder, HtmlBoxRun, HtmlBoxRunState } from './html-box-run'
 import { closeHtmlBox, leaveHtmlBox, seeHtmlBox, showHtmlBox } from './html-box-runs'
+import { takeTurn } from './html-box-turns'
+
+/** A page started ahead of the reader gets this long to draw itself in before it stands still. */
+const SETTLE_MS = 2_000
 
 const neverChanges = (): (() => void) => () => undefined
 
-/** The running page of a block: from when the reader first comes near until its place is needed. */
+/** The running page of a block: from when the reader first gets close until its place is needed. */
 export function useHtmlBoxRun({
   slotRef,
   source,
+  reached,
   near,
   filling,
   theme,
@@ -27,6 +32,8 @@ export function useHtmlBoxRun({
 }: {
   slotRef: RefObject<HTMLElement | null>
   source: string
+  /** The reader may get to it soon: it should be there by then. */
+  reached: boolean
   near: boolean
   filling: boolean
   theme: NativeChatVisualTheme
@@ -39,10 +46,14 @@ export function useHtmlBoxRun({
 } {
   const { document: owner, onGesture, beforeLeaving } = useContext(EmbedSurfaceContext)
   const [run, setRun] = useState<HtmlBoxRun | null>(null)
-  const [wanted, setWanted] = useState(near)
-  if (near && !wanted) {
-    setWanted(true)
-  }
+  const [wanted, setWanted] = useState(false)
+  useLayoutEffect(
+    () =>
+      reached && !wanted && slotRef.current
+        ? takeTurn(slotRef.current, () => setWanted(true))
+        : undefined,
+    [reached, slotRef, wanted]
+  )
   const [attempt, setAttempt] = useState(0)
   /** The page the reader sees, and the one that takes its place once there is something to see. */
   const shown = useRef<HtmlBoxRun | null>(null)
@@ -151,7 +162,11 @@ export function useHtmlBoxRun({
     if (!run) {
       return
     }
-    run.rest(!near && !filling)
+    if (!near && !filling) {
+      const settling = window.setTimeout(() => run.rest(true), SETTLE_MS)
+      return () => window.clearTimeout(settling)
+    }
+    run.rest(false)
     // Leaving it is when it was looked at last.
     return () => seeHtmlBox(run)
   }, [filling, near, run])

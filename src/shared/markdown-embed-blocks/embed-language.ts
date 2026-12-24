@@ -29,6 +29,15 @@ export function markdownEmbedLanguageOfClass(className: unknown): string | null 
   return null
 }
 
+/** Whether a node of rendered Markdown is code that is shown as a page that runs. */
+export function isWebPageCode(node: Nodes): boolean {
+  const language =
+    node.type === 'element' && node.tagName === 'code'
+      ? markdownEmbedLanguageOfClass(node.properties.className)
+      : null
+  return language !== null && (languageOfEmbedFile(language) ?? language) === HTML_BOX_LANGUAGE
+}
+
 /** Whether a node of rendered Markdown is code that is shown as what it describes. */
 export const isEmbedCode = (node: Nodes): boolean =>
   node.type === 'element' &&

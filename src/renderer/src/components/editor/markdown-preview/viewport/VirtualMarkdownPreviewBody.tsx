@@ -12,6 +12,7 @@ import type { Components } from 'react-markdown'
 import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { withPagesAround } from '@/markdown-embed-blocks/preview-pages'
 import { scrollTopCache } from '@/components/editor/model-lifetime/retention/editor-view-state-cache'
 import { renderMarkdownPreviewTree } from '../render-tree/markdown-preview-render-tree'
 import { scrollMarkdownPreviewVirtualizer } from './markdown-preview-anchor-navigation'
@@ -112,8 +113,13 @@ export function VirtualMarkdownPreviewBody({
     [document]
   )
   const rangeExtractor = useCallback(
-    (range: Range) => markdownPreviewViewportIndices(range, pinnedAnnotationIndex),
-    [pinnedAnnotationIndex]
+    (range: Range) =>
+      withPagesAround(
+        markdownPreviewViewportIndices(range, pinnedAnnotationIndex),
+        range,
+        document
+      ),
+    [document, pinnedAnnotationIndex]
   )
   const layout = useMarkdownPreviewBodyLayout(virtualBodyRef, rootRef)
   const minimumRowHeight = markdownPreviewMinimumRowHeight(layout.height)

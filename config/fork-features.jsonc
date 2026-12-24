@@ -3810,6 +3810,7 @@
       "goal": "文件在哪台电脑就由那台电脑的 Orca 在局域网提供链接，本机文件与 SSH 主机上的文件走同一套规则",
       "journal": "docs/issue/自托管产物后端/journal.md",
       "dependsOn": [
+        "src/shared/markdown-embed-blocks/html-box-frame.ts",
         "src/main/runtime/rpc/callers/rpc-caller-scope.ts",
         "src/renderer/src/components/native-chat/media/visuals/native-chat-visual-owner.tsx",
         "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
@@ -7332,7 +7333,9 @@
         "src/shared/markdown-embed-blocks/html-box-guest-script.ts",
         "src/shared/markdown-embed-blocks/html-box-databases.ts",
         "src/shared/markdown-embed-blocks/html-box-database-host.ts",
-        "src/renderer/src/markdown-embed-blocks/html-box-frame.share-viewer.html",
+        "src/shared/markdown-embed-blocks/html-box-frame.ts",
+        "src/main/markdown-embed-blocks/html-box-frames.ts",
+        "src/renderer/src/markdown-embed-blocks/reader-rush.ts",
         "src/shared/markdown-embed-blocks/html-box-guest/page-databases.generated.ts",
         "config/scripts/markdown-embed-blocks/build-html-box-databases.mjs",
         "src/shared/markdown-embed-blocks/svg-embed-source.ts",
@@ -7469,6 +7472,10 @@
         "src/renderer/src/components/editor/rich-markdown/search/rich-markdown-search-matches-cache.ts",
         "src/renderer/src/hooks/clipboard/use-clipboard-text-copy-feedback.ts",
         "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-tree-content.ts",
+        "src/renderer/src/app-shell/platform/web-client-location.ts",
+        "src/shared/identifiers/non-secure-context-uuid.ts",
+        "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-types.ts",
+        "src/renderer/src/components/native-chat/pane/ownership/native-chat-tab-owner.ts",
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/lib/browser/navigation/app-http-link-open.ts",
         "src/renderer/src/lib/class-names.ts",
@@ -7660,6 +7667,16 @@
           "why": "preview search skips the source of a block shown as what it describes, so its match count equals what can be highlighted"
         },
         {
+          "file": "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
+          "mustContain": "webPages: webPageBlocks(tree)",
+          "why": "says which blocks of a document are web pages, for the preview to put the next ones in place early"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/viewport/VirtualMarkdownPreviewBody.tsx",
+          "mustContain": "withPagesAround(",
+          "why": "a web page is in the document before the reader gets to it: one that starts on screen holds up the scroll"
+        },
+        {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
           "mustContain": "<ZoomablePreviewImage",
           "why": "a plain click on a preview image opens the pan and zoom viewer"
@@ -7768,6 +7785,16 @@
           "file": "src/renderer/src/components/editor/rich-markdown/search/useRichMarkdownSearch.ts",
           "mustContain": "useFindMatches(isSearchOpen)",
           "why": "find looks again when the source of a page is opened or closed: the document itself has not changed then"
+        },
+        {
+          "file": "src/main/startup/chromium-policy/privileged-custom-schemes.ts",
+          "mustContain": "HTML_BOX_CUSTOM_SCHEME",
+          "why": "each html-box page of the desktop app starts at an address of its own, so that it gets a process of its own"
+        },
+        {
+          "file": "src/main/startup/preview-protocol-handlers.ts",
+          "mustContain": "installHtmlBoxFrames()",
+          "why": "answers at those addresses; without it every page stays behind its spinner"
         },
         {
           "file": "src/renderer/src/components/editor/markdown/render-mode/markdown-rich-mode.ts",

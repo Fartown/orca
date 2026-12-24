@@ -1,6 +1,7 @@
 import type { Root } from 'hast'
 import { isPierreHighlightsReady } from '@/lib/syntax-highlighting/pierre-highlights-loader'
 import { isMarkdownEmbedCode } from '@/markdown-embed-blocks/embed-fence'
+import { webPageBlocks } from '@/markdown-embed-blocks/preview-pages'
 import { yieldToEventLoop } from '../../../../../../shared/concurrency/event-loop-yield'
 import { isClipboardTextByteLengthOverLimit } from '../../../../../../shared/clipboard/clipboard-text'
 import '../search/markdown-preview-search'
@@ -90,7 +91,7 @@ export class MarkdownPreviewDocumentEngine {
     }
     const { tree, document } = parseMarkdownPreviewDocument(content)
     this.tree = tree
-    return document
+    return { ...document, webPages: webPageBlocks(tree) }
   }
 
   private render(index: number): MarkdownPreviewRenderedBlock {

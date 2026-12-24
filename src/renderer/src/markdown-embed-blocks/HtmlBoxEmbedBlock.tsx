@@ -18,7 +18,10 @@ import { usePointedBlock } from './use-pointed-block'
 import { useSettled } from './use-settled'
 import { useWithinReach } from './use-within-reach'
 
-/** Started this far ahead of the reader, and told to stand still this far behind them. */
+/** Started this far ahead of the reader. */
+const AHEAD = '2000px'
+const GONE = '2400px'
+/** Set going again this far ahead of them, and told to stand still this far behind. */
 const NEAR = '600px'
 const FAR = '1000px'
 
@@ -39,6 +42,7 @@ export function HtmlBoxEmbedBlock({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null)
   const slotRef = useRef<HTMLDivElement>(null)
   const expandRef = useRef<HTMLButtonElement>(null)
+  const reached = useWithinReach(boxRef, AHEAD, GONE)
   const near = useWithinReach(boxRef, NEAR, FAR)
   const [pointed, onPointer] = usePointedBlock(boxRef)
   const theme = useNativeChatVisualTheme(boxRef)
@@ -52,6 +56,7 @@ export function HtmlBoxEmbedBlock({
   const { run, state, restart } = useHtmlBoxRun({
     slotRef,
     source: reread ? source : typed,
+    reached,
     near,
     filling,
     theme,
@@ -61,11 +66,7 @@ export function HtmlBoxEmbedBlock({
   // Nothing in it tells the app of its size, or of the pointer over it.
   const isAnswer = phase === 'answered'
   const title = run?.traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
-  useEffect(() => {
-    if (run) {
-      run.frame.title = title
-    }
-  }, [run, title])
+  useEffect(() => run?.frame.setAttribute('title', title), [run, title])
 
   // Chat rows re-measure only when a block reports that its size has changed.
   useLayoutEffect(() => {
@@ -115,7 +116,7 @@ export function HtmlBoxEmbedBlock({
           <EmbedIconButton
             label={t('markdownEmbedBlocks.source', 'Source')}
             aria-pressed={sourceView.isShown}
-            className="aria-pressed:bg-accent"
+            variant={sourceView.isShown ? 'secondary' : 'ghost'}
             onClick={sourceView.toggle}
           >
             <Code className="size-3.5" />

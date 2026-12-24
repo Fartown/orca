@@ -3,9 +3,18 @@ import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/
 import type { EmbedDocument } from './embed-surface'
 import { startHtmlBoxRun, type HtmlBoxHolder, type HtmlBoxRun } from './html-box-run'
 import { placeOfPage } from './page-blocks'
+import { distanceFromWindow } from './window-distance'
 
-/** Pages kept going at once; past it the one looked at longest ago starts over when it is needed. */
-const LIVE_LIMIT = 8
+/** Pages kept going at once; past it the one farthest from the reader starts over when it is needed. */
+const LIVE_LIMIT = 5
+/** No page this close to the window is given up for another. */
+const KEPT_WITHIN_PX = 1_000
+/** Nor one that is hardly any farther: the reader may turn back. */
+const WORTH_PX = 500
+/** One that has not said a word for this long is not waited for. */
+const STARTS_WITHIN_MS = 4_000
+/** Farther than any part of a document. */
+const OUT_OF_DOCUMENT = Number.MAX_SAFE_INTEGER
 
 type Place = {
   /** The document the page is part of; null where a page has nothing to come back to. */
@@ -20,8 +29,19 @@ type Wait = { bench: HTMLElement; place: string; end: () => void }
 const canMovePages = (): boolean => 'moveBefore' in Element.prototype
 
 /** Every page that is running, the one looked at longest ago first. */
-const live = new Map<HtmlBoxRun, { document: EmbedDocument | null; wait: Wait | null }>()
+const live = new Map<
+  HtmlBoxRun,
+  { document: EmbedDocument | null; wait: Wait | null; startedAt: number }
+>()
+const listeners = new Set<() => void>()
 let sideline: HTMLElement | null = null
+
+const tell = (): void => Array.from(listeners).forEach((listener) => listener())
+
+/** Calls `listener` whenever a page has started, has changed or is gone. */
+export function watchRuns(listener: () => void): void {
+  listeners.add(listener)
+}
 
 /** Out of sight but as large as it was, so a page waiting here is not laid out again. */
 function benchFor(frame: HTMLIFrameElement): HTMLElement {
@@ -44,17 +64,41 @@ function drop(run: HtmlBoxRun): void {
   run.holder = null
   run.close()
   holder?.onDropped()
+  tell()
 }
 
+/** The pages that can be given up, the farthest first and of those in no document the oldest. */
+function spareRuns(): { run: HtmlBoxRun; away: number }[] {
+  const runs = Array.from(live, ([run, { wait }]) => ({
+    run,
+    away: wait ? OUT_OF_DOCUMENT : distanceFromWindow(run.frame)
+  }))
+  // What the reader did in a page is not ours to lose, and one they can see has to stay.
+  return runs
+    .filter(
+      ({ run, away }) =>
+        away > KEPT_WITHIN_PX && !run.touched && (away === OUT_OF_DOCUMENT || !isStarting(run))
+    )
+    .toSorted((one, other) => other.away - one.away)
+}
+
+function isStarting(run: HtmlBoxRun): boolean {
+  const startedAt = live.get(run)?.startedAt ?? 0
+  return run.state().phase === 'loading' && performance.now() - startedAt < STARTS_WITHIN_MS
+}
+
+export const isAnyStarting = (): boolean => Array.from(live.keys()).some(isStarting)
+
+/** Whether a page this far from the reader can start without costing one that is nearer. */
+export const hasRoomFor = (away: number): boolean =>
+  live.size < LIVE_LIMIT || (spareRuns()[0]?.away ?? 0) > away + WORTH_PX
+
 function makeRoom(): void {
-  for (const run of live.keys()) {
+  for (const { run } of spareRuns()) {
     if (live.size < LIVE_LIMIT) {
       return
     }
-    // What the reader did in a page is not ours to lose, and one they can see has to stay.
-    if (run.resting && !run.touched) {
-      drop(run)
-    }
+    drop(run)
   }
 }
 
@@ -86,7 +130,8 @@ export function showHtmlBox(
   makeRoom()
   const run = startHtmlBoxRun(source, theme, surface)
   run.holder = holder
-  live.set(run, { document: place.document, wait: null })
+  live.set(run, { document: place.document, wait: null, startedAt: performance.now() })
+  run.subscribe(tell)
   slot.append(run.frame)
   return run
 }

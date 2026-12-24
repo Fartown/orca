@@ -1,8 +1,10 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { reaching } from './use-within-reach'
 
-const NEAR = '600px'
+/** The file of a page is read before the page is to start. */
+const NEAR = '2400px'
 
-/** Turns true, and stays true, once the reader has come within a few hundred pixels of `ref`. */
+/** Turns true, and stays true, once the reader may soon get to `ref`. */
 export function useNearViewport(ref: RefObject<Element | null>): boolean {
   const [near, setNear] = useState(false)
   useEffect(() => {
@@ -10,14 +12,9 @@ export function useNearViewport(ref: RefObject<Element | null>): boolean {
     if (near || !element) {
       return
     }
-    // The document scrolls in a box of its own, which only `scrollMargin` reaches into.
-    const reach: IntersectionObserverInit & { scrollMargin: string } = {
-      rootMargin: NEAR,
-      scrollMargin: NEAR
-    }
     const observer = new IntersectionObserver(
       (entries) => entries.some((entry) => entry.isIntersecting) && setNear(true),
-      reach
+      reaching(element, NEAR)
     )
     observer.observe(element)
     return () => observer.disconnect()

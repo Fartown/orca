@@ -2,6 +2,7 @@ import { GUEST_CLIPBOARD } from './html-box-guest/guest-clipboard'
 import { GUEST_DATABASES } from './html-box-guest/guest-databases'
 import { GUEST_GESTURES } from './html-box-guest/guest-gestures'
 import { GUEST_HEIGHT } from './html-box-guest/guest-height'
+import { GUEST_INNER_FRAMES } from './html-box-guest/guest-inner-frames'
 import { GUEST_LINKS } from './html-box-guest/guest-links'
 import { GUEST_REST } from './html-box-guest/guest-rest'
 import { GUEST_SNAPSHOT } from './html-box-guest/guest-snapshot'
@@ -76,6 +77,7 @@ export const HTML_BOX_GUEST_SCRIPT = [
   '__EXTRA__',
   GUEST_GESTURES,
   GUEST_HEIGHT,
+  GUEST_INNER_FRAMES,
   GUEST_SNAPSHOT,
   MESSAGES,
   '})()'

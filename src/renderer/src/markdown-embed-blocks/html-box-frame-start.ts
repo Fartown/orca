@@ -1,0 +1,15 @@
+/** Starts a frame from the empty page at `address`, which asks for its page and becomes it. */
+export function startHtmlBoxFrame(
+  frame: HTMLIFrameElement,
+  address: string,
+  html: string
+): () => void {
+  const onMessage = (event: MessageEvent): void => {
+    if (event.source === frame.contentWindow && event.data === 'orca-html-box-frame') {
+      frame.contentWindow?.postMessage({ orcaHtmlBoxPage: html }, '*')
+    }
+  }
+  window.addEventListener('message', onMessage)
+  frame.src = address
+  return () => window.removeEventListener('message', onMessage)
+}

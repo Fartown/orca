@@ -19,7 +19,9 @@ import { readHtmlBoxStorage } from '../../../shared/markdown-embed-blocks/html-b
 import { newNativeChatVisualChannel } from '../../../shared/native-chat/visuals/native-chat-visual-shell'
 import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/native-chat-visual-theme'
 import { readHtmlBoxHeight, rememberHtmlBoxHeight } from './html-box-heights'
+import { distanceFromWindow } from './window-distance'
 import { writeHtmlBoxFrame } from './html-box-frame-page'
+import { isRushedPast, isScrolledPast, onceReaderLets } from './reader-rush'
 
 /** How long a page that is busy starting up stays behind the spinner. */
 const SHOW_ANYWAY_MS = 1_500
@@ -91,6 +93,7 @@ export function startHtmlBoxRun(
   let filling = false
   let posted = false
   let showing: number | undefined
+  let stopWaiting = (): void => undefined
 
   const update = (change: Partial<HtmlBoxRunState>): void => {
     const next = { ...state, ...change }
@@ -111,8 +114,15 @@ export function startHtmlBoxRun(
       if (filling) {
         update({ phase: 'shown' })
       } else {
-        rememberHtmlBoxHeight(source, message.height)
-        update({ phase: 'shown', height: message.height })
+        const { height } = message
+        rememberHtmlBoxHeight(source, height)
+        // What the reader waits for comes at once; what they already see grows when they stand still.
+        const isInTheWay = state.phase === 'loading' ? isRushedPast : isScrolledPast
+        stopWaiting()
+        stopWaiting = onceReaderLets(
+          () => distanceFromWindow(frame) > 0 || !isInTheWay(frame),
+          () => update({ phase: 'shown', height })
+        )
       }
     } else if (message.kind === 'posted') {
       posted = true
@@ -175,6 +185,7 @@ export function startHtmlBoxRun(
     snapshot: (next, fresh = false) => link.snapshot(htmlBoxTheme(traits, next).css, fresh),
     close() {
       window.clearTimeout(showing)
+      stopWaiting()
       stopWriting()
       link.close()
       listeners.clear()

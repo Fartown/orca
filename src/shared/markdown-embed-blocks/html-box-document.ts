@@ -75,7 +75,11 @@ export function buildHtmlBoxDocument(args: {
     ...surface
   }).replaceAll('<', '\\u003c')
   const head: Node[] = [
-    element(page, 'style', ':where(html){font-family:system-ui,sans-serif}'),
+    element(
+      page,
+      'style',
+      ':where(html){font-family:system-ui,sans-serif}iframe[data-orca-waiting]{visibility:hidden!important}'
+    ),
     element(page, 'style', theme.css, 'orca-html-box-theme'),
     // Written last, so a page's text cannot be taken for the placeholder it replaces.
     element(
