@@ -7,6 +7,7 @@ import { encodeRawMarkdownHtmlForRichEditor } from '@/components/editor/rich-mar
 import { createRichMarkdownExtensions } from '@/components/editor/rich-markdown/schema/rich-markdown-extensions'
 
 const RED = '<span style="color: red">'
+const BLUE = '<span style="color: blue">'
 
 /** Opens `source` and selects from before the first `|` in the text to after the second one. */
 function open(source: string): Editor {
@@ -43,6 +44,7 @@ const edited = (source: string, edit: (editor: Editor) => void): string => {
 
 const enter = (editor: Editor): void => void editor.commands.keyboardShortcut('Enter')
 const remove = (editor: Editor): void => void editor.commands.deleteSelection()
+const type = (editor: Editor): void => editor.view.dispatch(editor.state.tr.insertText('字'))
 
 describe('tags that give text its look', () => {
   it.each([
@@ -69,13 +71,44 @@ describe('tags that give text its look', () => {
     expect(edited(source, remove)).toBe(result)
   })
 
-  it('writes the source again after the split is undone', () => {
-    const source = `甲${RED}<u>一|二</u></span>乙`
+  it.each([
+    ['两种颜色', `${RED}一|二</span>${BLUE}三|四</span>`, `${RED}一字</span>${BLUE}四</span>`],
+    [
+      '里外两对和另一对',
+      `${RED}<u>一|二</u></span>${BLUE}<u>三|四</u>五</span>`,
+      `${RED}<u>一字</u></span>${BLUE}<u>四</u>五</span>`
+    ],
+    [
+      '从外面一对到里面一对',
+      `${RED}一|二${BLUE}三|四</span>五</span>`,
+      `${RED}一字${BLUE}四</span>五</span>`
+    ],
+    [
+      '从里面一对到外面一对',
+      `${RED}一${BLUE}二|三</span>四|五</span>`,
+      `${RED}一${BLUE}二字</span>五</span>`
+    ],
+    [
+      '隔着没有样式的字',
+      `${RED}一|二</span>甲${BLUE}三|四</span>`,
+      `${RED}一字</span>${BLUE}四</span>`
+    ],
+    ['同一种颜色', `${RED}一|二</span>甲${RED}三|四</span>`, `${RED}一字四</span>`],
+    ['只有后一半有样式', `一|二${BLUE}三|四</span>`, `一字${BLUE}四</span>`]
+  ])('keeps the look of what is beside a replacement: %s', (_, source, result) => {
+    expect(edited(source, type)).toBe(result)
+  })
+
+  it.each([
+    ['拆成两段', enter],
+    ['换掉中间的字', type]
+  ])('writes the source again after an edit is undone: %s', (_, edit) => {
+    const source = `甲${RED}<u>一|二</u></span>${BLUE}三|四</span>乙`
     const undone = edited(source, (editor) => {
-      enter(editor)
+      edit(editor)
       editor.commands.undo()
     })
-    expect(undone).toBe(source.replace('|', ''))
+    expect(undone).toBe(source.replaceAll('|', ''))
   })
 
   it('leaves tags that have no other half as they are', () => {

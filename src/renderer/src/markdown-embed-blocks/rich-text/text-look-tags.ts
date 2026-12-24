@@ -97,6 +97,7 @@ export const textLookTags = (): Plugin<DecorationSet> =>
     },
     appendTransaction(transactions, before, after) {
       const isEdit =
+        this.getState(before) !== DecorationSet.empty &&
         transactions.some(({ docChanged }) => docChanged) &&
         transactions.every((transaction) => transaction.getMeta('addToHistory') !== false)
       const tr = isEdit ? mendLookTags(transactions, before, after) : after.tr

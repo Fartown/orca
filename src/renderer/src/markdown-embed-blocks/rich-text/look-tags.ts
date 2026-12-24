@@ -7,7 +7,8 @@ export type LookTag = { node: Node; from: number; to: number }
 /** Two tags with something between them, and how that looks. */
 export type Look = { css: string; open: LookTag; close: LookTag }
 type Tag = LookTag & { name: string; css: string | null; closes: boolean }
-type Looks = { looks: readonly Look[]; hidden: ReadonlySet<number> }
+/** `byTag` has the look of each tag, by where the tag starts. */
+type Looks = { looks: readonly Look[]; byTag: ReadonlyMap<number, Look> }
 
 const TAG = /^\s*<(\/?)(ins|u|span|div)\b([^>]*)>\s*$/i
 
@@ -64,8 +65,10 @@ export function looksOf(parent: Node | Fragment): Looks {
       }
     }
   })
-  const hidden = new Set(looks.flatMap(({ open: one, close }) => [one.from, close.from]))
-  const result = { looks, hidden }
+  const byTag = new Map(
+    looks.flatMap((look) => [look.open, look.close].map(({ from }) => [from, look] as const))
+  )
+  const result = { looks, byTag }
   known.set(parent, result)
   return result
 }
@@ -92,7 +95,7 @@ export function isLookTagBeside($pos: ResolvedPos, step: 1 | -1): boolean {
   return (
     node !== null &&
     !node.isText &&
-    looksOf($pos.parent).hidden.has($pos.parentOffset - (step < 0 ? node.nodeSize : 0))
+    looksOf($pos.parent).byTag.has($pos.parentOffset - (step < 0 ? node.nodeSize : 0))
   )
 }
 

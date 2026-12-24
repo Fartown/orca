@@ -8,8 +8,8 @@ import { forEachLooks } from './look-tags'
 /** The text of `doc` as it is read: words on both sides of a tag that cannot be seen are one text. */
 export function textToFind(doc: Node): RichMarkdownVisibleTextMap {
   const hiddenTags = new Set<number>()
-  forEachLooks(doc, ({ hidden }, start) =>
-    hidden.forEach((offset) => hiddenTags.add(start + offset))
+  forEachLooks(doc, ({ byTag }, start) =>
+    byTag.forEach((_look, offset) => hiddenTags.add(start + offset))
   )
   const segments: RichMarkdownVisibleTextMap['segments'] = []
   let text = ''
