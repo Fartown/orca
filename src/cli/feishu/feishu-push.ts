@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { mapSettledWithConcurrency } from '../../shared/concurrency/map-with-concurrency'
 import { detectImageFileExtension } from '../../shared/file-content/image-file-signature'
 import {
-  boardNodesToWrite,
+  boardToWrite,
   needsBoardAuthor,
   type FeishuBoardCopy
 } from '../../shared/markdown-embed-blocks/feishu/feishu-board-nodes'
@@ -177,25 +177,29 @@ async function fillBoard(
     imageTokens.set(id, file_token)
   }
   const author = needsBoardAuthor(board) ? await lark.account() : ''
-  const nodes = JSON.stringify(boardNodesToWrite(board, author, imageTokens))
-  await writeFile(join(lark.folder, `${name}.json`), nodes)
-  await writeFile(join(lark.folder, `${name}.svg`), board.svg)
-  const write = (format: 'raw' | 'svg', file: string): Promise<unknown> =>
-    whenReady(() =>
+  const { drawing, nodes } = boardToWrite(board, author, imageTokens)
+  const write = async (format: 'raw' | 'svg', content: string, isFirst: boolean): Promise<void> => {
+    const file = `${name}.${format === 'raw' ? 'json' : 'svg'}`
+    await writeFile(join(lark.folder, file), content)
+    await whenReady(() =>
       lark.run(
-        ['whiteboard', '+update', '--whiteboard-token', token, '--input_format', format].concat([
-          '--source',
-          `@./${file}`,
-          '--overwrite'
-        ]),
+        ['whiteboard', '+update', '--whiteboard-token', token, '--input_format', format]
+          .concat(['--source', `@./${file}`])
+          .concat(isFirst ? ['--overwrite'] : []),
         z.unknown()
       )
     )
+  }
   try {
-    await write('raw', `${name}.json`)
+    if (drawing) {
+      await write('svg', drawing, true)
+    }
+    if (nodes.length > 0) {
+      await write('raw', JSON.stringify({ nodes }), !drawing)
+    }
   } catch (error) {
     // Better redrawn from its picture than empty.
-    await write('svg', `${name}.svg`)
+    await write('svg', board.svg, true)
     throw new Error(`redrawn from its picture, because ${reasonOf(error)}`)
   }
 }

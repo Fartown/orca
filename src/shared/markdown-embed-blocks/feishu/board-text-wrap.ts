@@ -1,4 +1,4 @@
-import { boardTextWidth } from './board-text-measure'
+import { boardCharacterWidths, boardKernedWidth } from './board-text-measure'
 import type { BoardParagraph, BoardTextRun } from './board-text-runs'
 
 const NOT_AT_START = /^(?:[,.!?:;)\]}%=℃°，。、！？：；）】》〉」』”…ー々]|\p{Mn}|\p{Cf})/u
@@ -7,12 +7,13 @@ const NOT_AT_END = /(?:[([{（【《〈「『“‘’]|\p{Cf})$/u
 const SINGLE_QUOTE = /^[‘’]/
 const SPACES = /^[ \t]+$/
 const ENDS_IN_SPACE = /\s$/
-/** One Chinese character, one run of spaces, or one word with the marks a line may end after. */
-const UNIT = /[ \t]+|[^\s\u2e80-\u{10ffff}“”‘’]+?(?:[/\-?]+|(?=[\s\u2e80-\u{10ffff}“”‘’]|$))|./gsu
+/** One Chinese character, one run of spaces or dashes, or one word a line may end after. */
+const UNIT =
+  /[ \t]+|—+|[^\s—\u2e80-\u{10ffff}“”‘’]+?(?:[/\-?]+|(?=[\s—\u2e80-\u{10ffff}“”‘’]|$))|./gsu
 
 export type BoardTextLine = {
   runs: BoardTextRun[]
-  /** In font sizes, from where the text of the note starts. */
+  /** From where the text of the note starts. */
   indent: number
   width: number
   marker: string | null
@@ -23,10 +24,18 @@ const LIST_INDENT = 1.295
 
 type Character = { text: string; run: BoardTextRun; width: number }
 
-const charactersOf = (runs: readonly BoardTextRun[]): Character[] =>
-  runs.flatMap((run) =>
-    Array.from(run.text, (text) => ({ text, run, width: boardTextWidth(text, run.bold) }))
-  )
+/** Feishu drops what is left of a width after two digits, which decides the closest calls. */
+const measured = (width: number): number => Math.floor(width * 100 + 0.0001) / 100
+
+const charactersOf = (runs: readonly BoardTextRun[], fontSize: number): Character[] =>
+  runs.flatMap((run) => {
+    const widths = boardCharacterWidths(run.text, run.bold)
+    return Array.from(run.text, (text, index) => ({
+      text,
+      run,
+      width: measured(widths[index] * fontSize)
+    }))
+  })
 
 /** How many characters each piece has that a line can end after. */
 function unitsOf(characters: readonly Character[]): number[] {
@@ -53,13 +62,8 @@ function unitsOf(characters: readonly Character[]): number[] {
 const widthOf = (characters: readonly Character[]): number =>
   characters.reduce((total, { width }) => total + width, 0)
 
-/** Letters in a word stand a little closer to each other than one by one. */
-const KERNED = 0.995
 const wordsWidthOf = (characters: readonly Character[]): number =>
-  characters.reduce(
-    (total, { text, width }) => total + (/[A-Za-z]/.test(text) ? width * KERNED : width),
-    0
-  )
+  characters.reduce((total, { text, width }) => total + boardKernedWidth(text, width), 0)
 
 const isSpace = (character: Character | undefined): boolean => character?.text.trim() === ''
 
@@ -111,14 +115,15 @@ function runsOf(characters: readonly Character[]): BoardTextRun[] {
   return runs.map(({ run, text }) => ({ ...run, text }))
 }
 
-/** Text broken into lines the way a board breaks it, `width` being in font sizes. */
+/** Text broken into lines the way a board breaks it. */
 export function wrapBoardText(
   paragraphs: readonly BoardParagraph[],
-  width: number
+  width: number,
+  fontSize: number
 ): BoardTextLine[] {
   return paragraphs.flatMap(({ runs, marker, indent: level }) => {
-    const indent = (level + (marker ? 1 : 0)) * LIST_INDENT
-    return wrapCharacters(charactersOf(runs), width - indent).map((line, index) => ({
+    const indent = (level + (marker ? 1 : 0)) * LIST_INDENT * fontSize
+    return wrapCharacters(charactersOf(runs, fontSize), width - indent).map((line, index) => ({
       runs: runsOf(line),
       indent,
       width: widthOf(line),

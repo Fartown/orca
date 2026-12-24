@@ -39,14 +39,22 @@ const nodeText = textStyle.extend({
 
 const connectorEnd = z.looseObject({
   arrow_style: z.string().optional(),
-  attached_object: z.looseObject({}).optional()
+  attached_object: z.looseObject({ id: z.string().optional() }).optional(),
+  /** On the board, not in its node. */
+  position: z.looseObject({ x: z.number(), y: z.number() }).optional()
 })
 
-const cornerRadius = z.looseObject({ top_left: z.number().optional() })
+const cornerRadius = z.looseObject({
+  top_left: z.number().optional(),
+  top_right: z.number().optional(),
+  bottom_left: z.number().optional(),
+  bottom_right: z.number().optional()
+})
 
 const boardNode = z.looseObject({
   id: z.string(),
   type: z.string(),
+  parent_id: z.string().optional(),
   x: z.number().default(0),
   y: z.number().default(0),
   width: z.number(),

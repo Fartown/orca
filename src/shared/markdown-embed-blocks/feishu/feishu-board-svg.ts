@@ -6,7 +6,12 @@ import {
 } from './board-connector-svg'
 import { restoreBoardMindMapNode, restoreBoardSection, restoreBoardShape } from './board-shape-svg'
 import { BOARD_STICKY_DEFINITIONS, restoreBoardSticky } from './board-sticky-svg'
-import { boardGroupMarkup, rewriteBoardGroups, writeSvgAttribute } from './board-svg-markup'
+import {
+  boardGroupMarkup,
+  rewriteBoardGroups,
+  scaleBoardShadows,
+  writeSvgAttribute
+} from './board-svg-markup'
 import { fitBoardText } from './board-text-fit'
 
 /** Browsers squeeze punctuation that meets, which Feishu does not. */
@@ -35,7 +40,7 @@ export function restoreFeishuBoardSvg(
   const arrowScales = new Map<string, number>()
   let parts = 0
   let hasNotes = false
-  const drawn = rewriteBoardGroups(restoreOpacity(svg), (group) => {
+  const drawn = rewriteBoardGroups(scaleBoardShadows(restoreOpacity(svg)), (group) => {
     const node = nodes.get(group.id)
     if (!node) {
       return boardGroupMarkup(group)

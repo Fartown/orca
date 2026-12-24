@@ -32,7 +32,7 @@ export function layoutBoardSticky(note: {
   const padding = side * PADDING
   const space = note.height - padding * 2 - (note.hasAuthor ? side * AUTHOR : 0)
   const wrapAt = (size: number): BoardTextLine[] =>
-    wrapBoardText(note.paragraphs, (note.width - padding * 2 + LINE_TOLERANCE) / size)
+    wrapBoardText(note.paragraphs, note.width - padding * 2 + LINE_TOLERANCE, size)
   const heightAt = (size: number): number => wrapAt(size).length * size * BOARD_LINE_HEIGHT
 
   let fontSize = Math.max(SMALLEST_TEXT, note.width * LARGEST_TEXT)

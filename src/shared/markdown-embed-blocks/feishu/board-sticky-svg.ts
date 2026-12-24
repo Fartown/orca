@@ -7,7 +7,7 @@ import {
   svgNumber,
   type BoardSvgGroup
 } from './board-svg-markup'
-import { BOARD_ASCENT, BOARD_LINE_HEIGHT, boardTextWidth } from './board-text-measure'
+import { BOARD_BASELINE, BOARD_LINE_HEIGHT, boardTextWidth } from './board-text-measure'
 import { readBoardParagraphs, type BoardTextRun } from './board-text-runs'
 import type { BoardTextLine } from './board-text-wrap'
 
@@ -83,10 +83,10 @@ export function restoreBoardSticky(group: BoardSvgGroup, node: FeishuBoardNode):
   const lineHeight = fontSize * BOARD_LINE_HEIGHT
   const backgrounds: string[] = []
   const written = lines.map((line: BoardTextLine, index): string => {
-    const indent = padding + line.indent * fontSize
-    const width = line.width * fontSize
+    const { width } = line
+    const indent = padding + line.indent
     let x = indent + (node.width - padding - indent - width) * share
-    const y = top + index * lineHeight + fontSize * BOARD_ASCENT
+    const y = top + index * lineHeight + fontSize * BOARD_BASELINE
     const background = line.runs.find((run) => run.background)?.background
     if (background) {
       backgrounds.push(

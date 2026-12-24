@@ -63,5 +63,18 @@ export function rewriteBoardGroups(
   return result + markup.slice(copied)
 }
 
+/** Feishu's screen takes the size of a shadow in dots, of which screens have two to a pixel. */
+const SHADOW_SCALE = 0.5
+
+/** Turns the shadows of an export into those on screen, or, for Feishu to read, back. */
+export const scaleBoardShadows = (svg: string, isBack = false): string =>
+  svg.replace(/<filter id="shadow-[\s\S]*?<\/filter>/g, (filter) =>
+    filter.replace(
+      /\s(stdDeviation|dx|dy)="([^"]*)"/g,
+      (_, name, size) =>
+        ` ${name}="${svgNumber(isBack ? size / SHADOW_SCALE : size * SHADOW_SCALE)}"`
+    )
+  )
+
 export const boardGroupMarkup = ({ opening, content }: BoardSvgGroup): string =>
   `${opening}${content}</g>`

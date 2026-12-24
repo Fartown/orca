@@ -5,7 +5,7 @@ export type BoardPathPart = { command: string; values: number[] }
 
 const VALUE_COUNTS: Record<string, number> = { M: 2, L: 2, Q: 4, C: 6, A: 7, Z: 0 }
 const CURVE_STEPS = 32
-const ARC_STEPS = 8
+export const ARC_STEPS = 8
 
 export const pointBetween = (a: BoardPoint, b: BoardPoint, share: number): BoardPoint => ({
   x: a.x + (b.x - a.x) * share,
