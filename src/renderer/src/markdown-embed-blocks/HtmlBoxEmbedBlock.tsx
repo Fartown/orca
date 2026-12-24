@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Code, Maximize2, RotateCw } from 'lucide-react'
+import { Maximize2, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useWebviewDragPassthroughActive } from '@/components/browser-pane/host-guest/drag/use-webview-drag-passthrough-active'
@@ -8,7 +8,7 @@ import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-
 import { useNativeChatVisualTheme } from '@/components/native-chat/media/visuals/use-native-chat-visual-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { EmbedBlockToolbar } from './EmbedBlockToolbar'
+import { CopySourceButton, EmbedBlockToolbar, EmbedIconButton } from './EmbedBlockToolbar'
 import { FillingHeader } from './FillingHeader'
 import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
@@ -19,7 +19,6 @@ const NEAR = '600px'
 const FAR = '1000px'
 
 const EDIT_SETTLE_MS = 600
-const COPIED_MS = 1_500
 
 /** Follows `source`, but only once it has stopped changing: each new text runs the page again. */
 function useSettledSource(source: string): string {
@@ -54,7 +53,6 @@ export function HtmlBoxEmbedBlock({
   const dragging = useWebviewDragPassthroughActive(near)
   const settled = useSettledSource(source)
   const [filling, setFilling] = useState(false)
-  const [copied, setCopied] = useState(false)
   const { run, state, restart } = useHtmlBoxRun({
     slotRef,
     source: settled,
@@ -89,21 +87,12 @@ export function HtmlBoxEmbedBlock({
     }
   }, [filling])
 
-  useEffect(() => {
-    if (!copied) {
-      return
-    }
-    const timer = window.setTimeout(() => setCopied(false), COPIED_MS)
-    return () => window.clearTimeout(timer)
-  }, [copied])
-
   const fill = (): void => {
     // Leaving full screen gives focus back to whatever had it.
     expandRef.current?.focus({ preventScroll: true })
     setFilling(true)
   }
   const reloadLabel = t('markdownEmbedBlocks.reload', 'Reload')
-  const copyLabel = t('markdownEmbedBlocks.copySource', 'Copy source')
   return (
     <div
       ref={boxRef}
@@ -117,31 +106,10 @@ export function HtmlBoxEmbedBlock({
           {t('markdownEmbedBlocks.fullScreen', 'Full screen')}
         </Button>
         <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={reloadLabel}
-          title={reloadLabel}
-          onClick={restart}
-        >
+        <EmbedIconButton label={reloadLabel} onClick={restart}>
           <RotateCw className="size-3.5" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={copyLabel}
-          title={copyLabel}
-          onClick={() =>
-            void window.api.ui.writeClipboardText(source).then(
-              () => setCopied(true),
-              () => undefined
-            )
-          }
-        >
-          {copied ? <Check className="size-3.5" /> : <Code className="size-3.5" />}
-        </Button>
+        </EmbedIconButton>
+        <CopySourceButton source={source} />
       </EmbedBlockToolbar>
       {/* Keeps the page's place while it fills the window, so the document does not jump. */}
       <div
