@@ -26,7 +26,8 @@ export function SvgBoard({
   markup: written,
   title,
   file,
-  source
+  source,
+  onModifierClick
 }: {
   markup: string
   /** What the document calls it, ahead of the name the drawing has for itself. */
@@ -35,6 +36,8 @@ export function SvgBoard({
   file?: string
   /** Set for a fence, whose text can be copied. */
   source?: string
+  /** Handles a modified click on it; true when it did, so the board does not open. */
+  onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const image = useMemo(() => readSvgEmbedImage(written), [written])
@@ -62,6 +65,7 @@ export function SvgBoard({
         t('markdownEmbedBlocks.board', 'Board')
       }
       source={source}
+      onModifierClick={onModifierClick}
     />
   )
 }

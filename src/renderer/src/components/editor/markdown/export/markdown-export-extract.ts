@@ -4,7 +4,7 @@ import { detectLanguage } from '../../../../../../shared/editor-language/editor-
 import { expandMarkdownImageCarouselsForExport } from '../../document-images/markdown-image-carousel-export'
 import { buildMarkdownExportHtml } from './markdown-export-html'
 import { pinMermaidColors } from '../../../../../../shared/document-preview/mermaid-diagram'
-import { drawBoardsForPaper } from '@/markdown-embed-blocks/paper-boards'
+import { drawBoardsForPaper, whenPicturesAreThere } from '@/markdown-embed-blocks/paper-boards'
 import { putPagesOnPaper } from '@/markdown-embed-blocks/paper-pages'
 
 export type MarkdownExportPayload = {
@@ -61,6 +61,7 @@ export async function getActiveMarkdownExportPayload({
     return null
   }
 
+  await whenPicturesAreThere(subtree)
   const clone = subtree.cloneNode(true) as Element
   // Diagrams take their colours from the app's stylesheet, which the export document doesn't have.
   const liveDiagrams = subtree.querySelectorAll<SVGSVGElement>('svg.pele')

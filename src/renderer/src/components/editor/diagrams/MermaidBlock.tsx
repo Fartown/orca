@@ -138,7 +138,7 @@ export default function MermaidBlock({
 // Mirrors pele's root SVG attributes so each surface's `.mermaid-block svg` rules size it like the real diagram.
 function MermaidSizePlaceholder({ size }: { size: MermaidDiagramSize }): React.JSX.Element {
   return (
-    <div className="mermaid-block" aria-hidden="true">
+    <div className="mermaid-block" aria-hidden="true" data-picture-coming="Mermaid">
       <svg
         viewBox={`0 0 ${size.width} ${size.height}`}
         width={size.width}
@@ -182,6 +182,7 @@ function DrawnDiagram({ svg }: { svg?: string }): React.JSX.Element {
     <div
       ref={blockRef}
       className="mermaid-block"
+      data-picture-coming={svg ? undefined : 'Mermaid'}
       dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
     />
   )

@@ -111,12 +111,17 @@ const annotatedBlockComponents = {
   img: MarkdownPreviewImage,
   p: function MarkdownPreviewParagraph({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
+    const { onModifierClick } = useContext(MarkdownPreviewImageContext)
     const image = soleSvgImage(node)
     const paragraph = <p {...props}>{children}</p>
     return wrapAnnotatedBlock(
       'p',
       node as MarkdownPreviewPositionNode,
-      image ? <SvgFileBoard {...image} image={paragraph} /> : paragraph
+      image ? (
+        <SvgFileBoard {...image} image={paragraph} onModifierClick={onModifierClick} />
+      ) : (
+        paragraph
+      )
     )
   },
   blockquote: function MarkdownPreviewBlockquote({ node, children, ...props }) {
@@ -232,7 +237,7 @@ export function useMarkdownPreviewComponents({
   const readWorktreeRouting = useLatestHandler(() => ({ worktreesByRepo, sourceWorktree }))
 
   const onModifierClick = useLatestHandler(
-    (event: React.MouseEvent<HTMLImageElement>, src?: string) => {
+    (event: React.MouseEvent<HTMLImageElement | HTMLDivElement>, src?: string) => {
       if (
         !isMarkdownPreviewOpenModifier(event, isMac) ||
         !src ||

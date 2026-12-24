@@ -4,7 +4,6 @@ import { IMAGE_VIEWER_ZOOM_STEP } from '@/components/editor/viewer-viewport/imag
 import { Button } from '@/components/ui/button'
 import { PortalContainerContext } from '@/components/ui/portal-container-context'
 import { useTranslate } from '@/i18n/use-translate'
-import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
 import { EmbedBlockToolbar, EmbedIconButton } from '../EmbedBlockToolbar'
@@ -17,12 +16,9 @@ import {
 } from '../../../../shared/markdown-embed-blocks/board/board-drawing'
 import { lazyBoardNodes } from '../../../../shared/markdown-embed-blocks/board/board-nodes'
 import { boardPaper } from '../../../../shared/markdown-embed-blocks/board/board-paper'
-import {
-  pickAround,
-  pickAt,
-  pickedThings,
-  type BoardPick,
-  type BoardScene
+import type {
+  BoardPick,
+  BoardScene
 } from '../../../../shared/markdown-embed-blocks/board/board-picks'
 import { markMissingPictures } from '../../../../shared/markdown-embed-blocks/board/board-pictures'
 import {
@@ -36,6 +32,7 @@ import { BoardSelection } from './BoardSelection'
 import { BoardZoomControls, ToolDivider } from './BoardTools'
 import { followBoardWheel } from './board-wheel'
 import { matchMermaidToPage } from './mermaid-page-colors'
+import { useBoardClicks } from './use-board-clicks'
 import { isCommand, useBoardKeys } from './use-board-keys'
 
 export type BoardProps = {
@@ -47,17 +44,11 @@ export type BoardProps = {
   /** Mermaid diagrams take their colours from the page. */
   mermaid: boolean
   memory: BoardMemory
+  /** Handles a modified click in the document; true when it did, so the board does not open. */
+  onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
 }
 
 type Drawn = BoardScene & { view: BoardView }
-
-function openDrawingLink(link: Element): void {
-  const address = link.getAttribute('href') ?? link.getAttribute('xlink:href') ?? ''
-  const url = address.startsWith('#') ? null : URL.parse(address, document.baseURI)
-  if (url && /^(?:https?|mailto):$/.test(url.protocol)) {
-    openAppHttpLink(url.href)
-  }
-}
 
 /** A drawing the reader can zoom and move in the document, and open to pick things from. */
 export function Board({
@@ -66,14 +57,14 @@ export function Board({
   title,
   source,
   mermaid,
-  memory
+  memory,
+  onModifierClick
 }: BoardProps): React.JSX.Element {
   const t = useTranslate()
   const dark = useDocumentDarkMode()
   const canvasRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const expandRef = useRef<HTMLButtonElement>(null)
-  const pickedBefore = useRef<BoardPick | null>(null)
   const [surface, setSurface] = useState<HTMLDivElement | null>(null)
   const [drawn, setDrawn] = useState<Drawn | null>(null)
   const [paper, setPaper] = useState<string | null>(null)
@@ -174,30 +165,14 @@ export function Board({
     return zoomKeys[event.key]
   })
 
-  const onClick = (event: React.MouseEvent): void => {
-    const target = event.nativeEvent.composedPath()[0]
-    if (!drawn || drawn.view.wasDragged() || !(target instanceof Element)) {
-      return
-    }
-    const link = target.closest('a')
-    if (link) {
-      event.preventDefault()
-      openDrawingLink(link)
-    } else if (!filling) {
-      fill(true)
-    } else if (event.detail > 1 && picked) {
-      // Another double click goes on outwards from where the last one got.
-      const before = pickedBefore.current ?? []
-      const goesOn = pickedThings(before, drawn.root).some((thing) => thing.contains(picked[0]))
-      const from = goesOn ? before : picked
-      const wider = pickAround(from, drawn) ?? from
-      pickedBefore.current = wider
-      setPicked(wider)
-    } else {
-      pickedBefore.current = picked
-      setPicked(pickAt(target, drawn))
-    }
-  }
+  const clicks = useBoardClicks({
+    drawn,
+    filling,
+    picked,
+    onPick: setPicked,
+    onOpen: () => fill(true),
+    onModifierClick
+  })
 
   const board = useMemo(
     () => drawn && { ...drawn, markup, size, title, source, paper, mermaid },
@@ -272,7 +247,7 @@ export function Board({
                 'absolute inset-0 overflow-hidden select-none data-dragging:cursor-grabbing',
                 !filling && 'cursor-zoom-in data-zoomed:cursor-grab'
               )}
-              onClick={onClick}
+              {...clicks}
             >
               <div
                 ref={layerRef}

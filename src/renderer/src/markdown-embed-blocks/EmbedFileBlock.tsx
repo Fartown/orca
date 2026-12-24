@@ -32,7 +32,7 @@ export function EmbedFileBlock({
       isPage ? (
         <HtmlBoxPlaceholder page={async () => files?.read(path) ?? null} />
       ) : (
-        <div className="mermaid-block" />
+        <div className="mermaid-block" data-picture-coming={path} />
       )
     ) : file.state === 'unreadable' || !file.text.trim() ? (
       <EmbedNote
@@ -40,7 +40,13 @@ export function EmbedFileBlock({
         detail={path}
         action={
           file.state === 'unreadable' ? (
-            <Button type="button" variant="outline" size="xs" onClick={() => void file.reread()}>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-orca-export-hide=""
+              onClick={() => void file.reread()}
+            >
               {t('common.retry', 'Retry')}
             </Button>
           ) : null

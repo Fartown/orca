@@ -34,18 +34,30 @@ function isBoardSized(markup: string): boolean {
 export function SvgFileBoard({
   path,
   alt,
-  image
+  image,
+  onModifierClick
 }: {
   path: string
   alt: string
   image: React.ReactNode
+  /** Opens the file on a modified click, as every image of the document does; true when it did. */
+  onModifierClick?: (event: React.MouseEvent<HTMLDivElement>, path: string) => boolean
 }): React.ReactNode {
   const { files } = useContext(EmbedSurfaceContext)
   const file = useEmbedFile(files, path, true)
   const markup = file.state === 'read' ? file.text : null
   const isBoard = useMemo(() => markup !== null && isBoardSized(markup), [markup])
   if (file.state === 'reading') {
-    return null
+    return <div hidden data-picture-coming={path} />
   }
-  return markup !== null && isBoard ? <SvgBoard markup={markup} title={alt} file={path} /> : image
+  return markup !== null && isBoard ? (
+    <SvgBoard
+      markup={markup}
+      title={alt}
+      file={path}
+      onModifierClick={(event) => onModifierClick?.(event, path) ?? false}
+    />
+  ) : (
+    image
+  )
 }

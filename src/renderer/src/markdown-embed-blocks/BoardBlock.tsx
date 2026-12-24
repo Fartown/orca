@@ -23,6 +23,7 @@ export function BoardBlock({
   title,
   source,
   mermaid = false,
+  onModifierClick,
   fallback
 }: {
   markup: string
@@ -31,6 +32,8 @@ export function BoardBlock({
   /** The text of the fence the drawing was written as, offered for copying. */
   source?: string
   mermaid?: boolean
+  /** Handles a modified click on it; true when it did, so the board does not open. */
+  onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
   /** Shown where the canvas's code cannot be loaded; a picture of the drawing otherwise. */
   fallback?: React.ReactNode
 }): React.JSX.Element {
@@ -84,6 +87,7 @@ export function BoardBlock({
           source={source}
           mermaid={mermaid}
           memory={memory}
+          onModifierClick={onModifierClick}
         />
       ) : null}
     </div>
