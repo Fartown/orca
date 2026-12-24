@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import type { LinkPreviewResource } from '../link-preview/link-preview-page-fetch'
 import { gatherPageModules } from './page-modules'
+
+const scriptAt = (url: string, body: Buffer): LinkPreviewResource => ({
+  url: new URL(url),
+  status: 200,
+  mimeType: 'text/javascript',
+  contentType: 'text/javascript',
+  headers: {},
+  body
+})
+const never = new AbortController().signal
 
 const WEB: Record<string, string> = {
   'https://cdn.test/lib@1': `export * from '/lib@1/a.js'; export const here = import.meta.url`,
@@ -12,7 +23,7 @@ const WEB: Record<string, string> = {
 describe('gatherPageModules', () => {
   it('writes whole addresses into everything a page imports, circles and import maps included', async () => {
     const asked: string[] = []
-    const { sources, modules } = await gatherPageModules(
+    const { sources, modules, isWhole } = await gatherPageModules(
       {
         entries: ['https://cdn.test/gone.js'],
         sources: [
@@ -27,16 +38,9 @@ describe('gatherPageModules', () => {
       async (url) => {
         asked.push(url)
         const code = WEB[url]
-        return code === undefined
-          ? null
-          : {
-              url: new URL(url),
-              status: 200,
-              mimeType: 'text/javascript',
-              contentType: 'text/javascript',
-              body: Buffer.from(code)
-            }
-      }
+        return code === undefined ? null : scriptAt(url, Buffer.from(code))
+      },
+      never
     )
 
     expect(sources).toEqual([
@@ -50,5 +54,73 @@ describe('gatherPageModules', () => {
       'https://cdn.test/kit/tools/x.js': `export const x = 1`
     })
     expect(asked.toSorted()).toEqual([...Object.keys(WEB), 'https://cdn.test/gone.js'].toSorted())
+    expect(isWhole).toBe(false)
+  })
+
+  it('starts the addresses in a page and in its import map from where the page says', async () => {
+    const { sources, modules } = await gatherPageModules(
+      {
+        base: 'https://site.test/app/index.html',
+        entries: [],
+        sources: [`import './main.js'; import 'kit/x.js'; export const here = import.meta.url`],
+        imports: { 'kit/': './kit/', './old.js': '/new.js' }
+      },
+      async (url) =>
+        scriptAt(
+          url,
+          Buffer.from(url.endsWith('main.js') ? `import 'kit/y.js'; import './old.js'` : '')
+        ),
+      never
+    )
+    expect(sources).toEqual([
+      `import 'https://site.test/app/main.js'; import 'https://site.test/app/kit/x.js'; export const here = "https://site.test/app/index.html"`
+    ])
+    expect(modules.find(({ url }) => url.endsWith('main.js'))?.code).toBe(
+      `import 'https://site.test/app/kit/y.js'; import 'https://site.test/new.js'`
+    )
+  })
+
+  it('asks for nothing more once its time is up, and says that some may be missing', async () => {
+    const asked: string[] = []
+    const time = new AbortController()
+    const { modules, isWhole } = await gatherPageModules(
+      {
+        entries: Array.from({ length: 30 }, (_, index) => `https://slow.test/${index}.js`),
+        sources: [],
+        imports: {}
+      },
+      async (url, signal) => {
+        asked.push(url)
+        if (url.endsWith('/0.js')) {
+          return scriptAt(url, Buffer.from(''))
+        }
+        queueMicrotask(() => time.abort())
+        await new Promise((resolve) => signal.addEventListener('abort', resolve))
+        return null
+      },
+      time.signal
+    )
+    expect(modules).toEqual([{ url: 'https://slow.test/0.js', code: '' }])
+    expect(isWhole).toBe(false)
+    expect(asked.length).toBeLessThan(14)
+  })
+
+  it('asks for nothing more once there is too much of it, and lets go of what is on its way', async () => {
+    const asked: AbortSignal[] = []
+    const { modules } = await gatherPageModules(
+      {
+        entries: Array.from({ length: 30 }, (_, index) => `https://large.test/${index}.js`),
+        sources: [],
+        imports: {}
+      },
+      async (url, signal) => {
+        asked.push(signal)
+        return scriptAt(url, Buffer.alloc(10 * 1024 * 1024, ' '))
+      },
+      never
+    )
+    expect(modules).toHaveLength(2)
+    expect(asked.length).toBeLessThan(14)
+    expect(asked[0]?.aborted).toBe(true)
   })
 })

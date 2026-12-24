@@ -7,6 +7,7 @@ const replySchema = z.looseObject({
   status: z.number(),
   url: z.string(),
   type: z.string(),
+  headers: z.record(z.string(), z.string()),
   gzip: z.boolean(),
   size: z.number(),
   bodyBase64: z.string()

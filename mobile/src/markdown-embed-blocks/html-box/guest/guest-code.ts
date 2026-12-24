@@ -58,7 +58,7 @@ const inWorker = () => {
   }, { once: true, capture: true })
 }
 window.Worker = class extends EventTarget {
-  #frame = document.createElement('iframe'); #early = []; #address
+  #frame = document.createElement('iframe'); #early = []; #address; #port = null; #ended = false
   onmessage = null; onerror = null; onmessageerror = null
   constructor(address) {
     super()
@@ -75,14 +75,17 @@ window.Worker = class extends EventTarget {
     if (typeof this['on' + event.type] === 'function') this['on' + event.type](event)
     this.dispatchEvent(event)
   }
-  #fail(error) { this.#say(new ErrorEvent('error', { filename: this.#address, ...error })) }
+  #fail(error) { if (!this.#ended) this.#say(new ErrorEvent('error', { filename: this.#address, ...error })) }
   async #start(text) {
     const source = await text
+    if (this.#ended) return
     // importScripts answers at once, so what it names is brought beforehand.
     const names = Array.from(source.matchAll(/importScripts\(([^)]*)\)/g), ([, list]) => Array.from(list.matchAll(/["'](https?:[^"']+)["']/g), (match) => match[1])).flat()
     const imports = {}
     await Promise.all(names.map((name) => this.#textOf(name).then((code) => { imports[name] = code }, () => {})))
+    if (this.#ended) return
     const { port1, port2 } = new MessageChannel()
+    this.#port = port1
     port1.onmessage = ({ data }) => {
       if (data.closed) this.terminate()
       else if (data.error) this.#fail(data.error)
@@ -91,16 +94,22 @@ window.Worker = class extends EventTarget {
     this.#frame.style.display = 'none'
     this.#frame.srcdoc = '<!doctype html><script>(' + inWorker + ')()<\/script>'
     await new Promise((loaded) => { this.#frame.onload = loaded; root.append(this.#frame) })
-    if (!this.#frame.contentWindow) return
+    if (this.#ended || !this.#frame.contentWindow) return
     this.#frame.contentWindow.postMessage({ source, imports }, '*', [port2])
     this.#early.splice(0).forEach(([data, transfer]) => this.#frame.contentWindow.postMessage(data, '*', transfer))
     this.#early = null
   }
   postMessage(data, options) {
+    if (this.#ended) return
     const transfer = Array.isArray(options) ? options : options?.transfer || []
     if (this.#early) this.#early.push([data, transfer])
     else this.#frame.contentWindow?.postMessage(data, '*', transfer)
   }
-  terminate() { this.#frame.remove() }
+  terminate() {
+    this.#ended = true
+    this.#early = null
+    this.#port?.close()
+    this.#frame.remove()
+  }
 }
 `

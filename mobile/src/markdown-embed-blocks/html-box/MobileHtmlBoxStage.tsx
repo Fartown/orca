@@ -28,7 +28,7 @@ import { joinLivePages } from './live-pages'
 import { MobilePageBar, PAGE_BAR_HEIGHT, PAGE_DIALOG_STYLE, wholeScreen } from './MobilePageBar'
 import { MobilePageMedia } from './MobilePageMedia'
 import { answerToRun, pageToRun, type PageToRun } from './page-answer'
-import { pageFilesFrom, type PageRequest } from './page-files'
+import { PageRequestNotSentError, pageFilesFrom, type PageRequest } from './page-files'
 import { pageLackText } from './page-lack-text'
 import type { PageMedia } from './page-media'
 import { distanceFromScreen, revealInFrame, scrollerAround } from './page-place'
@@ -75,12 +75,15 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const runRef = useRef<PhonePageRun | null>(null)
   const wantedRef = useRef(false)
   const touchedRef = useRef(false)
+  const closedRef = useRef<AbortController | null>(null)
+  /** Counts what was to take the page's place: only the answer to the last form sent still does. */
+  const turnRef = useRef(0)
   const [height, setHeight] = useState(() => heights.peek(source) ?? FIRST_HEIGHT)
   const [near, setNear] = useState(false)
   const [full, setFull] = useState(false)
   const [state, setState] = useState<'stopped' | 'starting' | 'shown' | 'failed'>('stopped')
   const [times, setTimes] = useState(0)
-  const [posting, setPosting] = useState(false)
+  const [posting, setPosting] = useState(0)
   const [playing, setPlaying] = useState<PageMedia | null>(null)
   const wanted = near || full
   if (wanted && state === 'stopped') {
@@ -98,23 +101,29 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     }
   }
   const showInstead = (next: PageToRun | null): void => {
+    turnRef.current += 1
     setAnswer(next)
     setHeight((!next && heights.peek(source)) || FIRST_HEIGHT)
     setState('stopped')
   }
-  const post = async (request: PageRequest): Promise<void> => {
-    setPosting(true)
+  const post = async (request: PageRequest, closed: AbortSignal): Promise<void> => {
+    const turn = ++turnRef.current
+    setPosting((count) => count + 1)
     try {
-      const next = answerToRun(await files.send(request))
-      if (next) {
+      const next = answerToRun(await files.send(request, closed))
+      if (next && turn === turnRef.current) {
         showInstead(next)
       } else {
         showToast(t('markdownEmbedBlocks.sent', 'Sent'))
       }
-    } catch {
-      showToast(pageLackText(t, 'silence', ''))
+    } catch (error) {
+      showToast(
+        error instanceof PageRequestNotSentError
+          ? t('tasks.commentSend.failed', 'Not sent. Try sending it again.')
+          : pageLackText(t, 'silence', '')
+      )
     } finally {
-      setPosting(false)
+      setPosting((count) => count - 1)
     }
   }
   const hear = useEffectEvent((event: PhonePageEvent): void => {
@@ -140,7 +149,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         )
         break
       case 'post':
-        void post(event.request)
+        void post(event.request, closedRef.current!.signal)
         break
       case 'play':
         setPlaying(event.media)
@@ -207,6 +216,11 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     )
     reach.observe(block)
     return () => reach.disconnect()
+  }, [])
+  useEffect(() => {
+    const closed = new AbortController()
+    closedRef.current = closed
+    return () => closed.abort()
   }, [])
   useEffect(() => {
     if (times === 0) {
@@ -298,7 +312,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
           }
           onPress={() => setFull(!full)}
         >
-          {posting ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
+          {posting > 0 ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
           {answer ? (
             <Pressable
               style={({ pressed }) => [styles.back, pressed && pressedStyle]}

@@ -4,7 +4,6 @@ import {
 } from '../link-preview/link-preview-page-fetch'
 import type { PageWrite } from './page-write'
 
-const TIMEOUT_MS = 25_000
 /** A site may think long about what it was sent. */
 const WRITE_TIMEOUT_MS = 120_000
 const FILE_MAX_BYTES = 24 * 1024 * 1024
@@ -13,10 +12,11 @@ const ANY_TYPE: ReadonlySet<string> = new Set()
 const KEPT_BACK =
   /^(?:host|connection|content-length|cookie|origin|referer|expect|keep-alive|te|trailer|transfer-encoding|upgrade|accept-encoding|proxy-.*|sec-.*)$/i
 
+type Asked = { url: string; headers?: Record<string, string>; method?: string }
+
 /** Asks a public site the way a browser without cookies would; null when nothing answers. */
 async function askSite(
-  url: string,
-  headers: Record<string, string>,
+  { url, headers = {} }: Asked,
   signal: AbortSignal,
   write?: PageWrite
 ): Promise<LinkPreviewResource | null> {
@@ -26,7 +26,8 @@ async function askSite(
       kind: 'image',
       mimeTypes: ANY_TYPE,
       anyAnswer: true,
-      maxBytes: FILE_MAX_BYTES,
+      // HEAD says how long a file is and brings none of it.
+      maxBytes: write && !write.body ? Infinity : FILE_MAX_BYTES,
       headers: Object.fromEntries(sent),
       signal,
       write
@@ -38,18 +39,17 @@ async function askSite(
 }
 
 export function fetchPageFile(
-  url: string,
-  headers: Record<string, string>,
-  signal: AbortSignal | undefined
+  file: Asked,
+  signal: AbortSignal
 ): Promise<LinkPreviewResource | null> {
-  const deadline = AbortSignal.timeout(TIMEOUT_MS)
-  return askSite(url, headers, signal ? AbortSignal.any([signal, deadline]) : deadline)
+  return askSite(file, signal, file.method === 'HEAD' ? { method: file.method } : undefined)
 }
 
 /** Sends what may change something at a site. The phone going away does not stop it halfway. */
 export function sendPageRequest(
-  { url, headers = {}, method }: { url: string; headers?: Record<string, string>; method: string },
+  request: Asked & { method: string },
   body: Buffer
 ): Promise<LinkPreviewResource | null> {
-  return askSite(url, headers, AbortSignal.timeout(WRITE_TIMEOUT_MS), { method, body })
+  const { method } = request
+  return askSite(request, AbortSignal.timeout(WRITE_TIMEOUT_MS), { method, body })
 }

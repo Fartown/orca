@@ -3,12 +3,15 @@ export const GUEST_LACKS = String.raw`// —— What the frame cannot do is done
 const lack = (name, text = '') => tell('lack', { name, text })
 window.alert = (text = '') => lack('said', String(text))
 window.prompt = (text = '') => { lack('prompt', String(text)); return null }
-// A question cannot hold the page up for an answer, so asking again is the answer.
-let question = null, questionAt = 0
+// A question cannot hold the page up for an answer, so the reader answers by doing the same again.
+let presses = 0
+const press = (event) => { if (event.isTrusted) presses += 1 }
+for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, press, { capture: true, passive: true })
+let question = null, questionAt = 0, questionPress = 0
 window.confirm = (text = '') => {
-  const isAnswer = question === String(text) && performance.now() - questionAt < 10000
+  const isAnswer = question === String(text) && presses > questionPress && performance.now() - questionAt < 10000
   question = isAnswer ? null : String(text)
-  questionAt = performance.now()
+  questionAt = performance.now(); questionPress = presses
   if (!isAnswer) lack('confirm', question)
   return isAnswer
 }

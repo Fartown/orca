@@ -4,7 +4,7 @@ import type { LookupFunction } from 'node:net'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
 import { getMainHttpClient } from '../network/http-client'
 import { mainSessionFetch } from '../network/main-session-fetch'
-import { pageWrites, type PageWrite } from '../markdown-embed-blocks/page-write'
+import { pageWrites, type AnswerHead, type PageWrite } from '../markdown-embed-blocks/page-write'
 import { onProxySessionReadinessChanged } from '../network/proxy-session-readiness-listeners'
 import {
   isProxySessionApplicationReady,
@@ -18,10 +18,9 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const USER_AGENT =
   'Mozilla/5.0 (compatible; OrcaLinkPreview/1.0; +https://github.com/stablyai/orca)'
 
-export type LinkPreviewResource = {
+export type LinkPreviewResource = AnswerHead & {
   /** The URL that answered, after redirects. */
   url: URL
-  status: number
   mimeType: string
   contentType: string
   body: Buffer
@@ -40,7 +39,7 @@ export type LinkPreviewResourceRequest = {
   headers?: Record<string, string>
   /** Hand over whatever answers, an error page included; `mimeTypes` then counts for nothing. */
   anyAnswer?: boolean
-  /** Sent instead of a GET. What may have reached the site is never sent again. */
+  /** Sent instead of a GET. What may have changed something at the site is never sent again. */
   write?: PageWrite
 }
 
@@ -48,8 +47,7 @@ type Hop =
   | { kind: 'redirect'; status: number; location: string }
   | { kind: 'resource'; resource: LinkPreviewResource }
 
-type ResponseHead = {
-  status: number
+type ResponseHead = AnswerHead & {
   contentType: string
   contentLength: string | undefined
   location: string | undefined
@@ -115,7 +113,7 @@ function readHead(
 function bodyReader(
   url: URL,
   mimeType: string,
-  { status, contentType }: ResponseHead,
+  { status, contentType, headers }: ResponseHead,
   request: LinkPreviewResourceRequest
 ): BodyReader {
   const chunks: Buffer[] = []
@@ -123,7 +121,7 @@ function bodyReader(
   let headTail = ''
   const end = (): Hop => ({
     kind: 'resource',
-    resource: { url, status, mimeType, contentType, body: Buffer.concat(chunks) }
+    resource: { url, status, mimeType, contentType, headers, body: Buffer.concat(chunks) }
   })
   return {
     end,
@@ -176,6 +174,7 @@ function requestDirect(url: URL, request: LinkPreviewResourceRequest): Promise<H
           url,
           {
             status: response.statusCode ?? 0,
+            headers: pageWrites.answerHeaders(response.headers),
             contentType: response.headers['content-type'] ?? '',
             contentLength: response.headers['content-length'],
             location: response.headers.location
@@ -293,6 +292,7 @@ async function requestProxied(
     url,
     {
       status: response.status,
+      headers: pageWrites.answerHeaders(response.headers),
       contentType: response.headers.get('content-type') ?? '',
       contentLength: response.headers.get('content-length') ?? undefined,
       location: response.headers.get('location') ?? undefined

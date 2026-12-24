@@ -1,5 +1,4 @@
-import { setTimeout as wait } from 'node:timers/promises'
-import type { PageFileReply } from '../../shared/markdown-embed-blocks/page-file-reply'
+import { PAGE_FILE_PARTIAL } from '../../shared/markdown-embed-blocks/page-file-reply'
 import {
   MarkdownEmbedPageBodyParams,
   MarkdownEmbedPageFileParams,
@@ -13,35 +12,25 @@ import { gatherPageModules } from './page-modules'
 import { createPageFileReplies, type PageFileAnswer } from './page-file-replies'
 import { createPageRequests } from './page-requests'
 
-/** Shorter than a phone waits for one reply. */
-const ANSWER_WAIT_MS = 20_000
-const NOT_YET: PageFileReply = {
-  status: 0,
-  url: '',
-  type: '',
-  gzip: false,
-  size: 0,
-  bodyBase64: ''
-}
+/** For a file, or for all the modules of a page: it does not start before it has them. */
+const READ_TIMEOUT_MS = 25_000
 
-const reply = createPageFileReplies()
-const replyToRequest = createPageFileReplies()
+const replyToRead = createPageFileReplies()
 
-const answerFrom = ({ status, contentType, body, url }: LinkPreviewResource): PageFileAnswer => ({
-  status,
-  url: url.href,
-  type: contentType,
-  body
-})
+const answerFrom = (resource: LinkPreviewResource | null): PageFileAnswer | null =>
+  resource && {
+    status: resource.status,
+    url: resource.url.href,
+    type: resource.contentType,
+    headers: resource.headers,
+    body: resource.body
+  }
 
 const requests = createPageRequests(
-  async (request: Parameters<typeof sendPageRequest>[0], body: Buffer) => {
-    const answer = await sendPageRequest(request, body)
-    return answer && answerFrom(answer)
-  }
+  async (request: Parameters<typeof sendPageRequest>[0] & { bodySize: number }, body) =>
+    answerFrom(await sendPageRequest(request, body))
 )
-const requestKey = (clientId: string | undefined, id: string): string =>
-  JSON.stringify([clientId, id])
+const keyOf = (clientId: string | undefined, id: string): string => JSON.stringify([clientId, id])
 
 /** The public web for the pages a phone runs, whose frame has no network of its own. */
 export const PAGE_FILE_METHODS = [
@@ -50,14 +39,13 @@ export const PAGE_FILE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: MarkdownEmbedPageFileParams,
-    handler: ({ offset = 0, url, headers = {} }, { signal, clientId }) =>
-      reply(JSON.stringify([clientId, url, headers]), offset, async () => {
-        const file = await fetchPageFile(url, headers, signal)
-        if (!file) {
-          throw new Error('page_file_unavailable')
-        }
-        return answerFrom(file)
-      })
+    handler: ({ id, offset = 0, file }, { clientId }) =>
+      replyToRead(
+        keyOf(clientId, id),
+        offset,
+        file &&
+          (async () => answerFrom(await fetchPageFile(file, AbortSignal.timeout(READ_TIMEOUT_MS))))
+      )
   }),
   defineMethod({
     name: 'markdownEmbed.pageBody',
@@ -65,7 +53,7 @@ export const PAGE_FILE_METHODS = [
     share: 'not-shared',
     params: MarkdownEmbedPageBodyParams,
     handler: async ({ id, offset, bodyBase64 }, { clientId }) => {
-      requests.addToBody(requestKey(clientId, id), offset, Buffer.from(bodyBase64, 'base64'))
+      requests.addToBody(keyOf(clientId, id), offset, Buffer.from(bodyBase64, 'base64'))
       return {}
     }
   }),
@@ -74,38 +62,33 @@ export const PAGE_FILE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: MarkdownEmbedPageSendParams,
-    handler: async ({ id, offset = 0, request }, { clientId }) => {
-      const key = requestKey(clientId, id)
-      const answer = requests.answer(key, request, Buffer.from(request?.bodyBase64 ?? '', 'base64'))
-      const isThere = await Promise.race([
-        answer.then(() => true),
-        wait(ANSWER_WAIT_MS, false, { ref: false })
-      ])
-      return isThere
-        ? replyToRequest(key, offset, async () => {
-            const answered = await answer
-            if (!answered) {
-              throw new Error('page_file_unavailable')
-            }
-            return answered
-          })
-        : NOT_YET
-    }
+    handler: ({ id, offset = 0, request }, { clientId }) =>
+      requests.answer(keyOf(clientId, id), offset, request)
   }),
   defineMethod({
     name: 'markdownEmbed.pageModules',
     permission: 'workspace',
     share: 'not-shared',
     params: MarkdownEmbedPageModulesParams,
-    handler: ({ offset = 0, headers = {}, ...page }, { signal, clientId }) =>
-      reply(JSON.stringify([clientId, page]), offset, async () => {
-        const gathered = await gatherPageModules(page, (url) => fetchPageFile(url, headers, signal))
-        return {
-          status: 200,
-          url: '',
-          type: 'application/json',
-          body: Buffer.from(JSON.stringify(gathered))
-        }
-      })
+    handler: ({ id, offset = 0, page }, { clientId }) =>
+      replyToRead(
+        keyOf(clientId, id),
+        offset,
+        page &&
+          (async () => {
+            const { isWhole, ...gathered } = await gatherPageModules(
+              page,
+              (url, signal) => fetchPageFile({ url, headers: page.headers }, signal),
+              AbortSignal.timeout(READ_TIMEOUT_MS)
+            )
+            return {
+              status: isWhole ? 200 : PAGE_FILE_PARTIAL,
+              url: '',
+              type: 'application/json',
+              headers: {},
+              body: Buffer.from(JSON.stringify(gathered))
+            }
+          })
+      )
   })
 ]

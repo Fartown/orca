@@ -1,3 +1,4 @@
+import { webAddress } from '../../../../src/shared/markdown-embed-blocks/web-address'
 import type { PageFile } from './page-files'
 
 const IMPORTS_DEEP = 5
@@ -6,15 +7,6 @@ const BEFORE_IMPORTS = /^(?:\s+|\/\*[^]*?\*\/|<!--|-->|@charset[^;]*;|@layer[^{;
 const IMPORT =
   /^@import\s+(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)|"([^"]*)"|'([^']*)')([^;]*);?/i
 const ADDRESS = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)/gi
-
-export function webAddress(address: string, base?: string): string | null {
-  try {
-    const url = new URL(address, base)
-    return /^https?:$/.test(url.protocol) ? url.href : null
-  } catch {
-    return null
-  }
-}
 
 /** The rules under the conditions an import puts on them. */
 function under(conditions: string, rules: string): string {

@@ -58,10 +58,10 @@ window.fetch = async (input, init) => {
     return new Response(file, { headers: { 'content-type': file.type } })
   }
   if (!reads && !WRITES.includes(method)) throw new TypeError('Failed to fetch')
-  const sent = reads ? null : { method, body: await request.arrayBuffer() }
-  const { status, type, url: from, body } = await relay(url, reads ? 'data' : 'send', Object.fromEntries(request.headers), signal, sent)
+  const sent = reads ? { method } : { method, body: await request.arrayBuffer() }
+  const { status, headers, url: from, body } = await relay(url, reads ? 'data' : 'send', Object.fromEntries(request.headers), signal, sent)
   const empty = method === 'HEAD' || [204, 205, 304].includes(status)
-  const answer = new Response(empty ? null : body, { status, headers: { 'content-type': type } })
+  const answer = new Response(empty ? null : body, { status, headers })
   define(answer, 'url', () => from)
   return answer
 }
@@ -74,7 +74,7 @@ const progress = (target, name, loaded = 0) => {
   target.dispatchEvent(event)
 }
 class PageRequest extends EventTarget {
-  #method = 'GET'; #url = ''; #headers = {}; #type = ''; #running = null; #overridden = ''
+  #method = 'GET'; #url = ''; #headers = {}; #answered = new Headers(); #running = null; #overridden = ''
   readyState = 0; status = 0; statusText = ''; responseURL = ''; response = ''; responseText = ''; responseXML = null
   responseType = ''; timeout = 0; withCredentials = false; upload = new EventTarget()
   #say(name, loaded) { progress(this, name, loaded) }
@@ -83,13 +83,13 @@ class PageRequest extends EventTarget {
     this.abort()
     this.#method = String(method).toUpperCase()
     this.#url = new URL(url, document.baseURI).href
-    this.#headers = {}
+    this.#headers = {}; this.#answered = new Headers()
     this.#reach(1)
   }
   setRequestHeader(name, value) { this.#headers[name] = String(value) }
   overrideMimeType(type) { this.#overridden = type }
-  getResponseHeader(name) { return this.readyState > 1 && /^content-type$/i.test(name) ? this.#type || null : null }
-  getAllResponseHeaders() { return this.readyState > 1 && this.#type ? 'content-type: ' + this.#type + '\r\n' : '' }
+  getResponseHeader(name) { return this.#answered.get(name) }
+  getAllResponseHeaders() { return Array.from(this.#answered, ([name, value]) => name + ': ' + value + '\r\n').join('') }
   abort() {
     const running = this.#running
     this.#running = null
@@ -109,17 +109,18 @@ class PageRequest extends EventTarget {
       const bytes = await answer.arrayBuffer()
       if (this.#running !== running) return
       if (!reads && sent) for (const name of ['loadstart', 'progress', 'load', 'loadend']) progress(this.upload, name, sent.size || sent.byteLength || sent.length || 1)
-      this.#type = this.#overridden || answer.headers.get('content-type') || ''
+      const type = this.#overridden || answer.headers.get('content-type') || ''
+      this.#answered = answer.headers
       this.status = answer.status; this.statusText = answer.statusText; this.responseURL = answer.url
       this.#reach(2)
       const text = () => new TextDecoder().decode(bytes)
       if (this.responseType === 'arraybuffer') this.response = bytes
-      else if (this.responseType === 'blob') this.response = new Blob([bytes], { type: this.#type })
+      else if (this.responseType === 'blob') this.response = new Blob([bytes], { type })
       else if (this.responseType === 'json') { try { this.response = JSON.parse(text()) } catch (_) { this.response = null } }
       else {
-        const asXml = this.responseType === 'document' || /xml/.test(this.#type)
+        const asXml = this.responseType === 'document' || /xml/.test(type)
         if (this.responseType !== 'document') this.response = this.responseText = text()
-        if (asXml) this.responseXML = new DOMParser().parseFromString(text(), /html/.test(this.#type) ? 'text/html' : 'text/xml')
+        if (asXml) this.responseXML = new DOMParser().parseFromString(text(), /html/.test(type) ? 'text/html' : 'text/xml')
         if (this.responseType === 'document') this.response = this.responseXML
       }
       this.#reach(3); this.#reach(4)

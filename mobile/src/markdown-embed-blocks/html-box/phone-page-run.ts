@@ -132,9 +132,13 @@ export async function startPhonePage(args: {
       case 'style':
         return files.style(address)
       case 'data':
-        return files.ask(address, readHeaders(wanted.headers))
+        return files.ask(
+          address,
+          readHeaders(wanted.headers),
+          wanted.method === 'HEAD' ? 'HEAD' : 'GET'
+        )
       case 'send':
-        return files.send(readRequest(wanted))
+        return files.send(readRequest(wanted), signal)
       default:
         return files.file(address)
     }

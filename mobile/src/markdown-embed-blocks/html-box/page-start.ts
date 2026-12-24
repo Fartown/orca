@@ -1,7 +1,8 @@
 import { strToU8 } from 'fflate'
+import { webAddress } from '../../../../src/shared/markdown-embed-blocks/web-address'
 import { encodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
 import type { PageFiles, PageModuleNames } from './page-files'
-import { webAddress, wholeSheet } from './sheet-text'
+import { wholeSheet } from './sheet-text'
 
 const RUNS = /^$|javascript|ecmascript/i
 const IMPORTS_LATER = /\bimport\s*\(/
@@ -45,6 +46,7 @@ async function bringModules(page: Document, base: string | undefined, files: Pag
   }
   const maps = scripts.filter((script) => script.type === 'importmap')
   const names: PageModuleNames = {
+    base,
     entries: linked.map(({ address }) => address),
     sources: written.map((script) => script.textContent),
     imports: Object.assign({}, ...maps.map(readImportMap))
@@ -83,7 +85,8 @@ export async function withStartingFiles(written: Document, files: PageFiles): Pr
   if (!(page instanceof Document)) {
     return written
   }
-  const base = page.querySelector('base[href]')?.getAttribute('href') ?? undefined
+  const start = page.querySelector('base[href]')?.getAttribute('href')
+  const base = webAddress(start ?? '') ?? undefined
   // A policy of the page's own would refuse the files in their new form.
   page.querySelectorAll('meta[http-equiv="content-security-policy" i]').forEach((policy) => {
     policy.remove()

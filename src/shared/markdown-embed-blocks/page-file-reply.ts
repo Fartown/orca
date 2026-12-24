@@ -1,10 +1,12 @@
-/** What the computer hands a phone's page of a file on the web, or the first part of it. */
+/** What the computer hands a phone's page of a file on the web, or a part of it. */
 export type PageFileReply = {
-  /** Zero while the site has not answered a request yet: its answer is to be asked for again. */
+  /** Zero while there is no answer yet: it is to be asked for again. */
   status: number
   /** The address that answered, after redirects. */
   url: string
   type: string
+  /** All that the site said of its answer, by names in small letters. */
+  headers: Record<string, string>
   gzip: boolean
   /** Bytes there are in all, as they are sent. */
   size: number
@@ -17,3 +19,9 @@ export type PageModules = {
   sources: string[]
   modules: { url: string; code: string }[]
 }
+
+/** The status of an answer some of which could not be had this time. */
+export const PAGE_FILE_PARTIAL = 206
+
+/** What the computer refuses a request with that never left it, so that the reader may try again. */
+export const PAGE_REQUEST_NOT_SENT = 'page_request_not_sent'
