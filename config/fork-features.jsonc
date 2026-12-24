@@ -7881,6 +7881,7 @@
         }
       ],
       "tests": [
+        "src/shared/markdown-embed-blocks/board/board-drawing.test.ts",
         "src/main/markdown-embed-blocks/page-requests.test.ts",
         "mobile/src/markdown-embed-blocks/html-box/kept-values.test.ts",
         "src/main/markdown-embed-blocks/page-modules.test.ts",
@@ -7894,7 +7895,7 @@
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts"
       ],
       "checks": [
-        "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks",
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks",
         "pnpm --dir mobile exec vitest run src/markdown-embed-blocks"
       ]
     }
