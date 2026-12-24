@@ -10,7 +10,7 @@ const NOT_DRAWN_HERE = 'defs, symbol, marker, clipPath, mask, pattern'
 /** Below this share, what cannot be seen is a detail. */
 const HIDDEN_SHARE = 0.02
 
-type Mark = { ink: Rgba; minimum: (page: Rgba) => number; fill: Rgba | null }
+type Mark = { ink: Rgba; minimum: (page: Rgba) => number; tints: readonly Rgba[] }
 type Shape = { element: Element; box: DOMRect }
 
 // Pale captions and hairlines are common on white and still show there; on a dark page they do not.
@@ -33,7 +33,23 @@ function covers({ element, box }: Shape, x: number, y: number): boolean {
   return !toElement || element.isPointInFill(new DOMPoint(x, y).matrixTransform(toElement))
 }
 
-/** What the drawing puts straight on the page, or on a tint the page shows through. */
+/** The see-through fills under a point, lowest first; null where something there hides the page. */
+function tintsUnder(shapes: readonly Shape[], x: number, y: number): Rgba[] | null {
+  const tints: Rgba[] = []
+  for (const shape of shapes.toReversed()) {
+    if (covers(shape, x, y)) {
+      const fill = paint(shape.element, 'fill')
+      // A picture or a gradient has no single colour, and hides the page as well as any.
+      if (!fill || fill[3] >= 0.9) {
+        return null
+      }
+      tints.unshift(fill)
+    }
+  }
+  return tints
+}
+
+/** What the drawing puts straight on the page, or on tints the page shows through. */
 function marksOnPage(root: SVGSVGElement): Mark[] {
   const shapes: Shape[] = []
   const marks: Mark[] = []
@@ -51,17 +67,15 @@ function marksOnPage(root: SVGSVGElement): Mark[] {
     const x = (box.left + box.right) / 2
     const y = (box.top + box.bottom) / 2
     if (isText || !fill) {
-      const under = shapes.findLast((shape) => covers(shape, x, y))
-      const underFill = under ? paint(under.element, 'fill') : null
       const words = isText ? (element.querySelector('tspan, *') ?? element) : element
       const color = isText
         ? element.localName === 'text'
           ? paint(words, 'fill')
           : parseTerminalColor(getComputedStyle(words).color)
         : paint(element, 'stroke')
-      // On an opaque shape, a picture or a gradient, it reads the same on any page.
-      if (color && color[3] > 0.2 && (!under || (underFill && underFill[3] < 0.9))) {
-        marks.push({ ink: color, minimum: isText ? TEXT_MINIMUM : LINE_MINIMUM, fill: underFill })
+      const tints = color && color[3] > 0.2 ? tintsUnder(shapes, x, y) : null
+      if (color && tints) {
+        marks.push({ ink: color, minimum: isText ? TEXT_MINIMUM : LINE_MINIMUM, tints })
       }
     }
     if (!isText && drawsFill) {
@@ -72,8 +86,8 @@ function marksOnPage(root: SVGSVGElement): Mark[] {
 }
 
 function hiddenShare(marks: readonly Mark[], page: Rgba): number {
-  const hidden = marks.filter(({ ink, fill, minimum }) => {
-    const under = fill ? over(fill, page) : page
+  const hidden = marks.filter(({ ink, minimum, tints }) => {
+    const under = tints.reduce((below, tint) => over(tint, below), page)
     return contrastRatio(over(ink, under), under) < minimum(under)
   })
   return marks.length === 0 ? 0 : hidden.length / marks.length

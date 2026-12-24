@@ -3,9 +3,8 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 're
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomPoint } from '../../../../shared/document-preview/pan-zoom-view'
-import { boardElementText } from './board-elements'
-import { boardElementPicture, downloadFile, picturePng } from './board-export'
-import { readBoardNodeTexts } from './board-node-texts'
+import { boardPicture, downloadFile, picturePng } from './board-export'
+import { pickedText, pickedThings, type BoardPick } from './board-picks'
 import { boardBackground, boardFileName, type DrawnBoard } from './BoardTools'
 
 const GAP = 10
@@ -13,45 +12,58 @@ const EDGE = 8
 
 type Told = 'copied' | 'downloaded' | 'failed'
 
-/** The corners of an element in the drawing's own pixels, turned the way the element is. */
-function cornersOf(element: SVGGraphicsElement, { root, view }: DrawnBoard): PanZoomPoint[] {
-  const { x, y, width, height } = element.getBBox()
-  const toScreen = element.getScreenCTM() ?? undefined
+/** The corners of a pick in the drawing's own pixels; one thing alone keeps the way it is turned. */
+function cornersOf(pick: BoardPick, { root, view }: DrawnBoard): PanZoomPoint[] {
   const { left, top } = root.getBoundingClientRect()
   const { scale } = view.placement()
-  return [
-    [x, y],
-    [x + width, y],
-    [x + width, y + height],
-    [x, y + height]
-  ].map((corner) => {
-    const point = new DOMPoint(...corner).matrixTransform(toScreen)
-    return { x: (point.x - left) / scale, y: (point.y - top) / scale }
+  const cornersOn = (box: DOMRectInit, toScreen?: DOMMatrix): PanZoomPoint[] => {
+    const { x = 0, y = 0, width = 0, height = 0 } = box
+    return [
+      [x, y],
+      [x + width, y],
+      [x + width, y + height],
+      [x, y + height]
+    ].map((corner) => {
+      const point = new DOMPoint(...corner).matrixTransform(toScreen)
+      return { x: (point.x - left) / scale, y: (point.y - top) / scale }
+    })
+  }
+  if (pick.length === 1) {
+    return cornersOn(pick[0].getBBox(), pick[0].getScreenCTM() ?? undefined)
+  }
+  const boxes = pick.map((element) => element.getBoundingClientRect())
+  const x = Math.min(...boxes.map((box) => box.left))
+  const y = Math.min(...boxes.map((box) => box.top))
+  return cornersOn({
+    x,
+    y,
+    width: Math.max(...boxes.map((box) => box.right)) - x,
+    height: Math.max(...boxes.map((box) => box.bottom)) - y
   })
 }
 
-/** The outline of a picked element and what can be done with it, following the canvas as it moves. */
+/** The outline of a pick and what can be done with it, following the canvas as it moves. */
 export function BoardSelection({
   board,
-  element
+  pick
 }: {
   board: DrawnBoard
-  element: SVGGraphicsElement
+  pick: BoardPick
 }): React.JSX.Element {
   const t = useTranslate()
-  const { root, view, markup, title } = board
+  const { root, view, title } = board
   const outlineRef = useRef<SVGPolygonElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
   const [told, setTold] = useState<Told | null>(null)
 
   useLayoutEffect(() => {
-    setText(boardElementText(element, root, readBoardNodeTexts(markup)))
+    setText(pickedText(pick, board))
     setTold(null)
-  }, [element, markup, root])
+  }, [board, pick])
 
   useLayoutEffect(() => {
-    const corners = cornersOf(element, board)
+    const corners = cornersOf(pick, board)
     const follow = (): void => {
       const bar = barRef.current
       const { scale, x, y } = view.placement()
@@ -79,7 +91,7 @@ export function BoardSelection({
       resized.disconnect()
       unsubscribe()
     }
-  }, [board, element, view])
+  }, [board, pick, view])
 
   const copyText = (): void => {
     if (text) {
@@ -91,7 +103,8 @@ export function BoardSelection({
   }
   const copyImage = async (): Promise<void> => {
     try {
-      const png = await picturePng(boardElementPicture(root, element), boardBackground(board))
+      const picture = boardPicture(root, pickedThings(pick, root))
+      const png = await picturePng(picture, boardBackground(board))
       try {
         await window.api.ui.writeClipboardImage(png)
         setTold('copied')

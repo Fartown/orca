@@ -11,9 +11,11 @@ import {
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
 import { EmbedBlockToolbar } from '../EmbedBlockToolbar'
 import { useDocumentDarkMode } from '../use-document-dark-mode'
-import { boardElementAt, boardGroupAround } from './board-elements'
 import { readBoardDrawing } from './board-drawing'
+import { readBoardNodes, type BoardNodes } from './board-nodes'
 import { boardPaper } from './board-paper'
+import { pickAround, pickAt, pickedThings, type BoardPick, type BoardScene } from './board-picks'
+import { markMissingPictures } from './board-pictures'
 import { createBoardView, type BoardMemory, type BoardView } from './board-view'
 import { BoardSelection } from './BoardSelection'
 import { BoardDownloads, BoardZoomControls, CopySourceButton, ToolDivider } from './BoardTools'
@@ -29,7 +31,7 @@ export type BoardProps = {
   memory: BoardMemory
 }
 
-type Drawn = { root: SVGSVGElement; view: BoardView }
+type Drawn = BoardScene & { view: BoardView }
 
 const LAYER_STYLE =
   ':host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}a{cursor:pointer}'
@@ -65,10 +67,11 @@ export function Board({
   const canvasRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const expandRef = useRef<HTMLButtonElement>(null)
+  const pickedBefore = useRef<BoardPick | null>(null)
   const [drawn, setDrawn] = useState<Drawn | null>(null)
   const [paper, setPaper] = useState<string | null>(null)
   const [filling, setFilling] = useState(false)
-  const [picked, setPicked] = useState<SVGGraphicsElement | null>(null)
+  const [picked, setPicked] = useState<BoardPick | null>(null)
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current
@@ -77,9 +80,12 @@ export function Board({
     if (!canvas || !layer || !root) {
       return
     }
+    markMissingPictures(root)
     drawInto(layer, root)
     const view = createBoardView(canvas, layer, size, memory)
-    setDrawn({ root, view })
+    // Read with the first pick: most boards are only looked at.
+    let nodes: BoardNodes | undefined
+    setDrawn({ root, view, nodes: () => (nodes ??= readBoardNodes(markup)) })
     return () => {
       view.dispose()
       layer.shadowRoot?.replaceChildren()
@@ -163,9 +169,16 @@ export function Board({
     } else if (!filling) {
       setFilling(true)
     } else if (event.detail > 1 && picked) {
-      setPicked(boardGroupAround(picked, drawn.root) ?? picked)
+      // Another double click goes on outwards from where the last one got.
+      const before = pickedBefore.current ?? []
+      const goesOn = pickedThings(before, drawn.root).some((thing) => thing.contains(picked[0]))
+      const from = goesOn ? before : picked
+      const wider = pickAround(from, drawn) ?? from
+      pickedBefore.current = wider
+      setPicked(wider)
     } else {
-      setPicked(boardElementAt(target, drawn.root))
+      pickedBefore.current = picked
+      setPicked(pickAt(target, drawn))
     }
   }
 
@@ -249,7 +262,7 @@ export function Board({
               style={size}
             />
           </div>
-          {board && picked && filling ? <BoardSelection board={board} element={picked} /> : null}
+          {board && picked && filling ? <BoardSelection board={board} pick={picked} /> : null}
         </div>
       </div>
     </>

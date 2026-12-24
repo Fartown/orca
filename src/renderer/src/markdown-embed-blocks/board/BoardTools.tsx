@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
 import { surfaceColor } from '../surface-color'
-import { downloadFile, picturePng, standaloneBoard } from './board-export'
+import { downloadFile, drawingMarkup, picturePng, standaloneDrawing } from './board-export'
+import type { BoardScene } from './board-picks'
 import type { BoardView } from './board-view'
 
 /** A drawing on its canvas, with what a file made of it needs. */
-export type DrawnBoard = {
-  root: SVGSVGElement
+export type DrawnBoard = BoardScene & {
   view: BoardView
   markup: string
   size: PanZoomSize
@@ -96,16 +96,20 @@ export function BoardZoomControls({ view }: { view: BoardView }): React.JSX.Elem
 /** Two buttons and no menu: a menu would bring the shared page five times the canvas's own code. */
 export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Element {
   const t = useTranslate()
-  // A file keeps everything it came with; only a Mermaid diagram exists nowhere but on screen.
-  const file = (): string => (board.mermaid ? standaloneBoard(board.root) : board.markup)
   const saves = {
     PNG: () =>
-      void picturePng({ markup: file(), size: board.size }, boardBackground(board)).then(
+      void picturePng(
+        { drawing: standaloneDrawing(board.root), size: board.size },
+        boardBackground(board)
+      ).then(
         (png) => downloadFile(boardFileName(board.title, 'png'), png),
         () => undefined
       ),
-    SVG: () =>
-      downloadFile(boardFileName(board.title, 'svg'), new Blob([file()], { type: 'image/svg+xml' }))
+    SVG: () => {
+      // A file keeps everything it came with; only a Mermaid diagram exists nowhere but on screen.
+      const file = board.mermaid ? drawingMarkup(standaloneDrawing(board.root)) : board.markup
+      downloadFile(boardFileName(board.title, 'svg'), new Blob([file], { type: 'image/svg+xml' }))
+    }
   }
   return (
     <>
