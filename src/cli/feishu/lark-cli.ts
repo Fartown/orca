@@ -13,7 +13,6 @@ const LOGIN = 'lark-cli auth login --domain docs,drive'
 const failure = z.looseObject({
   type: z.string().optional(),
   message: z.string().optional(),
-  hint: z.string().optional(),
   missing_scopes: z.array(z.string()).optional()
 })
 const reply = z.looseObject({ error: failure.optional() })
@@ -33,7 +32,7 @@ export type LarkCli = {
 export const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error)
 
-function explain({ type = '', message, hint, missing_scopes }: z.infer<typeof failure>) {
+function explain({ type = '', message, missing_scopes }: z.infer<typeof failure>) {
   if (type === 'config') {
     return new RuntimeClientError(
       'feishu_not_ready',
@@ -51,7 +50,7 @@ function explain({ type = '', message, hint, missing_scopes }: z.infer<typeof fa
   }
   return new RuntimeClientError(
     'feishu_failed',
-    ['Feishu refused this:', message ?? 'no reason given', hint].filter(Boolean).join(' ')
+    `Feishu refused this: ${message ?? 'no reason given'}`
   )
 }
 
