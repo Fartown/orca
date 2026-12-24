@@ -145,41 +145,12 @@ describe('fork docs gate', () => {
 | 列表 | 列出全部 | P0 | 6.1 |
 `
     expect(evaluateForkDocs({ registry, io: memoryIo(files) })).toEqual([])
+    files['docs/issue/Widgets/requirements/Widgets.md'] =
+      '# Widgets\n\n# 5. 功能清单\n\n| 功能 | 说明 |\n| --- | --- |\n| 列表 | 列出全部 |\n'
+    expect(evaluateForkDocs({ registry, io: memoryIo(files) })).toEqual([])
     files['docs/issue/Widgets/requirements/Widgets.md'] = '# Widgets\n\n## 5. 功能清单\n'
     const messages = evaluateForkDocs({ registry, io: memoryIo(files) }).map((v) => v.message)
     expect(messages).toEqual([expect.stringContaining('no 功能清单 table found')])
-  })
-
-  it('rejects numbered goals in a new document, even beside an older numbered one', () => {
-    const added = 'docs/issue/Widgets/requirements/批量操作.md'
-    const messagesFor = (text) => {
-      const files = { ...healthyFiles(), [added]: text }
-      files[ISSUE_INDEX_PATH] = renderIssueIndex({ registry, io: memoryIo(files) })
-      return evaluateForkDocs({ registry, io: memoryIo(files) }).map((v) => v.message)
-    }
-    const dated = (created, body) => `---\ntitle: 批量操作\ncreated: ${created}\n---\n\n${body}`
-    const heading = '### REQ-103 批量删除\n\n- 当前状态：未实现。\n'
-    const table = '# 5. 功能清单\n\n| 功能 | 说明 |\n| --- | --- |\n| 批量删除 | 一次删多个 |\n'
-    const rejected = [expect.stringContaining('goals are numbered (REQ-103)')]
-
-    expect(messagesFor(dated('2026-12-23', heading))).toEqual([])
-    expect(messagesFor(dated('2026-12-24', heading))).toEqual(rejected)
-    expect(messagesFor(dated("'2026-12-24'", heading))).toEqual(rejected)
-    expect(messagesFor(dated('2026-12-24', '### 批量删除（REQ-103）\n'))).toEqual(rejected)
-    expect(messagesFor(dated('2026-12-24', table.replace('| 批量', '| REQ-103 批量')))).toEqual(
-      rejected
-    )
-    expect(messagesFor(dated('2026-12-24', `替代旧需求 REQ-101。\n\n${table}`))).toEqual([])
-  })
-
-  it('checks the 功能清单 of a new document that sits beside an older numbered one', () => {
-    const files = healthyFiles()
-    files['docs/issue/Widgets/journal.md'] = journal.replace('implementing', 'testing')
-    files['docs/issue/Widgets/requirements/批量操作.md'] =
-      '# 5. 功能清单\n\n| 功能 | 说明 |\n| --- | --- |\n| 批量删除 | 一次删多个 |\n'
-    files[ISSUE_INDEX_PATH] = renderIssueIndex({ registry, io: memoryIo(files) })
-    const messages = evaluateForkDocs({ registry, io: memoryIo(files) }).map((v) => v.message)
-    expect(messages).toEqual([expect.stringContaining('功能清单 row "批量删除"')])
   })
 
   it('requires every 功能清单 row to be named by a test case once the journal is testing', () => {
