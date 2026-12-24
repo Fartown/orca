@@ -16,10 +16,10 @@ export type HtmlBoxSurface = {
   relayed?: boolean
   /** Its frame may not submit forms, so the page is told about a submit another way. */
   formsBlocked?: boolean
-  /** It has no network; the app fetches for it. */
-  fetchThroughHost?: boolean
   /** The surface follows the reader's scrolling, which it cannot see over a frame. */
   gestures?: boolean
+  /** A script of the surface's own for what else its frame lacks. */
+  extra?: string
 }
 
 /** What the app adds to the colours of a page; most follow the theme by themselves, or never do. */
@@ -58,7 +58,8 @@ export function buildHtmlBoxDocument(args: {
   storage: HtmlBoxStorage
   surface: HtmlBoxSurface
 }): string {
-  const { traits, channel, storage, surface } = args
+  const { traits, channel, storage } = args
+  const { extra = '', ...surface } = args.surface
   const page = args.page.cloneNode(true)
   if (!(page instanceof Document)) {
     return ''
@@ -80,7 +81,7 @@ export function buildHtmlBoxDocument(args: {
     element(
       page,
       'script',
-      HTML_BOX_GUEST_SCRIPT.replace('__CONFIG__', () => config)
+      HTML_BOX_GUEST_SCRIPT.replace('__EXTRA__', () => extra).replace('__CONFIG__', () => config)
     )
   ]
   page.head.prepend(...head)

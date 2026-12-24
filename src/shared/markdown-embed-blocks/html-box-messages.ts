@@ -38,7 +38,8 @@ export type HtmlBoxGuestMessage =
   | { kind: 'database-remove'; name: string }
   /** The upgrade a `database-read` announced did not happen. */
   | { kind: 'database-let-go'; name: string }
-  | { kind: 'fetch'; id: number; url: string }
+  /** What a surface's own script says to its app, which knows how to read it. */
+  | { kind: 'extra'; body: unknown }
   | { kind: 'snapshot'; id: number; page: HtmlBoxSnapshot | null }
 
 export type HtmlBoxHostMessage =
@@ -64,7 +65,7 @@ export type HtmlBoxHostMessage =
   /** The page's copy is of a version that is no more; null when the database was removed. */
   | { kind: 'database-gone'; name: string; version: number | null }
   | { kind: 'snapshot'; id: number; css: string }
-  | { kind: 'fetched'; id: number; body: ArrayBuffer | null; type: string }
+  | { kind: 'extra'; body: unknown }
 
 export function htmlBoxHostMessage(
   channel: string,
@@ -150,10 +151,8 @@ export function readHtmlBoxGuestMessage(
       return data.input === 'wheel' && isFiniteNumber(data.deltaY)
         ? { kind: 'gesture', input: 'wheel', deltaY: data.deltaY }
         : null
-    case 'fetch': {
-      const url = readWebUrl(data.url)
-      return url && isFiniteNumber(data.id) ? { kind: 'fetch', id: data.id, url } : null
-    }
+    case 'extra':
+      return { kind: 'extra', body: data.body }
     case 'snapshot':
       return isFiniteNumber(data.id)
         ? { kind: 'snapshot', id: data.id, page: readSnapshot(data) }

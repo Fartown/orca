@@ -1,4 +1,5 @@
 import { hostHtmlBoxDatabases } from './html-box-database-host'
+import { browserDatabases, type HtmlBoxDatabases } from './html-box-databases'
 import {
   htmlBoxHostMessage,
   readHtmlBoxGuestMessage,
@@ -26,11 +27,25 @@ export type HtmlBoxEvents = {
   onLeft: () => void
 }
 
+/** Where the storage and the databases of all pages are kept. */
+export type HtmlBoxKeeping = {
+  change: typeof changeHtmlBoxStorage
+  subscribe: typeof subscribeHtmlBoxStorage
+  databases: HtmlBoxDatabases
+}
+
+const IN_BROWSER: HtmlBoxKeeping = {
+  change: changeHtmlBoxStorage,
+  subscribe: subscribeHtmlBoxStorage,
+  databases: browserDatabases
+}
+
 /** Speaks with the page on `channel`, wherever in `frame` it runs. */
 export function connectHtmlBox(
   frame: HTMLIFrameElement,
   channel: string,
-  events: HtmlBoxEvents
+  events: HtmlBoxEvents,
+  keeping: HtmlBoxKeeping = IN_BROWSER
 ): HtmlBoxConnection {
   let started = false
   let leaving: ReturnType<typeof setTimeout> | null = null
@@ -49,7 +64,7 @@ export function connectHtmlBox(
     snapshots.get(id)?.(page)
     snapshots.delete(id)
   }
-  const databases = hostHtmlBoxDatabases(post)
+  const databases = hostHtmlBoxDatabases(post, keeping.databases)
   const onWindowMessage = (event: MessageEvent): void => {
     const message = readHtmlBoxGuestMessage(event.data, channel)
     if (!message) {
@@ -61,7 +76,7 @@ export function connectHtmlBox(
       databases.letGo()
     } else if (message.kind === 'store') {
       const { key, value } = message
-      const refused = changeHtmlBoxStorage({ key, value }, channel)
+      const refused = keeping.change({ key, value }, channel)
       if (refused) {
         post({ kind: 'store-refused', ...refused })
       }
@@ -73,7 +88,7 @@ export function connectHtmlBox(
     events.onMessage(message)
   }
   window.addEventListener('message', onWindowMessage)
-  const unsubscribe = subscribeHtmlBoxStorage((change, from) => {
+  const unsubscribe = keeping.subscribe((change, from) => {
     if (from !== channel) {
       post({ kind: 'stored', ...change })
     }

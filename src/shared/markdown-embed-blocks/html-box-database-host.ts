@@ -1,9 +1,6 @@
 import {
-  listHtmlBoxDatabases,
-  readHtmlBoxDatabase,
+  browserDatabases,
   readHtmlBoxDatabaseChange,
-  removeHtmlBoxDatabase,
-  saveHtmlBoxDatabase,
   type HtmlBoxDatabaseChange
 } from './html-box-databases'
 import type { HtmlBoxGuestMessage, HtmlBoxHostMessage } from './html-box-messages'
@@ -37,7 +34,8 @@ export type HtmlBoxDatabaseHost = {
 
 /** The app's end of the databases of one page; `post` speaks to it. */
 export function hostHtmlBoxDatabases(
-  post: (message: HtmlBoxHostMessage) => void
+  post: (message: HtmlBoxHostMessage) => void,
+  databases = browserDatabases
 ): HtmlBoxDatabaseHost {
   const page: Page = { post, holds: new Set() }
   /** Databases this page is creating or upgrading -> lets the pages that wait for it go on. */
@@ -56,7 +54,7 @@ export function hostHtmlBoxDatabases(
 
   const read = async (id: number, name: string, version: number | null): Promise<void> => {
     try {
-      const kept = await readHtmlBoxDatabase(name)
+      const kept = await databases.read(name)
       page.holds.add(name)
       answer(id, null, kept)
       const upgrades = kept === null || (version !== null && version > kept.version)
@@ -71,7 +69,7 @@ export function hostHtmlBoxDatabases(
   const save = async (id: number, change: HtmlBoxDatabaseChange): Promise<void> => {
     const { name, from } = change
     try {
-      const { kept, version } = await saveHtmlBoxDatabase(change)
+      const { kept, version } = await databases.save(change)
       answer(id, kept ? null : 'AbortError')
       if (!kept) {
         gone(page, name, version || null)
@@ -85,7 +83,7 @@ export function hostHtmlBoxDatabases(
     }
   }
   const remove = async (name: string): Promise<void> => {
-    await removeHtmlBoxDatabase(name).then(
+    await databases.remove(name).then(
       () => others(name).forEach((other) => gone(other, name, null)),
       () => undefined
     )
@@ -101,7 +99,7 @@ export function hostHtmlBoxDatabases(
       if (message.kind === 'database-read') {
         const { id, name, version } = message
         if (name === null) {
-          listHtmlBoxDatabases().then(
+          databases.list().then(
             (list) => answer(id, null, list),
             (error) => answer(id, nameOf(error))
           )

@@ -162,7 +162,7 @@ function under(...path: string[]): IDBKeyRange {
   return IDBKeyRange.bound(path, [...path.slice(0, -1), `${path.at(-1)}\0`], false, true)
 }
 
-export async function readHtmlBoxDatabase(name: string): Promise<HtmlBoxKeptDatabase | null> {
+async function read(name: string): Promise<HtmlBoxKeptDatabase | null> {
   const { shapes, records } = await openKept('readonly')
   const shape = readShape(await resultOf(shapes.get(name)))
   if (!shape) {
@@ -184,7 +184,7 @@ export async function readHtmlBoxDatabase(name: string): Promise<HtmlBoxKeptData
   return { version: shape.version, stores: await Promise.all(stores) }
 }
 
-export async function listHtmlBoxDatabases(): Promise<{ name: string; version: number }[]> {
+async function list(): Promise<{ name: string; version: number }[]> {
   const { shapes } = await openKept('readonly')
   return listOf(await resultOf(shapes.getAll()), readShape).map(({ name, version }) => ({
     name,
@@ -196,9 +196,7 @@ export async function listHtmlBoxDatabases(): Promise<{ name: string; version: n
  * Keeps a change and answers with the version there is then, 0 for none. That is another one than the
  * change's when it was made to a copy that has been overtaken: nothing of it is kept.
  */
-export async function saveHtmlBoxDatabase(
-  change: HtmlBoxDatabaseChange
-): Promise<{ kept: boolean; version: number }> {
+async function save(change: HtmlBoxDatabaseChange): Promise<{ kept: boolean; version: number }> {
   const { name, from, version, stores } = change
   const { transaction, shapes, records } = await openKept('readwrite')
   const write = async (): Promise<{ kept: boolean; version: number }> => {
@@ -224,9 +222,13 @@ export async function saveHtmlBoxDatabase(
   return outcome
 }
 
-export async function removeHtmlBoxDatabase(name: string): Promise<void> {
+async function remove(name: string): Promise<void> {
   const { transaction, shapes, records } = await openKept('readwrite')
   shapes.delete(name)
   records.delete(under(name))
   await ended(transaction)
 }
+
+/** Keeps them in an IndexedDB of the app's own. */
+export const browserDatabases = { read, list, save, remove }
+export type HtmlBoxDatabases = typeof browserDatabases

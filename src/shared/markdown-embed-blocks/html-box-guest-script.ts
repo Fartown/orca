@@ -3,7 +3,6 @@ import { GUEST_DATABASES } from './html-box-guest/guest-databases'
 import { GUEST_GESTURES } from './html-box-guest/guest-gestures'
 import { GUEST_HEIGHT } from './html-box-guest/guest-height'
 import { GUEST_LINKS } from './html-box-guest/guest-links'
-import { GUEST_REQUESTS } from './html-box-guest/guest-requests'
 import { GUEST_REST } from './html-box-guest/guest-rest'
 import { GUEST_SNAPSHOT } from './html-box-guest/guest-snapshot'
 import { GUEST_STORAGE } from './html-box-guest/guest-storage'
@@ -15,6 +14,8 @@ const host = C.relayed ? parent.parent : parent
 const send = (kind, fields) => host.postMessage(Object.assign({ orcaHtmlBox: C.channel, kind }, fields), '*')
 const define = (target, name, get, set) => Object.defineProperty(target, name, { configurable: true, get, set })
 const isWeb = (url) => /^https?:$/.test(url.protocol)
+// What a surface's own script does with what its app says to it.
+const extras = []
 `
 
 const MESSAGES = String.raw`// —— What the app says to the page.
@@ -51,13 +52,7 @@ addEventListener('message', (event) => {
     if (databases) databases.gone(data)
   } else if (data.kind === 'snapshot') {
     snapshot(data.css).then((page) => send('snapshot', Object.assign({ id: data.id }, page)), () => send('snapshot', { id: data.id }))
-  } else if (data.kind === 'fetched') {
-    const answer = answers.get(data.id)
-    answers.delete(data.id)
-    if (!answer) return
-    if (!data.body) return answer.reject(new TypeError('Failed to fetch'))
-    answer.resolve(new Response(data.body, { headers: { 'content-type': data.type } }))
-  }
+  } else if (data.kind === 'extra') extras.forEach((hear) => hear(data.body))
 }, true)
 if (C.dark) root.classList.add('dark')
 send('ready')
@@ -77,7 +72,7 @@ export const HTML_BOX_GUEST_SCRIPT = [
   GUEST_DATABASES,
   GUEST_CLIPBOARD,
   GUEST_LINKS,
-  GUEST_REQUESTS,
+  '__EXTRA__',
   GUEST_GESTURES,
   GUEST_HEIGHT,
   GUEST_SNAPSHOT,

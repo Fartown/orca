@@ -66,10 +66,15 @@ addEventListener('click', (event) => {
 })
 // —— Forms. One that asks opens the answer outside, like a link. The answer to one that posts takes the
 // page's place, as in a browser, and the app has the way back. Says whether the browser is to send it.
+let refusePost = () => {}
 const sendForm = (form, by) => {
   const setting = (name) => (by && by.getAttribute('form' + name)) || form.getAttribute(name) || ''
   const address = setting('action'), posts = /^post$/i.test(setting('method')), target = setting('target')
-  if (!/^https?:/i.test(address) || (posts && C.formsBlocked)) return false
+  if (!/^https?:/i.test(address)) return false
+  if (posts && C.formsBlocked) {
+    refusePost()
+    return false
+  }
   if (target && !target.startsWith('_') && document.getElementsByName(target).length) return true
   if (!posts) {
     const url = new URL(address)
