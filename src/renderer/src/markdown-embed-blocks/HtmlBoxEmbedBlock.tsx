@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Code, Maximize2, RotateCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
@@ -7,15 +7,14 @@ import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-
 import { useNativeChatVisualTheme } from '@/components/native-chat/media/visuals/use-native-chat-visual-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import {
-  parseHtmlBoxPage,
-  readHtmlBoxTraits
-} from '../../../shared/markdown-embed-blocks/html-box-page'
 import { EmbedBlockToolbar } from './EmbedBlockToolbar'
-import { HtmlBoxFrame } from './HtmlBoxFrame'
-import { readHtmlBoxHeight, rememberHtmlBoxHeight } from './html-box-heights'
-import { useNearViewport } from './use-near-viewport'
+import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
+import { useWithinReach } from './use-within-reach'
+
+/** Started this far ahead of the reader, and told to stand still this far behind them. */
+const NEAR = '600px'
+const FAR = '1000px'
 
 const EDIT_SETTLE_MS = 600
 const COPIED_MS = 1_500
@@ -33,8 +32,6 @@ function useSettledSource(source: string): string {
   return settled
 }
 
-type PageState = 'loading' | 'shown' | 'left'
-
 /** An `html-box` fence: a web page that runs in the document, as tall as it needs to be. */
 export function HtmlBoxEmbedBlock({
   source,
@@ -46,31 +43,34 @@ export function HtmlBoxEmbedBlock({
   const t = useTranslate()
   const boxRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const slotRef = useRef<HTMLDivElement>(null)
   const expandRef = useRef<HTMLButtonElement>(null)
-  const near = useNearViewport(boxRef)
+  const near = useWithinReach(boxRef, NEAR, FAR)
   const [pointed, onPointer] = usePointedBlock(boxRef)
   const theme = useNativeChatVisualTheme(boxRef)
   const settled = useSettledSource(source)
-  const page = useMemo(() => parseHtmlBoxPage(settled), [settled])
-  const traits = useMemo(() => readHtmlBoxTraits(page), [page])
-  const [height, setHeight] = useState(() => readHtmlBoxHeight(settled, traits))
   const [filling, setFilling] = useState(false)
   const [copied, setCopied] = useState(false)
-  // A page is run again by giving it a new key; what it stored is kept outside it.
-  const [attempt, setAttempt] = useState(0)
-  const runKey = `${attempt}:${settled}`
-  const [seen, setSeen] = useState<{ run: string; state: PageState }>({
-    run: runKey,
-    state: 'loading'
+  const { run, state, restart } = useHtmlBoxRun({
+    slotRef,
+    source: settled,
+    near,
+    filling,
+    theme,
+    holder: { onEscape: () => setFilling(false), onPointer }
   })
-  const state = seen.run === runKey ? seen.state : 'loading'
-  const reload = (): void => setAttempt((count) => count + 1)
+  const { phase, height } = state
+  useEffect(() => {
+    if (run) {
+      run.frame.title = run.traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
+    }
+  }, [run, t])
 
   // Chat rows re-measure only when a block reports that its size has changed.
   useLayoutEffect(() => {
     bumpMermaidViewEpoch()
     return bumpMermaidViewEpoch
-  }, [height, state])
+  }, [height, phase])
 
   // The page joins the top layer to fill the window: its frame keeps its parent and keeps running.
   useLayoutEffect(() => {
@@ -98,13 +98,12 @@ export function HtmlBoxEmbedBlock({
     expandRef.current?.focus({ preventScroll: true })
     setFilling(true)
   }
-  const fitted = traits.heightMode === 'auto' && height !== null
   const reloadLabel = t('markdownEmbedBlocks.reload', 'Reload')
   const copyLabel = t('markdownEmbedBlocks.copySource', 'Copy source')
   return (
     <div
       ref={boxRef}
-      data-html-box={state}
+      data-html-box={phase}
       data-pointed={pointed || undefined}
       className={cn('group/embed relative my-3', className)}
     >
@@ -120,7 +119,7 @@ export function HtmlBoxEmbedBlock({
           size="icon-xs"
           aria-label={reloadLabel}
           title={reloadLabel}
-          onClick={reload}
+          onClick={restart}
         >
           <RotateCw className="size-3.5" />
         </Button>
@@ -144,9 +143,9 @@ export function HtmlBoxEmbedBlock({
       <div
         className={cn(
           'min-h-6 w-full rounded-md ring-1 ring-transparent transition-shadow group-hover/embed:ring-ring group-data-[pointed]/embed:ring-ring',
-          !fitted && 'aspect-video'
+          height === null && 'aspect-video'
         )}
-        style={fitted ? { height } : undefined}
+        style={height === null ? undefined : { height }}
       >
         <div
           ref={surfaceRef}
@@ -165,34 +164,15 @@ export function HtmlBoxEmbedBlock({
                 <X className="size-4" />
                 {t('markdownEmbedBlocks.exitFullScreen', 'Exit')}
               </Button>
-              <span className="min-w-0 truncate text-muted-foreground">{traits.title}</span>
+              <span className="min-w-0 truncate text-muted-foreground">{run?.traits.title}</span>
             </div>
           ) : null}
           <div className={cn('relative', filling ? 'min-h-0 flex-1' : 'size-full')}>
-            {near && state !== 'left' ? (
-              <HtmlBoxFrame
-                key={runKey}
-                page={page}
-                traits={traits}
-                theme={theme}
-                filling={filling}
-                shown={state === 'shown'}
-                onHeight={(reported) => {
-                  // Full screen has a height of its own; the document's waits for the page's return.
-                  if (!filling) {
-                    rememberHtmlBoxHeight(settled, reported)
-                    setHeight(reported)
-                  }
-                }}
-                onShown={() => setSeen({ run: runKey, state: 'shown' })}
-                onLeft={() => setSeen({ run: runKey, state: 'left' })}
-                onEscape={() => setFilling(false)}
-                onPointer={onPointer}
-              />
-            ) : null}
-            {state === 'shown' ? null : (
+            {/* The page's frame is put here by hand: it can move elsewhere without starting over. */}
+            <div ref={slotRef} className="absolute inset-0" />
+            {phase === 'shown' ? null : (
               <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                {state === 'loading' ? (
+                {phase === 'loading' ? (
                   <>
                     <LoadingSpinner className="size-4" />
                     {t('markdownEmbedBlocks.loading', 'Loading…')}
@@ -200,7 +180,7 @@ export function HtmlBoxEmbedBlock({
                 ) : (
                   <>
                     {t('markdownEmbedBlocks.pageLeft', 'This page went to another address.')}
-                    <Button type="button" variant="outline" size="xs" onClick={reload}>
+                    <Button type="button" variant="outline" size="xs" onClick={restart}>
                       {reloadLabel}
                     </Button>
                   </>

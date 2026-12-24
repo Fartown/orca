@@ -16,7 +16,13 @@
     "copyImage": "复制为图片",
     "copied": "已复制",
     "imageDownloaded": "这个页面不能复制图片，已改为下载",
-    "copyFailed": "复制失败"
+    "copyFailed": "复制失败",
+    "stillInFeishu": "这块内容还在飞书里，导入后才能显示",
+    "nothingInIt": "这块还没有内容",
+    "notLoaded": "这个网页没能加载出来",
+    "fileUnreadable": "读不到这个文件",
+    "fileEmpty": "这个文件是空的",
+    "retry": "重试"
   },
   "sessionNotes": {
     "title": "笔记",

@@ -1,0 +1,173 @@
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { connectHtmlBox } from '../../../shared/markdown-embed-blocks/html-box-connection'
+import {
+  buildHtmlBoxDocument,
+  htmlBoxTheme,
+  type HtmlBoxSurface
+} from '../../../shared/markdown-embed-blocks/html-box-document'
+import {
+  HTML_BOX_FRAME_NAME,
+  type HtmlBoxGuestMessage
+} from '../../../shared/markdown-embed-blocks/html-box-messages'
+import {
+  parseHtmlBoxPage,
+  readHtmlBoxTraits,
+  type HtmlBoxTraits
+} from '../../../shared/markdown-embed-blocks/html-box-page'
+import { readHtmlBoxStorage } from '../../../shared/markdown-embed-blocks/html-box-storage'
+import { newNativeChatVisualChannel } from '../../../shared/native-chat/visuals/native-chat-visual-shell'
+import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/native-chat-visual-theme'
+import { readHtmlBoxHeight, rememberHtmlBoxHeight } from './html-box-heights'
+import { writeHtmlBoxFrame } from './html-box-frame-page'
+
+/** How long a page that never reports a height, like one fixed to a screen, stays behind the spinner. */
+const SHOW_ANYWAY_MS = 1_500
+
+export type HtmlBoxRunState = {
+  phase: 'loading' | 'shown' | 'left'
+  /** As tall as the page asks to be; null while it is shown as one 16:9 screen. */
+  height: number | null
+}
+
+/** The block a page is shown in at the moment. */
+export type HtmlBoxHolder = {
+  onEscape: () => void
+  onPointer: (over: boolean) => void
+  onGesture?: (message: HtmlBoxGuestMessage & { kind: 'gesture' }) => void
+  /** The page was given up to make room for others. */
+  onDropped: () => void
+}
+
+/** One run of an html-box page. It belongs to no component, so it outlives the block that shows it. */
+export type HtmlBoxRun = {
+  readonly source: string
+  readonly traits: HtmlBoxTraits
+  readonly frame: HTMLIFrameElement
+  holder: HtmlBoxHolder | null
+  /** The reader has done something in it that starting over would lose. */
+  touched: boolean
+  resting: boolean
+  state: () => HtmlBoxRunState
+  subscribe: (listener: () => void) => () => void
+  wear: (theme: NativeChatVisualTheme) => void
+  /** The frame fills the window instead of its place in the document. */
+  fill: (on: boolean) => void
+  rest: (on: boolean) => void
+  close: () => void
+}
+
+function createFrame(): HTMLIFrameElement {
+  const frame = document.createElement('iframe')
+  frame.name = HTML_BOX_FRAME_NAME
+  // Never allow-same-origin: without an origin of its own the page cannot reach the app's.
+  frame.setAttribute(
+    'sandbox',
+    'allow-scripts allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock'
+  )
+  frame.allow = 'fullscreen *; autoplay *; encrypted-media *; picture-in-picture *'
+  frame.referrerPolicy = 'no-referrer'
+  frame.className = 'absolute inset-0 block size-full border-0 invisible'
+  return frame
+}
+
+export function startHtmlBoxRun(
+  source: string,
+  theme: NativeChatVisualTheme,
+  surface: HtmlBoxSurface
+): HtmlBoxRun {
+  const page = parseHtmlBoxPage(source)
+  const traits = readHtmlBoxTraits(page)
+  const frame = createFrame()
+  const channel = newNativeChatVisualChannel()
+  const listeners = new Set<() => void>()
+  let state: HtmlBoxRunState = { phase: 'loading', height: readHtmlBoxHeight(source) }
+  let filling = false
+  let showing: number | undefined
+
+  const update = (change: Partial<HtmlBoxRunState>): void => {
+    const next = { ...state, ...change }
+    if (next.phase !== state.phase || next.height !== state.height) {
+      state = next
+      frame.classList.toggle('invisible', state.phase !== 'shown')
+      listeners.forEach((listener) => listener())
+    }
+  }
+  const onMessage = (message: HtmlBoxGuestMessage): void => {
+    if (message.kind === 'ready') {
+      window.clearTimeout(showing)
+      showing = window.setTimeout(() => update({ phase: 'shown' }), SHOW_ANYWAY_MS)
+    } else if (message.kind === 'height') {
+      // Full screen has a height of its own; the document's waits for the page's return.
+      if (filling) {
+        update({ phase: 'shown' })
+      } else {
+        rememberHtmlBoxHeight(source, message.height)
+        update({ phase: 'shown', height: message.height })
+      }
+    } else if (message.kind === 'open-link') {
+      openAppHttpLink(message.url)
+    } else if (message.kind === 'touched') {
+      run.touched = true
+    } else if (message.kind === 'escape') {
+      run.holder?.onEscape()
+    } else if (message.kind === 'pointer') {
+      run.holder?.onPointer(message.over)
+    } else if (message.kind === 'gesture') {
+      run.holder?.onGesture?.(message)
+    }
+  }
+  const link = connectHtmlBox(frame, channel, {
+    onMessage,
+    onLeft: () => update({ phase: 'left' })
+  })
+  frame.addEventListener('load', link.loaded)
+
+  const wearFrame = ({ colorScheme }: NativeChatVisualTheme): void => {
+    frame.style.colorScheme = traits.followsTheme ? colorScheme : 'light'
+    // A page that brings its own colours was written for white paper.
+    frame.classList.toggle('bg-white', !traits.followsTheme && colorScheme === 'dark')
+  }
+  wearFrame(theme)
+  const stopWriting = writeHtmlBoxFrame(
+    frame,
+    buildHtmlBoxDocument({ page, traits, channel, theme, storage: readHtmlBoxStorage(), surface })
+  )
+
+  const run: HtmlBoxRun = {
+    source,
+    traits,
+    frame,
+    holder: null,
+    touched: false,
+    resting: false,
+    state: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    wear(next) {
+      wearFrame(next)
+      link.post({ kind: 'theme', ...htmlBoxTheme(traits, next) })
+    },
+    fill(on) {
+      if (on !== filling) {
+        filling = on
+        link.post({ kind: 'filling', on })
+      }
+    },
+    rest(on) {
+      if (on !== run.resting) {
+        run.resting = on
+        link.post({ kind: 'rest', on })
+      }
+    },
+    close() {
+      window.clearTimeout(showing)
+      stopWriting()
+      link.close()
+      listeners.clear()
+      frame.remove()
+    }
+  }
+  return run
+}

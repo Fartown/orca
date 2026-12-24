@@ -1,0 +1,76 @@
+import type { Nodes, Root } from 'mdast'
+import remarkGfm from 'remark-gfm'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
+import { expect, it } from 'vitest'
+import { remarkEmbedTags } from './remark-embed-tags'
+
+/** Each block of the document: a tag as its language and text, anything else as its text. */
+function blocks(source: string): string[] {
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkEmbedTags)
+  const tree: Root = processor.runSync(processor.parse(source))
+  const read = (node: Nodes): string =>
+    node.type === 'code'
+      ? `[${node.lang}] ${node.value}`
+      : 'children' in node
+        ? `${node.type}(${node.children.map(read).join('|')})`
+        : 'value' in node
+          ? node.value
+          : node.type
+  return tree.children.map(read)
+}
+
+it('ends a tag where it ends, so the text after it is still read', () => {
+  expect(
+    blocks('<html5-block path="@./a.html"/>\nnext\n\n- one\n- <whiteboard path=b.svg/> two')
+  ).toEqual([
+    '[embed-file-html-box] ./a.html',
+    'paragraph(next)',
+    'list(listItem(paragraph(one))|listItem([embed-file-svg] b.svg|paragraph(two)))'
+  ])
+})
+
+it('takes the content of a tag as it was written, whatever Markdown would make of it', () => {
+  const page =
+    '<!doctype html>\n<p>a &amp; b</p>\n\n```\n\n    # no heading\n<script>let x = "</b>"</script>'
+  expect(blocks(`<html5-block>\n${page}\n</html5-block>\n\n# after`)).toEqual([
+    `[html-box] ${page}`,
+    'heading(after)'
+  ])
+  // A block that ends with the document, over several lines, once hung the parser.
+  expect(
+    blocks('> <whiteboard type="mermaid">\n> graph TD\n>\n>   A --&gt; B\n> </whiteboard>')
+  ).toEqual(['blockquote([mermaid] graph TD\n\n  A --> B)'])
+})
+
+it('does not let a tag that was never closed hide the blocks after it', () => {
+  expect(blocks('<whiteboard type="svg">\n\n- one\n\n> two')).toEqual([
+    '<whiteboard type="svg">',
+    'list(listItem(paragraph(one)))',
+    'blockquote(paragraph(two))'
+  ])
+  expect(blocks('<html5-block path="a.html">\n\n- one\n\n<html5-block path="b.html"/>')).toEqual([
+    '[embed-file-html-box] a.html',
+    'list(listItem(paragraph(one)))',
+    '[embed-file-html-box] b.html'
+  ])
+})
+
+it('leaves tags written as code alone', () => {
+  expect(
+    blocks('`<html5-block path="a"/>`\n\n```html\n<whiteboard path="b"/>\n```\n\n\\<whiteboard/>')
+  ).toEqual([
+    'paragraph(<html5-block path="a"/>)',
+    '[html] <whiteboard path="b"/>',
+    'paragraph(<whiteboard/>)'
+  ])
+})
+
+it('keeps a tag that is still in Feishu as it was written, and stands for one inside other HTML', () => {
+  expect(blocks('<html5-block alt="x" data-ref="html5_1"></html5-block>')).toEqual([
+    '[embed-in-feishu] <html5-block alt="x" data-ref="html5_1"></html5-block>'
+  ])
+  expect(blocks('<div>\n<whiteboard type="mermaid">A<B</whiteboard>\n</div>')).toEqual([
+    '<div>\n<pre><code class="language-mermaid">A&lt;B\n</code></pre>\n</div>'
+  ])
+})

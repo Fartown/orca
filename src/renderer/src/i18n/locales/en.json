@@ -16,7 +16,13 @@
     "copyImage": "Copy as image",
     "copied": "Copied",
     "imageDownloaded": "This page cannot copy images, so it was downloaded",
-    "copyFailed": "Could not copy"
+    "copyFailed": "Could not copy",
+    "stillInFeishu": "This block is still in Feishu. Import it to see it here.",
+    "nothingInIt": "This block has nothing in it yet",
+    "notLoaded": "This page could not be loaded",
+    "fileUnreadable": "This file could not be read",
+    "fileEmpty": "This file is empty",
+    "retry": "Retry"
   },
   "sessionNotes": {
     "title": "Notes",

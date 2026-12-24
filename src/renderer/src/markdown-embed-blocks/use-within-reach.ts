@@ -5,7 +5,11 @@ const NEAR = '800px'
 const FAR = '2400px'
 
 /** Whether the reader is close enough to `ref` for it to hold its content. */
-export function useWithinReach(ref: RefObject<Element | null>): boolean {
+export function useWithinReach(
+  ref: RefObject<Element | null>,
+  nearMargin = NEAR,
+  farMargin = FAR
+): boolean {
   const [within, setWithin] = useState(false)
   useEffect(() => {
     const element = ref.current
@@ -25,12 +29,12 @@ export function useWithinReach(ref: RefObject<Element | null>): boolean {
       observer.observe(element)
       return observer
     }
-    const near = watch(NEAR, (seen) => seen && setWithin(true))
-    const far = watch(FAR, (seen) => !seen && setWithin(false))
+    const near = watch(nearMargin, (seen) => seen && setWithin(true))
+    const far = watch(farMargin, (seen) => !seen && setWithin(false))
     return () => {
       near.disconnect()
       far.disconnect()
     }
-  }, [ref])
+  }, [farMargin, nearMargin, ref])
   return within
 }

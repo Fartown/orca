@@ -1,0 +1,250 @@
+import type { Code, Html, Nodes, Paragraph, PhrasingContent, Root, RootContent } from 'mdast'
+import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown'
+import type {
+  Construct,
+  Extension as SyntaxExtension,
+  State,
+  TokenizeContext
+} from 'micromark-util-types'
+import remarkParse from 'remark-parse'
+import { unified, type Processor } from 'unified'
+import {
+  matchMarkdownEmbedTag,
+  mentionsMarkdownEmbedTag,
+  replaceMarkdownEmbedTags
+} from './embed-tag'
+import { markdownEmbedTagCode, type MarkdownEmbedTagCode } from './embed-tag-code'
+
+const TOKEN = 'markdownEmbedTag'
+// The parser finds the lines of a block by the tokens inside it.
+const DATA = 'markdownEmbedTagData'
+const LESS_THAN = 60
+const VIRTUAL_SPACE = -1
+
+declare module 'micromark-util-types' {
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- declaration merging needs an interface.
+  interface TokenTypeMap {
+    markdownEmbedTag: 'markdownEmbedTag'
+    markdownEmbedTagData: 'markdownEmbedTagData'
+  }
+}
+
+const isLineEnding = (code: number | null): boolean => code !== null && code < -2
+const isSpace = (code: number | null): boolean =>
+  code === -2 || code === VIRTUAL_SPACE || code === 32
+
+/** Stands before the line ending of a line that the containing quote or list goes on with. */
+const continues: Construct = {
+  partial: true,
+  tokenize(effects, ok, nok) {
+    return (code) => {
+      if (!isLineEnding(code)) {
+        return nok(code)
+      }
+      effects.enter('lineEnding')
+      effects.consume(code)
+      effects.exit('lineEnding')
+      return (next) => (this.parser.lazy[this.now().line] ? nok(next) : ok(next))
+    }
+  }
+}
+
+/**
+ * The tags of one document. Whether a tag is ever closed is read from the whole source before any
+ * of it is taken: a block that takes lines and then gives them back has already hidden the lists
+ * and quotes among them.
+ */
+function embedTagSyntax(source: string): SyntaxExtension {
+  const construct = (inText: boolean): Construct => ({
+    name: TOKEN,
+    concrete: !inText,
+    tokenize(this: TokenizeContext, effects, ok, nok) {
+      const { offset } = this.now()
+      const end = matchMarkdownEmbedTag(source, offset)?.end ?? offset
+      // Text beside the tag makes the line a paragraph.
+      const stands =
+        end > offset && (inText || /[ \t]*(?:[\r\n]|$)/y.test(source.slice(end, end + 200)))
+      let left = 0
+      const lineStart: State = (code) => {
+        left = end - this.now().offset
+        if (left <= 0 || code === null || isLineEnding(code)) {
+          return lineEnd(code)
+        }
+        effects.enter(DATA)
+        return data(code)
+      }
+      const data: State = (code) => {
+        if (left <= 0 || code === null || isLineEnding(code)) {
+          effects.exit(DATA)
+          return lineEnd(code)
+        }
+        left -= code === VIRTUAL_SPACE ? 0 : 1
+        effects.consume(code)
+        return data
+      }
+      const lineEnd: State = (code) => {
+        if (left <= 0) {
+          return finish(code)
+        }
+        if (inText) {
+          return code === null ? nok(code) : nextLine(code)
+        }
+        return effects.check(continues, nextLine, finish)(code)
+      }
+      const nextLine: State = (code) => {
+        effects.enter('lineEnding')
+        effects.consume(code)
+        effects.exit('lineEnding')
+        return lineStart
+      }
+      const finish: State = (code) => {
+        effects.exit(TOKEN)
+        return isSpace(code) && !inText ? trailing(code) : ok(code)
+      }
+      const trailing: State = (code) => {
+        effects.enter('whitespace')
+        return space(code)
+      }
+      const space: State = (code) => {
+        if (isSpace(code)) {
+          effects.consume(code)
+          return space
+        }
+        effects.exit('whitespace')
+        return ok(code)
+      }
+      return (code) => {
+        if (!stands) {
+          return nok(code)
+        }
+        effects.enter(TOKEN)
+        if (this.interrupt && !inText) {
+          effects.consume(code)
+          effects.exit(TOKEN)
+          return ok
+        }
+        return lineStart(code)
+      }
+    }
+  })
+  return { flow: { [LESS_THAN]: construct(false) }, text: { [LESS_THAN]: construct(true) } }
+}
+
+function readTag(written: string): MarkdownEmbedTagCode {
+  const tag = matchMarkdownEmbedTag(written, 0)
+  // Only a quote or list that ends inside the tag leaves it open here.
+  return tag ? markdownEmbedTagCode(tag, written) : { language: 'html', value: written }
+}
+
+const embedTagFromMarkdown: FromMarkdownExtension = {
+  enter: {
+    [TOKEN](token) {
+      this.enter({ type: 'code', lang: null, meta: null, value: '' }, token)
+    }
+  },
+  exit: {
+    [TOKEN](token) {
+      const node = this.stack.at(-1)
+      if (node?.type === 'code') {
+        const { language, value } = readTag(this.sliceSerialize(token))
+        node.lang = language
+        node.value = value
+      }
+      this.exit(token)
+    }
+  }
+}
+
+const escapeHtml = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** A tag inside other HTML, where the block the HTML parser knows has to stand for it. */
+function rewriteHtml(node: Html): void {
+  if (mentionsMarkdownEmbedTag(node.value)) {
+    node.value = replaceMarkdownEmbedTags(node.value, (tag, written) => {
+      const { language, value } = markdownEmbedTagCode(tag, written)
+      return `<pre><code class="language-${language}">${escapeHtml(value)}\n</code></pre>`
+    })
+  }
+}
+
+const isCode = (node: Nodes): node is Code => node.type === 'code'
+const isBlank = (nodes: readonly PhrasingContent[]): boolean =>
+  nodes.every((node) => node.type === 'break' || (node.type === 'text' && !node.value.trim()))
+
+/** A block cannot be shown inside a paragraph, so the text around it becomes paragraphs of its own. */
+function splitParagraph(paragraph: Paragraph): RootContent[] {
+  const parts: RootContent[] = []
+  let run: PhrasingContent[] = []
+  const endRun = (): void => {
+    const [first, last] = [run[0], run.at(-1)]
+    if (first?.type === 'text' && parts.length > 0) {
+      first.value = first.value.trimStart()
+    }
+    if (last?.type === 'text') {
+      last.value = last.value.trimEnd()
+    }
+    if (!isBlank(run)) {
+      const position =
+        first?.position && last?.position
+          ? { start: first.position.start, end: last.position.end }
+          : undefined
+      parts.push({ type: 'paragraph', children: run, position })
+    }
+    run = []
+  }
+  for (const child of paragraph.children) {
+    if (isCode(child)) {
+      endRun()
+      parts.push(child)
+    } else {
+      run.push(child)
+    }
+  }
+  endRun()
+  return parts
+}
+
+function placeTags(node: Nodes): void {
+  if (node.type === 'html') {
+    rewriteHtml(node)
+  } else if ('children' in node) {
+    node.children.forEach(placeTags)
+    if ('children' in node && node.type !== 'paragraph') {
+      for (let index = node.children.length - 1; index >= 0; index -= 1) {
+        const child: Nodes = node.children[index]
+        if (child.type === 'paragraph' && child.children.some(isCode)) {
+          const siblings: Nodes[] = node.children
+          siblings.splice(index, 1, ...splitParagraph(child))
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Reads Feishu's `html5-block` and `whiteboard` tags as the fences that show the same thing. Runs
+ * before the plugins that look at raw HTML, and after the ones that replace the parser.
+ */
+export function remarkEmbedTags(this: Processor): (tree: Root) => void {
+  const parse = this.parser
+  if (parse) {
+    this.parser = (source, file) => {
+      if (!mentionsMarkdownEmbedTag(source)) {
+        return parse(source, file)
+      }
+      // Offsets count from after a byte order mark.
+      const text = source.replace(/^\ufeff/, '')
+      const { settings, micromarkExtensions = [], fromMarkdownExtensions = [] } = this.data()
+      return unified()
+        .use(remarkParse)
+        .data({
+          settings,
+          micromarkExtensions: [...micromarkExtensions, embedTagSyntax(text)],
+          fromMarkdownExtensions: [...fromMarkdownExtensions, embedTagFromMarkdown]
+        })
+        .parse(source)
+    }
+  }
+  return placeTags
+}

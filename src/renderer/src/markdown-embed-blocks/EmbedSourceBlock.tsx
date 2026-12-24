@@ -1,0 +1,67 @@
+import type React from 'react'
+import { useContext } from 'react'
+import { Globe } from 'lucide-react'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { useTranslate } from '@/i18n/use-translate'
+import { markdownDiagramEmbedLanguage } from '../../../shared/markdown-embed-blocks/diagram-embed-language'
+import { HTML_BOX_LANGUAGE } from '../../../shared/markdown-embed-blocks/embed-language'
+import { EmbedSurfaceContext } from './embed-surface'
+import { EmbedNote } from './EmbedNote'
+import { lazyModule } from './lazy-module'
+import { loadHtmlBox } from './load-html-box'
+import { MarkdownDiagramEmbedBlock } from './MarkdownDiagramEmbedBlock'
+
+const useHtmlBoxModule = lazyModule(loadHtmlBox)
+
+/** Where a page will be, as tall as pages start out. */
+export function HtmlBoxPlaceholder({
+  ref
+}: {
+  ref?: React.Ref<HTMLDivElement>
+}): React.JSX.Element {
+  return (
+    <div ref={ref} className="my-3 flex aspect-video w-full items-center justify-center">
+      <LoadingSpinner className="size-4 text-muted-foreground" />
+    </div>
+  )
+}
+
+function HtmlBox({ source }: { source: string }): React.JSX.Element {
+  const t = useTranslate()
+  const module = useHtmlBoxModule()
+  if (module) {
+    return <module.HtmlBoxEmbedBlock source={source} />
+  }
+  return module === null ? (
+    <EmbedNote icon={<Globe />}>
+      {t('markdownEmbedBlocks.notLoaded', 'This page could not be loaded')}
+    </EmbedNote>
+  ) : (
+    <HtmlBoxPlaceholder />
+  )
+}
+
+/** Source text shown as what it describes in `language`, or as code when that is nothing we show. */
+export function EmbedSourceBlock({
+  language,
+  source
+}: {
+  language: string
+  source: string
+}): React.JSX.Element {
+  const { renderMermaid } = useContext(EmbedSurfaceContext)
+  if (language === HTML_BOX_LANGUAGE) {
+    return <HtmlBox source={source} />
+  }
+  if (language === 'mermaid' && renderMermaid) {
+    return <>{renderMermaid(source)}</>
+  }
+  const drawing = markdownDiagramEmbedLanguage(language)
+  return drawing ? (
+    <MarkdownDiagramEmbedBlock language={drawing} source={source} />
+  ) : (
+    <pre>
+      <code>{source}</code>
+    </pre>
+  )
+}

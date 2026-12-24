@@ -1,11 +1,8 @@
 import type { Element } from 'hast'
-import {
-  markdownEmbedLanguageOfClass,
-  type MarkdownEmbedLanguage
-} from '../../../shared/markdown-embed-blocks/embed-language'
+import { markdownEmbedLanguageOfClass } from '../../../shared/markdown-embed-blocks/embed-language'
 import { fenceText } from './diagram-embed-fence'
 
-export type MarkdownEmbedFence = { language: MarkdownEmbedLanguage; source: string }
+export type MarkdownEmbedFence = { language: string; source: string }
 
 /** What a fenced `code` element describes, when it is shown as that instead of as code. */
 export function markdownEmbedCode(code: Element | undefined): MarkdownEmbedFence | null {

@@ -1,0 +1,102 @@
+/** Feishu's Markdown writes a web page and a drawing as these two tags instead of as fences. */
+export type MarkdownEmbedTag = {
+  name: 'html5-block' | 'whiteboard'
+  attributes: ReadonlyMap<string, string>
+  /** What is written between the tags. */
+  content: string
+  /** Where the source goes on after the element. */
+  end: number
+}
+
+const NAMES = 'html5-block|whiteboard'
+const OPENING = new RegExp(
+  `<(${NAMES})((?:\\s+[^\\s"'<>/=]+(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'=<>\`]+))?)*)\\s*(/?)>`,
+  'iy'
+)
+const ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
+/** What a tag points at when its content is kept somewhere else. */
+const REFERENCES = ['path', 'data-ref', 'token', 'src']
+
+const NAMED_CHARACTERS: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0'
+}
+
+export function decodeHtmlText(text: string): string {
+  return text.replace(
+    /&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w{2,4}));/gi,
+    (written, decimal, hex, name) => {
+      const code = decimal ? Number(decimal) : hex ? Number.parseInt(hex, 16) : null
+      return code === null
+        ? (NAMED_CHARACTERS[name.toLowerCase()] ?? written)
+        : code > 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : written
+    }
+  )
+}
+
+/** The tag that starts at `index`, or null when there is none there or it is never closed. */
+export function matchMarkdownEmbedTag(source: string, index: number): MarkdownEmbedTag | null {
+  OPENING.lastIndex = index
+  const opening = OPENING.exec(source)
+  if (!opening) {
+    return null
+  }
+  const name = opening[1].toLowerCase() === 'whiteboard' ? 'whiteboard' : 'html5-block'
+  const attributes = new Map<string, string>()
+  let closed = opening[3] === '/'
+  for (const [, key, double, single, bare] of opening[2].matchAll(ATTRIBUTE)) {
+    // An unquoted value takes the slash of `/>` with it.
+    closed ||= bare?.endsWith('/') === true && opening[0].endsWith(`${bare}>`)
+    const value = double ?? single ?? (closed ? bare?.replace(/\/$/, '') : bare) ?? ''
+    attributes.set(key.toLowerCase(), decodeHtmlText(value))
+  }
+  const start = index + opening[0].length
+  if (closed) {
+    return { name, attributes, content: '', end: start }
+  }
+  // Another opening tag before the closing one means this one was left open.
+  const next = new RegExp(`<(/?)${name}(?=[\\s/>])[^<>]*>?`, 'gi')
+  next.lastIndex = start
+  const closing = next.exec(source)
+  if (closing?.[1] && closing[0].endsWith('>')) {
+    return {
+      name,
+      attributes,
+      content: source.slice(start, closing.index),
+      end: closing.index + closing[0].length
+    }
+  }
+  return REFERENCES.some((key) => attributes.get(key))
+    ? { name, attributes, content: '', end: start }
+    : null
+}
+
+const MENTION = new RegExp(`<(?:${NAMES})[\\s/>]`, 'i')
+
+export const mentionsMarkdownEmbedTag = (source: string): boolean => MENTION.test(source)
+
+/** Every tag in `source` that is not itself inside another one, replaced. */
+export function replaceMarkdownEmbedTags(
+  source: string,
+  replace: (tag: MarkdownEmbedTag, written: string) => string
+): string {
+  let result = ''
+  let copied = 0
+  const mention = new RegExp(MENTION, 'gi')
+  for (let found = mention.exec(source); found; found = mention.exec(source)) {
+    const tag = matchMarkdownEmbedTag(source, found.index)
+    if (tag) {
+      result += source.slice(copied, found.index)
+      result += replace(tag, source.slice(found.index, tag.end))
+      copied = tag.end
+      mention.lastIndex = tag.end
+    }
+  }
+  return result + source.slice(copied)
+}

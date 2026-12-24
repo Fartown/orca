@@ -1,23 +1,24 @@
+import { fenceLanguageNames, markdownDiagramEmbedLanguage } from './diagram-embed-language'
 import {
-  fenceLanguageNames,
-  markdownDiagramEmbedLanguage,
-  type MarkdownDiagramEmbedLanguage
-} from './diagram-embed-language'
+  EMBED_IN_FEISHU_LANGUAGE,
+  EMPTY_EMBED_LANGUAGE,
+  languageOfEmbedFile
+} from './embed-tag-code'
 
 export const HTML_BOX_LANGUAGE = 'html-box'
 
-/** Every fence language shown as what it describes, besides Mermaid which upstream already draws. */
-export type MarkdownEmbedLanguage = MarkdownDiagramEmbedLanguage | typeof HTML_BOX_LANGUAGE
-
-export function markdownEmbedLanguage(
-  language: string | null | undefined
-): MarkdownEmbedLanguage | null {
-  return language?.trim().toLowerCase() === HTML_BOX_LANGUAGE
-    ? HTML_BOX_LANGUAGE
-    : markdownDiagramEmbedLanguage(language)
+/** The name of a code block's language when it is shown as what it describes, besides Mermaid. */
+export function markdownEmbedLanguage(language: string | null | undefined): string | null {
+  const name = language?.trim().toLowerCase() ?? ''
+  return name === HTML_BOX_LANGUAGE ||
+    name === EMBED_IN_FEISHU_LANGUAGE ||
+    name === EMPTY_EMBED_LANGUAGE ||
+    languageOfEmbedFile(name) !== null
+    ? name
+    : markdownDiagramEmbedLanguage(name)
 }
 
-export function markdownEmbedLanguageOfClass(className: unknown): MarkdownEmbedLanguage | null {
+export function markdownEmbedLanguageOfClass(className: unknown): string | null {
   for (const name of fenceLanguageNames(className)) {
     const language = markdownEmbedLanguage(name)
     if (language) {

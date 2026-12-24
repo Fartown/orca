@@ -7311,6 +7311,8 @@
       "requiredFiles": [
         "src/shared/markdown-embed-blocks/diagram-embed-language.ts",
         "src/shared/markdown-embed-blocks/embed-language.ts",
+        "src/shared/markdown-embed-blocks/embed-tag.ts",
+        "src/shared/markdown-embed-blocks/remark-embed-tags.ts",
         "src/shared/markdown-embed-blocks/html-box-document.ts",
         "src/shared/markdown-embed-blocks/html-box-guest-script.ts",
         "src/shared/markdown-embed-blocks/html-box-databases.ts",
@@ -7327,7 +7329,9 @@
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/MarkdownEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/HtmlBoxEmbedBlock.tsx",
-        "src/renderer/src/markdown-embed-blocks/HtmlBoxFrame.tsx",
+        "src/renderer/src/markdown-embed-blocks/EmbedFileBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/html-box-run.ts",
+        "src/renderer/src/markdown-embed-blocks/html-box-runs.ts",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/BoardBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/SvgBoard.tsx",
@@ -7355,6 +7359,7 @@
         "src/shared/collections/bounded-map.ts",
         "src/shared/color/rgba-contrast.ts",
         "src/shared/document-preview/mermaid-diagram.ts",
+        "src/shared/file-links/file-uri-path.ts",
         "src/shared/document-preview/pan-zoom-view.ts",
         "src/shared/file-preview/svg-document.ts",
         "src/shared/native-chat/visuals/native-chat-visual-shell.ts",
@@ -7434,6 +7439,11 @@
           "file": "mobile/pnpm-lock.yaml",
           "mustContain": "'@plantuml/core@1.2026.10'",
           "why": "lock entry for the phone page's PlantUML engine"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "  remarkEmbedTags,",
+          "why": "the preview, its worker and the share page read Feishu's html5-block and whiteboard tags as the blocks they stand for"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
