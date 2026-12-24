@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { compile } from 'tailwindcss'
+import { HTML_BOX_FRAME_PAGE } from '../../src/shared/markdown-embed-blocks/html-box-frame.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const RENDERER_SRC = join(ROOT, 'src', 'renderer', 'src')
@@ -234,10 +235,9 @@ const sourceFilesOf = (metafile) =>
 
 /** The empty page html-box frames start from; it is served without the document's own policy. */
 function writeHtmlBoxFramePage(outDir, portable) {
-  const page = readFileSync(join(EMBED_BLOCKS_DIR, 'html-box-frame.share-viewer.html'))
-  const version = createHash('sha256').update(page).digest('hex').slice(0, 12)
+  const version = createHash('sha256').update(HTML_BOX_FRAME_PAGE).digest('hex').slice(0, 12)
   const file = portable ? 'html-box-frame.orcad.html' : `html-box-frame.${version}.html`
-  writeFileSync(join(outDir, file), page)
+  writeFileSync(join(outDir, file), HTML_BOX_FRAME_PAGE)
   return portable ? `${file}?v=${version}` : file
 }
 

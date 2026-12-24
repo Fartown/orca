@@ -29,6 +29,15 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
+// Why: on a slow device the page script takes a second to start; only then is there anything else to see.
+const LOADING = `<style>
+#orca-share-loading{position:fixed;inset:0;margin:auto;width:20px;height:20px;box-sizing:border-box;border:2px solid #8884;border-top-color:#888;border-radius:50%;animation:orca-share-turn .8s linear infinite,orca-share-appear 0s .3s backwards}
+@keyframes orca-share-turn{to{transform:rotate(1turn)}}
+@keyframes orca-share-appear{from{visibility:hidden}}
+</style>
+<div id="orca-share-loading"></div>
+<noscript><style>#orca-share-loading{display:none}</style></noscript>`
+
 /** JSON inside a script element must not be able to close the element or break a JS parser. */
 function embedJson(value: unknown): string {
   return JSON.stringify(value)
@@ -67,7 +76,7 @@ export function buildArtifactShareMarkdownPage(input: {
 <script src="/_share/assets/${input.viewer.script}${version}" defer></script>
 </head>
 <body>
-<div id="${ARTIFACT_SHARE_ROOT_ELEMENT_ID}"><noscript>${fallback}</noscript></div>
+<div id="${ARTIFACT_SHARE_ROOT_ELEMENT_ID}">${LOADING}<noscript>${fallback}</noscript></div>
 </body>
 </html>`
 }
