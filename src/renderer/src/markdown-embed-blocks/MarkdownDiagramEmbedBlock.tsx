@@ -97,14 +97,14 @@ export function MarkdownDiagramEmbedBlock({
       ? 'error'
       : reservedSize
         ? 'placeholder'
-        : 'source'
+        : 'pending'
   // Chat rows re-measure only when a diagram block reports that what it shows has changed.
   useLayoutEffect(() => {
     bumpMermaidViewEpoch()
     return bumpMermaidViewEpoch
   }, [view])
 
-  if (view === 'source' && pendingContent !== undefined) {
+  if (view === 'pending' && pendingContent !== undefined) {
     return <>{pendingContent}</>
   }
 
@@ -128,12 +128,8 @@ export function MarkdownDiagramEmbedBlock({
       />
     </div>
   ) : (
-    // Not drawn yet and nothing to hold its place: the fence reads as the code it is.
-    <div className="mermaid-block">
-      <pre>
-        <code>{source}</code>
-      </pre>
-    </div>
+    // Not drawn yet: empty, as a Mermaid diagram is while its renderer loads.
+    <div className="mermaid-block" />
   )
   return className ? <div className={className}>{drawn}</div> : drawn
 }

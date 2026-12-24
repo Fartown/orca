@@ -7176,6 +7176,7 @@
         "src/shared/markdown-embed-blocks/svg-embed-source.ts",
         "src/shared/markdown-embed-blocks/plantuml-diagram-store.ts",
         "src/shared/markdown-embed-blocks/plantuml-engine-output.ts",
+        "src/shared/markdown-embed-blocks/plantuml-engine-extras.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/plantuml-core.d.ts",
@@ -7183,6 +7184,7 @@
         "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx",
         "mobile/src/markdown-embed-blocks/page-plantuml-diagrams.ts",
         "mobile/src/markdown-embed-blocks/page-plantuml-diagrams.web.ts",
+        "mobile/src/markdown-embed-blocks/page-plantuml-engine.ts",
         "mobile/src/markdown-embed-blocks/plantuml-core.d.ts",
         "config/scripts/markdown-embed-blocks/mobile-web-plantuml-engine-allowance.mjs"
       ],

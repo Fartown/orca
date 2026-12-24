@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest'
-import { createPlantUmlDiagramStore, type PlantUmlEngine } from './plantuml-diagram-store'
+import {
+  createPlantUmlDiagramStore,
+  PLANTUML_DEFAULT_ORDER_PRIMER,
+  type PlantUmlEngine
+} from './plantuml-diagram-store'
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -20,12 +24,16 @@ const DARK_CANVAS_DRAWING =
 function engineDrawing(pictures: Record<string, string>, calls: string[] = []): PlantUmlEngine {
   return {
     renderToString(lines, onSuccess, onError, options) {
+      if (lines === PLANTUML_DEFAULT_ORDER_PRIMER) {
+        onSuccess(DRAWING)
+        return
+      }
       calls.push(`${options?.dark ? 'dark' : 'light'}:${lines.join('|')}`)
       const picture = pictures[lines[1]]
       if (picture) {
         onSuccess(picture)
       } else {
-        onError('Diagram too large')
+        onError('java.lang.RuntimeException: Diagram too large')
       }
     }
   }
@@ -100,6 +108,31 @@ it('drops the opaque canvas the dark scheme paints behind some diagrams', async 
       '<g><rect x="13" y="132" width="117" height="80" fill="#313139"/></g></svg>',
     size: { width: 147, height: 363 }
   })
+})
+
+it('draws a source as the same kind of diagram whatever was drawn before it', async () => {
+  // As @plantuml/core 1.2026.10 picks a type: ten lines or more are first read as the type drawn last.
+  let lastType: string | null = null
+  const store = createPlantUmlDiagramStore(async () => ({
+    renderToString(lines, onSuccess) {
+      if (lines.length < 10) {
+        lastType = null
+      }
+      // Arrows alone are valid as a class diagram too; a class declaration is not a sequence.
+      lastType = lines.some((line) => line.startsWith('class '))
+        ? 'class'
+        : (lastType ?? 'sequence')
+      onSuccess(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" id="${lastType}"/>`)
+    }
+  }))
+  const steps = Array.from({ length: 12 }, (_, step) => `Alice -> Bob: step ${step}`).join('\n')
+
+  store.draw('class Order\nclass Line\nOrder *-- Line', false)
+  await settle()
+  store.draw(steps, false)
+  await settle()
+
+  expect(store.read(steps, false)).toMatchObject({ markup: expect.stringContaining('"sequence"') })
 })
 
 it('loads the engine again after a failed load instead of failing every later diagram', async () => {

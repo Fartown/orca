@@ -5,8 +5,9 @@ import { mobileWebBundleBrotliPath } from '../build/mobile-web-app/mobile-web-bu
 
 // The PlantUML engine is one deferred chunk the phone page loads with its first plantuml fence;
 // like the terminal fonts it has its own allowance, so it neither spends nor hides code growth in
-// the eager budget. 2,980,807 bytes with @plantuml/core 1.2026.10 (2026-12-24).
-export const MOBILE_WEB_PLANTUML_ENGINE_MAX_BYTES = 3 * 1024 * 1024 + 256 * 1024
+// the eager budget. 3,331,425 bytes with @plantuml/core 1.2026.10, its themes and its icons
+// (2026-12-24).
+export const MOBILE_WEB_PLANTUML_ENGINE_MAX_BYTES = 3 * 1024 * 1024 + 512 * 1024
 
 // A name the engine keeps its script-loading state under; no other code in the page has it.
 const ENGINE_MARKER = '__pl_script_state'

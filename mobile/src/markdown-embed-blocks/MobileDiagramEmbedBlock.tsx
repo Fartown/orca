@@ -77,6 +77,15 @@ export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
     return () => host.replaceChildren()
   }, [image, language, uri])
 
+  if (drawsPlantUml && plantUml === null) {
+    // Empty while the engine loads, as a Mermaid diagram's frame is.
+    return (
+      <MermaidFrame label={language}>
+        <View style={styles.host} />
+      </MermaidFrame>
+    )
+  }
+
   if (!image) {
     return (
       <MermaidFrame label={language}>

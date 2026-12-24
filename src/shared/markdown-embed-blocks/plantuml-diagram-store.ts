@@ -24,9 +24,18 @@ export function plantUmlSourceLines(source: string): { lines: string[]; markersA
     : { lines: ['@startuml', ...lines, '@enduml'], markersAdded: true }
 }
 
+/**
+ * The engine (1.2026.10) reads a source of ten lines or more as the kind of diagram it drew last
+ * before trying its own order, so arrows drawn after a class diagram come out as classes. A short
+ * sequence diagram first puts it back on that order. Later engines take `freshDiagramType` instead.
+ */
+export const PLANTUML_DEFAULT_ORDER_PRIMER = ['@startuml', 'a -> b', '@enduml']
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
+
+function ignoreOutput(): void {}
 
 export type PlantUmlDiagramStore = ReturnType<typeof createPlantUmlDiagramStore>
 
@@ -58,6 +67,8 @@ export function createPlantUmlDiagramStore(loadEngine: () => Promise<PlantUmlEng
   function render(core: PlantUmlEngine, source: string, dark: boolean): Promise<PlantUmlDiagram> {
     const { lines, markersAdded } = plantUmlSourceLines(source)
     return new Promise((resolve) => {
+      // The engine draws in the order it is asked, so nothing comes between these two.
+      core.renderToString(PLANTUML_DEFAULT_ORDER_PRIMER, ignoreOutput, ignoreOutput)
       core.renderToString(
         lines,
         (svg) => {
@@ -70,7 +81,12 @@ export function createPlantUmlDiagramStore(loadEngine: () => Promise<PlantUmlEng
             resolve({ error: output.error, line: line !== null && line >= 1 ? line : null })
           }
         },
-        (message) => resolve({ error: message, line: null }),
+        // The engine is compiled from Java and names the exception's class before its message.
+        (message) =>
+          resolve({
+            error: message.replace(/^(?:\w+\.)+\w+(?:Exception|Error): /, ''),
+            line: null
+          }),
         { dark }
       )
     })
