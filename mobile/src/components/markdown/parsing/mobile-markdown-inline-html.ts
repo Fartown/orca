@@ -6,7 +6,7 @@ import { attrValue } from './mobile-markdown-preview-html'
 
 // Inline HTML tags desktop's sanitized renderer draws (GitHub's allowlist), as spans. Tags outside it
 // keep only their text, as before.
-const SPAN_TAGS = new Set([
+export const SPAN_TAGS = new Set([
   'a',
   'b',
   'strong',

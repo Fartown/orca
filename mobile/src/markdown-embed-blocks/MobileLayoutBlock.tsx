@@ -19,6 +19,7 @@ import { spacing } from '../theme/mobile-theme'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import { CenteredCaptionsContext } from './centered-captions'
 import { tonedIn } from './MobileColoredText'
+import { MobileHtmlTable } from './MobileHtmlTable'
 
 type RenderBlock = (
   node: RootContent,
@@ -135,8 +136,8 @@ function renderAligned(
 }
 
 /**
- * Draws a callout or columns, and what aligned HTML puts on a side; anything else is what
- * `renderBlock` makes of it.
+ * Draws a callout, columns or an HTML table, and what aligned HTML puts on a side; anything else is
+ * what `renderBlock` makes of it.
  */
 export function renderLaidOut(
   node: RootContent,
@@ -199,6 +200,23 @@ export function renderLaidOut(
           )}
         />
       )
+    case 'table':
+      return (
+        <MobileHtmlTable
+          key={key}
+          rows={layout.rows}
+          columns={layout.columns}
+          cells={node.children.flatMap((cell) =>
+            cell.type === 'blockquote' && cell.data?.layout?.name === 'cell'
+              ? [{ place: cell.data.layout, content: cell }]
+              : []
+          )}
+          ctx={ctx}
+        >
+          {(cell, inner, innerText) => renderIn(cell, inner, innerText, depth + 2)}
+        </MobileHtmlTable>
+      )
+    case 'cell':
     case 'column':
     case 'side':
       return <Fragment key={key}>{renderIn(node, ctx, text, depth + 1)}</Fragment>

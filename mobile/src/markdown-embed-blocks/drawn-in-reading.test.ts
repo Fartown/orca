@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { expect, test } from 'vitest'
 import { isDrawnInReading } from './drawn-in-reading'
 
@@ -15,6 +16,8 @@ const DRAWN = [
   '<div align="center">\n\n## 居中\n\n</div>',
   '<p align="right">靠右</p>',
   '<img src="a.png" width="200"/>',
+  '- 项\n\n  <table><tr><td>甲</td></tr></table>',
+  '<table>\n<tr>\n<td>\n\n甲\n\n</td>\n</tr>\n</table>',
   '[![图](a.png)](https://example.com)\n\n<img src="b.png">'
 ]
 
@@ -23,7 +26,7 @@ const PLAIN = [
   '# 标题\n\n![图](a.png)\n\n- [ ] 一项 `<callout>`\n',
   '```html\n<callout emoji="💡">一句话</callout>\n<img src="a.png" width="1">\n```',
   '````md\n```svg\n<svg/>\n```\n````',
-  '写法是 `<whiteboard>`、\\<grid> 和 `<u>`',
+  '写法是 `<whiteboard>`、\\<grid>、`<table>` 和 `<u>`',
   '    <img src="a.png" width="200"/>',
   '---\ntitle: <u>标题</u>\n---\n\n正文',
   '<!-- <callout>注释里的</callout> -->\n\nMap<string, number>',

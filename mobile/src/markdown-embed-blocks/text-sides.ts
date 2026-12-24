@@ -12,8 +12,9 @@ const ALIGNED = /<center[\s>]|<(?:div|p|h[1-6])\s(?:[^<>]*\s)?align\s*=/i
 
 export const mentionsSide = (html: string): boolean => ALIGNED.test(html)
 
-function sideOf(name: string, tag: string): TextSide | null {
-  const align = name === 'center' ? name : attrValue(tag, 'align').toLowerCase()
+/** The side an element puts its blocks on, by its name and its `align`. */
+export function sideOf(name: string, written: string): TextSide | null {
+  const align = name === 'center' ? name : written.toLowerCase()
   return align === 'left' || align === 'center' || align === 'right' ? align : null
 }
 
@@ -44,7 +45,7 @@ export function followSides(
     const opened = open.findLastIndex((other) => other.name === name)
     if (!slash) {
       endParagraph(open)
-      open.push({ name, side: sideOf(name, tag) ?? open.at(-1)?.side ?? null })
+      open.push({ name, side: sideOf(name, attrValue(tag, 'align')) ?? open.at(-1)?.side ?? null })
     } else if (opened !== -1) {
       open.length = opened
     }
@@ -130,8 +131,9 @@ export function placeBySide<T extends Parent>(parent: T): T {
       return [child]
     }
     return child.children.map((block) => {
-      block.data = { ...block.data, side: group.side }
-      if (group.side === 'center' && (block.type === 'paragraph' || block.type === 'heading')) {
+      const side = block.data?.side ?? group.side
+      block.data = { ...block.data, side }
+      if (side === 'center' && (block.type === 'paragraph' || block.type === 'heading')) {
         centerImages(block)
       }
       return block

@@ -7563,6 +7563,7 @@
         "mobile/src/components/markdown/blocks/mobile-markdown-code-nodes.ts",
         "mobile/src/components/markdown/blocks/MobileMarkdownCodeBlock.tsx",
         "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
+        "mobile/src/components/markdown/blocks/MobileMarkdownTable.tsx",
         "mobile/src/components/markdown/blocks/mobile-markdown-image-placement.ts",
         "mobile/src/components/markdown/blocks/mobile-mermaid-language.ts",
         "mobile/src/components/markdown/links/markdown-link-handler.ts",
@@ -7848,7 +7849,7 @@
         {
           "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
           "mustContain": "return placeBySide(",
-          "why": "the callouts and columns of a Feishu document, and what its HTML puts on a side, are blocks of their own on the phone"
+          "why": "the callouts, columns and HTML tables of a Feishu document, and what its HTML puts on a side, are blocks of their own on the phone"
         },
         {
           "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",

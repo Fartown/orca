@@ -14,6 +14,8 @@ import {
 } from '../../../src/shared/markdown-embed-blocks/layout-tag'
 import { holdsBlocks, layOutTags } from '../../../src/shared/markdown-embed-blocks/layout-tree'
 import type { Token } from '../components/markdown/blocks/mobile-markdown-code-nodes'
+import type { TableCell } from './html-blocks'
+import { followTables, layOutTables, mentionsTable, noTables } from './html-tables'
 import { followSides, groupBySide, mentionsSide, type OpenTag, type TextSide } from './text-sides'
 
 export { placeBySide } from './text-sides'
@@ -24,6 +26,8 @@ export type MobileLayout =
   | { name: 'grid' }
   | { name: 'column'; share: number }
   | { name: 'side'; side: TextSide }
+  | { name: 'table'; rows: number; columns: number }
+  | ({ name: 'cell' } & TableCell)
 
 /** Makes every line of layout tags a block of its own, so the lines around it are still Markdown. */
 export function layoutTagLine(
@@ -72,8 +76,11 @@ function dropLoneTags(node: Nodes): void {
   }
 }
 
-/** Puts the blocks between two of Feishu's layout tags, or in aligned HTML, into one quote. */
+/** Puts the blocks of an HTML table, of Feishu's layout tags, or in aligned HTML into one quote. */
 export function layOutBlocks(root: Root, source: string, takesRest: boolean): Root {
+  if (mentionsTable(source)) {
+    layOutTables(root, takesRest)
+  }
   if (mentionsLayoutTag(source)) {
     layOutTags(root, { takesRest, splitsHtml: true, makeBlock: layoutQuote })
     dropLoneTags(root)
@@ -89,7 +96,11 @@ export function blocksInsideTags(tokens: readonly Token[]): ReadonlySet<number> 
   const inside = new Set<number>()
   const layouts: string[] = []
   const sides: OpenTag[] = []
+  let tables = noTables()
   const read = (html: string): void => {
+    for (let end = followTables(html, tables); end; end = followTables(html, tables, end.at)) {
+      tables = noTables()
+    }
     for (const { name, closes } of readLayoutTags(html)) {
       if (!closes) {
         layouts.push(name)
@@ -100,7 +111,10 @@ export function blocksInsideTags(tokens: readonly Token[]): ReadonlySet<number> 
     followSides(html, sides)
   }
   tokens.forEach(({ type, level, content, children }, index) => {
-    if (level === 0 && (layouts.length > 0 || sides.some(({ side }) => side))) {
+    if (
+      level === 0 &&
+      (layouts.length + tables.cells.length > 0 || sides.some(({ side }) => side))
+    ) {
       inside.add(index)
     }
     if (level === 0 && type === 'html_block') {
