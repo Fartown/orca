@@ -7431,6 +7431,7 @@
         "src/shared/text/html-entities.ts",
         "src/shared/native-chat/file-access/native-chat-href-routing.ts",
         "src/shared/markdown/markdown-front-matter.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
         "src/shared/native-chat/visuals/native-chat-visual-shell.ts",
         "src/shared/native-chat/visuals/native-chat-visual-theme.ts",
         "src/shared/terminal-themes/terminal-title-contrast.ts",

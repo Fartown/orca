@@ -8,6 +8,7 @@ import {
   subscribeRichMarkdownImageResolverContext
 } from '@/components/editor/rich-markdown/images/rich-markdown-image-context'
 import { documentResourceAccess } from '@/lib/files/access/local-file-access'
+import { recomputeOn } from '@/lib/recompute-on'
 
 const IMAGE = /^\s*<img\b[^>]*>\s*$/i
 
@@ -16,11 +17,13 @@ export const isRichHtmlImage = ({ attrs }: NodeViewProps['node']): boolean =>
   IMAGE.test(String(attrs.value))
 
 export function RichHtmlImage({ node, editor, selected }: NodeViewProps): React.JSX.Element {
-  useSyncExternalStore(
+  const version = useSyncExternalStore(
     (listener) => subscribeRichMarkdownImageResolverContext(editor, listener),
     () => getRichMarkdownImageResolverContextVersion(editor)
   )
-  const { filePath, runtimeContext } = readRichMarkdownImageResolverContext(editor)
+  const { filePath, runtimeContext } = recomputeOn([version], () =>
+    readRichMarkdownImageResolverContext(editor)
+  )
   const image = new DOMParser().parseFromString(String(node.attrs.value), 'text/html').images[0]
   const src = useLocalImageSrc(
     image?.getAttribute('src') ?? undefined,
