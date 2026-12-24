@@ -20,13 +20,12 @@ export function syncTargets(
                   !l.host.workbenchSupported ||
                   l.host.id === base.host.id ||
                   !inv.data ||
-                  inv.error ||
-                  inv.pending
+                  inv.error
                 ) {
                   return false
                 }
                 const dest = inv.data.skills.find((c) => c.name === s.name)
-                return !dest?.error && dest?.version !== s.version
+                return !dest?.error && dest?.sharedEnabled !== false && dest?.version !== s.version
               })
               .map((location) => ({ source: base, location, name: s.name }))
           )

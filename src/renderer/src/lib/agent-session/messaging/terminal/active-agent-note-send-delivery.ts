@@ -70,10 +70,12 @@ export async function sendPromptWithGuardedPasteAndEnter(
   options: {
     allowLegacyFallback: boolean
     submit?: boolean
+    beforeReadiness?: () => void
     beforeTerminalSend?: (phase: 'paste' | 'submit') => boolean
   }
 ): Promise<ActiveAgentNotesSendResult> {
   const terminalHandle = terminal.handle
+  options.beforeReadiness?.()
   const initialAgentStatus = await getTerminalAgentSendReadiness(
     runtimeTarget,
     terminalHandle,
@@ -139,6 +141,7 @@ export async function sendPromptWithGuardedPasteAndEnter(
     getUtf8ByteLength(pastePayload)
   )
   try {
+    options.beforeReadiness?.()
     const submitAgentStatus = await getTerminalAgentSendReadiness(
       runtimeTarget,
       terminalHandle,

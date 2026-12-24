@@ -12,6 +12,8 @@ import type { WorkbenchSnapshot } from '../../../shared/multihost-skills/workben
 import { callSkillHost } from './skill-host-client'
 import {
   canRead,
+  inventoryReady,
+  useInventoryLookup,
   failureText,
   packageKey,
   useSkillPackage,
@@ -30,11 +32,38 @@ export function SkillHistory({
   preferred,
   ...actions
 }: HistoryActions & { targets: HistoryTarget[]; preferred: string }) {
+  const t = useTranslate()
   const [choice, setChoice] = useState(preferred)
-  const target =
-    targets.find((item) => packageKey(item.location, item.name) === choice) ?? targets[0]
+  const target = targets.find((item) => packageKey(item.location, item.name) === choice)
   if (!target) {
-    return null
+    return (
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) {
+            actions.onClose()
+          }
+        }}
+      >
+        <WorkbenchDiffDialogContent surface="security">
+          <DialogHeader>
+            <DialogTitle>{t('multihostSkills.history', 'Snapshot history')}</DialogTitle>
+            <DialogDescription>
+              {t(
+                'multihostSkills.historyUnavailable',
+                'The selected host or package is unavailable. Choose a package to view its history.'
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <HistoryPicker targets={targets} value="" choose={setChoice} />
+          <DialogFooter>
+            <Button variant="ghost" onClick={actions.onClose}>
+              {t('multihostSkills.close', 'Close')}
+            </Button>
+          </DialogFooter>
+        </WorkbenchDiffDialogContent>
+      </Dialog>
+    )
   }
   return (
     <PackageHistory
@@ -46,6 +75,32 @@ export function SkillHistory({
     />
   )
 }
+function HistoryPicker({
+  targets,
+  value,
+  choose,
+  disabled
+}: {
+  targets: HistoryTarget[]
+  value: string
+  choose: (key: string) => void
+  disabled?: boolean
+}) {
+  const t = useTranslate()
+  return (
+    <WorkbenchPicker
+      label={t('multihostSkills.historyPackage', 'Host and package')}
+      value={value}
+      options={targets.map((item) => ({
+        value: packageKey(item.location, item.name),
+        label: `${item.location.host.label} · ${item.name}`
+      }))}
+      disabled={disabled}
+      onChange={choose}
+    />
+  )
+}
+
 function PackageHistory({
   targets,
   choose,
@@ -71,6 +126,8 @@ function PackageHistory({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
   const { host, scope, workspaceId } = location
+  const inventory = useInventoryLookup()(location)
+  const skill = inventory.data?.skills.find((s) => s.name === name)
   useEffect(() => {
     if (!canRead({ host, scope, workspaceId }) || !host.workbenchSupported) {
       return
@@ -80,10 +137,13 @@ function PackageHistory({
       (r) => {
         if (active) {
           setItems(r.snapshots)
+          setChosen((previous) => previous || r.snapshots[0]?.id || '')
+          setError('')
         }
       },
       (e) => {
         if (active) {
+          setItems([])
           setError(failureText(e))
         }
       }
@@ -92,9 +152,9 @@ function PackageHistory({
       active = false
     }
   }, [host, scope, workspaceId, name, revision])
-  const snapshot = items?.find((s) => s.id === chosen) ?? items?.[0]
+  const snapshot = items?.find((s) => s.id === chosen)
   const current = useSkillPackage(
-    location,
+    snapshot ? location : undefined,
     name,
     snapshot?.agent ? { agent: snapshot.agent } : 'canonical',
     revision
@@ -107,8 +167,13 @@ function PackageHistory({
   )
   const paths = changedPaths(current.data?.files ?? [], saved.data?.files ?? [])
   const path = paths.includes(file) ? file : paths[0]
+  const paused = snapshot?.agent
+    ? skill?.placements.some((p) => p.agent === snapshot.agent && p.state === 'disabled-copy')
+    : skill?.sharedEnabled === false
+  const restoreReady =
+    inventoryReady(location, inventory) && !paused && saved.ready && current.ready && !busy
   async function rollback() {
-    if (!snapshot || !current.data || !saved.ready) {
+    if (!snapshot || !current.data || !restoreReady) {
       return
     }
     setBusy(true)
@@ -148,15 +213,11 @@ function PackageHistory({
             {host.label} · {name}
           </DialogDescription>
         </DialogHeader>
-        <WorkbenchPicker
-          label={t('multihostSkills.historyPackage', 'Host and package')}
+        <HistoryPicker
+          targets={targets}
           value={packageKey(location, name)}
-          options={targets.map((item) => ({
-            value: packageKey(item.location, item.name),
-            label: `${item.location.host.label} · ${item.name}`
-          }))}
           disabled={busy}
-          onChange={choose}
+          choose={choose}
         />
         {items?.length ? (
           <WorkbenchPicker
@@ -168,6 +229,7 @@ function PackageHistory({
                 s.operation
               }${s.agent ? ` · ${s.agent}` : ''}`
             }))}
+            disabled={busy}
             onChange={setChosen}
           />
         ) : (
@@ -202,6 +264,14 @@ function PackageHistory({
             )}
           </>
         )}
+        {paused && (
+          <p>
+            {t(
+              'multihostSkills.historyPaused',
+              'Enable the selected package in Overview before restoring a snapshot.'
+            )}
+          </p>
+        )}
         {(error || current.error || saved.error) && (
           <p className="text-destructive" role="alert">
             {error || current.error || saved.error}
@@ -211,10 +281,7 @@ function PackageHistory({
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             {t('multihostSkills.close', 'Close')}
           </Button>
-          <Button
-            disabled={!snapshot || !canRead(location) || !saved.ready || !current.ready || busy}
-            onClick={() => void rollback()}
-          >
+          <Button disabled={!snapshot || !restoreReady} onClick={() => void rollback()}>
             {t('multihostSkills.restore', 'Restore snapshot')}
           </Button>
         </DialogFooter>

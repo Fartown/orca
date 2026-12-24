@@ -1,9 +1,10 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 import { commitWorkbenchSkills } from './workbench-git'
+import { publishWorkbenchCommit } from './workbench-publish'
 
 it('commits the reviewed packages and relative link on a new branch while preserving another staged blob', async () => {
   const cwd = await mkdtemp(path.join(os.tmpdir(), 'orca-review-skills-'))
@@ -293,6 +294,57 @@ it('creates the initial commit, then allows a detached worktree to commit on a n
     expect(await git('log', '-1', '--format=%P', next.commit)).toBe(first.commit)
     expect(await git('diff', '--cached', '--name-only')).toBe('')
   } finally {
+    await rm(cwd, { recursive: true, force: true })
+  }
+})
+
+it('rejects a different checkout or commit at publication without changing remote refs', async () => {
+  const cwd = await mkdtemp(path.join(os.tmpdir(), 'orca-skill-publish-'))
+  const git = (...args: string[]) =>
+    gitExecFileAsync(args, { cwd }).then((result) => result.stdout.trimEnd())
+  try {
+    vi.stubEnv('GIT_ALLOW_PROTOCOL', 'file')
+    vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
+    vi.stubEnv('GIT_CONFIG_GLOBAL', path.join(cwd, 'empty-config'))
+    await git('init', '-b', 'reviewed')
+    await git('init', '--bare', 'target.git')
+    await git('remote', 'add', 'origin', path.join(cwd, 'target.git'))
+    const commit = () =>
+      git(
+        '-c',
+        'user.name=Tester',
+        '-c',
+        'user.email=skills@example.invalid',
+        'commit',
+        '--allow-empty',
+        '-m',
+        'update'
+      )
+    await commit()
+    const reviewed = await git('rev-parse', 'HEAD')
+    const publish = () =>
+      publishWorkbenchCommit(cwd, {
+        scope: 'project',
+        action: 'publish',
+        branch: 'reviewed',
+        commit: reviewed
+      })
+    await git('switch', '-c', 'other')
+    await expect(publish()).rejects.toThrow('changed')
+    await git('switch', 'reviewed')
+    await publish()
+    await commit()
+    await expect(publish()).rejects.toThrow('changed')
+    expect(
+      await git(
+        '--git-dir=target.git',
+        'for-each-ref',
+        '--format=%(refname) %(objectname)',
+        'refs/heads'
+      )
+    ).toBe(`refs/heads/reviewed ${reviewed}`)
+  } finally {
+    vi.unstubAllEnvs()
     await rm(cwd, { recursive: true, force: true })
   }
 })

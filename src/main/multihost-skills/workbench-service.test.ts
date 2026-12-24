@@ -250,11 +250,47 @@ it('refuses paths outside a package and rejects a symlinked package root without
   const external = join(home, 'external')
   await rename(target, external)
   await symlink(external, target, process.platform === 'win32' ? 'junction' : 'dir')
+  const alias = join(home, '.claude', 'skills', 'example')
+  await mkdir(dirname(alias), { recursive: true })
+  await symlink(target, alias, process.platform === 'win32' ? 'junction' : 'dir')
+  await mkdir(join(home, '.agents', 'skills', 'safe'))
+  await writeFile(join(home, '.agents', 'skills', 'safe', 'SKILL.md'), 'safe')
+  const inventory = await run({ scope: 'global', action: 'list' })
+  expect(inventory.skills.map((s) => [s.name, s.problem])).toEqual([
+    ['example', 'link'],
+    ['safe', undefined]
+  ])
+  expect(inventory.skills[0].placements.find((p) => p.agent === 'claude')?.state).toBe('external')
   await expect(run({ ...key, action: 'read' })).rejects.toThrow('symbolic links')
   await expect(
     run({ ...key, action: 'apply', expectedVersion: first.version, files: [text('modified')] })
   ).rejects.toThrow('symbolic links')
   expect(await readFile(join(external, 'SKILL.md'), 'utf8')).toBe('original\r\n')
+})
+
+it('keeps a disabled package intact when a new package occupies its path', async () => {
+  const { run, home, target } = await fixture()
+  const { version } = await run({ ...key, action: 'read' })
+  const toggle = (enabled: boolean) =>
+    run({ ...key, action: 'setShared', enabled, expectedVersion: version! })
+  await toggle(false)
+  await expect(
+    run({ ...key, action: 'apply', expectedVersion: null, files: [text('collision')] })
+  ).rejects.toThrow('disabled')
+  await mkdir(target)
+  await writeFile(join(target, 'SKILL.md'), 'new package')
+  await expect(toggle(true)).rejects.toThrow('occupies')
+  const inventory = await run({ scope: 'global', action: 'list' })
+  expect(inventory.skills[0].parkedConflict).toBe(
+    join(home, '.agents', '.orca-disabled-skills', 'skills', 'example')
+  )
+  expect(await readFile(join(target, 'SKILL.md'), 'utf8')).toBe('new package')
+  await rename(target, join(home, 'moved'))
+  await toggle(true)
+  expect(await readFile(join(target, 'SKILL.md'), 'utf8')).toBe('original\r\n')
+  const restored = await readFile(join(target, 'asset.bin'))
+  expect(restored.length).toBe(4)
+  expect(restored.equals(Buffer.from([0, 255, 1, 2]))).toBe(true)
 })
 
 it('preserves a divergent agent directory through normalization, rollback and disable/enable', async () => {
@@ -304,10 +340,44 @@ it('preserves a divergent agent directory through normalization, rollback and di
     run({ ...key, action: 'rollback', snapshot: linked.id, expectedVersion: copy.version })
   ).rejects.toThrow('version changed')
   expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
+  await expect(
+    run({
+      ...key,
+      action: 'toggle',
+      agent: 'claude',
+      enabled: false,
+      expectedToken: placement?.toggleToken
+    })
+  ).rejects.toThrow('Agent placement changed')
   await run({ ...key, action: 'toggle', agent: 'claude', enabled: false })
   await expect(readFile(join(agent, 'SKILL.md'))).rejects.toMatchObject({ code: 'ENOENT' })
   await run({ ...key, action: 'toggle', agent: 'claude', enabled: true })
   expect(await readFile(join(agent, 'SKILL.md'), 'utf8')).toBe('independent')
+})
+
+it('only restores the reviewed disabled copy, even when another agent copy is unreadable', async () => {
+  const { run, home } = await fixture()
+  const parked = join(home, '.claude', '.orca-disabled-skills', 'skills', 'example')
+  const active = join(home, '.claude', 'skills', 'example', 'SKILL.md')
+  const token = async () =>
+    (await run({ scope: 'global', action: 'list' })).skills[0].placements.find(
+      (p) => p.agent === 'claude'
+    )?.toggleToken
+  const enable = (expectedToken?: string) =>
+    run({ ...key, action: 'toggle', agent: 'claude', enabled: true, expectedToken })
+  const absent = await token()
+  await mkdir(parked, { recursive: true })
+  await writeFile(join(parked, 'SKILL.md'), 'first copy')
+  await expect(enable(absent)).rejects.toThrow('Agent placement changed')
+  const first = await token()
+  await writeFile(join(parked, 'SKILL.md'), 'changed copy')
+  await expect(enable(first)).rejects.toThrow('Agent placement changed')
+  await expect(readFile(active)).rejects.toMatchObject({ code: 'ENOENT' })
+  await mkdir(join(home, '.cursor', 'skills', 'example'), { recursive: true })
+  const current = await token()
+  expect(current).toBeDefined()
+  await enable(current)
+  expect(await readFile(active, 'utf8')).toBe('changed copy')
 })
 
 it('keeps history discoverable after reverting a new package to absence and restores it again', async () => {

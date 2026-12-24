@@ -9,12 +9,14 @@ export function isWorkbenchRead(request: WorkbenchRequest): boolean {
 
 export const WorkbenchRpcParams = lazyZodSchema(() => {
   const workspaceId = z.string().min(1).max(8192).optional()
+  const expectedWorkspacePath = z.string().min(1).max(32768).optional()
   const transferId = z.uuid()
   const offset = z.int().nonnegative().max(WORKBENCH_TRANSFER_CHARS)
   return z.union([
     z
       .strictObject({
         workspaceId,
+        expectedWorkspacePath,
         request: WorkbenchRequestSchema,
         paged: z.literal(true).optional()
       })
@@ -24,6 +26,7 @@ export const WorkbenchRpcParams = lazyZodSchema(() => {
     z.strictObject({
       transfer: z.literal('begin'),
       workspaceId,
+      expectedWorkspacePath,
       length: z.int().positive().max(WORKBENCH_TRANSFER_CHARS)
     }),
     z.strictObject({

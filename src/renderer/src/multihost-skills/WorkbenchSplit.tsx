@@ -9,12 +9,14 @@ export function WorkbenchSplit({
   id,
   label,
   initial,
+  single,
   left,
   right
 }: {
   id: string
   label: string
   initial: number
+  single?: boolean
   left: ReactNode
   right: ReactNode
 }): React.JSX.Element {
@@ -26,6 +28,9 @@ export function WorkbenchSplit({
     const next = Math.max(MIN_SPLIT_RATIO, Math.min(MAX_SPLIT_RATIO, value))
     setRatio(next)
     writeWorkbenchState(`split${id}`, next)
+  }
+  if (single) {
+    return <>{left}</>
   }
   return (
     <div ref={container} className="flex min-h-0 min-w-0 flex-1 overflow-hidden">

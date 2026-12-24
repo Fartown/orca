@@ -1,3 +1,5 @@
+import { inspectionLabels } from './skill-inspection-labels'
+import { changeEnabled } from './skill-toggle'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
@@ -6,7 +8,8 @@ import type {
 } from '../../../shared/multihost-skills/workbench-contract'
 import { callSkillHost } from './skill-host-client'
 import {
-  canRead,
+  inventoryReady,
+  cacheSavedSkillPackage,
   failureText,
   useInventoryLookup,
   packageKey,
@@ -17,7 +20,7 @@ import {
   type FileSource
 } from './skill-workbench-state'
 import { changeDraftFile, filesWithDraft, type FileDraft } from './skill-file-draft'
-import type { Inspection, InspectorProps } from './skill-inspection-types'
+import { inspectionSource, type Inspection, type InspectorProps } from './skill-inspection-types'
 export type { Inspection, InspectorTab, InspectorProps } from './skill-inspection-types'
 export function useSkillInspection({
   selection,
@@ -34,8 +37,12 @@ export function useSkillInspection({
   const t = useTranslate(),
     { name, tab } = selection
   const location = locations.find((l) => l.host.id === selection.hostId) ?? base
-  const skill = inventoryFor(location).data?.skills.find((s) => s.name === name)
-  const key = packageKey(location, name)
+  const inventory = inventoryFor(location)
+  const skill = inventory.data?.skills.find((s) => s.name === name)
+  const managed = !!inventory.data?.supportsManagement
+  const { forked, independent, agent, sourceAgent, readable } = inspectionSource(skill, selection)
+  const editSource: FileSource = sourceAgent ? { agent: sourceAgent } : 'canonical'
+  const key = packageKey(location, name) + (sourceAgent ? JSON.stringify([sourceAgent]) : '')
   const [draft, setDraft] = useWorkbenchState<FileDraft | null>(`draft${key}`, null)
   const volatileDraft = useVolatileDraft(`draft${key}`)
   const [selectedFile, setSelectedFile] = useWorkbenchState(`path${key}`, 'SKILL.md')
@@ -46,13 +53,15 @@ export function useSkillInspection({
   const [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false)
-  const [confirmNormalize, setConfirmNormalize] = useState(false)
-  const pkg = useSkillPackage(location, name, 'canonical', revision)
+  const [confirmed, setConfirmed] = useState('')
+  const pkg = useSkillPackage(
+    tab === 'overview' || !readable ? undefined : location,
+    name,
+    editSource,
+    revision
+  )
   const files = filesWithDraft(pkg.data?.files ?? [], draft)
   const diff = selection.diff ?? (location.scope === 'project' ? 'head' : 'host')
-  const forked =
-    skill?.placements.filter((p) => p.state === 'copy' || p.state === 'disabled-copy') ?? []
-  const agent = forked.find((p) => p.agent === selection.agent) ?? forked[0]
   const otherHosts = locations.filter((l) => l.host.id !== location.host.id)
   const other =
     otherHosts.find((l) => l.host.id === otherId) ??
@@ -81,15 +90,23 @@ export function useSkillInspection({
       : (paths[0] ?? '')
   const file = files.find((f) => f.path === path)
   const writeable =
-    canRead(location) &&
-    location.host.workbenchSupported &&
+    inventoryReady(location, inventory) &&
     pkg.ready &&
-    !inventoryFor(location).error &&
-    !skill?.error
+    (independent
+      ? managed && independent.state === 'copy'
+      : !skill?.error && skill?.sharedEnabled !== false) &&
+    !!pkg.data?.version
   const stale = draft && pkg.data && draft.expectedVersion !== pkg.data.version
-  const work = (patch: Partial<Inspection>) => select({ ...selection, ...patch })
+  const work = (patch: Partial<Inspection>) =>
+    select({
+      ...selection,
+      ...(patch.hostId && patch.hostId !== location.host.id
+        ? { editAgent: undefined, agent: undefined }
+        : {}),
+      ...patch
+    })
   function editFile(file: WorkbenchFile | undefined, at = path) {
-    if (busy || !pkg.data || !writeable || !at) {
+    if (busy || stale || !pkg.data || !writeable || !at) {
       return
     }
     setDraft(changeDraftFile(pkg.data, draft, at, file))
@@ -103,17 +120,19 @@ export function useSkillInspection({
     setError('')
     setNotice('')
     try {
-      await callSkillHost(
+      const saved = await callSkillHost(
         location.host,
         {
           scope: location.scope,
           action: 'apply',
+          ...(independent ? { agent: independent.agent } : {}),
           name,
           expectedVersion: draft.expectedVersion,
           files
         },
         location.workspaceId
       )
+      cacheSavedSkillPackage(location, saved, editSource)
       if (readWorkbenchState<FileDraft | null>(`draft${key}`, null) === draft) {
         setDraft(null)
       }
@@ -131,7 +150,7 @@ export function useSkillInspection({
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (
-        (e.metaKey || e.ctrlKey) &&
+        (navigator.userAgent.includes('Mac') ? e.metaKey : e.ctrlKey) &&
         e.key.toLowerCase() === 's' &&
         !document.querySelector('[role="dialog"]')
       ) {
@@ -142,36 +161,47 @@ export function useSkillInspection({
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   }, [])
-  async function runToggle(p: WorkbenchPlacement) {
-    if (busy) {
+  const canManage = inventoryReady(location, inventory) && !!skill && !skill.error
+  async function runToggle(p?: WorkbenchPlacement) {
+    if (busy || !canManage) {
       return
     }
     setBusy(true)
     setError('')
     setNotice('')
     try {
-      await callSkillHost(
-        location.host,
-        {
-          scope: location.scope,
-          action: 'toggle',
-          name,
-          agent: p.agent,
-          enabled: p.state === 'absent' || p.state === 'disabled-copy'
-        },
-        location.workspaceId
-      )
+      await changeEnabled(location, skill, managed, t, p)
       refresh()
     } catch (err) {
       setError(failureText(err))
     }
     setBusy(false)
   }
-  function toggle(p: WorkbenchPlacement) {
+  function toggle(p?: WorkbenchPlacement) {
     void runToggle(p)
   }
+  const confirmKey = JSON.stringify([
+    key,
+    agent?.agent,
+    agent?.path,
+    agent?.toggleToken,
+    left.data?.version,
+    pkg.data?.version
+  ])
+  const confirmNormalize = confirmed === confirmKey && tab === 'diff' && diff === 'agent'
+  const setConfirmNormalize = (open: boolean) => setConfirmed(open ? confirmKey : '')
   async function runNormalize() {
-    if (!agent || !left.data?.version || !pkg.data?.version || busy) {
+    if (
+      !confirmNormalize ||
+      draft ||
+      !writeable ||
+      !left.ready ||
+      agent?.state !== 'copy' ||
+      independent ||
+      !left.data?.version ||
+      !pkg.data?.version ||
+      busy
+    ) {
       return
     }
     const expectedVersion = left.data.version,
@@ -204,29 +234,15 @@ export function useSkillInspection({
     void runNormalize()
   }
   const listHosts = locations.map((l) => ({ value: l.host.id, label: l.host.label }))
-  const tabs = {
-    overview: t('multihostSkills.overview', 'Overview'),
-    edit: t('multihostSkills.edit', 'Edit'),
-    review: t('multihostSkills.review', 'Review'),
-    diff: t('multihostSkills.diff', 'Diff')
-  }
-  const sources = {
-    host: t('multihostSkills.crossHost', 'Across hosts'),
-    head: t('multihostSkills.gitHead', 'Git HEAD'),
-    draft: t('multihostSkills.draft', 'Unsaved draft'),
-    agent: t('multihostSkills.agentCopy', 'Agent copy')
-  }
-  const placementLabels = {
-    shared: t('multihostSkills.shared', 'Shared root'),
-    linked: t('multihostSkills.linked', 'Linked'),
-    copy: t('multihostSkills.copy', 'Independent copy'),
-    'disabled-copy': t('multihostSkills.disabledCopy', 'Disabled copy'),
-    absent: t('multihostSkills.absent', 'Absent'),
-    external: t('multihostSkills.external', 'External link')
-  }
+  const { tabs, sources, placementLabels } = inspectionLabels(t)
   const noteKey = `notes${key}`
   return {
     adding,
+    canManage,
+    managed,
+    independent,
+    inventory,
+    inventoryFor,
     agent,
     base,
     busy,

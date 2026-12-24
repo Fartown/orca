@@ -1,5 +1,6 @@
-import { unlink } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { publishWorkbenchCommit } from './workbench-publish'
+import { hasParkedPackage, setShared, toggle } from './workbench-enable'
+import { join } from 'node:path'
 import type {
   WorkbenchRequest,
   WorkbenchResults
@@ -9,24 +10,17 @@ import {
   acquireSkillInstallLock,
   skillInstallLockPath
 } from '../skills/transaction-state/skill-install-lock'
-import { renameSkillPathWithWindowsRetry as move } from '../skills/filesystem/skill-windows-rename-retry'
 import {
   listWorkbench,
   parkedPath,
   placement,
   selectedAgent,
-  createWorkbenchLink,
   workbenchRoots,
   type HostContext,
   type Roots
 } from './workbench-inventory'
-import {
-  directory,
-  packageVersion,
-  readPackage,
-  statIfPresent,
-  validateName
-} from './workbench-package'
+import { directory, packageVersion, validateName } from './workbench-package'
+import { readWorkbenchAgentRuntime, setWorkbenchAgentEnabled } from './workbench-agent-runtime'
 import { readHostPackage } from './workbench-windows-modes'
 import { layoutDigest, type PackageLayout } from './workbench-layout'
 import { history, missingHistoryNames, snapshotPackage } from './workbench-history'
@@ -79,10 +73,16 @@ async function update(
 ) {
   const { name, action } = request
   const saved = action === 'rollback' ? await snapshotPackage(roots, name, request.snapshot) : null
-  const agent = action === 'normalize' ? request.agent : saved?.record.agent
+  const agent = action === 'rollback' ? saved?.record.agent : request.agent
   const beforeLayout: PackageLayout = []
   const before = await current(roots, name, agent, beforeLayout)
   const afterLayout = saved?.layout ?? beforeLayout
+  if (action === 'apply' && agent && before.kind !== 'copy') {
+    throw new Error('Only an existing independent copy can be edited here')
+  }
+  if (!agent && before.kind === 'absent' && (await hasParkedPackage(roots, name))) {
+    throw new Error('Restore the disabled shared package before replacing it')
+  }
   if (before.kind === 'shared') {
     throw new Error('The agent uses the canonical skill directory directly')
   }
@@ -138,46 +138,6 @@ async function update(
   return (await current(roots, name, agent)).pkg
 }
 
-async function toggle(roots: Roots, request: Extract<WorkbenchRequest, { action: 'toggle' }>) {
-  const { name, enabled } = request
-  const agent = selectedAgent(roots, request.agent)
-  const p = await placement(roots, agent, name)
-  if (p.state === 'shared') {
-    throw new Error('The agent uses the canonical skill directory directly')
-  }
-  if (p.state === 'external') {
-    throw new Error('Refusing to change an unrelated agent placement')
-  }
-  const parked = parkedPath(agent, name)
-  if (enabled) {
-    if (p.state === 'linked' || p.state === 'copy') {
-      return
-    }
-    await directory(agent.root, true)
-    if (p.state === 'disabled-copy') {
-      await readPackage(parked, name)
-      if (await statIfPresent(p.path)) {
-        throw new Error('Agent placement changed')
-      }
-      await move(parked, p.path)
-    } else {
-      if (!(await current(roots, name)).pkg.version) {
-        throw new Error('Canonical skill is missing')
-      }
-      await createWorkbenchLink(p.path, join(roots.root, name))
-    }
-  } else if (p.state === 'linked') {
-    await unlink(p.path)
-  } else if (p.state === 'copy') {
-    await readPackage(p.path, name)
-    await directory(dirname(parked), true)
-    if (await statIfPresent(parked)) {
-      throw new Error('A disabled copy already exists')
-    }
-    await move(p.path, parked)
-  }
-}
-
 async function commit(roots: Roots, request: Extract<WorkbenchRequest, { action: 'commit' }>) {
   if (roots.scope !== 'project') {
     throw new Error('A project workspace is required')
@@ -205,7 +165,7 @@ async function row(roots: Roots, name: string) {
 }
 async function execute(
   roots: Roots,
-  request: WorkbenchRequest
+  request: Exclude<WorkbenchRequest, { action: 'publish' }>
 ): Promise<WorkbenchResults[keyof WorkbenchResults]> {
   switch (request.action) {
     case 'list': {
@@ -238,6 +198,17 @@ async function execute(
     case 'normalize':
       await update(roots, request)
       return row(roots, request.name)
+    case 'setShared':
+      await setShared(roots, request)
+      return row(roots, request.name)
+    case 'setAgent':
+      return setWorkbenchAgentEnabled(
+        roots,
+        request.name,
+        request.agent,
+        request.enabled,
+        request.expectedPath
+      )
     case 'toggle':
       await toggle(roots, request)
       return row(roots, request.name)
@@ -252,6 +223,12 @@ export function runSkillWorkbench<T extends WorkbenchRequest>(
 ): Promise<WorkbenchResults[T['action']]>
 export async function runSkillWorkbench(input: WorkbenchRequest, context: HostContext = {}) {
   const request = WorkbenchRequestSchema.parse(input)
+  if (request.action === 'publish') {
+    if (!context.workspacePath) {
+      throw new Error('A project workspace is required')
+    }
+    return publishWorkbenchCommit(context.workspacePath, request)
+  }
   const roots = await workbenchRoots(request.scope, context)
   const names =
     request.action === 'list'
@@ -277,7 +254,27 @@ export async function runSkillWorkbench(input: WorkbenchRequest, context: HostCo
       )
     }
     await recover(roots)
-    return await execute(roots, request)
+    if (request.action !== 'list') {
+      return await execute(roots, request)
+    }
+    const inventory = await execute(roots, request)
+    if (!('skills' in inventory)) {
+      throw new Error('Expected Skills inventory')
+    }
+    await Promise.all(releases.splice(0).map((release) => release()))
+    if (!roots.isolated) {
+      const reports = await readWorkbenchAgentRuntime(roots, inventory.skills).catch(
+        () => undefined
+      )
+      for (const skill of inventory.skills) {
+        const report = reports?.get(skill.name)
+        const placement = skill.placements.find((p) => p.agent === report?.agent)
+        if (placement) {
+          placement.runtime = report
+        }
+      }
+    }
+    return inventory
   } finally {
     for (const release of releases.toReversed()) {
       await release()

@@ -16,12 +16,15 @@ import { unpackWorkbenchValue } from '../../shared/multihost-skills/workbench-tr
 import { workbenchTransfers } from './workbench-transfers'
 
 async function runWorkbenchRpc(
-  params: { workspaceId?: string; request: WorkbenchRequest },
-  runtime: Pick<OrcaRuntimeService, 'showManagedWorktree'>,
+  params: { workspaceId?: string; expectedWorkspacePath?: string; request: WorkbenchRequest },
+  runtime: Pick<OrcaRuntimeService, 'showManagedWorktree' | 'resolveStructuredAgentAccountHome'>,
   access: 'read' | 'write'
 ) {
   if (isWorkbenchRead(params.request) !== (access === 'read')) {
     throw new Error('The requested Skills operation requires a different permission.')
+  }
+  if (params.request.action === 'publish' && !params.expectedWorkspacePath) {
+    throw new Error('The reviewed project folder is required.')
   }
   let workspacePath: string | undefined
   if (params.workspaceId) {
@@ -30,11 +33,26 @@ async function runWorkbenchRpc(
     if (worktree.id !== params.workspaceId || !isAbsolute(worktree.path)) {
       throw new Error('Workspace is unavailable on this Skills host.')
     }
+    if (
+      params.expectedWorkspacePath !== undefined &&
+      params.expectedWorkspacePath !== worktree.path
+    ) {
+      throw new Error(
+        'Project folder changed. Reopen the Skills workbench and review the destination.'
+      )
+    }
     workspacePath = worktree.path
   }
   const { runSkillWorkbench } = await import('./workbench-service')
   return runSkillWorkbench(params.request, {
     workspacePath,
+    resolveCodexHome: async () => {
+      const home = await runtime.resolveStructuredAgentAccountHome('codex', 'read')
+      if (!('path' in home)) {
+        throw new Error('Codex home unavailable')
+      }
+      return home.path
+    },
     stateDirectory: join(getCanonicalUserDataPath(), 'skill-installs')
   })
 }
@@ -76,7 +94,8 @@ async function handleWorkbench(
         chunks: [],
         receivedLength: 0,
         expectedLength: params.length,
-        workspaceId: params.workspaceId
+        workspaceId: params.workspaceId,
+        expectedWorkspacePath: params.expectedWorkspacePath
       })
     }
   }
@@ -86,9 +105,9 @@ async function handleWorkbench(
   }
   const upload = transfers.take(params.transferId)
   try {
-    // At most 512 escaped 1024-character paths, plus the bounded per-file metadata.
+    // Bound the manifest separately from file contents.
     const headerEnd = upload.packet.indexOf('\n')
-    if (headerEnd === -1 || headerEnd > 4 * 1024 * 1024) {
+    if (headerEnd === -1 || headerEnd > 5 * 1024 * 1024) {
       throw new Error('Invalid Skills upload manifest.')
     }
     const request = WorkbenchRequestSchema.parse(unpackWorkbenchValue(upload.packet))
@@ -99,7 +118,11 @@ async function handleWorkbench(
       throw new Error('Invalid staged Skills operation or workspace.')
     }
     const result = await runWorkbenchRpc(
-      { request, workspaceId: upload.workspaceId },
+      {
+        request,
+        workspaceId: upload.workspaceId,
+        expectedWorkspacePath: upload.expectedWorkspacePath
+      },
       context.runtime,
       access
     )
