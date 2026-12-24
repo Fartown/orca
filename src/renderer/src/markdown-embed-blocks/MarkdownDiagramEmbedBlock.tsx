@@ -1,4 +1,11 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import '@/assets/mermaid-diagrams.css'
 import {
   readMermaidDiagramSize,
@@ -38,34 +45,38 @@ export function MarkdownDiagramEmbedBlock({
   const t = useTranslate()
   const dark = useDocumentDarkMode()
   const drawsPlantUml = renderEnabled && language === 'plantuml'
-  // Why: a fence being typed changes on every key; the engine draws once the text rests.
-  const [settledSource, setSettledSource] = useState(source)
+  const drawn = useSyncExternalStore(plantUmlDiagrams.subscribe, () =>
+    drawsPlantUml ? plantUmlDiagrams.read(source, dark) : null
+  )
+  // Until the current text and scheme are drawn, what is on screen stays.
+  const [shown, setShown] = useState(drawn)
+  if (drawn && drawn !== shown) {
+    setShown(drawn)
+  }
+  const plantUml = drawsPlantUml ? (drawn ?? shown) : null
+  const requestedSource = useRef(source)
   useEffect(() => {
-    if (source === settledSource) {
+    if (!drawsPlantUml) {
       return
     }
-    const timer = window.setTimeout(() => setSettledSource(source), PLANTUML_EDIT_SETTLE_MS)
-    return () => window.clearTimeout(timer)
-  }, [settledSource, source])
-  // Until the current text and scheme are drawn, the diagram already on screen stays.
-  const plantUml = useSyncExternalStore(plantUmlDiagrams.subscribe, () =>
-    drawsPlantUml
-      ? (plantUmlDiagrams.read(source, dark) ??
-        plantUmlDiagrams.read(settledSource, dark) ??
-        plantUmlDiagrams.read(settledSource, !dark))
-      : null
-  )
-  useEffect(() => {
-    if (drawsPlantUml) {
-      plantUmlDiagrams.draw(settledSource, dark)
+    if (source === requestedSource.current) {
+      plantUmlDiagrams.draw(source, dark)
+      return
     }
-  }, [dark, drawsPlantUml, settledSource])
+    // Why: a fence being typed changes on every key; the engine draws once the text rests.
+    const timer = window.setTimeout(() => {
+      requestedSource.current = source
+      plantUmlDiagrams.draw(source, dark)
+    }, PLANTUML_EDIT_SETTLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [dark, drawsPlantUml, source])
 
   const svg = useMemo(
     () => (renderEnabled && language === 'svg' ? readSvgEmbedImage(source) : null),
     [language, renderEnabled, source]
   )
   const image = language === 'svg' ? svg : plantUml && 'markup' in plantUml ? plantUml : null
+  const imageIsCurrent = language === 'svg' || drawn !== null
   const plantUmlError =
     plantUml && 'error' in plantUml
       ? plantUml.line === null
@@ -84,10 +95,10 @@ export function MarkdownDiagramEmbedBlock({
       : plantUmlError
 
   useEffect(() => {
-    if (image?.size) {
+    if (imageIsCurrent && image?.size) {
       rememberMermaidDiagramSize(source, image.size)
     }
-  }, [image, source])
+  }, [image, imageIsCurrent, source])
 
   const reservedSize =
     renderEnabled && !image && error === null ? readMermaidDiagramSize(source) : null
@@ -108,7 +119,7 @@ export function MarkdownDiagramEmbedBlock({
     return <>{pendingContent}</>
   }
 
-  const drawn = image ? (
+  const block = image ? (
     <ZoomableDiagramImage markup={image.markup} size={image.size} title={TITLES[language]} />
   ) : error !== null ? (
     <div className="mermaid-block">
@@ -131,5 +142,5 @@ export function MarkdownDiagramEmbedBlock({
     // Not drawn yet: empty, as a Mermaid diagram is while its renderer loads.
     <div className="mermaid-block" />
   )
-  return className ? <div className={className}>{drawn}</div> : drawn
+  return className ? <div className={className}>{block}</div> : block
 }
