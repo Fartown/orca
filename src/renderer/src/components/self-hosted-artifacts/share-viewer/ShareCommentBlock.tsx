@@ -312,12 +312,6 @@ function AddCommentButton({ block }: { block: HTMLElement | null }): React.JSX.E
   )
 }
 
-function useBlockRange(node: MarkdownPreviewPositionNode | undefined): ShareCommentRange | null {
-  const { available } = useShareComments()
-  const range = getMarkdownPreviewBlockRange(node)
-  return available && range ? range : null
-}
-
 function blockAttributes(range: ShareCommentRange): Record<string, string | number> {
   return {
     [SHARE_COMMENT_BLOCK_ATTRIBUTE]: '',
@@ -326,7 +320,10 @@ function blockAttributes(range: ShareCommentRange): Record<string, string | numb
   }
 }
 
-/** The block wrapper the rest of the page finds comments by: its source lines and add button. */
+/**
+ * The block wrapper the rest of the page finds comments by: its source lines and add button. It is
+ * there before comments are: wrapping a block later would start over what runs in it.
+ */
 function CommentableBlock({
   range,
   children
@@ -334,19 +331,19 @@ function CommentableBlock({
   range: ShareCommentRange
   children: React.ReactNode
 }): React.JSX.Element {
+  const { available } = useShareComments()
   const inline = useContext(ShareCommentInlineContext)
   const [block, setBlock] = useState<HTMLElement | null>(null)
   return (
     // Why tabIndex: on touch screens focusing the block is what reveals its add button.
     <div
       ref={setBlock}
-      {...blockAttributes(range)}
-      tabIndex={-1}
-      className="orca-share-comment-block"
+      {...(available ? { ...blockAttributes(range), tabIndex: -1 } : null)}
+      className={available ? 'orca-share-comment-block' : 'contents'}
     >
       {children}
-      <AddCommentButton block={block} />
-      {inline ? <InlineComments block={block} /> : null}
+      {available ? <AddCommentButton block={block} /> : null}
+      {available && inline ? <InlineComments block={block} /> : null}
     </div>
   )
 }
@@ -359,7 +356,7 @@ export function ShareCommentBlock({
   node?: MarkdownPreviewPositionNode
   children: React.ReactNode
 }): React.JSX.Element {
-  const range = useBlockRange(node)
+  const range = getMarkdownPreviewBlockRange(node)
   return range ? <CommentableBlock range={range}>{children}</CommentableBlock> : <>{children}</>
 }
 
@@ -394,8 +391,7 @@ export function ShareCommentListItem({
 }: React.ComponentProps<'li'> & {
   node?: MarkdownPreviewPositionNode
 }): React.JSX.Element {
-  const { available } = useShareComments()
-  const range = available ? listItemOwnRange(node) : null
+  const range = listItemOwnRange(node)
   if (!range) {
     return <li {...props}>{children}</li>
   }

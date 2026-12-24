@@ -7420,6 +7420,16 @@
           "why": "the same for the code that runs html-box pages"
         },
         {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "writeHtmlBoxFramePage(outDir, portable)",
+          "why": "html-box frames of a shared document start from a page of their own, which the document's policy does not reach"
+        },
+        {
+          "file": "src/main/self-hosted-artifacts/server/artifact-share-markdown-page.ts",
+          "mustContain": "\"frame-src 'self'\"",
+          "why": "that page may be framed by a shared document"
+        },
+        {
           "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
           "mustContain": "renderMobileFenceDrawing(node.lang, node.value, key, ctx.renderImage, MERMAID_BASE)",
           "why": "the phone draws svg and plantuml fences; the call also carries upstream's image carousel, because the file is at its line limit"

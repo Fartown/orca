@@ -37,6 +37,7 @@ describe('artifact share viewer build', () => {
     const { directory } = await buildInto({ portable: true })
     const files = [
       'board.orcad.js',
+      'html-box-frame.orcad.html',
       'html-box.orcad.js',
       'manifest.json',
       'plantuml-engine.orcad.js',

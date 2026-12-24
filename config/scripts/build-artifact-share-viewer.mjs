@@ -253,6 +253,15 @@ const sourceFilesOf = (metafile) =>
     .filter((input) => /\.[cm]?[jt]sx?$/.test(input) && !input.includes('node_modules'))
     .map((input) => resolve(ROOT, input))
 
+/** The empty page html-box frames start from; it is served without the document's own policy. */
+function writeHtmlBoxFramePage(outDir, portable) {
+  const page = readFileSync(join(EMBED_BLOCKS_DIR, 'html-box-frame.share-viewer.html'))
+  const version = createHash('sha256').update(page).digest('hex').slice(0, 12)
+  const file = portable ? 'html-box-frame.orcad.html' : `html-box-frame.${version}.html`
+  writeFileSync(join(outDir, file), page)
+  return portable ? `${file}?v=${version}` : file
+}
+
 /** Builds the lazy files; their addresses go into the page script, their sources into its styles. */
 async function buildLazyFiles(outDir, portable) {
   const result = await build({
@@ -269,7 +278,10 @@ async function buildLazyFiles(outDir, portable) {
     legalComments: 'none',
     outdir: outDir,
     entryNames: portable ? '[name].orcad' : '[name].[hash]',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __ORCA_SHARE_VIEWER_HTML_BOX_FRAME__: JSON.stringify(writeHtmlBoxFramePage(outDir, portable))
+    },
     metafile: true,
     logLevel: 'warning',
     plugins: [borrowModulesPlugin, viewerResolvePlugin(async () => '')]
