@@ -7344,6 +7344,8 @@
         "src/shared/markdown-embed-blocks/feishu/feishu-board-nodes.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-document-to-markdown.ts",
         "src/shared/markdown-embed-blocks/feishu/markdown-to-feishu-document.ts",
+        "src/shared/markdown-embed-blocks/feishu/markdown-for-feishu.ts",
+        "src/shared/markdown-embed-blocks/text-colors.ts",
         "src/cli/feishu/feishu-command-handlers.ts",
         "src/cli/feishu/feishu-pull.ts",
         "src/cli/feishu/feishu-push.ts",
@@ -7356,6 +7358,7 @@
         "src/renderer/src/markdown-embed-blocks/rich-text/RichDocumentEmbeds.tsx",
         "src/renderer/src/markdown-embed-blocks/rich-text/RichEmbedTag.tsx",
         "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/text-look-tags.ts",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/BoardBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/SvgBoard.tsx",
@@ -7414,6 +7417,7 @@
         "src/cli/output/stdout-line.ts",
         "src/cli/runtime/connection/types.ts",
         "src/shared/collections/bounded-map.ts",
+        "src/shared/color/accent-ink.ts",
         "src/shared/color/rgba-contrast.ts",
         "src/shared/concurrency/map-with-concurrency.ts",
         "src/shared/document-preview/mermaid-diagram.ts",
@@ -7623,6 +7627,11 @@
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
           "mustContain": "  remarkEmbedTags,",
           "why": "the preview, its worker and the share page read Feishu's html5-block and whiteboard tags as the blocks they stand for"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "  rehypeTextColors,",
+          "why": "the colors a document gives its text show in the preview"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",

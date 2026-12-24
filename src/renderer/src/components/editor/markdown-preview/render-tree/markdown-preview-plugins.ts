@@ -11,6 +11,10 @@ import { remarkMarkdownDocLinks } from '../../markdown/documents/markdown-doc-li
 import { MARKDOWN_FRONT_MATTER_FORMATS } from '../../markdown/source-scanning/markdown-frontmatter'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../../../../../../shared/github/markdown/github-callouts'
 import { remarkEmbedTags } from '../../../../../../shared/markdown-embed-blocks/remark-embed-tags'
+import {
+  rehypeTextColors,
+  TEXT_COLORS
+} from '../../../../../../shared/markdown-embed-blocks/text-colors'
 import { remarkGitHubCallouts } from '../../../../../../shared/markdown/remark-github-callouts'
 import { remarkLineBreaks } from '../../../../../../shared/markdown/remark-line-breaks'
 import { remarkSkipImpossibleGfm } from '../../../../../../shared/markdown/remark-gfm-probes'
@@ -135,7 +139,11 @@ const markdownPreviewSanitizeSchema = {
     img: [...(defaultSchema.attributes?.img ?? []), 'src', 'alt', 'title', 'width', 'height'],
     input: [...(defaultSchema.attributes?.input ?? []), 'type', 'checked', 'disabled'],
     pre: [...(defaultSchema.attributes?.pre ?? []), ['className', /^language-[\w-]+$/]],
-    span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs(?:-[\w-]+)?$/]],
+    span: [
+      ...(defaultSchema.attributes?.span ?? []),
+      ['className', /^hljs(?:-[\w-]+)?$/],
+      ['style', TEXT_COLORS]
+    ],
     td: [...(defaultSchema.attributes?.td ?? []), 'align'],
     th: [...(defaultSchema.attributes?.th ?? []), 'align']
   }
@@ -161,6 +169,7 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
 ]
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [
   [rehypeSanitize, markdownPreviewSanitizeSchema],
+  rehypeTextColors,
   rehypeSlug
 ]
 export const MARKDOWN_REHYPE_EXPANSION_PLUGINS: MarkdownPluginList = [

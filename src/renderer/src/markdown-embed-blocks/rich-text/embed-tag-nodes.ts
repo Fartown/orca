@@ -1,9 +1,11 @@
 import type { Node } from '@tiptap/core'
 import { DOMSerializer } from '@tiptap/pm/model'
-import { ReactNodeViewRenderer } from '@tiptap/react'
+import { ReactNodeViewRenderer, type ReactNodeViewRendererOptions } from '@tiptap/react'
 import { readRichEmbedTag, RichEmbedTag } from './RichEmbedTag'
+import { isRichHtmlImage, RichHtmlImage } from './RichHtmlImage'
+import { textLookTags } from './text-look-tags'
 
-/** Shows the embed tags among the pieces of raw HTML that `node` keeps as they were written. */
+/** Shows what the pieces of raw HTML that `node` keeps as they were written stand for. */
 export function withEmbedTags(node: Node): Node {
   const tokenizer = node.config.markdownTokenizer
   return node.extend({
@@ -20,15 +22,19 @@ export function withEmbedTags(node: Node): Node {
             }
           }
         : tokenizer,
+    addProseMirrorPlugins: () => (node.config.inline ? [textLookTags()] : []),
     addNodeView() {
-      const renderTag = ReactNodeViewRenderer(RichEmbedTag, {
-        // A tag that was written anew is another block.
-        update: ({ oldNode, newNode }) => oldNode.attrs.value === newNode.attrs.value
-      })
+      // A tag that was written anew is another block.
+      const update: ReactNodeViewRendererOptions['update'] = ({ oldNode, newNode }) =>
+        oldNode.attrs.value === newNode.attrs.value
+      const renderTag = ReactNodeViewRenderer(RichEmbedTag, { update })
+      const renderImage = ReactNodeViewRenderer(RichHtmlImage, { update })
       return (view) =>
         readRichEmbedTag(view.node)
           ? renderTag(view)
-          : DOMSerializer.renderSpec(document, view.node.type.spec.toDOM?.(view.node) ?? ['span'])
+          : isRichHtmlImage(view.node)
+            ? renderImage(view)
+            : DOMSerializer.renderSpec(document, view.node.type.spec.toDOM?.(view.node) ?? ['span'])
     }
   })
 }
