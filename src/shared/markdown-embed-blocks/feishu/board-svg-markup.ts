@@ -1,0 +1,67 @@
+/** One group of an exported board: what Feishu drew for the node with this id. */
+export type BoardSvgGroup = { id: string; opening: string; content: string }
+
+const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+
+export const escapeXmlText = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+export const escapeXml = (text: string): string => escapeXmlText(text).replace(/"/g, '&quot;')
+
+export const unescapeXml = (text: string): string =>
+  text.replace(/&(amp|lt|gt|quot|apos);/g, (written, name: string) => NAMED[name] ?? written)
+
+/** Drawings have more digits than a screen has pixels. */
+export const svgNumber = (value: number): string => String(Math.round(value * 1000) / 1000)
+
+export function readSvgAttribute(tag: string, name: string): string | null {
+  const value = new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1]
+  return value === undefined ? null : unescapeXml(value)
+}
+
+export function writeSvgAttribute(tag: string, name: string, value: string): string {
+  const written = ` ${name}="${escapeXml(value)}"`
+  const existing = new RegExp(`\\s${name}="[^"]*"`)
+  return existing.test(tag)
+    ? tag.replace(existing, () => written)
+    : tag.replace(/^<[\w-]+/, (start) => start + written)
+}
+
+/** Where the group whose content starts at `start` is closed. */
+function closingIndex(markup: string, start: number): number {
+  const tag = /<g\b[^>]*>|<\/g>/g
+  tag.lastIndex = start
+  let depth = 1
+  for (let found = tag.exec(markup); found; found = tag.exec(markup)) {
+    depth += found[0] === '</g>' ? -1 : found[0].endsWith('/>') ? 0 : 1
+    if (depth === 0) {
+      return found.index
+    }
+  }
+  return -1
+}
+
+/** Every group that stands for a node, the ones inside another first, as `rewrite` returns it. */
+export function rewriteBoardGroups(
+  markup: string,
+  rewrite: (group: BoardSvgGroup) => string
+): string {
+  const opening = /<g\b[^>]*\sid="([^"]*)"[^>]*>/g
+  let result = ''
+  let copied = 0
+  for (let found = opening.exec(markup); found; found = opening.exec(markup)) {
+    const start = found.index + found[0].length
+    const end = found[0].endsWith('/>') ? -1 : closingIndex(markup, start)
+    if (end >= 0) {
+      const content = rewriteBoardGroups(markup.slice(start, end), rewrite)
+      result += markup.slice(copied, found.index)
+      result += rewrite({ id: unescapeXml(found[1]), opening: found[0], content })
+      copied = end + '</g>'.length
+      opening.lastIndex = copied
+    }
+  }
+  return result + markup.slice(copied)
+}
+
+export const boardGroupMarkup = ({ opening, content }: BoardSvgGroup): string =>
+  `${opening}${content}</g>`

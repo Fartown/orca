@@ -1,0 +1,85 @@
+import { z } from 'zod'
+
+const textStyle = z.looseObject({
+  font_weight: z.string().optional(),
+  italic: z.boolean().optional(),
+  underline: z.boolean().optional(),
+  line_through: z.boolean().optional(),
+  text_color: z.string().optional(),
+  text_background_color: z.string().optional()
+})
+
+const textPart = z.looseObject({
+  text: z.string().optional(),
+  /** Feishu's own spelling. */
+  herf: z.string().optional(),
+  text_style: textStyle.optional()
+})
+
+const nodeText = textStyle.extend({
+  text: z.string().optional(),
+  font_size: z.number().optional(),
+  horizontal_align: z.string().optional(),
+  vertical_align: z.string().optional(),
+  rich_text: z
+    .looseObject({
+      paragraphs: z.array(
+        z.looseObject({
+          paragraph_type: z.number().optional(),
+          indent: z.number().optional(),
+          list_begin_index: z.number().optional(),
+          elements: z.array(
+            z.looseObject({ text_element: textPart.optional(), link_element: textPart.optional() })
+          )
+        })
+      )
+    })
+    .optional()
+})
+
+const connectorEnd = z.looseObject({
+  arrow_style: z.string().optional(),
+  attached_object: z.looseObject({}).optional()
+})
+
+const cornerRadius = z.looseObject({ top_left: z.number().optional() })
+
+const boardNode = z.looseObject({
+  id: z.string(),
+  type: z.string(),
+  width: z.number(),
+  height: z.number(),
+  text: nodeText.optional(),
+  style: z
+    .looseObject({
+      border_width: z.string().optional(),
+      border_style: z.string().optional(),
+      border_radius: cornerRadius.optional()
+    })
+    .optional(),
+  composite_shape: z.looseObject({ type: z.string().optional() }).optional(),
+  sticky_note: z.looseObject({ show_author_info: z.boolean().optional() }).optional(),
+  image: z.looseObject({ token: z.string().optional() }).optional(),
+  connector: z
+    .looseObject({
+      caption_position: z.number().optional(),
+      captions: z.looseObject({ data: z.array(nodeText) }).optional(),
+      start: connectorEnd.optional(),
+      end: connectorEnd.optional()
+    })
+    .optional()
+})
+
+/** The parts of a whiteboard node, as Feishu's open platform writes it, that drawing it takes. */
+export type FeishuBoardNode = z.infer<typeof boardNode>
+export type FeishuBoardText = z.infer<typeof nodeText>
+
+const board = z.looseObject({ nodes: z.array(z.unknown()) })
+
+/** The nodes in a `raw` export. One that is not written as expected is left out. */
+export function readFeishuBoardNodes(raw: unknown): FeishuBoardNode[] {
+  const parsed = board.safeParse(raw)
+  return parsed.success
+    ? parsed.data.nodes.flatMap((node) => boardNode.safeParse(node).data ?? [])
+    : []
+}
