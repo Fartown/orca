@@ -13,6 +13,7 @@ import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/
 import { readHtmlBoxHeight } from './html-box-heights'
 import type { HtmlBoxHolder, HtmlBoxRun, HtmlBoxRunState } from './html-box-run'
 import { closeHtmlBox, leaveHtmlBox, seeHtmlBox, showHtmlBox } from './html-box-runs'
+import './lost-page-focus'
 import { takeTurn } from './html-box-turns'
 
 /** A page started ahead of the reader gets this long to draw itself in before it stands still. */
@@ -62,6 +63,17 @@ export function useHtmlBoxRun({
   useLayoutEffect(() => {
     live.current = { source, near, filling, theme, holder, onGesture }
   })
+  const [itself] = useState<HtmlBoxHolder>(() => ({
+    onEscape: () => live.current.holder.onEscape(),
+    onPointer: (over) => live.current.holder.onPointer(over),
+    onGesture: (message) => live.current.onGesture?.(message),
+    onDropped: () => {
+      setRun(null)
+      setWanted(false)
+      // The reader may be on their way back already.
+      setAttempt((count) => count + 1)
+    }
+  }))
 
   const start = useCallback(
     (isTaken: boolean): HtmlBoxRun | null => {
@@ -73,21 +85,11 @@ export function useHtmlBoxRun({
           { document: owner, slot, isTaken },
           live.current.theme,
           { gestures: live.current.onGesture !== undefined },
-          {
-            onEscape: () => live.current.holder.onEscape(),
-            onPointer: (over) => live.current.holder.onPointer(over),
-            onGesture: (message) => live.current.onGesture?.(message),
-            onDropped: () => {
-              setRun(null)
-              setWanted(false)
-              // The reader may be on their way back already.
-              setAttempt((count) => count + 1)
-            }
-          }
+          itself
         )
       )
     },
-    [owner, slotRef]
+    [itself, owner, slotRef]
   )
   const forgetNext = useCallback(() => {
     if (next.current) {
@@ -107,7 +109,7 @@ export function useHtmlBoxRun({
     const leave = (): void => {
       forgetNext()
       if (shown.current) {
-        leaveHtmlBox(shown.current)
+        leaveHtmlBox(shown.current, itself)
         shown.current = null
       }
     }
@@ -116,7 +118,7 @@ export function useHtmlBoxRun({
       stopWaiting?.()
       leave()
     }
-  }, [attempt, beforeLeaving, forgetNext, start, wanted])
+  }, [attempt, beforeLeaving, forgetNext, itself, start, wanted])
 
   // A page whose text has changed stays until there is something to see of the new one.
   useLayoutEffect(() => {

@@ -1,5 +1,6 @@
 import { GUEST_CLIPBOARD } from './html-box-guest/guest-clipboard'
 import { GUEST_DATABASES } from './html-box-guest/guest-databases'
+import { GUEST_FOCUS } from './html-box-guest/guest-focus'
 import { GUEST_GESTURES } from './html-box-guest/guest-gestures'
 import { GUEST_HEIGHT } from './html-box-guest/guest-height'
 import { GUEST_INNER_FRAMES } from './html-box-guest/guest-inner-frames'
@@ -35,6 +36,7 @@ addEventListener('message', (event) => {
     spread = data.on
     refill()
   } else if (data.kind === 'rest') rest(data.on)
+  else if (data.kind === 'refocus') refocus()
   else if (data.kind === 'database') {
     const answer = asked.get(data.id)
     asked.delete(data.id)
@@ -69,6 +71,7 @@ export const HTML_BOX_GUEST_SCRIPT = [
   GUEST_CLIPBOARD,
   GUEST_LINKS,
   '__EXTRA__',
+  GUEST_FOCUS,
   GUEST_GESTURES,
   GUEST_HEIGHT,
   GUEST_INNER_FRAMES,

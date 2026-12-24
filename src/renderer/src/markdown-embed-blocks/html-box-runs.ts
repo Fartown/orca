@@ -146,6 +146,10 @@ export function htmlBoxIn(block: Element): HtmlBoxRun | null {
   return runs.find((run) => run.state().phase !== 'loading') ?? runs[0] ?? null
 }
 
+/** The page whose frame `element` is. */
+export const htmlBoxOf = (element: Element | null): HtmlBoxRun | null =>
+  Array.from(live.keys()).find(({ frame }) => frame === element) ?? null
+
 /** Marks a page as the one looked at last. */
 export function seeHtmlBox(run: HtmlBoxRun): void {
   const entry = live.get(run)
@@ -155,10 +159,13 @@ export function seeHtmlBox(run: HtmlBoxRun): void {
   }
 }
 
-/** The block that shows a page goes away: the page waits for it, or ends where it cannot. */
-export function leaveHtmlBox(run: HtmlBoxRun): void {
+/**
+ * The block that shows a page goes away: the page waits for it, or ends where it cannot. Not when
+ * the block, which goes by its `holder`, has lost the page to another one.
+ */
+export function leaveHtmlBox(run: HtmlBoxRun, holder = run.holder): void {
   const entry = live.get(run)
-  if (!entry || entry.wait) {
+  if (!entry || entry.wait || run.holder !== holder) {
     return
   }
   run.holder = null

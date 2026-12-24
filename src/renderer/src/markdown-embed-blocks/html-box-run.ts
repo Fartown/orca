@@ -60,6 +60,8 @@ export type HtmlBoxRun = {
   /** The frame fills the window instead of its place in the document. */
   fill: (on: boolean) => void
   rest: (on: boolean) => void
+  /** Lets the reader write on in it where they were. */
+  refocus: () => void
   /**
    * The page as it stands, without scripts and in the colours of `theme`; null when it cannot say.
    * One that has only just started is given time to draw itself in.
@@ -231,6 +233,12 @@ export function startHtmlBoxRun(
         run.resting = on
         link.post({ kind: 'rest', on })
       }
+    },
+    refocus() {
+      // It may still pass for the element in focus, which would leave it at that.
+      frame.blur()
+      frame.focus({ preventScroll: true })
+      link.post({ kind: 'refocus' })
     },
     snapshot: (next, fresh = false) => link.snapshot(htmlBoxTheme(traits, next).css, fresh),
     close() {

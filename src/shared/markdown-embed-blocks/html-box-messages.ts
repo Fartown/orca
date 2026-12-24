@@ -64,6 +64,8 @@ export type HtmlBoxHostMessage =
   | { kind: 'filling'; on: boolean }
   /** The page is far from the reader and should stand still, or is back. */
   | { kind: 'rest'; on: boolean }
+  /** The page has the focus again that it lost: back to where the reader was writing in it. */
+  | { kind: 'refocus' }
   /** Answers everything asked of a database; `error` names the `DOMException` when it failed. */
   | {
       kind: 'database'
