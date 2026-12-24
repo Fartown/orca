@@ -119,10 +119,17 @@ export function restoreBoardMindMapNode(group: BoardSvgGroup, node: FeishuBoardN
   return boardGroupMarkup({ ...group, content })
 }
 
+const TITLE = /(<text\b[^>]*\sx="([^"]*)"[^>]*>)([^<]+)(?=<\/text>)/
+
 export function restoreBoardSection(group: BoardSvgGroup, node: FeishuBoardNode): string {
   const radius = String(node.style?.border_radius?.top_left ?? CORNER)
-  const content = group.content.replace(/<rect\b[^>]*\/>/, (frame) =>
-    insetBoardOutline(writeSvgAttribute(writeSvgAttribute(frame, 'rx', radius), 'ry', radius), node)
-  )
+  const content = group.content
+    .replace(/<rect\b[^>]*\/>/, (frame) =>
+      insetBoardOutline(
+        writeSvgAttribute(writeSvgAttribute(frame, 'rx', radius), 'ry', radius),
+        node
+      )
+    )
+    .replace(TITLE, '$1<tspan x="$2">$3</tspan>')
   return boardGroupMarkup({ ...group, content })
 }

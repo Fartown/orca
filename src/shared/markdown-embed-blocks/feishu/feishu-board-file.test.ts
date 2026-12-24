@@ -34,6 +34,38 @@ it('sets the text of a note in the size and lines Feishu shows it in', () => {
     'readme.md for',
     'more'
   ])
+  expect(setNote('他说：“先退款”，再约‘上门取件’', 150, 110).slice(1)).toEqual([
+    '他说：“先退',
+    '款”，再约‘上',
+    '门取件’'
+  ])
+  expect(setNote('会员专享 “先行赔付” 计划', 120, 120).slice(1)).toEqual([
+    '会员专享',
+    '“先行赔',
+    '付” 计划'
+  ])
+  // Spaces go where a line ends, and nothing else does.
+  const spaced = setNote('费用 12.5% ，“运费险” 。待定', 100, 100).slice(1)
+  expect(spaced.join('').replaceAll(' ', '')).toBe('费用12.5%，“运费险”。待定')
+})
+
+it('gives marks the room they take in the font Feishu uses', () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40">${text('说“好”·ab', 10, 20)}</svg>`
+  const file = writeFeishuBoardFile(svg, { nodes: [NODES[1]] }, new Map())
+  const placed = Array.from(file.matchAll(/<tspan([^>]*)>([^<]+)<\/tspan>/g), ([, tag, mark]) => [
+    mark,
+    / x="([^"]*)"/.exec(tag)?.[1],
+    /text-anchor="(\w+)"/.exec(tag)?.[1]
+  ])
+  expect(placed).toEqual([
+    ['说', '10', 'start'],
+    ['“', '38', 'end'],
+    ['好', '38', 'start'],
+    ['”', '52', 'start'],
+    ['·', '73', 'middle'],
+    ['ab', '80', 'start']
+  ])
+  expect(file).toContain('textLength="16.534"')
 })
 
 const text = (content: string, x: number, y: number) =>

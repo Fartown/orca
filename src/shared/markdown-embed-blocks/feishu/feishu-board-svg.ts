@@ -9,6 +9,8 @@ import { BOARD_STICKY_DEFINITIONS, restoreBoardSticky } from './board-sticky-svg
 import { boardGroupMarkup, rewriteBoardGroups, writeSvgAttribute } from './board-svg-markup'
 import { fitBoardText } from './board-text-fit'
 
+/** Browsers squeeze punctuation that meets, which Feishu does not. */
+const KEEP_PUNCTUATION_WIDE = 'text-spacing-trim:space-all'
 const FONTS = "'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
 /** The export writes a share of 100 as if it were one of 255. */
@@ -65,6 +67,9 @@ export function restoreFeishuBoardSvg(
   })
   const definitions = hasNotes ? `<defs>${BOARD_STICKY_DEFINITIONS}</defs>` : ''
   return fitBoardText(restoreBoardArrows(drawn, arrowScales))
-    .replace(/<svg\b[^>]*>/, (root) => root + definitions)
+    .replace(
+      /<svg\b[^>]*>/,
+      (root) => writeSvgAttribute(root, 'style', KEEP_PUNCTUATION_WIDE) + definitions
+    )
     .replaceAll('font-family="Noto Sans SC"', () => `font-family="${FONTS}"`)
 }

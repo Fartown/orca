@@ -7,7 +7,7 @@ import {
   svgNumber,
   type BoardSvgGroup
 } from './board-svg-markup'
-import { BOARD_ASCENT, BOARD_LINE_HEIGHT } from './board-text-measure'
+import { BOARD_ASCENT, BOARD_LINE_HEIGHT, boardTextWidth } from './board-text-measure'
 import { readBoardParagraphs, type BoardTextRun } from './board-text-runs'
 import type { BoardTextLine } from './board-text-wrap'
 
@@ -63,10 +63,7 @@ function runMarkup(run: BoardTextRun, position: string): string {
   return run.href ? `<a href="${escapeXml(run.href)}">${markup}</a>` : markup
 }
 
-const ANCHORS: Record<string, { anchor: string; share: number }> = {
-  center: { anchor: 'middle', share: 0.5 },
-  right: { anchor: 'end', share: 1 }
-}
+const SHARE_BEFORE: Record<string, number> = { center: 0.5, right: 1 }
 
 /** The text of a note as Feishu shows it; its export writes it small and in lines of another size. */
 export function restoreBoardSticky(group: BoardSvgGroup, node: FeishuBoardNode): string {
@@ -82,30 +79,32 @@ export function restoreBoardSticky(group: BoardSvgGroup, node: FeishuBoardNode):
     hasAuthor: node.sticky_note?.show_author_info === true,
     verticalAlign: text.vertical_align
   })
-  const { anchor, share } = ANCHORS[text.horizontal_align ?? ''] ?? { anchor: 'start', share: 0 }
+  const share = SHARE_BEFORE[text.horizontal_align ?? ''] ?? 0
   const lineHeight = fontSize * BOARD_LINE_HEIGHT
   const backgrounds: string[] = []
   const written = lines.map((line: BoardTextLine, index): string => {
     const indent = padding + line.indent * fontSize
-    const x = indent + (node.width - padding - indent) * share
+    const width = line.width * fontSize
+    let x = indent + (node.width - padding - indent - width) * share
     const y = top + index * lineHeight + fontSize * BOARD_ASCENT
     const background = line.runs.find((run) => run.background)?.background
     if (background) {
-      const start = x - line.width * fontSize * share
       backgrounds.push(
-        `<rect x="${svgNumber(start)}" y="${svgNumber(top + index * lineHeight)}" width="${svgNumber(line.width * fontSize)}" height="${svgNumber(lineHeight)}" fill="${escapeXml(background)}"/>`
+        `<rect x="${svgNumber(x)}" y="${svgNumber(top + index * lineHeight)}" width="${svgNumber(width)}" height="${svgNumber(lineHeight)}" fill="${escapeXml(background)}"/>`
       )
     }
     const at = `y="${svgNumber(y)}"`
     const marker = line.marker
       ? `<tspan x="${svgNumber(indent - fontSize * 0.35)}" ${at} text-anchor="end">${line.marker}</tspan>`
       : ''
-    const runs = line.runs
-      .map((run, order) => runMarkup(run, order === 0 ? `x="${svgNumber(x)}" ${at}` : ''))
-      .join('')
-    return marker + runs
+    const runs = line.runs.map((run, order) => {
+      const position = `x="${svgNumber(x)}"`
+      x += boardTextWidth(run.text, run.bold) * fontSize
+      return runMarkup(run, order === 0 ? `${position} ${at}` : position)
+    })
+    return marker + runs.join('')
   })
-  const font = `font-size="${svgNumber(fontSize)}" font-family="Noto Sans SC" fill="#1f2329" text-anchor="${anchor}" xml:space="preserve"`
+  const font = `font-size="${svgNumber(fontSize)}" font-family="Noto Sans SC" fill="#1f2329" text-anchor="start" xml:space="preserve"`
   const content = `${paper}${backgrounds.join('')}<text ${font}>${written.join('')}</text>`
   const transform = readSvgAttribute(group.opening, 'transform') ?? ''
   return shadowMarkup(node, transform) + boardGroupMarkup({ ...group, content })
