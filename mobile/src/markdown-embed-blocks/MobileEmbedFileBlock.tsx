@@ -2,13 +2,13 @@ import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode
 import { AppState } from 'react-native'
 import { MobileLoadErrorState, MobileStateView } from '../components/feedback/MobileStateView'
 import { MermaidFrame } from '../components/mermaid/MermaidDiagram'
-import { workspacePathBeside } from '../files/markdown/mobile-markdown-image-source'
 import type { MobileFilePreviewRpcSender } from '../files/preview/mobile-file-preview-operations'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useNearScreen } from './html-box/use-near-screen'
 import {
   MobileEmbedDocumentContext,
   MobileEmbedRefreshContext,
+  canBeBeside,
   readMobileEmbedFile,
   type MobileEmbedDocument
 } from './mobile-embed-files'
@@ -33,15 +33,8 @@ export function MobileEmbedFileBlock({
   fallback: ReactNode
 } & Draw) {
   const document = useContext(MobileEmbedDocumentContext)
-  const relativePath = document && workspacePathBeside(document.path, path)
-  return document && relativePath ? (
-    <FileContent
-      key={relativePath}
-      document={document}
-      relativePath={relativePath}
-      label={language}
-      {...draw}
-    />
+  return document && canBeBeside(document, path) ? (
+    <FileContent key={path} document={document} path={path} label={language} {...draw} />
   ) : (
     fallback
   )
@@ -63,13 +56,13 @@ function useReturns(): number {
 
 function FileContent({
   document,
-  relativePath,
+  path,
   label,
   draw,
   place
 }: {
   document: MobileEmbedDocument
-  relativePath: string
+  path: string
   label: string
 } & Draw) {
   const t = useMobileTranslation()
@@ -87,7 +80,7 @@ function FileContent({
   const refreshes = useContext(MobileEmbedRefreshContext)
   const returns = useReturns()
   const read = useEffectEvent((from: MobileFilePreviewRpcSender) =>
-    readMobileEmbedFile(from, worktreeId, relativePath, text !== undefined)
+    readMobileEmbedFile(from, document, path, text !== undefined)
   )
   useEffect(() => {
     if (!wanted || !host) {
@@ -103,7 +96,7 @@ function FileContent({
     return () => {
       isLatest = false
     }
-  }, [attempt, host, refreshes, relativePath, returns, wanted, worktreeId])
+  }, [attempt, host, path, refreshes, returns, wanted, worktreeId])
   const retry = (): void => {
     setRead({})
     setAttempt((value) => value + 1)
