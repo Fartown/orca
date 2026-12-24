@@ -13,8 +13,9 @@ export const ARTIFACT_SHARE_MARKDOWN_PAGE_CSP = [
   "font-src 'self' data:",
   // Why: the page reads and posts reader comments to its own server, nowhere else; data: is the highlighter inlined in the page script.
   "connect-src 'self' data:",
-  // Why: an html-box page runs in a sandboxed frame that starts from a page asset, which has no policy.
-  "frame-src 'self'",
+  // Why: an html-box page runs in a sandboxed frame that starts from a page asset, which has no policy;
+  // the answer to a form it posts is shown in its place.
+  "frame-src 'self' http: https:",
   "base-uri 'none'",
   "form-action 'none'"
 ].join('; ')
