@@ -14,9 +14,13 @@ export function useDocumentContact(): PageContact {
 }
 
 /** The phone's page may show pictures of the web but not read them; the computer can. */
-export async function pictureFromComputer(contact: PageContact, address: string): Promise<Blob> {
+export async function pictureFromComputer(
+  contact: PageContact,
+  address: string,
+  signal?: AbortSignal
+): Promise<Blob> {
   const { pageFilesFrom } = await import('./html-box/page-files')
-  const { type, body } = await pageFilesFrom(contact).file(address)
+  const { type, body } = await pageFilesFrom(contact, signal).file(address)
   return new Blob([new Uint8Array(body)], { type })
 }
 
@@ -32,22 +36,20 @@ export function useDrawingImage(markup: string | null): string | null {
     if (markup === null) {
       return
     }
-    let shown = true
+    const closed = new AbortController()
     const fill = async (bring: BringPicture): Promise<void> => {
       const filled = await withPictures(markup, bring)
-      if (shown && filled !== markup) {
+      if (!closed.signal.aborted && filled !== markup) {
         const next = { markup, uri: svgMarkupDataUri(filled) }
         setWhole((now) => (bring === notYet && now?.markup === markup ? now : next))
       }
     }
     void fill(notYet).then(() => {
-      if (shown && isConnected) {
-        void fill((address) => pictureFromComputer(contact, address))
+      if (!closed.signal.aborted && isConnected) {
+        void fill((address) => pictureFromComputer(contact, address, closed.signal))
       }
     })
-    return () => {
-      shown = false
-    }
+    return () => closed.abort()
   }, [contact, isConnected, markup])
   return useMemo(() => {
     if (markup === null) {
