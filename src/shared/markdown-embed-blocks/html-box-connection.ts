@@ -1,4 +1,12 @@
 import {
+  listHtmlBoxDatabases,
+  readHtmlBoxDatabase,
+  readHtmlBoxDatabaseChange,
+  removeHtmlBoxDatabase,
+  saveHtmlBoxDatabase,
+  type HtmlBoxDatabaseChange
+} from './html-box-databases'
+import {
   htmlBoxHostMessage,
   readHtmlBoxGuestMessage,
   type HtmlBoxGuestMessage,
@@ -25,6 +33,9 @@ export type HtmlBoxEvents = {
   onLeft: () => void
 }
 
+type DatabaseListener = (change: HtmlBoxDatabaseChange, from: string) => void
+const databaseListeners = new Set<DatabaseListener>()
+
 /** Speaks with the page on `channel`, wherever in `frame` it runs. */
 export function connectHtmlBox(
   frame: HTMLIFrameElement,
@@ -48,6 +59,28 @@ export function connectHtmlBox(
     snapshots.get(id)?.(page)
     snapshots.delete(id)
   }
+  /** The databases this page holds a copy of. */
+  const databases = new Set<string>()
+  const readDatabase = async (id: number, name: string | null): Promise<void> => {
+    if (name !== null) {
+      databases.add(name)
+    }
+    const kept = name === null ? listHtmlBoxDatabases() : readHtmlBoxDatabase(name)
+    post({ kind: 'database', id, kept: await kept.catch(() => null) })
+  }
+  const saveDatabase = (value: unknown): void => {
+    const change = readHtmlBoxDatabaseChange(value)
+    if (change) {
+      // The device may refuse to store more; the pages open now still see the change.
+      void saveHtmlBoxDatabase(change).catch(() => undefined)
+      databaseListeners.forEach((listener) => listener(change, channel))
+    }
+  }
+  const onOtherPage: DatabaseListener = (change, from) => {
+    if (from !== channel && databases.has(change.name)) {
+      post({ kind: 'database-changed', change })
+    }
+  }
   const onWindowMessage = (event: MessageEvent): void => {
     const message = readHtmlBoxGuestMessage(event.data, channel)
     if (!message) {
@@ -60,10 +93,17 @@ export function connectHtmlBox(
       changeHtmlBoxStorage({ key: message.key, value: message.value }, channel)
     } else if (message.kind === 'snapshot') {
       settle(message.id, message.page)
+    } else if (message.kind === 'database-read') {
+      void readDatabase(message.id, message.name)
+    } else if (message.kind === 'database-save') {
+      saveDatabase(message.change)
+    } else if (message.kind === 'database-remove') {
+      void removeHtmlBoxDatabase(message.name).catch(() => undefined)
     }
     events.onMessage(message)
   }
   window.addEventListener('message', onWindowMessage)
+  databaseListeners.add(onOtherPage)
   const unsubscribe = subscribeHtmlBoxStorage((change, from) => {
     if (from !== channel) {
       post({ kind: 'stored', ...change })
@@ -92,6 +132,7 @@ export function connectHtmlBox(
     },
     close() {
       window.removeEventListener('message', onWindowMessage)
+      databaseListeners.delete(onOtherPage)
       unsubscribe()
       stay()
       snapshots.forEach((resolve) => resolve(null))

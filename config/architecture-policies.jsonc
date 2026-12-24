@@ -1560,6 +1560,7 @@
             "src/renderer/src/markdown-embed-blocks/**",
             "mobile/src/markdown-embed-blocks/**",
             "config/scripts/markdown-embed-blocks/**",
+            "resources/licenses/fake-indexeddb/**",
             "docs/issue/Markdown嵌入块/**",
             "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
             "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
@@ -3432,6 +3433,7 @@
             "src/renderer/src/markdown-embed-blocks/**",
             "mobile/src/markdown-embed-blocks/**",
             "config/scripts/markdown-embed-blocks/**",
+            "resources/licenses/fake-indexeddb/**",
             "docs/issue/Markdown嵌入块/**"
           ],
           "allowedPaths": [
@@ -3439,6 +3441,7 @@
             "src/renderer/src/markdown-embed-blocks/**",
             "mobile/src/markdown-embed-blocks/**",
             "config/scripts/markdown-embed-blocks/**",
+            "resources/licenses/fake-indexeddb/**",
             "docs/issue/Markdown嵌入块/**",
             "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
             "mobile/src/components/mermaid/MermaidDiagram.tsx",

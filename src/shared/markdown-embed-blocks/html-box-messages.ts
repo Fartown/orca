@@ -1,3 +1,5 @@
+import type { HtmlBoxDatabaseChange, HtmlBoxKeptDatabase } from './html-box-databases'
+
 /** What passes between an html-box page and the app. Every message carries its page's channel. */
 
 /** Frames keep their own names; this one marks the page's in Electron's frame list. */
@@ -23,6 +25,12 @@ export type HtmlBoxGuestMessage =
   | { kind: 'gesture'; input: 'touch' | 'press' }
   | { kind: 'gesture'; input: 'wheel'; deltaY: number }
   | { kind: 'escape' }
+  /** The reader did something in the page, for the first time. */
+  | { kind: 'touched' }
+  /** Asks for a database as it was kept, or with no name for the list of them. */
+  | { kind: 'database-read'; id: number; name: string | null }
+  | { kind: 'database-save'; change: unknown }
+  | { kind: 'database-remove'; name: string }
   | { kind: 'fetch'; id: number; url: string }
   | { kind: 'snapshot'; id: number; page: HtmlBoxSnapshot | null }
 
@@ -33,6 +41,15 @@ export type HtmlBoxHostMessage =
   | ({ kind: 'stored' } & HtmlBoxStorageChange)
   /** The frame now fills the window, or is back in the document. */
   | { kind: 'filling'; on: boolean }
+  /** The page is far from the reader and should stand still, or is back. */
+  | { kind: 'rest'; on: boolean }
+  | {
+      kind: 'database'
+      id: number
+      kept: HtmlBoxKeptDatabase | { name: string; version: number }[] | null
+    }
+  /** Another page changed a database this one has open. */
+  | { kind: 'database-changed'; change: HtmlBoxDatabaseChange }
   | { kind: 'snapshot'; id: number; css: string }
   | { kind: 'fetched'; id: number; body: ArrayBuffer | null; type: string }
 
@@ -77,7 +94,16 @@ export function readHtmlBoxGuestMessage(
   switch (data.kind) {
     case 'ready':
     case 'escape':
+    case 'touched':
       return { kind: data.kind }
+    case 'database-read':
+      return isFiniteNumber(data.id) && (data.name === null || typeof data.name === 'string')
+        ? { kind: 'database-read', id: data.id, name: data.name }
+        : null
+    case 'database-save':
+      return { kind: 'database-save', change: data.change }
+    case 'database-remove':
+      return typeof data.name === 'string' ? { kind: 'database-remove', name: data.name } : null
     case 'height':
       return isFiniteNumber(data.height) && data.height > 0
         ? { kind: 'height', height: Math.min(Math.round(data.height), HTML_BOX_MAX_HEIGHT) }

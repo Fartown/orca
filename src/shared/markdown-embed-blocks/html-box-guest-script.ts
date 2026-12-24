@@ -1,8 +1,10 @@
 import { GUEST_CLIPBOARD } from './html-box-guest/guest-clipboard'
+import { GUEST_DATABASES } from './html-box-guest/guest-databases'
 import { GUEST_GESTURES } from './html-box-guest/guest-gestures'
 import { GUEST_HEIGHT } from './html-box-guest/guest-height'
 import { GUEST_LINKS } from './html-box-guest/guest-links'
 import { GUEST_REQUESTS } from './html-box-guest/guest-requests'
+import { GUEST_REST } from './html-box-guest/guest-rest'
 import { GUEST_SNAPSHOT } from './html-box-guest/guest-snapshot'
 import { GUEST_STORAGE } from './html-box-guest/guest-storage'
 
@@ -32,8 +34,15 @@ addEventListener('message', (event) => {
     else local.set(data.key, data.value)
     dispatchEvent(new StorageEvent('storage', { key: data.key, oldValue, newValue: data.value }))
   } else if (data.kind === 'filling') {
-    filling = data.on
-    dispatchEvent(new Event('orca-html-box-filling'))
+    spread = data.on
+    refill()
+  } else if (data.kind === 'rest') rest(data.on)
+  else if (data.kind === 'database') {
+    const answer = asked.get(data.id)
+    asked.delete(data.id)
+    if (answer) answer(data.kept)
+  } else if (data.kind === 'database-changed') {
+    if (databases) databases.changed(data.change)
   } else if (data.kind === 'snapshot') {
     snapshot(data.css).then((page) => send('snapshot', Object.assign({ id: data.id }, page)), () => send('snapshot', { id: data.id }))
   } else if (data.kind === 'fetched') {
@@ -50,14 +59,16 @@ send('ready')
 
 /**
  * Runs inside every html-box page, before anything the page brings. It gives the page what a
- * sandboxed frame lacks (storage, copying, links that leave it in place) and tells the app how
- * tall it is. Plain script text: it is written into the page, never bundled with the app. The
+ * sandboxed frame lacks (storage, copying, links that leave it in place), stands still when told to
+ * rest, and tells the app how tall it is. Plain script text: it is written into the page, never bundled with the app. The
  * parts share one scope, so their order matters.
  */
 export const HTML_BOX_GUEST_SCRIPT = [
   "(() => {\n'use strict'",
   SETUP,
+  GUEST_REST,
   GUEST_STORAGE,
+  GUEST_DATABASES,
   GUEST_CLIPBOARD,
   GUEST_LINKS,
   GUEST_REQUESTS,

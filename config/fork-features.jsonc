@@ -7304,6 +7304,7 @@
         "src/renderer/src/markdown-embed-blocks/**",
         "mobile/src/markdown-embed-blocks/**",
         "config/scripts/markdown-embed-blocks/**",
+        "resources/licenses/fake-indexeddb/**",
         "docs/issue/Markdown嵌入块/**"
       ],
       "requiredFiles": [
@@ -7311,6 +7312,9 @@
         "src/shared/markdown-embed-blocks/embed-language.ts",
         "src/shared/markdown-embed-blocks/html-box-document.ts",
         "src/shared/markdown-embed-blocks/html-box-guest-script.ts",
+        "src/shared/markdown-embed-blocks/html-box-databases.ts",
+        "src/shared/markdown-embed-blocks/html-box-guest/page-databases.generated.ts",
+        "config/scripts/markdown-embed-blocks/build-html-box-databases.mjs",
         "src/shared/markdown-embed-blocks/svg-embed-source.ts",
         "src/shared/markdown-embed-blocks/plantuml-diagram-store.ts",
         "src/shared/markdown-embed-blocks/plantuml-engine-output.ts",

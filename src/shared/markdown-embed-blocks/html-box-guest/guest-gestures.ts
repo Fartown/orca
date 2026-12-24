@@ -25,6 +25,14 @@ if (C.gestures) {
   addEventListener('pointerdown', (event) => { if (event.isTrusted) send('gesture', { input: 'press' }) }, passive)
 }
 addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !event.defaultPrevented) send('escape')
+  // The browser's own full screen has first claim on the key.
+  if (event.key === 'Escape' && !event.defaultPrevented && !document.fullscreenElement) send('escape')
 })
+
+// —— Once the reader has done something here the page holds work, and is never thrown away for its memory.
+let touched = false, wheeled = -1000
+const touch = (event) => { if (!touched && event.isTrusted) { touched = true; send('touched') } }
+for (const kind of ['pointerdown', 'keydown', 'input', 'drop']) addEventListener(kind, touch, { capture: true, passive: true })
+addEventListener('wheel', (event) => { wheeled = event.timeStamp }, { capture: true, passive: true })
+addEventListener('scroll', (event) => { if (event.timeStamp - wheeled < 500) touch(event) }, { capture: true, passive: true })
 `

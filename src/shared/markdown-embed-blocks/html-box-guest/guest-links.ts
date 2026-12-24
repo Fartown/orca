@@ -1,10 +1,31 @@
 export const GUEST_LINKS = String.raw`// —— Links open outside; the page stays where it is.
+const urlOf = (address) => { try { return new URL(address, document.baseURI) } catch (_) { return null } }
 const openLink = (address) => {
-  let url = null
-  try { url = new URL(address, document.baseURI) } catch (_) {}
+  const url = urlOf(address)
   if (url && isWeb(url)) send('open-link', { url: url.href })
 }
-window.open = (address) => { openLink(address); return null }
+// A page takes no window for a blocked one. The real one opens outside, beyond its reach; this stands
+// in for it, and opens the link when the page gives it an address only later.
+const openedWindow = (address) => {
+  let href = address, closed = false
+  const go = (next) => { href = String(next); openLink(href) }
+  const place = { get href() { return href }, set href(next) { go(next) }, assign: go, replace: go, reload() {}, toString: () => href }
+  const opened = {
+    name: '', opener: null, document: document.implementation.createHTMLDocument(''),
+    get closed() { return closed }, close() { closed = true },
+    get location() { return place }, set location(next) { go(next) }
+  }
+  for (const name of ['focus', 'blur', 'print', 'stop', 'postMessage', 'moveTo', 'resizeTo', 'addEventListener', 'removeEventListener']) opened[name] = () => {}
+  opened.window = opened.self = opened
+  return opened
+}
+const openNatively = window.open.bind(window)
+window.open = (address = '', ...rest) => {
+  const url = address && urlOf(address)
+  if (url && !isWeb(url) && url.protocol !== 'about:') return openNatively(url.href, ...rest) || openedWindow(url.href)
+  if (address) openLink(address)
+  return openedWindow(String(address))
+}
 const goToFragment = (fragment) => {
   let id = fragment
   try { id = decodeURIComponent(fragment) } catch (_) {}
@@ -25,8 +46,7 @@ addEventListener('click', (event) => {
     setTimeout(goToFragment, 0, href.slice(1))
     return
   }
-  let url = null
-  try { url = new URL(href, document.baseURI) } catch (_) {}
+  const url = urlOf(href)
   if (url && !isWeb(url) && url.protocol !== 'about:' && url.protocol !== 'file:') return
   event.preventDefault()
   openLink(href)

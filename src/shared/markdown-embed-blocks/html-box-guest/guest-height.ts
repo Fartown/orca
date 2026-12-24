@@ -2,7 +2,13 @@ export const GUEST_HEIGHT = String.raw`// —— Height. The frame is as tall as
 // everything sized by it is held to one 16:9 screen instead, and the page never chases itself.
 const themeStyle = document.getElementById('orca-html-box-theme')
 const screenStyle = document.createElement('style')
-let filling = false
+// The page has a whole screen when the app gives it the window, and when it goes full screen itself.
+let filling = false, spread = false
+const refill = () => {
+  const fills = spread || document.fullscreenElement !== null
+  if (fills !== filling) { filling = fills; dispatchEvent(new Event('orca-html-box-filling')) }
+}
+document.addEventListener('fullscreenchange', refill)
 let schedule = () => {}
 if (C.fitted) {
   const windowHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight')
