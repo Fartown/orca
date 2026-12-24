@@ -1,4 +1,11 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import React, {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import '@/assets/mermaid-diagrams.css'
 import {
   readMermaidDiagramSize,
@@ -7,7 +14,9 @@ import {
 import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-epoch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownDiagramEmbedLanguage } from '../../../shared/markdown-embed-blocks/diagram-embed-language'
+import { BoardsContext } from './boards-context'
 import { DIAGRAM_STORES } from './diagram-stores'
+import { SvgBoard } from './SvgBoard'
 import { useDocumentDarkMode } from './use-document-dark-mode'
 import { ZoomableDiagramImage } from './ZoomableDiagramImage'
 
@@ -23,11 +32,23 @@ type MarkdownDiagramEmbedBlockProps = {
 const TITLES: Record<MarkdownDiagramEmbedLanguage, string> = { svg: 'SVG', plantuml: 'PlantUML' }
 const EDIT_SETTLE_MS = 250
 
+/** A fence that describes a drawing, shown as the drawing. */
+export function MarkdownDiagramEmbedBlock(
+  props: MarkdownDiagramEmbedBlockProps
+): React.JSX.Element {
+  const boards = useContext(BoardsContext)
+  return boards && props.language === 'svg' ? (
+    <SvgBoard markup={props.source} source={props.source} />
+  ) : (
+    <DiagramPicture {...props} />
+  )
+}
+
 /**
  * A `svg` or `plantuml` fence drawn as a picture. It mirrors MermaidBlock's markup and view
  * switches, so each surface frames, measures and searches it as it does a Mermaid diagram.
  */
-export function MarkdownDiagramEmbedBlock({
+function DiagramPicture({
   language,
   source,
   className,

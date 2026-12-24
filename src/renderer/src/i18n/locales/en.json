@@ -8,7 +8,15 @@
     "copySource": "Copy source",
     "loading": "Loading…",
     "pageLeft": "This page went to another address.",
-    "webPage": "Web page"
+    "webPage": "Web page",
+    "board": "Board",
+    "fitBoard": "Fit",
+    "downloadAs": "Download as {{format}}",
+    "copyText": "Copy",
+    "copyImage": "Copy as image",
+    "copied": "Copied",
+    "imageDownloaded": "This page cannot copy images, so it was downloaded",
+    "copyFailed": "Could not copy"
   },
   "sessionNotes": {
     "title": "Notes",

@@ -34,6 +34,8 @@ type MermaidBlockProps = {
   renderEnabled?: boolean
   onRenderComplete?: () => void
   onExpand?: (diagram: RenderedMermaidDiagram) => void
+  /** Shows the drawn diagram in a viewer of the caller's own instead of in place. */
+  renderDiagram?: (svg: string) => React.JSX.Element
 }
 
 function errorMessage(error: unknown): string {
@@ -49,7 +51,8 @@ export default function MermaidBlock({
   pendingContent,
   renderEnabled = true,
   onRenderComplete,
-  onExpand
+  onExpand,
+  renderDiagram
 }: MermaidBlockProps): React.JSX.Element {
   const t = useTranslate()
   // Pele IDs may only hold letters, digits, - and _.
@@ -122,6 +125,8 @@ export default function MermaidBlock({
         <code>{content}</code>
       </pre>
     </div>
+  ) : result && renderDiagram ? (
+    renderDiagram(result.svg)
   ) : result && onExpand ? (
     <ExpandableDiagram diagram={result} onExpand={onExpand} />
   ) : (

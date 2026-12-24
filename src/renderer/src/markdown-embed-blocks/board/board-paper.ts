@@ -1,0 +1,93 @@
+import { contrastRatio, luminance, over, type Rgba } from '../../../../shared/color/rgba-contrast'
+import { parseTerminalColor } from '../../../../shared/terminal-themes/terminal-title-contrast'
+
+const LIGHT: Rgba = [255, 255, 255, 1]
+const DARK: Rgba = [27, 27, 27, 1]
+
+const FILLED = 'rect, circle, ellipse, path, polygon, image, use'
+const LINES = 'path, line, polyline'
+const NOT_DRAWN_HERE = 'defs, symbol, marker, clipPath, mask, pattern'
+/** Below this share, what cannot be seen is a detail. */
+const HIDDEN_SHARE = 0.02
+
+type Mark = { ink: Rgba; minimum: (page: Rgba) => number; fill: Rgba | null }
+type Shape = { element: Element; box: DOMRect }
+
+// Pale captions and hairlines are common on white and still show there; on a dark page they do not.
+const TEXT_MINIMUM = (under: Rgba): number => (luminance(under) < 0.2 ? 3 : 1.8)
+const LINE_MINIMUM = (under: Rgba): number => (luminance(under) < 0.2 ? 1.6 : 1.08)
+
+function paint(element: Element, property: 'fill' | 'stroke'): Rgba | null {
+  const style = getComputedStyle(element)
+  const color = parseTerminalColor(style[property])
+  const opacity =
+    Number(property === 'fill' ? style.fillOpacity : style.strokeOpacity) * Number(style.opacity)
+  return color && [color[0], color[1], color[2], color[3] * opacity]
+}
+
+function covers({ element, box }: Shape, x: number, y: number): boolean {
+  if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
+    return false
+  }
+  const toElement = element instanceof SVGGeometryElement && element.getScreenCTM()?.inverse()
+  return !toElement || element.isPointInFill(new DOMPoint(x, y).matrixTransform(toElement))
+}
+
+/** What the drawing puts straight on the page, or on a tint the page shows through. */
+function marksOnPage(root: SVGSVGElement): Mark[] {
+  const shapes: Shape[] = []
+  const marks: Mark[] = []
+  for (const element of root.querySelectorAll(`${FILLED}, line, polyline, text, foreignObject`)) {
+    const box = element.getBoundingClientRect()
+    if ((box.width === 0 && box.height === 0) || element.closest(NOT_DRAWN_HERE)) {
+      continue
+    }
+    const isText = element.matches('text, foreignObject')
+    const fill = isText || element.matches('line, polyline') ? null : paint(element, 'fill')
+    const drawsFill = element.matches('image, use') || getComputedStyle(element).fill !== 'none'
+    if (!isText && !element.matches(LINES) && !drawsFill) {
+      continue
+    }
+    const x = (box.left + box.right) / 2
+    const y = (box.top + box.bottom) / 2
+    if (isText || !fill) {
+      const under = shapes.findLast((shape) => covers(shape, x, y))
+      const underFill = under ? paint(under.element, 'fill') : null
+      const words = isText ? (element.querySelector('tspan, *') ?? element) : element
+      const color = isText
+        ? element.localName === 'text'
+          ? paint(words, 'fill')
+          : parseTerminalColor(getComputedStyle(words).color)
+        : paint(element, 'stroke')
+      // On an opaque shape, a picture or a gradient, it reads the same on any page.
+      if (color && color[3] > 0.2 && (!under || (underFill && underFill[3] < 0.9))) {
+        marks.push({ ink: color, minimum: isText ? TEXT_MINIMUM : LINE_MINIMUM, fill: underFill })
+      }
+    }
+    if (!isText && drawsFill) {
+      shapes.push({ element, box })
+    }
+  }
+  return marks
+}
+
+function hiddenShare(marks: readonly Mark[], page: Rgba): number {
+  const hidden = marks.filter(({ ink, fill, minimum }) => {
+    const under = fill ? over(fill, page) : page
+    return contrastRatio(over(ink, under), under) < minimum(under)
+  })
+  return marks.length === 0 ? 0 : hidden.length / marks.length
+}
+
+/**
+ * The page a drawing needs under it to be seen in this scheme; null when it shows as it is. One in
+ * colours of its own is usually made for a white page.
+ */
+export function boardPaper(root: SVGSVGElement, dark: boolean): string | null {
+  const [page, other] = dark ? [DARK, LIGHT] : [LIGHT, DARK]
+  const marks = marksOnPage(root)
+  const hidden = hiddenShare(marks, page)
+  return hidden > HIDDEN_SHARE && hiddenShare(marks, other) < hidden / 4
+    ? `rgb(${other.slice(0, 3).join(' ')})`
+    : null
+}

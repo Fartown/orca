@@ -8,7 +8,15 @@
     "copySource": "复制源码",
     "loading": "加载中…",
     "pageLeft": "这个页面跳到了别的地址。",
-    "webPage": "网页"
+    "webPage": "网页",
+    "board": "画板",
+    "fitBoard": "适应大小",
+    "downloadAs": "下载 {{format}}",
+    "copyText": "复制",
+    "copyImage": "复制为图片",
+    "copied": "已复制",
+    "imageDownloaded": "这个页面不能复制图片，已改为下载",
+    "copyFailed": "复制失败"
   },
   "sessionNotes": {
     "title": "笔记",
