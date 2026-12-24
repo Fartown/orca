@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { svgMarkupOfDataUri } from '../../../src/shared/markdown-embed-blocks/readable-svg-image'
 import { MobilePanZoomImage } from '../files/media/presentation/MobilePanZoomImage'
 import type * as BoardStage from './MobileBoardStage'
+import { MobileEmbedGuard } from './MobileEmbedGuard'
 
 type StageModule = typeof BoardStage
 
@@ -10,6 +11,7 @@ export function MobileViewerImage(props: ComponentProps<typeof MobilePanZoomImag
   const { uri, swipe } = props
   const markup = useMemo(() => (uri && !swipe ? svgMarkupOfDataUri(uri) : null), [swipe, uri])
   const [stage, setStage] = useState<StageModule | null>(null)
+  const [broken, setBroken] = useState<string | null>(null)
   const isDrawing = markup !== null
   useEffect(() => {
     if (!isDrawing) {
@@ -25,8 +27,10 @@ export function MobileViewerImage(props: ComponentProps<typeof MobilePanZoomImag
       shown = false
     }
   }, [isDrawing])
-  return stage && markup ? (
-    <stage.MobileBoardStage {...props} markup={markup} />
+  return stage && markup && broken !== markup ? (
+    <MobileEmbedGuard onFault={() => setBroken(markup)}>
+      <stage.MobileBoardStage {...props} markup={markup} />
+    </MobileEmbedGuard>
   ) : (
     <MobilePanZoomImage {...props} />
   )

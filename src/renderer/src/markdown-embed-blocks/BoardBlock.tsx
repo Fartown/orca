@@ -4,6 +4,7 @@ import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
 import { svgMarkupDataUri } from '../../../shared/file-preview/svg-document'
 import type { BoardMemory } from '../../../shared/markdown-embed-blocks/board/board-view'
+import { EmbedGuard } from './EmbedGuard'
 import { boardSources } from './paper-boards'
 import { useBoardModule } from './use-board-module'
 import { usePrinting } from './use-printing'
@@ -38,13 +39,15 @@ export function BoardBlock({
   outdated?: boolean
   /** Handles a modified click on it; true when it did, so the board does not open. */
   onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
-  /** Shown where the canvas's code cannot be loaded; a picture of the drawing otherwise. */
+  /** Shown where there can be no canvas; a picture of the drawing otherwise. */
   fallback?: React.ReactNode
 }): React.JSX.Element {
   const boxRef = useRef<HTMLDivElement>(null)
   const within = useWithinReach(boxRef)
   const printing = usePrinting()
-  const board = useBoardModule()
+  const module = useBoardModule()
+  const [broken, setBroken] = useState<string | null>(null)
+  const board = broken === markup ? null : module
   const [memory] = useState<BoardMemory>(() => ({ view: null }))
   useWholeMoves(boxRef)
 
@@ -91,15 +94,17 @@ export function BoardBlock({
         </svg>
       </div>
       {board && (within || printing) ? (
-        <board.Board
-          markup={markup}
-          size={size}
-          title={title}
-          source={source}
-          mermaid={mermaid}
-          memory={memory}
-          onModifierClick={onModifierClick}
-        />
+        <EmbedGuard onFault={() => setBroken(markup)}>
+          <board.Board
+            markup={markup}
+            size={size}
+            title={title}
+            source={source}
+            mermaid={mermaid}
+            memory={memory}
+            onModifierClick={onModifierClick}
+          />
+        </EmbedGuard>
       ) : null}
     </div>
   )

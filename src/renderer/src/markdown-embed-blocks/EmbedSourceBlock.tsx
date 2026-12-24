@@ -1,11 +1,12 @@
 import type React from 'react'
-import { useContext, useRef } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { Globe } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { markdownDiagramEmbedLanguage } from '../../../shared/markdown-embed-blocks/diagram-embed-language'
 import { HTML_BOX_LANGUAGE } from '../../../shared/markdown-embed-blocks/embed-language'
 import { EmbedSurfaceContext } from './embed-surface'
+import { EmbedGuard } from './EmbedGuard'
 import { EmbedNote } from './EmbedNote'
 import { lazyModule } from './lazy-module'
 import { loadHtmlBox } from './load-html-box'
@@ -35,11 +36,25 @@ type HtmlBoxPage = {
   reread?: () => Promise<boolean>
 }
 
+const asCode = (source: string): React.JSX.Element => (
+  <pre>
+    <code>{source}</code>
+  </pre>
+)
+
 function HtmlBox(page: HtmlBoxPage): React.JSX.Element {
   const t = useTranslate()
   const module = useHtmlBoxModule()
+  const [broken, setBroken] = useState<string | null>(null)
+  if (broken === page.source) {
+    return asCode(page.source)
+  }
   if (module) {
-    return <module.HtmlBoxEmbedBlock {...page} />
+    return (
+      <EmbedGuard onFault={() => setBroken(page.source)}>
+        <module.HtmlBoxEmbedBlock {...page} />
+      </EmbedGuard>
+    )
   }
   return module === null ? (
     <EmbedNote icon={<Globe />}>
@@ -79,8 +94,6 @@ export function EmbedSourceBlock({
   return markdownDiagramEmbedLanguage(language) ? (
     <SvgFenceBoard source={source} {...place} />
   ) : (
-    <pre>
-      <code>{source}</code>
-    </pre>
+    asCode(source)
   )
 }

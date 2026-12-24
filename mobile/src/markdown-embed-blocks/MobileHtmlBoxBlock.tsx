@@ -7,6 +7,7 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type * as HtmlBoxStage from './html-box/MobileHtmlBoxStage'
 import { roomForPage } from './html-box/page-place'
 import { MobileEmbedFileBlock } from './MobileEmbedFileBlock'
+import { MobileEmbedGuard } from './MobileEmbedGuard'
 import { MobileEmbedDocumentContext } from './mobile-embed-files'
 
 type StageModule = typeof HtmlBoxStage
@@ -16,7 +17,8 @@ export function MobileHtmlBoxBlock({ source, fallback }: { source: string; fallb
   const hasFrame = useMobileNativeChatVisualFrameGrant()
   const isRead = useContext(MobileEmbedDocumentContext) !== null
   const [stage, setStage] = useState<StageModule | 'missing' | null>(null)
-  const runs = hasFrame && isRead && stage !== 'missing'
+  const [broken, setBroken] = useState<string | null>(null)
+  const runs = hasFrame && isRead && stage !== 'missing' && broken !== source
   useEffect(() => {
     if (runs) {
       import('./html-box/MobileHtmlBoxStage').then(setStage, () => setStage('missing'))
@@ -25,7 +27,13 @@ export function MobileHtmlBoxBlock({ source, fallback }: { source: string; fallb
   if (!runs) {
     return fallback
   }
-  return stage ? <stage.MobileHtmlBoxStage key={source} source={source} /> : <PagePlace />
+  return stage ? (
+    <MobileEmbedGuard key={source} onFault={() => setBroken(source)}>
+      <stage.MobileHtmlBoxStage source={source} />
+    </MobileEmbedGuard>
+  ) : (
+    <PagePlace />
+  )
 }
 
 /** A web page in a file beside the document; `fallback` where it could not run or be read. */

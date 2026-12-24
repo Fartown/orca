@@ -32,8 +32,18 @@ function covers({ element, box }: Shape, x: number, y: number): boolean {
   if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
     return false
   }
-  const toElement = element instanceof SVGGeometryElement && element.getScreenCTM()?.inverse()
-  return !toElement || element.isPointInFill(new DOMPoint(x, y).matrixTransform(toElement))
+  if (!(element instanceof SVGGeometryElement)) {
+    return true
+  }
+  // Chromium before 136 takes no other point than one the drawing made.
+  const point = element.ownerSVGElement?.createSVGPoint()
+  const toElement = element.getScreenCTM()?.inverse()
+  if (!point || !toElement) {
+    return true
+  }
+  point.x = x
+  point.y = y
+  return element.isPointInFill(point.matrixTransform(toElement))
 }
 
 /** Shapes by the squares of the drawing they reach into, so that a point asks only about those near it. */
