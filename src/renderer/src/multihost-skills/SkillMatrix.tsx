@@ -1,15 +1,6 @@
 import { useState } from 'react'
-import {
-  Check,
-  CircleDashed,
-  CircleHelp,
-  CircleMinus,
-  Ellipsis,
-  GitBranch,
-  GitCompareArrows,
-  MonitorOff,
-  Search
-} from 'lucide-react'
+import { Ellipsis, Search, CircleDashed } from 'lucide-react'
+import { cellColors, icons, matrixLabels } from './skill-matrix-labels'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -27,28 +18,13 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorkbenchSkill } from '../../../shared/multihost-skills/workbench-contract'
-import { canRead, useInventoryLookup, type SkillLocation } from './skill-workbench-state'
+import { inventoryReady, useInventoryLookup, type SkillLocation } from './skill-workbench-state'
 import type { Inspection } from './SkillInspector'
 import { WorkbenchPicker } from './WorkbenchPicker'
 import type { PlanTarget } from './SkillSyncPlan'
 
+import { syncTargets } from './skill-sync-targets'
 import { matrixCell } from './skill-matrix-state'
-const cellColors = {
-  same: 'text-status-success',
-  changed: 'text-status-warning',
-  fork: 'text-destructive',
-  missing: 'text-muted-foreground',
-  offline: 'text-muted-foreground',
-  unknown: 'text-muted-foreground'
-}
-const icons = {
-  same: Check,
-  missing: CircleMinus,
-  changed: GitCompareArrows,
-  fork: GitBranch,
-  offline: MonitorOff,
-  unknown: CircleHelp
-}
 export function SkillMatrix({
   locations,
   base,
@@ -76,17 +52,43 @@ export function SkillMatrix({
   )
   const lookup = (location: SkillLocation, name: string) =>
     inventories.get(location.host.id)?.get(name)
+  const baseInventory = inventoryFor(base)
+  const currentBase = base.host.reachable && base.host.workbenchSupported && !baseInventory.error
+  const baselineFor = (name: string) => (currentBase ? lookup(base, name) : undefined)
+  const preferred = (name: string) => {
+    const options = [base, ...locations].filter((l) => lookup(l, name))
+    return (
+      options.find(
+        (l) =>
+          inventoryReady(l, inventoryFor(l)) &&
+          !lookup(l, name)?.error &&
+          lookup(l, name)?.sharedEnabled !== false
+      ) ??
+      options[0] ??
+      base
+    )
+  }
   const cell = (
     loc: SkillLocation,
     skill: WorkbenchSkill | undefined,
     baseline: WorkbenchSkill | undefined
   ) => {
     const inv = inventoryFor(loc)
+    if (
+      loc.host.reachable &&
+      !loc.host.workbenchSupported &&
+      inv.data &&
+      !inv.error &&
+      agent === 'all'
+    ) {
+      return skill ? 'present' : 'missing'
+    }
     return matrixCell(
       loc.host.reachable,
-      canRead(loc) && loc.host.workbenchSupported && !!inv.data && !inv.error,
+      loc.host.workbenchSupported && !!inv.data && !inv.error,
       skill,
-      baseline
+      baseline,
+      agent
     )
   }
   const byAgent = new Map<string, string>()
@@ -97,15 +99,8 @@ export function SkillMatrix({
       }
     }
   }
-  const labels = {
-    all: t('multihostSkills.all', 'All'),
-    same: t('multihostSkills.aligned', 'Aligned'),
-    changed: t('multihostSkills.drift', 'Different'),
-    missing: t('multihostSkills.missing', 'Missing'),
-    fork: t('multihostSkills.fork', 'Agent copy'),
-    offline: t('multihostSkills.offline', 'Offline'),
-    unknown: t('multihostSkills.unknown', 'Unknown')
-  }
+  const { labels, placementLabel } = matrixLabels(t, agent)
+  const planned = syncTargets(base, locations, inventoryFor)
   const matching = names.filter((name) => {
     const copies = locations.flatMap((l) => lookup(l, name) ?? []),
       q = query.trim().toLowerCase()
@@ -114,20 +109,16 @@ export function SkillMatrix({
         name.toLowerCase().includes(q) ||
         copies.some((s) => s.description?.toLowerCase().includes(q))) &&
       (agent === 'all' ||
-        copies.some((s) =>
-          s.placements.some(
-            (p) => p.agent === agent && ['shared', 'linked', 'copy'].includes(p.state)
-          )
-        ))
+        copies.some((s) => s.placements.some((p) => p.agent === agent && p.state !== 'absent')))
     )
   })
   const filtered = matching.filter(
     (name) =>
       filter === 'all' ||
-      locations.some((l) => cell(l, lookup(l, name), lookup(base, name)) === filter)
+      locations.some((l) => cell(l, lookup(l, name), baselineFor(name)) === filter)
   )
   const pick = (name: string) => {
-    const l = (lookup(base, name) ? base : locations.find((l) => lookup(l, name))) ?? base
+    const l = preferred(name)
     select({ name, hostId: l.host.id, tab: 'overview' })
   }
   return (
@@ -187,19 +178,31 @@ export function SkillMatrix({
           />
         </div>
         <div className="flex flex-wrap gap-1">
-          {(['all', 'changed', 'missing', 'fork', 'same', 'offline', 'unknown'] as const).map(
-            (k) => (
-              <Button
-                size="xs"
-                key={k}
-                variant={filter === k ? 'secondary' : 'ghost'}
-                aria-pressed={filter === k}
-                onClick={() => setFilter(k)}
-              >
-                {labels[k]}
-              </Button>
-            )
-          )}
+          {(
+            [
+              'all',
+              'changed',
+              'missing',
+              'fork',
+              'same',
+              'present',
+              'disabled',
+              'external',
+              'blocked',
+              'offline',
+              'unknown'
+            ] as const
+          ).map((k) => (
+            <Button
+              size="xs"
+              key={k}
+              variant={filter === k ? 'secondary' : 'ghost'}
+              aria-pressed={filter === k}
+              onClick={() => setFilter(k)}
+            >
+              {labels[k]}
+            </Button>
+          ))}
         </div>
       </div>
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-auto">
@@ -230,33 +233,37 @@ export function SkillMatrix({
           </thead>
           <tbody>
             {filtered.map((name) => {
-              const baseline = lookup(base, name),
-                copy = baseline ?? locations.map((l) => lookup(l, name)).find(Boolean)
-              const picked = (baseline ? base : locations.find((l) => lookup(l, name))) ?? base
-              const targets = locations.filter(
-                (l) =>
-                  l.host.id !== base.host.id &&
-                  canRead(l) &&
-                  l.host.workbenchSupported &&
-                  inventoryFor(l).data &&
-                  !inventoryFor(l).error &&
-                  lookup(l, name)?.version !== baseline?.version
-              )
+              const baseline = baselineFor(name),
+                picked = preferred(name),
+                copy = lookup(picked, name)
+              const targets = planned.filter((target) => target.name === name)
               const actions = [
                 {
                   label: t('multihostSkills.editFiles', 'Edit package files'),
-                  disabled: !picked.host.workbenchSupported,
+                  disabled:
+                    !picked.host.workbenchSupported ||
+                    !!copy?.error ||
+                    copy?.sharedEnabled === false,
                   run: () => select({ name, hostId: picked.host.id, tab: 'edit' })
                 },
                 {
                   label: t('multihostSkills.review', 'Review'),
-                  disabled: !picked.host.workbenchSupported,
+                  disabled:
+                    !picked.host.workbenchSupported ||
+                    !!copy?.error ||
+                    copy?.sharedEnabled === false,
                   run: () => select({ name, hostId: picked.host.id, tab: 'review' })
                 },
                 {
                   label: t('multihostSkills.align', 'Align to baseline…'),
-                  disabled: !baseline?.version || !targets.length || !canRead(base),
-                  run: () => plan(targets.map((l) => ({ source: base, location: l, name })))
+                  disabled:
+                    !inventoryReady(base, baseInventory) ||
+                    !baseline?.version ||
+                    !targets.length ||
+                    targets.some(
+                      (row) => !inventoryReady(row.location, inventoryFor(row.location))
+                    ),
+                  run: () => plan(targets)
                 }
               ]
               return (
@@ -284,32 +291,37 @@ export function SkillMatrix({
                       {locations.map((l) => {
                         const s = lookup(l, name),
                           state = cell(l, s, baseline),
+                          detail =
+                            state === 'offline' || state === 'unknown' || state === 'blocked'
+                              ? undefined
+                              : placementLabel(s),
                           Icon = icons[state] ?? CircleDashed
                         return (
                           <td key={l.host.id} className="text-center">
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
-                                  size="icon-xs"
+                                  size={detail ? 'xs' : 'icon-xs'}
                                   variant="ghost-inset"
-                                  aria-label={`${name} · ${l.host.label} · ${labels[state]}`}
+                                  aria-label={`${name} · ${l.host.label} · ${detail ?? labels[state]}`}
                                   onClick={() =>
                                     select({
                                       name,
                                       hostId: l.host.id,
                                       tab:
-                                        state === 'fork' || state === 'changed'
+                                        (state === 'fork' && s?.canonical) || state === 'changed'
                                           ? 'diff'
                                           : 'overview',
-                                      diff: state === 'fork' ? 'agent' : 'host'
+                                      agent: agent === 'all' ? undefined : agent,
+                                      diff: state === 'fork' && s?.canonical ? 'agent' : 'host'
                                     })
                                   }
                                 >
-                                  <Icon className={`size-3.5 ${cellColors[state]}`} />
+                                  {detail ?? <Icon className={`size-3.5 ${cellColors[state]}`} />}
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>
-                                {l.host.label} · {labels[state]}
+                                {l.host.label} · {detail ?? labels[state]}
                               </TooltipContent>
                             </Tooltip>
                           </td>

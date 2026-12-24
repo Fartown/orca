@@ -1,3 +1,4 @@
+import type { WorkbenchSkill } from '../../../shared/multihost-skills/workbench-contract'
 import type { SkillLocation } from './skill-workbench-state'
 import type { PlanTarget } from './SkillSyncPlan'
 export const inspectorTabs = ['overview', 'edit', 'review', 'diff'] as const
@@ -9,6 +10,7 @@ export type Inspection = {
   tab: InspectorTab
   diff?: 'host' | 'agent' | 'head' | 'draft'
   agent?: string
+  editAgent?: string
 }
 
 export type InspectorProps = {
@@ -21,4 +23,20 @@ export type InspectorProps = {
   plan: (targets: PlanTarget[]) => void
   expanded: boolean
   onExpand: () => void
+}
+
+export function inspectionSource(skill: WorkbenchSkill | undefined, selection: Inspection) {
+  const forked =
+    skill?.placements.filter((p) => p.state === 'copy' || p.state === 'disabled-copy') ?? []
+  const independent = selection.editAgent
+    ? forked.find((p) => p.agent === selection.editAgent)
+    : !skill?.canonical && skill?.sharedEnabled !== false
+      ? (forked.find((p) => p.state === 'copy') ?? forked[0])
+      : undefined
+  const agent =
+    forked.find((p) => p.agent === selection.agent && p !== independent) ??
+    forked.find((p) => p !== independent)
+  const sourceAgent = selection.editAgent ?? independent?.agent
+  const readable = sourceAgent ? !!independent : !!skill?.canonical && !skill.error
+  return { forked, independent, agent, sourceAgent, readable }
 }

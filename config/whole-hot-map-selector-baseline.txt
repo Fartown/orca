@@ -567,7 +567,7 @@
 1 src/renderer/src/lib/workspace/creation/worktree-creation-structured-session.ts:wildcard
 1 src/renderer/src/lib/workspace/ownership/worktree-git-copy.ts:wildcard
 1 src/renderer/src/lib/workspace/ownership/worktree-host-connection-phase.ts:wildcard
-4 src/renderer/src/multihost-skills/skill-host-catalog.ts:wildcard # fork: upstream wildcard rule hit existing fork code
+1 src/renderer/src/multihost-skills/skill-host-catalog.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 1 src/renderer/src/native-chat-view-recovery/use-durable-chat-delivery.ts:wildcard # fork: upstream wildcard rule hit existing fork code
 1 src/renderer/src/runtime/activity-marks/activity-mark-host-sync.ts:wildcard
 1 src/renderer/src/runtime/agent-orchestration/remote-agent-orchestration.ts:wildcard

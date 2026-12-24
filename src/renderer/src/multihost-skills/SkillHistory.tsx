@@ -12,6 +12,8 @@ import type { WorkbenchSnapshot } from '../../../shared/multihost-skills/workben
 import { callSkillHost } from './skill-host-client'
 import {
   canRead,
+  inventoryReady,
+  useInventoryLookup,
   failureText,
   packageKey,
   useSkillPackage,
@@ -71,6 +73,8 @@ function PackageHistory({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
   const { host, scope, workspaceId } = location
+  const inventory = useInventoryLookup()(location)
+  const skill = inventory.data?.skills.find((s) => s.name === name)
   useEffect(() => {
     if (!canRead({ host, scope, workspaceId }) || !host.workbenchSupported) {
       return
@@ -107,8 +111,13 @@ function PackageHistory({
   )
   const paths = changedPaths(current.data?.files ?? [], saved.data?.files ?? [])
   const path = paths.includes(file) ? file : paths[0]
+  const paused = snapshot?.agent
+    ? skill?.placements.some((p) => p.agent === snapshot.agent && p.state === 'disabled-copy')
+    : skill?.sharedEnabled === false
+  const restoreReady =
+    inventoryReady(location, inventory) && !paused && saved.ready && current.ready && !busy
   async function rollback() {
-    if (!snapshot || !current.data || !saved.ready) {
+    if (!snapshot || !current.data || !restoreReady) {
       return
     }
     setBusy(true)
@@ -202,6 +211,14 @@ function PackageHistory({
             )}
           </>
         )}
+        {paused && (
+          <p>
+            {t(
+              'multihostSkills.historyPaused',
+              'Enable the selected package in Overview before restoring a snapshot.'
+            )}
+          </p>
+        )}
         {(error || current.error || saved.error) && (
           <p className="text-destructive" role="alert">
             {error || current.error || saved.error}
@@ -211,10 +228,7 @@ function PackageHistory({
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             {t('multihostSkills.close', 'Close')}
           </Button>
-          <Button
-            disabled={!snapshot || !canRead(location) || !saved.ready || !current.ready || busy}
-            onClick={() => void rollback()}
-          >
+          <Button disabled={!snapshot || !restoreReady} onClick={() => void rollback()}>
             {t('multihostSkills.restore', 'Restore snapshot')}
           </Button>
         </DialogFooter>

@@ -73,7 +73,7 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
     ) : null
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+      <div className="scrollbar-sleek flex max-h-36 shrink-0 flex-wrap items-center gap-2 overflow-auto border-b px-3 py-2">
         {tab === 'diff' && (
           <>
             <WorkbenchPicker
@@ -84,7 +84,7 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
                 label: sources[value],
                 disabled:
                   (value === 'head' && location.scope !== 'project') ||
-                  (value === 'agent' && !forked.length) ||
+                  (value === 'agent' && !agent) ||
                   (value === 'host' && !otherHosts.length)
               }))}
               onChange={(value) => {
@@ -106,7 +106,9 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
               <WorkbenchPicker
                 label={t('multihostSkills.agentCopy', 'Agent copy')}
                 value={agent?.agent ?? ''}
-                options={forked.map((p) => ({ value: p.agent, label: p.label }))}
+                options={forked
+                  .filter((p) => p !== model.independent)
+                  .map((p) => ({ value: p.agent, label: p.label }))}
                 onChange={(v) => work({ agent: v })}
               />
             )}
@@ -166,6 +168,8 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
             variant="outline"
             disabled={
               !writeable ||
+              agent.state !== 'copy' ||
+              !!model.independent ||
               !left.ready ||
               !left.data?.version ||
               !pkg.data?.version ||
@@ -183,7 +187,7 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
         label={t('multihostSkills.resizeTree', 'Resize file tree')}
         initial={0.23}
         left={
-          <div className="scrollbar-sleek overflow-auto p-1">
+          <div className="scrollbar-sleek min-h-0 flex-1 overflow-auto p-1">
             <div className="flex items-center gap-1 px-1 py-2 text-xs text-muted-foreground">
               <FolderTree className="size-3.5" />
               {t('multihostSkills.files', 'Files')}
@@ -230,7 +234,9 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
                   value={newPath}
                   onChange={(e) => setNewPath(e.target.value)}
                 />
-                <Button size="xs">{t('multihostSkills.add', 'Add')}</Button>
+                <Button type="submit" size="xs">
+                  {t('multihostSkills.add', 'Add')}
+                </Button>
               </form>
             )}
           </div>
@@ -260,7 +266,9 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
             ) : tab === 'review' ? (
               file ? (
                 <SkillReview
-                  key={file.path}
+                  key={JSON.stringify([noteKey, file.path])}
+                  agentLabel={model.independent?.label}
+                  noteKey={noteKey}
                   location={location}
                   name={name}
                   file={file}
@@ -280,9 +288,12 @@ export function SkillFiles({ model }: { model: SkillInspection }) {
                           ? location.host.label
                           : sources.head
                   }
-                  rightLabel={
+                  rightLabel={[
+                    model.independent?.label,
                     draft ? t('multihostSkills.draft', 'Unsaved draft') : location.host.label
-                  }
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                   left={leftPkg.files.find((f) => f.path === path)}
                   right={file}
                   path={path}

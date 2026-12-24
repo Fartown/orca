@@ -198,10 +198,12 @@
             "docs/issue/multihost-skills/**"
           ],
           "allowedPaths": [
+            "config/whole-hot-map-selector-baseline.txt",
             "src/main/multihost-skills/**",
             "src/shared/multihost-skills/**",
             "src/renderer/src/multihost-skills/**",
             "docs/issue/multihost-skills/**",
+            "src/renderer/src/lib/agent-session/messaging/terminal/active-agent-note-send-delivery.ts",
             "src/renderer/src/components/editor/diff/monaco-view/DiffViewer.tsx",
             "src/renderer/src/components/editor/diff/monaco-view/diff-viewer-props.ts",
             "src/shared/plugins/languages/protected-copy-keys.json",

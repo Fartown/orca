@@ -1,6 +1,6 @@
 /** Six JSON bytes per UTF-16 code unit still fit the sealed request frame. */
 export const WORKBENCH_CHUNK_CHARS = 112 * 1024
-// A 32 MiB binary package expands by 4/3; leave room for 512 escaped paths and metadata.
+// A 32 MiB binary package expands by 4/3; leave room for escaped paths and metadata.
 export const WORKBENCH_TRANSFER_CHARS = 48 * 1024 * 1024
 
 export type WorkbenchTransferPage = {

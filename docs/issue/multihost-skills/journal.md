@@ -3,8 +3,8 @@ title: '多主机 Skill 管理'
 slug: 'multihost-skills'
 status: testing
 created: 2026-12-03
-updated: 2026-12-03
-external_ids: ['Fartown/orca#179']
+updated: 2026-12-24
+external_ids: ['Fartown/orca#179', 'Fartown/orca#300']
 ---
 
 # 多主机 Skill 管理
@@ -54,3 +54,12 @@ external_ids: ['Fartown/orca#179']
 - 代码或文档变更覆盖主机端事务与清单、远端分块传输、工作台 Review 和 Diff、增量草稿及相应回归用例。
 - 验证证据集中在 `.docs/multihost-skills-ui-validation/2026-12-03/`。报告内嵌项目清单、快照正文、本机审阅和 SSH 矩阵截图。
 - 未解决问题与下一步见验收报告的实测范围，负责人可按图核对本轮改动。
+
+### 2026-12-24 修复清单闪动、编辑审阅与启停
+
+- 本轮目标是复现某一软链导致整台主机清单失效、大包无法编辑和副本来源混淆，按整个工作台走查本机与 SSH。
+- 完成内容包括按主机连接代次读取、按包隔离错误、按需读取文件、共享包与独立副本的启停及恢复、Codex 原生回读、受保护的大包传输、来源独立的编辑和批注、窄屏布局、断线提交与投递保护。
+- 代码或文档变更集中在三端的 `multihost-skills` 目录、工作台能力声明、终端投递前的可达性检查、语言目录、登记表和本目录用例。
+- 验证证据位于 `.docs/multihost-skills-ui-validation/2026-12-24/`。隐藏 Electron 经 SSH 隧道连接独立 orcad，使用临时 HOME 与 Git 仓库核对磁盘结果。另有真实 Codex CLI、隔离大包、受控断线和外部服务模拟记录。
+- 未解决问题为本轮未在实体 macOS 和 Windows 上复跑。外部安装器的链接保持只读，未连接用户会话投递或向真实托管平台推送测试提交。
+- 下一步按工作台用例复核发布构建的跨平台表现及现网托管服务集成。

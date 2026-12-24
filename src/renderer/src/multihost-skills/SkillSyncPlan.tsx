@@ -34,7 +34,11 @@ type Entry = PlanTarget & {
 }
 function connected(current: SkillLocation[], where: SkillLocation) {
   return current.find(
-    (loc) => locationKey(loc) === locationKey(where) && canRead(loc) && loc.host.workbenchSupported
+    (loc) =>
+      locationKey(loc) === locationKey(where) &&
+      loc.host.connectionGeneration === where.host.connectionGeneration &&
+      canRead(loc) &&
+      loc.host.workbenchSupported
   )
 }
 function readPackage(loc: SkillLocation, name: string) {

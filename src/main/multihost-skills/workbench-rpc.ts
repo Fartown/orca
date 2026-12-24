@@ -17,7 +17,7 @@ import { workbenchTransfers } from './workbench-transfers'
 
 async function runWorkbenchRpc(
   params: { workspaceId?: string; request: WorkbenchRequest },
-  runtime: Pick<OrcaRuntimeService, 'showManagedWorktree'>,
+  runtime: Pick<OrcaRuntimeService, 'showManagedWorktree' | 'resolveStructuredAgentAccountHome'>,
   access: 'read' | 'write'
 ) {
   if (isWorkbenchRead(params.request) !== (access === 'read')) {
@@ -35,6 +35,13 @@ async function runWorkbenchRpc(
   const { runSkillWorkbench } = await import('./workbench-service')
   return runSkillWorkbench(params.request, {
     workspacePath,
+    resolveCodexHome: async () => {
+      const home = await runtime.resolveStructuredAgentAccountHome('codex', 'read')
+      if (!('path' in home)) {
+        throw new Error('Codex home unavailable')
+      }
+      return home.path
+    },
     stateDirectory: join(getCanonicalUserDataPath(), 'skill-installs')
   })
 }
@@ -86,9 +93,9 @@ async function handleWorkbench(
   }
   const upload = transfers.take(params.transferId)
   try {
-    // At most 512 escaped 1024-character paths, plus the bounded per-file metadata.
+    // Bound the manifest separately from file contents.
     const headerEnd = upload.packet.indexOf('\n')
-    if (headerEnd === -1 || headerEnd > 4 * 1024 * 1024) {
+    if (headerEnd === -1 || headerEnd > 5 * 1024 * 1024) {
       throw new Error('Invalid Skills upload manifest.')
     }
     const request = WorkbenchRequestSchema.parse(unpackWorkbenchValue(upload.packet))

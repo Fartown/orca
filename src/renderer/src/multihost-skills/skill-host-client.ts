@@ -9,7 +9,8 @@ import type {
 import {
   WORKBENCH_CAPABILITY,
   WORKBENCH_COMMIT_LINKS_CAPABILITY,
-  WORKBENCH_TRANSFER_CAPABILITY
+  WORKBENCH_TRANSFER_CAPABILITY,
+  WORKBENCH_MANAGEMENT_CAPABILITY
 } from '../../../shared/multihost-skills/workbench-capability'
 import {
   isWorkbenchRead,
@@ -46,13 +47,17 @@ export function getReachableSkillTarget(host: SkillHost): RuntimeClientTarget {
   }
   if (route?.kind === 'runtime') {
     const state = useAppStore.getState()
+    const statuses = readRuntimeStatuses()
     const environment = state.runtimeEnvironments.find(({ id }) => id === route.environmentId)
     if (
+      host.reachable &&
       environment &&
+      (statuses.get(route.environmentId)?.connectionGeneration ?? 0) ===
+        host.connectionGeneration &&
       (environment.pairingRevision ?? environment.createdAt) === host.pairingRevision &&
-      getReachableRuntimeEnvironmentIds(
-        pickRuntimeEnvironmentSyncState(state, readRuntimeStatuses())
-      ).includes(route.environmentId)
+      getReachableRuntimeEnvironmentIds(pickRuntimeEnvironmentSyncState(state, statuses)).includes(
+        route.environmentId
+      )
     ) {
       return { kind: 'environment', environmentId: route.environmentId }
     }
@@ -72,13 +77,22 @@ function checkWorkspace(host: SkillHost, scope: WorkbenchScope, workspaceId?: st
 export async function callSkillHost<T extends WorkbenchRequest>(
   host: SkillHost,
   request: T,
-  workspaceId?: string
+  workspaceId?: string,
+  admissionSignal?: AbortSignal
 ): Promise<WorkbenchResults[T['action']]> {
   const target = getReachableSkillTarget(host)
   checkWorkspace(host, request.scope, workspaceId)
   const reviewedCommit =
     request.action === 'commit' && request.skills.some((skill) => skill.links !== undefined)
-  if (!host.workbenchSupported || (reviewedCommit && !host.reviewedLinksSupported)) {
+  const management =
+    request.action === 'setShared' ||
+    request.action === 'setAgent' ||
+    (request.action === 'apply' && (request.agent !== undefined || request.files.length > 512))
+  if (
+    !host.workbenchSupported ||
+    (reviewedCommit && !host.reviewedLinksSupported) ||
+    (management && !host.managementSupported)
+  ) {
     throw new SkillHostUnsupportedError()
   }
   const read = isWorkbenchRead(request)
@@ -90,17 +104,23 @@ export async function callSkillHost<T extends WorkbenchRequest>(
       readRuntimeStatuses().get(target.environmentId)
     )?.capabilities?.includes(WORKBENCH_TRANSFER_CAPABILITY)
   const rpc = <R>(params: WorkbenchWireParams) => {
+    // A transport signal would open a per-read subscription instead of using shared control.
+    const signal =
+      'transfer' in params && params.transfer === 'release' ? undefined : admissionSignal
+    signal?.throwIfAborted()
     getReachableSkillTarget(host)
     return callRuntimeRpc<R>(
       target,
       read ? 'skills.workbenchRead' : 'skills.workbenchWrite',
       params,
       {
+        admissionSignal: signal,
         background: read,
         wake: false,
         timeoutMs: 90_000,
         expectedEnvironmentPairingRevision: host.pairingRevision,
         beforeSend: () => {
+          signal?.throwIfAborted()
           getReachableSkillTarget(host)
         },
         paramsForStatus: (status) => {
@@ -108,6 +128,7 @@ export async function callSkillHost<T extends WorkbenchRequest>(
             remote &&
             (!status?.capabilities?.includes(WORKBENCH_CAPABILITY) ||
               (paged && !status.capabilities.includes(WORKBENCH_TRANSFER_CAPABILITY)) ||
+              (management && !status.capabilities.includes(WORKBENCH_MANAGEMENT_CAPABILITY)) ||
               (reviewedCommit && !status.capabilities.includes(WORKBENCH_COMMIT_LINKS_CAPABILITY)))
           ) {
             throw new SkillHostUnsupportedError()
@@ -143,7 +164,8 @@ export async function callSkillHost<T extends WorkbenchRequest>(
 export async function listLegacySkillHost(
   host: SkillHost,
   scope: WorkbenchScope,
-  workspaceId?: string
+  workspaceId?: string,
+  admissionSignal?: AbortSignal
 ) {
   const target = getReachableSkillTarget(host)
   checkWorkspace(host, scope, workspaceId)
@@ -154,11 +176,13 @@ export async function listLegacySkillHost(
       'skills.discover',
       undefined,
       {
+        admissionSignal,
         timeoutMs: 30_000,
         background: true,
         wake: false,
         expectedEnvironmentPairingRevision: host.pairingRevision,
         beforeSend: () => {
+          admissionSignal?.throwIfAborted()
           getReachableSkillTarget(host)
         },
         paramsForStatus: (status) => {

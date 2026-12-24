@@ -1,30 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, GitPullRequest, History, Plus, RefreshCw, Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { SkillCreateDialog } from './SkillCreateDialog'
 import { Badge } from '@/components/ui/badge'
 import { useTranslate } from '@/i18n/use-translate'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { WorkbenchScope } from '../../../shared/multihost-skills/workbench-contract'
-import { callSkillHost, useSkillHosts } from './skill-host-client'
+import { useSkillHosts } from './skill-host-client'
 import {
   canRead,
-  failureText,
   InventoryObserver,
+  inventoryReady,
   useInventoryLookup,
   locationKey,
   packageKey,
   useWorkbenchState,
-  writeWorkbenchState,
   type SkillLocation
 } from './skill-workbench-state'
 import { SkillMatrix } from './SkillMatrix'
@@ -39,9 +30,9 @@ import { WorkbenchSplit } from './WorkbenchSplit'
 export default function SkillsWorkbench({ onBack }: { onBack: () => void }): React.JSX.Element {
   const inventoryFor = useInventoryLookup()
   const t = useTranslate(),
-    hosts = useSkillHosts(),
     activeWorkspace = useAppStoreKey('activeWorktreeId')
   const [scope, setScope] = useWorkbenchState<WorkbenchScope>('scope', 'global')
+  const hosts = useSkillHosts(scope)
   const [baseId, setBaseId] = useWorkbenchState('base', 'local')
   const [workspaces, setWorkspaces] = useWorkbenchState<Record<string, string>>('workspaces', {})
   const [selection, setSelection] = useWorkbenchState<Inspection>(`selection${scope}`, {
@@ -53,11 +44,19 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
   const refresh = useCallback(() => setRevision((n) => n + 1), [])
   const [targets, plan] = useState<PlanTarget[] | null>(null),
     [dialog, setDialog] = useState<'new' | 'history' | 'commit' | null>(null)
-  const [newName, setNewName] = useState(''),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
-    [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
+  const page = useRef<HTMLElement>(null)
+  const [compact, setCompact] = useState(false)
+  useEffect(() => {
+    const root = page.current
+    if (!root) {
+      return
+    }
+    const observer = new ResizeObserver(([entry]) => setCompact(entry.contentRect.width < 760))
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
   const locations: SkillLocation[] = useMemo(
     () =>
       hosts.map((host) => ({
@@ -90,18 +89,45 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
       ])
     ].map((name) => ({ location, name }))
   })
-  const chosenName = names.includes(selection.name) ? selection.name : (names[0] ?? '')
-  const selected = { ...selection, name: chosenName }
-  const selectedLocation = locations.find((l) => l.host.id === selected.hostId) ?? base
+  const requested = locations.find((l) => l.host.id === selection.hostId)
+  const keepSelection =
+    !!selection.name &&
+    (selection.tab !== 'overview' ||
+      names.includes(selection.name) ||
+      (requested && !inventoryReady(requested, inventoryFor(requested))))
+  const chosenName = keepSelection ? selection.name : (names[0] ?? '')
+  const selectedLocation =
+    (chosenName && !keepSelection
+      ? locations.find((l) =>
+          inventoryFor(l).data?.skills.some((s) => s.name === chosenName && !s.error)
+        )
+      : undefined) ??
+    requested ??
+    base
+  const selected: Inspection = {
+    ...(keepSelection ? selection : { tab: 'overview' as const }),
+    hostId: selectedLocation?.host.id ?? selection.hostId,
+    name: chosenName
+  }
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
-      if (e.isComposing || hasVisibleOverlay()) {
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        hasVisibleOverlay() ||
+        (e.target instanceof Element &&
+          e.target.closest('[role=dialog],[role=menu],[role=listbox]'))
+      ) {
         return
       }
       const input =
         e.target instanceof HTMLElement &&
         !!e.target.closest('input,textarea,select,[contenteditable=true]')
-      if ((e.key === '/' && !input) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+      if (
+        (e.key === '/' && !input) ||
+        ((navigator.userAgent.includes('Mac') ? e.metaKey : e.ctrlKey) &&
+          e.key.toLowerCase() === 'k')
+      ) {
         e.preventDefault()
         setExpanded(false)
         requestAnimationFrame(() => searchRef.current?.focus())
@@ -122,54 +148,14 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
     return () => window.removeEventListener('keydown', keydown)
   }, [expanded, selection, setSelection, onBack])
   function openDialog(value: typeof dialog) {
-    setError('')
     setDialog(value)
   }
-  async function create() {
-    if (!selectedLocation || !newName.trim()) {
-      return
-    }
-    setBusy(true)
-    setError('')
-    try {
-      const name = newName.trim(),
-        loc = selectedLocation
-      const file = {
-        path: 'SKILL.md',
-        encoding: 'utf8' as const,
-        content: [
-          '---',
-          `name: ${JSON.stringify(name)}`,
-          'description: ""',
-          '---',
-          '',
-          `# ${name}`,
-          ''
-        ].join('\n'),
-        executable: false
-      }
-      await callSkillHost(
-        loc.host,
-        { scope, action: 'apply', name, expectedVersion: null, files: [file] },
-        loc.workspaceId
-      )
-      setSelection({ name, tab: 'edit', hostId: loc.host.id })
-      writeWorkbenchState(`path${packageKey(loc, name)}`, 'SKILL.md')
-      setNewName('')
-      setDialog(null)
-      refresh()
-    } catch (e) {
-      setError(failureText(e))
-    }
-    setBusy(false)
-  }
   const pendingTargets = syncTargets(base, locations, inventoryFor)
-  const ready =
-    selectedLocation && canRead(selectedLocation) && selectedLocation.host.workbenchSupported
+  const ready = selectedLocation && inventoryReady(selectedLocation, inventoryFor(selectedLocation))
   const inspector =
     base && chosenName ? (
       <SkillInspector
-        key={packageKey(selectedLocation, chosenName)}
+        key={JSON.stringify([packageKey(selectedLocation, chosenName), selected.editAgent])}
         selection={selected}
         locations={locations}
         base={base}
@@ -187,7 +173,8 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
     )
   return (
     <main
-      className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
+      className="scrollbar-sleek flex min-h-0 min-w-0 flex-1 flex-col overflow-x-auto overflow-y-hidden bg-background text-foreground [&>*]:min-w-80"
+      ref={page}
       data-testid="multihost-skills-workbench"
     >
       {locations.map((loc) => (
@@ -210,6 +197,7 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
               aria-pressed={scope === s}
               key={s}
               onClick={() => {
+                setExpanded(false)
                 setScope(s)
                 setDialog(null)
                 plan(null)
@@ -226,7 +214,18 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
             <Plus />
             {t('multihostSkills.newSkill', 'New skill')}
           </Button>
-          <Button size="xs" onClick={() => plan(pendingTargets)}>
+          <Button
+            size="xs"
+            disabled={
+              !pendingTargets.length ||
+              !base ||
+              !inventoryReady(base, inventoryFor(base)) ||
+              pendingTargets.some(
+                ({ location }) => !inventoryReady(location, inventoryFor(location))
+              )
+            }
+            onClick={() => plan(pendingTargets)}
+          >
             {t('multihostSkills.syncPlan', 'Sync plan')} <span>{pendingTargets.length}</span>
           </Button>
           <Button
@@ -282,6 +281,7 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
           inspector
         ) : (
           <WorkbenchSplit
+            single={compact}
             id="main"
             label={t('multihostSkills.resizeMatrix', 'Resize host matrix and inspector')}
             initial={0.4}
@@ -290,7 +290,12 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
                 locations={locations}
                 base={base}
                 selection={selected}
-                select={setSelection}
+                select={(next) => {
+                  setSelection(next)
+                  if (compact) {
+                    setExpanded(true)
+                  }
+                }}
                 names={names}
                 plan={plan}
                 searchRef={searchRef}
@@ -316,7 +321,7 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
       {targets && (
         <SkillSyncPlan
           targets={targets}
-          current={locations}
+          current={locations.filter((l) => inventoryReady(l, inventoryFor(l)))}
           onClose={() => plan(null)}
           onApplied={refresh}
         />
@@ -340,58 +345,16 @@ export default function SkillsWorkbench({ onBack }: { onBack: () => void }): Rea
         />
       )}
       {dialog === 'new' && selectedLocation && (
-        <Dialog
-          open
-          onOpenChange={(v) => {
-            if (!v && !busy) {
-              setDialog(null)
-            }
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('multihostSkills.newSkill', 'New skill')}</DialogTitle>
-              <DialogDescription>
-                {selectedLocation.host.label} · {inventoryFor(selectedLocation).data?.root}
-              </DialogDescription>
-            </DialogHeader>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                void create()
-              }}
-              className="grid gap-3"
-            >
-              <label className="grid gap-1 text-sm">
-                {t('multihostSkills.packageName', 'Package name')}
-                <Input
-                  autoFocus
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  disabled={busy}
-                />
-              </label>
-              {error && (
-                <p className="text-sm text-destructive" role="alert">
-                  {error}
-                </p>
-              )}
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setDialog(null)}
-                  disabled={busy}
-                >
-                  {t('multihostSkills.cancel', 'Cancel')}
-                </Button>
-                <Button disabled={!ready || busy || !newName.trim()}>
-                  {t('multihostSkills.create', 'Create and edit')}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+        <SkillCreateDialog
+          key={locationKey(selectedLocation)}
+          selectedLocation={selectedLocation}
+          ready={ready}
+          compact={compact}
+          setSelection={setSelection}
+          setExpanded={setExpanded}
+          close={() => setDialog(null)}
+          refresh={refresh}
+        />
       )}
     </main>
   )

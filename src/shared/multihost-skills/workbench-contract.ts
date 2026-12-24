@@ -1,6 +1,14 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
+export const WORKBENCH_MAX_FILES = 4096
+export type AgentRuntimeStatus = {
+  agent: 'codex' | 'gemini'
+  state: 'enabled' | 'disabled' | 'unknown'
+  path?: string
+  reason?: string
+}
+
 export const WorkbenchRequestSchema = lazyZodSchema(() => {
   const scope = z.enum(['global', 'project'])
   const name = z.string().min(1).max(255)
@@ -26,9 +34,25 @@ export const WorkbenchRequestSchema = lazyZodSchema(() => {
       action: z.literal('apply'),
       name,
       expectedVersion: version.nullable(),
-      files: z.array(file).min(1).max(512)
+      agent: agent.optional(),
+      files: z.array(file).min(1).max(WORKBENCH_MAX_FILES)
     }),
     z.strictObject({ scope, action: z.literal('toggle'), name, agent, enabled: z.boolean() }),
+    z.strictObject({
+      scope,
+      action: z.literal('setShared'),
+      name,
+      enabled: z.boolean(),
+      expectedVersion: version
+    }),
+    z.strictObject({
+      scope,
+      action: z.literal('setAgent'),
+      name,
+      agent,
+      expectedPath: z.string().min(1).max(8192),
+      enabled: z.boolean()
+    }),
     z.strictObject({
       scope,
       action: z.literal('normalize'),
@@ -86,12 +110,18 @@ export type WorkbenchPlacement = {
   trackedLink?: boolean
   repoRelativePath?: string
   nonGitLink?: boolean
+  runtime?: AgentRuntimeStatus
+  parkedConflict?: string
+  error?: string
   state: 'shared' | 'linked' | 'copy' | 'disabled-copy' | 'absent' | 'external'
   path: string
 }
 export type WorkbenchSkill = {
   name: string
   canonical: boolean
+  sharedEnabled?: boolean
+  parkedVersion?: string
+  problem?: 'link' | 'unsupported' | 'unreadable'
   placements: WorkbenchPlacement[]
   description: string | null
   version: string | null
@@ -99,6 +129,7 @@ export type WorkbenchSkill = {
   fileCount: number
   gitStatus: 'tracked' | 'modified' | 'untracked' | null
   dirtyWorktree: boolean | null
+  parkedConflict?: string
   error?: string
 }
 export type WorkbenchPackage = { name: string; version: string | null; files: WorkbenchFile[] }
@@ -117,10 +148,13 @@ export type WorkbenchResults = {
     warnings: string[]
     historyNames?: string[]
     reviewedCommitLinks?: boolean
+    supportsManagement?: boolean
   }
   read: WorkbenchPackage
   apply: WorkbenchPackage
   toggle: WorkbenchSkill
+  setShared: WorkbenchSkill
+  setAgent: AgentRuntimeStatus
   normalize: WorkbenchSkill
   history: { snapshots: WorkbenchSnapshot[] }
   rollback: WorkbenchPackage

@@ -1055,6 +1055,15 @@
         "src/renderer/src/multihost-skills/SkillsWorkbench.tsx"
       ],
       "dependsOn": [
+        "src/main/codex/app-server/codex-app-server-session.ts",
+        "src/main/codex-cli/command.ts",
+        "src/main/codex/configuration/homes/codex-home-paths.ts",
+        "src/main/mcp-servers/agent-configs/agent-config-file-write.ts",
+        "src/main/mcp-servers/agent-configs/agent-config-held-recovery.ts",
+        "src/main/codex-accounts/managed-homes/host-codex-managed-home-ownership.ts",
+        "src/main/lib/hidden-probe-cwd.ts",
+        "src/shared/collections/catalog-row-reconcile.ts",
+        "src/shared/concurrency/abort-signal-reason.ts",
         "src/main/git/command-runner/git-exec-file.ts",
         "src/main/native-chat/agent-session-attachments/chunked-upload-registry.ts",
         "src/main/persistence/loading-store/user-data-path.ts",
@@ -1185,6 +1194,7 @@
         }
       ],
       "tests": [
+        "src/main/multihost-skills/workbench-agent-config.test.ts",
         "src/main/multihost-skills/workbench-commit-links.test.ts",
         "src/main/multihost-skills/workbench-git.test.ts",
         "src/main/multihost-skills/workbench-service.test.ts",
@@ -1194,7 +1204,7 @@
         "src/renderer/src/multihost-skills/skill-review-blocks.test.ts"
       ],
       "checks": [
-        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/main/multihost-skills/workbench-commit-links.test.ts src/main/multihost-skills/workbench-git.test.ts src/main/multihost-skills/workbench-service.test.ts src/main/multihost-skills/workbench-transfers.test.ts src/renderer/src/multihost-skills/skill-matrix-state.test.ts src/renderer/src/multihost-skills/skill-file-draft.test.ts src/renderer/src/multihost-skills/skill-review-blocks.test.ts --maxWorkers=2"
+        "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/main/multihost-skills/workbench-agent-config.test.ts src/main/multihost-skills/workbench-commit-links.test.ts src/main/multihost-skills/workbench-git.test.ts src/main/multihost-skills/workbench-service.test.ts src/main/multihost-skills/workbench-transfers.test.ts src/renderer/src/multihost-skills/skill-matrix-state.test.ts src/renderer/src/multihost-skills/skill-file-draft.test.ts src/renderer/src/multihost-skills/skill-review-blocks.test.ts --maxWorkers=2"
       ]
     },
     {
