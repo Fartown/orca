@@ -16,7 +16,7 @@ import {
   type NativeVerbReason,
   type NativeVerbs
 } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
-import { drawingAsPng, isDrawingUri } from '../../markdown-embed-blocks/drawing-as-png'
+import { isDrawingUri, useDrawingAsPng } from '../../markdown-embed-blocks/drawing-as-png'
 import {
   ImageActionRefusedError,
   type ImageAction,
@@ -66,7 +66,11 @@ function isWebRaster(uri: string): boolean {
 let previous: Promise<unknown> = Promise.resolve()
 
 // The page holds host and inline images as base64 data URIs and stages them; the shell downloads web images itself.
-function imageAction(verbs: NativeVerbs, uri: string): ImageAction | null {
+function imageAction(
+  verbs: NativeVerbs,
+  drawingAsPng: (uri: string) => Promise<string>,
+  uri: string
+): ImageAction | null {
   const drawing = isDrawingUri(uri)
   const inline = drawing || isRasterDataUri(uri)
   if (!inline && !isWebRaster(uri)) {
@@ -100,8 +104,9 @@ function imageAction(verbs: NativeVerbs, uri: string): ImageAction | null {
 // Older shells lack native.image.act, so callers get null and offer no image actions.
 export function useImageActions(): ImageActionsFor | null {
   const verbs = useNativeVerbs()
+  const drawingAsPng = useDrawingAsPng()
   return useMemo(
-    () => (verbs.canActOnImages ? (uri: string) => imageAction(verbs, uri) : null),
-    [verbs]
+    () => (verbs.canActOnImages ? (uri: string) => imageAction(verbs, drawingAsPng, uri) : null),
+    [drawingAsPng, verbs]
   )
 }

@@ -1,20 +1,34 @@
+import { useCallback } from 'react'
+import { svgMarkupDataUri } from '../../../src/shared/file-preview/svg-document'
+import {
+  withPictures,
+  type BringPicture
+} from '../../../src/shared/markdown-embed-blocks/board/board-pictures'
 import { svgMarkupOfDataUri } from '../../../src/shared/markdown-embed-blocks/readable-svg-image'
 import { drawnSvgSize } from '../../../src/shared/markdown-embed-blocks/svg-embed-source'
 import { getMobilePalette } from '../theme/mobile-theme'
+import { pictureFromComputer, useDocumentContact } from './drawing-pictures'
 
+const DENSITY = 2
 /** As much as one canvas holds on every iPhone. */
 const MAX_PIXELS = 16_000_000
-const DENSITY = 2
+/** A canvas with a longer side comes out blank. */
+const MAX_SIDE = 16_384
 
 export const isDrawingUri = (uri: string): boolean => /^data:image\/svg\+xml[;,]/i.test(uri)
 
-/** A drawing as pixels, on the page it is seen on: other apps of the phone take no SVG. */
-export async function drawingAsPng(uri: string): Promise<string> {
-  const { width, height } = drawnSvgSize(svgMarkupOfDataUri(uri) ?? '')
+async function drawingAsPng(uri: string, bring: BringPicture): Promise<string> {
+  const markup = svgMarkupOfDataUri(uri) ?? ''
+  const { width, height } = drawnSvgSize(markup)
   const image = new Image()
-  image.src = uri
+  image.src = svgMarkupDataUri(await withPictures(markup, bring))
   await image.decode()
-  const density = Math.min(DENSITY, Math.sqrt(MAX_PIXELS / (width * height)))
+  // The sizes the desktop makes its copies in, within what a phone can hold.
+  const density = Math.min(
+    DENSITY,
+    Math.sqrt(MAX_PIXELS / (width * height)),
+    MAX_SIDE / Math.max(width, height)
+  )
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.floor(width * density))
   canvas.height = Math.max(1, Math.floor(height * density))
@@ -26,4 +40,13 @@ export async function drawingAsPng(uri: string): Promise<string> {
   context.fillRect(0, 0, canvas.width, canvas.height)
   context.drawImage(image, 0, 0, canvas.width, canvas.height)
   return canvas.toDataURL('image/png')
+}
+
+/** Makes pixels of a drawing, on the page it is seen on: other apps of the phone take no SVG. */
+export function useDrawingAsPng(): (uri: string) => Promise<string> {
+  const contact = useDocumentContact()
+  return useCallback(
+    (uri) => drawingAsPng(uri, (address) => pictureFromComputer(contact, address)),
+    [contact]
+  )
 }

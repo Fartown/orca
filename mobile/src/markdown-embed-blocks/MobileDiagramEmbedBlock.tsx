@@ -1,19 +1,11 @@
-import {
-  memo,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore
-} from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Pressable, ScrollView, Text, View, type HostInstance } from 'react-native'
 import { ExpandedDiagram, MermaidFrame } from '../components/mermaid/MermaidDiagram'
 import { pressedStyle, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
-import { svgMarkupDataUri } from '../../../src/shared/file-preview/svg-document'
 import { svgDiagrams } from '../../../src/shared/markdown-embed-blocks/svg-diagram-store'
+import { useDrawingImage } from './drawing-pictures'
 
 export type MobileDiagramEmbedBlockProps = {
   source: string
@@ -37,7 +29,7 @@ export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
   useEffect(() => void svgDiagrams.draw(source, dark), [dark, source])
 
   const image = diagram && 'markup' in diagram ? diagram : null
-  const uri = useMemo(() => (image ? svgMarkupDataUri(image.markup) : null), [image])
+  const uri = useDrawingImage(image?.markup ?? null)
 
   useLayoutEffect(() => {
     // react-native-web renders View as a div and forwards the ref to it.
