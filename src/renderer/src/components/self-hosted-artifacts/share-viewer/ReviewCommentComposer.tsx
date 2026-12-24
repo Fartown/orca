@@ -10,6 +10,11 @@ import type { ShareCommentPostError } from './share-viewer-comments-client'
 type ComposerError = ShareCommentPostError | 'local' | 'target-changed'
 function postErrorMessage(error: ComposerError, t: Translate): string {
   switch (error) {
+    case 'document-changed':
+      return t(
+        'auto.components.selfHostedArtifacts.shareViewer.documentChanged',
+        'The document changed. Refresh the page and select the text again.'
+      )
     case 'target-changed':
       return t(
         'auto.components.selfHostedArtifacts.shareViewer.targetChanged',

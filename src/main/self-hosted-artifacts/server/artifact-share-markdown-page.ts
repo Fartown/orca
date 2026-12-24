@@ -1,3 +1,4 @@
+import { markdownRevision } from './artifact-share-markdown-revision'
 import { basename } from 'node:path'
 import type { ArtifactShareViewerAssets } from './artifact-share-viewer-assets'
 
@@ -51,7 +52,9 @@ export function buildArtifactShareDocumentPage(input: {
   const documentJson = embedJson({
     title: basename(input.relativePath),
     relativePath: input.relativePath,
-    ...(input.markdown === undefined ? { html: true } : { markdown: input.markdown }),
+    ...(input.markdown === undefined
+      ? { html: true }
+      : { markdown: input.markdown, sourceVersion: markdownRevision(input.markdown) }),
     computer: input.computerLabel
   })
   return `<!DOCTYPE html>

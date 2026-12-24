@@ -1,6 +1,7 @@
 import { MarkdownNoteAnchorSchema } from '../markdown-review-anchor-recovery/markdown-note'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { MarkdownImport } from '../self-hosted-artifacts/markdown-anchor'
 import { HtmlAnchorEvidence } from '../self-hosted-artifacts/html-anchor'
 
 export const MobileDiffReviewSchema = lazyZodSchema(() =>
@@ -38,6 +39,7 @@ export const DiffCommentSchema = lazyZodSchema(() =>
         offset: z.number().int().nonnegative().optional()
       })
       .optional(),
+    markdownImport: MarkdownImport.optional(),
     htmlImport: z
       .object({
         version: z.string().datetime(),
@@ -67,6 +69,7 @@ export const DiffCommentDeliverySnapshotSchema = lazyZodSchema(() =>
     id: true,
     htmlAnchor: true,
     htmlImport: true,
+    markdownImport: true,
     body: true,
     filePath: true,
     lineNumber: true,

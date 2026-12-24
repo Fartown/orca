@@ -28,6 +28,8 @@ export type ShareCommentsState = {
   /** False while loading and when the server cannot take comments; blocks then render bare. */
   available: boolean
   comments: ArtifactShareComment[]
+  moving: ArtifactShareComment | null
+  moveComment: (comment: ArtifactShareComment) => void
   draft: ShareCommentDraft | null
   startDraft: (draft: ShareCommentDraft) => void
   cancelDraft: () => void
@@ -46,10 +48,10 @@ export type ShareCommentsState = {
   editComment: (
     id: string,
     body: string,
-    version?: string,
+    version: string,
     position?: ShareCommentDraft
   ) => Promise<boolean>
-  deleteComment: (id: string, version?: string) => Promise<boolean>
+  deleteComment: (id: string, version: string) => Promise<boolean>
 }
 
 const ShareCommentsContext = React.createContext<ShareCommentsState | null>(null)
@@ -74,14 +76,17 @@ async function trackWrite<T>(
 
 export function ShareCommentsProvider({
   children,
+  sourceVersion,
   html = false
 }: {
+  sourceVersion?: string
   html?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const [available, setAvailable] = useState(false)
   const [comments, setComments] = useState<ArtifactShareComment[]>([])
+  const [moving, moveComment] = useState<ArtifactShareComment | null>(null)
   const [draft, setDraft] = useState<ShareCommentDraft | null>(null)
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
   const [attentionCommentId, setAttentionCommentId] = useState<string | null>(null)
@@ -114,12 +119,20 @@ export function ShareCommentsProvider({
         if (!cancelled && generation === epoch.current && loaded) {
           // A remote deletion must not unmount an edit in progress.
           const editing = new Set(
-            [...document.querySelectorAll('[data-html-comment] textarea')].map((node) =>
-              node.closest('[data-html-comment]')?.getAttribute('data-html-comment')
+            [
+              ...document.querySelectorAll(
+                '[data-html-comment] textarea, [data-share-comment-id] textarea'
+              )
+            ].map(
+              (node) =>
+                node.closest('[data-html-comment]')?.getAttribute('data-html-comment') ??
+                node.closest('[data-share-comment-id]')?.getAttribute('data-share-comment-id')
             )
           )
           setComments((current) => [
-            ...loaded,
+            ...loaded.map((row) =>
+              editing.has(row.id) ? (current.find((item) => item.id === row.id) ?? row) : row
+            ),
             ...current.filter(
               (row) => editing.has(row.id) && !loaded.some((next) => next.id === row.id)
             )
@@ -141,11 +154,29 @@ export function ShareCommentsProvider({
     }
   }, [html])
 
-  const cancelDraft = useCallback(() => setDraft(null), [])
+  const cancelDraft = useCallback(() => {
+    setDraft(null)
+    moveComment(null)
+  }, [])
+  const startDraft = useCallback(
+    (target: ShareCommentDraft) => {
+      if (!draft && (!moving || target.anchorContext?.markdown)) {
+        setDraft(target)
+      } else if (moving && !draft) {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.markdownMoveHint',
+            'Select text or choose a paragraph to move this comment.'
+          )
+        )
+      }
+    },
+    [draft, moving, t]
+  )
 
   const submit = useCallback<ShareCommentsState['submit']>(
     async (body, target = draft ?? undefined, operation) => {
-      if (!target || (html && !operation)) {
+      if (!target || !operation) {
         return 'failed'
       }
       const result = await write(() =>
@@ -157,7 +188,9 @@ export function ShareCommentsProvider({
             ...(target.quote ? { quote: target.quote } : {}),
             ...(target.anchorContext ? { anchorContext: target.anchorContext } : {})
           },
-          operation
+          html,
+          operation,
+          sourceVersion
         )
       )
       if ('failure' in result) {
@@ -172,15 +205,23 @@ export function ShareCommentsProvider({
       setDraft(null)
       return result.comment
     },
-    [draft, html, write]
+    [draft, html, write, sourceVersion]
   )
 
   const editComment = useCallback(
-    async (id: string, body: string, version?: string, position?: ShareCommentDraft) => {
-      if (html && !version) {
+    async (id: string, body: string, version: string, position?: ShareCommentDraft) => {
+      const updated = await write(() =>
+        editShareComment(html, id, body, version, position, sourceVersion)
+      )
+      if (updated === 'document-changed') {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.documentChanged',
+            'The document changed. Refresh the page and select the text again.'
+          )
+        )
         return false
       }
-      const updated = await write(() => editShareComment(id, body, version, position))
       if (updated === 'conflict') {
         toast.error(
           t(
@@ -202,15 +243,12 @@ export function ShareCommentsProvider({
       }
       return updated !== null
     },
-    [html, write, t]
+    [html, write, t, sourceVersion]
   )
 
   const deleteComment = useCallback(
-    async (id: string, version?: string) => {
-      if (html && !version) {
-        return false
-      }
-      const result = await write(() => deleteShareComment(id, version))
+    async (id: string, version: string) => {
+      const result = await write(() => deleteShareComment(html, id, version))
       if (result === 'conflict') {
         toast.error(
           t(
@@ -240,7 +278,9 @@ export function ShareCommentsProvider({
       available,
       comments,
       draft,
-      startDraft: setDraft,
+      startDraft,
+      moving,
+      moveComment,
       cancelDraft,
       activeCommentId,
       setActiveCommentId,
@@ -254,6 +294,8 @@ export function ShareCommentsProvider({
       available,
       comments,
       draft,
+      moving,
+      startDraft,
       cancelDraft,
       activeCommentId,
       attentionCommentId,

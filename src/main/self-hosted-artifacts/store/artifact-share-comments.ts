@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { readdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { relativePathInsideRoot } from '../artifact-share-owner-paths'
+import { moveMarkdownPosition } from '../../../shared/self-hosted-artifacts/markdown-anchor'
 import { moveHtmlPosition } from '../../../shared/self-hosted-artifacts/html-anchor'
 import { writeSecureFileAsync } from '../../../shared/secure-storage/secure-file-async-write'
 import {
@@ -13,7 +14,7 @@ import {
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
 import { ARTIFACT_SHARE_FILE_VERSION } from './artifact-share-json-file'
 import {
-  HTML_COMMENT_FILE_VERSION,
+  commentFileVersion,
   commentFilePath,
   readComments,
   toFile,
@@ -57,9 +58,7 @@ function mutateCommentFile<T>(
     const result = apply(file)
     await writeCommentData(path, {
       ...file,
-      version: /\.html?$/i.test(target.relativePath)
-        ? HTML_COMMENT_FILE_VERSION
-        : ARTIFACT_SHARE_FILE_VERSION,
+      version: commentFileVersion(target.relativePath),
       // Why bounded: tombstones only need to outlive the next import, not grow forever.
       deletedIds: (file.deletedIds ?? []).slice(-ARTIFACT_SHARE_COMMENT_LIMITS.perFile)
     })
@@ -83,6 +82,8 @@ function compactAnchorContext(
   }
   const compacted: ArtifactShareCommentAnchorContext = {
     ...(context.html ? { html: context.html } : {}),
+    ...(context.image ? { image: context.image } : {}),
+    ...(context.markdown ? { markdown: context.markdown } : {}),
     ...(context.offset !== undefined ? { offset: context.offset } : {}),
     ...(context.prefix ? { prefix: context.prefix } : {}),
     ...(context.suffix ? { suffix: context.suffix } : {}),
@@ -100,7 +101,15 @@ export function addArtifactShareComment(
 ): Promise<ArtifactShareComment> {
   return mutateCommentFile(home, target, (file) => {
     const fingerprint = createHash('sha256')
-      .update(JSON.stringify([input.body, input.quote, input.anchorContext, input.author]))
+      .update(
+        JSON.stringify([
+          input.body,
+          input.quote,
+          input.anchorContext,
+          input.author,
+          ...(input.anchorContext?.html ? [] : [input.startLine, input.endLine])
+        ])
+      )
       .digest('hex')
     if (operation) {
       const cutoff = now.getTime() - RECEIPT_WINDOW
@@ -176,7 +185,10 @@ export function editArtifactShareComment(
     ).toISOString()
     const updated = {
       ...stored,
-      ...(change.position && moveHtmlPosition(stored, change.position)),
+      ...(change.position &&
+        (change.position.anchorContext?.html
+          ? moveHtmlPosition(stored, change.position)
+          : moveMarkdownPosition(stored, change.position))),
       body: change.body,
       updatedAt
     }

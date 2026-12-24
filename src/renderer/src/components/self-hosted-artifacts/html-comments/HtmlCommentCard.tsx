@@ -1,3 +1,4 @@
+import { usePositionLabel } from '../share-viewer/use-position-label'
 import { memo, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import type { ShareCommentDraft } from '../share-viewer/share-viewer-comments-state'
@@ -6,7 +7,7 @@ import { DiffCommentCard } from '@/components/diff-comments/DiffCommentCard'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatMarkdownReviewCardQuote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import type { ArtifactShareComment } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
-import { formatCommentTime } from '../share-viewer/ShareCommentBlock'
+import { formatCommentTime } from '../share-viewer/ShareMarkdownComment'
 import type { HtmlPlacement } from './html-comment-surface'
 
 export type HtmlCommentItem = ArtifactShareComment & { sentAt?: number }
@@ -18,26 +19,6 @@ export type HtmlCommentActions = {
     position?: ShareCommentDraft
   ) => Promise<boolean>
   onDelete: (id: string, version: string) => Promise<boolean>
-}
-
-function usePositionLabel(state?: HtmlPlacement['state']): string | null {
-  const t = useTranslate()
-  switch (state) {
-    case 'changed':
-      return t('auto.components.selfHostedArtifacts.shareViewer.htmlChanged', 'Original changed')
-    case 'deleted':
-      return t('auto.components.selfHostedArtifacts.shareViewer.htmlDeleted', 'Original deleted')
-    case 'hidden':
-      return t('auto.components.selfHostedArtifacts.shareViewer.htmlHidden', 'Currently hidden')
-    case 'ambiguous':
-      return t('auto.components.selfHostedArtifacts.shareViewer.htmlAmbiguous', 'Uncertain match')
-    case 'missing':
-      return t('auto.components.selfHostedArtifacts.shareViewer.htmlMissing', 'Position not found')
-    case 'exact':
-      return null
-    case undefined:
-      return t('auto.components.selfHostedArtifacts.shareViewer.htmlChecking', 'Checking position…')
-  }
 }
 
 export function useHtmlExcerpt({

@@ -1,3 +1,4 @@
+import type { MarkdownImport } from '../self-hosted-artifacts/markdown-anchor'
 import type { HtmlAnchorEvidence } from '../self-hosted-artifacts/html-anchor'
 
 import type { MarkdownNoteAnchor } from '../markdown-review-anchor-recovery/markdown-note'
@@ -31,6 +32,7 @@ export type DiffComment = {
   source?: DiffCommentSource
   htmlAnchor?: { prefix?: string; suffix?: string; offset?: number; html?: HtmlAnchorEvidence }
   /** The last public revision applied to this private copy and its unmodified content. */
+  markdownImport?: MarkdownImport
   htmlImport?: { version: string; fingerprint: string; detached?: boolean }
   /** Exact text selected when creating a markdown note, when available. */
   selectedText?: string

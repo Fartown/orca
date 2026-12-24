@@ -20,7 +20,7 @@ import {
   needsSync,
   commentVersion,
   toReviewNote,
-  untouchedHtmlNote
+  untouchedReviewNote
 } from './artifact-share-review-note'
 import {
   artifactShareCommentImportLedgerPath,
@@ -144,7 +144,6 @@ async function syncCommentFile(
   const notesById = new Map(base.map((note) => [note.id, note]))
   const pending = new Map<string, ArtifactShareCommentImportRecord>()
   const changes = new Map<string, DiffComment | null>()
-  const html = /\.html?$/i.test(filePath)
   for (const comment of file.comments) {
     if (!needsSync(comment, ledger)) {
       continue
@@ -158,27 +157,27 @@ async function syncCommentFile(
       // A cleared or delivered note stays gone even when a reader edits the public comment.
       continue
     }
-    if (current && html) {
-      const baseline = current.htmlImport
-      if (!baseline || !untouchedHtmlNote(current) || current.filePath !== filePath) {
+    if (current) {
+      const baseline = current.markdownImport ?? current.htmlImport
+      if (!baseline || !untouchedReviewNote(current) || current.filePath !== filePath) {
         continue
       }
       // Recover a workspace write that succeeded just before a ledger write failed.
       if (Date.parse(baseline.version) >= Date.parse(version)) {
-        pending.set(comment.id, { ...baseline, noteBody: null })
+        pending.set(comment.id, {
+          version: baseline.version,
+          fingerprint: baseline.fingerprint,
+          noteBody: null
+        })
         continue
       }
-    } else if (current && current.body !== record?.noteBody) {
-      continue
     }
-    changes.set(
-      note.id,
-      current && !html ? { ...current, body: note.body, sentAt: undefined } : note
-    )
-    pending.set(
-      comment.id,
-      note.htmlImport ? { ...note.htmlImport, noteBody: null } : { version, noteBody: note.body }
-    )
+    changes.set(note.id, note)
+    pending.set(comment.id, {
+      version,
+      noteBody: null,
+      fingerprint: (note.markdownImport ?? note.htmlImport)?.fingerprint
+    })
   }
   for (const id of file.deletedIds) {
     const record = ledger.get(id)
@@ -190,9 +189,8 @@ async function syncCommentFile(
     if (
       current &&
       current.filePath === filePath &&
-      (html
-        ? (!record || record.fingerprint) && untouchedHtmlNote(current)
-        : current.body === record?.noteBody)
+      (!record || record.fingerprint) &&
+      untouchedReviewNote(current)
     ) {
       changes.set(noteId, null)
     }
@@ -216,7 +214,8 @@ async function syncCommentFile(
       if (
         note
           ? actual?.body === note.body &&
-            actual.htmlImport?.fingerprint === note.htmlImport?.fingerprint
+            (actual.markdownImport ?? actual.htmlImport)?.fingerprint ===
+              (note.markdownImport ?? note.htmlImport)?.fingerprint
           : !actual
       ) {
         changed++
@@ -283,7 +282,7 @@ export function startArtifactShareCommentImport(input: {
   }
 }
 
-/** A CLI deletion on this computer removes only proven, untouched HTML copies. */
+/** A CLI deletion on this computer removes only proven, untouched imported copies. */
 export async function removeArtifactShareReviewNotes(
   runtime: ArtifactShareCommentImportRuntime,
   absolutePath: string,
@@ -297,12 +296,10 @@ export async function removeArtifactShareReviewNotes(
   if (!filePath) {
     return 0
   }
-  const html = /\.html?$/i.test(filePath)
   const noteIds = new Set(commentIds.map(artifactShareReviewNoteId))
   const base = worktree.diffComments ?? []
   const removable = base.filter(
-    (note) =>
-      noteIds.has(note.id) && note.filePath === filePath && (!html || untouchedHtmlNote(note))
+    (note) => noteIds.has(note.id) && note.filePath === filePath && untouchedReviewNote(note)
   )
   if (!removable.length) {
     return 0

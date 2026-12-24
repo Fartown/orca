@@ -7,7 +7,12 @@ import {
   type ArtifactShareCommentInput
 } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 
-export type ShareCommentPostError = 'rate-limited' | 'too-many-comments' | 'failed' | 'conflict'
+export type ShareCommentPostError =
+  | 'rate-limited'
+  | 'too-many-comments'
+  | 'failed'
+  | 'conflict'
+  | 'document-changed'
 
 function commentsUrl(html: boolean): string {
   const segment = html ? ARTIFACT_SHARE_HTML_COMMENTS_SEGMENT : ARTIFACT_SHARE_COMMENTS_SEGMENT
@@ -33,15 +38,18 @@ export async function fetchShareComments(html = false): Promise<ArtifactShareCom
 
 export async function postShareComment(
   input: ArtifactShareCommentInput,
-  operation?: string
+  html: boolean,
+  operation: string,
+  sourceVersion?: string
 ): Promise<{ comment: ArtifactShareComment } | { failure: ShareCommentPostError }> {
   try {
-    const response = await fetch(commentsUrl(operation !== undefined), {
+    const response = await fetch(commentsUrl(html), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        ...(operation ? { 'X-Orca-Operation': operation } : {})
+        'X-Orca-Operation': operation,
+        ...(sourceVersion ? { 'X-Orca-Source': sourceVersion } : {})
       },
       signal: AbortSignal.timeout(15_000),
       body: JSON.stringify(input)
@@ -50,7 +58,11 @@ export async function postShareComment(
       return { failure: 'rate-limited' }
     }
     if (response.status === 409) {
-      if (operation && (await response.json()).error !== 'too-many-comments') {
+      const reason: unknown = (await response.json()).error
+      if (reason === 'document-changed') {
+        return { failure: 'document-changed' }
+      }
+      if (reason !== 'too-many-comments') {
         return { failure: 'conflict' }
       }
       return { failure: 'too-many-comments' }
@@ -65,34 +77,56 @@ export async function postShareComment(
   }
 }
 
+type CommentPosition = Pick<ArtifactShareCommentInput, 'quote' | 'anchorContext'> & {
+  range: Pick<ArtifactShareCommentInput, 'startLine' | 'endLine'>
+}
+
 function commentRequest(
   method: 'PATCH' | 'DELETE',
+  html: boolean,
   id: string,
-  version?: string,
+  version: string,
   body?: string,
-  position?: Pick<ArtifactShareCommentInput, 'quote' | 'anchorContext'>
+  position?: CommentPosition,
+  sourceVersion?: string
 ): Promise<Response> {
-  return fetch(`${commentsUrl(version !== undefined)}?id=${encodeURIComponent(id)}`, {
+  return fetch(`${commentsUrl(html)}?id=${encodeURIComponent(id)}`, {
     method,
     signal: AbortSignal.timeout(15_000),
     headers: {
       Accept: 'application/json',
-      ...(version ? { 'X-Orca-Version': version } : {}),
+      'X-Orca-Version': version,
+      ...(position && sourceVersion ? { 'X-Orca-Source': sourceVersion } : {}),
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
     },
-    ...(body === undefined ? {} : { body: JSON.stringify({ body, position }) })
+    ...(body === undefined
+      ? {}
+      : {
+          body: JSON.stringify({
+            body,
+            position:
+              html && position
+                ? { quote: position.quote, anchorContext: position.anchorContext }
+                : position
+          })
+        })
   })
 }
 
 export async function editShareComment(
+  html: boolean,
   id: string,
   body: string,
-  version?: string,
-  position?: Pick<ArtifactShareCommentInput, 'quote' | 'anchorContext'>
-): Promise<ArtifactShareComment | 'conflict' | null> {
+  version: string,
+  position?: CommentPosition,
+  sourceVersion?: string
+): Promise<ArtifactShareComment | 'conflict' | 'document-changed' | null> {
   try {
-    const response = await commentRequest('PATCH', id, version, body, position)
-    if (version && (response.status === 409 || response.status === 404)) {
+    const response = await commentRequest('PATCH', html, id, version, body, position, sourceVersion)
+    if (response.status === 409 && (await response.json()).error === 'document-changed') {
+      return 'document-changed'
+    }
+    if (response.status === 409 || response.status === 404) {
       return 'conflict'
     }
     if (!response.ok) {
@@ -107,12 +141,13 @@ export async function editShareComment(
 
 /** 'gone' when someone else already removed it, which the reader sees the same as deleted. */
 export async function deleteShareComment(
+  html: boolean,
   id: string,
-  version?: string
+  version: string
 ): Promise<'deleted' | 'gone' | 'failed' | 'conflict'> {
   try {
-    const response = await commentRequest('DELETE', id, version)
-    if (version && response.status === 409) {
+    const response = await commentRequest('DELETE', html, id, version)
+    if (response.status === 409) {
       return 'conflict'
     }
     return response.ok ? 'deleted' : response.status === 404 ? 'gone' : 'failed'

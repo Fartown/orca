@@ -1,7 +1,7 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react'
+import React, { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { MessageSquarePlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { captureShareCommentSelection, ShareCommentPage } from './share-comment-anchors'
 import { SHARE_COMMENT_ID_ATTRIBUTE } from './share-comment-blocks'
 import {
@@ -231,7 +231,7 @@ function readSelection(body: HTMLElement): SelectionTarget | null {
   const anchor = [...rects].at(-1) ?? range.getBoundingClientRect()
   return {
     draft,
-    top: anchor.bottom + 6,
+    top: anchor.bottom + 42 < window.innerHeight ? anchor.bottom + 6 : Math.max(8, anchor.top - 38),
     left: Math.max(8, Math.min(anchor.right - 40, window.innerWidth - 120))
   }
 }
@@ -244,12 +244,12 @@ export function ShareSelectionCommentButton({
   bodyRef: RefObject<HTMLDivElement | null>
   scrollRef: RefObject<HTMLDivElement | null>
 }): React.JSX.Element | null {
-  const { available, startDraft } = useShareComments()
+  const { available, draft, moving, startDraft } = useShareComments()
   const [target, setTarget] = useState<SelectionTarget | null>(null)
-  const label = useMemo(
-    () => translate('auto.components.selfHostedArtifacts.shareViewer.commentSelection', 'Comment'),
-    []
-  )
+  const t = useTranslate()
+  const label = moving
+    ? t('auto.components.selfHostedArtifacts.shareViewer.reselect', 'Change position')
+    : t('auto.components.selfHostedArtifacts.shareViewer.commentSelection', 'Comment')
 
   useEffect(() => {
     if (!available) {
@@ -276,7 +276,7 @@ export function ShareSelectionCommentButton({
     }
   }, [available, bodyRef, scrollRef])
 
-  if (!target) {
+  if (!target || draft) {
     return null
   }
   return (
@@ -286,6 +286,13 @@ export function ShareSelectionCommentButton({
     >
       <Button
         size="sm"
+        onClick={(event) => {
+          if (event.detail === 0) {
+            startDraft(target.draft)
+            window.getSelection()?.removeAllRanges()
+            setTarget(null)
+          }
+        }}
         // Why pointerdown: by click time a tap has collapsed the selection and removed this button.
         onPointerDown={(event) => {
           event.preventDefault()

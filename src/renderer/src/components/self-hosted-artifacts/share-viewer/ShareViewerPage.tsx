@@ -14,7 +14,8 @@ import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navig
 import { exceedsMarkdownRichModeSizeLimit } from '@/components/editor/markdown/render-mode/markdown-rich-size-limit'
 import { translate } from '@/i18n/i18n'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { ShareCommentInlineContext } from './ShareCommentBlock'
+import { MarkdownMoveHint } from './ShareMarkdownComment'
+import { InlineComments, ShareCommentInlineContext } from './ShareCommentBlock'
 import { ShareCommentHighlights, ShareSelectionCommentButton } from './ShareCommentHighlights'
 import { ShareCommentPlacementsProvider } from './ShareCommentPlacements'
 import { ShareCommentRail } from './ShareCommentRail'
@@ -118,7 +119,7 @@ export function ShareViewerPage({
   }, [isDark])
   const diagramOpen = useAppStoreKey('activeModal') === 'diagram-viewer'
   return (
-    <ShareCommentsProvider html={shared.html}>
+    <ShareCommentsProvider html={shared.html} sourceVersion={shared.sourceVersion}>
       <ShareImageViewerProvider>
         {shared.html ? (
           <ShareHtmlViewer document={shared} />
@@ -185,6 +186,7 @@ function ShareViewerLayout({
         tableOfContentsOpen={tableOfContentsOpen}
         onToggleTableOfContents={() => setTableOfContentsOpen((open) => !open)}
       />
+      <MarkdownMoveHint />
       <div ref={shellRef} className="markdown-preview-shell min-h-0 flex-1">
         {tableOfContentsOpen && bodyReady ? (
           <MarkdownTableOfContentsPanel
@@ -227,6 +229,7 @@ function ShareViewerLayout({
               </ShareDarkContext.Provider>
               {bodyReady ? (
                 <>
+                  {inlineComments && <InlineComments block={null} />}
                   <ShareCommentHighlights bodyRef={bodyRef} />
                   {showRail ? <ShareCommentRail bodyRef={bodyRef} /> : null}
                 </>

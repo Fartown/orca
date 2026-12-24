@@ -18,6 +18,7 @@ export type DiffCommentDeliverySnapshot = Pick<
   | 'updatedAt'
   | 'htmlAnchor'
   | 'htmlImport'
+  | 'markdownImport'
 >
 
 /** Mutation-only snapshot; never persisted with workspace metadata. */
@@ -39,6 +40,8 @@ export function matchesDeliveredDiffComment(
     comment.startLine === snapshot.startLine &&
     comment.selectedText === snapshot.selectedText &&
     comment.source === snapshot.source &&
+    (comment.markdownImport === snapshot.markdownImport ||
+      canonicalJson(comment.markdownImport) === canonicalJson(snapshot.markdownImport)) &&
     comment.htmlImport?.version === snapshot.htmlImport?.version &&
     comment.htmlImport?.fingerprint === snapshot.htmlImport?.fingerprint &&
     (comment.htmlAnchor === snapshot.htmlAnchor ||
@@ -116,17 +119,32 @@ export function mergeDiffCommentMutation(
     }
     assertMarkdownPositionFresh(comment, before, requestedById.get(comment.id))
     const after = requestedById.get(comment.id)
-    // Older clients may omit HTML fields, and a concurrent edit must survive a stale update or delete.
+    // Older clients may omit position fields, and a concurrent edit must survive a stale update or delete.
     if (
-      (comment.htmlAnchor || comment.htmlImport || before.htmlAnchor || before.htmlImport) &&
+      (comment.htmlAnchor ||
+        comment.htmlImport ||
+        before.htmlAnchor ||
+        before.htmlImport ||
+        comment.markdownImport ||
+        before.markdownImport) &&
       (!matchesDeliveredDiffComment(comment, before) ||
         (after &&
-          ((comment.htmlAnchor && !after.htmlAnchor) || (comment.htmlImport && !after.htmlImport))))
+          ((comment.htmlAnchor && !after.htmlAnchor) ||
+            (comment.htmlImport && !after.htmlImport) ||
+            (comment.markdownImport && !after.markdownImport))))
     ) {
       return [comment]
     }
     if (!after) {
       return []
+    }
+    const imported = comment.markdownImport
+    if (
+      imported &&
+      imported.version === after.markdownImport?.version &&
+      (imported.detached || !matchesDeliveredDiffComment(comment, after))
+    ) {
+      return [{ ...after, markdownImport: { ...imported, detached: true } }]
     }
     // Restoring the old wording is still a private edit, even if its digest matches again.
     if (
@@ -158,7 +176,7 @@ export function applyDiffCommentWrite(
   const merged = diffComments
     ? diffCommentsBase
       ? mergeDiffCommentMutation(diffCommentsBase, current ?? [], diffComments)
-      : preserveImportedHtmlNotes(current ?? [], diffComments)
+      : preserveImportedNotes(current ?? [], diffComments)
     : undefined
   if (deliveredDiffCommentSnapshots) {
     const expected = new Map(deliveredDiffCommentSnapshots.map((note) => [note.id, note]))
@@ -170,13 +188,17 @@ export function applyDiffCommentWrite(
   return merged
 }
 
-/** A full list without a base cannot prove an imported HTML note was intentionally changed. */
-function preserveImportedHtmlNotes(
+/** A full list without a base cannot prove an imported note was intentionally changed. */
+function preserveImportedNotes(
   current: readonly DiffComment[],
   requested: DiffComment[]
 ): DiffComment[] {
   const imported = (note: DiffComment): boolean =>
-    Boolean(note.htmlImport || (note.htmlAnchor && note.id.startsWith('share-comment-')))
+    Boolean(
+      note.markdownImport ||
+      note.htmlImport ||
+      (note.htmlAnchor && note.id.startsWith('share-comment-'))
+    )
   const protectedNotes = current.filter(imported)
   if (!protectedNotes.length && !requested.some(imported)) {
     return requested

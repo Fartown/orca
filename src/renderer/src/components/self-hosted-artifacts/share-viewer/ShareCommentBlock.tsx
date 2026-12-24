@@ -1,17 +1,14 @@
 import React, { useContext, useState } from 'react'
 import { revealMarkdownNavigationDetails } from '@/components/editor/markdown/navigation/markdown-navigation-details'
-import { getMarkdownReviewAnchorLabel } from '@/components/markdown-review-anchor-recovery/review-anchor-position'
 import { Plus } from 'lucide-react'
-import { DiffCommentCard } from '@/components/diff-comments/DiffCommentCard'
-import { formatMarkdownReviewCardQuote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
-import { getIntlLocale, translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   getMarkdownPreviewBlockRange,
   hasMarkdownPreviewNestedBlock
 } from '@/components/editor/markdown-preview/review/markdown-preview-block-model'
 import type { MarkdownPreviewPositionNode } from '@/components/editor/markdown-preview/render-tree/markdown-preview-types'
 import type { ArtifactShareComment } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
-import { ReviewCommentComposer } from './ReviewCommentComposer'
+import { ShareCommentCard, ShareCommentComposer } from './ShareMarkdownComment'
 import { captureShareCommentBlock, type ShareCommentPlacement } from './share-comment-anchors'
 import {
   SHARE_COMMENT_BLOCK_ATTRIBUTE,
@@ -28,46 +25,9 @@ import { useShareComments, type ShareCommentRange } from './share-viewer-comment
 /** True when the page is too narrow for a side rail; cards then sit under their block. */
 export const ShareCommentInlineContext = React.createContext(false)
 
-export function formatCommentTime(createdAt: string): string {
-  return new Intl.DateTimeFormat(getIntlLocale(), {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(new Date(createdAt))
-}
-
-/** The app's review-note card; a link carries no identity, so any reader may edit or delete. */
-export function ShareCommentCard({
-  comment,
-  onContentResize
-}: {
-  comment: ArtifactShareComment
-  onContentResize?: () => void
-}): React.JSX.Element {
-  const { editComment, deleteComment } = useShareComments()
-  const placements = useShareCommentPlacements()
-  return (
-    <DiffCommentCard
-      lineNumber={comment.endLine}
-      startLine={comment.startLine === comment.endLine ? undefined : comment.startLine}
-      // Same as the app's notes: a note whose text is gone says so.
-      label={getMarkdownReviewAnchorLabel(placements.get(comment.id)?.kind === 'unresolved')}
-      // Why the time in the author slot: the card's header shows no name, and no "Note" fallback.
-      author={formatCommentTime(comment.updatedAt ?? comment.createdAt)}
-      quote={formatMarkdownReviewCardQuote(comment.quote)}
-      body={comment.body}
-      onDelete={() => void deleteComment(comment.id)}
-      onSubmitEdit={(body) => editComment(comment.id, body)}
-      onContentResize={onContentResize}
-      observeRenderedSize={onContentResize !== undefined}
-    />
-  )
-}
-
 function isCardControl(target: EventTarget | null): boolean {
   return (
-    target instanceof HTMLElement &&
+    target instanceof Element &&
     target.closest('button,input,textarea,select,a,[contenteditable="true"]') !== null
   )
 }
@@ -146,18 +106,22 @@ export function ShareCommentCardFrame({
   )
 }
 
-export function ShareCommentComposer(): React.JSX.Element {
-  const { submit, cancelDraft, draft } = useShareComments()
-  return <ReviewCommentComposer submit={submit} cancelDraft={cancelDraft} draft={draft} />
-}
-
 /** On narrow pages there is no rail, so the composer and cards follow the block they are on. */
-function InlineComments({ block }: { block: HTMLElement | null }): React.JSX.Element | null {
+export function InlineComments({ block }: { block: HTMLElement | null }): React.JSX.Element | null {
   const { comments } = useShareComments()
   const placements = useShareCommentPlacements()
   const onBlock = (id: string): boolean => {
     const placement = placements.get(id)
-    return Boolean(block && placement?.block === block)
+    if (!placement) {
+      return false
+    }
+    if (!block) {
+      return !placement.block || (placement.kind === 'unresolved' && placement.reason === 'hidden')
+    }
+    return (
+      placement.block === block &&
+      !(placement.kind === 'unresolved' && placement.reason === 'hidden')
+    )
   }
   const own = comments.filter((comment) => onBlock(comment.id))
   const composing = onBlock(SHARE_DRAFT_PLACEMENT_ID)
@@ -182,7 +146,7 @@ function InlineComments({ block }: { block: HTMLElement | null }): React.JSX.Ele
 
 /** Comments on the whole block; a second press closes the draft it opened. */
 function AddCommentButton({ block }: { block: HTMLElement | null }): React.JSX.Element {
-  const { draft, startDraft, cancelDraft } = useShareComments()
+  const { draft, startDraft, cancelDraft, moving } = useShareComments()
   const placements = useShareCommentPlacements()
   const draftPlacement = placements.get(SHARE_DRAFT_PLACEMENT_ID)
   const composing =
@@ -190,15 +154,16 @@ function AddCommentButton({ block }: { block: HTMLElement | null }): React.JSX.E
     draftPlacement !== undefined &&
     draftPlacement.kind !== 'unresolved' &&
     draftPlacement.block === block
-  const label = translate(
-    'auto.components.selfHostedArtifacts.shareViewer.addComment',
-    'Add comment'
-  )
+  const t = useTranslate()
+  const label = moving
+    ? t('auto.components.selfHostedArtifacts.shareViewer.reselect', 'Change position')
+    : t('auto.components.selfHostedArtifacts.shareViewer.addComment', 'Add comment')
   return (
     <button
       type="button"
       {...{ [SHARE_COMMENT_CHROME_ATTRIBUTE]: '' }}
       className="markdown-annotation-add"
+      disabled={!!draft && !composing}
       aria-label={label}
       title={label}
       onClick={(event) => {

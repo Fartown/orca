@@ -29,7 +29,17 @@ export function toReviewNote(
     createdAt: Number.isFinite(createdAt) ? createdAt : Date.now(),
     side: 'modified'
   }
-  return /\.html?$/i.test(filePath) ? importedHtmlNote(note, comment) : note
+  if (/\.html?$/i.test(filePath)) {
+    return importedHtmlNote(note, comment)
+  }
+  const { markdown, prefix, suffix, heading } = comment.anchorContext ?? {}
+  const version = commentVersion(comment)
+  const anchor = markdown ? { ...markdown, prefix, suffix, heading } : undefined
+  const imported = { ...note, ...(comment.updatedAt ? { updatedAt: Date.parse(version) } : {}) }
+  return {
+    ...imported,
+    markdownImport: { version, anchor, fingerprint: fingerprint(imported, version, anchor) }
+  }
 }
 
 export function commentVersion(comment: ArtifactShareComment): string {
@@ -51,9 +61,9 @@ export function needsSync(
 }
 
 // A delivery flag may change without changing what the reader wrote or where they put it.
-function fingerprint(note: DiffComment, version: string): string {
-  const { sentAt: _sentAt, htmlImport: _import, ...content } = note
-  return createHash('sha256').update(canonicalJson({ version, content })).digest('hex')
+function fingerprint(note: DiffComment, version: string, anchor?: unknown): string {
+  const { sentAt: _sentAt, htmlImport: _import, markdownImport: _markdown, ...content } = note
+  return createHash('sha256').update(canonicalJson({ version, content, anchor })).digest('hex')
 }
 
 function importedHtmlNote(note: DiffComment, comment: ArtifactShareComment): DiffComment {
@@ -67,12 +77,12 @@ function importedHtmlNote(note: DiffComment, comment: ArtifactShareComment): Dif
   return { ...imported, htmlImport: { version, fingerprint: fingerprint(imported, version) } }
 }
 
-export function untouchedHtmlNote(note: DiffComment): boolean {
-  const baseline = note.htmlImport
+export function untouchedReviewNote(note: DiffComment): boolean {
+  const baseline = note.markdownImport ?? note.htmlImport
   return (
     !!baseline &&
     !baseline.detached &&
-    !!note.htmlAnchor &&
-    fingerprint(note, baseline.version) === baseline.fingerprint
+    (!!note.markdownImport || !!note.htmlAnchor) &&
+    fingerprint(note, baseline.version, note.markdownImport?.anchor) === baseline.fingerprint
   )
 }

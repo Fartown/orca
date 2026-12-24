@@ -21794,6 +21794,8 @@
           "commentConflict": "评论已被修改或删除，请先复制编辑内容，再刷新页面。",
           "deleteConflict": "评论已被修改，请刷新页面后再删除。",
           "targetChanged": "无法确认原位置，请重新选择位置或重试。",
+          "documentChanged": "文档已变更，请刷新页面后重新选择原文。",
+          "markdownMoveHint": "选中文字或选择一个段落，为这条评论换位置。",
           "postConflict": "本次提交已失效，请核对评论后重新提交。",
           "region": "图片区域",
           "originalSelection": "最初选区",

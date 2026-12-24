@@ -3907,6 +3907,7 @@
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-range-bounds.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-position.ts",
         "src/shared/github/markdown/github-callouts.ts",
         "src/renderer/src/components/rail-page/RailPageHeader.tsx",
         "src/renderer/src/components/settings/host-scope/settings-host-scope.ts",
@@ -3932,6 +3933,7 @@
         "src/renderer/src/components/self-hosted-artifacts/html-comments/HtmlPreviewComments.tsx",
         "src/shared/self-hosted-artifacts/html-comment-document.ts",
         "src/shared/self-hosted-artifacts/html-anchor.ts",
+        "src/shared/self-hosted-artifacts/markdown-anchor.ts",
         "src/shared/self-hosted-artifacts/html-document-index.ts",
         "src/main/self-hosted-artifacts/artifact-share-main-process.ts",
         "src/main/self-hosted-artifacts/artifact-share-runtime-registry.ts",
@@ -4234,6 +4236,7 @@
       ],
       "tests": [
         "src/shared/self-hosted-artifacts/html-source-lines.test.ts",
+        "src/shared/self-hosted-artifacts/markdown-source-lines.test.ts",
         "src/main/self-hosted-artifacts/store/artifact-share-records.test.ts",
         "src/main/self-hosted-artifacts/server/artifact-share-app-server.test.ts",
         "src/main/self-hosted-artifacts/server/artifact-share-http-handler.test.ts",
@@ -4262,7 +4265,7 @@
         "src/renderer/src/components/self-hosted-artifacts/share-button/DocPreviewToolbar.lan-share.test.tsx"
       ],
       "checks": [
-        "pnpm exec vitest run --config config/vitest.config.ts src/shared/self-hosted-artifacts/html-source-lines.test.ts src/main/self-hosted-artifacts src/cli/self-hosted-artifacts src/renderer/src/components/self-hosted-artifacts src/cli/self-hosted-artifacts/artifact-share-cli-comments.test.ts src/renderer/src/components/browser-pane/workspace-doc src/renderer/src/components/unexpected-signout config/scripts/build-artifact-share-viewer.test.mjs",
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/self-hosted-artifacts/html-source-lines.test.ts src/shared/self-hosted-artifacts/markdown-source-lines.test.ts src/main/self-hosted-artifacts src/cli/self-hosted-artifacts src/renderer/src/components/self-hosted-artifacts src/cli/self-hosted-artifacts/artifact-share-cli-comments.test.ts src/renderer/src/components/browser-pane/workspace-doc src/renderer/src/components/unexpected-signout config/scripts/build-artifact-share-viewer.test.mjs",
         "pnpm run build:artifact-share-viewer"
       ]
     },

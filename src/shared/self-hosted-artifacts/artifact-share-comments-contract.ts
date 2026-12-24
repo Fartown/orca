@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MarkdownEvidence } from './markdown-anchor'
 import { HtmlAnchorEvidence } from './html-anchor'
 import { ArtifactShareFileRequest, ArtifactShareHostLabel } from './artifact-share-contract'
 
@@ -18,6 +19,11 @@ export const ARTIFACT_SHARE_COMMENT_LIMITS = {
 export const ArtifactShareCommentAnchorContext = z.lazy(() =>
   z.object({
     html: HtmlAnchorEvidence.optional(),
+    markdown: MarkdownEvidence.optional(),
+    image: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
     offset: z.number().int().nonnegative().optional(),
     prefix: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.anchorContextText).optional(),
     suffix: z.string().trim().max(ARTIFACT_SHARE_COMMENT_LIMITS.anchorContextText).optional(),
@@ -137,7 +143,14 @@ export const ArtifactShareCommentEdit = z.object({
   position: z
     .object({
       quote: z.string().trim().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.quote),
-      anchorContext: ArtifactShareCommentAnchorContext
+      anchorContext: ArtifactShareCommentAnchorContext,
+      range: z
+        .object({
+          startLine: SourceLine,
+          endLine: SourceLine
+        })
+        .refine((range) => range.endLine >= range.startLine)
+        .optional()
     })
     .optional(),
   body: z.string().trim().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.body)

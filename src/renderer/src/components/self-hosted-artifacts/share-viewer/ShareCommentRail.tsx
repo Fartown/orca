@@ -12,7 +12,8 @@ import {
   type RichMarkdownReviewNotePosition
 } from '@/components/editor/rich-markdown/review/rich-markdown-review-note-layout'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
-import { ShareCommentCard, ShareCommentCardFrame, ShareCommentComposer } from './ShareCommentBlock'
+import { ShareCommentCardFrame } from './ShareCommentBlock'
+import { ShareCommentCard, ShareCommentComposer } from './ShareMarkdownComment'
 import {
   SHARE_DRAFT_PLACEMENT_ID,
   shareCommentPlacementTop,
@@ -80,11 +81,11 @@ export function ShareCommentRail({
     const draftTop = draft
       ? shareCommentPlacementTop(placements.get(SHARE_DRAFT_PLACEMENT_ID))
       : null
-    if (draft && draftTop !== null) {
+    if (draft) {
       // Why Infinity: at the same line a new draft stacks after the comments already there.
       anchored.push({
         comment: toReviewNote(SHARE_DRAFT_PLACEMENT_ID, draft, '', Infinity),
-        top: draftTop - bodyTop
+        top: draftTop === null ? 0 : draftTop - bodyTop
       })
     }
     setPositions(stackRichMarkdownReviewNotePositions(anchored, heights.current))

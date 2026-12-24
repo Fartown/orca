@@ -12,7 +12,7 @@ import {
   deleteArtifactShareComments,
   findArtifactShareCommentFiles
 } from './store/artifact-share-comments'
-import { verifyHtmlSourceFile } from './html-source-verification'
+import { verifyHtmlSourceFile, verifyMarkdownSourceFile } from './html-source-verification'
 
 export type ArtifactShareReviewNoteRemover = (
   absolutePath: string,
@@ -39,10 +39,16 @@ export async function listArtifactShareFileComments(
   const comments = (await findArtifactShareCommentFiles(home, absolutePath))
     .flatMap((file) => file.comments)
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
-  if (!comments.length || !/^\.html?$/i.test(extname(absolutePath))) {
+  const extension = extname(absolutePath)
+  const verify = /^\.html?$/i.test(extension)
+    ? verifyHtmlSourceFile
+    : /^\.(md|markdown)$/i.test(extension)
+      ? verifyMarkdownSourceFile
+      : null
+  if (!comments.length || !verify) {
     return comments
   }
-  const locations = await verifyHtmlSourceFile(absolutePath, comments)
+  const locations = await verify(absolutePath, comments)
   return comments.map((comment, i) => ({ ...comment, sourceLocation: locations[i]! }))
 }
 

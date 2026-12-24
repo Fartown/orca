@@ -6,7 +6,9 @@ import { ArtifactShareComment } from '../../../shared/self-hosted-artifacts/arti
 import { readVersionedArtifactShareFileAsync } from './artifact-share-json-file'
 import { artifactShareCommentsDir } from './artifact-share-store-layout'
 
-export const HTML_COMMENT_FILE_VERSION = 2
+export function commentFileVersion(relativePath: string): number {
+  return /\.html?$/i.test(relativePath) ? 2 : 3
+}
 const StoredCommentFile = lazyZodSchema(() =>
   z.object({
     version: z.number().int(),
@@ -32,8 +34,12 @@ export type StoredArtifactShareCommentFile = {
 
 export type ArtifactShareCommentTarget = { rootPath: string; relativePath: string }
 
-export function readComments(path: string): Promise<StoredCommentFileShape | null> {
-  return readVersionedArtifactShareFileAsync(path, StoredCommentFile, HTML_COMMENT_FILE_VERSION)
+export async function readComments(path: string): Promise<StoredCommentFileShape | null> {
+  const file = await readVersionedArtifactShareFileAsync(path, StoredCommentFile, 3)
+  if (file && file.version > commentFileVersion(file.relativePath)) {
+    throw new Error('Update Orca to read this newer comment file.')
+  }
+  return file
 }
 
 /** Keyed by workspace folder, not token, so comments outlive stopping and re-sharing a workspace. */

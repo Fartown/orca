@@ -7,10 +7,12 @@ import { readArtifactShareWorkspaces } from '../store/artifact-share-records'
 import {
   ARTIFACT_SHARE_HTML_EXTENSIONS,
   ARTIFACT_SHARE_MARKDOWN_EXTENSIONS,
-  createArtifactShareCommentRateLimiter,
-  handleArtifactShareCommentsRequest,
-  type ArtifactShareCommentRateLimiter
+  handleArtifactShareCommentsRequest
 } from './artifact-share-comments-endpoint'
+import {
+  createArtifactShareCommentRateLimiter,
+  type ArtifactShareCommentRateLimiter
+} from './artifact-share-comment-rate'
 import {
   ARTIFACT_SHARE_MARKDOWN_PAGE_CSP,
   buildArtifactShareDocumentPage

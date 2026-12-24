@@ -22902,6 +22902,8 @@
           "commentConflict": "This comment changed or was deleted. Copy your edit and refresh the page.",
           "deleteConflict": "This comment changed. Refresh the page before deleting it.",
           "targetChanged": "The selection could not be verified. Choose a new position or try again.",
+          "documentChanged": "The document changed. Refresh the page and select the text again.",
+          "markdownMoveHint": "Select text or choose a paragraph to move this comment.",
           "postConflict": "This submission is no longer valid. Check the comments before submitting again.",
           "region": "Image region",
           "originalSelection": "Original selection",

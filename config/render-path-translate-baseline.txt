@@ -21,8 +21,6 @@
 8 src/renderer/src/components/self-hosted-artifacts/settings/LanArtifactsSettingsPane.tsx
 4 src/renderer/src/components/self-hosted-artifacts/share-button/LanArtifactShareButton.tsx
 10 src/renderer/src/components/self-hosted-artifacts/share-button/LanArtifactSharePanel.tsx
-1 src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareCommentBlock.tsx
-1 src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareCommentHighlights.tsx
 1 src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareCommentRail.tsx
 1 src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareImageViewer.tsx
 1 src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareViewerPage.tsx

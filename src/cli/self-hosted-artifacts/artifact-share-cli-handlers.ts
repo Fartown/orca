@@ -55,7 +55,8 @@ async function readComments(ctx: HandlerContext): Promise<void> {
     target
   )
   // Older hosts return only saved lines. Keep both JSON and text explicit about that.
-  if (/\.html?$/i.test(target.sourcePath)) {
+  const markdown = /\.(md|markdown)$/i.test(target.sourcePath)
+  if (markdown || /\.html?$/i.test(target.sourcePath)) {
     for (const comment of response.result.comments) {
       comment.sourceLocation ??= {
         page: 'not-checked',
@@ -63,7 +64,7 @@ async function readComments(ctx: HandlerContext): Promise<void> {
       }
     }
   }
-  printResult(response, ctx.json, formatArtifactShareComments)
+  printResult(response, ctx.json, (result) => formatArtifactShareComments(result, markdown))
 }
 
 export const ARTIFACT_SHARE_CLI_HANDLERS: Record<string, CommandHandler> = {

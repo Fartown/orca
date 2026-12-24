@@ -138,10 +138,24 @@ describe('reader comments on shared documents', () => {
     const change = (route: string, method: string, version: string) =>
       fetchLocal(port, `${route}?id=${comment.id}`, method, {
         headers: { 'content-type': 'application/json', 'x-orca-version': version },
-        ...(method === 'PATCH' && { body: JSON.stringify({ body: 'updated' }) })
+        ...(method === 'PATCH' && {
+          body: JSON.stringify({
+            body: 'updated',
+            position: {
+              quote: 'Plan',
+              anchorContext: rendered.anchorContext,
+              range: { startLine: 0, endLine: 0 }
+            }
+          })
+        })
       })
     const edited = await change(path, 'PATCH', comment.createdAt)
     expect(edited.status).toBe(200)
+    expect(JSON.parse(edited.body).comment.anchorContext.html.original).toMatchObject({
+      startLine: 0,
+      endLine: 0,
+      quote: 'Plan'
+    })
     expect((await change(path, 'PATCH', comment.createdAt)).status).toBe(409)
     expect((await change(path, 'DELETE', comment.createdAt)).status).toBe(409)
     const latest = JSON.parse(edited.body).comment.updatedAt
@@ -229,9 +243,10 @@ describe('reader comments on shared documents', () => {
     const path = `/_share/comments/${token}/docs/plan.md`
     const created = JSON.parse((await postComment(path, { ...COMMENT, author: ' ' })).body)
     expect(created.comment).not.toHaveProperty('author')
+    let version = created.comment.createdAt
     const change = (method: string, id: string, body?: unknown) =>
       fetchLocal(port, `${path}?id=${id}`, method, {
-        headers: body === undefined ? {} : { 'content-type': 'application/json' },
+        headers: { 'x-orca-version': version, 'content-type': 'application/json' },
         ...(body === undefined ? {} : { body: JSON.stringify(body) })
       })
 
@@ -249,6 +264,11 @@ describe('reader comments on shared documents', () => {
       status: 400
     })
 
+    await expect(change('DELETE', created.comment.id)).resolves.toMatchObject({ status: 409 })
+    await expect(change('PATCH', created.comment.id, { body: '过期编辑' })).resolves.toMatchObject({
+      status: 409
+    })
+    version = JSON.parse(edited.body).comment.updatedAt
     await expect(change('DELETE', created.comment.id)).resolves.toMatchObject({ status: 200 })
     await expect(change('DELETE', created.comment.id)).resolves.toMatchObject({ status: 404 })
     const listed = JSON.parse((await fetchLocal(port, path)).body)

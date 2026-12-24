@@ -54,6 +54,8 @@ export function normalizeMobileDiffComments(value: unknown, worktreeId: string):
       source: candidate.source === 'markdown' ? 'markdown' : 'diff',
       htmlAnchor: candidate.htmlAnchor,
       htmlImport: candidate.htmlImport,
+      markdownImport: candidate.markdownImport,
+      markdownAnchor: candidate.markdownAnchor,
       selectedText: typeof candidate.selectedText === 'string' ? candidate.selectedText : undefined,
       startLine: typeof candidate.startLine === 'number' ? candidate.startLine : undefined,
       lineNumber,
