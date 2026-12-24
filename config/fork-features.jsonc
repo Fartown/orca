@@ -3765,7 +3765,8 @@
         "src/renderer/src/components/settings/host-scope/use-host-setting.ts",
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/markdown-embed-blocks/MarkdownDiagramEmbedBlock.tsx",
-        "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.ts"
+        "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.ts",
+        "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts"
       ],
       "policyId": "self-hosted-artifacts",
       "ownedPaths": [
@@ -7268,6 +7269,11 @@
           "file": "src/renderer/src/components/editor/document-images/useLocalImageSrc.ts",
           "mustContain": "await readableSvgBlob(decoded)",
           "why": "an SVG file drawn for a white page, such as a Feishu whiteboard export, keeps its text readable in the dark theme wherever Orca shows local images"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareImageViewer.tsx",
+          "mustContain": "useReadableSvgImage(src)",
+          "why": "the same for the images of a shared page"
         },
         {
           "file": "mobile/src/files/markdown/mobile-markdown-image-source.ts",
