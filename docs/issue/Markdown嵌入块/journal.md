@@ -20,7 +20,7 @@ external_ids:
 | 方案     | [solutions/画板块技术方案.md](solutions/画板块技术方案.md)                     | reviewing    | 画布怎么画、选中、搜索、下载和垫底色，各处接入点，机器归属          |
 | 方案     | [solutions/手机HTML嵌入块技术方案.md](solutions/手机HTML嵌入块技术方案.md)     | reviewing    | 网页在手机上运行、联网由电脑代办、写请求只发一次、音视频由 App 播放 |
 | 测试用例 | [tests/cases/画板块测试用例.md](tests/cases/画板块测试用例.md)                 | ready        | 画板的二十二条用例，夹具在 tests/samples                            |
-| 测试用例 | [tests/cases/飞书互相导入测试用例.md](tests/cases/飞书互相导入测试用例.md)     | ready        | 和飞书互相导入的六条用例                                            |
+| 测试用例 | [tests/cases/飞书互相导入测试用例.md](tests/cases/飞书互相导入测试用例.md)     | ready        | 和飞书互相导入的八条用例                                            |
 | 测试用例 | [tests/cases/手机HTML嵌入块测试用例.md](tests/cases/手机HTML嵌入块测试用例.md) | ready        | 手机上网页块的十二条用例                                            |
 
 ## 2. 决策点记录
@@ -171,6 +171,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-24 飞书往返保住文字样式，画板逐项核对到和飞书屏幕一致
+
+- 本轮目标：来回导入不丢文字样式；画板逐张便签、逐个图形、逐条连线和飞书屏幕对一遍，不一样的修掉或写明
+- 完成内容：文字颜色和底色、下划线、对齐、图片缩放、高亮块的颜色和图标来回都在，写成 HTML 标签，富文本和预览直接显示颜色、下划线、对齐和图片大小；自定义粗细的线、矩形、圆形和没连图形的曲线写回后仍能编辑；便签列表的编号和圆点原来读反了，改对，并补上多层编号、三种圆点和引用；图形里的列表不再被当成边框；下划线、圆点和中英文混排的位置按飞书屏幕量出来的画
+- 代码或文档变更：分支 feat/markdown-html-box；`src/shared/markdown-embed-blocks/feishu/`、`src/cli/feishu/`、`src/renderer/src/markdown-embed-blocks/rich-text/`；拉取改读飞书的 XML，它的 Markdown 导出会丢掉全部文字样式；需求 6.10 的「来回一趟会变的」重写，用例从六条变成八条
+- 验证证据：五张原生画板的 258 行文字分行全同，138 个图形的边框最多差 0.21 个单位，21 条连线两端差 0；十张画板 1513 个节点往返后全部对应，正文一字不差；逐项核对表、对照图和剩下的差别在 .docs/markdown-embed-blocks-ui-validation/2026-12-24/evidence/feishu/README.md
+- 未解决问题：高亮块和分栏来回不丢，但 Orca 里还没有对应的样子，富文本里能看到标签；没装 Noto Sans SC 的电脑上，英文和数字的笔画和飞书不同；图形和文字节点里的引用段落，上下差 4 到 12 个单位；没有在完整应用的 SSH 工作区终端里点过，Windows、Linux 没有实测
+- 下一步：和 HTML 嵌入块一起评审合入
 
 ### 2026-12-24 手机上直接运行网页，能联网、提交、播放
 
