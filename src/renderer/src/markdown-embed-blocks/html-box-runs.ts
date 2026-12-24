@@ -1,5 +1,6 @@
 import type { HtmlBoxSurface } from '../../../shared/markdown-embed-blocks/html-box-document'
 import type { NativeChatVisualTheme } from '../../../shared/native-chat/visuals/native-chat-visual-theme'
+import type { EmbedDocument } from './embed-surface'
 import { startHtmlBoxRun, type HtmlBoxHolder, type HtmlBoxRun } from './html-box-run'
 
 /** Pages kept going at once; past it the one looked at longest ago starts over when it is needed. */
@@ -7,15 +8,18 @@ const LIVE_LIMIT = 8
 
 type Place = {
   /** The document the page is part of; null where a page has nothing to come back to. */
-  document: string | null
+  document: EmbedDocument | null
   slot: HTMLElement
 }
+
+/** A page no block shows, until one does again or its document is closed. */
+type Wait = { bench: HTMLElement; end: () => void }
 
 /** Whether a frame can change its place without its page starting over; Safari cannot do it yet. */
 const canMovePages = (): boolean => 'moveBefore' in Element.prototype
 
 /** Every page that is running, the one looked at longest ago first. */
-const live = new Map<HtmlBoxRun, { document: string | null; bench: HTMLElement | null }>()
+const live = new Map<HtmlBoxRun, { document: EmbedDocument | null; wait: Wait | null }>()
 let sideline: HTMLElement | null = null
 
 /** Out of sight but as large as it was, so a page waiting here is not laid out again. */
@@ -34,7 +38,7 @@ function benchFor(frame: HTMLIFrameElement): HTMLElement {
 
 function drop(run: HtmlBoxRun): void {
   const { holder } = run
-  live.get(run)?.bench?.remove()
+  live.get(run)?.wait?.end()
   live.delete(run)
   run.holder = null
   run.close()
@@ -63,10 +67,10 @@ export function showHtmlBox(
 ): HtmlBoxRun {
   const { slot } = place
   for (const [run, entry] of live) {
-    if (entry.bench && entry.document === place.document && run.source === source) {
+    if (entry.wait && entry.document?.key === place.document?.key && run.source === source) {
       slot.moveBefore(run.frame, null)
-      entry.bench.remove()
-      entry.bench = null
+      entry.wait.end()
+      entry.wait = null
       run.holder = holder
       run.wear(theme)
       seeHtmlBox(run)
@@ -76,7 +80,7 @@ export function showHtmlBox(
   makeRoom()
   const run = startHtmlBoxRun(source, theme, surface)
   run.holder = holder
-  live.set(run, { document: place.document, bench: null })
+  live.set(run, { document: place.document, wait: null })
   slot.append(run.frame)
   return run
 }
@@ -93,13 +97,14 @@ export function seeHtmlBox(run: HtmlBoxRun): void {
 /** The block that shows a page goes away: the page waits for it, or ends where it cannot. */
 export function leaveHtmlBox(run: HtmlBoxRun): void {
   const entry = live.get(run)
-  if (!entry || entry.bench) {
+  if (!entry || entry.wait) {
     return
   }
   run.holder = null
+  const { document: owner } = entry
   const { frame } = run
   const canWait = canMovePages() && frame.isConnected && frame.ownerDocument === document
-  if (entry.document === null || !canWait || run.state().phase === 'left') {
+  if (!owner?.isOpen() || !canWait || run.state().phase === 'left') {
     drop(run)
     return
   }
@@ -110,22 +115,24 @@ export function leaveHtmlBox(run: HtmlBoxRun): void {
   }
   run.fill(false)
   bench.moveBefore(frame, null)
-  entry.bench = bench
   run.rest(true)
+  const stopWatching = owner.subscribe(() => {
+    if (!owner.isOpen()) {
+      drop(run)
+    }
+  })
+  entry.wait = {
+    bench,
+    end: () => {
+      stopWatching()
+      bench.remove()
+    }
+  }
 }
 
 export function closeHtmlBox(run: HtmlBoxRun): void {
   if (live.has(run)) {
     run.holder = null
     drop(run)
-  }
-}
-
-/** Ends the pages waiting for a document that is no longer open. */
-export function closeHtmlBoxesOf(isOpen: (document: string) => boolean): void {
-  for (const [run, entry] of live) {
-    if (entry.bench && entry.document !== null && !isOpen(entry.document)) {
-      drop(run)
-    }
   }
 }

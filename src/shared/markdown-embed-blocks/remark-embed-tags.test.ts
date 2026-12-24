@@ -1,4 +1,4 @@
-import type { Nodes, Root } from 'mdast'
+import type { Nodes } from 'mdast'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
@@ -8,7 +8,8 @@ import { remarkEmbedTags } from './remark-embed-tags'
 /** Each block of the document: a tag as its language and text, anything else as its text. */
 function blocks(source: string): string[] {
   const processor = unified().use(remarkParse).use(remarkGfm).use(remarkEmbedTags)
-  const tree: Root = processor.runSync(processor.parse(source))
+  const tree = processor.parse(source)
+  processor.runSync(tree)
   const read = (node: Nodes): string =>
     node.type === 'code'
       ? `[${node.lang}] ${node.value}`

@@ -1,13 +1,15 @@
 import type React from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Code, Maximize2, RotateCw, X } from 'lucide-react'
+import { Check, Code, Maximize2, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { useWebviewDragPassthroughActive } from '@/components/browser-pane/host-guest/drag/use-webview-drag-passthrough-active'
 import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-epoch'
 import { useNativeChatVisualTheme } from '@/components/native-chat/media/visuals/use-native-chat-visual-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { EmbedBlockToolbar } from './EmbedBlockToolbar'
+import { FillingHeader } from './FillingHeader'
 import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
 import { useWithinReach } from './use-within-reach'
@@ -48,6 +50,8 @@ export function HtmlBoxEmbedBlock({
   const near = useWithinReach(boxRef, NEAR, FAR)
   const [pointed, onPointer] = usePointedBlock(boxRef)
   const theme = useNativeChatVisualTheme(boxRef)
+  // Over a frame the app would lose the pointer it is dragging a tab or a divider with.
+  const dragging = useWebviewDragPassthroughActive(near)
   const settled = useSettledSource(source)
   const [filling, setFilling] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -154,22 +158,22 @@ export function HtmlBoxEmbedBlock({
           className={cn(
             'm-0 border-0 p-0 text-inherit',
             filling
-              ? 'fixed inset-0 flex h-dvh max-h-none w-dvw max-w-none flex-col overflow-hidden bg-background'
+              ? 'fixed inset-0 flex h-dvh max-h-none w-dvw max-w-none flex-col overflow-hidden bg-background [-webkit-app-region:no-drag]'
               : 'static! block! size-full overflow-hidden rounded-md bg-transparent'
           )}
         >
           {filling ? (
-            <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-2 text-sm">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setFilling(false)}>
-                <X className="size-4" />
-                {t('markdownEmbedBlocks.exitFullScreen', 'Exit')}
-              </Button>
-              <span className="min-w-0 truncate text-muted-foreground">{run?.traits.title}</span>
-            </div>
+            <FillingHeader
+              title={run?.traits.title ?? undefined}
+              onExit={() => setFilling(false)}
+            />
           ) : null}
           <div className={cn('relative', filling ? 'min-h-0 flex-1' : 'size-full')}>
             {/* The page's frame is put here by hand: it can move elsewhere without starting over. */}
-            <div ref={slotRef} className="absolute inset-0" />
+            <div
+              ref={slotRef}
+              className={cn('absolute inset-0', dragging && 'pointer-events-none')}
+            />
             {phase === 'shown' ? null : (
               <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
                 {phase === 'loading' ? (

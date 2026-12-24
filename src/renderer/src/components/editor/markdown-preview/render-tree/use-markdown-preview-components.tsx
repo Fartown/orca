@@ -41,11 +41,9 @@ import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-gi
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { readGitHubCalloutKind } from '../../../../../../shared/github/markdown/github-callouts'
 import { useTranslate } from '@/i18n/use-translate'
-import { MarkdownDiagramEmbedBlock } from '@/markdown-embed-blocks/MarkdownDiagramEmbedBlock'
-import {
-  markdownDiagramEmbedCode,
-  markdownDiagramEmbedFence
-} from '@/markdown-embed-blocks/diagram-embed-fence'
+import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
+import { markdownEmbedCode, markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
+import { markdownDiagramEmbedLanguage } from '../../../../../../shared/markdown-embed-blocks/diagram-embed-language'
 
 function hasMermaidCodeClass(value: unknown): boolean {
   return typeof value === 'string' && /language-mermaid/.test(value)
@@ -89,6 +87,7 @@ const annotatedBlockComponents = {
       code && classes.some(hasMarkdownCarouselCodeClass)
         ? parseMarkdownImageCarousel(getMarkdownPreviewTreeText(code))
         : null
+    const embed = markdownEmbedFence(node)
     return wrapAnnotatedBlock(
       'pre',
       node,
@@ -98,11 +97,10 @@ const annotatedBlockComponents = {
           imageContext={imageContext}
           onModifierClick={onModifierClick}
         />
+      ) : embed && !markdownDiagramEmbedLanguage(embed.language) ? (
+        children
       ) : (
-        <CodeBlockCopyButton
-          {...props}
-          wrapInPre={!classes.some(hasMermaidCodeClass) && !markdownDiagramEmbedFence(node)}
-        >
+        <CodeBlockCopyButton {...props} wrapInPre={!classes.some(hasMermaidCodeClass) && !embed}>
           {children}
         </CodeBlockCopyButton>
       )
@@ -365,9 +363,9 @@ export function useMarkdownPreviewComponents({
             </div>
           )
         }
-        const diagramEmbed = markdownDiagramEmbedCode(props.node)
-        if (diagramEmbed) {
-          return <MarkdownDiagramEmbedBlock {...diagramEmbed} />
+        const embed = markdownEmbedCode(props.node)
+        if (embed) {
+          return <MarkdownEmbedBlock {...embed} />
         }
         return (
           <code className={className} {...props}>

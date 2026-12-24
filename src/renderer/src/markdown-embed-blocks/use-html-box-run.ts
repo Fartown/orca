@@ -31,7 +31,7 @@ export function useHtmlBoxRun({
   theme: NativeChatVisualTheme
   holder: Pick<HtmlBoxHolder, 'onEscape' | 'onPointer'>
 }): { run: HtmlBoxRun | null; state: HtmlBoxRunState; restart: () => void } {
-  const { document: documentKey, onGesture } = useContext(EmbedSurfaceContext)
+  const { document: owner, onGesture } = useContext(EmbedSurfaceContext)
   const [run, setRun] = useState<HtmlBoxRun | null>(null)
   const [wanted, setWanted] = useState(near)
   if (near && !wanted) {
@@ -56,7 +56,7 @@ export function useHtmlBoxRun({
     }
     const shown = showHtmlBox(
       source,
-      { document: documentKey, slot },
+      { document: owner, slot },
       live.current.theme,
       { gestures: live.current.onGesture !== undefined },
       {
@@ -74,7 +74,7 @@ export function useHtmlBoxRun({
     last.current = shown
     setRun(shown)
     return () => leaveHtmlBox(shown)
-  }, [attempt, documentKey, slotRef, source, wanted])
+  }, [attempt, owner, slotRef, source, wanted])
 
   const running = useSyncExternalStore(run?.subscribe ?? neverChanges, () => run?.state() ?? null)
   const state = running ?? { phase: 'loading', height: readHtmlBoxHeight(source) }
