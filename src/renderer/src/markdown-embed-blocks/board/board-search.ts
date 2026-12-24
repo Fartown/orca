@@ -1,5 +1,9 @@
 import type { PanZoomPoint, PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
-import { drawnLines, NOT_DRAWN_HERE, TEXTS } from './board-text'
+import {
+  drawnLines,
+  NOT_DRAWN_HERE,
+  TEXTS
+} from '../../../../shared/markdown-embed-blocks/board/board-text'
 import type { DrawnBoard } from './BoardTools'
 
 /** One text of a drawing and where it is, in the drawing's own pixels. */

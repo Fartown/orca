@@ -2,45 +2,20 @@ import type React from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PanZoomPoint } from '../../../../shared/document-preview/pan-zoom-view'
-import { boardPicture, copyPicture, copyWords, type BoardOutcome } from './board-export'
-import { pickedText, pickedThings, type BoardPick } from './board-picks'
+import { onCanvas, pickCorners } from '../../../../shared/markdown-embed-blocks/board/board-outline'
+import { boardPicture } from '../../../../shared/markdown-embed-blocks/board/board-picture'
+import {
+  pickedText,
+  pickedThings,
+  type BoardPick
+} from '../../../../shared/markdown-embed-blocks/board/board-picks'
+import { copyPicture, copyWords, type BoardOutcome } from './board-export'
 import { BoardOutcomeNote } from './BoardOutcomeNote'
 import { boardBackground, boardFileName, type DrawnBoard } from './BoardTools'
 import { isCommand, useBoardKeys } from './use-board-keys'
 
 const GAP = 10
 const EDGE = 8
-
-/** The corners of a pick in the drawing's own pixels; one thing alone keeps the way it is turned. */
-function cornersOf(pick: BoardPick, { root, view }: DrawnBoard): PanZoomPoint[] {
-  const { left, top } = root.getBoundingClientRect()
-  const { scale } = view.placement()
-  const cornersOn = (box: DOMRectInit, toScreen?: DOMMatrix): PanZoomPoint[] => {
-    const { x = 0, y = 0, width = 0, height = 0 } = box
-    return [
-      [x, y],
-      [x + width, y],
-      [x + width, y + height],
-      [x, y + height]
-    ].map((corner) => {
-      const point = new DOMPoint(...corner).matrixTransform(toScreen)
-      return { x: (point.x - left) / scale, y: (point.y - top) / scale }
-    })
-  }
-  if (pick.length === 1) {
-    return cornersOn(pick[0].getBBox(), pick[0].getScreenCTM() ?? undefined)
-  }
-  const boxes = pick.map((element) => element.getBoundingClientRect())
-  const x = Math.min(...boxes.map((box) => box.left))
-  const y = Math.min(...boxes.map((box) => box.top))
-  return cornersOn({
-    x,
-    y,
-    width: Math.max(...boxes.map((box) => box.right)) - x,
-    height: Math.max(...boxes.map((box) => box.bottom)) - y
-  })
-}
 
 /** The outline of a pick and what can be done with it, following the canvas as it moves. */
 export function BoardSelection({
@@ -63,11 +38,10 @@ export function BoardSelection({
   }, [board, pick])
 
   useLayoutEffect(() => {
-    const corners = cornersOf(pick, board)
+    const corners = pickCorners(pick, board)
     const follow = (): void => {
       const bar = barRef.current
-      const { scale, x, y } = view.placement()
-      const points = corners.map((corner) => ({ x: corner.x * scale + x, y: corner.y * scale + y }))
+      const points = onCanvas(corners, view.placement())
       outlineRef.current?.setAttribute('points', points.map((at) => `${at.x},${at.y}`).join(' '))
       const canvas = bar?.offsetParent
       if (!bar || !canvas) {

@@ -6,8 +6,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
 import { EmbedIconButton } from '../EmbedBlockToolbar'
 import { surfaceColor } from '../surface-color'
-import type { BoardScene } from './board-picks'
-import type { BoardView } from './board-view'
+import type { BoardScene } from '../../../../shared/markdown-embed-blocks/board/board-picks'
+import type { BoardView } from '../../../../shared/markdown-embed-blocks/board/board-view'
 
 /** A drawing on its canvas, with what a file made of it needs. */
 export type DrawnBoard = BoardScene & {

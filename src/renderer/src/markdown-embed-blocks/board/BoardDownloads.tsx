@@ -7,12 +7,14 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
 import {
+  drawingMarkup,
+  standaloneDrawing
+} from '../../../../shared/markdown-embed-blocks/board/board-picture'
+import {
   copyPicture,
   copyWords,
   downloadMarkup,
   downloadPicture,
-  drawingMarkup,
-  standaloneDrawing,
   type BoardOutcome
 } from './board-export'
 import { BoardOutcomeNote } from './BoardOutcomeNote'
@@ -59,9 +61,11 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
     return () => window.clearTimeout(timer)
   }, [outcome])
 
-  useBoardKeys(open, ({ key }) =>
-    key === 'Escape' ? () => menuRef.current?.hidePopover() : undefined
-  )
+  // Asked of the menu itself: `open` follows a moment after it opens.
+  useBoardKeys(true, ({ key }) => {
+    const menu = key === 'Escape' && menuRef.current?.matches(':popover-open') && menuRef.current
+    return menu ? () => menu.hidePopover() : undefined
+  })
 
   const placeMenu = (event: React.ToggleEvent<HTMLDivElement>): void => {
     if (event.newState !== 'open' || !buttonRef.current) {

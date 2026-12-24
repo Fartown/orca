@@ -1,5 +1,5 @@
-import { contrastRatio, luminance, over, type Rgba } from '../../../../shared/color/rgba-contrast'
-import { parseTerminalColor } from '../../../../shared/terminal-themes/terminal-title-contrast'
+import { contrastRatio, luminance, over, type Rgba } from '../../color/rgba-contrast'
+import { parseTerminalColor } from '../../terminal-themes/terminal-title-contrast'
 import { NOT_DRAWN_HERE, TEXTS } from './board-text'
 
 const LIGHT: Rgba = [255, 255, 255, 1]

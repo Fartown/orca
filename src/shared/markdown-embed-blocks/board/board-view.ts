@@ -1,4 +1,3 @@
-import { getWheelDeltaPixels } from '@/components/editor/viewer-viewport/image-viewer-zoom'
 import {
   clampPanZoom,
   containPanZoomView,
@@ -12,7 +11,7 @@ import {
   type PanZoomPoint,
   type PanZoomSize,
   type PanZoomView
-} from '../../../../shared/document-preview/pan-zoom-view'
+} from '../../document-preview/pan-zoom-view'
 import { followBoardPointers } from './board-pointers'
 
 /** The reader's place in the document's view of a drawing, kept while its content is away. */
@@ -25,14 +24,10 @@ export type BoardView = ReturnType<typeof createBoardView>
 
 const WINDOW_PADDING = 32
 const SETTLE_MS = 160
-/** The most one wheel event zooms, which makes a mouse wheel's notch a quarter. */
-const WHEEL_NOTCH = 33.5
-const WHEEL_ZOOM = 150
 
 /**
  * Pans and zooms a drawing on its canvas by moving `layer` alone: nothing in the drawing is laid
- * out again. In the document the whole width is shown and the page keeps the wheel; filling the
- * window, the canvas is free and the wheel moves it.
+ * out again. In the document the whole width is shown; filling the window, the canvas is free.
  */
 export function createBoardView(
   canvas: HTMLElement,
@@ -109,24 +104,6 @@ export function createBoardView(
     show(panView(from, delta, fitScale() * from.zoom, content, filling ? null : viewport))
   }
 
-  const onWheel = (event: WheelEvent): void => {
-    // A pinch on a trackpad arrives as Ctrl and the wheel.
-    const zooms = event.ctrlKey || event.metaKey
-    if (!zooms && !filling) {
-      return
-    }
-    event.preventDefault()
-    event.stopPropagation()
-    const x = getWheelDeltaPixels(event.deltaX, event.deltaMode)
-    const y = getWheelDeltaPixels(event.deltaY, event.deltaMode)
-    if (zooms) {
-      const turned = Math.min(WHEEL_NOTCH, Math.max(-WHEEL_NOTCH, y))
-      zoomBy(Math.exp(-turned / WHEEL_ZOOM), onCanvas({ x: event.clientX, y: event.clientY }))
-    } else {
-      panBy(event.shiftKey && x === 0 ? { x: -y, y: 0 } : { x: -x, y: -y })
-    }
-  }
-  canvas.addEventListener('wheel', onWheel, { passive: false, signal: stopped.signal })
   const pointers = followBoardPointers(canvas, stopped.signal, {
     // A finger on the drawing at rest is scrolling the page, not moving the drawing.
     follows: (event) => filling || !isFitted() || event.pointerType === 'mouse',
@@ -146,8 +123,11 @@ export function createBoardView(
     percent: (): number => Math.round(placement.scale * 100),
     canZoomIn: (): boolean => current().zoom < getMaxPanZoom(fitScale()),
     canZoomOut: (): boolean => current().zoom > getMinPanZoom(fitScale()),
+    fillsWindow: (): boolean => filling,
     wasDragged: pointers.wasDragged,
     zoomBy: (factor: number): void => zoomBy(factor),
+    /** Zooms around a point of the screen, which stays where it is. */
+    zoomAt: (factor: number, point: PanZoomPoint): void => zoomBy(factor, onCanvas(point)),
     panBy,
     /** Brings a point of the drawing to the middle, shown at `scale` or as large as it already is. */
     centerOn: (point: PanZoomPoint, scale: number): void => {

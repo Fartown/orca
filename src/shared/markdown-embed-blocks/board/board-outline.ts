@@ -1,0 +1,41 @@
+import type { PanZoomPoint } from '../../document-preview/pan-zoom-view'
+import type { BoardPick } from './board-picks'
+import type { BoardPlacement, BoardView } from './board-view'
+
+/** The corners of a pick in the drawing's own pixels; one thing alone keeps the way it is turned. */
+export function pickCorners(
+  pick: BoardPick,
+  { root, view }: { root: SVGSVGElement; view: BoardView }
+): PanZoomPoint[] {
+  const { left, top } = root.getBoundingClientRect()
+  const { scale } = view.placement()
+  const cornersOn = (box: DOMRectInit, toScreen?: DOMMatrix): PanZoomPoint[] => {
+    const { x = 0, y = 0, width = 0, height = 0 } = box
+    return [
+      [x, y],
+      [x + width, y],
+      [x + width, y + height],
+      [x, y + height]
+    ].map((corner) => {
+      const point = new DOMPoint(...corner).matrixTransform(toScreen)
+      return { x: (point.x - left) / scale, y: (point.y - top) / scale }
+    })
+  }
+  if (pick.length === 1) {
+    return cornersOn(pick[0].getBBox(), pick[0].getScreenCTM() ?? undefined)
+  }
+  const boxes = pick.map((element) => element.getBoundingClientRect())
+  const x = Math.min(...boxes.map((box) => box.left))
+  const y = Math.min(...boxes.map((box) => box.top))
+  return cornersOn({
+    x,
+    y,
+    width: Math.max(...boxes.map((box) => box.right)) - x,
+    height: Math.max(...boxes.map((box) => box.bottom)) - y
+  })
+}
+
+export const onCanvas = (
+  corners: readonly PanZoomPoint[],
+  { scale, x, y }: BoardPlacement
+): PanZoomPoint[] => corners.map((corner) => ({ x: corner.x * scale + x, y: corner.y * scale + y }))

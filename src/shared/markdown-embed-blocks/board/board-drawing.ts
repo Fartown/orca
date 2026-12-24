@@ -1,4 +1,4 @@
-import { parseSvgSource } from '../../../../shared/markdown-embed-blocks/svg-embed-source'
+import { parseSvgSource } from '../svg-embed-source'
 
 /** These run, load a page of their own, or hold a whiteboard's data; none of them draws. */
 const LEFT_OUT = 'script, iframe, object, embed, metadata'

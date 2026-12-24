@@ -15,16 +15,33 @@ import { EmbedBlockToolbar, EmbedIconButton } from '../EmbedBlockToolbar'
 import { FillingHeader } from '../FillingHeader'
 import { useDocumentDarkMode } from '../use-document-dark-mode'
 import { useFillingWindow } from '../use-filling-window'
-import { drawInto, readBoardDrawing } from './board-drawing'
-import { readBoardNodes, type BoardNodes } from './board-nodes'
-import { boardPaper } from './board-paper'
-import { pickAround, pickAt, pickedThings, type BoardPick, type BoardScene } from './board-picks'
-import { markMissingPictures } from './board-pictures'
-import { createBoardView, type BoardMemory, type BoardView } from './board-view'
+import {
+  drawInto,
+  readBoardDrawing
+} from '../../../../shared/markdown-embed-blocks/board/board-drawing'
+import {
+  readBoardNodes,
+  type BoardNodes
+} from '../../../../shared/markdown-embed-blocks/board/board-nodes'
+import { boardPaper } from '../../../../shared/markdown-embed-blocks/board/board-paper'
+import {
+  pickAround,
+  pickAt,
+  pickedThings,
+  type BoardPick,
+  type BoardScene
+} from '../../../../shared/markdown-embed-blocks/board/board-picks'
+import { markMissingPictures } from '../../../../shared/markdown-embed-blocks/board/board-pictures'
+import {
+  createBoardView,
+  type BoardMemory,
+  type BoardView
+} from '../../../../shared/markdown-embed-blocks/board/board-view'
 import { BoardDownloads } from './BoardDownloads'
 import { BoardSearch } from './BoardSearch'
 import { BoardSelection } from './BoardSelection'
 import { BoardZoomControls, ToolDivider } from './BoardTools'
+import { followBoardWheel } from './board-wheel'
 import { isCommand, useBoardKeys } from './use-board-keys'
 
 export type BoardProps = {
@@ -81,10 +98,12 @@ export function Board({
     markMissingPictures(root)
     drawInto(layer, root)
     const view = createBoardView(canvas, layer, size, memory)
+    const letWheelGo = followBoardWheel(canvas, view)
     // Read with the first pick: most boards are only looked at.
     let nodes: BoardNodes | undefined
     setDrawn({ root, view, nodes: () => (nodes ??= readBoardNodes(markup)) })
     return () => {
+      letWheelGo()
       view.dispose()
       layer.shadowRoot?.replaceChildren()
       setDrawn(null)
@@ -141,6 +160,9 @@ export function Board({
   })
   useBoardKeys(filling, (event) => {
     if (event.key === 'Escape') {
+      if (surface?.querySelector(':popover-open')) {
+        return undefined
+      }
       return picked ? () => setPicked(null) : searching ? () => setSearching(0) : () => fill(false)
     }
     if (isCommand(event, 'f')) {

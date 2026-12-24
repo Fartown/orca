@@ -1,8 +1,12 @@
 import { pinMermaidColors } from '../../../../shared/document-preview/mermaid-diagram'
 import type { BoardSource } from '../paper-boards'
 import { isDocumentDark } from '../use-document-dark-mode'
-import { drawInto, DRAWING_STYLE, readBoardDrawing } from './board-drawing'
-import { boardPaper } from './board-paper'
+import {
+  drawInto,
+  DRAWING_STYLE,
+  readBoardDrawing
+} from '../../../../shared/markdown-embed-blocks/board/board-drawing'
+import { boardPaper } from '../../../../shared/markdown-embed-blocks/board/board-paper'
 
 /** What fits on one page of the exported document under a heading: a tall drawing is not cut in two. */
 const PAGE_HEIGHT = 800

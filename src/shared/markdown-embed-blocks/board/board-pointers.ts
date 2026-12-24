@@ -1,4 +1,4 @@
-import type { PanZoomPoint } from '../../../../shared/document-preview/pan-zoom-view'
+import type { PanZoomPoint } from '../../document-preview/pan-zoom-view'
 
 /** A press that moves less than this is a click. */
 const CLICK_SLOP = 4

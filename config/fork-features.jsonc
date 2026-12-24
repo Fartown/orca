@@ -7337,6 +7337,7 @@
         "src/renderer/src/markdown-embed-blocks/EmbedFileBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/html-box-run.ts",
         "src/renderer/src/markdown-embed-blocks/html-box-runs.ts",
+        "src/renderer/src/markdown-embed-blocks/chat/ChatMarkdown.tsx",
         "src/renderer/src/markdown-embed-blocks/rich-text/RichDocumentEmbeds.tsx",
         "src/renderer/src/markdown-embed-blocks/rich-text/RichEmbedTag.tsx",
         "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.ts",
@@ -7349,8 +7350,8 @@
         "src/renderer/src/markdown-embed-blocks/use-filling-window.ts",
         "src/renderer/src/markdown-embed-blocks/board/Board.tsx",
         "src/renderer/src/markdown-embed-blocks/board/BoardSelection.tsx",
-        "src/renderer/src/markdown-embed-blocks/board/board-view.ts",
-        "src/renderer/src/markdown-embed-blocks/board/board-picks.ts",
+        "src/shared/markdown-embed-blocks/board/board-view.ts",
+        "src/shared/markdown-embed-blocks/board/board-picks.ts",
         "src/renderer/src/markdown-embed-blocks/share-viewer-files.ts",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
         "src/renderer/src/markdown-embed-blocks/paper-boards.ts",
@@ -7372,10 +7373,12 @@
         "src/shared/concurrency/map-with-concurrency.ts",
         "src/shared/document-preview/mermaid-diagram.ts",
         "src/shared/file-links/file-uri-path.ts",
+        "src/shared/file-access/local-file-access.ts",
         "src/shared/keybindings/matching.ts",
         "src/shared/document-preview/pan-zoom-view.ts",
         "src/shared/file-content/image-file-signature.ts",
         "src/shared/file-preview/svg-document.ts",
+        "src/shared/native-chat/file-access/native-chat-href-routing.ts",
         "src/shared/markdown/markdown-front-matter.ts",
         "src/shared/native-chat/visuals/native-chat-visual-shell.ts",
         "src/shared/native-chat/visuals/native-chat-visual-theme.ts",
@@ -7385,6 +7388,7 @@
         "src/renderer/src/component-fixtures/component-fixture.ts",
         "src/renderer/src/components/browser-pane/host-guest/drag/use-webview-drag-passthrough-active.ts",
         "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+        "src/renderer/src/components/comment-markdown/CommentMermaidBlock.tsx",
         "src/renderer/src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts",
         "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts",
         "src/renderer/src/components/editor/diagrams/mermaid-view-epoch.ts",
@@ -7402,6 +7406,11 @@
         "src/renderer/src/components/editor/viewer-viewport/image-viewer-zoom.ts",
         "src/renderer/src/components/editor/viewer-viewport/viewer-zoom-request.ts",
         "src/renderer/src/components/native-chat/media/visuals/use-native-chat-visual-theme.ts",
+        "src/renderer/src/components/native-chat/links/actions/native-chat-file-link.ts",
+        "src/renderer/src/components/native-chat/links/actions/native-chat-file-link-context.ts",
+        "src/renderer/src/components/native-chat/media/images/native-chat-markdown-image-owner.tsx",
+        "src/renderer/src/components/native-chat/viewport/scroll/native-chat-autoscroll.ts",
+        "src/renderer/src/components/native-chat/viewport/scroll/native-chat-reader-scroll-input.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/lib/browser/navigation/app-http-link-open.ts",
@@ -7604,8 +7613,33 @@
         },
         {
           "file": "src/renderer/src/components/comment-markdown/comment-markdown-code-renderers.tsx",
-          "mustContain": "markdownDiagramEmbedFence(node)",
-          "why": "chat, comments and plugin Markdown draw svg fences"
+          "mustContain": "useEmbedFence(node)",
+          "why": "chat, comments and plugin Markdown draw svg fences; a chat also runs html-box pages"
+        },
+        {
+          "file": "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+          "mustContain": "useEmbedTagPlugins(unknownHtmlAsTextRemarkPlugins)",
+          "why": "a chat reads embed tags before HTML it does not know becomes text"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/markdown/NativeChatMarkdown.tsx",
+          "mustContain": "<ChatMarkdown",
+          "why": "the blocks of a chat read files of the chat's workspace and keep their pages running"
+        },
+        {
+          "file": "src/shared/markdown/chat-markdown-pipeline.ts",
+          "mustContain": "withChatEmbedTags([",
+          "why": "Find reads a message the way the chat shows it"
+        },
+        {
+          "file": "src/shared/native-chat/find/native-chat-find-text.ts",
+          "mustContain": "isEmbedCode(node)",
+          "why": "Find does not count what is written in the source of a page or drawing that is shown instead"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/link-routing/markdown-preview-links.ts",
+          "mustContain": "unmarkedImagePath(rawSrc)",
+          "why": "images that Feishu's Markdown marks with an @ are found beside the document"
         },
         {
           "file": "src/renderer/src/components/right-sidebar/checks-panel/comments/review-comment-markdown.tsx",
@@ -7643,7 +7677,8 @@
         "src/shared/markdown-embed-blocks/feishu/feishu-board-file.test.ts",
         "src/shared/markdown-embed-blocks/feishu/feishu-document.test.ts",
         "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",
-        "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts"
+        "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts",
+        "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks"
