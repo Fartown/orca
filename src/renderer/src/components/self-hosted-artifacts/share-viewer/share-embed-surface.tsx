@@ -17,7 +17,10 @@ function sharedFile(path: string): URL | null {
 const files: EmbedFiles = {
   key: (path) => sharedFile(path)?.href ?? null,
   async read(path) {
-    const response = await fetch(sharedFile(path) ?? '')
+    const response = await fetch(sharedFile(path) ?? '').catch(() => null)
+    if (!response) {
+      return null
+    }
     if (!response.ok) {
       throw new Error(`${response.status}`)
     }
