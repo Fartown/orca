@@ -38,18 +38,21 @@ export function readBoardLine(d: string): BoardLine | null {
   ) {
     return null
   }
-  if (rest.every(({ command }) => command === 'C')) {
-    const handles = rest.flatMap(({ values: [a, b, c, e, x, y] }) => [
-      { x: a, y: b },
-      { x: c, y: e },
-      { x, y }
-    ])
-    return { points: [partEnd(move), ...handles], isCurved: true, isRounded: false }
+  const ends = parts.map(partEnd)
+  if (rest.some(({ command }) => command === 'C')) {
+    const handles = rest.flatMap(({ command, values: [a, b, c, e] }, index) => {
+      const [from, to] = [ends[index], ends[index + 1]]
+      // A straight piece is a curve with its handles on the way.
+      return command === 'C'
+        ? [{ x: a, y: b }, { x: c, y: e }, to]
+        : [pointBetween(from, to, 1 / 3), pointBetween(from, to, 2 / 3), to]
+    })
+    const isRead = rest.every(({ command }) => command === 'C' || command === 'L')
+    return isRead ? { points: [ends[0], ...handles], isCurved: true, isRounded: false } : null
   }
-  if (rest.some(({ command }) => command === 'C') || rest.at(-1)?.command === 'A') {
+  if (rest.at(-1)?.command === 'A') {
     return null
   }
-  const ends = parts.map(partEnd)
   const points: BoardPoint[] = []
   parts.forEach(({ command }, index) => {
     if (command === 'A') {

@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
+/** A count that something is repeated by; one that makes no sense is as good as none. */
+const count = (most: number) => z.number().int().min(0).max(most).optional().catch(undefined)
+
 const textStyle = lazyZodSchema(() =>
   z.looseObject({
     font_weight: z.string().optional(),
@@ -32,8 +35,8 @@ const nodeText = lazyZodSchema(() =>
         paragraphs: z.array(
           z.looseObject({
             paragraph_type: z.number().optional(),
-            indent: z.number().optional(),
-            list_begin_index: z.number().optional(),
+            indent: count(100),
+            list_begin_index: count(10_000),
             quote: z.boolean().optional(),
             elements: z.array(
               z.looseObject({
@@ -91,7 +94,7 @@ const boardNode = lazyZodSchema(() =>
     connector: z
       .looseObject({
         shape: z.string().optional(),
-        caption_position: z.number().optional(),
+        caption_position: z.number().min(0).max(1).optional().catch(undefined),
         captions: z.looseObject({ data: z.array(nodeText) }).optional(),
         start: connectorEnd.optional(),
         end: connectorEnd.optional()

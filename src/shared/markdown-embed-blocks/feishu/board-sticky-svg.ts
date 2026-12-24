@@ -97,10 +97,18 @@ export function restoreBoardSticky(group: BoardSvgGroup, node: FeishuBoardNode):
     return boardGroupMarkup(group)
   }
   const text = node.text ?? {}
+  const paragraphs = readBoardParagraphs(text)
+  if (
+    paragraphs.every(({ runs }) => runs.length === 0) &&
+    /<tspan\b[^>]*>[^<]/.test(group.content)
+  ) {
+    // The node does not say what stands on it.
+    return boardGroupMarkup(group)
+  }
   const { fontSize, lines, padding } = layoutBoardSticky({
     width: node.width,
     height: node.height,
-    paragraphs: readBoardParagraphs(text),
+    paragraphs,
     hasAuthor: node.sticky_note?.show_author_info === true,
     verticalAlign: text.vertical_align
   })

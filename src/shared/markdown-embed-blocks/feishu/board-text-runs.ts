@@ -67,7 +67,7 @@ const PLAIN: Style = {
 /** The text of a node by paragraph, each part of a paragraph with how it is written. */
 export function readBoardParagraphs(text: FeishuBoardText): BoardParagraph[] {
   const base = readStyle(text, PLAIN)
-  const plain = text.text ?? ''
+  const plain = text.text
   const numbers: number[] = []
   const paragraphs = (text.rich_text?.paragraphs ?? []).map((paragraph): BoardParagraph => {
     const level = paragraph.indent ?? 0
@@ -91,12 +91,13 @@ export function readBoardParagraphs(text: FeishuBoardText): BoardParagraph[] {
       isQuote: paragraph.quote === true
     }
   })
-  // Mentions and formulas are only in the plain text.
+  // Mentions and formulas are only in the plain text, where there is one.
   const complete =
+    !plain ||
     paragraphs.map(({ runs }) => runs.map((run) => run.text).join('')).join('\n') === plain
   return paragraphs.length > 0 && complete
     ? paragraphs
-    : plain.split(/\r?\n/).map((line) => ({
+    : (plain ?? '').split(/\r?\n/).map((line) => ({
         runs: line ? [{ ...base, text: line, href: null }] : [],
         list: null,
         isQuote: false

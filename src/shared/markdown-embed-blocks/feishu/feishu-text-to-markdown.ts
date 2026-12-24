@@ -91,8 +91,10 @@ function writeRuns(runs: readonly Run[], [look, ...inner]: readonly Look[]): str
   let result = ''
   for (let start = 0; start < runs.length;) {
     const value = runs[start].looks[look]
-    const other = runs.findIndex((run, index) => index > start && run.looks[look] !== value)
-    const end = other === -1 ? runs.length : other
+    let end = start + 1
+    while (end < runs.length && runs[end].looks[look] === value) {
+      end += 1
+    }
     const text = writeRuns(runs.slice(start, end), inner)
     result += value ? WRITE[look](text, value) : text
     start = end

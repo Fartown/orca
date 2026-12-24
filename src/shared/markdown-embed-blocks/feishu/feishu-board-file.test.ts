@@ -276,6 +276,38 @@ it('puts the words of a connector on its middle and leaves the line open there',
   expect((holeStart + holeEnd) / 2).toBeCloseTo(x, 1)
 })
 
+it('draws a connector that is curved in one part and straight in another', () => {
+  const mixed = EXPORTED.replace('C 110 0 110 1.8e-15 220 0', 'C 15 0 38 1.8e-15 110 0 L 220 0')
+  const file = writeFeishuBoardFile(mixed, { nodes: NODES }, new Map())
+  expect(file).toContain(' d="M 4 0 C 19 0 38 0 110 0 C 146.667 0 173.333 0 210 0"')
+  // Its words stand halfway, counted in parts.
+  expect(/translate\(([\d.]+), [\d.]+\) translate\(-/.exec(file)?.[1]).toBe('110')
+})
+
+it('keeps the words of a note, and the rest of its whiteboard, when the node is not whole', () => {
+  const wordsOf = (text: object): string => {
+    const nodes = [{ ...NODES[1], text }, NODES[2]]
+    const file = writeFeishuBoardFile(EXPORTED, { nodes }, new Map())
+    const note = /<g id="w1:1"[\s\S]*?<\/g>/.exec(file)?.[0] ?? ''
+    return note.replace(/<[^>]*>/g, '')
+  }
+  const paragraph = (text: string, more = {}) => ({
+    ...more,
+    elements: [{ text_element: { text } }]
+  })
+  const richText = { paragraphs: [paragraph('先看'), paragraph('库存')] }
+
+  expect(wordsOf({ rich_text: richText })).toBe('先看库存')
+  expect(wordsOf({ text: '', rich_text: richText })).toBe('先看库存')
+  // As exported: here the node has nothing to say about its words.
+  expect(wordsOf({})).toBe('先看&lt;库存&gt;')
+
+  const numbered = (indent: number, list_begin_index: number) =>
+    paragraph('甲', { paragraph_type: 2, indent, list_begin_index })
+  const paragraphs = [numbered(-1, 0.5), numbered(2.5, -7), numbered(1e12, 1e12), numbered(2, 3)]
+  expect(wordsOf({ rich_text: { paragraphs } })).toBe('1. 甲2. 甲3. 甲iv. 甲')
+})
+
 it('draws what nodes leave out for Feishu to read, and puts the nodes around it', () => {
   const line = (id: string, width: number, d: string) =>
     `<g id="${id}" transform="translate(40, 30)"><path fill="none" stroke="#e3b587" stroke-width="${width}" marker-end="url(#connector-arrow-0)" d="${d}"/></g>`
