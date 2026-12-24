@@ -7,6 +7,7 @@ import {
   isTextSearchQueryTooLarge as isMarkdownPreviewSearchQueryTooLarge,
   type TextMatchOptions
 } from '../../../../../../shared/text-search/text-match-ranges'
+import { isHiddenEmbedSource } from '@/markdown-embed-blocks/rich-text/hidden-embed-source'
 import {
   createRichMarkdownVisibleTextMap,
   type RichMarkdownVisibleTextSegment
@@ -92,6 +93,9 @@ export function findRichMarkdownSearchMatches(
     }
     const from = mapSegmentStart(first, range.start)
     const to = mapSegmentEnd(last, range.end)
+    if (isHiddenEmbedSource(doc, from)) {
+      continue
+    }
     matches.push(
       touchesReadOnlyAtom
         ? {

@@ -26,6 +26,7 @@ import type {
 import type { MarkdownTocItem } from '../../markdown/navigation/markdown-table-of-contents'
 import type { NotesSendMenuScope } from '../../review-note-delivery/NotesSendMenu'
 import type { MarkdownReviewNote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
+import { RichDocumentEmbeds } from '@/markdown-embed-blocks/rich-text/RichDocumentEmbeds'
 import type { RichMarkdownAnnotationTarget } from '../review/rich-markdown-review-annotations'
 import type { RichMarkdownReviewNotePosition } from '../review/rich-markdown-review-note-layout'
 import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
@@ -47,6 +48,7 @@ function shouldFocusEmptyEditorFromSurfaceClick(
 
 type RichMarkdownEditorSurfaceProps = {
   editor: Editor | null
+  fileId: string
   editorFontZoomLevel: number
   rootElement: HTMLDivElement | null
   rootRef: (node: HTMLDivElement | null) => void
@@ -140,6 +142,7 @@ type RichMarkdownEditorSurfaceProps = {
 
 export function RichMarkdownEditorSurface({
   editor,
+  fileId,
   editorFontZoomLevel,
   rootElement,
   rootRef,
@@ -244,7 +247,9 @@ export function RichMarkdownEditorSurface({
               editor?.commands.focus('start')
             }}
           >
-            <EditorContent editor={editor} />
+            <RichDocumentEmbeds editor={editor} fileId={fileId}>
+              <EditorContent editor={editor} />
+            </RichDocumentEmbeds>
             <RichMarkdownTableControls editor={editor} scrollContainerRef={scrollContainerRef} />
             {reviewRailVisible && notePositions.length > 0 ? (
               <RichMarkdownReviewNoteLayer

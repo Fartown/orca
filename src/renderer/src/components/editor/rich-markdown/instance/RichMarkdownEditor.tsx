@@ -333,6 +333,7 @@ export default function RichMarkdownEditor({
     <RichMarkdownEditorSurface
       commentOwner={commentOwner}
       editor={editor}
+      fileId={fileId}
       editorFontZoomLevel={editorFontZoomLevel}
       rootElement={rootElement}
       rootRef={setRootElement}

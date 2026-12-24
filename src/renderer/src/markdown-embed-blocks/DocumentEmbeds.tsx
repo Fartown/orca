@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useMemo } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { hasCustomTitleBar, hasMacTrafficLights } from '@/app-shell/chrome/app-window-chrome'
 import type { MarkdownCarouselImageContext } from '@/components/editor/document-images/markdown-image-carousel-export'
 import { useAppStore } from '@/store/index'
@@ -16,6 +16,21 @@ const openFileDocument = (fileId: string): EmbedDocument => ({
       .openFiles.some((file) => file.id === fileId || file.markdownPreviewSourceFileId === fileId),
   subscribe: (listener) => subscribeAppStoreKeys(['openFiles'], listener)
 })
+
+/** Hears of the end before anything inside does: cleanups run from the outside in. */
+function useBeforeLeaving(): NonNullable<EmbedSurface['beforeLeaving']> {
+  const [blocks] = useState(() => new Set<() => void>())
+  useLayoutEffect(() => () => blocks.forEach((leave) => leave()), [blocks])
+  return useCallback(
+    (leave) => {
+      blocks.add(leave)
+      return () => {
+        blocks.delete(leave)
+      }
+    },
+    [blocks]
+  )
+}
 
 /** Lets the blocks of a document in an editor tab read its files and keep their pages running. */
 export function DocumentEmbeds({
@@ -35,14 +50,16 @@ export function DocumentEmbeds({
     () => documentEmbedFiles(filePath, runtimeContext),
     [filePath, runtimeContext]
   )
+  const beforeLeaving = useBeforeLeaving()
   const surface = useMemo<EmbedSurface>(
     () => ({
       document,
       files,
+      beforeLeaving,
       renderMermaid,
       windowButtons: { start: hasMacTrafficLights && !windowFullScreen, end: hasCustomTitleBar }
     }),
-    [document, files, renderMermaid, windowFullScreen]
+    [beforeLeaving, document, files, renderMermaid, windowFullScreen]
   )
   return <EmbedSurfaceContext value={surface}>{children}</EmbedSurfaceContext>
 }

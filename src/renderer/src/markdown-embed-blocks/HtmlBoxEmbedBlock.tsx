@@ -1,6 +1,6 @@
 import type React from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Maximize2, RotateCw } from 'lucide-react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Code, Maximize2, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useWebviewDragPassthroughActive } from '@/components/browser-pane/host-guest/drag/use-webview-drag-passthrough-active'
@@ -8,6 +8,7 @@ import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-
 import { useNativeChatVisualTheme } from '@/components/native-chat/media/visuals/use-native-chat-visual-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
 import { CopySourceButton, EmbedBlockToolbar, EmbedIconButton } from './EmbedBlockToolbar'
 import { FillingHeader } from './FillingHeader'
 import { useHtmlBoxRun } from './use-html-box-run'
@@ -42,6 +43,7 @@ export function HtmlBoxEmbedBlock({
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const { source: sourceView } = useContext(EmbedSurfaceContext)
   const boxRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLDivElement>(null)
@@ -110,6 +112,16 @@ export function HtmlBoxEmbedBlock({
           <RotateCw className="size-3.5" />
         </EmbedIconButton>
         <CopySourceButton source={source} />
+        {sourceView ? (
+          <EmbedIconButton
+            label={t('markdownEmbedBlocks.source', 'Source')}
+            aria-pressed={sourceView.isShown}
+            className="aria-pressed:bg-accent"
+            onClick={sourceView.toggle}
+          >
+            <Code className="size-3.5" />
+          </EmbedIconButton>
+        ) : null}
       </EmbedBlockToolbar>
       {/* Keeps the page's place while it fills the window, so the document does not jump. */}
       <div

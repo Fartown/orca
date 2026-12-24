@@ -25,6 +25,16 @@ export type EmbedSurface = {
   onGesture?: HtmlBoxHolder['onGesture']
   /** The top corners the window's own buttons are in, over a block that fills the window. */
   windowButtons?: { start: boolean; end: boolean }
+  /** Set for one block whose source can be shown beside it. */
+  source?: { isShown: boolean; toggle: () => void }
+  /**
+   * Has `leave` called before the place goes away. An editor takes its nodes out of the window
+   * before the blocks in them hear of it, and a page ends with that.
+   */
+  beforeLeaving?: (leave: () => void) => () => void
 }
 
 export const EmbedSurfaceContext = createContext<EmbedSurface>({ document: null, files: null })
+
+/** Whether tags and pages are shown here as what they stand for; elsewhere their source is. */
+export const showsEmbeds = (surface: EmbedSurface): boolean => surface.files !== null

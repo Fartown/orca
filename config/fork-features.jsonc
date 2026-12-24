@@ -7332,6 +7332,9 @@
         "src/renderer/src/markdown-embed-blocks/EmbedFileBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/html-box-run.ts",
         "src/renderer/src/markdown-embed-blocks/html-box-runs.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/RichDocumentEmbeds.tsx",
+        "src/renderer/src/markdown-embed-blocks/rich-text/RichEmbedTag.tsx",
+        "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.ts",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/BoardBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/SvgBoard.tsx",
@@ -7365,6 +7368,7 @@
         "src/renderer/src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts",
         "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts",
         "src/renderer/src/components/editor/diagrams/mermaid-view-epoch.ts",
+        "src/renderer/src/components/editor/diagrams/use-mermaid-diagram-expand.ts",
         "src/renderer/src/components/editor/document-images/PanZoomImageDialog.tsx",
         "src/renderer/src/components/editor/document-images/image-png-export.ts",
         "src/renderer/src/components/editor/document-images/local-image-src-cache.ts",
@@ -7372,6 +7376,9 @@
         "src/renderer/src/components/editor/document-images/local-image-src-reader.ts",
         "src/renderer/src/components/editor/document-images/markdown-image-carousel-export.ts",
         "src/renderer/src/components/editor/markdown/link-routing/markdown-preview-links.ts",
+        "src/renderer/src/components/editor/markdown/render-mode/markdown-round-trip.ts",
+        "src/renderer/src/components/editor/markdown/source-scanning/markdown-reference-link-normalization.ts",
+        "src/renderer/src/components/editor/rich-markdown/images/rich-markdown-image-context.ts",
         "src/renderer/src/components/editor/viewer-viewport/image-viewer-zoom.ts",
         "src/renderer/src/components/native-chat/media/visuals/use-native-chat-visual-theme.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
@@ -7381,6 +7388,7 @@
         "src/renderer/src/lib/clipboard/clipboard-line-endings.ts",
         "src/renderer/src/lib/clipboard/images/image-blob-png.ts",
         "src/renderer/src/lib/files/access/local-file-access.ts",
+        "src/renderer/src/lib/recompute-on.ts",
         "src/renderer/src/runtime/files/reads/runtime-paged-file-read.ts",
         "src/renderer/src/store/index.ts",
         "src/renderer/src/store/use-app-store-keys.ts",
@@ -7502,8 +7510,38 @@
         },
         {
           "file": "src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx",
-          "mustContain": "markdownDiagramEmbedLanguage(language)",
-          "why": "the rich editor shows the drawing under an svg code block"
+          "mustContain": "useRichEmbedFence({ node, selectionInside })",
+          "why": "the rich editor shows the drawing under an svg code block, and an html-box page in place of its source"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditorSurface.tsx",
+          "mustContain": "<RichDocumentEmbeds editor={editor} fileId={fileId}>",
+          "why": "the blocks of a document being edited read its files, and keep its pages running"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditor.tsx",
+          "mustContain": "      fileId={fileId}",
+          "why": "tells the editor surface which open file those pages belong to"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/raw-source/raw-markdown-html.ts",
+          "mustContain": "matchEmbedTag(source, index) ??",
+          "why": "an html5-block or whiteboard tag goes through the rich editor in one piece and is saved as it was written"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/schema/rich-markdown-extensions.ts",
+          "mustContain": "withEmbedTags(createRawMarkdownHtmlBlock(codec.transport))",
+          "why": "those pieces are shown as the blocks they stand for"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/search/rich-markdown-search.ts",
+          "mustContain": "isHiddenEmbedSource(doc, from)",
+          "why": "find in the rich editor skips the source of a page while only the page is shown"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/render-mode/markdown-rich-mode.ts",
+          "mustContain": "sealMarkdownEmbedTags(source)",
+          "why": "what is written inside a tag does not decide whether a document opens in the rich editor"
         },
         {
           "file": "src/renderer/src/components/comment-markdown/comment-markdown-code-renderers.tsx",
@@ -7542,7 +7580,9 @@
         }
       ],
       "tests": [
-        "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts"
+        "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",
+        "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks"

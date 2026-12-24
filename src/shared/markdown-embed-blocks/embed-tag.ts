@@ -100,3 +100,29 @@ export function replaceMarkdownEmbedTags(
   }
   return result + source.slice(copied)
 }
+
+const SEALED = new RegExp(`<(?:${NAMES}) data-written="([^"]*)"/>`, 'g')
+
+/**
+ * Turns every tag into one that spells out how it was written, for code that reads Markdown and
+ * HTML: nothing in a page's own text is taken for either, and equal ones were written alike.
+ */
+export const sealMarkdownEmbedTags = (source: string): string =>
+  replaceMarkdownEmbedTags(source, ({ name }, written) => {
+    const spelled = written.replace(
+      /[\s<>"`~[\]%]/g,
+      (char) => `%${char.charCodeAt(0).toString(16).padStart(4, '0')}`
+    )
+    return `<${name} data-written="${spelled}"/>`
+  })
+
+/** Lets `rewrite` change a document without seeing what is written in its tags. */
+export const rewriteAroundMarkdownEmbedTags = (
+  source: string,
+  rewrite: (source: string) => string
+): string =>
+  rewrite(sealMarkdownEmbedTags(source)).replace(SEALED, (_, spelled: string) =>
+    spelled.replace(/%([\da-f]{4})/g, (_, code: string) =>
+      String.fromCharCode(Number.parseInt(code, 16))
+    )
+  )
