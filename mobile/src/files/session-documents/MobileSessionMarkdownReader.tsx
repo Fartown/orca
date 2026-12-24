@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MobileRichMarkdownEditor } from '../../components/rich-markdown/MobileRichMarkdownEditor'
@@ -20,6 +19,8 @@ import {
 } from '../../drafts/use-document-edit-draft'
 import { documentEditDraftOfferText } from '../../drafts/DocumentEditDraftOfferBar'
 import { MobileMarkdownNoteBar, type MobileMarkdownNoteBarProps } from './MobileMarkdownNoteBar'
+import { MobileDocumentReading } from '../../markdown-embed-blocks/MobileDocumentReading'
+import { useReadingFirst } from '../../markdown-embed-blocks/use-reading-first'
 import { useWorkspaceRouteHandoff } from '../../navigation/workspace-route-handoff'
 import { openExternalLink } from '../../platform/external-links/external-link'
 import { useMobileSessionMarkdownFileLinkOpener } from '../markdown/use-mobile-markdown-file-link-opener'
@@ -91,8 +92,8 @@ export function MarkdownReader({
   })
   const loadImageSource = (path: string) =>
     loadMarkdownPreviewImage(client, worktreeId, documentPath, path)
-  const [editing, setEditing] = useState(false)
   const ready = doc?.status === 'ready' ? doc : null
+  const { isReading, editing, setEditing, withWay } = useReadingFirst(documentId, ready)
   const editDraft = useDocumentEditDraft({
     draftKey,
     base: ready?.content ?? null,
@@ -115,8 +116,21 @@ export function MarkdownReader({
         onRestore: editDraft.restore,
         onCopy: () => onCopy(editDraft.offer?.content ?? '')
       })
-    : noteBar(doc, t, locale, colors, { onSave, onDiscard, onRefresh })
+    : withWay(noteBar(doc, t, locale, colors, { onSave, onDiscard, onRefresh }))
 
+  if (isReading) {
+    return (
+      <MobileDocumentReading
+        key={documentId}
+        session={session}
+        path={documentPath}
+        content={doc.localContent}
+        bar={bar}
+        onOpenLink={handleOpenLink}
+        onOpenFile={openFile}
+      />
+    )
+  }
   return (
     <View style={styles.markdownEditor}>
       <MobileRichMarkdownEditor

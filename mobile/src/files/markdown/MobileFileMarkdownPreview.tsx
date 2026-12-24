@@ -4,7 +4,7 @@ import { MobileEmbedDocumentContext } from '../../markdown-embed-blocks/mobile-e
 import { MobileMarkdownPreviewImage } from './MobileMarkdownPreviewImage'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
-import { ScrollView } from 'react-native'
+import { ScrollView, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MobileMarkdown } from '../../components/markdown/MobileMarkdown'
 import { MOBILE_MARKDOWN_DOCUMENT_SCALE } from '../../components/markdown/mobile-markdown-styles'
@@ -28,6 +28,8 @@ type Props = {
   worktreeId?: string
   initialLine?: number
   onOpenFile?: (pathText: string) => void
+  /** Of the place the preview is in, when that is not a page of its own. */
+  canvas?: StyleProp<ViewStyle>
 }
 
 export function MobileFileMarkdownPreview({
@@ -40,7 +42,8 @@ export function MobileFileMarkdownPreview({
   client,
   connected,
   worktreeId,
-  onOpenFile
+  onOpenFile,
+  canvas
 }: Props) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const insets = useSafeAreaInsets()
@@ -51,7 +54,7 @@ export function MobileFileMarkdownPreview({
   )
   return mode === 'preview' ? (
     <ScrollView
-      style={styles.scroll}
+      style={[styles.scroll, canvas]}
       contentContainerStyle={[
         styles.markdownContent,
         { paddingBottom: insets.bottom + spacing.xl }

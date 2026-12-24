@@ -7559,24 +7559,30 @@
         "mobile/src/components/markdown/blocks/MobileMarkdownCodeBlock.tsx",
         "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
         "mobile/src/components/markdown/blocks/mobile-markdown-image-placement.ts",
+        "mobile/src/components/markdown/blocks/mobile-mermaid-language.ts",
         "mobile/src/components/markdown/links/markdown-link-handler.ts",
         "mobile/src/components/markdown/math/mobile-markdown-math.ts",
         "mobile/src/components/markdown/math/mobile-markdown-math-nodes.ts",
         "mobile/src/components/markdown/mobile-markdown-styles.ts",
         "mobile/src/components/markdown/mobile-markdown-text.tsx",
         "mobile/src/components/markdown/parsing/mobile-markdown-preview-html.ts",
+        "mobile/src/components/motion/AutoHeight.tsx",
+        "mobile/src/files/markdown/mobile-markdown-front-matter.ts",
         "mobile/src/files/media/presentation/MobilePanZoomImage.tsx",
         "mobile/src/files/preview/mobile-file-preview-operations.ts",
         "mobile/src/files/preview/mobile-file-preview-request.ts",
         "mobile/src/files/preview/mobile-html-chunk-read.ts",
         "mobile/src/files/preview/use-mobile-file-preview-load.ts",
+        "mobile/src/files/session-documents/MobileMarkdownNoteBar.tsx",
+        "mobile/src/files/session-documents/session-document-state.ts",
         "mobile/src/i18n/use-mobile-translation.ts",
         "mobile/src/navigation/use-back-claim.ts",
         "mobile/src/platform/clipboard/clipboard.ts",
         "mobile/src/session/native-chat/visual/MobileImageViewerActions.tsx",
         "mobile/src/theme/mobile-theme.ts",
         "mobile/src/theme/themed-styles.ts",
-        "mobile/src/theme/use-mobile-color-scheme.ts"
+        "mobile/src/theme/use-mobile-color-scheme.ts",
+        "mobile/src/worktree/execution-hosts/use-workspace-client.ts"
       ],
       "seams": [
         {
@@ -7880,6 +7886,11 @@
           "why": "what is said of a picture that a document puts in the middle or on the right is in the middle under it, as in Feishu"
         },
         {
+          "file": "mobile/src/files/session-documents/MobileSessionMarkdownReader.tsx",
+          "mustContain": "useReadingFirst(documentId, ready)",
+          "why": "a document opened from a chat or on the computer shows its pages, boards and callouts first, and is edited when asked to"
+        },
+        {
           "file": "mobile/src/files/markdown/mobile-markdown-image-source.ts",
           "mustContain": "readableSvgDataUri(await readMarkdownPreviewImage(...request))",
           "why": "the same for the images of a document on the phone"
@@ -8090,7 +8101,8 @@
         "src/renderer/src/markdown-embed-blocks/rich-text/layout-nodes.test.ts",
         "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts",
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts",
-        "mobile/src/markdown-embed-blocks/mobile-layout-tags.test.ts"
+        "mobile/src/markdown-embed-blocks/mobile-layout-tags.test.ts",
+        "mobile/src/markdown-embed-blocks/drawn-in-reading.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks src/cli/feishu",
