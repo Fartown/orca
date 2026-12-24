@@ -3,6 +3,10 @@ import {
   matchMarkdownEmbedTag,
   rewriteAroundMarkdownEmbedTags
 } from '../../../../shared/markdown-embed-blocks/embed-tag'
+import {
+  layoutTagLineEnd,
+  readLayoutTags
+} from '../../../../shared/markdown-embed-blocks/layout-tag'
 
 const REST_OF_LINE = /[ \t]*(?:\r?\n|$)/y
 const LIST_MARKER = /^[ \t]*(?:[*+-]|\d{1,9}[.)])[ \t]+/
@@ -36,6 +40,19 @@ const withoutPrefix = (text: string, prefix: string): string =>
     )
     .join('\n')
 
+/** Where the tag of a callout or a column ends that has a line of a list item for itself. */
+function listedLayoutTagEnd(source: string, index: number): number | undefined {
+  const lineEnd = layoutTagLineEnd(source, index)
+  const lineStart = source.lastIndexOf('\n', index - 1) + 1
+  const indent = unquoted(source.slice(lineStart, index))
+  return lineEnd !== null &&
+    indent &&
+    !indent.trim() &&
+    continuesListItem(source, lineStart, indent.length)
+    ? index + readLayoutTags(source.slice(index, lineEnd))[0].end
+    : undefined
+}
+
 /** The tag that starts at `index`: a block when its lines hold nothing else, or part of a text. */
 export function matchEmbedTag(
   source: string,
@@ -44,7 +61,7 @@ export function matchEmbedTag(
   if (source[index] !== '<') {
     return null
   }
-  const end = matchMarkdownEmbedTag(source, index)?.end
+  const end = matchMarkdownEmbedTag(source, index)?.end ?? listedLayoutTagEnd(source, index)
   const lineStart = source.lastIndexOf('\n', index - 1) + 1
   const prefix = source.slice(lineStart, index)
   if (end === undefined || (/\\*$/.exec(prefix)?.[0].length ?? 0) % 2 === 1) {

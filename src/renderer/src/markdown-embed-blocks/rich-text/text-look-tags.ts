@@ -13,7 +13,7 @@ const STEPS: Partial<Record<string, 1 | -1>> = {
 
 function decorate(doc: Node): DecorationSet {
   const decorations: Decoration[] = []
-  forEachLooks(doc, ({ looks }, start) => {
+  forEachLooks(doc, ({ looks }, start, parent) => {
     for (const { css, open, close } of looks) {
       for (const { from, to } of [open, close]) {
         decorations.push(Decoration.node(start + from, start + to, { style: 'display: none' }))
@@ -22,10 +22,11 @@ function decorate(doc: Node): DecorationSet {
         decorations.push(Decoration.inline(start + open.to, start + close.from, { style: css }))
         continue
       }
-      doc.nodesBetween(open.to, close.from, (node, pos) => {
+      const align = (node: Node, pos: number): boolean => {
         decorations.push(Decoration.node(pos, pos + node.nodeSize, { style: css }))
         return false
-      })
+      }
+      parent.nodesBetween(open.to, close.from, align, start)
     }
   })
   return DecorationSet.create(doc, decorations)

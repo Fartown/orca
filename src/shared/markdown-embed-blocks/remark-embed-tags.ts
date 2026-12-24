@@ -29,6 +29,9 @@ import {
   unmarkedImagePath,
   type MarkdownEmbedTagCode
 } from './embed-tag-code'
+import { mentionsLayoutTag } from './layout-tag'
+import { paragraphOf } from './paragraph-run'
+import { layOutTags, layOutTagsInHtml, layoutTagSyntax } from './remark-layout-tags'
 
 const TOKEN = 'markdownEmbedTag'
 // The parser finds the lines of a block by the tokens inside it.
@@ -175,6 +178,7 @@ const escapeHtml = (text: string): string =>
 
 /** A tag inside other HTML, where the block the HTML parser knows has to stand for it. */
 function rewriteHtml(node: Html): void {
+  node.value = layOutTagsInHtml(node.value)
   if (mentionsMarkdownEmbedTag(node.value)) {
     node.value = replaceMarkdownEmbedTags(node.value, (tag, written) => {
       const { language, value } = markdownEmbedTagCode(tag, written)
@@ -184,40 +188,20 @@ function rewriteHtml(node: Html): void {
 }
 
 const isCode = (node: Nodes): node is Code => node.type === 'code'
-const isBlank = (nodes: readonly PhrasingContent[]): boolean =>
-  nodes.every((node) => node.type === 'break' || (node.type === 'text' && !node.value.trim()))
 
 /** A block cannot be shown inside a paragraph, so the text around it becomes paragraphs of its own. */
 function splitParagraph(paragraph: Paragraph): RootContent[] {
   const parts: RootContent[] = []
   let run: PhrasingContent[] = []
-  const endRun = (): void => {
-    const [first, last] = [run[0], run.at(-1)]
-    if (first?.type === 'text' && parts.length > 0) {
-      first.value = first.value.trimStart()
-    }
-    if (last?.type === 'text') {
-      last.value = last.value.trimEnd()
-    }
-    if (!isBlank(run)) {
-      const position =
-        first?.position && last?.position
-          ? { start: first.position.start, end: last.position.end }
-          : undefined
-      parts.push({ type: 'paragraph', children: run, position })
-    }
-    run = []
-  }
   for (const child of paragraph.children) {
     if (isCode(child)) {
-      endRun()
-      parts.push(child)
+      parts.push(...paragraphOf(run), child)
+      run = []
     } else {
       run.push(child)
     }
   }
-  endRun()
-  return parts
+  return [...parts, ...paragraphOf(run)]
 }
 
 type Definitions = ReadonlyMap<string, Definition>
@@ -270,8 +254,9 @@ const placeAllTags = (tree: Root): void => placeTags(tree, definitionsIn(tree))
 export const remarkEmbedTagsInHtml = (): ((tree: Root) => void) => placeAllTags
 
 /**
- * Reads Feishu's `html5-block` and `whiteboard` tags as the fences that show the same thing. Runs
- * before the plugins that look at raw HTML, and after the ones that replace the parser.
+ * Reads Feishu's `html5-block` and `whiteboard` tags as the fences that show the same thing, and
+ * its `callout`, `grid` and `column` tags as blocks around what is between them. Runs before the
+ * plugins that look at raw HTML, and after the ones that replace the parser.
  */
 export function remarkEmbedTags(
   this: Processor,
@@ -280,20 +265,29 @@ export function remarkEmbedTags(
   const parse = this.parser
   if (parse) {
     this.parser = (source, file) => {
-      if (!mentionsMarkdownEmbedTag(source)) {
+      const isLaidOut = mentionsLayoutTag(source)
+      if (!isLaidOut && !mentionsMarkdownEmbedTag(source)) {
         return parse(source, file)
       }
       // Offsets count from after a byte order mark.
       const text = source.replace(/^\ufeff/, '')
       const { settings, micromarkExtensions = [], fromMarkdownExtensions = [] } = this.data()
-      return unified()
+      const tree = unified()
         .use(remarkParse)
         .data({
           settings,
-          micromarkExtensions: [...micromarkExtensions, embedTagSyntax(text, takesRest)],
+          micromarkExtensions: [
+            ...micromarkExtensions,
+            embedTagSyntax(text, takesRest),
+            ...(isLaidOut ? [layoutTagSyntax(text)] : [])
+          ],
           fromMarkdownExtensions: [...fromMarkdownExtensions, embedTagFromMarkdown(takesRest)]
         })
         .parse(source)
+      if (isLaidOut) {
+        layOutTags(tree, takesRest)
+      }
+      return tree
     }
   }
   return placeAllTags

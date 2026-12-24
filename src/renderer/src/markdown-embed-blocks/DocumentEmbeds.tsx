@@ -5,6 +5,8 @@ import { useAppStore } from '@/store/index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { documentEmbedFiles } from './document-embed-files'
 import { EmbedSurfaceContext, type EmbedDocument, type EmbedSurface } from './embed-surface'
+import './layout-blocks.css'
+import './layout-block-notes.css'
 
 /** The file of an editor tab, open for as long as a tab shows it or a preview of it. */
 const openFileDocument = (fileId: string): EmbedDocument => ({

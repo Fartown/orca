@@ -14,6 +14,7 @@ import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import type { HtmlBoxGuestMessage } from '../../../../shared/markdown-embed-blocks/html-box-messages'
 import { chatEmbedFiles } from '../document-embed-files'
 import { EmbedSurfaceContext, type EmbedDocument, type EmbedSurface } from '../embed-surface'
+import '../layout-blocks.css'
 
 /** A message, open for as long as the tab of its conversation is and has not gone on to another. */
 const openMessage = (

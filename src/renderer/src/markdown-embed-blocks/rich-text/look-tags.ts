@@ -76,14 +76,14 @@ export function looksOf(parent: Node | Fragment): Looks {
 /** Visits what holds pairs of tags between `from` and `to`, with the position its content starts at. */
 export function forEachLooks(
   doc: Node,
-  visit: (looks: Looks, start: number) => void,
+  visit: (looks: Looks, start: number, parent: Node) => void,
   from = 0,
   to = doc.content.size
 ): void {
-  visit(looksOf(doc), 0)
+  visit(looksOf(doc), 0, doc)
   doc.nodesBetween(from, to, (node, pos) => {
-    if (node.isTextblock) {
-      visit(looksOf(node), pos + 1)
+    if (!node.isLeaf && !node.isInline) {
+      visit(looksOf(node), pos + 1, node)
     }
     return !node.isTextblock
   })

@@ -5,6 +5,7 @@ import { expandMarkdownImageCarouselsForExport } from '../../document-images/mar
 import { buildMarkdownExportHtml } from './markdown-export-html'
 import { pinMermaidColors } from '../../../../../../shared/document-preview/mermaid-diagram'
 import { drawBoardsForPaper, whenPicturesAreThere } from '@/markdown-embed-blocks/paper-boards'
+import { styleLayoutsForPaper } from '@/markdown-embed-blocks/paper-layouts'
 import { putPagesOnPaper } from '@/markdown-embed-blocks/paper-pages'
 
 export type MarkdownExportPayload = {
@@ -76,6 +77,7 @@ export async function getActiveMarkdownExportPayload({
   }
   // Inline renderer-owned blob images because the hidden PDF window cannot resolve their URLs.
   await inlineBlobImageSources(clone)
+  styleLayoutsForPaper(clone)
 
   const renderedHtml = clone.innerHTML.trim()
   if (!renderedHtml) {

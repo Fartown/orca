@@ -30,6 +30,7 @@ export function boardOnPaper(source: BoardSource): HTMLElement {
   const { markup, title, mermaid } = source
   const { width, height } = source.size
   const sheet = document.createElement('div')
+  sheet.dataset.embedBlock = ''
   const root = readBoardDrawing(markup)
   if (!root) {
     return sheet

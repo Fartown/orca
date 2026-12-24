@@ -9,7 +9,7 @@ import { isWebPageCode } from '../../../shared/markdown-embed-blocks/embed-langu
 /** So many pages on either side of what the reader sees are in the document. */
 const PAGES_AROUND = 2
 
-const hasWebPage = (node: Nodes): boolean =>
+export const hasWebPage = (node: Nodes): boolean =>
   isWebPageCode(node) || ('children' in node && node.children.some(hasWebPage))
 
 /** Which blocks of a document have a web page in them. */

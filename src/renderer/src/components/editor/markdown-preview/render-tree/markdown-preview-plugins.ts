@@ -10,6 +10,10 @@ import remarkMath from 'remark-math'
 import { remarkMarkdownDocLinks } from '../../markdown/documents/markdown-doc-links'
 import { MARKDOWN_FRONT_MATTER_FORMATS } from '../../markdown/source-scanning/markdown-frontmatter'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../../../../../../shared/github/markdown/github-callouts'
+import {
+  LAYOUT_ATTRIBUTES,
+  LAYOUT_CLASSES
+} from '../../../../../../shared/markdown-embed-blocks/layout-look'
 import { remarkEmbedTags } from '../../../../../../shared/markdown-embed-blocks/remark-embed-tags'
 import {
   rehypeTextColors,
@@ -23,6 +27,7 @@ import { remarkAutolinkLiteralProseBoundary } from '@/lib/markdown/remark-autoli
 import { rehypePierreHighlight } from '@/lib/markdown/markdown-code-highlight'
 import { MARKDOWN_MATH_KATEX_SETTINGS } from '../../../../../../shared/markdown/markdown-math-rules'
 import { remarkSingleDollarMath } from '../../../../../../shared/markdown/chat-markdown-math'
+import { splitLongLayoutBlocks } from '@/markdown-embed-blocks/long-layout-blocks'
 import {
   escapeLiteralPercent,
   filesystemPathToFileUri
@@ -123,7 +128,12 @@ const markdownPreviewSanitizeSchema = {
       ...(defaultSchema.attributes?.code ?? []),
       ['className', /^language-[\w-]+$/, 'math-inline', 'math-display']
     ],
-    div: [...(defaultSchema.attributes?.div ?? []), ['className', /^language-[\w-]+$/], 'align'],
+    div: [
+      ...(defaultSchema.attributes?.div ?? []),
+      ['className', /^language-[\w-]+$/, ...LAYOUT_CLASSES],
+      ...LAYOUT_ATTRIBUTES,
+      'align'
+    ],
     details: [
       ...(defaultSchema.attributes?.details ?? []),
       'open',
@@ -170,6 +180,7 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [
   [rehypeSanitize, markdownPreviewSanitizeSchema],
   rehypeTextColors,
+  splitLongLayoutBlocks,
   rehypeSlug
 ]
 export const MARKDOWN_REHYPE_EXPANSION_PLUGINS: MarkdownPluginList = [

@@ -52,6 +52,7 @@ import { RichMarkdownCodeBlockLowlight } from '../code-blocks/rich-markdown-lowl
 import { RichMarkdownTaskList } from '../lists/rich-markdown-task-list'
 import { documentResourceAccess } from '@/lib/files/access/local-file-access'
 import { withEmbedTags } from '@/markdown-embed-blocks/rich-text/embed-tag-nodes'
+import { createLayoutNodes } from '@/markdown-embed-blocks/rich-text/layout-nodes'
 import { attachRichMarkdownImageErrorLink } from '../images/rich-markdown-image-error-link'
 import {
   readRichMarkdownImageRuntimeContext,
@@ -292,6 +293,7 @@ export function createRichMarkdownExtensions({
       : []),
     withEmbedTags(createRawMarkdownHtmlInline(codec.transport)),
     withEmbedTags(createRawMarkdownHtmlBlock(codec.transport)),
+    ...createLayoutNodes(codec.transport),
     createMarkdownDocLink(codec.transport),
     DragSelectionGuard,
     createRichMarkdownExtension(codec, htmlSuperscriptLinks).configure({

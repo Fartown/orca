@@ -1,5 +1,6 @@
 import { defaultSchema, type Options as SanitizeSchema } from 'rehype-sanitize'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../github/markdown/github-callouts'
+import { LAYOUT_ATTRIBUTES, LAYOUT_CLASSES } from '../markdown-embed-blocks/layout-look'
 
 export const commentMarkdownSanitizeSchema: SanitizeSchema = {
   ...defaultSchema,
@@ -24,7 +25,15 @@ export const commentMarkdownSanitizeSchema: SanitizeSchema = {
     ],
     div: [
       ...(defaultSchema.attributes?.div ?? []),
-      ['className', 'language-math', 'math-inline', 'math-display', 'whitespace-pre-wrap']
+      [
+        'className',
+        'language-math',
+        'math-inline',
+        'math-display',
+        'whitespace-pre-wrap',
+        ...LAYOUT_CLASSES
+      ],
+      ...LAYOUT_ATTRIBUTES
     ],
     td: [...(defaultSchema.attributes?.td ?? []), 'align'],
     th: [...(defaultSchema.attributes?.th ?? []), 'align']

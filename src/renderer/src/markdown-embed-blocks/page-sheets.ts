@@ -81,6 +81,7 @@ async function measure({ html, width, height }: HtmlBoxSnapshot): Promise<number
 export async function sheetsOf(page: HtmlBoxSnapshot): Promise<HTMLElement> {
   const { html, width } = page
   const sheets = document.createElement('div')
+  sheets.dataset.embedBlock = ''
   sheets.style.margin = '12px 0'
   const ends = await measure(page)
   const height = ends.at(-1) ?? page.height

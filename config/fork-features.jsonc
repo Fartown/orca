@@ -7329,6 +7329,10 @@
         "src/shared/markdown-embed-blocks/embed-language.ts",
         "src/shared/markdown-embed-blocks/embed-tag.ts",
         "src/shared/markdown-embed-blocks/remark-embed-tags.ts",
+        "src/shared/markdown-embed-blocks/layout-tag.ts",
+        "src/shared/markdown-embed-blocks/layout-look.ts",
+        "src/shared/markdown-embed-blocks/page-colors.ts",
+        "src/shared/markdown-embed-blocks/remark-layout-tags.ts",
         "src/shared/markdown-embed-blocks/html-box-document.ts",
         "src/shared/markdown-embed-blocks/html-box-guest-script.ts",
         "src/shared/markdown-embed-blocks/html-box-databases.ts",
@@ -7368,6 +7372,12 @@
         "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/text-look-tags.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/mend-look-tags.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/layout-tag-tokens.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/layout-nodes.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/layout-keys.ts",
+        "src/renderer/src/markdown-embed-blocks/layout-blocks.css",
+        "src/renderer/src/markdown-embed-blocks/layout-block-notes.css",
+        "src/renderer/src/markdown-embed-blocks/long-layout-blocks.ts",
         "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
         "src/renderer/src/markdown-embed-blocks/BoardBlock.tsx",
         "src/renderer/src/markdown-embed-blocks/SvgBoard.tsx",
@@ -7383,6 +7393,7 @@
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
         "src/renderer/src/markdown-embed-blocks/paper-boards.ts",
         "src/renderer/src/markdown-embed-blocks/paper-pages.ts",
+        "src/renderer/src/markdown-embed-blocks/paper-layouts.ts",
         "src/renderer/src/markdown-embed-blocks/page-on-paper.ts",
         "src/renderer/src/markdown-embed-blocks/board/board-on-paper.ts",
         "mobile/src/markdown-embed-blocks/MobileDiagramEmbedBlock.tsx",
@@ -7475,6 +7486,8 @@
         "src/renderer/src/components/editor/markdown/link-routing/markdown-preview-links.ts",
         "src/renderer/src/components/editor/markdown/render-mode/markdown-round-trip.ts",
         "src/renderer/src/components/editor/markdown/source-scanning/markdown-reference-link-normalization.ts",
+        "src/renderer/src/components/editor/markdown/source-scanning/markdown-tokenizer-start.ts",
+        "src/renderer/src/components/editor/rich-markdown/document/rich-markdown-source-transport.ts",
         "src/renderer/src/components/editor/rich-markdown/images/rich-markdown-image-context.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
         "src/renderer/src/components/editor/viewer-viewport/image-viewer-zoom.ts",
@@ -7509,6 +7522,7 @@
         "src/renderer/src/runtime/files/reads/runtime-paged-file-read.ts",
         "src/renderer/src/runtime/files/watching/worktree-file-change-event.ts",
         "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/slices/worktrees/worktree.test-fixture.ts",
         "src/renderer/src/store/use-app-store-keys.ts",
         "mobile/src/components/feedback/MobileStateView.tsx",
         "mobile/src/components/feedback/TransientToast.tsx",
@@ -7663,6 +7677,21 @@
           "why": "the colors a document gives its text show in the preview"
         },
         {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "...LAYOUT_ATTRIBUTES,",
+          "why": "the callouts and columns of a Feishu document get past the sanitizer of the preview"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "  splitLongLayoutBlocks,",
+          "why": "the preview draws a document block by block, so a long callout is several of them"
+        },
+        {
+          "file": "src/shared/markdown/comment-markdown-sanitize-schema.ts",
+          "mustContain": "...LAYOUT_ATTRIBUTES",
+          "why": "the same past the sanitizer of a chat"
+        },
+        {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
           "mustContain": "markdownEmbedCode(props.node)",
           "why": "the read-only preview draws svg fences and runs html-box pages instead of listing their source"
@@ -7711,6 +7740,11 @@
           "file": "src/renderer/src/components/editor/markdown/export/markdown-export-extract.ts",
           "mustContain": "putPagesOnPaper(subtree, clone)",
           "why": "an exported PDF shows each web page as it looks, where the export has no scripts to run it"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/export/markdown-export-extract.ts",
+          "mustContain": "styleLayoutsForPaper(clone)",
+          "why": "callouts and columns look the same in an exported PDF, which has none of the app's styles"
         },
         {
           "file": "src/renderer/src/components/editor/document-images/useLocalImageSrc.ts",
@@ -7796,6 +7830,16 @@
           "file": "src/renderer/src/components/editor/rich-markdown/schema/rich-markdown-extensions.ts",
           "mustContain": "withEmbedTags(createRawMarkdownHtmlBlock(codec.transport))",
           "why": "those pieces are shown as the blocks they stand for"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/schema/rich-markdown-extensions.ts",
+          "mustContain": "...createLayoutNodes(codec.transport)",
+          "why": "what is in a callout or a column is edited like the rest of the document, and its tags are saved as they were written"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/document/rich-markdown-literal-serialization.ts",
+          "mustContain": "  'calloutBlock',",
+          "why": "text typed in a callout or a column is saved without escapes it does not need, like text anywhere else"
         },
         {
           "file": "src/renderer/src/components/editor/rich-markdown/search/rich-markdown-search.ts",
@@ -7946,6 +7990,7 @@
         "mobile/src/markdown-embed-blocks/html-box/page-files.test.ts",
         "src/main/markdown-embed-blocks/page-modules.test.ts",
         "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",
+        "src/shared/markdown-embed-blocks/remark-layout-tags.test.ts",
         "src/shared/markdown-embed-blocks/html-box-database-host.test.ts",
         "src/shared/markdown-embed-blocks/html-box-storage.test.ts",
         "src/renderer/src/markdown-embed-blocks/page-blocks.test.ts",
@@ -7957,6 +8002,7 @@
         "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/text-look-tags.test.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/layout-nodes.test.ts",
         "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts",
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts"
       ],

@@ -1,5 +1,6 @@
 import type { Nodes, Root } from 'mdast'
 import remarkParse from 'remark-parse'
+import remend from 'remend'
 import { unified } from 'unified'
 import { expect, it } from 'vitest'
 import {
@@ -26,12 +27,17 @@ function blocks(source: string): string[] {
 }
 
 /** The blocks of a message that arrives `step` characters at a time. */
-function streamed(source: string, step: number): string[] {
+function streamed(
+  source: string,
+  step: number,
+  onStep: (texts: string[]) => void = () => undefined
+): string[] {
   let split: MarkdownBlockSplit | null = null
   for (let end = step; end < source.length + step; end += step) {
     split = splitMarkdownTopLevelBlocks(source.slice(0, end), split, true, (part) =>
       parser.parse(part)
     )
+    onStep(split.blocks.map(({ text }) => text))
   }
   return split?.blocks.flatMap(({ text }) => blocks(text)) ?? []
 }
@@ -75,4 +81,53 @@ it('takes a page that is still being written for one block, and a name in a sent
     'paragraph(用 |<html5-block>| 标签。)',
     'paragraph(下一段。)'
   ])
+})
+
+it('keeps callouts and columns whole while they arrive, without a glimpse of their tags', () => {
+  const reply = `先说一句。
+
+<callout emoji="💡" background-color="light-orange">
+
+**重点**
+
+- 甲
+- 乙
+
+</callout>
+
+两栏：
+
+<grid>
+<column width-ratio="0.500000">
+
+左
+
+</column>
+<column width-ratio="0.500000">
+
+<callout emoji="💡">右</callout>
+
+</column>
+</grid>
+
+后面的话。`
+  const expected = [
+    'paragraph(先说一句。)',
+    'layoutBlock(paragraph(strong(重点))|list(listItem(paragraph(甲))|listItem(paragraph(乙))))',
+    'paragraph(两栏：)',
+    'layoutBlock(layoutBlock(paragraph(左))|layoutBlock(layoutBlock(paragraph(右))))',
+    'paragraph(后面的话。)'
+  ]
+  expect(blocks(reply)).toEqual(expected)
+  for (const step of [1, 3, 7, 40]) {
+    const shown = new Set<string>()
+    const arrived = streamed(reply, step, (texts) => {
+      const last = texts.at(-1) ?? ''
+      const text = [...texts.slice(0, -1), remend(last)].flatMap(blocks).join('')
+      shown.add(/<.*/s.exec(text)?.[0] ?? '')
+    })
+    expect(arrived).toEqual(expected)
+    // A lone `<` after text could still be anything.
+    expect([...shown].filter((text) => !/^<\)+$/.test(text))).toEqual([''])
+  }
 })

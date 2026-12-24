@@ -1,0 +1,102 @@
+/* Review notes and comments on the blocks inside callouts and columns. */
+
+/* How far a block is from its button, which is after it in the app and before it on a shared page. */
+.orca-callout {
+  --to-note-button: 21px;
+  --back-to-note-button: 55px;
+}
+
+.orca-column {
+  --to-note-button: 2px;
+  --back-to-note-button: 2px;
+}
+
+.orca-column .orca-callout {
+  --to-note-button: 19px;
+  --back-to-note-button: 51px;
+}
+
+/* The rail stays in line with the one outside the callout: past 16px of padding and a border. */
+@container markdown-doc (width > 696px) {
+  .orca-callout
+    :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
+      .orca-column *,
+      :is(.markdown-annotation-block, .markdown-annotation-list-block) *
+    ) {
+    column-gap: 49px;
+    margin-right: calc(-1 * var(--md-rail-space) - 17px);
+  }
+}
+
+@container markdown-doc (width <= 696px) {
+  .markdown-body
+    .orca-callout
+    :not(.has-review-notes, .is-adding-note)
+    > .markdown-annotation-controls
+    > .markdown-annotation-add {
+    right: calc(-20px - var(--to-note-button));
+  }
+}
+
+/* Beside a column is another one: its notes are below their block, and the button is between the two. */
+.orca-column :is(.markdown-annotation-block, .markdown-annotation-list-block) {
+  display: block;
+  margin-right: 0;
+}
+
+.orca-column .markdown-annotation-controls {
+  position: static;
+  margin-top: 0;
+}
+
+.orca-column :is(.has-review-notes, .is-adding-note) > .markdown-annotation-controls {
+  margin-top: 6px;
+}
+
+.orca-column
+  :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
+    .has-review-notes,
+    .is-adding-note
+  )
+  > .markdown-annotation-controls
+  > .markdown-annotation-note-stack {
+  display: none;
+}
+
+.markdown-body
+  .orca-column
+  :is(.markdown-annotation-block, .markdown-annotation-list-block)
+  > .markdown-annotation-controls
+  > .markdown-annotation-add {
+  position: absolute;
+  top: 2px;
+  right: calc(-20px - var(--to-note-button));
+  left: auto;
+}
+
+.orca-column :is(.orca-diff-comment-header, .orca-diff-comment-actions-pill) {
+  flex-wrap: wrap;
+}
+
+/* The pointer is still on the block on its way to the button. */
+.markdown-body
+  :is(.orca-callout, .orca-column)
+  .markdown-annotation-controls
+  > .markdown-annotation-add::before {
+  position: absolute;
+  inset: -2px -2px -2px calc(-1px - var(--to-note-button));
+  content: '';
+}
+
+.orca-callout .orca-share-comment-block::before {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: var(--back-to-note-button);
+  height: 24px;
+  content: '';
+}
+
+:is(.orca-callout, .orca-column) .orca-share-comment-block > .markdown-annotation-add {
+  left: calc(-20px - var(--back-to-note-button));
+}
