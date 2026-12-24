@@ -4,6 +4,7 @@ import type { LookupFunction } from 'node:net'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
 import { getMainHttpClient } from '../network/http-client'
 import { mainSessionFetch } from '../network/main-session-fetch'
+import { pageWrites, type PageWrite } from '../markdown-embed-blocks/page-write'
 import { onProxySessionReadinessChanged } from '../network/proxy-session-readiness-listeners'
 import {
   isProxySessionApplicationReady,
@@ -39,10 +40,12 @@ export type LinkPreviewResourceRequest = {
   headers?: Record<string, string>
   /** Hand over whatever answers, an error page included; `mimeTypes` then counts for nothing. */
   anyAnswer?: boolean
+  /** Sent instead of a GET. What may have reached the site is never sent again. */
+  write?: PageWrite
 }
 
 type Hop =
-  | { kind: 'redirect'; location: string }
+  | { kind: 'redirect'; status: number; location: string }
   | { kind: 'resource'; resource: LinkPreviewResource }
 
 type ResponseHead = {
@@ -57,7 +60,7 @@ type BodyReader = {
   end(): Hop
 }
 
-/** GET without cookies, re-checking every redirect hop; direct hops pin through `guardedLookup` while proxied hops follow the app's proxy policy. */
+/** GET or `write` without cookies, re-checking every redirect hop; direct hops pin through `guardedLookup` while proxied hops follow the app's proxy policy. */
 export async function fetchLinkPreviewResource(
   target: string,
   request: LinkPreviewResourceRequest
@@ -78,18 +81,15 @@ export async function fetchLinkPreviewResource(
     if (hop?.kind !== 'redirect') {
       return hop?.resource ?? null
     }
+    request = pageWrites.redirected(request, hop.status)
     url = redirects < MAX_REDIRECTS ? linkPreviewTarget(hop.location, url) : null
   }
   return null
 }
 
 function requestHeaders(request: LinkPreviewResourceRequest): Record<string, string> {
-  return (
-    request.headers ?? {
-      accept: request.kind === 'page' ? 'text/html' : 'image/*',
-      'user-agent': USER_AGENT
-    }
-  )
+  const accept = request.kind === 'page' ? 'text/html' : 'image/*'
+  return request.headers ?? { accept, 'user-agent': USER_AGENT }
 }
 
 function readHead(
@@ -100,7 +100,7 @@ function readHead(
   const { status, location } = head
   const found = status >= 200 && status < 300
   if (REDIRECT_STATUSES.has(status) || !(found || request.anyAnswer)) {
-    return REDIRECT_STATUSES.has(status) && location ? { kind: 'redirect', location } : null
+    return REDIRECT_STATUSES.has(status) && location ? { kind: 'redirect', status, location } : null
   }
   const mimeType = head.contentType.split(';')[0].trim().toLowerCase()
   if (
@@ -163,13 +163,13 @@ function requestDirect(url: URL, request: LinkPreviewResourceRequest): Promise<H
       }
     }
     const client = url.protocol === 'https:' ? https : http
-    const outgoing = client.get(
+    const outgoing = client.request(
       url,
       {
         agent: false,
         lookup: request.lookup ?? guardedLookup,
         signal: request.signal,
-        headers: requestHeaders(request)
+        ...pageWrites.nodeOptions(requestHeaders(request), request.write)
       },
       (response) => {
         const outcome = readHead(
@@ -206,6 +206,7 @@ function requestDirect(url: URL, request: LinkPreviewResourceRequest): Promise<H
       }
     )
     outgoing.on('error', () => settle(null))
+    outgoing.end(request.write?.body)
   })
 }
 
@@ -215,6 +216,7 @@ async function requestProxied(
   route: Extract<LinkPreviewRoute, { kind: 'proxy' }>
 ): Promise<Hop | null> {
   const init: RequestInit = {
+    ...pageWrites.fetchInit(request.write),
     redirect: 'manual',
     credentials: 'omit',
     cache: 'no-store',
@@ -248,8 +250,8 @@ async function requestProxied(
         )
         response = await waitForPromiseWithSignal(pending, request.signal)
         break
-      } catch {
-        continue
+      } catch (error) {
+        pageWrites.assertMayRepeat(request.write, error)
       }
     }
     if (!response) {

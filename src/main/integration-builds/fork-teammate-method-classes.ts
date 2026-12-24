@@ -52,8 +52,10 @@ const FORK_REFUSED_METHODS = [
   'nestedRepos.repoFileDiff',
   'nestedRepos.workspaceStatus',
   // markdown-embed-blocks
+  'markdownEmbed.pageBody',
   'markdownEmbed.pageFile',
-  'markdownEmbed.pageModules'
+  'markdownEmbed.pageModules',
+  'markdownEmbed.pageSend'
 ]
 
 /** Upstream's teammate method table as is, with the fork's methods appended to `refused`. */

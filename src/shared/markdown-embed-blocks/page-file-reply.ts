@@ -1,5 +1,6 @@
 /** What the computer hands a phone's page of a file on the web, or the first part of it. */
 export type PageFileReply = {
+  /** Zero while the site has not answered a request yet: its answer is to be asked for again. */
   status: number
   /** The address that answered, after redirects. */
   url: string

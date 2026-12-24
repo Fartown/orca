@@ -7312,6 +7312,8 @@
         "docs/issue/Markdown嵌入块/**"
       ],
       "requiredFiles": [
+        "src/main/markdown-embed-blocks/page-requests.ts",
+        "src/main/markdown-embed-blocks/page-write.ts",
         "mobile/src/markdown-embed-blocks/MobileHtmlBoxBlock.tsx",
         "mobile/src/markdown-embed-blocks/MobileChatEmbeds.tsx",
         "mobile/src/markdown-embed-blocks/html-box/MobileHtmlBoxStage.tsx",
@@ -7875,6 +7877,7 @@
         }
       ],
       "tests": [
+        "src/main/markdown-embed-blocks/page-requests.test.ts",
         "mobile/src/markdown-embed-blocks/html-box/kept-values.test.ts",
         "src/main/markdown-embed-blocks/page-modules.test.ts",
         "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",

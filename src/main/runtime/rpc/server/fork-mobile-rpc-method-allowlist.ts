@@ -10,8 +10,10 @@ export const FORK_MOBILE_RPC_METHOD_ALLOWLIST = new Set([
   'fileAttachment.appendUploadChunk',
   'fileAttachment.commitUpload',
   'fileAttachment.startUpload',
+  'markdownEmbed.pageBody',
   'markdownEmbed.pageFile',
-  'markdownEmbed.pageModules'
+  'markdownEmbed.pageModules',
+  'markdownEmbed.pageSend'
 ])
 
 export function isMobileRpcMethodAllowed(method: string): boolean {
