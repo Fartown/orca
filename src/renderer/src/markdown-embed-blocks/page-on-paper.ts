@@ -122,9 +122,12 @@ export async function pageOnPaper(
   text: PageText | undefined
 ): Promise<HTMLElement> {
   const run = htmlBoxIn(block)
-  const page = run
-    ? await takeAsItIs(run, block)
-    : await takeAfresh(await written(text), Math.max(block.clientWidth, PAPER_WIDTH))
+  // Until the page of a changed text is there, the reader still has the one before it.
+  const isOutdated = typeof text === 'string' && run?.source !== text
+  const page =
+    run && !isOutdated
+      ? await takeAsItIs(run, block)
+      : await takeAfresh(await written(text), Math.max(block.clientWidth, PAPER_WIDTH))
   if (page) {
     return sheetsOf(page)
   }
