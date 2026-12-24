@@ -1,3 +1,6 @@
+import { createCoalescingKeyedRunner } from '../../../../src/shared/concurrency/coalescing-keyed-runner'
+import { runKeyedSerializedOperation } from '../../../../src/shared/concurrency/keyed-serialized-operations'
+import { memoizeSuccessfulLoad } from '../../../../src/shared/concurrency/memoize-successful-load'
 import type { HtmlBoxKeeping } from '../../../../src/shared/markdown-embed-blocks/html-box-connection'
 import type {
   HtmlBoxDatabaseChange,
@@ -7,8 +10,7 @@ import type {
   HtmlBoxStorage,
   HtmlBoxStorageChange
 } from '../../../../src/shared/markdown-embed-blocks/html-box-messages'
-import { memoizeSuccessfulLoad } from '../../../../src/shared/concurrency/memoize-successful-load'
-import { keepRows, readKeptRows } from './kept-rows'
+import { eraseKeptRows, readKeptRows, writeKeptRows } from './kept-rows'
 import { fromKeptValue, toKeptValue } from './kept-values'
 
 const STORAGE = 'storage'
@@ -30,31 +32,105 @@ const isFields = (value: unknown): value is Record<string, unknown> =>
 /** Two keys are the same key when they are written the same way. */
 const keyName = async (key: IDBValidKey): Promise<string> => JSON.stringify(await toKeptValue(key))
 
-const storage = new Map<string, string>()
+/** What the phone has kept, and no more than that. */
+let storage: ReadonlyMap<string, string> = new Map()
 const loadStorage = memoizeSuccessfulLoad(async () => {
   const kept = await readKeptRows(STORAGE)
-  for (const [key, value] of Object.entries(isFields(kept) ? kept : {})) {
-    storage.set(key, String(value))
-  }
+  const entries = Object.entries(isFields(kept) ? kept : {})
+  storage = new Map(entries.map(([key, value]) => [key, String(value)]))
 })
 type Listener = (change: HtmlBoxStorageChange, from: string | null) => void
 const listeners = new Set<Listener>()
+const tell: Listener = (change, from) => listeners.forEach((listener) => listener(change, from))
+
+type Wanted = { change: HtmlBoxStorageChange; from: string; isRefused: boolean }
+/** Changes that came while the ones before them were being kept, in the order they were made. */
+const waiting: Wanted[] = []
+const inTurn = createCoalescingKeyedRunner<void>()
+
+function changed(before: ReadonlyMap<string, string>, wanted: Wanted[]): Map<string, string> {
+  const after = new Map(before)
+  for (const { change } of wanted) {
+    if (change.key === null) {
+      after.clear()
+    } else if (change.value === null) {
+      after.delete(change.key)
+    } else {
+      after.set(change.key, change.value)
+    }
+  }
+  return after
+}
+
+function refuse(wanted: Wanted): void {
+  const { change, from } = wanted
+  if (change.value !== null) {
+    wanted.isRefused = true
+    return
+  }
+  // It is gone from the page that removed it, and has to come back there.
+  tell(change, from)
+  for (const [key, value] of storage) {
+    if (change.key === null || change.key === key) {
+      tell({ key, value }, null)
+    }
+  }
+}
+
+async function keepChanges(wanted: Wanted[]): Promise<void> {
+  const next = changed(storage, wanted)
+  try {
+    await writeKeptRows(STORAGE, Object.fromEntries(next))
+  } catch {
+    if (wanted.length === 1) {
+      refuse(wanted[0])
+      return
+    }
+    // One of them may be too large; the others need not go with it.
+    for (const each of wanted) {
+      await keepChanges([each])
+    }
+    return
+  }
+  storage = next
+  wanted.forEach(({ change, from }) => tell(change, from))
+}
 
 /** Databases a page has asked for since the app started; null for one there is not. */
 const databases = new Map<string, Promise<Database | null>>()
-const versions = new Map<string, number>()
+/** For `indexedDB.databases()` alone: a database is there, and opens, whether or not it is listed. */
+let versions: ReadonlyMap<string, number> = new Map()
 const loadVersions = memoizeSuccessfulLoad(async () => {
   const kept = await readKeptRows(DATABASES)
-  for (const [name, version] of Object.entries(isFields(kept) ? kept : {})) {
-    versions.set(name, Number(version))
-  }
+  const entries = Object.entries(isFields(kept) ? kept : {})
+  versions = new Map(entries.map(([name, version]) => [name, Number(version)]))
 })
+const listing = new Map<string, Promise<void>>()
+const listDatabase = (name: string, version: number | null): Promise<void> =>
+  runKeyedSerializedOperation(listing, DATABASES, async () => {
+    await loadVersions()
+    if (versions.get(name) === (version ?? undefined)) {
+      return
+    }
+    const next = new Map(versions)
+    if (version === null) {
+      next.delete(name)
+    } else {
+      next.set(name, version)
+    }
+    await writeKeptRows(DATABASES, Object.fromEntries(next))
+    versions = next
+  })
 
 async function readDatabase(name: string): Promise<Database | null> {
-  // Written by this module alone, in the shape of WrittenDatabase.
-  const kept: unknown = fromKeptValue(await readKeptRows(databaseRow(name)))
-  if (!isFields(kept) || !Array.isArray(kept.stores) || !Array.isArray(kept.records)) {
+  const row = await readKeptRows(databaseRow(name))
+  if (row === null) {
     return null
+  }
+  // Written by this module alone, in the shape of WrittenDatabase.
+  const kept: unknown = fromKeptValue(row)
+  if (!isFields(kept) || !Array.isArray(kept.stores) || !Array.isArray(kept.records)) {
+    throw new DOMException('This database is in a form unknown here.', 'UnknownError')
   }
   const records = new Map<string, Map<string, KeptRecord>>()
   for (const [store, entries] of kept.records) {
@@ -74,44 +150,26 @@ function openDatabase(name: string): Promise<Database | null> {
   return open
 }
 
-async function keepDatabase(name: string, version: number | null): Promise<void> {
-  await loadVersions()
-  if (versions.get(name) !== (version ?? undefined)) {
-    if (version === null) {
-      versions.delete(name)
-    } else {
-      versions.set(name, version)
-    }
-    await keepRows(DATABASES, async () => Object.fromEntries(versions))
+function writtenDatabase({ version, stores, records }: Database): Promise<unknown> {
+  const written: WrittenDatabase = {
+    version,
+    stores,
+    records: Array.from(records, ([store, byKey]) => [store, Array.from(byKey.values())])
   }
-  await keepRows(databaseRow(name), async () => {
-    const database = await databases.get(name)
-    if (!database) {
-      return null
-    }
-    const records = Array.from(
-      database.records,
-      ([store, byKey]): WrittenDatabase['records'][0] => [store, Array.from(byKey.values())]
-    )
-    return toKeptValue({ version: database.version, stores: database.stores, records })
-  })
+  return toKeptValue(written)
 }
 
 const inOrder = ([one]: KeptRecord, [other]: KeptRecord): number => indexedDB.cmp(one, other)
 
 const onPhone: HtmlBoxKeeping = {
-  change(change, from) {
+  async change(change, from) {
+    const wanted: Wanted = { change, from, isRefused: false }
+    waiting.push(wanted)
+    await inTurn(STORAGE, 'keep', () => keepChanges(waiting.splice(0)))
     const { key, value } = change
-    if (key === null) {
-      storage.clear()
-    } else if (value === null) {
-      storage.delete(key)
-    } else {
-      storage.set(key, value)
-    }
-    keepRows(STORAGE, async () => Object.fromEntries(storage)).catch(() => undefined)
-    listeners.forEach((listener) => listener(change, from))
-    return null
+    return wanted.isRefused && key !== null && value !== null
+      ? { key, value, kept: storage.get(key) ?? null }
+      : null
   },
   subscribe(listener) {
     listeners.add(listener)
@@ -140,9 +198,9 @@ const onPhone: HtmlBoxKeeping = {
         return { kept: false, version: present?.version ?? 0 }
       }
       // An upgrade may have dropped or renamed stores; it comes with every record there still is.
-      const records = from === version && present ? present.records : new Map()
+      const records = new Map(from === version ? present?.records : null)
       for (const { store, cleared, puts, deletes } of changes) {
-        const byKey: Map<string, KeptRecord> = (!cleared && records.get(store)) || new Map()
+        const byKey = new Map(cleared ? null : records.get(store))
         for (const record of puts) {
           byKey.set(await keyName(record[0]), record)
         }
@@ -151,19 +209,16 @@ const onPhone: HtmlBoxKeeping = {
         }
         records.set(store, byKey)
       }
-      databases.set(name, Promise.resolve({ version, stores, records }))
-      try {
-        await keepDatabase(name, version)
-      } catch (error) {
-        // What was not kept is not there either: the next page reads what is.
-        databases.delete(name)
-        throw error
-      }
+      const database = { version, stores, records }
+      await writeKeptRows(databaseRow(name), await writtenDatabase(database))
+      databases.set(name, Promise.resolve(database))
+      await listDatabase(name, version).catch(() => undefined)
       return { kept: true, version }
     },
     async remove(name) {
+      await eraseKeptRows(databaseRow(name))
       databases.set(name, Promise.resolve(null))
-      await keepDatabase(name, null)
+      await listDatabase(name, null).catch(() => undefined)
     }
   }
 }
@@ -182,12 +237,13 @@ const nothingKept: HtmlBoxKeeping = {
 
 /** Where pages on this phone keep things: the phone's own store, since the app's page has none. */
 export async function openKeepingOnPhone(isAnswer: boolean): Promise<{
-  storage: HtmlBoxStorage
+  /** What a page that starts now finds; what changes later, it hears from `keeping`. */
+  storage: () => HtmlBoxStorage
   keeping: HtmlBoxKeeping
 }> {
   if (isAnswer) {
-    return { storage: {}, keeping: nothingKept }
+    return { storage: () => ({}), keeping: nothingKept }
   }
   await loadStorage()
-  return { storage: Object.fromEntries(storage), keeping: onPhone }
+  return { storage: () => Object.fromEntries(storage), keeping: onPhone }
 }

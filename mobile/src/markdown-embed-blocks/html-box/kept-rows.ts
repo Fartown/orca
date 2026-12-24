@@ -1,12 +1,11 @@
-import { createCoalescingKeyedRunner } from '../../../../src/shared/concurrency/coalescing-keyed-runner'
+import { runKeyedSerializedOperation } from '../../../../src/shared/concurrency/keyed-serialized-operations'
 import {
   decodeDeviceStoreValue,
   encodeDeviceStoreValue
 } from '../../device-store/device-store-value-codec'
 import {
   readPageDeviceStore,
-  type PageDeviceStore,
-  type PageDeviceStoreWriteOp
+  type PageDeviceStore
 } from '../../mobile-web-shell/bridge/page-storage/page-device-store'
 
 /** Room of its own that pages may fill; the phone empties it before it would run out of space. */
@@ -15,95 +14,143 @@ const TABLE = 'cache'
 const PART_CHARS = 512_000
 const PARTS_MAX = 16
 
-/** Values go under one of two names in turn, so an unfinished write never spoils the one before. */
-type Head = { turn: 'a' | 'b'; parts: number }
+/** Values go in one of two places in turn, so a write that fails halfway leaves the one before it whole. */
+const TURNS = ['a', 'b'] as const
+type Turn = (typeof TURNS)[number]
+/** What is in one of the two: the `count`th value under its name, in so many parts. */
+type Head = { turn: Turn; count: number; parts: number }
 
+/** Null for a name nothing is kept under. */
 const heads = new Map<string, Head | null>()
-const writes = createCoalescingKeyedRunner<void>()
+/** A read in the middle of a write would find the parts of two values. */
+const queues = new Map<string, Promise<void>>()
+
+// A name may be anything. It goes last, or the parts under one name could be the head of another.
+const headKey = (name: string, turn: Turn): string => `html-box/${turn}/${name}`
+const partKeys = (name: string, turn: Turn, parts: number): string[] =>
+  Array.from({ length: parts }, (_, index) => `html-box-part/${turn}${index}/${name}`)
+const erasing = (keys: string[]) => keys.map((key) => ({ key, value: null }))
 
 function deviceStore(): PageDeviceStore | null {
   const store = readPageDeviceStore()
   return store?.available() ? store : null
 }
 
-const rowName = (name: string): string => `html-box/${name}`
-const partNames = (name: string, { turn, parts }: Head): string[] =>
-  Array.from({ length: parts }, (_, index) => `${rowName(name)}/${turn}${index}`)
+async function readRows(store: PageDeviceStore, keys: string[]): Promise<(string | null)[]> {
+  const read = await store.read(TABLE, keys)
+  if (read.status !== 'ok') {
+    throw new DOMException('The phone did not say what is kept here.', 'UnknownError')
+  }
+  return Array.from(read.values)
+}
 
-function readHead(row: string | null | undefined): Head | null {
-  const value: unknown = row ? decodeDeviceStoreValue(row) : null
+async function writeRows(rows: { key: string; value: string | null }[]): Promise<void> {
+  const result = await deviceStore()?.write(TABLE, rows)
+  if (!result?.written) {
+    throw new DOMException('The phone had no room for it.', 'QuotaExceededError')
+  }
+}
+
+function readHead(turn: Turn, row: string | null): Head | null {
+  const value: unknown = row === null ? null : decodeDeviceStoreValue(row)
   return typeof value === 'object' &&
     value !== null &&
-    'turn' in value &&
+    'count' in value &&
     'parts' in value &&
-    (value.turn === 'a' || value.turn === 'b') &&
+    typeof value.count === 'number' &&
     typeof value.parts === 'number'
-    ? { turn: value.turn, parts: value.parts }
+    ? { turn, count: value.count, parts: value.parts }
     : null
 }
 
-/** What is kept under a name on this phone, for the computer the page came from; null for nothing. */
-export async function readKeptRows(name: string): Promise<unknown> {
-  const store = deviceStore()
-  const read = await store?.read(TABLE, [rowName(name)])
-  if (!store || read?.status !== 'ok') {
-    return null
-  }
-  const head = readHead(read.values[0])
-  heads.set(name, head)
-  const parts = head ? await store.read(TABLE, partNames(name, head)) : null
-  if (parts?.status !== 'ok' || parts.values.some((part) => part === null)) {
-    return null
-  }
-  return decodeDeviceStoreValue(parts.values.join('')) ?? null
-}
-
-async function writeRows(name: string, value: unknown): Promise<void> {
+async function read(name: string): Promise<unknown> {
   const store = deviceStore()
   if (!store) {
-    return
+    return null
   }
-  const put = async (ops: PageDeviceStoreWriteOp[]): Promise<void> => {
-    const result = await store.write(TABLE, ops)
-    if (!result.written) {
-      throw new DOMException('The phone had no room for it.', 'QuotaExceededError')
+  const rows = await readRows(
+    store,
+    TURNS.map((turn) => headKey(name, turn))
+  )
+  const found = TURNS.map((turn, index) => readHead(turn, rows[index] ?? null))
+    .filter((head) => head !== null)
+    .sort((one, other) => other.count - one.count)
+  for (const head of found) {
+    const parts = await readRows(store, partKeys(name, head.turn, head.parts))
+    const value = parts.includes(null) ? undefined : decodeDeviceStoreValue(parts.join(''))
+    if (value !== undefined) {
+      heads.set(name, head)
+      return value
     }
   }
-  const old = heads.get(name) ?? null
-  const dropOld = old ? partNames(name, old).map((key) => ({ key, value: null })) : []
-  if (value === null) {
-    await put([{ key: rowName(name), value: null }, ...dropOld])
-    heads.set(name, null)
-    return
+  if (rows.some((row) => row !== null)) {
+    // As browsers do: the page is told once that it is lost, and the next time it starts over.
+    await erase(name).catch(() => undefined)
+    throw new DOMException('What was kept here is broken.', 'UnknownError')
   }
+  heads.set(name, null)
+  return null
+}
+
+async function write(name: string, value: unknown): Promise<void> {
+  if (!heads.has(name)) {
+    await read(name)
+  }
+  const old = heads.get(name) ?? null
   const text = encodeDeviceStoreValue(value)
   const head: Head = {
     turn: old?.turn === 'a' ? 'b' : 'a',
+    count: (old?.count ?? 0) + 1,
     parts: Math.ceil(text.length / PART_CHARS)
   }
   if (head.parts > PARTS_MAX) {
     throw new DOMException('A page may keep no more than this.', 'QuotaExceededError')
   }
-  const parts = partNames(name, head).map((key, index) => ({
+  const parts = partKeys(name, head.turn, head.parts).map((key, index) => ({
     key,
     value: text.slice(index * PART_CHARS, (index + 1) * PART_CHARS)
   }))
-  const headRow = { key: rowName(name), value: encodeDeviceStoreValue(head) }
-  if (parts.length === 1) {
-    // Goes to the phone in one piece, which is kept whole or not at all.
-    await put([...parts, headRow, ...dropOld])
-    heads.set(name, head)
-    return
+  const { count } = head
+  const headRow = {
+    key: headKey(name, head.turn),
+    value: encodeDeviceStoreValue({ count, parts: head.parts })
   }
-  await put(parts)
-  await put([headRow])
+  if (parts.length > 1) {
+    await writeRows(parts)
+    await writeRows([headRow])
+  } else {
+    await writeRows([...parts, headRow])
+  }
   heads.set(name, head)
-  if (dropOld.length > 0) {
-    await put(dropOld)
+  if (old) {
+    // The new value is kept whether or not the old one can be cleared away.
+    const left = [headKey(name, old.turn), ...partKeys(name, old.turn, old.parts)]
+    await writeRows(erasing(left)).catch(() => undefined)
   }
 }
 
-/** Keeps what `read` answers when its turn comes; changes made meanwhile go in one write. */
-export function keepRows(name: string, read: () => Promise<unknown>): Promise<void> {
-  return writes(name, 'write', async () => writeRows(name, await read()))
+async function erase(name: string): Promise<void> {
+  await writeRows(erasing(TURNS.map((turn) => headKey(name, turn))))
+  heads.set(name, null)
+  // Nothing leads to the parts any more.
+  const left = TURNS.flatMap((turn) => partKeys(name, turn, PARTS_MAX))
+  await writeRows(erasing(left)).catch(() => undefined)
+}
+
+/**
+ * What is kept under a name on this phone, for the computer the page came from; null for nothing.
+ * Rejects when that cannot be told: it must not be taken for nothing, and written over.
+ */
+export function readKeptRows(name: string): Promise<unknown> {
+  return runKeyedSerializedOperation(queues, name, () => read(name))
+}
+
+/** Rejects when it could not be kept; what was there before then still is. */
+export function writeKeptRows(name: string, value: unknown): Promise<void> {
+  return runKeyedSerializedOperation(queues, name, () => write(name, value))
+}
+
+/** Rejects when it is still there. */
+export function eraseKeptRows(name: string): Promise<void> {
+  return runKeyedSerializedOperation(queues, name, () => erase(name))
 }

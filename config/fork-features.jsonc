@@ -7408,6 +7408,7 @@
         "mobile/src/transport/rpc/rpc-operation-result-reader.ts",
         "mobile/src/transport/rpc/rpc-operation.ts",
         "src/shared/concurrency/coalescing-keyed-runner.ts",
+        "src/shared/concurrency/keyed-serialized-operations.ts",
         "src/shared/concurrency/memoize-successful-load.ts",
         "src/shared/concurrency/priority-semaphore.ts",
         "src/main/link-preview/link-preview-page-fetch.ts",
@@ -7924,6 +7925,7 @@
       "tests": [
         "src/shared/markdown-embed-blocks/board/board-drawing.test.ts",
         "src/main/markdown-embed-blocks/page-requests.test.ts",
+        "mobile/src/markdown-embed-blocks/html-box/kept-on-phone.test.ts",
         "mobile/src/markdown-embed-blocks/html-box/kept-values.test.ts",
         "src/main/markdown-embed-blocks/page-modules.test.ts",
         "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",

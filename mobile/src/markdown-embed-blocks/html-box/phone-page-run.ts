@@ -104,7 +104,7 @@ export async function startPhonePage(args: {
     traits,
     channel,
     theme: mobileNativeChatVisualTheme(scheme),
-    storage,
+    storage: storage(),
     surface: {
       relayed: true,
       formsBlocked: true,
