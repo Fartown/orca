@@ -27,7 +27,7 @@ gitGraph
 | 功能分支(名字不限)     | 一次改动一条分支                              | 从 `fork/integration` 切出;每条分支一个 worktree;以关联 issue 的 PR 合回,PR 必须过门禁。分支名不再要求 `feat/<feature>`(2026-11-05)                 |
 | `sync/upstream-<日期>` | 周同步工作流开出的合并分支                    | 门禁全绿则由工作流 fast-forward 到 `fork/integration` 并删除;有检查失败则保留下来,由人在本地修                                                      |
 
-远程:`origin` = 上游 `stablyai/orca`,`Fartown` = fork。这两个名字写在 `config/fork-features.jsonc` 里,脚本从那里读。
+远程:同步上游的脚本认 `origin` = 上游 `stablyai/orca`、`Fartown` = fork,这两个名字写在 `config/fork-features.jsonc` 里。直接克隆 fork 得到的 `origin` 是 `Fartown/orca`,同步前先用 `git remote -v` 核对。
 
 ## 2. 功能登记:`config/fork-features.jsonc`
 
@@ -77,7 +77,7 @@ pnpm sync:upstream --push     # 全绿后推到 Fartown
 pnpm sync:upstream --dry-run  # 只看落后多少
 ```
 
-脚本拒绝脏工作区和非 integration 分支。合并冲突时它停在冲突处并打印下一步;解冲突的唯一原则是**保住 `fork-features.jsonc` 里的每一项**。解完先 `git add -A && git commit` 提交合并(worktree 规则会把未提交的合并当成一次巨大改动),再重新执行 `pnpm sync:upstream`,它会跳过合并、跑完全部门禁和各功能 checks。上游把接缝挪进新文件时,`fork-integration-scope` 会报该文件越界:把它登记为对应功能的 `seams` 并加进白名单,这就是预算在起作用。
+脚本拒绝脏工作区和非 integration 分支。合并冲突时它停在冲突处并打印下一步;解冲突的唯一原则是**保住 `fork-features.jsonc` 里的每一项**,不要整段取上游一侧。解完先 `git add -A && git commit` 提交合并(worktree 规则会把未提交的合并当成一次巨大改动),再重新执行 `pnpm sync:upstream`,它会跳过合并、跑完全部门禁和各功能 checks。上游把接缝挪进新文件时,`fork-integration-scope` 会报该文件越界:把它登记为对应功能的 `seams` 并加进白名单,这就是预算在起作用。
 
 `.github/workflows/sync-upstream.yml` 每周一自动做同样的事:ff `main`、把上游合到 `sync/upstream-<日期>` 分支、打印接缝与依赖变更报告,然后**在工作流里直接跑**功能清单门禁、文档门禁、架构门禁、驱动打包和全部功能 checks。
 
@@ -113,3 +113,13 @@ Fork 的增量代码质量和 React Doctor 检查以 `HEAD` 与纯上游镜像 `
    - 反例:自托管产物后端(2026-09-10)把服务地址写死成 `127.0.0.1:8787`,只在装服务的那台机器上验过。SSH 场景下客户端把请求发给了自己本机的 8787,被那里的 llm-proxy 转发到内部上游服务,文档正文和 Orca 账号 token 一起发了出去,分享失败。
 8. 改动以 PR 合入 `fork/integration`;只有 `pnpm sync:upstream` 的同步合并,以及为让它过门禁而随同一次推送的修复可以直接提交。集成包的发布说明把 PR 标题按 `类型(功能 id)` 归到功能下给用户看,直接提交只剩一行提交标题。PR 标题写成 `fix(goals): 用户能看懂的一句话`。
 9. **每个新的 fork 改动先在 `Fartown/orca` 建 GitHub issue,PR 用关闭关键字关联它**(`Fixes #<issue>`,也认 `Closes`、`Resolves`、`Fartown/orca#<n>` 与 issue 链接;`Refs` 不算)。issue 写清要解决的问题与验收,需求文档仍在 `docs/issue/<需求>/`;把 issue 号记进该需求 journal 的 `external_ids`(如 `Fartown/orca#84`)。门禁:`.github/workflows/fork-pr-linked-issue.yml` 对每个指向 `fork/integration` 的 PR 检查描述里至少关联一个真实存在的 issue(关联到 PR 不算),PR 打开、编辑描述、推送时都会重跑;只有周同步工作流开的 `sync/upstream-*` PR 免检。2026-11-05 起执行。
+
+## 7. 读取远程主机
+
+功能不自己重连、重试或退避,也不读失联的主机。能不能连上、什么时候重连由共用的连接层决定,功能只跟随它的结论:
+
+- 配对的运行时只在 `getReachableRuntimeEnvironmentIds` 列出它时读;SSH 主机只在它的 `sshConnectionStates` 为 `connected` 时读。按主机订阅走 `createRuntimeClientEventsSync`。
+- 恢复联系才触发下一次读取,不靠定时器,也不靠失败的请求。
+- 优先用主机推送的变更通知。仍需轮询的功能只轮询有联系的主机。
+
+反例:一个功能每次失败都重新请求,一台连不上的主机就产生了约 900 次/秒的请求,客户端卡死(Issues,2026-09)。
