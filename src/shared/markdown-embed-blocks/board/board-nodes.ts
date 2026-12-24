@@ -66,3 +66,9 @@ export function readBoardNodes(markup: string): BoardNodes {
     return new Map()
   }
 }
+
+/** The same, read when first asked for: most drawings are only looked at. */
+export function lazyBoardNodes(markup: string): () => BoardNodes {
+  let nodes: BoardNodes | undefined
+  return () => (nodes ??= readBoardNodes(markup))
+}

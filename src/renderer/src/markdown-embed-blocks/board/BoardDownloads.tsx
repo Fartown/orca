@@ -81,8 +81,11 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
     }
   })
 
-  const placeMenu = (event: React.ToggleEvent<HTMLDivElement>): void => {
-    if (event.newState !== 'open' || !buttonRef.current) {
+  // Before and not after it opens, so that the very next key is already the menu's.
+  const onBeforeToggle = (event: React.ToggleEvent<HTMLDivElement>): void => {
+    const opens = event.newState === 'open'
+    setOpen(opens)
+    if (!opens || !buttonRef.current) {
       return
     }
     clear()
@@ -143,8 +146,7 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
         id={id}
         popover="auto"
         data-board-menu=""
-        onBeforeToggle={placeMenu}
-        onToggle={(event) => setOpen(event.newState === 'open')}
+        onBeforeToggle={onBeforeToggle}
         className={cn(MENU_SURFACE_CLASS, 'pointer-events-auto fixed inset-auto m-0 w-44')}
       >
         {actions.map(({ label, act }) => (
@@ -153,11 +155,11 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
             type="button"
             variant="ghost"
             size="xs"
-            className="w-full justify-start font-normal"
+            className="w-full justify-start"
             aria-disabled={running !== null}
             onClick={() => run(label, act)}
           >
-            {label}
+            <span className="font-normal">{label}</span>
             {running === label ? <LoadingSpinner className="ml-auto size-3" /> : null}
           </Button>
         ))}

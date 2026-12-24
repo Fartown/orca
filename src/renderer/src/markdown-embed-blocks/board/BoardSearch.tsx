@@ -50,8 +50,9 @@ export function BoardSearch({
   }, [view])
 
   const search = (next: string): void => {
-    written.current ??= readBoardTexts(board)
-    setFound({ query: next, texts: textsWith(written.current, next), at: -1 })
+    const texts = written.current ?? readBoardTexts(board)
+    written.current = texts
+    setFound({ query: next, texts: textsWith(texts, next), at: -1 })
   }
   const go = (step: 1 | -1): void => {
     const next = at < 0 && step < 0 ? texts.length - 1 : (at + step + texts.length) % texts.length

@@ -51,10 +51,10 @@ export function BoardZoomControls({ view }: { view: BoardView }): React.JSX.Elem
       <EmbedIconButton
         label={t('markdownEmbedBlocks.fitBoard', 'Fit')}
         size="xs"
-        className="w-12 px-0 tabular-nums"
+        className="w-12"
         onClick={view.fit}
       >
-        {percent}%
+        <span className="tabular-nums">{percent}%</span>
       </EmbedIconButton>
       <EmbedIconButton
         label={t('auto.components.editor.PanZoomImageDialog.zoomIn', 'Zoom in')}

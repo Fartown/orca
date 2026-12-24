@@ -19,10 +19,7 @@ import {
   drawInto,
   readBoardDrawing
 } from '../../../../shared/markdown-embed-blocks/board/board-drawing'
-import {
-  readBoardNodes,
-  type BoardNodes
-} from '../../../../shared/markdown-embed-blocks/board/board-nodes'
+import { lazyBoardNodes } from '../../../../shared/markdown-embed-blocks/board/board-nodes'
 import { boardPaper } from '../../../../shared/markdown-embed-blocks/board/board-paper'
 import {
   pickAround,
@@ -98,9 +95,7 @@ export function Board({
     markMissingPictures(root)
     drawInto(layer, root)
     const view = createBoardView(canvas, layer, size, memory)
-    // Read with the first pick: most boards are only looked at.
-    let nodes: BoardNodes | undefined
-    setDrawn({ root, view, nodes: () => (nodes ??= readBoardNodes(markup)) })
+    setDrawn({ root, view, nodes: lazyBoardNodes(markup) })
     return () => {
       view.dispose()
       layer.shadowRoot?.replaceChildren()
@@ -259,7 +254,7 @@ export function Board({
                   <EmbedIconButton
                     label={t('common.search', 'Search')}
                     aria-pressed={searching > 0}
-                    className="aria-pressed:bg-accent"
+                    variant={searching > 0 ? 'secondary' : 'ghost'}
                     onClick={() => setSearching((times) => (times > 0 ? 0 : 1))}
                   >
                     <Search className="size-3.5" />

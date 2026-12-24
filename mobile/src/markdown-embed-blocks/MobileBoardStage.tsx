@@ -18,10 +18,7 @@ import {
   drawInto,
   readBoardDrawing
 } from '../../../src/shared/markdown-embed-blocks/board/board-drawing'
-import {
-  readBoardNodes,
-  type BoardNodes
-} from '../../../src/shared/markdown-embed-blocks/board/board-nodes'
+import { lazyBoardNodes } from '../../../src/shared/markdown-embed-blocks/board/board-nodes'
 import { boardPaper } from '../../../src/shared/markdown-embed-blocks/board/board-paper'
 import {
   pickAround,
@@ -116,9 +113,7 @@ export function MobileBoardStage({
     )
     view.setFilling(true)
     const unsubscribe = view.subscribe(() => setZoomed(canvas.hasAttribute('data-zoomed')))
-    // Read with the first pick: most drawings are only looked at.
-    let nodes: BoardNodes | undefined
-    setBoard({ root, view, nodes: () => (nodes ??= readBoardNodes(markup)) })
+    setBoard({ root, view, nodes: lazyBoardNodes(markup) })
     return () => {
       unsubscribe()
       view.dispose()
