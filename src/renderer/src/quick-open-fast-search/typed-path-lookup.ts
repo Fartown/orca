@@ -147,11 +147,13 @@ async function findDirectoryOnDisk(
   )
   const names: string[] = []
   for (const [index, segment] of segments.entries()) {
-    const folders = parents[index].filter((entry) => entry.isDirectory)
+    // Hosts report an unfollowed link as a non-directory; matching names first keeps it from
+    // standing in for a real folder that differs only in case.
+    const entries = parents[index]
     const found =
-      folders.find((entry) => entry.name === segment) ??
-      folders.find((entry) => lowerQuickOpenText(entry.name) === lowerQuickOpenText(segment))
-    if (!found || !isSearched(found)) {
+      entries.find((entry) => entry.name === segment) ??
+      entries.find((entry) => lowerQuickOpenText(entry.name) === lowerQuickOpenText(segment))
+    if (!found?.isDirectory || !isSearched(found)) {
       return null
     }
     names.push(found.name)

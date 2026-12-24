@@ -27,6 +27,8 @@ vi.mock('@/runtime/source-control/git/runtime-git-status-client', () => ({
 
 const file = (name: string): DirEntry => ({ name, isDirectory: false, isSymlink: false })
 const folder = (name: string): DirEntry => ({ name, isDirectory: true, isSymlink: false })
+// How hosts report a linked folder unless they were asked to follow it.
+const link = (name: string): DirEntry => ({ name, isDirectory: false, isSymlink: true })
 
 const context = { target: { kind: 'local' as const }, worktreeId: 'w', worktreePath: '/repo' }
 const lookup = (query: string, options: Partial<Parameters<typeof lookupTypedPath>[2]> = {}) => {
@@ -40,12 +42,7 @@ const lookup = (query: string, options: Partial<Parameters<typeof lookupTypedPat
 beforeEach(() => {
   host.gitIgnored.length = 0
   host.directories = {
-    '/repo': [
-      folder('Sources'),
-      folder('tmp'),
-      folder('.git'),
-      { ...folder('out'), isSymlink: true }
-    ],
+    '/repo': [folder('Sources'), folder('tmp'), folder('.git'), link('out')],
     '/repo/Sources': [file('Main.swift'), file('Other.swift')],
     '/repo/.git': [file('config')],
     '/repo/out': [file('secret.md')],
