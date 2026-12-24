@@ -28,7 +28,7 @@ export function MobileHtmlBoxBlock({ source, fallback }: { source: string; fallb
     return fallback
   }
   return stage ? (
-    <MobileEmbedGuard key={source} onFault={() => setBroken(source)}>
+    <MobileEmbedGuard onFault={() => setBroken(source)}>
       <stage.MobileHtmlBoxStage source={source} />
     </MobileEmbedGuard>
   ) : (

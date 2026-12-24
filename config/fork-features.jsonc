@@ -7576,7 +7576,6 @@
         "mobile/src/files/preview/mobile-file-preview-operations.ts",
         "mobile/src/files/preview/mobile-file-preview-request.ts",
         "mobile/src/files/preview/mobile-html-chunk-read.ts",
-        "mobile/src/files/preview/use-mobile-file-preview-load.ts",
         "mobile/src/files/session-documents/MobileMarkdownNoteBar.tsx",
         "mobile/src/files/session-documents/session-document-state.ts",
         "mobile/src/i18n/use-mobile-translation.ts",
@@ -7901,7 +7900,7 @@
         },
         {
           "file": "mobile/src/files/session-documents/MobileSessionMarkdownReader.tsx",
-          "mustContain": "useReadingFirst(documentId, ready)",
+          "mustContain": "} = useReadingFirst(",
           "why": "a document opened from a chat or on the computer shows its pages, boards and callouts first, and is edited when asked to"
         },
         {

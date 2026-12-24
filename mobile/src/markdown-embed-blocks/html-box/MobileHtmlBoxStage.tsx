@@ -69,7 +69,8 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const blockRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const holderRef = useRef<HTMLDivElement>(null)
-  const runRef = useRef<PhonePageRun | null>(null)
+  /** The page, and before it the one it takes the place of, until all of it is there. */
+  const runsRef = useRef<PhonePageRun[]>([])
   const wantedRef = useRef(false)
   const touchedRef = useRef(false)
   const closedRef = useRef<AbortController | null>(null)
@@ -84,7 +85,17 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const [times, setTimes] = useState(0)
   const [posting, setPosting] = useState(0)
   const [playing, setPlaying] = useState<PageMedia | null>(null)
+  const [started, setStarted] = useState(source)
   const wanted = near || full
+  if (started !== source) {
+    setStarted(source)
+    setAnswer(null)
+    if (wanted && state === 'shown') {
+      setTimes((count) => count + 1)
+    } else {
+      setState('stopped')
+    }
+  }
   if (wanted && state === 'stopped') {
     setState('starting')
     setTimes((count) => count + 1)
@@ -134,6 +145,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         setHeight(event.height)
         break
       case 'shown':
+        runsRef.current.splice(0, runsRef.current.length - 1).forEach((run) => run.close())
         setState('shown')
         break
       case 'link':
@@ -171,9 +183,13 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         break
     }
   })
-  const start = useEffectEvent((signal: AbortSignal, end: (next: 'left') => void) =>
-    startPhonePage({
+  const start = useEffectEvent((signal: AbortSignal, end: (next: 'left') => void) => {
+    // Of the pages before it only the one the reader sees stays, until this one takes its place.
+    const isReplacement = state === 'shown'
+    runsRef.current.splice(isReplacement ? 1 : 0).forEach((run) => run.close())
+    return startPhonePage({
       holder: holderRef.current!,
+      isReplacement,
       run: toRun,
       title,
       contact,
@@ -196,9 +212,9 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       },
       signal
     })
-  )
+  })
   const settle = useEffectEvent((run: PhonePageRun): void => {
-    runRef.current = run
+    runsRef.current.push(run)
     run.wear(scheme)
     run.rest(!wanted)
     run.fill(full)
@@ -207,8 +223,14 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   useEffect(() => {
     const closed = new AbortController()
     closedRef.current = closed
-    return () => closed.abort()
+    const { current: runs } = runsRef
+    return () => {
+      closed.abort()
+      runs.splice(0).forEach((run) => run.close())
+    }
   }, [])
+  // What the page before was sent as an answer is not to take the place of this one.
+  useEffect(() => void (turnRef.current += 1), [source])
   useEffect(() => {
     if (times === 0) {
       return
@@ -218,12 +240,11 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     const close = (): void => {
       ended.abort()
       leave()
-      runRef.current?.close()
-      runRef.current = null
     }
     // One that left waits for the reader: a page that leaves as it opens would open forever.
-    const end = (next: 'stopped' | 'left'): void => {
+    const end = (next: 'stopped' | 'left' | 'failed'): void => {
       close()
+      runsRef.current.splice(0).forEach((run) => run.close())
       setState(next)
     }
     const leave = joinLivePages({
@@ -233,16 +254,16 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     })
     start(ended.signal, end).then(
       (run) => run && settle(run),
-      () => ended.signal.aborted || setState('failed')
+      () => ended.signal.aborted || end('failed')
     )
     return close
-  }, [source, times])
+  }, [times])
   useEffect(() => {
     wantedRef.current = wanted
-    runRef.current?.rest(!wanted)
+    runsRef.current.forEach((run) => run.rest(!wanted))
   }, [wanted])
-  useEffect(() => runRef.current?.wear(scheme), [scheme])
-  useEffect(() => runRef.current?.fill(full), [full])
+  useEffect(() => runsRef.current.forEach((run) => run.wear(scheme)), [scheme])
+  useEffect(() => runsRef.current.forEach((run) => run.fill(full)), [full])
 
   useLayoutEffect(() => {
     // The same element in the document and over all of it: a frame that is moved loads anew.

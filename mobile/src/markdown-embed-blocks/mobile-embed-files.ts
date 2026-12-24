@@ -13,12 +13,25 @@ export type MobileEmbedDocument = {
 
 export const MobileEmbedDocumentContext = createContext<MobileEmbedDocument | null>(null)
 
-/** The whole text of a workspace file; empty when nothing is in it. */
+/** Another number each time the reader has asked for the document again. */
+export const MobileEmbedRefreshContext = createContext(0)
+
+/**
+ * The whole text of a workspace file; empty when nothing is in it. One that was read before is only
+ * sent again when it has changed, or when the computer is too old to say so.
+ */
 export async function readMobileEmbedFile(
   client: MobileFilePreviewRpcSender,
   worktreeId: string,
-  relativePath: string
+  relativePath: string,
+  wasRead: boolean
 ): Promise<string> {
+  if (wasRead) {
+    const now = await readMobileHtmlFileViaChunks(client, { worktreeId, relativePath })
+    if (now.status === 'ready') {
+      return now.content
+    }
+  }
   const read = await loadMobileFilePreview(client, worktreeId, relativePath)
   if (read.status === 'empty') {
     return ''

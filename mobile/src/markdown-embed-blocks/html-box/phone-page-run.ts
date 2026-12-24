@@ -78,9 +78,13 @@ const readRequest = ({ url, method, headers, body }: Fields): PageRequest => ({
   body: body instanceof ArrayBuffer ? body : new ArrayBuffer(0)
 })
 
-/** Starts a page inside `holder`; null when it was no longer wanted by the time it could start. */
+/**
+ * Starts a page inside `holder`; null when it was no longer wanted by the time it could start. With
+ * `isReplacement` nothing is shown of it before all of it is there: the reader still sees the page before it.
+ */
 export async function startPhonePage(args: {
   holder: HTMLElement
+  isReplacement: boolean
   run: PageToRun
   title: string
   contact: PageContact
@@ -89,7 +93,7 @@ export async function startPhonePage(args: {
   onEvent: (event: PhonePageEvent) => void
   signal: AbortSignal
 }): Promise<PhonePageRun | null> {
-  const { holder, title, contact, scheme, words, onEvent, signal } = args
+  const { holder, isReplacement, title, contact, scheme, words, onEvent, signal } = args
   const { traits, isAnswer } = args.run
   const files = pageFilesFrom(contact, signal)
   const [page, { storage, keeping }] = await Promise.all([
@@ -119,7 +123,9 @@ export async function startPhonePage(args: {
   frame.referrerPolicy = 'no-referrer'
   // Never allow-same-origin: the page runs apart from the app.
   frame.setAttribute('sandbox', 'allow-scripts')
-  frame.style.cssText = 'display:block;border:0;width:100%;height:100%;background:transparent'
+  frame.style.cssText =
+    'position:absolute;inset:0;border:0;width:100%;height:100%;background:transparent'
+  frame.style.visibility = isReplacement ? 'hidden' : 'visible'
   frame.src = MOBILE_NATIVE_CHAT_VISUAL_FRAME_PATH
 
   const bring = async (wanted: Fields): Promise<PageFile> => {
@@ -188,6 +194,14 @@ export async function startPhonePage(args: {
     tellRest()
     tellFill()
   }
+  let height: number | null = null
+  const show = (): void => {
+    if (height !== null) {
+      onEvent({ kind: 'height', height })
+    }
+    frame.style.visibility = 'visible'
+    onEvent({ kind: 'shown' })
+  }
   const connection = connectHtmlBox(
     frame,
     channel,
@@ -197,10 +211,12 @@ export async function startPhonePage(args: {
           clearTimeout(starting)
           tellAll()
         } else if (message.kind === 'height') {
-          onEvent({ kind: 'height', height: message.height })
-          onEvent({ kind: 'shown' })
+          height = message.height
+          if (frame.style.visibility === 'visible') {
+            show()
+          }
         } else if (message.kind === 'loaded') {
-          onEvent({ kind: 'shown' })
+          show()
         } else if (message.kind === 'open-link') {
           onEvent({ kind: 'link', url: message.url })
         } else if (message.kind === 'touched') {

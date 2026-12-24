@@ -10,6 +10,7 @@ import {
 } from '../files/session-documents/MobileMarkdownNoteBar'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useWorkspaceClient } from '../worktree/execution-hosts/use-workspace-client'
+import { MobileEmbedRefreshContext } from './mobile-embed-files'
 
 /** A document of a session as the preview of its file shows it, with what can be done at its foot. */
 export function MobileDocumentReading({
@@ -17,6 +18,7 @@ export function MobileDocumentReading({
   session: { client, hostId, worktreeId },
   path,
   content,
+  refreshes,
   bar,
   onOpenLink,
   onOpenFile
@@ -25,6 +27,7 @@ export function MobileDocumentReading({
   session: { client: MobileFilePreviewRpcSender | null; hostId: string; worktreeId: string }
   path: string
   content: string
+  refreshes: number
   bar: MobileMarkdownNoteBarProps | null
   onOpenLink: (url: string) => void
   onOpenFile: (path: string) => void
@@ -34,19 +37,21 @@ export function MobileDocumentReading({
   return (
     <View ref={frameRef} style={styles.frame}>
       <MarkdownLinkHandlerContext value={onOpenLink}>
-        <MobileFileMarkdownPreview
-          mode="preview"
-          relativePath={path}
-          content={content}
-          // The foot of the document says so.
-          truncated={false}
-          byteLength={0}
-          client={client}
-          connected={connected}
-          worktreeId={worktreeId}
-          onOpenFile={onOpenFile}
-          canvas={styles.canvas}
-        />
+        <MobileEmbedRefreshContext value={refreshes}>
+          <MobileFileMarkdownPreview
+            mode="preview"
+            relativePath={path}
+            content={content}
+            // The foot of the document says so.
+            truncated={false}
+            byteLength={0}
+            client={client}
+            connected={connected}
+            worktreeId={worktreeId}
+            onOpenFile={onOpenFile}
+            canvas={styles.canvas}
+          />
+        </MobileEmbedRefreshContext>
       </MarkdownLinkHandlerContext>
       <Presence>{bar ? <MobileMarkdownNoteBar {...bar} /> : null}</Presence>
     </View>

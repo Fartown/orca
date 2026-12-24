@@ -18,7 +18,8 @@ const UNTOUCHED = { edits: false, editing: false }
  */
 export function useReadingFirst(
   documentId: string,
-  doc: ReadyDoc | null
+  doc: ReadyDoc | null,
+  onRefresh: () => void
 ): {
   isReading: boolean
   editing: boolean
@@ -27,6 +28,9 @@ export function useReadingFirst(
   withWay: (bar: Bar) => Bar
   /** Of what either of them is in, so that one opens where the other was. */
   frameRef: ((host: HostInstance | null) => void) | undefined
+  /** Reads the document again, and the files that are shown in it. */
+  refresh: () => void
+  refreshes: number
 } {
   const t = useMobileTranslation()
   const content = doc?.content ?? ''
@@ -35,6 +39,7 @@ export function useReadingFirst(
   const isClean = doc !== null && !doc.isDirty && !doc.saving
   const isReading = isDrawn && isClean && !(state.edits && doc.editable)
   const keptPlaceRef = useKeptPlace(documentId, isReading)
+  const [refreshes, setRefreshes] = useState(0)
   // The same reader shows one tab after another, and one that can no longer be edited is read again.
   if (state.documentId !== documentId || (isReading && state.edits)) {
     setState({ documentId, ...UNTOUCHED })
@@ -63,6 +68,11 @@ export function useReadingFirst(
     editing: state.editing,
     setEditing,
     frameRef: isDrawn ? keptPlaceRef : undefined,
+    refresh: () => {
+      setRefreshes((count) => count + 1)
+      onRefresh()
+    },
+    refreshes,
     withWay: (bar) =>
       !way
         ? bar

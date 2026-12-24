@@ -44,8 +44,21 @@ export const MobileDiagramEmbedBlock = memo(function MobileDiagramEmbedBlock({
     picture.width = image.size.width
     picture.height = image.size.height
     picture.style.cssText = 'display:block;max-width:100%;height:auto'
-    host.replaceChildren(picture)
-    return () => host.replaceChildren()
+    let isLatest = true
+    const show = (): void => {
+      if (isLatest) {
+        host.replaceChildren(picture)
+      }
+    }
+    if (host.firstChild) {
+      // The picture before it stays until this one can be painted.
+      picture.decode().then(show, show)
+    } else {
+      show()
+    }
+    return () => {
+      isLatest = false
+    }
   }, [image, uri])
 
   if (!image) {
