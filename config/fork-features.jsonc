@@ -7289,6 +7289,100 @@
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/main/trae-agent src/shared/trae-agent"
       ]
+    },
+    {
+      "id": "quick-open-fast-search",
+      "title": "快速打开路径直达与提速：输入路径直接读目录，远程工作区缓存文件清单",
+      "goal": "输入路径马上找到文件，不受搜索忽略规则影响；远程工作区连续输入只扫描一次",
+      "journal": "docs/issue/快速打开路径直达与提速/journal.md",
+      "dependsOn": [
+        "src/renderer/src/components/file-actions/quick-open/quick-open-file-list-target.ts",
+        "src/renderer/src/components/right-sidebar/file-explorer/navigation/file-explorer-operation-owner.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/lib/files/search/workspace-file-root.ts",
+        "src/renderer/src/lib/path.ts",
+        "src/renderer/src/runtime/files/reads/runtime-directory-read.ts",
+        "src/renderer/src/runtime/files/runtime-file-client-types.ts",
+        "src/renderer/src/runtime/files/runtime-file-request-debounce.ts",
+        "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
+        "src/renderer/src/runtime/source-control/git/runtime-git-status-client.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/repos/use-repository-catalog.ts",
+        "src/renderer/src/store/slices/runtime-status/views/runtime-status-owner.ts",
+        "src/renderer/src/store/slices/worktrees/listing/use-worktree-catalog.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
+        "src/renderer/src/store/workspaces/selection/use-selected-worktree.ts",
+        "src/shared/concurrency/abort-signal-reason.ts",
+        "src/shared/file-listing/directory-entry.ts",
+        "src/shared/file-listing/file-name-sort.ts",
+        "src/shared/identifiers/non-secure-context-uuid.ts",
+        "src/shared/quick-open/quick-open-filter.ts",
+        "src/shared/quick-open/quick-open-path-search.ts",
+        "src/shared/quick-open/quick-open-query-target.ts",
+        "src/shared/quick-open/quick-open-result-heap.ts",
+        "src/shared/repository/repo-kind.ts"
+      ],
+      "policyId": "quick-open-fast-search",
+      "ownedPaths": [
+        "src/main/quick-open-fast-search/**",
+        "src/renderer/src/quick-open-fast-search/**",
+        "docs/issue/快速打开路径直达与提速/**"
+      ],
+      "requiredFiles": [
+        "src/main/quick-open-fast-search/quick-open-inventory-cache.ts",
+        "src/renderer/src/quick-open-fast-search/typed-path-lookup.ts",
+        "src/renderer/src/quick-open-fast-search/use-typed-path-files.ts",
+        "src/renderer/src/quick-open-fast-search/use-quick-open-inventory-session.ts"
+      ],
+      "seams": [
+        {
+          "file": "src/main/ipc/filesystem/search/filesystem-search-file-paths.ts",
+          "mustContain": "await searchQuickOpenInventory(args,",
+          "why": "the host ranks from its cached file list instead of rescanning per keystroke"
+        },
+        {
+          "file": "src/main/runtime/files/search/file-search.ts",
+          "mustContain": "...(result.refreshing ? { refreshing: true } : {})",
+          "why": "the reply says when it came from an older list"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/files/files.ts",
+          "mustContain": "inventorySession: params.inventorySession",
+          "why": "files.searchPaths hands the search session to the host search"
+        },
+        {
+          "file": "src/shared/rpc-contract/filesystem/files-params.ts",
+          "mustContain": "inventorySession: z.string().max(64).optional()",
+          "why": "the optional request fields older peers strip"
+        },
+        {
+          "file": "src/shared/file-listing/runtime-file-list.ts",
+          "mustContain": "refreshing?: boolean",
+          "why": "the optional reply field older peers omit"
+        },
+        {
+          "file": "src/renderer/src/runtime/files/search/runtime-file-search-client.ts",
+          "mustContain": "inventorySession: args.inventorySession",
+          "why": "the client sends its search session"
+        },
+        {
+          "file": "src/renderer/src/components/file-actions/quick-open/quick-open-file-list.ts",
+          "mustContain": "? searchPaths(true).then(",
+          "why": "an older list is replaced once the host rescanned"
+        },
+        {
+          "file": "src/renderer/src/components/file-actions/quick-open/QuickOpen.tsx",
+          "mustContain": "} = useTypedPathFiles(",
+          "why": "Quick Open shows a typed path ahead of the full scan"
+        }
+      ],
+      "tests": [
+        "src/main/quick-open-fast-search/quick-open-inventory-cache.test.ts",
+        "src/renderer/src/quick-open-fast-search/typed-path-lookup.test.ts"
+      ],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/main/quick-open-fast-search src/renderer/src/quick-open-fast-search"
+      ]
     }
   ]
 }

@@ -31,7 +31,10 @@ export const FilePathSearch = lazyZodSchema(() =>
     query: z.string().max(QUICK_OPEN_REMOTE_QUERY_MAX_CODE_UNITS).default(''),
     limit: z.number().int().positive().max(32).default(16),
     excludePaths: z.array(z.string()).optional(),
-    mode: z.literal('quick-open').optional()
+    mode: z.literal('quick-open').optional(),
+    // One opened search box; the host may answer it from its cached file list.
+    inventorySession: z.string().max(64).optional(),
+    awaitRefresh: z.boolean().optional()
   })
 )
 

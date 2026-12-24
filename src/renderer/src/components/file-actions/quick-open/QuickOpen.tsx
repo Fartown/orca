@@ -40,6 +40,10 @@ import {
 } from './QuickOpenWorkspaceSymbolsList'
 import type { WorkspaceSymbolHit } from '@/lib/editor/navigation/workspace-symbol-resolver'
 import { appStoreActions } from '@/store/actions'
+import {
+  rankTypedPathFirst,
+  useTypedPathFiles
+} from '@/quick-open-fast-search/use-typed-path-files'
 
 const QUICK_OPEN_CLOSE_LINGER_MS = 300
 
@@ -92,12 +96,22 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
   const [selectedPath, setSelectedPath] = useState('')
   const worktreePath = workspaceFileRoot(activeWorktree)
   const history = useQuickOpenHistory(activeWorktreeId, worktreePath)
-  const { files, loading, loadError, truncated, recentError } = useRuntimeFileListForWorktree({
-    enabled: visible && !absoluteQuery && !isSymbolMode && !isDeferredSymbolMode,
+  const listsFiles = visible && !absoluteQuery && !isSymbolMode && !isDeferredSymbolMode
+  const listing = useRuntimeFileListForWorktree({
+    enabled: listsFiles,
     worktreeId: activeWorktreeId,
     query: parsedTarget.pathQuery,
     recentPaths: history
   })
+  const { recentError } = listing
+  const { files, exactPath, lookingUp, loading, loadError, truncated } = useTypedPathFiles(
+    listing,
+    {
+      enabled: listsFiles,
+      worktreeId: activeWorktreeId,
+      query: parsedTarget.pathQuery
+    }
+  )
   const workspaceSymbols = useQuickOpenWorkspaceSymbols({
     enabled: visible && isSymbolMode,
     worktreeId: activeWorktreeId,
@@ -135,8 +149,11 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
     if (absoluteQuery) {
       return [{ path: parsedTarget.pathQuery, score: 0 }]
     }
-    return rankQuickOpenFilesWithHistory(effectiveTarget.pathQuery, files, history, () =>
-      worktreeHostFoldsUnicodeSpellings(activeWorktreeId, worktreePath)
+    return rankTypedPathFirst(
+      rankQuickOpenFilesWithHistory(effectiveTarget.pathQuery, files, history, () =>
+        worktreeHostFoldsUnicodeSpellings(activeWorktreeId, worktreePath)
+      ),
+      exactPath
     )
   }, [
     isSymbolMode,
@@ -144,6 +161,7 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
     parsedTarget.pathQuery,
     effectiveTarget.pathQuery,
     files,
+    exactPath,
     history,
     activeWorktreeId,
     worktreePath
@@ -286,7 +304,7 @@ function QuickOpenContent({ visible }: { visible: boolean }): React.JSX.Element 
             disabled={opening}
             onSelectSymbol={handleSelectSymbol}
           />
-        ) : loading && !absoluteQuery ? (
+        ) : (loading || (lookingUp && filtered.length === 0)) && !absoluteQuery ? (
           <div className="py-6 text-center text-sm text-muted-foreground">
             {t('auto.components.QuickOpen.722a21e1a8', 'Loading files...')}
           </div>
