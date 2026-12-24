@@ -18,11 +18,22 @@ window.confirm = (text = '') => {
 window.print = () => lack('other')
 // A line held open to a site is nothing the computer could pass on.
 let toldOfLines = false
-document.addEventListener('securitypolicyviolation', ({ effectiveDirective }) => {
-  if (effectiveDirective !== 'connect-src' || toldOfLines) return
+const tellOfLines = () => {
+  if (!toldOfLines) lack('other')
   toldOfLines = true
-  lack('other')
+}
+document.addEventListener('securitypolicyviolation', ({ effectiveDirective }) => {
+  if (effectiveDirective === 'connect-src') tellOfLines()
 })
+// The app's shell takes WebSocket and the like away for good: the error it makes is all there is to notice.
+const { TypeError: Thrown } = window
+window.TypeError = new Proxy(Thrown, {
+  construct(_, parts, made) {
+    if (parts[0] === 'Network access is disabled') tellOfLines()
+    return Reflect.construct(Thrown, parts, made)
+  }
+})
+Object.defineProperty(Thrown.prototype, 'constructor', { configurable: true, writable: true, value: window.TypeError })
 
 const hand = async (address, name) => {
   const file = ownFile(address)
