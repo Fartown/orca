@@ -27,7 +27,7 @@ gitGraph
 | 功能分支(名字不限)     | 一次改动一条分支                              | 从 `fork/integration` 切出;每条分支一个 worktree;以关联 issue 的 PR 合回,PR 必须过门禁。分支名不再要求 `feat/<feature>`(2026-11-05)                 |
 | `sync/upstream-<日期>` | 周同步工作流开出的合并分支                    | 门禁全绿则由工作流 fast-forward 到 `fork/integration` 并删除;有检查失败则保留下来,由人在本地修                                                      |
 
-远程:`origin` = 上游 `stablyai/orca`,`Fartown` = fork。这两个名字写在 `config/fork-features.jsonc` 里,脚本从那里读。
+远程:同步上游的脚本认 `origin` = 上游 `stablyai/orca`、`Fartown` = fork,这两个名字写在 `config/fork-features.jsonc` 里。直接克隆 fork 得到的 `origin` 是 `Fartown/orca`,同步前先用 `git remote -v` 核对。
 
 ## 2. 功能登记:`config/fork-features.jsonc`
 
@@ -60,7 +60,8 @@ gitGraph
 功能清单说“有什么”,`docs/issue/<需求>/` 说“为什么、到哪一步”。这个门禁让两边不漂移:
 
 - journal 的 frontmatter `status` 必须是 task-leader 的需求整体状态之一(clarifying / designing / implementing / testing / done / blocked),`created`/`updated` 是日期;正文必须按顺序有“关键文档链接 / 决策点记录 / 开发记录”三段;关键文档链接表里的链接必须存在、状态必须是文档状态词汇;每条开发记录必须有“本轮目标”和“验证证据”。
-- `requirements/*.md` 里的 `### REQ-<n>` 唯一、每条有“当前状态：”;标为“已实现”的 REQ 必须在 `tests/cases/*.md` 里被引用,否则就是没有验证就宣称完成。按 task-leader 新模板写的需求不编号，改为至少有一行的“功能清单”表；这张表没有逐行状态，所以 journal 进入 testing 或 done 后，表里每一行的功能名都必须出现在 `tests/cases/*.md` 里。
+- `requirements/*.md` 按 task-leader 的需求模板写，目标列在“功能清单”表里，不用 `REQ-<n>` 编号。journal 进入 testing 或 done 后，表里每一行的功能名都必须出现在 `tests/cases/*.md` 里，否则就是没有验证就宣称完成。
+- 2026-12-24 之前建的编号文档不用改：`### REQ-<n>` 唯一、每条有“当前状态：”，标为“已实现”的必须在 `tests/cases/*.md` 里被引用。
 - `docs/issue/README.md` 由 `pnpm generate:issue-index` 从清单(`goal` 字段)和各 journal(状态、更新日期、文档链接)生成,门禁校验它与事实源一致,不再手写。
 
 它和 `check:fork-features` 一起挂在 `pnpm lint`、PR 检查和周同步里。
@@ -76,7 +77,7 @@ pnpm sync:upstream --push     # 全绿后推到 Fartown
 pnpm sync:upstream --dry-run  # 只看落后多少
 ```
 
-脚本拒绝脏工作区和非 integration 分支。合并冲突时它停在冲突处并打印下一步;解冲突的唯一原则是**保住 `fork-features.jsonc` 里的每一项**。解完先 `git add -A && git commit` 提交合并(worktree 规则会把未提交的合并当成一次巨大改动),再重新执行 `pnpm sync:upstream`,它会跳过合并、跑完全部门禁和各功能 checks。上游把接缝挪进新文件时,`fork-integration-scope` 会报该文件越界:把它登记为对应功能的 `seams` 并加进白名单,这就是预算在起作用。
+脚本拒绝脏工作区和非 integration 分支。合并冲突时它停在冲突处并打印下一步;解冲突的唯一原则是**保住 `fork-features.jsonc` 里的每一项**,不要整段取上游一侧。解完先 `git add -A && git commit` 提交合并(worktree 规则会把未提交的合并当成一次巨大改动),再重新执行 `pnpm sync:upstream`,它会跳过合并、跑完全部门禁和各功能 checks。上游把接缝挪进新文件时,`fork-integration-scope` 会报该文件越界:把它登记为对应功能的 `seams` 并加进白名单,这就是预算在起作用。
 
 `.github/workflows/sync-upstream.yml` 每周一自动做同样的事:ff `main`、把上游合到 `sync/upstream-<日期>` 分支、打印接缝与依赖变更报告,然后**在工作流里直接跑**功能清单门禁、文档门禁、架构门禁、驱动打包和全部功能 checks。
 
@@ -106,9 +107,19 @@ Fork 的增量代码质量和 React Doctor 检查以 `HEAD` 与纯上游镜像 `
 5. 真机验证产物放 `.docs/<主题>-ui-validation/<日期>/{scripts,evidence,build}`,`.docs` 不进仓库;文档里引用完整相对路径。
 6. 删除或替换一个 fork 功能:先改 `fork-features.jsonc` 和策略,在 journal 记决策,再删代码。反过来做会被门禁拦下,这是设计如此。
 7. **每个功能都必须同时覆盖本地访问和 SSH 访问两种场景,缺一个就不算完成。** SSH 场景指:Orca 客户端在一台机器上,工作区、文件或服务在通过 SSH 连接的另一台机器上(例:在 mbp5 的 Orca 里通过 SSH 打开 minizc 上的文件)。
-   - 需求:`requirements/*.md` 的每条 REQ 都要分别写出本地场景和 SSH 场景的行为与验收;只写一种就是没写完。
+   - 需求:`requirements/*.md` 的每个功能都要分别写出本地场景和 SSH 场景的行为与验收;只写一种就是没写完。
    - 方案:逐项写清“这件事在哪台机器上执行”——读写的文件、访问的 `127.0.0.1` 与端口、环境变量、配置、调用的服务,分别属于客户端还是 SSH 主机;SSH 断开或未连接时怎么表现。不能默认“本机访问本机”。
    - 测试:`tests/cases/*.md` 必须有 SSH 场景用例;真机验证要在 SSH 场景下跑一遍,不能只在本机验。
    - 反例:自托管产物后端(2026-09-10)把服务地址写死成 `127.0.0.1:8787`,只在装服务的那台机器上验过。SSH 场景下客户端把请求发给了自己本机的 8787,被那里的 llm-proxy 转发到内部上游服务,文档正文和 Orca 账号 token 一起发了出去,分享失败。
 8. 改动以 PR 合入 `fork/integration`;只有 `pnpm sync:upstream` 的同步合并,以及为让它过门禁而随同一次推送的修复可以直接提交。集成包的发布说明把 PR 标题按 `类型(功能 id)` 归到功能下给用户看,直接提交只剩一行提交标题。PR 标题写成 `fix(goals): 用户能看懂的一句话`。
 9. **每个新的 fork 改动先在 `Fartown/orca` 建 GitHub issue,PR 用关闭关键字关联它**(`Fixes #<issue>`,也认 `Closes`、`Resolves`、`Fartown/orca#<n>` 与 issue 链接;`Refs` 不算)。issue 写清要解决的问题与验收,需求文档仍在 `docs/issue/<需求>/`;把 issue 号记进该需求 journal 的 `external_ids`(如 `Fartown/orca#84`)。门禁:`.github/workflows/fork-pr-linked-issue.yml` 对每个指向 `fork/integration` 的 PR 检查描述里至少关联一个真实存在的 issue(关联到 PR 不算),PR 打开、编辑描述、推送时都会重跑;只有周同步工作流开的 `sync/upstream-*` PR 免检。2026-11-05 起执行。
+
+## 7. 读取远程主机
+
+功能不自己重连、重试或退避,也不读失联的主机。能不能连上、什么时候重连由共用的连接层决定,功能只跟随它的结论:
+
+- 配对的运行时只在 `getReachableRuntimeEnvironmentIds` 列出它时读;SSH 主机只在它的 `sshConnectionStates` 为 `connected` 时读。按主机订阅走 `createRuntimeClientEventsSync`。
+- 恢复联系才触发下一次读取,不靠定时器,也不靠失败的请求。
+- 优先用主机推送的变更通知。仍需轮询的功能只轮询有联系的主机。
+
+反例:一个功能每次失败都重新请求,一台连不上的主机就产生了约 900 次/秒的请求,客户端卡死(Issues,2026-09)。
