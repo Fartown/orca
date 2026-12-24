@@ -58,37 +58,41 @@ const isHtml = (node: Nodes | undefined, pattern: RegExp): node is Html =>
 const isImage = (node: PhrasingContent): boolean =>
   node.type === 'image' || isHtml(node, /^<img\b/i)
 
+const MARKS: Partial<Record<string, string>> = {
+  strong: 'b',
+  emphasis: 'em',
+  delete: 'del',
+  inlineCode: 'code',
+  inlineMath: 'latex'
+}
+
 /** The words of a block as XML, which is all Feishu reads in one that has an alignment. */
 function toXml(node: PhrasingContent, align: string): string {
-  const inside = (): string =>
-    'children' in node ? node.children.map((child) => toXml(child, align)).join('') : ''
-  switch (node.type) {
-    case 'text':
-      return escapeXmlText(node.value).replace(/\n/g, '<br/>')
-    case 'break':
-      return '<br/>'
-    case 'strong':
-      return `<b>${inside()}</b>`
-    case 'emphasis':
-      return `<em>${inside()}</em>`
-    case 'delete':
-      return `<del>${inside()}</del>`
-    case 'inlineCode':
-      return `<code>${escapeXmlText(node.value)}</code>`
-    case 'inlineMath':
-      return `<latex>${escapeXmlText(node.value)}</latex>`
-    case 'link':
-      return `<a href="${escapeXml(node.url)}">${inside()}</a>`
-    case 'image': {
-      const caption = node.alt ? ` caption="${escapeXml(node.alt)}"` : ''
-      const from = node.url.startsWith('@') ? 'path' : 'href'
-      return `<img ${from}="${escapeXml(node.url)}" align="${align}"${caption}/>`
-    }
-    case 'html':
-      return withAlign(htmlForFeishu(node.value), align)
-    default:
-      return inside()
+  if (node.type === 'break') {
+    return '<br/>'
   }
+  if (node.type === 'html') {
+    return withAlign(htmlForFeishu(node.value), align)
+  }
+  if (node.type === 'image') {
+    const caption = node.alt ? ` caption="${escapeXml(node.alt)}"` : ''
+    const from = node.url.startsWith('@') ? 'path' : 'href'
+    return `<img ${from}="${escapeXml(node.url)}" align="${align}"${caption}/>`
+  }
+  const inside =
+    'children' in node
+      ? node.children.map((child) => toXml(child, align)).join('')
+      : 'value' in node
+        ? escapeXmlText(node.value)
+        : ''
+  if (node.type === 'text') {
+    return inside.replace(/\n/g, '<br/>')
+  }
+  if (node.type === 'link') {
+    return `<a href="${escapeXml(node.url)}">${inside}</a>`
+  }
+  const mark = MARKS[node.type]
+  return mark ? `<${mark}>${inside}</${mark}>` : inside
 }
 
 const withAlign = (html: string, align: string): string =>

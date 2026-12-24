@@ -84,7 +84,10 @@ function plainShape(outline: string, width: number, node: FeishuBoardNode): stri
     const [rx, ry] = [node.width / 2, node.height / 2].map(svgNumber)
     return `<ellipse cx="${rx}" cy="${ry}" rx="${rx}" ry="${ry}"${paint}`
   }
-  const radii = Object.values(node.style?.border_radius ?? {})
+  const own = node.style?.border_radius
+  const radii = [own?.top_left, own?.top_right, own?.bottom_left, own?.bottom_right].filter(
+    (other) => other !== undefined
+  )
   const radius = radii[0] ?? (type === 'round_rect' ? ROUND_RECT_RADIUS : 0)
   return /^(?:round_)?rect$/.test(type ?? '') && radii.every((other) => other === radius)
     ? `<rect x="0" y="0" width="${size.width}" height="${size.height}" rx="${radius}" ry="${radius}"${paint}`
