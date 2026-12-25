@@ -20,6 +20,8 @@ import { useThemedStyles } from '../../theme/themed-styles'
 type Props = {
   mode: MobilePreviewMode
   relativePath: string
+  /** False while the host has yet to say where that is: until then nothing beside it is read. */
+  isPathKnown?: boolean
   content: string
   truncated: boolean
   byteLength: number
@@ -35,6 +37,7 @@ type Props = {
 export function MobileFileMarkdownPreview({
   mode,
   relativePath,
+  isPathKnown = true,
   content,
   truncated,
   byteLength,
@@ -49,8 +52,15 @@ export function MobileFileMarkdownPreview({
   const insets = useSafeAreaInsets()
   const embedDocument = useMemo(
     () =>
-      worktreeId ? { client: client ?? null, connected, worktreeId, path: relativePath } : null,
-    [client, connected, relativePath, worktreeId]
+      worktreeId
+        ? {
+            client: client ?? null,
+            connected,
+            worktreeId,
+            path: isPathKnown ? relativePath : null
+          }
+        : null,
+    [client, connected, isPathKnown, relativePath, worktreeId]
   )
   return mode === 'preview' ? (
     <ScrollView
@@ -80,7 +90,7 @@ export function MobileFileMarkdownPreview({
                     <MobileMarkdownPreviewImage
                       key={`${worktreeId}:${relativePath}:${href}`}
                       client={client ?? null}
-                      connected={connected}
+                      connected={connected && isPathKnown}
                       worktreeId={worktreeId}
                       documentPath={relativePath}
                       href={href}

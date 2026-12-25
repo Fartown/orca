@@ -11,7 +11,8 @@ import {
   MobileEmbedRefreshContext,
   canBeBeside,
   readMobileEmbedFile,
-  type MobileEmbedDocument
+  type MobileEmbedDocument,
+  type MobileEmbedFile
 } from './mobile-embed-files'
 
 type Read = { text?: string; error?: unknown }
@@ -67,7 +68,7 @@ function FileContent({
   label: string
 } & Draw) {
   const t = useMobileTranslation()
-  const { client, connected, worktreeId } = document
+  const { client, connected, worktreeId, path: documentPath } = document
   const [{ text, error }, setRead] = useState<Read>({})
   const [attempt, setAttempt] = useState(0)
   const placeRef = useRef<HTMLDivElement>(null)
@@ -80,15 +81,15 @@ function FileContent({
   const host = useRouteShown() && connected ? client : null
   const refreshes = useContext(MobileEmbedRefreshContext)
   const returns = useReturns()
-  const read = useEffectEvent((from: MobileFilePreviewRpcSender) =>
-    readMobileEmbedFile(from, document, path, text !== undefined)
+  const read = useEffectEvent((from: MobileFilePreviewRpcSender, file: MobileEmbedFile) =>
+    readMobileEmbedFile(from, file, text !== undefined)
   )
   useEffect(() => {
-    if (!wanted || !host) {
+    if (!wanted || !host || documentPath === null) {
       return
     }
     let isLatest = true
-    void read(host).then(
+    void read(host, { worktreeId, documentPath, path }).then(
       (content) => isLatest && setRead((now) => (now.text === content ? now : { text: content })),
       // What has been read stays when it cannot be read again.
       (reason: unknown) =>
@@ -97,7 +98,7 @@ function FileContent({
     return () => {
       isLatest = false
     }
-  }, [attempt, host, path, refreshes, returns, wanted, worktreeId])
+  }, [attempt, documentPath, host, path, refreshes, returns, wanted, worktreeId])
   const retry = (): void => {
     setRead({})
     setAttempt((value) => value + 1)

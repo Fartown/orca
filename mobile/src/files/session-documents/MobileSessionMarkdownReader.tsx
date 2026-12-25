@@ -45,7 +45,7 @@ export function MarkdownReader({
   onOpenFileFailed,
   keyboardLift
 }: {
-  tab: { id: string; relativePath: string }
+  tab: { id: string; relativePath: string; filePath?: string }
   session: {
     client: MobileFilePreviewRpcSender | null
     hostId: string
@@ -145,12 +145,12 @@ export function MarkdownReader({
           shown={reading === 'shown'}
           frameRef={first.readingRef}
           session={session}
-          path={documentPath}
+          tab={tab}
           content={doc.localContent}
           refreshes={first.refreshes}
           bar={bar}
           onOpenLink={handleOpenLink}
-          onOpenFile={openFile}
+          onOpenFileFailed={onOpenFileFailed}
         />
       ) : null}
       {hasEditor ? editor : null}

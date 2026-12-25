@@ -14,7 +14,8 @@ export type MobileEmbedDocument = {
   client: MobileFilePreviewRpcSender | null
   connected: boolean
   worktreeId: string
-  path: string
+  /** Null while its host has yet to say where it is. */
+  path: string | null
 }
 
 export const MobileEmbedDocumentContext = createContext<MobileEmbedDocument | null>(null)
@@ -24,24 +25,26 @@ export const MobileEmbedRefreshContext = createContext(0)
 
 /** Whether there can be a file where a document says; one that climbs out of the workspace is not read. */
 export const canBeBeside = (document: MobileEmbedDocument, path: string): boolean =>
+  document.path === null ||
   workspacePathBeside(document.path, path) !== null ||
   isRuntimePathAbsolute(document.path) ||
   isRuntimePathAbsolute(path)
 
+/** A file, by what the document beside it calls it. */
+export type MobileEmbedFile = { worktreeId: string; documentPath: string; path: string }
+
 /** Outside the workspace it is the computer that finds a file, as when its link is opened. */
 async function findBeside(
   client: MobileFilePreviewRpcSender,
-  document: MobileEmbedDocument,
-  path: string
+  { worktreeId, documentPath, path }: MobileEmbedFile
 ): Promise<MobileFilePreviewSource> {
-  const { worktreeId } = document
-  const inWorkspace = workspacePathBeside(document.path, path)
+  const inWorkspace = workspacePathBeside(documentPath, path)
   if (inWorkspace) {
     return { source: 'worktree', worktreeId, relativePath: inWorkspace }
   }
   const found = await resolveMobileMarkdownHostFileLink(
     client,
-    { hostId: '', worktreeId, source: 'terminalArtifact', absolutePath: document.path },
+    { hostId: '', worktreeId, source: 'terminalArtifact', absolutePath: documentPath },
     path
   )
   if (!found.ok) {
@@ -59,11 +62,10 @@ async function findBeside(
  */
 export async function readMobileEmbedFile(
   client: MobileFilePreviewRpcSender,
-  document: MobileEmbedDocument,
-  path: string,
+  named: MobileEmbedFile,
   wasRead: boolean
 ): Promise<string> {
-  const source = await findBeside(client, document, path)
+  const source = await findBeside(client, named)
   const file =
     source.source === 'terminalArtifact' ? { source: source.source, artifact: source } : source
   if (wasRead) {

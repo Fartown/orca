@@ -7579,16 +7579,21 @@
         "mobile/src/components/markdown/parsing/mobile-markdown-preview-html.ts",
         "mobile/src/components/motion/AutoHeight.tsx",
         "mobile/src/files/markdown/mobile-markdown-front-matter.ts",
+        "mobile/src/files/markdown/use-mobile-markdown-file-link-opener.ts",
         "mobile/src/files/markdown/mobile-markdown-host-file-link.ts",
         "mobile/src/files/media/presentation/MobilePanZoomImage.tsx",
         "mobile/src/files/preview/mobile-file-preview-operations.ts",
         "mobile/src/files/preview/mobile-file-preview-request.ts",
         "mobile/src/files/preview/mobile-html-chunk-read.ts",
+        "mobile/src/files/session-documents/mobile-task-file-path.ts",
         "mobile/src/files/session-documents/MobileMarkdownNoteBar.tsx",
         "mobile/src/files/session-documents/session-document-state.ts",
         "mobile/src/i18n/use-mobile-translation.ts",
         "mobile/src/navigation/route-shown.ts",
         "mobile/src/navigation/use-back-claim.ts",
+        "mobile/src/navigation/workspace-route-handoff.ts",
+        "mobile/src/session/floating-workspace.ts",
+        "src/shared/execution-host/execution-host.ts",
         "mobile/src/navigation/workspace-execution-host.ts",
         "mobile/src/platform/clipboard/clipboard.ts",
         "mobile/src/session/native-chat/visual/MobileImageViewerActions.tsx",
@@ -7596,6 +7601,7 @@
         "mobile/src/theme/mobile-theme.ts",
         "mobile/src/theme/themed-styles.ts",
         "mobile/src/theme/use-mobile-color-scheme.ts",
+        "mobile/src/worktree/execution-hosts/use-route-capability.ts",
         "mobile/src/worktree/execution-hosts/use-workspace-client.ts"
       ],
       "seams": [
@@ -7913,6 +7919,11 @@
           "file": "mobile/src/files/markdown/MobileFileMarkdownPreview.tsx",
           "mustContain": "<MobileEmbedDocumentContext value={embedDocument}>",
           "why": "the blocks of a document on the phone read the files beside it"
+        },
+        {
+          "file": "mobile/src/files/markdown/MobileFileMarkdownPreview.tsx",
+          "mustContain": "path: isPathKnown ? relativePath : null",
+          "why": "but none before the host has said where a document from an older tab is, or another file of that name would be shown"
         },
         {
           "file": "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",

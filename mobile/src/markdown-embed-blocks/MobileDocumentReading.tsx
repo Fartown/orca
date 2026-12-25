@@ -1,42 +1,59 @@
 import type { CSSProperties, Ref } from 'react'
+import type { ExecutionHostId } from '../../../src/shared/execution-host/execution-host'
 import { MarkdownLinkHandlerContext } from '../components/markdown/links/markdown-link-handler'
 import { Presence } from '../components/motion/AutoHeight'
 import { MobileFileMarkdownPreview } from '../files/markdown/MobileFileMarkdownPreview'
+import { useMobileSessionMarkdownFileLinkOpener } from '../files/markdown/use-mobile-markdown-file-link-opener'
 import type { MobileFilePreviewRpcSender } from '../files/preview/mobile-file-preview-operations'
 import {
   MobileMarkdownNoteBar,
   type MobileMarkdownNoteBarProps
 } from '../files/session-documents/MobileMarkdownNoteBar'
+import { useWorkspaceRouteHandoff } from '../navigation/workspace-route-handoff'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useWorkspaceClient } from '../worktree/execution-hosts/use-workspace-client'
 import { MobileEmbedRefreshContext } from './mobile-embed-files'
 import { MobileKeptView } from './MobileKeptView'
+import { useDocumentPath } from './use-document-path'
 
 /** A document of a session as the preview of its file shows it, with what can be done at its foot. */
 export function MobileDocumentReading({
   shown,
   frameRef,
-  session: { client, hostId, worktreeId },
-  path,
+  session,
+  tab,
   content,
   refreshes,
   bar,
   onOpenLink,
-  onOpenFile
+  onOpenFileFailed
 }: {
   /** It stays out of sight while the document is edited. */
   shown: boolean
   frameRef: Ref<HTMLDivElement>
-  session: { client: MobileFilePreviewRpcSender | null; hostId: string; worktreeId: string }
-  path: string
+  session: {
+    client: MobileFilePreviewRpcSender | null
+    hostId: string
+    executionHost?: ExecutionHostId
+    worktreeId: string
+  }
+  tab: { relativePath: string; filePath?: string }
   content: string
   refreshes: number
   bar: MobileMarkdownNoteBarProps | null
   onOpenLink: (url: string) => void
-  onOpenFile: (path: string) => void
+  onOpenFileFailed: (message: string) => void
 }) {
   const styles = useThemedStyles(stylesSheet)
+  const { client, hostId, worktreeId } = session
   const connected = useWorkspaceClient(hostId).state === 'connected'
+  const path = useDocumentPath(tab, worktreeId, connected ? client : null)
+  const openFile = useMobileSessionMarkdownFileLinkOpener({
+    ...session,
+    documentPath: path ?? tab.relativePath,
+    pushPreviewRoute: useWorkspaceRouteHandoff().push,
+    onOpenFailed: onOpenFileFailed
+  })
   return (
     // What a page sent off still gets its answer.
     <MobileKeptView shown={shown} follows={connected ? client : null}>
@@ -45,7 +62,8 @@ export function MobileDocumentReading({
           <MobileEmbedRefreshContext value={refreshes}>
             <MobileFileMarkdownPreview
               mode="preview"
-              relativePath={path}
+              relativePath={path ?? tab.relativePath}
+              isPathKnown={path !== null}
               content={content}
               // The foot of the document says so.
               truncated={false}
@@ -53,7 +71,7 @@ export function MobileDocumentReading({
               client={client}
               connected={connected}
               worktreeId={worktreeId}
-              onOpenFile={onOpenFile}
+              onOpenFile={openFile}
               canvas={styles.canvas}
             />
           </MobileEmbedRefreshContext>
