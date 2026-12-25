@@ -85,6 +85,28 @@ test('aligned HTML puts its blocks on a side, and none after it', () => {
   expect(blocksOf('<p align="center">没有结尾\n\n后文')).toEqual(['没有结尾@center', '后文'])
 })
 
+test('words in HTML look as they do in a paragraph', () => {
+  const red = 'color: rgb(216,57,49)'
+  const words = `<span style="${red}"><u>重点</u></span>和<b>粗<ins>线</ins></b>a<a href="b"><u>链</u></a>`
+  const shown = `${red}(ins(重点))和strong(粗 ins(线))alink(ins(链))`
+  expect(blocksOf(words)).toEqual([shown])
+  for (const html of [
+    `<div align="center">${words}</div>`,
+    `<div align="center">\n    ${words}\n</div>`,
+    `<div align="center">\n\n${words}\n\n</div>`,
+    `<p align="center">${words}</p>`,
+    `<h2 align="center">${words}</h2>`
+  ]) {
+    expect(blocksOf(html)).toEqual([`${shown}@center`])
+  }
+  expect(blocksOf('<div>\n    <u>\n        一<br/>\n        二\n    </u>\n</div>')).toEqual([
+    'ins(一break二\n)'
+  ])
+  // Code has no looks in it, and a picture is not drawn among words with one.
+  expect(blocksOf('<p><code><u>a</u></code><u>b</u></p>')).toEqual(['ains(b)'])
+  expect(blocksOf('<p><u><img src="a.png"></u></p>')).toEqual(['image'])
+})
+
 test('a span keeps the colors it gives its text, up to its own end', () => {
   const red = 'color: rgb(216,57,49)'
   expect(blocksOf(`<span style="${red}">红 <span>里 **粗**</span> 红</span> 后 <u>线</u>`)).toEqual(

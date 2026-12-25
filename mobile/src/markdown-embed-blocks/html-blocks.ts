@@ -25,7 +25,7 @@ export type TableCell = CellPlace & {
 
 /** Stands in the HTML for a block around it that is no HTML. */
 const KEPT = 'kept-block'
-const BLOCKS = new Set(
+export const BLOCKS = new Set(
   `address article aside blockquote callout center checkbox column dd details dialog div dl dt
   fieldset figcaption figure footer form grid h1 h2 h3 h4 h5 h6 header hr ${KEPT} li main nav ol p
   pre section summary table ul`.split(/\s+/)

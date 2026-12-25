@@ -15,6 +15,7 @@ import {
 import { holdsBlocks, layOutTags } from '../../../src/shared/markdown-embed-blocks/layout-tree'
 import type { Token } from '../components/markdown/blocks/mobile-markdown-code-nodes'
 import type { TableCell } from './html-blocks'
+import { keepLooks } from './html-looks'
 import { followTables, layOutTables, mentionsTable, noTables } from './html-tables'
 import { followSides, groupBySide, mentionsSide, type OpenTag, type TextSide } from './text-sides'
 
@@ -89,6 +90,7 @@ export function layOutBlocks(root: Root, source: string, takesRest: boolean): Ro
   if (mentionsSide(source)) {
     groupBySide(root)
   }
+  keepLooks(root)
   return root
 }
 
