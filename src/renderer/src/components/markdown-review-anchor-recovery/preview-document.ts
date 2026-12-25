@@ -11,9 +11,11 @@ import type { MarkdownTarget } from './move-markdown-note'
 const selector = '[data-annotation-block-key]'
 const notWords = `.markdown-annotation-controls,[data-orca-export-hide],${selector}`
 
-/** A table has words around the blocks in its cells; those of a quote are all in its blocks. */
+/** A table and an item of a list have words around the blocks in them; all those of a quote are in its blocks. */
 const hasOwnWords = (el: HTMLElement): boolean =>
-  !el.querySelector(selector) || el.firstElementChild?.tagName === 'TABLE'
+  !el.querySelector(selector) ||
+  el.matches('.markdown-annotation-list-block') ||
+  el.firstElementChild?.tagName === 'TABLE'
 
 function content(el: HTMLElement) {
   const { annotationBlockKey: key, annotationQuote: quote } = el.dataset

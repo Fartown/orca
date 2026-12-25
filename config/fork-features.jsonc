@@ -5936,6 +5936,7 @@
         "src/shared/file-review/diff-comment-types.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-comment-blocks.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
+        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/quoted-nodes.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/seen-text.ts",
         "src/renderer/src/i18n/i18n.ts",

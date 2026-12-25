@@ -7,7 +7,6 @@ import {
   getPreparedRichMarkdownDocument,
   rangeWithoutWords,
   resolveCachedRichMarkdownAnchor,
-  segmentsToSourceRanges,
   type MarkdownReviewSourceRange
 } from './rich-markdown-anchor-document'
 import { hiddenMarkdownNode } from './markdown-visibility'
@@ -47,12 +46,10 @@ function locate({ editor, comment, blocks, markdownSourceLineOffset }: Options):
       ? { kind: 'hidden', ranges: [] }
       : { kind: 'exact', ranges: [block], isBlock: true }
   }
-  const result = resolveCachedRichMarkdownAnchor(prepared, comment, markdownSourceLineOffset)
-  const ranges = 'segments' in result ? segmentsToSourceRanges(prepared.items, result.segments) : []
-  if (ranges.some((range) => hidden(editor, range.from) || hidden(editor, range.to - 1))) {
-    return { kind: 'hidden', ranges: [] }
-  }
-  return { kind: result.kind, ranges }
+  const position = resolveCachedRichMarkdownAnchor(prepared, comment, markdownSourceLineOffset)
+  return position.ranges.some(({ from, to }) => hidden(editor, from) || hidden(editor, to - 1))
+    ? { kind: 'hidden', ranges: [] }
+    : position
 }
 
 export function resolveMarkdownReviewHighlightRanges(
