@@ -8228,6 +8228,11 @@
           "why": "a document opened from a chat or on the computer shows its pages, boards and callouts first, and is edited when asked to"
         },
         {
+          "file": "mobile/src/files/session-documents/use-mobile-session-document-readers.ts",
+          "mustContain": "tellDocumentAsked(",
+          "why": "a document that is read again has the files shown in it read again too"
+        },
+        {
           "file": "mobile/src/session/MobileSessionActiveContent.tsx",
           "mustContain": "<MobileKeptDocuments session={controller}>",
           "why": "such a document stays as it is while the reader looks at a chat or another tab, so that its pages do not start over"

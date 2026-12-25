@@ -93,9 +93,9 @@ export function MarkdownReader({
   const loadImageSource = (path: string) =>
     loadMarkdownPreviewImage(client, worktreeId, documentPath, path)
   const ready = doc?.status === 'ready' ? doc : null
-  const { reading, hasEditor, editing, setEditing, withWay, refresh, ...first } = useReadingFirst(
+  const { reading, hasEditor, editing, setEditing, withWay, ...first } = useReadingFirst(
     ready,
-    onRefresh
+    documentId
   )
   const editDraft = useDocumentEditDraft({
     draftKey,
@@ -140,7 +140,7 @@ export function MarkdownReader({
         onRestore: editDraft.restore,
         onCopy: () => onCopy(editDraft.offer?.content ?? '')
       })
-    : withWay(noteBar(doc, t, locale, colors, { onSave, onDiscard, onRefresh: refresh }))
+    : withWay(noteBar(doc, t, locale, colors, { onSave, onDiscard, onRefresh }))
 
   const editor = (
     <View ref={first.editorRef} style={styles.markdownEditor}>

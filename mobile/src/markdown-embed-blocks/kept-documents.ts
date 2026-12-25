@@ -14,6 +14,20 @@ export const KeptDocumentContext = createContext<KeptDocumentPlace>({
   keep: () => undefined
 })
 
+type Reader = { tabId: string; onAsked: () => void }
+const readers = new Set<Reader>()
+
+/** The files that are shown in a document are asked for with it: they change when it does not. */
+export function tellDocumentAsked(tabId: string): void {
+  readers.forEach((reader) => reader.tabId === tabId && reader.onAsked())
+}
+
+export function onDocumentAsked(tabId: string, onAsked: () => void): () => void {
+  const reader = { tabId, onAsked }
+  readers.add(reader)
+  return () => void readers.delete(reader)
+}
+
 /**
  * The documents that stay mounted, the last one seen first: the one that is shown, and those before
  * it that are worth it and whose tabs are open. As many as there are of terminals.

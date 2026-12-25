@@ -4,7 +4,7 @@ import type { MobileMarkdownNoteBarProps } from '../files/session-documents/Mobi
 import type { MarkdownDocState } from '../files/session-documents/session-document-state'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { isDrawnInReading } from './drawn-in-reading'
-import { KeptDocumentContext } from './kept-documents'
+import { KeptDocumentContext, onDocumentAsked } from './kept-documents'
 import { useKeptPlace } from './use-kept-place'
 
 type ReadyDoc = Extract<MarkdownDocState, { status: 'ready' }>
@@ -19,7 +19,7 @@ const UNTOUCHED = { edits: false, editing: false }
  */
 export function useReadingFirst(
   doc: ReadyDoc | null,
-  onRefresh: () => void
+  tabId: string
 ): {
   /** `kept` out of sight while the document is edited; null when there is nothing to read first. */
   reading: 'shown' | 'kept' | null
@@ -32,8 +32,7 @@ export function useReadingFirst(
   setEditing: (editing: boolean) => void
   /** Adds the way between the two to what is at the foot of the document. */
   withWay: (bar: Bar) => Bar
-  /** Reads the document again, and the files that are shown in it. */
-  refresh: () => void
+  /** Another number each time the document is asked for again. */
   refreshes: number
 } {
   const t = useMobileTranslation()
@@ -53,6 +52,7 @@ export function useReadingFirst(
     !isShown ? null : isReading ? 'reading' : 'editing'
   )
   const [refreshes, setRefreshes] = useState(0)
+  useEffect(() => onDocumentAsked(tabId, () => setRefreshes((count) => count + 1)), [tabId])
   // One that can no longer be edited is read again.
   if (isReading && state.edits) {
     setState(UNTOUCHED)
@@ -86,10 +86,6 @@ export function useReadingFirst(
     editorRef: isDrawn ? editorRef : undefined,
     editing: state.editing,
     setEditing,
-    refresh: () => {
-      setRefreshes((count) => count + 1)
-      onRefresh()
-    },
     refreshes,
     withWay: (bar) =>
       !way
