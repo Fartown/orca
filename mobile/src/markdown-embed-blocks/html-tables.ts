@@ -1,4 +1,9 @@
 import type { Parent, RootContent } from 'mdast'
+import {
+  pairLayoutTags,
+  readLayoutTags,
+  type LayoutPart
+} from '../../../src/shared/markdown-embed-blocks/layout-tag'
 import { holdsBlocks } from '../../../src/shared/markdown-embed-blocks/layout-tree'
 import { keptBlock, readHtmlBlocks } from './html-blocks'
 
@@ -77,6 +82,18 @@ function endOfTable(
 const textOf = (block: RootContent | undefined): string =>
   block?.type === 'html' ? block.value : ''
 
+/** The HTML without the layout tags that belong to no other: they are as if they were not there. */
+function withoutLoneTags(html: string, isArriving: boolean): string {
+  const tags = readLayoutTags(html)
+  const parts = tags.flatMap((tag, index): LayoutPart[] => {
+    const isFollowed = html.slice(tag.end, tags[index + 1]?.start).trim() !== ''
+    return [{ tag, isOpenEnded: isArriving }, ...(isFollowed ? [{ tag: null }] : [])]
+  })
+  const paired = new Set([...pairLayoutTags(parts)].flat())
+  const lone = parts.flatMap(({ tag }, index) => (tag && !paired.has(index) ? [tag] : []))
+  return [{ end: 0 }, ...lone].map(({ end }, index) => html.slice(end, lone[index]?.start)).join('')
+}
+
 const isTable = (block: RootContent): boolean =>
   block.type === 'blockquote' && block.data?.layout?.name === 'table'
 
@@ -115,7 +132,8 @@ export function layOutTables(parent: Parent, takesRest: boolean): void {
           : keptBlock(kept.push(block) - 1)
     }
     const isArriving = takesRest && !end.isClosed
-    const read = readHtmlBlocks(isArriving ? html.replace(UNFINISHED_TAG, '') : html, kept)
+    const arrived = isArriving ? html.replace(UNFINISHED_TAG, '') : html
+    const read = readHtmlBlocks(withoutLoneTags(arrived, isArriving), kept)
     const rest = textOf(blocks[end.index]).slice(end.at)
     if (isArriving || read.some(isTable)) {
       put(written.slice(0, start))

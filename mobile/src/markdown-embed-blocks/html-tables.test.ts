@@ -29,6 +29,9 @@ function read(node: Nodes): string {
 const shown = (source: string, isChat = false, growing = false): string[] =>
   parseMobileMarkdownTree(source, growing, isChat, undefined, !isChat).children.map(read)
 
+const cell = (html: string): string =>
+  shown(`<table><tr><td>${html}</td></tr></table>`)[0]!.slice('table(0,0('.length, -2)
+
 const MERGED = `<table><colgroup><col width="150"/><col width="150"/><col width="150"/></colgroup><thead><tr><th vertical-align="top">列A</th><th vertical-align="top">列B</th><th vertical-align="top">列C</th></tr></thead><tbody><tr><td colspan="2" vertical-align="top">合并两列</td><td vertical-align="top">c1</td></tr><tr><td rowspan="2" vertical-align="top">合并两行</td><td vertical-align="top">b2</td><td vertical-align="top">c2</td></tr><tr><td vertical-align="top">b3</td><td vertical-align="top">c3</td></tr></tbody></table>`
 const MERGED_SHOWN =
   'table(0,0(列A) 0,1(列B) 0,2(列C) 1,0 1×2(合并两列) 1,2(c1) 2,0 2×1(合并两行) 2,1(b2) 2,2(c2) 3,1(b3) 3,2(c3))'
@@ -173,8 +176,6 @@ test('a table in a table stays in its cell', () => {
 })
 
 test('what is in a cell is read as HTML, and its words are not Markdown', () => {
-  const cell = (html: string): string =>
-    shown(`<table><tr><td>${html}</td></tr></table>`)[0]!.slice('table(0,0('.length, -2)
   expect(cell('1 * 2 * 3 &lt;b&gt;&nbsp;_a_ `c` # d\n  e')).toBe('1 * 2 * 3 <b>\u00a0_a_ `c` # d e')
   expect(cell('<p>一<br/>行</p><p align="right">二</p>')).toBe('一/行 二@right')
   expect(cell('<ul><li>甲<ul><li>乙</li></ul></li></ul><ol><li seq="3">三</li></ol>')).toBe(
@@ -195,13 +196,22 @@ test('what is in a cell is read as HTML, and its words are not Markdown', () => 
   )
 })
 
+test('layout tags in a cell that belong to no other are as if they were not there', () => {
+  expect(cell('<grid><column>甲</column><column>乙</column></grid>')).toBe(
+    'grid(column(甲) column(乙))'
+  )
+  expect(cell('<grid>甲<column>乙</column>丙</grid>')).toBe('甲乙丙')
+  expect(cell('甲<callout emoji="💡">乙</column>丙<grid></grid>')).toBe('甲乙丙')
+  expect(cell('<callout>甲<grid>乙</callout>丙</grid>丁')).toBe('callout(甲乙) 丙丁')
+})
+
 test('a reply that stops in its table hides what could be a tag, and nothing else', () => {
   for (const growing of [true, false]) {
-    const cell = (html: string): string[] => shown(`<table><tr><td>${html}`, true, growing)
-    expect(cell('温度 < 5 时报警')).toEqual(['table(0,0(温度 < 5 时报警))'])
-    expect(cell('1 < 2</td><td>a < b')).toEqual(['table(0,0(1 < 2) 0,1(a < b))'])
+    const stopped = (html: string): string[] => shown(`<table><tr><td>${html}`, true, growing)
+    expect(stopped('温度 < 5 时报警')).toEqual(['table(0,0(温度 < 5 时报警))'])
+    expect(stopped('1 < 2</td><td>a < b')).toEqual(['table(0,0(1 < 2) 0,1(a < b))'])
     for (const tag of ['<', '</', '</td', '<b', '<td colspan="2"']) {
-      expect(cell(`温度${tag}`)).toEqual(['table(0,0(温度))'])
+      expect(stopped(`温度${tag}`)).toEqual(['table(0,0(温度))'])
     }
   }
 })
