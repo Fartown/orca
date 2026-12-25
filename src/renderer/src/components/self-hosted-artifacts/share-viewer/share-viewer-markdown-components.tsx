@@ -2,6 +2,7 @@ import React from 'react'
 import type { Components } from 'react-markdown'
 import CodeBlockCopyButton from '@/components/editor/markdown-preview/render-tree/CodeBlockCopyButton'
 import { MARKDOWN_DOC_LINK_PREFIX } from '@/components/editor/markdown/documents/markdown-doc-links'
+import { useTranslate } from '@/i18n/use-translate'
 import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-github-callout'
 import { readGitHubCalloutKind } from '../../../../../shared/github/markdown/github-callouts'
 import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
@@ -9,6 +10,9 @@ import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard
 import { markdownEmbedCode } from '@/markdown-embed-blocks/embed-fence'
 import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
 import { ShareCommentBlock, ShareCommentListItem } from './ShareCommentBlock'
+import { copyShareText } from './reader/copy-share-text'
+import { SHARE_COMMENT_CHROME_ATTRIBUTE } from './share-comment-blocks'
+import { ShareAnchorContext, ShareOpenContext, ShareTitleContext } from './share-document-context'
 import { renderShareMermaid } from './share-embed-surface'
 import { ShareImage } from './ShareImageViewer'
 import { isShareViewerLocalHref } from './viewer-document'
@@ -17,9 +21,6 @@ import { isShareViewerLocalHref } from './viewer-document'
 // react-markdown would remount every link and code block whenever the theme flips.
 export const ShareDarkContext = React.createContext(false)
 
-/** Scrolls the page's own scroller to a heading, footnote or other in-document anchor. */
-export const ShareAnchorContext = React.createContext<(anchor: string) => void>(() => {})
-
 const ShareLink: NonNullable<Components['a']> = function ShareLink({
   node: _node,
   href,
@@ -27,6 +28,7 @@ const ShareLink: NonNullable<Components['a']> = function ShareLink({
   ...props
 }) {
   const navigateToAnchor = React.useContext(ShareAnchorContext)
+  const open = React.useContext(ShareOpenContext)
   // Why: local file links and `[[document]]` links resolve only inside Orca, not on a share link.
   if (isShareViewerLocalHref(href) || href?.startsWith(MARKDOWN_DOC_LINK_PREFIX)) {
     return <span>{children}</span>
@@ -52,6 +54,12 @@ const ShareLink: NonNullable<Components['a']> = function ShareLink({
       {...props}
       href={href}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      onClick={(event) => {
+        const isPlain = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+        if (!external && isPlain && open(new URL(event.currentTarget.href))) {
+          event.preventDefault()
+        }
+      }}
     >
       {children}
     </a>
@@ -91,7 +99,7 @@ const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) 
   )
 }
 
-// Blocks a reader can comment on; each gets the app's annotation rail beside it.
+// Blocks a reader can comment on; each is found again by its source lines.
 const ShareParagraph: NonNullable<Components['p']> = ({ node, ...props }) => {
   const image = soleSvgImage(node)
   return (
@@ -100,38 +108,93 @@ const ShareParagraph: NonNullable<Components['p']> = ({ node, ...props }) => {
     </ShareCommentBlock>
   )
 }
-const ShareH1: NonNullable<Components['h1']> = ({ node, ...props }) => (
+const ShareH1: NonNullable<Components['h1']> = function ShareH1({ node, ...props }) {
+  const title = React.useContext(ShareTitleContext)
+  const heading = (
+    <ShareCommentBlock node={node}>
+      <h1 {...props} />
+    </ShareCommentBlock>
+  )
+  return title && node?.position?.start.line === title.line ? (
+    <>
+      <div className={title.isInBar ? 'share-title is-in-bar' : 'share-title'}>{heading}</div>
+      {title.below}
+    </>
+  ) : (
+    heading
+  )
+}
+
+/** Copies the address of a section, and is in no selection, search or comment. */
+function SectionLink({ id }: { id: string | undefined }): React.JSX.Element | null {
+  const t = useTranslate()
+  const navigate = React.useContext(ShareAnchorContext)
+  if (!id) {
+    return null
+  }
+  const label = t('markdownReader.contents.copyLink', 'Copy a link to this section')
+  const anchor = encodeURIComponent(id)
+  return (
+    <a
+      href={`#${anchor}`}
+      className="share-section-link"
+      aria-label={label}
+      title={label}
+      data-orca-export-hide="true"
+      {...{ [SHARE_COMMENT_CHROME_ATTRIBUTE]: '' }}
+      onClick={(event) => {
+        event.preventDefault()
+        navigate(anchor)
+        void copyShareText(new URL(`#${anchor}`, location.href).href, t)
+      }}
+    >
+      #
+    </a>
+  )
+}
+
+const ShareH2: NonNullable<Components['h2']> = ({ node, children, ...props }) => (
   <ShareCommentBlock node={node}>
-    <h1 {...props} />
+    <h2 {...props}>
+      {children}
+      <SectionLink id={props.id} />
+    </h2>
   </ShareCommentBlock>
 )
-const ShareH2: NonNullable<Components['h2']> = ({ node, ...props }) => (
+const ShareH3: NonNullable<Components['h3']> = ({ node, children, ...props }) => (
   <ShareCommentBlock node={node}>
-    <h2 {...props} />
+    <h3 {...props}>
+      {children}
+      <SectionLink id={props.id} />
+    </h3>
   </ShareCommentBlock>
 )
-const ShareH3: NonNullable<Components['h3']> = ({ node, ...props }) => (
+const ShareH4: NonNullable<Components['h4']> = ({ node, children, ...props }) => (
   <ShareCommentBlock node={node}>
-    <h3 {...props} />
+    <h4 {...props}>
+      {children}
+      <SectionLink id={props.id} />
+    </h4>
   </ShareCommentBlock>
 )
-const ShareH4: NonNullable<Components['h4']> = ({ node, ...props }) => (
+const ShareH5: NonNullable<Components['h5']> = ({ node, children, ...props }) => (
   <ShareCommentBlock node={node}>
-    <h4 {...props} />
+    <h5 {...props}>
+      {children}
+      <SectionLink id={props.id} />
+    </h5>
   </ShareCommentBlock>
 )
-const ShareH5: NonNullable<Components['h5']> = ({ node, ...props }) => (
+const ShareH6: NonNullable<Components['h6']> = ({ node, children, ...props }) => (
   <ShareCommentBlock node={node}>
-    <h5 {...props} />
-  </ShareCommentBlock>
-)
-const ShareH6: NonNullable<Components['h6']> = ({ node, ...props }) => (
-  <ShareCommentBlock node={node}>
-    <h6 {...props} />
+    <h6 {...props}>
+      {children}
+      <SectionLink id={props.id} />
+    </h6>
   </ShareCommentBlock>
 )
 const ShareTable: NonNullable<Components['table']> = ({ node, ...props }) => (
-  <ShareCommentBlock node={node} isTable>
+  <ShareCommentBlock node={node}>
     <div className="tableWrapper scrollbar-editor">
       <table {...props} />
     </div>

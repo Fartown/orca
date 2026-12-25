@@ -8,7 +8,7 @@ import { DiffCommentCard } from '@/components/diff-comments/DiffCommentCard'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatMarkdownReviewCardQuote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import type { ArtifactShareComment } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
-import { formatCommentTime } from '../share-viewer/ShareMarkdownComment'
+import { formatCommentTime } from '../share-viewer/format-comment-time'
 import type { HtmlPlacement } from './html-comment-surface'
 
 export type HtmlCommentItem = ArtifactShareComment & {

@@ -1,0 +1,391 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { List } from 'lucide-react'
+import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
+import { flatHeadings } from '@/components/markdown-reader/contents/flat-headings'
+import { titleLine as findTitleLine } from '@/components/markdown-reader/document-info/title-line'
+import { JumpDialog } from '@/components/markdown-reader/jump/JumpDialog'
+import { characterSize } from '@/components/markdown-reader/layout/reading-layout'
+import { ReadingProgress } from '@/components/markdown-reader/layout/ReadingProgress'
+import { useTranslate } from '@/i18n/use-translate'
+import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
+import { ShareCommentPlacementsProvider } from '../ShareCommentPlacements'
+import { useShareComments } from '../share-viewer-comments-state'
+import type { ShareDocument } from '../viewer-document'
+import { ShareCommentCount } from './ShareCommentCount'
+import { ShareCommentPanel } from './ShareCommentPanel'
+import { ShareCompareBar } from './ShareCompareBar'
+import { ShareDocumentHead } from './ShareDocumentHead'
+import { ShareFindBar } from './ShareFindBar'
+import { ShareMoreMenu } from './ShareMoreMenu'
+import { ShareMoveHint } from './ShareDraftCard'
+import { ShareNavPanel } from './ShareNavPanel'
+import { SharePhoneBar } from './SharePhoneBar'
+import { ShareResume } from './ShareResume'
+import { ShareSideToggle } from './ShareSideToggle'
+import { ShareSiblings } from './ShareSiblings'
+import { ShareText } from './ShareText'
+import { ShareTitleBar } from './ShareTitleBar'
+import { fitsTitleBar } from './title-width'
+import { useReadyToDraw } from './use-ready-to-draw'
+import { useHideOnScroll } from './use-hide-on-scroll'
+import { useShareChangeSteps } from './use-share-change-steps'
+import { useShareChanges } from './use-share-changes'
+import { useShareCommentList } from './use-share-comment-list'
+import { useShareDocuments } from './use-share-documents'
+import { useShareFind } from './use-share-find'
+import { useShareKeys } from './use-share-keys'
+import { useSharePanels } from './use-share-panels'
+import { useSharePlace } from './use-share-place'
+import { useTitleAway } from './use-title-away'
+import { useIsPhone, usePresence, useScrollerWidth } from './use-window-shape'
+
+type ShareReaderProps = {
+  document: ShareDocument
+  onOpen: (document: MarkdownDocument) => void
+}
+
+/** A shared document with its contents, its group and its comments around it. */
+export function ShareReader(props: ShareReaderProps): React.JSX.Element {
+  const body = useRef<HTMLDivElement>(null)
+  const [revision, setRevision] = useState(0)
+  return (
+    <ShareCommentPlacementsProvider bodyRef={body} revision={revision}>
+      <Reader {...props} body={body} onDrawn={setRevision} />
+    </ShareCommentPlacementsProvider>
+  )
+}
+
+function Reader({
+  document: shared,
+  onOpen,
+  body,
+  onDrawn
+}: ShareReaderProps & {
+  body: React.RefObject<HTMLDivElement | null>
+  /** The text is another one: with what changed in it, or without. */
+  onDrawn: React.Dispatch<React.SetStateAction<number>>
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { markdown, relativePath } = shared
+  const scroller = useRef<HTMLDivElement>(null)
+  const isPhone = useIsPhone()
+  const { viewport, scrollbar } = useScrollerWidth(scroller)
+  const isReady = useReadyToDraw(markdown)
+  const group = useShareDocuments(relativePath)
+  const titleLine = useMemo(() => findTitleLine(markdown), [markdown])
+  const allContents = useMemo(
+    () => (isReady ? buildMarkdownTableOfContents(markdown) : []),
+    [isReady, markdown]
+  )
+  const [first, ...rest] = allContents
+  const hasTitle = titleLine !== null && first !== undefined
+  const fileName = shared.title
+  const title = hasTitle ? first.title : fileName.replace(/\.(?:md|mdx|markdown)$/i, '')
+  useEffect(() => {
+    document.title = title
+  }, [title])
+  // The title is above the text all the time, so it is not one of its sections.
+  const contents = useMemo(
+    () => (hasTitle ? [...first.children, ...rest] : allContents),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` and `rest` are parts of it
+    [hasTitle, allContents]
+  )
+  const headings = useMemo(() => flatHeadings(contents), [contents])
+  const hasFiles = group !== null && group.inOrder.length > 1
+  const hasNav = headings.length > 1 || hasFiles
+
+  const panels = useSharePanels({ viewport, isPhone, hasNav, scroller, body })
+  const { layout } = panels
+  const isTitleInBar = !isPhone && viewport >= 1024 && fitsTitleBar(title, layout.titleRoom)
+  const changes = useShareChanges({ relativePath, markdown, titleLine, isReady, group })
+  const steps = useShareChangeSteps({ body, scroller, compared: changes.compared, onDrawn })
+  const place = useSharePlace({
+    scroller,
+    body,
+    headings,
+    relativePath,
+    isReady,
+    gap: (isPhone ? 60 : 72) + (steps.isComparing ? 56 : 0)
+  })
+  const { available, moving, cancelDraft, draft } = useShareComments()
+  const list = useShareCommentList({
+    headings,
+    scroller,
+    body,
+    isPhone,
+    goTo: place.goTo,
+    openPanel: panels.openComments
+  })
+  const find = useShareFind(body)
+  const findInput = useRef<HTMLInputElement>(null)
+  const openFind = (): void => {
+    panels.closeOverlay()
+    find.open()
+    findInput.current?.focus()
+  }
+  const [isJumping, setIsJumping] = useState(false)
+  const overlay = useRef<HTMLElement>(null)
+  useShareKeys({
+    panels,
+    find,
+    findInput,
+    openFind,
+    onJump: () => setIsJumping(true),
+    list,
+    overlay,
+    isPhone,
+    onEscape: moving && !draft ? cancelDraft : undefined
+  })
+  const phoneBar = useRef<HTMLElement>(null)
+  useHideOnScroll(
+    phoneBar,
+    scroller,
+    !isPhone || find.isOpen || steps.isComparing || panels.overlay !== null
+  )
+  const isTitleAway = useTitleAway(
+    scroller,
+    isTitleInBar ? 16 : 56,
+    isPhone,
+    `${isReady}:${steps.isComparing}`
+  )
+  const isNavPresent = usePresence(panels.isNavShown)
+  const isCommentsPresent = usePresence(panels.isCommentsShown)
+
+  const current = group?.byPath.get(relativePath)
+  const total = list.groups.open.length + list.groups.resolved.length + list.groups.outdated.length
+  const compareBar =
+    steps.isComparing && changes.compared ? (
+      <ShareCompareBar
+        at={steps.at}
+        changes={changes.compared.changes}
+        added={changes.compared.added}
+        removed={changes.compared.removed}
+        onStep={steps.goTo}
+        onMarkRead={() => {
+          steps.stop()
+          changes.markRead()
+        }}
+        onClose={steps.stop}
+      />
+    ) : null
+  const head = (
+    <ShareDocumentHead
+      fileName={hasTitle ? fileName : ''}
+      markdown={markdown}
+      modifiedAt={current?.modifiedAt ?? null}
+      comments={total}
+      changes={changes.compared?.changes ?? 0}
+      isComparing={steps.isComparing}
+      compareBar={compareBar}
+      onComments={panels.openComments}
+      onCompare={steps.isComparing ? steps.stop : steps.start}
+    />
+  )
+  const findBar = find.isOpen ? <ShareFindBar find={find} inputRef={findInput} /> : null
+  const menu = (
+    <ShareMoreMenu
+      title={title}
+      fileName={fileName}
+      markdown={markdown}
+      isPhone={isPhone}
+      textSize={panels.textSize}
+      onTextSize={panels.setTextSize}
+      onJump={hasNav ? () => setIsJumping(true) : undefined}
+    />
+  )
+  const nav = (
+    <ShareNavPanel
+      contents={contents}
+      headings={headings}
+      activeId={place.activeId}
+      counts={list.counts}
+      group={group}
+      current={relativePath}
+      openComments={(path) =>
+        path === relativePath && available
+          ? list.groups.open.length + list.groups.outdated.length
+          : (group?.byPath.get(path)?.openComments ?? 0)
+      }
+      changed={changes.changedDocuments}
+      onNavigate={(id) => {
+        panels.closeOverlay()
+        place.navigate(id)
+      }}
+      onOpen={(document) => {
+        panels.closeOverlay()
+        onOpen(document)
+      }}
+      onJump={() => {
+        panels.closeOverlay()
+        setIsJumping(true)
+      }}
+    />
+  )
+  const comments = (
+    <ShareCommentPanel
+      title={title}
+      groups={list.groups}
+      placements={list.placements}
+      tab={list.tab}
+      currentId={list.current?.id}
+      isPhone={isPhone}
+      onTab={list.setTab}
+      onSelect={list.select}
+      onMove={(comment) => {
+        panels.closeOverlay()
+        list.move(comment)
+      }}
+      onClose={panels.closeOverlay}
+    />
+  )
+  const style: React.CSSProperties & Record<`--${string}`, string> = {
+    '--share-left': `${isPhone ? 0 : layout.left}px`,
+    '--share-size': isPhone ? 'auto' : `${layout.size}px`,
+    '--share-window': `${viewport}px`,
+    '--share-scrollbar': `${scrollbar}px`,
+    '--share-text': `${characterSize(panels.textSize) + (isPhone ? 1 : 0)}px`
+  }
+  const activeAt = headings.findIndex(({ id }) => id === place.activeId)
+  const panelClass = (side: string, isDocked: boolean): string =>
+    `share-panel is-${side}${isDocked ? '' : ' is-over'}`
+  return (
+    <div className={isPhone ? 'share-reader is-phone' : 'share-reader'} style={style}>
+      <ShareText
+        shared={shared}
+        isReady={isReady}
+        scroller={scroller}
+        body={body}
+        titleLine={hasTitle ? titleLine : null}
+        title={title}
+        isTitleInBar={isTitleInBar}
+        head={head}
+        compared={steps.isComparing ? changes.compared : null}
+        isPhone={isPhone}
+        isCommentSheetOpen={isPhone && panels.overlay === 'comments'}
+        areCommentsShown={panels.isCommentsShown}
+        list={list}
+        onAnchor={place.navigate}
+        onStartComment={panels.closeOverlay}
+        bar={
+          isPhone ? (
+            <SharePhoneBar
+              barRef={phoneBar}
+              section={headings[Math.max(0, activeAt)]?.title}
+              position={activeAt + 1}
+              count={headings.length}
+              hasNav={hasNav}
+              isNavOpen={panels.overlay === 'nav'}
+              areCommentsOpen={panels.overlay === 'comments'}
+              openComments={list.groups.open.length}
+              menu={menu}
+              findBar={findBar}
+              onNav={panels.toggleNav}
+              onFind={openFind}
+              onComments={panels.toggleComments}
+            />
+          ) : (
+            <ShareTitleBar
+              title={title}
+              isTitleAway={isTitleAway}
+              place={group?.name ?? ''}
+              computer={shared.computer}
+              arePanelsShown={panels.isNavDocked || panels.isCommentsDocked}
+              width={panels.width}
+              menu={menu}
+              findBar={findBar}
+              onFind={openFind}
+              onTogglePanels={panels.toggleBoth}
+              onWidth={layout.isAdjustable ? panels.setWidth : undefined}
+            />
+          )
+        }
+        end={<ShareSiblings group={group} current={relativePath} onOpen={onOpen} />}
+      />
+      {isReady ? <Progress scroller={scroller} body={body} /> : null}
+
+      {isPhone && isNavPresent ? (
+        <div
+          className="share-scrim"
+          inert={panels.overlay !== 'nav'}
+          onClick={panels.closeOverlay}
+        />
+      ) : null}
+      {isNavPresent ? (
+        <nav
+          ref={panels.overlay === 'nav' ? overlay : undefined}
+          className={isPhone ? 'share-drop' : panelClass('left', panels.isNavDocked)}
+          aria-label={t('markdownReader.nav', 'Contents and files')}
+          inert={!panels.isNavShown}
+        >
+          {nav}
+        </nav>
+      ) : null}
+      {hasNav && !isPhone ? (
+        <ShareSideToggle
+          side="left"
+          label={
+            headings.length > 1
+              ? t('markdownReader.contents.title', 'Contents')
+              : t('markdownReader.files.title', 'Files')
+          }
+          isOpen={panels.isNavShown}
+          onToggle={panels.toggleNav}
+        >
+          <List aria-hidden />
+        </ShareSideToggle>
+      ) : null}
+      {isCommentsPresent ? (
+        <section
+          ref={panels.overlay === 'comments' ? overlay : undefined}
+          className={isPhone ? 'share-sheet' : panelClass('right', panels.isCommentsDocked)}
+          aria-label={t('markdownReader.notes.title', 'Comments')}
+          inert={!panels.isCommentsShown}
+        >
+          {comments}
+        </section>
+      ) : null}
+      {isPhone ? null : (
+        <ShareSideToggle
+          side="right"
+          label={t('markdownReader.notes.title', 'Comments')}
+          isOpen={panels.isCommentsShown}
+          onToggle={panels.toggleComments}
+        >
+          <ShareCommentCount count={list.groups.open.length} />
+        </ShareSideToggle>
+      )}
+      {place.lastRead && !steps.isComparing && !moving ? (
+        <ShareResume lastRead={place.lastRead} />
+      ) : null}
+      <ShareMoveHint />
+      {isJumping ? (
+        <JumpDialog
+          headings={headings}
+          group={group?.inOrder ?? []}
+          all={[]}
+          current={relativePath}
+          onHeading={place.navigate}
+          onDocument={onOpen}
+          onClose={() => setIsJumping(false)}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+/** Once the elements that it reads are there. */
+function Progress({
+  scroller,
+  body
+}: {
+  scroller: React.RefObject<HTMLElement | null>
+  body: React.RefObject<HTMLElement | null>
+}): React.JSX.Element | null {
+  const [view, setView] = useState<{ scroller: HTMLElement; body: HTMLElement } | null>(null)
+  const setUp = (element: HTMLElement | null): void => {
+    if (element && !view && scroller.current && body.current) {
+      setView({ scroller: scroller.current, body: body.current })
+    }
+  }
+  return view ? <ReadingProgress view={view} /> : <span ref={setUp} hidden />
+}

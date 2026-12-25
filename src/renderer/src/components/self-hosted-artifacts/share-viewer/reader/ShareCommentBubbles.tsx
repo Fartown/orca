@@ -1,0 +1,170 @@
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { MessageCircle, Plus } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
+import type { ArtifactShareComment } from '../../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
+import { captureShareCommentBlock } from '../share-comment-anchors'
+import { SHARE_COMMENT_BLOCK_SELECTOR } from '../share-comment-blocks'
+import {
+  shareCommentRects,
+  useShareCommentPlacements,
+  type ShareCommentPlacements
+} from '../ShareCommentPlacements'
+import { useShareComments } from '../share-viewer-comments-state'
+import { ShareCommentCount } from './ShareCommentCount'
+
+const SIZE = 28
+/** Two that are nearer than this are one. */
+const GAP = 24
+
+type Bubble = { top: number; comments: ArtifactShareComment[] }
+
+function topsIn(body: HTMLElement, placements: ShareCommentPlacements): Map<string, number> {
+  const from = body.getBoundingClientRect().top
+  const tops = new Map<string, number>()
+  for (const [id, placement] of placements) {
+    const [line] = shareCommentRects(placement)
+    if (line && line.height > 0) {
+      tops.set(id, Math.round(line.top - from + Math.min(line.height, SIZE) / 2))
+    }
+  }
+  return tops
+}
+
+function bubblesAt(
+  comments: readonly ArtifactShareComment[],
+  tops: ReadonlyMap<string, number>
+): Bubble[] {
+  const bubbles: Bubble[] = []
+  for (const comment of comments) {
+    const top = tops.get(comment.id)
+    if (top === undefined) {
+      continue
+    }
+    const last = bubbles.at(-1)
+    if (last && Math.abs(top - last.top) < GAP) {
+      last.comments.push(comment)
+    } else {
+      bubbles.push({ top, comments: [comment] })
+    }
+  }
+  return bubbles
+}
+
+/** On the right of the text: the comments that wait, level with their lines, and "+" for a new one. */
+export function ShareCommentBubbles({
+  bodyRef,
+  comments,
+  currentId,
+  isPhone,
+  onOpen
+}: {
+  bodyRef: RefObject<HTMLDivElement | null>
+  /** Those that wait, in the order of the text. */
+  comments: readonly ArtifactShareComment[]
+  currentId: string | undefined
+  /** There it has no room beside the text: only what has no words to select gets a "+". */
+  isPhone: boolean
+  onOpen: (comments: readonly ArtifactShareComment[]) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { available, draft, moving, startDraft } = useShareComments()
+  const placements = useShareCommentPlacements()
+  const [tops, setTops] = useState<ReadonlyMap<string, number>>(new Map())
+  const [pointed, setPointed] = useState<{ block: HTMLElement; top: number } | null>(null)
+  const layer = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const body = bodyRef.current
+    if (body) {
+      setTops(topsIn(body, placements))
+    }
+  }, [bodyRef, placements])
+  const bubbles = isPhone ? [] : bubblesAt(comments, tops)
+
+  useEffect(() => {
+    const body = bodyRef.current
+    const scroller = body?.parentElement
+    if (!available || !body || !scroller) {
+      return
+    }
+    const point = ({ target, clientY, buttons, type }: PointerEvent): void => {
+      if (
+        !(target instanceof Element) ||
+        layer.current?.contains(target) ||
+        (type === 'pointermove' && buttons !== 0)
+      ) {
+        return
+      }
+      const found = target.closest<HTMLElement>(SHARE_COMMENT_BLOCK_SELECTOR)
+      const block = found && (!isPhone || !found.innerText.trim()) ? found : null
+      setPointed((prior) => {
+        if (!block) {
+          const rect = prior?.block.getBoundingClientRect()
+          // Still level with it, on the way to its button.
+          return !isPhone && rect && clientY >= rect.top && clientY <= rect.bottom ? prior : null
+        }
+        const top = block.getBoundingClientRect().top - body.getBoundingClientRect().top + SIZE / 2
+        return prior?.block === block && prior.top === top ? prior : { block, top }
+      })
+    }
+    const leave = (): void => setPointed(null)
+    const kind = isPhone ? 'pointerup' : 'pointermove'
+    scroller.addEventListener(kind, point, { passive: true })
+    scroller.addEventListener('pointerleave', leave)
+    return () => {
+      scroller.removeEventListener(kind, point)
+      scroller.removeEventListener('pointerleave', leave)
+    }
+  }, [available, bodyRef, isPhone])
+
+  const isTaken = pointed !== null && bubbles.some(({ top }) => Math.abs(top - pointed.top) < SIZE)
+  const add = moving
+    ? t('auto.components.selfHostedArtifacts.shareViewer.reselect', 'Change position')
+    : t('markdownReader.notes.add', 'Comment on this block')
+  return (
+    <div
+      ref={layer}
+      className={isPhone ? 'share-bubbles is-inside' : 'share-bubbles'}
+      data-orca-export-hide="true"
+      data-share-comment-chrome=""
+    >
+      {bubbles.map(({ top, comments: here }) => (
+        <button
+          key={here[0]!.id}
+          type="button"
+          data-share-bubble
+          className={
+            here.some(({ id }) => id === currentId) ? 'share-bubble is-current' : 'share-bubble'
+          }
+          style={{ top }}
+          aria-label={t('markdownReader.openNotes', '{{count}} open comments', {
+            count: here.length,
+            defaultValue_one: '{{count}} open comment'
+          })}
+          onClick={() => onOpen(here)}
+        >
+          {here.length > 1 ? (
+            <ShareCommentCount count={here.length} />
+          ) : (
+            <MessageCircle aria-hidden />
+          )}
+        </button>
+      ))}
+      {pointed && !draft && pointed.block.isConnected ? (
+        <button
+          type="button"
+          className="share-bubble is-add"
+          style={{ top: pointed.top + (isTaken ? SIZE : 0) }}
+          aria-label={add}
+          title={add}
+          onClick={() => {
+            startDraft(captureShareCommentBlock(pointed.block))
+            setPointed(null)
+          }}
+        >
+          <Plus aria-hidden />
+        </button>
+      ) : null}
+    </div>
+  )
+}

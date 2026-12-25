@@ -238,7 +238,7 @@ describe('reader comments becoming review notes', () => {
       state.notes = applyNoteThreadChanges(state.notes, [change])
     }
     const onPage = (change: ArtifactShareThreadChange, at = '2026-11-05T09:00:00Z') =>
-      changeArtifactShareThread(home, target, { id, change, now: new Date(at) })
+      changeArtifactShareThread(home, target, { ids: [id], change, now: new Date(at) })
     const page = async () => (await readArtifactShareComments(home, target))[0]!
     const orca = () => state.notes[0]!
     const mine = 'a'.repeat(32)
@@ -267,8 +267,8 @@ describe('reader comments becoming review notes', () => {
     ])
 
     // A reader changes only what readers wrote.
-    expect(await onPage({ type: 'edit-reply', replyId: 'r1', body: 'x' })).toBeNull()
-    expect(await onPage({ type: 'remove-reply', replyId: 'r1' })).toBeNull()
+    expect(await onPage({ type: 'edit-reply', replyId: 'r1', body: 'x' })).toEqual([])
+    expect(await onPage({ type: 'remove-reply', replyId: 'r1' })).toEqual([])
     await onPage({ type: 'edit-reply', replyId: mine, body: '改了' })
     await onPage({ type: 'resolve' })
     await sync()
@@ -295,7 +295,7 @@ describe('reader comments becoming review notes', () => {
     const target = { rootPath: workspace, relativePath: 'docs/plan.md' }
     const { id } = await comment('第一处')
     const change = { type: 'reply', replyId: 'b'.repeat(32), body: '补充' } as const
-    await changeArtifactShareThread(home, target, { id, change, now: new Date() })
+    await changeArtifactShareThread(home, target, { ids: [id], change, now: new Date() })
     await importArtifactShareComments({ home, ledgerPath, runtime })
     expect(state.notes[0]?.replies).toHaveLength(1)
     await deleteArtifactShareComments(home, target, 'all')

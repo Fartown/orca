@@ -22,7 +22,7 @@ import { clampMarkdownTocPanelWidth } from '../../../../shared/editor/markdown/m
 import { isOpenNote } from '../../../../shared/markdown-reader/note-thread'
 import { useDiffCommentView } from '../diff-comments/use-diff-comment-owner'
 import { selectMarkdownDocumentWorktreePath } from '../editor/markdown/documents/markdown-document-worktree-path-selector'
-import { flatHeadings } from './contents/ContentsPanel'
+import { flatHeadings } from './contents/flat-headings'
 import { useChangedDocuments } from './changes/use-changed-documents'
 import { openReaderDocument } from './documents/open-reader-document'
 import { useDocumentGroup } from './documents/use-document-group'
@@ -337,7 +337,11 @@ export function MarkdownReaderFrame({
           {isJumping ? (
             <JumpDialog
               headings={headings}
+              group={group.inOrder}
+              all={listed}
+              current={file.relativePath}
               onHeading={goToHeading}
+              onDocument={(document) => open(document, 'here')}
               onClose={() => setIsJumping(false)}
             />
           ) : null}

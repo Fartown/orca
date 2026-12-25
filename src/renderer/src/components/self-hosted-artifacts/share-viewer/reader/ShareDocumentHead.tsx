@@ -1,0 +1,108 @@
+import { useMemo } from 'react'
+import { documentProperties } from '@/components/markdown-reader/document-info/document-properties'
+import { readingStats } from '@/components/markdown-reader/document-info/reading-stats'
+import { formatUiRelativeTime } from '@/i18n/relative-time-format'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useNow } from '@/lib/window-activity/use-now'
+
+/** Below the title: what is known about the document. */
+export function ShareDocumentHead({
+  fileName,
+  markdown,
+  modifiedAt,
+  comments,
+  changes,
+  isComparing,
+  compareBar,
+  onComments,
+  onCompare
+}: {
+  /** Empty when the title is the name of the file. */
+  fileName: string
+  markdown: string
+  modifiedAt: number | null
+  comments: number
+  changes: number
+  isComparing: boolean
+  compareBar: React.ReactNode
+  onComments: () => void
+  onCompare: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const locale = useIntlLocale()
+  const now = useNow(60_000)
+  const { words, minutes } = useMemo(() => readingStats(markdown), [markdown])
+  const properties = useMemo(() => documentProperties(markdown), [markdown])
+  const count = properties?.entries?.length
+  return (
+    <>
+      <div className="share-meta" data-orca-export-hide="true" data-share-comment-chrome="">
+        {fileName ? <span className="is-file">{fileName}</span> : null}
+        <span className="is-words">
+          {t('markdownReader.info.words', '{{formatted}} words', {
+            count: words,
+            defaultValue_one: '{{formatted}} word',
+            formatted: words.toLocaleString(locale)
+          })}
+        </span>
+        <span>{t('markdownReader.info.minutes', 'about {{count}} min', { count: minutes })}</span>
+        {modifiedAt === null ? null : (
+          <span title={new Date(modifiedAt).toLocaleString(locale)}>
+            {t('markdownReader.info.updated', 'updated {{when}}', {
+              when: formatUiRelativeTime(modifiedAt - Math.max(now, modifiedAt), locale)
+            })}
+          </span>
+        )}
+        {comments > 0 ? (
+          <button type="button" className="is-comments" onClick={onComments}>
+            {t('markdownReader.info.notes', '{{count}} comments', {
+              count: comments,
+              defaultValue_one: '{{count}} comment'
+            })}
+          </button>
+        ) : null}
+        {changes > 0 ? (
+          <button
+            type="button"
+            className="share-changes"
+            aria-pressed={isComparing}
+            onClick={onCompare}
+          >
+            {isComparing
+              ? t('markdownReader.page.comparingNow', 'Comparing')
+              : t('markdownReader.changes.count', '{{count}} changes', {
+                  count: changes,
+                  defaultValue_one: '{{count}} change'
+                })}
+          </button>
+        ) : null}
+      </div>
+      {compareBar}
+      {properties ? (
+        <details
+          className="share-properties"
+          data-orca-export-hide="true"
+          data-share-comment-chrome=""
+        >
+          <summary>
+            {count === undefined
+              ? t('markdownReader.info.properties', 'Properties')
+              : t('markdownReader.info.propertiesCount', 'Properties ({{count}})', { count })}
+          </summary>
+          {properties.entries ? (
+            <dl>
+              {properties.entries.map(([name, value]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <code>{properties.source}</code>
+          )}
+        </details>
+      ) : null}
+    </>
+  )
+}

@@ -6,7 +6,11 @@ export type TextSize = (typeof TEXT_SIZES)[number]
 export type PanelChoice = 'auto' | 'open' | 'closed'
 
 /** One CJK character is as wide as the font size, so a width is a number of characters. */
-const CHARACTERS: Record<ReadingWidth, number> = { narrow: 48, medium: 64, wide: Infinity }
+export const READING_CHARACTERS: Record<ReadingWidth, number> = {
+  narrow: 48,
+  medium: 64,
+  wide: Infinity
+}
 const TEXT_SIZE_PX: Record<TextSize, number> = { small: 14, medium: 15, large: 17 }
 
 const MIN_TEXT = 560
@@ -17,6 +21,8 @@ const NAV_GAP = 24
 const NOTES_GAP = 32
 const COLLAPSED_START = 56
 const COLLAPSED_END = 64
+
+export const characterSize = (textSize: TextSize): number => TEXT_SIZE_PX[textSize]
 
 export function readerFontSize(textSize: TextSize, zoomLevel: number): number {
   return Math.max(8, TEXT_SIZE_PX[textSize] + zoomLevel)
@@ -67,7 +73,7 @@ export function readingLayout({
   const notesDocked = notesFit && (notes === 'open' || (notes === 'auto' && hasOpenNotes))
 
   const room = Math.max(0, roomFor(navDocked, notesDocked))
-  const size = Math.min(CHARACTERS[width] * fontSize, room)
+  const size = Math.min(READING_CHARACTERS[width] * fontSize, room)
   const start = startOf(navDocked)
   // In the middle of the pane, unless a panel is in the way.
   const left = Math.max(start, Math.min(Math.floor((pane - size) / 2), start + room - size))

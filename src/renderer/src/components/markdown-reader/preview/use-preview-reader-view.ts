@@ -8,7 +8,7 @@ import type { MarkdownPreviewDocument } from '../../editor/markdown-preview/docu
 import type { MarkdownPreviewReviewActions } from '../../editor/markdown-preview/review/use-markdown-preview-review-actions'
 import type { MarkdownPreviewFoundation } from '../../editor/markdown-preview/surface/use-markdown-preview-foundation'
 import type { MarkdownPreviewViewport } from '../../editor/markdown-preview/viewport/use-markdown-preview-viewport'
-import { flatHeadings } from '../contents/ContentsPanel'
+import { flatHeadings } from '../contents/flat-headings'
 import { centerOf, headingAbove } from '../headings-on-screen'
 import { useReaderSession, type ReaderNotes } from '../reader-session'
 import { markActiveNote } from './preview-note-marks'

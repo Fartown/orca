@@ -4,7 +4,8 @@ import {
   ArtifactShareCommentList,
   ArtifactShareCommentSaved,
   type ArtifactShareComment,
-  type ArtifactShareCommentInput
+  type ArtifactShareCommentInput,
+  type ArtifactShareThreadChange
 } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 
 export type ShareCommentPostError =
@@ -111,6 +112,34 @@ function commentRequest(
           })
         })
   })
+}
+
+/** Null when it was not saved; nothing in it when what it changes is gone. */
+export async function changeShareThread(
+  ids: readonly string[],
+  thread: ArtifactShareThreadChange
+): Promise<ArtifactShareComment[] | null> {
+  try {
+    const query = ids.map((id) => `id=${encodeURIComponent(id)}`).join('&')
+    const response = await fetch(`${commentsUrl(false)}?${query}`, {
+      method: 'PATCH',
+      signal: AbortSignal.timeout(15_000),
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        // An answer goes with whatever the comment says now.
+        'X-Orca-Version': 'any'
+      },
+      body: JSON.stringify({ thread })
+    })
+    if (response.status === 404) {
+      return []
+    }
+    const parsed = response.ok ? ArtifactShareCommentList.safeParse(await response.json()) : null
+    return parsed?.success ? parsed.data.comments : null
+  } catch {
+    return null
+  }
 }
 
 export async function editShareComment(

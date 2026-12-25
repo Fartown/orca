@@ -7,7 +7,7 @@ import {
   writeFileViewPreference
 } from '../../editor/view-mode/file-view-preference-storage'
 import { seenKey } from '../changes/seen-versions'
-import { flatHeadings } from '../contents/ContentsPanel'
+import { flatHeadings } from '../contents/flat-headings'
 import { onReading } from '../contents/use-active-heading'
 import type { ReaderDocument } from '../reader-document'
 import type { ReaderView } from '../reader-session'

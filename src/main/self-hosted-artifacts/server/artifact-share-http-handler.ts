@@ -1,4 +1,3 @@
-import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
 import { extname, join } from 'node:path'
@@ -24,6 +23,7 @@ import {
   resolveArtifactShareRequestFile
 } from './artifact-share-request-path'
 import type { ArtifactShareViewerAssets } from './artifact-share-viewer-assets'
+import { sendBody, sendCompressed, sendText, streamFile } from './artifact-share-reply'
 import { ARTIFACT_SHARE_PROTOCOL, ARTIFACT_SHARE_SERVICE_NAME } from './artifact-share-identity'
 
 // Why: past this size the rendered page would embed megabytes of JSON; the raw file still streams.
@@ -48,45 +48,6 @@ export type ArtifactShareHandlerOptions = {
 function setCommonHeaders(response: ServerResponse): void {
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Referrer-Policy', 'no-referrer')
-}
-
-function sendText(response: ServerResponse, status: number, body: string): void {
-  response.statusCode = status
-  response.setHeader('Content-Type', 'text/plain; charset=utf-8')
-  response.setHeader('Content-Security-Policy', "default-src 'none'")
-  response.end(body)
-}
-
-function sendBody(
-  request: IncomingMessage,
-  response: ServerResponse,
-  contentType: string,
-  body: string | Buffer
-): void {
-  response.statusCode = 200
-  response.setHeader('Content-Type', contentType)
-  response.setHeader('Content-Length', Buffer.byteLength(body))
-  response.end(request.method === 'HEAD' ? undefined : body)
-}
-
-function streamFile(
-  request: IncomingMessage,
-  response: ServerResponse,
-  input: { absolutePath: string; size: number; contentType: string; cacheControl: string }
-): void {
-  response.statusCode = 200
-  response.setHeader('Content-Type', input.contentType)
-  response.setHeader('Content-Length', input.size)
-  response.setHeader('Cache-Control', input.cacheControl)
-  if (request.method === 'HEAD') {
-    response.end()
-    return
-  }
-  const stream = createReadStream(input.absolutePath)
-  stream.on('error', () =>
-    response.headersSent ? response.destroy() : sendText(response, 500, 'Error')
-  )
-  stream.pipe(response)
 }
 
 async function handle(
@@ -154,8 +115,11 @@ async function handle(
       streamFile(request, response, {
         absolutePath,
         size: assetStat.size,
-        contentType: docPreviewContentType(target.name),
-        cacheControl: 'public, max-age=31536000, immutable'
+        contentType: target.name.endsWith('.wasm')
+          ? 'application/wasm'
+          : docPreviewContentType(target.name),
+        cacheControl: 'public, max-age=31536000, immutable',
+        isCompressed: true
       })
       return { category: 'asset', status: 200 }
     }
@@ -196,7 +160,7 @@ async function handle(
         : ARTIFACT_SHARE_MARKDOWN_PAGE_CSP
     )
     response.setHeader('Cache-Control', 'no-cache')
-    sendBody(
+    await sendCompressed(
       request,
       response,
       'text/html; charset=utf-8',

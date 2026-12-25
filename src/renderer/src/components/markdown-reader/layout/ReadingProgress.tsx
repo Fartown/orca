@@ -3,7 +3,11 @@ import { onReading } from '../contents/use-active-heading'
 import type { ReaderView } from '../reader-session'
 
 /** How much of the document is above the end of the window. */
-export function ReadingProgress({ view }: { view: ReaderView }): React.JSX.Element {
+export function ReadingProgress({
+  view
+}: {
+  view: Pick<ReaderView, 'scroller' | 'body'>
+}): React.JSX.Element {
   const bar = useRef<HTMLDivElement>(null)
   useEffect(
     () =>

@@ -35,9 +35,14 @@ export function changeSharedThread(
       if (replies.length >= ARTIFACT_SHARE_COMMENT_LIMITS.repliesPerComment) {
         return null
       }
-      const reply = { id: change.replyId, body: change.body, createdAt: now, fromReader: true }
+      const reply: ArtifactShareReply = {
+        id: change.replyId,
+        body: change.body,
+        createdAt: now,
+        fromReader: true
+      }
       return withSharedThread(comment, {
-        replies: [...replies, reply as ArtifactShareReply],
+        replies: [...replies, reply],
         resolvedAt
       })
     }

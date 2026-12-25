@@ -42,9 +42,6 @@ function keptOf(documentKey: string): Kept {
 const LEVELS: readonly MarkdownTocLevel[] = [1, 2, 3]
 const ALL_LEVELS: MarkdownTocLevel = 6
 
-export const flatHeadings = (items: readonly MarkdownTocItem[]): MarkdownTocItem[] =>
-  items.flatMap((item) => [item, ...flatHeadings(item.children)])
-
 function rowsOf(items: readonly MarkdownTocItem[], folded: ReadonlySet<string>, depth = 0): Row[] {
   return items.flatMap((item) => [
     { item, depth },

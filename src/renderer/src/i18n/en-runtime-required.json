@@ -3449,6 +3449,7 @@
       "count_one": "{{count}} change",
       "count_other": "{{count}} changes"
     },
+    "find": "Find in this document",
     "info": {
       "notes_one": "{{count}} comment",
       "notes_other": "{{count}} comments",
@@ -3458,11 +3459,16 @@
     "notes": {
       "clearResolvedTitle_one": "Delete {{count}} resolved comment?",
       "clearResolvedTitle_other": "Delete {{count}} resolved comments?",
+      "noneHere": "Nothing here",
       "resolvedAll_one": "{{count}} comment resolved",
       "resolvedAll_other": "{{count}} comments resolved"
     },
     "openNotes_one": "{{count}} open comment",
-    "openNotes_other": "{{count}} open comments"
+    "openNotes_other": "{{count}} open comments",
+    "page": {
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents"
+    }
   },
   "menu": {
     "about": "About Orca",

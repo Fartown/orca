@@ -177,16 +177,18 @@ export function editArtifactShareComment(
 export function changeArtifactShareThread(
   home: string,
   target: ArtifactShareCommentTarget,
-  { id, change, now }: { id: string; change: ArtifactShareThreadChange; now: Date }
-): Promise<ArtifactShareComment | null> {
+  { ids, change, now }: { ids: readonly string[]; change: ArtifactShareThreadChange; now: Date }
+): Promise<ArtifactShareComment[]> {
   return mutateCommentFile(home, target, (file) => {
-    const index = file.comments.findIndex((comment) => comment.id === id)
-    const stored = file.comments[index]
-    const changed = stored && changeSharedThread(stored, change, now.toISOString())
-    if (!changed) {
-      return null
-    }
-    file.comments[index] = changed
+    const changed = file.comments.flatMap((comment) => {
+      const next = ids.includes(comment.id)
+        ? changeSharedThread(comment, change, now.toISOString())
+        : null
+      return next ? [next] : []
+    })
+    file.comments = file.comments.map(
+      (comment) => changed.find(({ id }) => id === comment.id) ?? comment
+    )
     return changed
   })
 }

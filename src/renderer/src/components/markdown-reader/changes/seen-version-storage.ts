@@ -6,7 +6,9 @@ const SeenVersion = z.object({
   readAt: z.number(),
   modifiedAt: z.number().nullable(),
   isWhole: z.boolean(),
-  blocks: z.array(z.string())
+  blocks: z.array(z.string()),
+  /** The document itself, to show in the text what was taken out; not there for a very long one. */
+  source: z.string().optional()
 })
 const SeenMark = SeenVersion.pick({ key: true, readAt: true, modifiedAt: true })
 export type SeenVersion = z.infer<typeof SeenVersion>

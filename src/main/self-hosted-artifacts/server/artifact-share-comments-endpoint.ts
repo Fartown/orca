@@ -213,7 +213,8 @@ async function changeComment(input: {
   now: Date
 }): Promise<CommentsOutcome> {
   const { request, response } = input
-  const id = new URL(request.url ?? '/', 'http://artifact-share.invalid').searchParams.get('id')
+  const ids = new URL(request.url ?? '/', 'http://artifact-share.invalid').searchParams.getAll('id')
+  const [id] = ids
   if (!id) {
     return sendJson(request, response, 400, { error: 'comment-id-required' })
   }
@@ -243,13 +244,13 @@ async function changeComment(input: {
     return sendJson(request, response, parsed.status, { error: parsed.error })
   }
   if ('thread' in parsed.data) {
-    const comment = await changeArtifactShareThread(input.home, target, {
-      id,
+    const comments = await changeArtifactShareThread(input.home, target, {
+      ids,
       change: parsed.data.thread,
       now: input.now
     })
-    return comment
-      ? sendJson(request, response, 200, { comment })
+    return comments.length > 0
+      ? sendJson(request, response, 200, { comments })
       : sendJson(request, response, 404, { error: 'not-found' })
   }
   const { position } = parsed.data

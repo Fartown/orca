@@ -3,7 +3,7 @@ import { Check, Hash } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useReaderDocument } from '../reader-document'
 import { useReaderSnapshot } from '../reader-session'
-import { flatHeadings } from './ContentsPanel'
+import { flatHeadings } from './flat-headings'
 import { sectionLink } from './section-link'
 
 const COPIED_MS = 1600

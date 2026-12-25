@@ -12,37 +12,39 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownDocument } from '../../../../../shared/file-listing/file-document'
 import type { MarkdownTocItem } from '../../editor/markdown/navigation/markdown-table-of-contents'
 import { parentFolder } from '../documents/document-group'
-import { useReaderDocument } from '../reader-document'
 import { jumpTargets } from './jump-targets'
 
 export function JumpDialog({
   headings,
+  group,
+  all,
+  current,
   onHeading,
+  onDocument,
   onClose
 }: {
   headings: readonly MarkdownTocItem[]
+  /** The documents that are read together, in their order, and all that there are. */
+  group: readonly MarkdownDocument[]
+  all: readonly MarkdownDocument[]
+  /** The path of the one that is open. */
+  current: string
   onHeading: (id: string) => void
+  onDocument: (document: MarkdownDocument) => void
   onClose: () => void
-}): React.JSX.Element | null {
+}): React.JSX.Element {
   const t = useTranslate()
-  const reader = useReaderDocument()
   const [query, setQuery] = useState('')
-  const group = reader?.group.inOrder
-  const all = reader?.documents
-  const current = reader?.file.relativePath
   const targets = useMemo(
     () =>
       jumpTargets(
         query,
         headings,
-        (group ?? []).filter(({ relativePath }) => relativePath !== current),
-        (all ?? []).filter(({ relativePath }) => relativePath !== current)
+        group.filter(({ relativePath }) => relativePath !== current),
+        all.filter(({ relativePath }) => relativePath !== current)
       ),
     [query, headings, group, all, current]
   )
-  if (!reader) {
-    return null
-  }
   const documents = (title: string, found: readonly MarkdownDocument[]): React.ReactNode =>
     found.length > 0 ? (
       <CommandGroup heading={title}>
@@ -52,10 +54,10 @@ export function JumpDialog({
             value={`document:${document.relativePath}`}
             onSelect={() => {
               onClose()
-              reader.open(document, 'here')
+              onDocument(document)
             }}
           >
-            <FileText />
+            <FileText className="size-4 text-muted-foreground" />
             <span className="truncate">{document.name}</span>
             <span className="ml-auto min-w-0 truncate pl-3 text-xs text-muted-foreground">
               {parentFolder(document.relativePath)}
@@ -93,7 +95,7 @@ export function JumpDialog({
                   onHeading(heading.id)
                 }}
               >
-                <Hash />
+                <Hash className="size-4 text-muted-foreground" />
                 <span className="truncate" style={{ paddingLeft: (heading.level - 1) * 10 }}>
                   {heading.title}
                 </span>

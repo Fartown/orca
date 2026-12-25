@@ -16,7 +16,7 @@ import {
   type MarkdownPositionState
 } from '../../markdown-review-anchor-recovery/review-anchor-position'
 import { observeMarkdownVisibility } from '../../markdown-review-anchor-recovery/markdown-visibility'
-import { flatHeadings } from '../contents/ContentsPanel'
+import { flatHeadings } from '../contents/flat-headings'
 import { centerOf, headingAbove, type HeadingOnScreen } from '../headings-on-screen'
 import { useReaderSession, type ReaderNotes } from '../reader-session'
 
