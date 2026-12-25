@@ -51,9 +51,9 @@ function documentBlock(node: Nodes): DocumentBlock {
       node.type === 'blockquote' ? node.data?.layout?.name : '',
       isLive
     ].join(' '),
-    // A callout or a list item is the same one while the page in it is, whatever is written there.
-    text: isLive ? live.map(({ value }) => value).join('\n') : plainText(node),
-    isLive
+    text: plainText(node),
+    isLive,
+    live: isLive ? live.map(({ value }) => value).join('\n') : undefined
   }
 }
 
