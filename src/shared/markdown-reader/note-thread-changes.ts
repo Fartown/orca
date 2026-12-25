@@ -1,5 +1,5 @@
-import { matchesDeliveredDiffComment } from '../file-review/diff-comment-mutation'
 import type { DiffComment } from '../file-review/diff-comment-types'
+import { matchesDeliveredDiffComment } from './delivered-note'
 import {
   NOTE_REPLIES_MAX,
   type NoteReply,

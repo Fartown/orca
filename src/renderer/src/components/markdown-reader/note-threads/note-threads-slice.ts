@@ -1,6 +1,6 @@
 import type { StateCreator } from 'zustand'
-import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
-import type { AppState } from '@/store/types'
+import type { DiffCommentOwner } from '../../../store/slices/diff-comments/diff-comment-owner'
+import type { AppState } from '../../../store/types'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import type { NoteThreadChange } from '../../../../../shared/markdown-reader/note-thread'
 import { markNotesSent } from './mark-notes-sent'

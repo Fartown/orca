@@ -8629,6 +8629,7 @@
         "src/shared/remote-runtime/host-status/runtime-host-status.ts",
         "src/shared/remote-runtime/rpc/runtime-rpc-envelope.ts",
         "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/self-hosted-artifacts/html-fingerprint.ts",
         "src/shared/terminal/output/terminal-control-character-escape.ts",
         "src/shared/terminal/runtime/runtime-terminal-contracts.ts",
         "src/shared/workspace/identity/workspace-scope.ts"

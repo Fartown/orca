@@ -1,7 +1,5 @@
-import {
-  hasReviewPosition,
-  sameMarkdownPosition
-} from '../markdown-review-anchor-recovery/markdown-note'
+import { hasReviewPosition } from '../markdown-review-anchor-recovery/markdown-note'
+import { matchesDeliveredDiffComment } from '../markdown-reader/delivered-note'
 import type { NoteThreadChange } from '../markdown-reader/note-thread'
 import {
   applyNoteThreadChanges,
@@ -9,7 +7,8 @@ import {
   keepNoteThread
 } from '../markdown-reader/note-thread-changes'
 import type { DiffComment } from './diff-comment-types'
-import { canonicalJson } from '../self-hosted-artifacts/html-fingerprint'
+
+export { matchesDeliveredDiffComment }
 
 export type DiffCommentDeliverySnapshot = Pick<
   DiffComment,
@@ -32,29 +31,6 @@ export type DiffCommentBaseMutation = {
   diffCommentsBase?: DiffComment[]
   deliveredDiffCommentSnapshots?: readonly DiffCommentDeliverySnapshot[]
   noteThreadChanges?: readonly NoteThreadChange[]
-}
-
-export function matchesDeliveredDiffComment(
-  comment: DiffCommentDeliverySnapshot,
-  snapshot: DiffCommentDeliverySnapshot
-): boolean {
-  return (
-    sameMarkdownPosition(comment.markdownAnchor, snapshot.markdownAnchor) &&
-    comment.id === snapshot.id &&
-    comment.body === snapshot.body &&
-    comment.filePath === snapshot.filePath &&
-    comment.lineNumber === snapshot.lineNumber &&
-    comment.startLine === snapshot.startLine &&
-    comment.selectedText === snapshot.selectedText &&
-    comment.source === snapshot.source &&
-    (comment.markdownImport === snapshot.markdownImport ||
-      canonicalJson(comment.markdownImport) === canonicalJson(snapshot.markdownImport)) &&
-    comment.htmlImport?.version === snapshot.htmlImport?.version &&
-    comment.htmlImport?.fingerprint === snapshot.htmlImport?.fingerprint &&
-    (comment.htmlAnchor === snapshot.htmlAnchor ||
-      canonicalJson(comment.htmlAnchor) === canonicalJson(snapshot.htmlAnchor)) &&
-    comment.updatedAt === snapshot.updatedAt
-  )
 }
 
 export function sameReviewNoteRevision(a: DiffComment, b: DiffComment): boolean {
