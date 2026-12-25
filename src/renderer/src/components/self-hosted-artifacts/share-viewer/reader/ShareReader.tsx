@@ -77,7 +77,7 @@ function Reader({
     () => (isReady ? buildMarkdownTableOfContents(markdown) : []),
     [isReady, markdown]
   )
-  const [first, ...rest] = allContents
+  const first = allContents[0]
   const hasTitle = titleLine !== null && first !== undefined
   const fileName = shared.title
   const title = hasTitle ? first.title : fileName.replace(/\.(?:md|mdx|markdown)$/i, '')
@@ -86,9 +86,8 @@ function Reader({
   }, [title])
   // The title is above the text all the time, so it is not one of its sections.
   const contents = useMemo(
-    () => (hasTitle ? [...first.children, ...rest] : allContents),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` and `rest` are parts of it
-    [hasTitle, allContents]
+    () => (hasTitle ? [...first.children, ...allContents.slice(1)] : allContents),
+    [hasTitle, first, allContents]
   )
   const headings = useMemo(() => flatHeadings(contents), [contents])
   const hasFiles = group !== null && group.inOrder.length > 1

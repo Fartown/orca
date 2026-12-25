@@ -84,7 +84,7 @@ it('names the group of a document and nothing hidden, linked or outside of it', 
     sandbox.home,
     { rootPath: workspace.rootPath, relativePath: LETTER[2] },
     { body: 'Why?', startLine: 1, endLine: 1 },
-    new Date()
+    new Date('2026-12-25T08:00:00.000Z')
   )
   const { folder, documents } = await documentsOf(LETTER[1])
   expect(folder).toBe('docs/issue/letters')

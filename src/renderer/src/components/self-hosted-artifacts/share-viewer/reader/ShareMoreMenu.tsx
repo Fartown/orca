@@ -1,9 +1,10 @@
-import { Compass, Copy, Download, FileCode, Moon, Printer, Sun } from 'lucide-react'
+import { Compass, Copy, Download, Ellipsis, FileCode, Moon, Printer, Sun } from 'lucide-react'
 import { TEXT_SIZES, type TextSize } from '@/components/markdown-reader/layout/reading-layout'
 import { useTranslate } from '@/i18n/use-translate'
 import { copyShareText } from './copy-share-text'
 import { printSharePage, toggleShareTheme, useShareThemeIsDark } from './share-theme'
 import { downloadText } from './share-comment-export'
+import { openAppHttpLink } from '../viewer-app-link-shim'
 import { ShareMenu } from './ShareMenu'
 import { ShareSegmented } from './ShareSegmented'
 import { shareShortcut } from './share-shortcut'
@@ -37,8 +38,8 @@ export function ShareMoreMenu({
   return (
     <ShareMenu
       label={t('markdownReader.more', 'More')}
-      className={isPhone ? undefined : 'share-tool is-compact'}
-      isLabelled={!isPhone}
+      className={isPhone ? undefined : 'share-tool'}
+      trigger={isPhone ? undefined : <Ellipsis aria-hidden />}
       groups={[
         isPhone
           ? [
@@ -83,7 +84,7 @@ export function ShareMoreMenu({
               'auto.components.selfHostedArtifacts.shareViewer.viewSource',
               'View Markdown source'
             ),
-            onSelect: () => window.open('?raw=1', '_blank', 'noopener')
+            onSelect: () => openAppHttpLink('?raw=1')
           }
         ]
       ]}

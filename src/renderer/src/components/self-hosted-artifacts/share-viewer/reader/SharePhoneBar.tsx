@@ -59,7 +59,7 @@ export function SharePhoneBar({
           <div className="share-capsule">
             <button
               type="button"
-              aria-label={t('markdownReader.find', 'Find in the document')}
+              aria-label={t('markdownReader.page.find', 'Find in the document')}
               onClick={onFind}
             >
               <Search aria-hidden />

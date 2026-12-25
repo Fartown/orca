@@ -21,8 +21,11 @@ export function ComparedText({
     isPierreHighlightsReady,
     isPierreHighlightsReady
   )
-  // Again once code can have its colors.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- read by the highlighter itself
-  const expanded = useMemo(() => expandMarkdown(tree), [tree, isHighlighted])
+  // Drawn again once code can have its colors.
+  return <Expanded key={isHighlighted ? 'colored' : 'plain'} tree={tree} components={components} />
+}
+
+function Expanded({ tree, components }: { tree: Root; components: Components }): React.JSX.Element {
+  const expanded = useMemo(() => expandMarkdown(tree), [tree])
   return <KeptTree tree={expanded} components={components} />
 }

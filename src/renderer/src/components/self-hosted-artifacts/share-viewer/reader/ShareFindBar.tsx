@@ -15,7 +15,7 @@ export function ShareFindBar({
 }): React.JSX.Element {
   const t = useTranslate()
   const { found, query } = find
-  const label = t('markdownReader.find', 'Find in the document')
+  const label = t('markdownReader.page.find', 'Find in the document')
   const isIdle = !found || found.count === 0
   return (
     <form role="search" className="share-find" onSubmit={(event) => event.preventDefault()}>

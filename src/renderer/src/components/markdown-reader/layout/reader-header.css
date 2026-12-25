@@ -53,19 +53,9 @@
   }
 }
 
-.markdown-reader-label {
-  font-weight: 500;
-}
-
-@container markdown-reader-header (width < 860px) {
-  .markdown-reader-label {
-    display: none;
-  }
-}
-
 /* What is left out here is in the menu. */
 @container markdown-reader-header (width < 680px) {
-  .markdown-reader-widths {
+  .markdown-reader-width {
     display: none;
   }
 }

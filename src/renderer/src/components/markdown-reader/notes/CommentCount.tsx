@@ -5,7 +5,7 @@ export function CommentCount({ count }: { count: number }): React.JSX.Element {
       viewBox="0 0 24 24"
       aria-hidden
       className={
-        count > 0 ? 'markdown-reader-comment-count has-count' : 'markdown-reader-comment-count'
+        count > 0 ? 'markdown-reader-comment-count is-counting' : 'markdown-reader-comment-count'
       }
     >
       <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />

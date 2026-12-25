@@ -1,6 +1,12 @@
-import { Columns3, Search } from 'lucide-react'
+import { ChevronDown, Columns3, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
@@ -15,7 +21,8 @@ import './reader-header.css'
 export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React.JSX.Element {
   const t = useTranslate()
   const { width, isFocused } = useReaderPreferences()
-  const shortcut = useShortcutKeyDetails('editor.markdownSidePanels')
+  const sides = useShortcutKeyDetails('editor.markdownSidePanels')
+  const find = useShortcutKeyDetails('editor.find')
   const widths = useReadingWidthNames()
   const panels = isFocused
     ? t('markdownReader.showPanels', 'Show side panels')
@@ -23,69 +30,83 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
   return (
     <>
       <span className="markdown-reader-title" />
-      <div className="markdown-reader-pill markdown-reader-widths">
-        <ToggleGroup
-          type="single"
-          size="sm"
-          variant="segmented-pill"
-          aria-label={t('markdownReader.width.label', 'Text width')}
-          value={width}
-          disabled={disabled}
-          onValueChange={setReadingWidth}
-        >
-          {READING_WIDTHS.map((value) => (
-            <Tooltip key={value}>
-              <TooltipTrigger asChild>
-                <ToggleGroupItem value={value}>{widths[value][0]}</ToggleGroupItem>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={4}>
-                {widths[value][1]}
-              </TooltipContent>
-            </Tooltip>
-          ))}
-        </ToggleGroup>
-      </div>
-      <Button
-        variant="ghost"
-        size="xs"
-        disabled={disabled}
-        aria-label={t('markdownReader.find', 'Find in this document')}
-        title={t('markdownReader.find', 'Find in this document')}
-        onClick={(event) =>
-          event.currentTarget
-            .closest('.editor-header')
-            ?.parentElement?.querySelector('.markdown-reader')
-            ?.dispatchEvent(new Event(READER_FIND_EVENT))
-        }
-      >
-        <Search />
-        <span className="markdown-reader-label">{t('markdownReader.search', 'Search')}</span>
-      </Button>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="xs"
+                className="markdown-reader-width"
+                disabled={disabled}
+                aria-label={t('markdownReader.width.label', 'Text width')}
+              >
+                {widths[width][0]}
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={4}>
+            {t('markdownReader.width.label', 'Text width')}
+          </TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="end">
+          <DropdownMenuRadioGroup value={width} onValueChange={setReadingWidth}>
+            {READING_WIDTHS.map((value) => (
+              <DropdownMenuRadioItem key={value} value={value}>
+                {widths[value][0]}
+                <span className="text-xs text-muted-foreground">{widths[value][1]}</span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
-            size="xs"
+            size="icon-xs"
+            disabled={disabled}
+            aria-label={t('markdownReader.find', 'Find in this document')}
+            onClick={(event) =>
+              event.currentTarget
+                .closest('.editor-header')
+                ?.parentElement?.querySelector('.markdown-reader')
+                ?.dispatchEvent(new Event(READER_FIND_EVENT))
+            }
+          >
+            <Search />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={4}>
+          {t('markdownReader.find', 'Find in this document')}
+          <Keys shortcut={find} />
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-xs"
             disabled={disabled}
             aria-label={panels}
             aria-pressed={!isFocused}
             onClick={() => updateReaderPreferences({ isFocused: !isFocused })}
           >
             <Columns3 />
-            <span className="markdown-reader-label">{panels}</span>
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={4}>
           {panels}
-          {shortcut.keys.length > 0 ? (
-            <ShortcutKeyCombo
-              keys={shortcut.keys}
-              doubleTap={shortcut.doubleTap}
-              className="ml-1.5"
-            />
-          ) : null}
+          <Keys shortcut={sides} />
         </TooltipContent>
       </Tooltip>
     </>
   )
+}
+
+function Keys({ shortcut }: { shortcut: ReturnType<typeof useShortcutKeyDetails> }) {
+  return shortcut.keys.length > 0 ? (
+    <ShortcutKeyCombo keys={shortcut.keys} doubleTap={shortcut.doubleTap} className="ml-1.5" />
+  ) : null
 }

@@ -295,7 +295,11 @@ describe('reader comments becoming review notes', () => {
     const target = { rootPath: workspace, relativePath: 'docs/plan.md' }
     const { id } = await comment('第一处')
     const change = { type: 'reply', replyId: 'b'.repeat(32), body: '补充' } as const
-    await changeArtifactShareThread(home, target, { ids: [id], change, now: new Date() })
+    await changeArtifactShareThread(home, target, {
+      ids: [id],
+      change,
+      now: new Date('2026-12-25T08:00:00.000Z')
+    })
     await importArtifactShareComments({ home, ledgerPath, runtime })
     expect(state.notes[0]?.replies).toHaveLength(1)
     await deleteArtifactShareComments(home, target, 'all')

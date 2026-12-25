@@ -343,23 +343,17 @@
   display: flex;
   align-items: center;
   justify-self: end;
-  gap: 4px;
+  gap: 2px;
   margin-right: -10px;
-
-  & > .share-segmented {
-    margin: 0 6px;
-    font-size: 13px;
-
-    & > button {
-      min-width: 36px;
-    }
-  }
 }
 
 .share-tool {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
+  min-width: 36px;
   height: 36px;
   padding: 0 10px;
   border-radius: 9999px;
@@ -371,26 +365,66 @@
     background-color 150ms,
     color 150ms;
 
-  &:hover {
+  &:is(:hover, :has(+ .share-menu:popover-open)) {
     background: var(--share-fill);
     color: var(--foreground);
   }
 
-  &:disabled {
+  &[aria-disabled='true'] {
+    background: none;
     color: color-mix(in srgb, var(--foreground) 30%, transparent);
+    cursor: default;
   }
 
-  & > kbd {
+  & > .lucide-chevron-down {
+    width: 14px;
+    height: 14px;
+    margin-right: -3px;
     color: var(--muted-foreground);
+  }
+
+  &::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 50%;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: var(--foreground);
+    color: var(--background);
     font-size: 12px;
     font-weight: 400;
+    line-height: 18px;
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% 0;
+    visibility: hidden;
+    white-space: pre;
+    transition: opacity 120ms;
+  }
+
+  /* No room to the right of the last ones. */
+  &:nth-last-of-type(-n + 2)::after {
+    right: 0;
+    left: auto;
+    translate: none;
+  }
+
+  &:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  &:has(+ .share-menu:popover-open)::after {
+    display: none;
   }
 }
 
-@media (width < 80rem) {
-  .share-tool.is-compact > span,
-  .share-tools kbd {
-    display: none;
+@media (hover: hover) {
+  .share-tool:hover::after {
+    opacity: 1;
+    transition-delay: 300ms;
+    visibility: visible;
   }
 }
 
@@ -684,7 +718,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 
-  &.has-count {
+  &.is-counting {
     fill: color-mix(in srgb, currentColor 14%, transparent);
     stroke-width: 1.4;
   }
@@ -1341,7 +1375,7 @@
     box-shadow: var(--share-panel-shadow);
   }
 
-  & > .has-count {
+  & > .is-counting {
     width: 22px;
     height: 22px;
   }
@@ -1574,6 +1608,15 @@
     outline: none;
   }
 
+  &[aria-pressed='false'] > .lucide-check {
+    visibility: hidden;
+  }
+
+  & > small {
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
   & > svg {
     color: var(--muted-foreground);
   }
@@ -1657,7 +1700,7 @@
       width: 19px;
       height: 19px;
 
-      &.has-count {
+      &.is-counting {
         width: 25px;
         height: 25px;
         color: var(--foreground);

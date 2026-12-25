@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import { Columns3, Moon, Search, Sun } from 'lucide-react'
+import { ChevronDown, Columns3, Moon, Search, Sun, type LucideIcon } from 'lucide-react'
 import {
   READING_WIDTHS,
   type ReadingWidth
 } from '@/components/markdown-reader/layout/reading-layout'
 import { useReadingWidthNames } from '@/components/markdown-reader/layout/reading-width-names'
 import { useTranslate } from '@/i18n/use-translate'
-import { ShareSegmented } from './ShareSegmented'
+import { ShareMenu } from './ShareMenu'
 import { shareShortcut } from './share-shortcut'
 import { toggleShareTheme, useShareThemeIsDark } from './share-theme'
 
@@ -48,6 +48,9 @@ export function ShareTitleBar({
   const theme = isDark
     ? t('markdownReader.page.light', 'Light')
     : t('markdownReader.page.dark', 'Dark')
+  const panels = arePanelsShown
+    ? t('markdownReader.hidePanels', 'Hide side panels')
+    : t('markdownReader.showPanels', 'Show side panels')
   return (
     <header className="share-title-bar" data-scrolled={isTitleAway || undefined}>
       <p className="share-origin" title={place ? `${place} · ${from}` : from}>
@@ -58,53 +61,72 @@ export function ShareTitleBar({
       </div>
       {findBar ?? (
         <div className="share-tools">
-          <button type="button" className="share-tool" onClick={onFind}>
-            <Search aria-hidden />
-            {t('markdownReader.search', 'Search')}
-            <kbd>{shareShortcut('F')}</kbd>
-          </button>
-          <button
-            type="button"
-            className="share-tool"
-            disabled={!onTogglePanels}
-            title={
-              onTogglePanels
-                ? shareShortcut('\\')
-                : t('markdownReader.page.noRoom', 'The window has no room beside the text')
-            }
-            onClick={onTogglePanels}
-          >
-            <Columns3 aria-hidden />
-            {arePanelsShown
-              ? t('markdownReader.hidePanels', 'Hide side panels')
-              : t('markdownReader.showPanels', 'Show side panels')}
-          </button>
           {onWidth ? (
-            <ShareSegmented
+            <ShareMenu
               label={t('markdownReader.width.label', 'Text width')}
-              isTall
-              value={width}
-              options={READING_WIDTHS.map((value) => ({
-                value,
-                label: names[value][0],
-                hint: names[value][1]
-              }))}
-              onChange={onWidth}
+              className="share-tool"
+              trigger={
+                <>
+                  {names[width][0]}
+                  <ChevronDown aria-hidden />
+                </>
+              }
+              groups={[
+                READING_WIDTHS.map((value) => ({
+                  label: names[value][0],
+                  hint: names[value][1],
+                  isChosen: value === width,
+                  onSelect: () => onWidth(value)
+                }))
+              ]}
             />
           ) : null}
-          <button
-            type="button"
-            className="share-tool is-compact"
-            aria-label={theme}
-            title={theme}
-            onClick={toggleShareTheme}
-          >
-            {isDark ? <Sun aria-hidden /> : <Moon aria-hidden />}
-            <span>{theme}</span>
-          </button>
+          <ShareTool
+            icon={Search}
+            label={t('markdownReader.search', 'Search')}
+            keys={shareShortcut('F')}
+            onPress={onFind}
+          />
+          <ShareTool
+            icon={Columns3}
+            label={
+              onTogglePanels
+                ? panels
+                : t('markdownReader.page.noRoom', 'The window has no room beside the text')
+            }
+            keys={onTogglePanels ? shareShortcut('\\') : undefined}
+            onPress={onTogglePanels}
+          />
+          <ShareTool icon={isDark ? Sun : Moon} label={theme} onPress={toggleShareTheme} />
           {menu}
         </div>
       )}
     </header>
+  )
+}
+
+/** Its name is in a tip. Without `onPress` it says why it does nothing. */
+function ShareTool({
+  icon: Icon,
+  label,
+  keys,
+  onPress
+}: {
+  icon: LucideIcon
+  label: string
+  keys?: string
+  onPress: (() => void) | undefined
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      className="share-tool"
+      aria-label={label}
+      aria-disabled={!onPress}
+      data-tip={keys ? `${label}  ${keys}` : label}
+      onClick={onPress}
+    >
+      <Icon aria-hidden />
+    </button>
   )
 }

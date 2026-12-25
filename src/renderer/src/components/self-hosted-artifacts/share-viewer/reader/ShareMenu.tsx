@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Ellipsis, type LucideIcon } from 'lucide-react'
+import { Check, Ellipsis, type LucideIcon } from 'lucide-react'
 import { useCloseWithBack } from './share-history'
 
 export type ShareMenuItem = {
-  icon: LucideIcon
+  icon?: LucideIcon
   label: string
   keys?: string
+  hint?: string
+  /** Set on each item of a menu that one of them is chosen in. */
+  isChosen?: boolean
   isDanger?: boolean
   onSelect: () => void
 }
@@ -16,13 +19,14 @@ const GAP = 6
 export function ShareMenu({
   label,
   className = 'share-icon-button',
-  isLabelled = false,
+  trigger,
   groups,
   children
 }: {
   label: string
   className?: string
-  isLabelled?: boolean
+  /** Instead of the three dots. A button with one has its name in a tip. */
+  trigger?: ReactNode
   /** With a line between two of them. */
   groups: readonly (readonly ShareMenuItem[])[]
   /** Settings above the items. */
@@ -59,10 +63,10 @@ export function ShareMenu({
         popoverTarget={id}
         className={className}
         aria-label={label}
-        title={label}
+        title={trigger ? undefined : label}
+        data-tip={trigger ? label : undefined}
       >
-        <Ellipsis aria-hidden />
-        {isLabelled ? <span>{label}</span> : null}
+        {trigger ?? <Ellipsis aria-hidden />}
       </button>
       <div
         ref={menu}
@@ -90,18 +94,21 @@ export function ShareMenu({
         {shown.map((items, index) => (
           <Fragment key={items[0]!.label}>
             {index > 0 || children ? <hr /> : null}
-            {items.map(({ icon: Icon, label: name, keys, isDanger, onSelect }) => (
+            {items.map(({ icon: Icon, label: name, keys, hint, isChosen, isDanger, onSelect }) => (
               <button
                 key={name}
                 type="button"
+                aria-pressed={isChosen}
                 className={isDanger ? 'share-menu-item is-danger' : 'share-menu-item'}
                 onClick={() => {
                   menu.current?.hidePopover()
                   onSelect()
                 }}
               >
-                <Icon aria-hidden />
+                {isChosen === undefined ? null : <Check aria-hidden />}
+                {Icon ? <Icon aria-hidden /> : null}
                 {name}
+                {hint ? <small>{hint}</small> : null}
                 {keys ? <kbd>{keys}</kbd> : null}
               </button>
             ))}

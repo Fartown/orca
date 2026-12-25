@@ -193,7 +193,7 @@ export function ShareCommentPanel({
           hint={t('markdownReader.notes.noneHint', 'Select some text to write one')}
         />
       ) : shown.length === 0 ? (
-        <Nothing title={t('markdownReader.notes.noneHere', 'No comments here')} />
+        <Nothing title={t('markdownReader.page.noComments', 'No comments here')} />
       ) : (
         <ul className="share-comment-list">
           {shown.map((comment, index) => {

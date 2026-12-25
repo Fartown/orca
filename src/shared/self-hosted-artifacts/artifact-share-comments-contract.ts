@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { MarkdownEvidence } from './markdown-anchor'
 import { HtmlAnchorEvidence } from './html-anchor'
 import { ArtifactShareFileRequest, ArtifactShareHostLabel } from './artifact-share-contract'
@@ -64,13 +65,15 @@ export type ArtifactShareCommentInput = z.infer<typeof ArtifactShareCommentInput
 const CommentId = z.string().regex(/^[A-Za-z0-9_-]{16}$/)
 
 /** One answer below a comment. Names never reach the page; `fromReader` is what a reader may change. */
-export const ArtifactShareReply = z.object({
-  id: z.string().min(1).max(200),
-  body: z.string().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.reply),
-  createdAt: z.string(),
-  updatedAt: z.string().optional(),
-  fromReader: z.literal(true).optional()
-})
+export const ArtifactShareReply = lazyZodSchema(() =>
+  z.object({
+    id: z.string().min(1).max(200),
+    body: z.string().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.reply),
+    createdAt: z.string(),
+    updatedAt: z.string().optional(),
+    fromReader: z.literal(true).optional()
+  })
+)
 export type ArtifactShareReply = z.infer<typeof ArtifactShareReply>
 
 /** Lines are 1-based, or both zero for rendered HTML with no matching source. */
@@ -175,22 +178,26 @@ export const ArtifactShareCommentEdit = z.object({
   body: z.string().trim().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.body)
 })
 
-const ReplyBody = z.string().trim().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.reply)
+const replyBody = () => z.string().trim().min(1).max(ARTIFACT_SHARE_COMMENT_LIMITS.reply)
 
 /** Applied to the comment as it is stored, so what two readers do at once both stays. */
-export const ArtifactShareThreadChange = z.discriminatedUnion('type', [
-  /** The page picks the id, so that sending it again does not add it twice. */
-  z.object({
-    type: z.literal('reply'),
-    replyId: z.string().regex(/^[a-f0-9]{32}$/),
-    body: ReplyBody
-  }),
-  z.object({ type: z.literal('edit-reply'), replyId: z.string().max(200), body: ReplyBody }),
-  z.object({ type: z.literal('remove-reply'), replyId: z.string().max(200) }),
-  z.object({ type: z.literal('resolve') }),
-  z.object({ type: z.literal('reopen') })
-])
+export const ArtifactShareThreadChange = lazyZodSchema(() =>
+  z.discriminatedUnion('type', [
+    /** The page picks the id, so that sending it again does not add it twice. */
+    z.object({
+      type: z.literal('reply'),
+      replyId: z.string().regex(/^[a-f0-9]{32}$/),
+      body: replyBody()
+    }),
+    z.object({ type: z.literal('edit-reply'), replyId: z.string().max(200), body: replyBody() }),
+    z.object({ type: z.literal('remove-reply'), replyId: z.string().max(200) }),
+    z.object({ type: z.literal('resolve') }),
+    z.object({ type: z.literal('reopen') })
+  ])
+)
 export type ArtifactShareThreadChange = z.infer<typeof ArtifactShareThreadChange>
 
 /** What a reader's add or edit returns: the comment as it is now stored. */
-export const ArtifactShareCommentSaved = z.object({ comment: ArtifactShareComment })
+export const ArtifactShareCommentSaved = lazyZodSchema(() =>
+  z.object({ comment: ArtifactShareComment })
+)

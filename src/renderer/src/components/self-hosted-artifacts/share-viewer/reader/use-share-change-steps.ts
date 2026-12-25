@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { nextChange, showChange } from '@/components/markdown-reader/changes/changes-in-text'
 import type { ComparedDocument } from '@/components/markdown-reader/changes/compare-documents'
 
@@ -29,21 +29,23 @@ export function useShareChangeSteps({
   const isComparing = isAsked && compared !== null
   // Comments are found again in a text that was drawn anew.
   useLayoutEffect(() => onDrawn((revision) => revision + 1), [isComparing, onDrawn])
-  const goTo = (next?: number): void => {
-    const body = bodyRef.current
-    const scroller = scrollerRef.current
-    if (body && scroller) {
-      const place = next ?? nextChange({ body, scroller }, BAR)
-      setAt(place)
-      showChange({ body, scroller }, place)
-    }
-  }
+  const goTo = useCallback(
+    (next?: number): void => {
+      const body = bodyRef.current
+      const scroller = scrollerRef.current
+      if (body && scroller) {
+        const place = next ?? nextChange({ body, scroller }, BAR)
+        setAt(place)
+        showChange({ body, scroller }, place)
+      }
+    },
+    [bodyRef, scrollerRef]
+  )
   useEffect(() => {
     if (isComparing) {
       goTo()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it starts
-  }, [isComparing])
+  }, [isComparing, goTo])
   return {
     isComparing,
     at: Math.min(at, Math.max(0, (compared?.changes ?? 1) - 1)),
