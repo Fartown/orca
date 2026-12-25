@@ -7930,6 +7930,11 @@
           "why": "nor any more of one once its document is closed"
         },
         {
+          "file": "mobile/src/files/preview/mobile-html-chunk-read.ts",
+          "mustContain": "if (options.held && sameStat(options.held.stat, current)) {",
+          "why": "and one that has not changed is not sent again, however many the reader has open"
+        },
+        {
           "file": "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
           "mustContain": "centersCaption && styles.centeredCaption",
           "why": "what is said of a picture that a document puts in the middle or on the right is in the middle under it, as in Feishu"

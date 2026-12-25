@@ -1,8 +1,7 @@
-import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
 import { MobileLoadErrorState, MobileStateView } from '../components/feedback/MobileStateView'
 import { MermaidFrame } from '../components/mermaid/MermaidDiagram'
-import type { MobileFilePreviewRpcSender } from '../files/preview/mobile-file-preview-operations'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useRouteShown } from '../navigation/route-shown'
 import { useNearScreen } from './html-box/use-near-screen'
@@ -12,7 +11,7 @@ import {
   canBeBeside,
   readMobileEmbedFile,
   type MobileEmbedDocument,
-  type MobileEmbedFile
+  type MobileEmbedFileText
 } from './mobile-embed-files'
 
 type Read = { text?: string; error?: unknown }
@@ -81,21 +80,27 @@ function FileContent({
   const host = useRouteShown() && connected ? client : null
   const refreshes = useContext(MobileEmbedRefreshContext)
   const returns = useReturns()
-  const read = useEffectEvent(
-    (from: MobileFilePreviewRpcSender, file: MobileEmbedFile, signal: AbortSignal) =>
-      readMobileEmbedFile(from, file, text !== undefined, signal)
-  )
+  const heldRef = useRef<MobileEmbedFileText | null>(null)
+  const isAgainRef = useRef(false)
   useEffect(() => {
     if (!wanted || !host || documentPath === null) {
       return
     }
     const left = new AbortController()
-    void read(host, { worktreeId, documentPath, path }, left.signal).then(
-      (content) =>
-        left.signal.aborted || setRead((now) => (now.text === content ? now : { text: content })),
+    const { signal } = left
+    const file = { worktreeId, documentPath, path }
+    const asked = { held: heldRef.current, isAgain: isAgainRef.current, signal }
+    isAgainRef.current = true
+    void readMobileEmbedFile(host, file, asked).then(
+      (found) => {
+        if (!signal.aborted) {
+          heldRef.current = found
+          setRead((now) => (now.text === found.content ? now : { text: found.content }))
+        }
+      },
       // What has been read stays when it cannot be read again.
       (reason: unknown) =>
-        left.signal.aborted || setRead((now) => (now.text === undefined ? { error: reason } : now))
+        signal.aborted || setRead((now) => (now.text === undefined ? { error: reason } : now))
     )
     return () => left.abort()
   }, [attempt, documentPath, host, path, refreshes, returns, wanted, worktreeId])
