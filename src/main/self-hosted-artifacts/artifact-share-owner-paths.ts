@@ -84,14 +84,17 @@ async function taskShareScope(
     if (target?.kind !== 'git') {
       throw denied('This file is outside its task member.')
     }
-    const rootPath = join(taskRoot, relative(taskFolderRoot, target.checkoutPath))
+    const rootPath = await realpath(target.checkoutPath)
+    if (rootPath !== join(taskRoot, relative(taskFolderRoot, target.checkoutPath))) {
+      throw denied('The registered checkout has moved.')
+    }
     if (member && member !== target) {
       const nested = relativePathInsideRoot(member.sourcePath, target.sourcePath)
       const link = nested && join(member.checkoutPath, nested)
       if (
         !link ||
         !relativePathInsideRoot(link, sourcePath) ||
-        relative(await realpath(link), rootPath) !== ''
+        (await realpath(link)) !== rootPath
       ) {
         throw denied('This is not a registered nested checkout.')
       }

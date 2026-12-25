@@ -80,6 +80,10 @@ export async function resolveArtifactShareRequestFile(
   }
   try {
     const canonicalRoot = await realpath(rootPath)
+    // The token authorizes the canonical directory saved at creation, not a replacement link.
+    if (canonicalRoot !== rootPath) {
+      return null
+    }
     let candidate = await realpath(join(canonicalRoot, ...segments))
     let candidateStat = await stat(candidate)
     if (candidateStat.isDirectory()) {

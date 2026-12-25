@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -13,7 +13,7 @@ let sandbox: string
 let root: string
 
 beforeEach(async () => {
-  sandbox = await mkdtemp(join(tmpdir(), 'orca-artifact-share-paths-'))
+  sandbox = await realpath(await mkdtemp(join(tmpdir(), 'orca-artifact-share-paths-')))
   root = join(sandbox, 'workspace')
   await mkdir(join(root, 'docs', 'images'), { recursive: true })
   await mkdir(join(root, '.git'), { recursive: true })
@@ -68,6 +68,15 @@ describe('parseArtifactShareRequest', () => {
 })
 
 describe('resolveArtifactShareRequestFile', () => {
+  it('does not follow a previously shared root that becomes a link to another folder', async () => {
+    const other = join(sandbox, 'other')
+    await mkdir(join(other, 'docs'), { recursive: true })
+    await writeFile(join(other, 'docs', 'plan.md'), 'another plan')
+    await rename(root, join(sandbox, 'original'))
+    await symlink(other, root, 'junction')
+    await expect(resolveArtifactShareRequestFile(root, ['docs', 'plan.md'])).resolves.toBeNull()
+  })
+
   it('reads files and directory index pages inside the root', async () => {
     await expect(resolveArtifactShareRequestFile(root, ['docs', 'plan.md'])).resolves.toMatchObject(
       {
