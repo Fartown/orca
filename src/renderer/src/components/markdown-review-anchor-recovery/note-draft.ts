@@ -39,7 +39,7 @@ export function sayPositionIsNotSaved(): void {
   toast.error(
     translate(
       'markdownReviewAnchorRecovery.failed',
-      'Position not saved. Check the note and select the text again.'
+      'Position not saved. Check the comment and select the text again.'
     )
   )
 }

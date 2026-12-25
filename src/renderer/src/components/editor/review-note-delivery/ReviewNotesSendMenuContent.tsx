@@ -58,6 +58,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { agentSendDisabledReasonLabel } from '@/lib/agent-session/messaging/agent-send-disabled-reason-label'
 import { addQuoteToAgent } from '@/components/native-chat/selection-quotes/native-chat-workspace-selection'
 import React, { useCallback, useMemo } from 'react'
+import { sendMenuTitle, type SendNotesNoun } from '../../markdown-reader/notes/send-menu-title'
 import { orderSendTargetsByWorktreeAgentRows } from './review-notes-send-target-order'
 
 export function ReviewNotesSendMenuContent({
@@ -69,13 +70,15 @@ export function ReviewNotesSendMenuContent({
   canSendPrompt,
   onPromptDelivered,
   onPromptHandedOff,
-  mode = 'send'
+  mode = 'send',
+  noun
 }: {
   worktreeId: string
   groupId: string
   prompt: string
   /** 'add-to-chat' puts the prompt where the picked or new agent takes input, never sending it. */
   mode?: 'send' | 'add-to-chat'
+  noun?: SendNotesNoun
   promptDelivery?: 'auto-submit' | 'draft' | 'submit-after-ready'
   launchSource?: LaunchSource
   canSendPrompt?: () => boolean
@@ -253,11 +256,7 @@ export function ReviewNotesSendMenuContent({
 
   return (
     <>
-      <DropdownMenuLabel>
-        {mode === 'add-to-chat'
-          ? t('components.native-chat.addSelectionToChat', 'Add to chat')
-          : t('auto.components.editor.ReviewNotesSendMenuContent.03378aea75', 'Send notes to')}
-      </DropdownMenuLabel>
+      <DropdownMenuLabel>{sendMenuTitle(t, mode, noun)}</DropdownMenuLabel>
       {orderedSendTargets.map(({ target, agent }) => {
         const itemProps = {
           target,

@@ -9,9 +9,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/class-names'
-import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { useNow } from '@/lib/window-activity/use-now'
 import {
   formatMarkdownReviewNotes,
   type MarkdownReviewNote
@@ -21,7 +19,7 @@ import { appStoreActions } from '@/store/actions'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import { sameReviewNoteRevision } from '../../../../../shared/file-review/diff-comment-mutation'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
-import { isUnsentNote, type NoteReply } from '../../../../../shared/markdown-reader/note-thread'
+import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
 import { markdownNoteAnchor } from '../../../../../shared/markdown-review-anchor-recovery/markdown-note'
 import { NotesSendMenu } from '../../editor/review-note-delivery/NotesSendMenu'
 import { useReviewNoteEdit } from '../../markdown-review-anchor-recovery/MarkdownReviewDrafts'
@@ -30,77 +28,11 @@ import type { NoteThreadSupport } from '../note-threads/use-note-thread-support'
 import type { ReaderNotes } from '../reader-session'
 import type { NoteGroup } from './notes-in-order'
 import { NoteTextBox } from './NoteTextBox'
+import { Reply, When } from './Reply'
 import { deliverNotes } from './deliver-notes'
 
 /** Replies that are half written, for as long as the window is open: the list is drawn again for every document. */
 const replyDrafts = new Map<string, string>()
-
-function When({ at }: { at: number }): React.JSX.Element {
-  const locale = useIntlLocale()
-  const now = useNow(60_000)
-  return (
-    <time dateTime={new Date(at).toISOString()} title={new Date(at).toLocaleString(locale)}>
-      {formatUiShortTimeAgo(at, locale, Math.max(now, at))}
-    </time>
-  )
-}
-
-function Reply({
-  reply,
-  isActive,
-  canWrite,
-  onSave,
-  onRemove
-}: {
-  reply: NoteReply
-  isActive: boolean
-  canWrite: boolean
-  onSave: (body: string) => Promise<boolean>
-  onRemove: () => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const [text, setText] = useState<string | null>(null)
-  const [isBusy, setIsBusy] = useState(false)
-  return (
-    <div className="markdown-reader-reply">
-      <div className="markdown-reader-note-meta">
-        <strong>{reply.author ?? t('markdownReader.notes.you', 'You')}</strong>
-        <When at={reply.createdAt} />
-        {isActive && canWrite && text === null && !reply.author ? (
-          <span className="ml-auto flex">
-            <Button variant="ghost" size="xs" onClick={() => setText(reply.body)}>
-              {t('markdownReader.notes.edit', 'Edit')}
-            </Button>
-            <Button variant="ghost" size="xs" onClick={onRemove}>
-              {t('markdownReader.notes.delete', 'Delete')}
-            </Button>
-          </span>
-        ) : null}
-      </div>
-      {text === null ? (
-        <p className="markdown-reader-note-body">{reply.body}</p>
-      ) : (
-        <NoteTextBox
-          value={text}
-          placeholder={t('markdownReader.notes.reply', 'Reply')}
-          submitLabel={t('markdownReader.notes.save', 'Save')}
-          isBusy={isBusy}
-          onChange={setText}
-          onCancel={() => setText(null)}
-          onSubmit={() => {
-            setIsBusy(true)
-            void onSave(text.trim()).then((isSaved) => {
-              setIsBusy(false)
-              if (isSaved) {
-                setText(null)
-              }
-            })
-          }}
-        />
-      )}
-    </div>
-  )
-}
 
 export function NoteCard({
   note,
@@ -215,7 +147,7 @@ export function NoteCard({
             isStale && !edit.submitting
               ? t(
                   'markdownReviewAnchorRecovery.editConflict',
-                  'The note changed. Copy your draft before canceling to review the latest version.'
+                  'The comment changed. Copy your draft before canceling to review the latest version.'
                 )
               : undefined
           }
@@ -344,6 +276,7 @@ export function NoteCard({
                   }
                 ]}
                 targetModeLabel={t('auto.components.editor.NotesSendMenu.thisNote', 'This note')}
+                noun="comments"
                 triggerClassName="size-6"
                 onDelivered={(sent, to) => deliverNotes(owner, sent, to)}
               />

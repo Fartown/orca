@@ -112,6 +112,32 @@ function placeWithoutWords(
     : { state: 'exact', ...placeOf(block) }
 }
 
+/** Only a part of a long document is drawn: what is there of a note is found by its line. */
+function placeInPart(
+  view: Preview,
+  note: DiffComment,
+  marks: Range[],
+  spots: Map<string, PreviewNoteSpot>
+): Placement {
+  const { lineNumber, startLine = lineNumber } = note
+  const at = view.blocks.findLastIndex(
+    (block) => block.startLine <= startLine && block.endLine >= startLine
+  )
+  const block = view.blocks[at]
+  const quote = normalizeMarkdownAnchorText(note.selectedText ?? '')
+  const start = block && quote ? block.text.indexOf(quote) : -1
+  if (!block || (start === -1 && quote && block.text)) {
+    return { state: 'hidden' }
+  }
+  const range =
+    start === -1 ? null : previewRange(view, { blockIndex: at, start, end: start + quote.length })
+  spots.set(note.id, { element: block.el, ranges: range ? [range] : [] })
+  if (range) {
+    marks.push(range)
+  }
+  return { state: 'hidden', key: block.key }
+}
+
 function place(
   view: Preview,
   note: DiffComment,
@@ -120,7 +146,7 @@ function place(
   spots: Map<string, PreviewNoteSpot>
 ): Placement {
   if (view.incomplete) {
-    return { state: 'hidden' }
+    return placeInPart(view, note, marks, spots)
   }
   const anchorContext = markdownNoteAnchor(note)
   // Only a note on words says what is in them.

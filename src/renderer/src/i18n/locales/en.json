@@ -36136,7 +36136,9 @@
       "write": "Comment",
       "you": "You",
       "placeholder": "Write a comment",
-      "unsent": "Comments that were not sent yet"
+      "unsent": "Comments that were not sent yet",
+      "sendTo": "Send comments to",
+      "sendToAgent": "Send to an agent"
     },
     "openNav": "Contents",
     "openNotes_one": "{{count}} open comment",
@@ -36174,9 +36176,9 @@
     "downloadImage": "Download"
   },
   "markdownReviewAnchorRecovery": {
-    "editDeleted": "This note was deleted. Copy your draft before canceling.",
-    "editConflict": "The note changed. Copy your draft before canceling to review the latest version.",
-    "hostUpdate": "Update Orca on the workspace host to save note positions.",
+    "editDeleted": "This comment was deleted. Copy your draft before canceling.",
+    "editConflict": "The comment changed. Copy your draft before canceling to review the latest version.",
+    "hostUpdate": "Update Orca on the workspace host to save comment positions.",
     "originalTextChanged": "Original text changed",
     "hidden": "Original text hidden",
     "deleted": "Original text deleted",
@@ -36185,10 +36187,10 @@
     "missing": "Original text not found",
     "initial": "Original selection",
     "move": "Change position",
-    "private": "Only the workspace note changes. The shared page stays unchanged.",
+    "private": "Only the comment in this workspace changes. The shared page stays unchanged.",
     "newSelection": "New selection",
     "select": "Select the new text in the document.",
-    "failed": "Position not saved. Check the note and select the text again.",
+    "failed": "Position not saved. Check the comment and select the text again.",
     "saving": "Saving…",
     "confirm": "Confirm position"
   },

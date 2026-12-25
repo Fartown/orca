@@ -80,13 +80,14 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
     outdated: t('markdownReader.notes.groupOutdated', 'Outdated')
   }
 
-  // Picked in the text, or gone to another group: the list follows the note.
+  // Picked in the text, or given its text back: the list follows the note. One that is resolved goes, the list stays.
   const activeGroup = GROUPS.find((group) => groups[group].some(({ id }) => id === activeId))
   const [followed, setFollowed] = useState<string>()
   const follow = activeId && activeGroup ? `${activeId}:${activeGroup}` : undefined
   if (follow !== followed) {
     setFollowed(follow)
-    if (activeGroup && followed?.split(':')[0] !== activeId) {
+    const isFoundAgain = followed === `${activeId}:outdated` && activeGroup === 'open'
+    if (activeGroup && (isFoundAgain || !followed?.startsWith(`${activeId}:`))) {
       setChosen(activeGroup)
     }
   }
@@ -295,7 +296,8 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
               groupId={worktreeId}
               modeIdParts={['markdown-notes', worktreeId, filePath, 'reader']}
               scopes={scopes}
-              batchTrigger={{ noun: 'comments' }}
+              noun="comments"
+              batchTrigger={{ side: 'top' }}
               onDelivered={(sent, to) => deliverNotes(owner, sent, to)}
             />
           </SendNotesSlot>

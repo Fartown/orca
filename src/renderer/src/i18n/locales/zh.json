@@ -35929,7 +35929,9 @@
       "write": "评论",
       "you": "你",
       "placeholder": "写评论",
-      "unsent": "还没发送的评论"
+      "unsent": "还没发送的评论",
+      "sendTo": "把评论发给",
+      "sendToAgent": "发给智能体"
     },
     "openNav": "目录",
     "openNotes_one": "{{count}} 条待处理的评论",
@@ -35967,9 +35969,9 @@
     "downloadImage": "下载"
   },
   "markdownReviewAnchorRecovery": {
-    "editDeleted": "这条笔记已删除。请先复制草稿，再取消编辑。",
-    "editConflict": "笔记已更新。请先复制草稿，再取消编辑查看最新版本。",
-    "hostUpdate": "请升级工作区主机上的 Orca 后再保存笔记位置。",
+    "editDeleted": "这条评论已删除。请先复制草稿，再取消编辑。",
+    "editConflict": "评论已更新。请先复制草稿，再取消编辑查看最新版本。",
+    "hostUpdate": "请升级工作区主机上的 Orca 后再保存评论位置。",
     "originalTextChanged": "原文已变更",
     "hidden": "原文已隐藏",
     "deleted": "原文已删除",
@@ -35978,10 +35980,10 @@
     "missing": "未找到原文",
     "initial": "最初选文",
     "move": "更改位置",
-    "private": "仅更新工作区笔记，不影响分享页。",
+    "private": "只改这个工作区里的评论，不影响分享页。",
     "newSelection": "新选文",
     "select": "请在文档中重新选择文字。",
-    "failed": "位置未保存。请核对笔记并重新选择文字。",
+    "failed": "位置未保存。请核对评论并重新选择文字。",
     "saving": "保存中…",
     "confirm": "确认位置"
   },

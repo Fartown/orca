@@ -41,7 +41,10 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { recomputeOn } from '@/lib/recompute-on'
 
-function enabledSendTooltip(t: Translate = translate): string {
+function enabledSendTooltip(t: Translate = translate, noun?: SendNotesNoun): string {
+  if (noun === 'comments') {
+    return t('markdownReader.notes.sendToAgent', 'Send to an agent')
+  }
   return t('auto.components.editor.NotesSendMenu.sendNotesToAgent', 'Send notes to an agent')
 }
 
@@ -78,7 +81,9 @@ export type NotesSendMenuProps<TNote> = {
    * The shared "Send N notes" trigger. Count, Sending… and the opened send all come from the
    * requested scope (defaultScopeId); it is hidden when that scope has nothing to send.
    */
-  batchTrigger?: { size?: SendNotesButtonSize; flush?: boolean; noun?: SendNotesNoun }
+  batchTrigger?: { size?: SendNotesButtonSize; flush?: boolean; side?: 'top' | 'bottom' }
+  /** What the menu says it sends. */
+  noun?: SendNotesNoun
   /** Rendered at the bottom of the menu, e.g. Copy and Clear. */
   menuFooter?: React.ReactNode
   // Drive exactly one mounted instance with each keyboard-open nonce.
@@ -108,6 +113,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
   iconClassName = 'size-3.5',
   align = 'end',
   batchTrigger,
+  noun,
   menuFooter,
   openRequestNonce = null,
   openRequestExpiresAt = null,
@@ -296,7 +302,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
         sending={!hasDeliverableNotes}
         size={batchTrigger.size}
         flush={batchTrigger.flush}
-        noun={batchTrigger.noun}
+        noun={noun}
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
       />
@@ -313,7 +319,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
             )}
             disabled={!hasDeliverableNotes}
             aria-description={hasDeliverableNotes ? undefined : disabledReason}
-            aria-label={enabledSendTooltip(t)}
+            aria-label={enabledSendTooltip(t, noun)}
             onMouseDown={(event) => event.stopPropagation()}
             onClick={(event) => event.stopPropagation()}
           >
@@ -323,7 +329,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
       </TooltipTrigger>
       {hasDeliverableNotes || disabledReason ? (
         <TooltipContent side="bottom" sideOffset={6}>
-          {hasDeliverableNotes ? enabledSendTooltip(t) : disabledReason}
+          {hasDeliverableNotes ? enabledSendTooltip(t, noun) : disabledReason}
         </TooltipContent>
       ) : null}
     </Tooltip>
@@ -335,6 +341,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
       {sendMenuMounted ? (
         <DropdownMenuContent
           align={align}
+          side={batchTrigger?.side}
           className="min-w-[220px]"
           onInteractOutside={preventAgentSendTargetOutsideDismiss}
           onPointerDownOutside={preventAgentSendTargetOutsideDismiss}
@@ -372,10 +379,12 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
               ))}
             </>
           ) : (
-            <Suspense fallback={null}>
+            // As high as the menu, or it opens where only the empty one has room.
+            <Suspense fallback={<div className="h-64" />}>
               <ReviewNotesSendMenuContent
                 worktreeId={worktreeId}
                 groupId={groupId}
+                noun={noun}
                 prompt={(defaultScope && openPrompts?.get(defaultScope.id)) ?? ''}
                 promptDelivery="submit-after-ready"
                 launchSource="notes_send"

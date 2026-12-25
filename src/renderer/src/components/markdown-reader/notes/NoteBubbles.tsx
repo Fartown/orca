@@ -135,7 +135,7 @@ export function NoteBubbles({
           }}
         >
           <MessageSquare aria-hidden />
-          {ids.length}
+          {ids.length > 1 ? ids.length : null}
         </button>
       ))}
       {pointed && onAdd ? (

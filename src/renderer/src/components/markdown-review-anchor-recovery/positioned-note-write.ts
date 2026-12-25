@@ -60,7 +60,7 @@ export function reportNoteWriteFailure(notify: boolean, unsupported = false): fa
     toast.error(
       translate(
         'markdownReviewAnchorRecovery.hostUpdate',
-        'Update Orca on the workspace host to save note positions.'
+        'Update Orca on the workspace host to save comment positions.'
       )
     )
   } else {

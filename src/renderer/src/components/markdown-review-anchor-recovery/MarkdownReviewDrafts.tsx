@@ -76,7 +76,7 @@ export function DeletedMarkdownDrafts({ notes }: { notes: readonly DiffComment[]
   }
   const message = t(
     'markdownReviewAnchorRecovery.editDeleted',
-    'This note was deleted. Copy your draft before canceling.'
+    'This comment was deleted. Copy your draft before canceling.'
   )
   return (
     <aside

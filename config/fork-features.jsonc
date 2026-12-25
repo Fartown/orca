@@ -8657,7 +8657,7 @@
         {
           "file": "src/cli/discovery/command-scoped-flag-help.ts",
           "mustContain": "...MARKDOWN_NOTE_FLAG_HELP,",
-          "why": "flag help of file comments reply|resolve|reopen"
+          "why": "flag help of file comments reply|resolve"
         },
         {
           "file": "src/cli/dispatch/handler-group-manifest.ts",

@@ -281,6 +281,10 @@
   }
 }
 
+.markdown-preview .markdown-body.markdown-body tr:nth-child(n) > td {
+  background: none;
+}
+
 /* A long document draws a table in several pieces. */
 .markdown-preview .markdown-body {
   & .tableWrapper:has(> table[data-preview-table-start='false']) {

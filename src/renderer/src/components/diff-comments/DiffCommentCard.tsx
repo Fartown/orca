@@ -290,11 +290,11 @@ export function DiffCommentCard({
                 {editDeleted
                   ? t(
                       'markdownReviewAnchorRecovery.editDeleted',
-                      'This note was deleted. Copy your draft before canceling.'
+                      'This comment was deleted. Copy your draft before canceling.'
                     )
                   : t(
                       'markdownReviewAnchorRecovery.editConflict',
-                      'The note changed. Copy your draft before canceling to review the latest version.'
+                      'The comment changed. Copy your draft before canceling to review the latest version.'
                     )}
               </div>
             ) : null}
