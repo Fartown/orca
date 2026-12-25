@@ -206,14 +206,17 @@ test('layout tags in a cell that belong to no other are as if they were not ther
 })
 
 test('a reply that stops in its table hides what could be a tag, and nothing else', () => {
+  const stopped = (html: string, growing: boolean): string[] =>
+    shown(`<table><tr><td>${html}`, true, growing)
   for (const growing of [true, false]) {
-    const stopped = (html: string): string[] => shown(`<table><tr><td>${html}`, true, growing)
-    expect(stopped('温度 < 5 时报警')).toEqual(['table(0,0(温度 < 5 时报警))'])
-    expect(stopped('1 < 2</td><td>a < b')).toEqual(['table(0,0(1 < 2) 0,1(a < b))'])
-    for (const tag of ['<', '</', '</td', '<b', '<td colspan="2"']) {
-      expect(stopped(`温度${tag}`)).toEqual(['table(0,0(温度))'])
-    }
+    expect(stopped('温度 < 5 时报警', growing)).toEqual(['table(0,0(温度 < 5 时报警))'])
+    expect(stopped('1 < 2</td><td>a < b', growing)).toEqual(['table(0,0(1 < 2) 0,1(a < b))'])
   }
+  for (const tag of ['<', '</', '</td', '<b', '<td colspan="2"']) {
+    expect(stopped(`温度${tag}`, true)).toEqual(['table(0,0(温度))'])
+  }
+  // Once the reply is written, it is no tag.
+  expect(stopped('温度<', false)).toEqual(['table(0,0(温度<))'])
 })
 
 test('while a reply is written its table never shows a tag, and ends up as read at once', () => {

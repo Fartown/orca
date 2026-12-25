@@ -22,8 +22,8 @@ function read(node: Nodes): string {
   const colors = node.type === 'htmlSpan' ? (node.colors ?? node.tag) : undefined
   return `${colors ?? layout ?? node.type}(${inside.join(colors ? '' : ' ')})${side}`
 }
-const blocksOf = (source: string, chatMath = false): string[] =>
-  parseMobileMarkdownTree(source, false, chatMath, undefined, !chatMath).children.map(read)
+const blocksOf = (source: string, isChat = false, growing = false): string[] =>
+  parseMobileMarkdownTree(source, growing, isChat, undefined, !isChat).children.map(read)
 
 const GRID = `<grid>
 <column width-ratio="0.500000">
@@ -74,6 +74,12 @@ test('a tag without the other one is not shown, and takes no block with it', () 
     '<callout> 是标签',
     '<grid>'
   ])
+})
+
+test('a callout without an end holds the rest of a reply only while that is written', () => {
+  const reply = '<callout emoji="💡">\n\n正文\n\n- 甲'
+  expect(blocksOf(reply, true, true)).toEqual(['callout(正文 list(listItem(甲)))'])
+  expect(blocksOf(reply, true)).toEqual(['正文', 'list(listItem(甲))'])
 })
 
 test('aligned HTML puts its blocks on a side, and none after it', () => {

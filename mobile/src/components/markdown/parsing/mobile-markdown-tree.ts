@@ -322,7 +322,7 @@ export function parseMobileMarkdownTree(
     text = withLastBlockClosed(source, tokens, chatMath)
     tokens = text === source ? tokens : markdown.parse(text, env)
   }
-  const root = layOutBlocks(toTree(tokens, text, env), text, growing || chatMath)
+  const root = layOutBlocks(toTree(tokens, text, env), text, growing)
   const images: Image[] | null = documentImages ? [] : null
   withoutHtml(root, false, env, images)
   return placeBySide(restoreImageTokens(root, images))
