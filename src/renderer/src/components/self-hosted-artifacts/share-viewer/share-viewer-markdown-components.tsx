@@ -131,7 +131,7 @@ const ShareH6: NonNullable<Components['h6']> = ({ node, ...props }) => (
   </ShareCommentBlock>
 )
 const ShareTable: NonNullable<Components['table']> = ({ node, ...props }) => (
-  <ShareCommentBlock node={node}>
+  <ShareCommentBlock node={node} isTable>
     <table {...props} />
   </ShareCommentBlock>
 )

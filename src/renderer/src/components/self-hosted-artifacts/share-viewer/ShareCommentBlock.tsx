@@ -26,6 +26,9 @@ import { useShareComments, type ShareCommentRange } from './share-viewer-comment
 /** True when the page is too narrow for a side rail; cards then sit under their block. */
 export const ShareCommentInlineContext = React.createContext(false)
 
+/** A cell has no room for cards: those of the blocks in it are under the table. */
+const InTableContext = React.createContext(false)
+
 function isCardControl(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
@@ -113,7 +116,13 @@ export function ShareCommentCardFrame({
 }
 
 /** On narrow pages there is no rail, so the composer and cards follow the block they are on. */
-export function InlineComments({ block }: { block: HTMLElement | null }): React.JSX.Element | null {
+export function InlineComments({
+  block,
+  isTable = false
+}: {
+  block: HTMLElement | null
+  isTable?: boolean
+}): React.JSX.Element | null {
   const { comments } = useShareComments()
   const placements = useShareCommentPlacements()
   const onBlock = (id: string): boolean => {
@@ -125,7 +134,7 @@ export function InlineComments({ block }: { block: HTMLElement | null }): React.
       return !placement.block || (placement.kind === 'unresolved' && placement.reason === 'hidden')
     }
     return (
-      placement.block === block &&
+      (isTable ? block.contains(placement.block) : placement.block === block) &&
       !(placement.kind === 'unresolved' && placement.reason === 'hidden')
     )
   }
@@ -208,14 +217,17 @@ function blockAttributes(
 function CommentableBlock({
   range,
   quote,
+  isTable = false,
   children
 }: {
   range: ShareCommentRange
   quote?: string
+  isTable?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const { available } = useShareComments()
-  const inline = useContext(ShareCommentInlineContext)
+  const isInTable = useContext(InTableContext)
+  const inline = useContext(ShareCommentInlineContext) && !isInTable
   const [block, setBlock] = useState<HTMLElement | null>(null)
   return (
     // Why tabIndex: on touch screens focusing the block is what reveals its add button.
@@ -224,9 +236,9 @@ function CommentableBlock({
       {...(available ? { ...blockAttributes(range, quote), tabIndex: -1 } : null)}
       className={available ? 'orca-share-comment-block' : 'contents'}
     >
-      {children}
+      {isTable ? <InTableContext value={true}>{children}</InTableContext> : children}
       {available ? <AddCommentButton block={block} /> : null}
-      {available && inline ? <InlineComments block={block} /> : null}
+      {available && inline ? <InlineComments block={block} isTable={isTable} /> : null}
     </div>
   )
 }
@@ -235,16 +247,18 @@ function CommentableBlock({
 export function ShareCommentBlock({
   node,
   quote,
+  isTable,
   children
 }: {
   node?: MarkdownPreviewPositionNode
   /** What a comment on it quotes when it has no words of its own. */
   quote?: string
+  isTable?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const range = getMarkdownPreviewBlockRange(node)
   return range ? (
-    <CommentableBlock range={range} quote={quote}>
+    <CommentableBlock range={range} quote={quote} isTable={isTable}>
       {children}
     </CommentableBlock>
   ) : (

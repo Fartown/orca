@@ -248,9 +248,14 @@ export function placeShareComment(
           ? page.mediaDigest(block) === context.image
           : target.wholeBlock && isOnItsLines(block))
     )
-    // Of several that show the same, it is the one still on its lines.
-    const block = matches.length > 1 ? matches.find(isOnItsLines) : matches[0]
-    if (!block) {
+    // Of several drawings or pages that show the same, it is the one still on its lines.
+    const [block, ...others] =
+      matches.length > 1
+        ? matches.filter(
+            (each) => each.hasAttribute(SHARE_COMMENT_QUOTE_ATTRIBUTE) && isOnItsLines(each)
+          )
+        : matches
+    if (!block || others.length > 0) {
       return { kind: 'unresolved', block: null, reason: matches.length ? 'ambiguous' : 'missing' }
     }
     return block.closest('details:not([open]), [hidden]')
