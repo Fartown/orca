@@ -25,6 +25,10 @@ vi.mock('@/components/markdown-reader/MarkdownReaderFrame', () => ({
   MarkdownReaderFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }))
 
+vi.mock('@/components/markdown-reader/changes/seen-versions', () => ({
+  KeepSeenVersion: () => null
+}))
+
 vi.mock('@/components/editor/rich-markdown/instance/RichMarkdownErrorBoundary', () => ({
   RichMarkdownErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }))
