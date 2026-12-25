@@ -7,6 +7,7 @@ const TABLE_TAG =
 const TABLE = /<table(?=[\s/>]|$)/i
 /** A cell that starts where its HTML ends has Markdown in it. */
 const OPEN_CELL = /<t[dh](?:\s[^<>]*)?>\s*$/i
+const UNFINISHED_TAG = /<(?:[a-z/][^<>]*)?$/i
 
 export const mentionsTable = (source: string): boolean => TABLE.test(source)
 
@@ -114,7 +115,7 @@ export function layOutTables(parent: Parent, takesRest: boolean): void {
           : keptBlock(kept.push(block) - 1)
     }
     const isArriving = takesRest && !end.isClosed
-    const read = readHtmlBlocks(isArriving ? html.replace(/<[^<>]*$/, '') : html, kept)
+    const read = readHtmlBlocks(isArriving ? html.replace(UNFINISHED_TAG, '') : html, kept)
     const rest = textOf(blocks[end.index]).slice(end.at)
     if (isArriving || read.some(isTable)) {
       put(written.slice(0, start))

@@ -195,6 +195,17 @@ test('what is in a cell is read as HTML, and its words are not Markdown', () => 
   )
 })
 
+test('a reply that stops in its table hides what could be a tag, and nothing else', () => {
+  for (const growing of [true, false]) {
+    const cell = (html: string): string[] => shown(`<table><tr><td>${html}`, true, growing)
+    expect(cell('温度 < 5 时报警')).toEqual(['table(0,0(温度 < 5 时报警))'])
+    expect(cell('1 < 2</td><td>a < b')).toEqual(['table(0,0(1 < 2) 0,1(a < b))'])
+    for (const tag of ['<', '</', '</td', '<b', '<td colspan="2"']) {
+      expect(cell(`温度${tag}`)).toEqual(['table(0,0(温度))'])
+    }
+  }
+})
+
 test('while a reply is written its table never shows a tag, and ends up as read at once', () => {
   const link = (): void => {}
   for (const table of [MERGED, README]) {
