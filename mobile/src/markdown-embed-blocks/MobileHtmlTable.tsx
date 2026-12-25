@@ -11,6 +11,7 @@ import { DEFAULT_MARKDOWN_TONE } from '../components/markdown/mobile-markdown-st
 import { spacing } from '../theme/mobile-theme'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import type { TableCell } from './html-blocks'
+import { keyOf, keyOfRow } from './kept-blocks'
 
 /** How wide a column is, padding and all, as in a table of Markdown. It grows with the text. */
 const NARROWEST = 48
@@ -95,7 +96,7 @@ export function MobileHtmlTable({
           </colgroup>
           <tbody>
             {lines.map((line, row) => (
-              <tr key={row}>
+              <tr key={keyOfRow(line.map(({ content }) => content)) ?? `row ${row}`}>
                 {line.map(({ place, content }) => {
                   const { column, rowSpan, columnSpan, isHead, fill, align } = place
                   const Tag = isHead ? 'th' : 'td'
@@ -107,7 +108,7 @@ export function MobileHtmlTable({
                   const room = Math.min(roomFor(content, ctx.renderImage), most - aroundWords)
                   return (
                     <Tag
-                      key={column}
+                      key={keyOf(content) ?? column}
                       rowSpan={rowSpan}
                       colSpan={columnSpan}
                       style={{
