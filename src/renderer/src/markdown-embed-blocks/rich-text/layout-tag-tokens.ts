@@ -6,6 +6,7 @@ import {
   readLayoutTags,
   type LayoutPart
 } from '../../../../shared/markdown-embed-blocks/layout-tag'
+import { depthInItem } from './embed-tags'
 
 /** Two tags as they were written, and the lines that only keep what is between them apart from them. */
 export type WrittenLayout = { open: string; lead: string; tail: string; close: string }
@@ -30,6 +31,13 @@ const LAYOUT_TAG_LINE = new RegExp(
 /** Whether there are only layout tags, each in an envelope, on a line of the source. */
 export const isLayoutTagLine = (line: string): boolean => LAYOUT_TAG_LINE.test(line)
 
+/**
+ * The line breaks of the space before a tag, but not its indent, which is set by what is around the
+ * block: a list above a tag that is indented by itself would take the tag in.
+ */
+const breaksOf = (space: string, most = Infinity): string =>
+  '\n'.repeat(Math.min(most, space.split('\n').length - 1)) || space
+
 function readInside(source: string): { lead: string; body: string; tail: string } {
   let [start, end] = [0, source.length]
   while (start < end && ' \t\n'.includes(source[start])) {
@@ -45,21 +53,7 @@ function readInside(source: string): { lead: string; body: string; tail: string 
   }
   const [before, after] = [source.slice(0, start), source.slice(end)]
   const lead = before.includes('\n') ? (/^(?:[ \t]*\n){0,2}/.exec(before)?.[0] ?? '') : before
-  const tail = after.includes('\n') ? (/(?:\n[ \t]*){0,2}$/.exec(after)?.[0] ?? '') : after
-  return { lead, body: source.slice(lead.length, source.length - tail.length), tail }
-}
-
-/** How far in the blocks of `source` start: all but the first in a numbered item keep some of its indent. */
-function indentOf(source: string): number {
-  const first = source.search(/[^ ]/)
-  let least = 3
-  for (const [, spaces] of source.matchAll(/\n( *)\S/g)) {
-    least = Math.min(least, spaces.length)
-    if (least <= first) {
-      return first
-    }
-  }
-  return least
+  return { lead, body: source.slice(lead.length, end), tail: breaksOf(after, 2) }
 }
 
 /** Reads callouts and grids with what is in them, into tokens named like the nodes for them. */
@@ -77,7 +71,6 @@ export function layoutTagTokenizer(transport: RichMarkdownSourceTransport): Mark
   const known = new WeakMap<MarkdownToken[], Siblings>()
 
   function readSiblings(source: string): Siblings {
-    const indent = indentOf(source)
     const parts: SourcePart[] = []
     let read = 0
     const readTo = (start: number, end: number): void => {
@@ -90,9 +83,11 @@ export function layoutTagTokenizer(transport: RichMarkdownSourceTransport): Mark
     for (const { index, 0: envelope, 1: value } of source.matchAll(envelopes)) {
       const line = source.slice(searched, index).lastIndexOf('\n') + 1
       if (line > 0 || searched === 0) {
-        otherLine.lastIndex = searched + line
-        const spaces = source.slice(searched + line, index).search(/[^ \t]|$/)
-        isOwnLine = spaces <= indent && !otherLine.test(source)
+        const lineStart = searched + line
+        otherLine.lastIndex = lineStart
+        const spaces = source.slice(lineStart, index).search(/[^ \t]|$/)
+        isOwnLine =
+          spaces < 4 && !otherLine.test(source) && depthInItem(source, lineStart, spaces) === null
       }
       searched = index + envelope.length
       const written = decodeURIComponent(value)
@@ -134,9 +129,9 @@ export function layoutTagTokenizer(transport: RichMarkdownSourceTransport): Mark
       const readBlock = (type: string, start: number, last: number, space = ''): MarkdownToken => {
         const { body, ...lines } = readInside(between(start, last))
         const written: WrittenLayout = {
-          open: space + parts[start].written,
+          open: breaksOf(space) + parts[start].written.trimStart(),
           ...lines,
-          close: parts[last].written
+          close: parts[last].written.trimStart()
         }
         return { type, written, tokens: readBlocks(lexer, body) }
       }
@@ -151,10 +146,10 @@ export function layoutTagTokenizer(transport: RichMarkdownSourceTransport): Mark
         last = next
       }
       const written: WrittenLayout = {
-        open: parts[index].written,
+        open: parts[index].written.trimStart(),
         lead: '',
-        tail: between(last, end),
-        close: parts[end].written
+        tail: breaksOf(between(last, end)),
+        close: parts[end].written.trimStart()
       }
       return { type: 'columnsBlock', raw, written, tokens: columns }
     }

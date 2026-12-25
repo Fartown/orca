@@ -21,19 +21,26 @@ export const normalizeOuterLinks = (source: string): string =>
 
 const unquoted = (line: string): string => line.replace(/^(?: {0,3}> ?)+/, '')
 
-/** Whether a line indented by `indent` starts a block of a list item above it. */
-function continuesListItem(source: string, lineStart: number, indent: number): boolean {
-  for (let end = lineStart - 1; end > 0;) {
+/** Four spaces more than what is around a line make it code, or a part of the text above it. */
+const TOO_FAR = 4
+
+/** How much further in a line indented by `indent` is than the list item it starts a block of. */
+export function depthInItem(source: string, lineStart: number, indent: number): number | null {
+  let within = indent
+  for (let end = lineStart - 1; end > 0 && within > 0;) {
     const start = source.lastIndexOf('\n', end - 1) + 1
     const line = unquoted(source.slice(start, end))
     const text = line.search(/\S/)
-    if (text !== -1 && text < indent) {
-      const inside = indent - (LIST_MARKER.exec(line)?.[0].length ?? Infinity)
-      return inside >= 0 && inside < 4
+    if (text !== -1 && text < within) {
+      const depth = indent - (LIST_MARKER.exec(line)?.[0].length ?? Infinity)
+      if (depth >= 0) {
+        return depth < TOO_FAR ? depth : null
+      }
+      within = text
     }
     end = start - 1
   }
-  return false
+  return null
 }
 
 /** The lines of a block without what the quote or list around it puts in front of each. */
@@ -45,15 +52,15 @@ const withoutPrefix = (text: string, prefix: string): string =>
     )
     .join('\n')
 
-/** Where the tag of a callout or a column ends that has a line of a list item for itself. */
-function listedLayoutTagEnd(source: string, index: number): number | undefined {
+/** Where the tag of a callout or a column ends that has an indented line for itself. */
+function indentedLayoutTagEnd(source: string, index: number): number | undefined {
   const lineEnd = layoutTagLineEnd(source, index)
   const lineStart = source.lastIndexOf('\n', index - 1) + 1
   const indent = unquoted(source.slice(lineStart, index))
   return lineEnd !== null &&
     indent &&
     !indent.trim() &&
-    continuesListItem(source, lineStart, indent.length)
+    (indent.length >= TOO_FAR || depthInItem(source, lineStart, indent.length) !== null)
     ? index + readLayoutTags(source.slice(index, lineEnd))[0].end
     : undefined
 }
@@ -102,7 +109,7 @@ function matchDrawnHtml(source: string, index: number, prefix: string): EmbedTag
     Math.max(lineStart - 1, 0)
   )
   const [after] = lineEnd === -1 ? [''] : source.slice(lineEnd + 1).split('\n', 1)
-  const isListed = !indent.trim() && continuesListItem(source, lineStart, indent.length)
+  const isListed = !indent.trim() && depthInItem(source, lineStart, indent.length) !== null
   const isAlone = !source.slice(end, lineEnd === -1 ? undefined : lineEnd).trim()
   const isBlock =
     isAlone && (isListed ? !EMPTY.test(before) : !indent && APART.test(before) && APART.test(after))
@@ -127,7 +134,7 @@ export function matchEmbedTag(source: string, index: number): EmbedTagMatch | nu
   }
   const lineStart = source.lastIndexOf('\n', index - 1) + 1
   const prefix = source.slice(lineStart, index)
-  const end = matchMarkdownEmbedTag(source, index)?.end ?? listedLayoutTagEnd(source, index)
+  const end = matchMarkdownEmbedTag(source, index)?.end ?? indentedLayoutTagEnd(source, index)
   if (end === undefined) {
     return matchDrawnHtml(source, index, prefix)
   }
@@ -137,11 +144,12 @@ export function matchEmbedTag(source: string, index: number): EmbedTagMatch | nu
   const text = source.slice(index, end)
   const indent = unquoted(prefix)
   REST_OF_LINE.lastIndex = end
-  const isBlock =
-    REST_OF_LINE.test(source) &&
-    !indent.trim() &&
-    (!indent || continuesListItem(source, lineStart, indent.length))
-  return isBlock
-    ? { kind: 'block-html', end, text: prefix ? withoutPrefix(text, prefix) : text }
-    : { kind: 'inline-html', end, text }
+  const isAlone = REST_OF_LINE.test(source) && !indent.trim()
+  const depth = indent ? depthInItem(source, lineStart, indent.length) : 0
+  if (!isAlone || depth === null) {
+    return { kind: 'inline-html', end, text }
+  }
+  // What the tag is indented by for itself is a part of the page.
+  const around = prefix.slice(0, prefix.length - depth)
+  return { kind: 'block-html', end, text: withoutPrefix(text, around) }
 }

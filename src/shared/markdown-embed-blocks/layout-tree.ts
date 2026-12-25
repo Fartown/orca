@@ -98,7 +98,7 @@ function partsOf(block: RootContent, layout: Layout): Part[] {
   for (const node of block.children) {
     const named = tagOf(node)
     // In the middle of a sentence it is only a name.
-    const tag = named?.closes || isLineStart ? named : undefined
+    const tag: LayoutTag | undefined = named?.closes || isLineStart ? named : undefined
     isLineStart = tag !== undefined || endsAtLineStart(node, isLineStart)
     const last = parts.at(-1)
     if (tag) {

@@ -81,10 +81,36 @@ describe('Feishu tags in the rich editor', () => {
     expect(matchEmbedTag(`看 ${TABLE}`, 2)).toBeNull()
   })
 
-  it('leaves a tag alone that is too far in to be a block of the item above it', () => {
-    const source = '- [ ] 一\n\n      <callout>'
-    expect(getRichMarkdownRoundTripOutput(source)).toBe(source)
-    expect(getRichMarkdownRoundTripOutput('- [ ] 一\n      <callout>')).toBe(source)
+  it('does not make code of what is in a callout that is too far in', () => {
+    const tooFarIn = (above: string): string =>
+      `- [ ] 一\n${above}      <callout>\n      字\n      </callout>`
+    expect(getRichMarkdownRoundTripOutput(tooFarIn(''))).toBe(
+      '- [ ] 一\n\n  <callout>\n  字\n  </callout>'
+    )
+    // Below an empty line it is code already, with the tags in it.
+    expect(getMarkdownRichModeUnsupportedReason(tooFarIn('\n'))).toBe('html-or-jsx')
+  })
+
+  it('keeps the source of a page in a list as it is, however far in it was written', () => {
+    const page = (indent: string): string =>
+      ['<html5-block>', '<pre>', 'a', '  b', '</pre>', '</html5-block>']
+        .map((line) => indent + line)
+        .join('\n')
+    const inside = page('  ').trimStart()
+    expect(matchEmbedTag(`- 甲\n${page('    ')}`, 8)?.text).toBe(inside)
+    expect(getRichMarkdownRoundTripOutput(`- 甲\n${page('    ')}`)).toBe(
+      `- 甲\n  ${page('    ').trimStart()}`
+    )
+    expect(getMarkdownRichModeUnsupportedReason(`- 甲\n${page('    ')}`)).toBeNull()
+  })
+
+  it('puts the end of a callout where a list in it does not take it', () => {
+    const written = (indent: string): string =>
+      ['<callout>', '- 一', '  - 二', '</callout>'].map((line) => indent + line).join('\n')
+    expect(getRichMarkdownRoundTripOutput(`甲\n\n${written('  ')}`)).toBe(`甲\n\n${written('')}`)
+    expect(getRichMarkdownRoundTripOutput(`- 甲\n${written('    ')}`)).toBe(
+      `- 甲\n${written('  ')}`
+    )
   })
 
   it('keeps columns together that are right below the text of a numbered item', () => {

@@ -8041,7 +8041,7 @@
         },
         {
           "file": "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
-          "mustContain": "useEmbedTagPlugins(unknownHtmlAsTextRemarkPlugins)",
+          "mustContain": "useEmbedTagPlugins(unknownHtmlAsTextRemarkPlugins, growing)",
           "why": "a chat reads embed tags before HTML it does not know becomes text"
         },
         {

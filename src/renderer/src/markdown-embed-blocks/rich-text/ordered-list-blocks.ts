@@ -20,12 +20,16 @@ const isHtmlLine = (line: string, lexer: MarkdownLexerConfiguration): boolean =>
 function readItem(item: MarkdownToken, lexer: MarkdownLexerConfiguration): MarkdownToken[] {
   const tokens = item.tokens ?? []
   const lines = linesOf(item)
-  const html = lines.findIndex((line, index) => index > 0 && isHtmlLine(line, lexer))
+  const [first, last] = [tokens[0], tokens.at(-1)]
+  const textLines = first?.type === 'paragraph' ? (first.raw ?? '').split('\n').length : 0
+  // Right below the text, a line that is too far in goes on that text.
+  const html = lines.findIndex(
+    (line, index) =>
+      index > 0 && !(index < textLines && /^ {4}/.test(line)) && isHtmlLine(line, lexer)
+  )
   if (html === -1) {
     return tokens
   }
-  const [first, last] = [tokens[0], tokens.at(-1)]
-  const textLines = first?.type === 'paragraph' ? (first.raw ?? '').split('\n').length : 0
   const below = Math.min(textLines, html)
   const text = lines.slice(0, below).join('\n').trim()
   return [
