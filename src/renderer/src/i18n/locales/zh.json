@@ -18742,7 +18742,6 @@
           "expandSection": "展开 {{name}}"
         },
         "EditorContent": {
-          "56dba34e1a": "(在源模式下编辑)",
           "e4b074749d": "前言",
           "9640d1d3db": "预览此差异的修改版本，切换到源模式以检查更改",
           "78541e254e": "二进制文件已更改",
@@ -18878,7 +18877,6 @@
         },
         "MarkdownPreview": {
           "e4683f70c4": "取消",
-          "d737791433": "为AI添加注释",
           "b1bfc04034": "选定的文本",
           "f37b98999e": "此注",
           "2b2b31382c": "前言",
@@ -35827,6 +35825,146 @@
   },
   "terminalChatViewButton": {
     "switchToChatView": "切到聊天视图"
+  },
+  "markdownReader": {
+    "noteThreads": {
+      "hostUpdate": "请升级工作区主机上的 Orca 后再回复评论或标记解决。",
+      "saveFailed": "评论的改动没有保存成功。",
+      "sentFailed": "评论已发送，但没能标记为已发送。"
+    },
+    "changes": {
+      "count_one": "{{count}} 处改动",
+      "count_other": "{{count}} 处改动",
+      "markRead": "标为已读",
+      "next": "下一处改动",
+      "position": "第 {{at}} 处，共 {{count}} 处",
+      "previous": "上一处改动",
+      "show": "看这里改了什么",
+      "title": "改动内容",
+      "tooLong": "文档太长，没有保留改动前的内容。"
+    },
+    "closeNav": "收起目录",
+    "collapse": "收起 {{name}}",
+    "contents": {
+      "all": "全部级别",
+      "copyLink": "复制这一节的链接",
+      "levels": "按级别显示标题",
+      "none": "这篇文档没有标题",
+      "title": "目录",
+      "toLevel": "显示到 {{level}} 级"
+    },
+    "documentGone": "{{name}} 已经不在了",
+    "expand": "展开 {{name}}",
+    "files": {
+      "back": "回到这篇文档所在的一组",
+      "changed": "你看过以后有改动",
+      "copyPath": "复制路径",
+      "location": "位置",
+      "onlyThisFolder": "只看这个目录",
+      "openSide": "在右侧打开",
+      "openTab": "在新标签打开",
+      "reveal": "在文件树中显示",
+      "title": "文件",
+      "folderOnly": "工作区里的文档太多，没法全部列出，这里只有当前文件夹的。"
+    },
+    "find": "在文档里查找",
+    "hidePanels": "收起侧栏",
+    "info": {
+      "minutes": "约 {{count}} 分钟",
+      "notes_one": "{{count}} 条评论",
+      "notes_other": "{{count}} 条评论",
+      "properties": "文档属性",
+      "propertiesCount": "文档属性（{{count}}）",
+      "updated": "{{when}}更新",
+      "words_one": "{{formatted}} 字",
+      "words_other": "{{formatted}} 字"
+    },
+    "jump": {
+      "description": "先列这篇文档的标题，再列工作区里的文档",
+      "group": "同组文档",
+      "headings": "本文",
+      "none": "没有找到",
+      "open": "跳到…",
+      "others": "工作区里的其他文档",
+      "placeholder": "跳到标题或文档…",
+      "title": "跳到标题或文档"
+    },
+    "more": "更多",
+    "nav": "目录和文件",
+    "next": "下一篇",
+    "notes": {
+      "add": "评论这一段",
+      "clearResolved": "删除已解决的评论…",
+      "close": "收起评论",
+      "copy": "复制",
+      "copyGroup": "复制这里列出的评论",
+      "copyOriginal": "复制评论时的原文",
+      "delete": "删除",
+      "edit": "编辑",
+      "groupOpen": "待处理",
+      "groupOutdated": "已过期",
+      "groupResolved": "已解决",
+      "next": "下一条评论",
+      "nextHint": "下一条评论（J）",
+      "none": "还没有评论",
+      "noneHere": "这里没有评论",
+      "noneHint": "选中一段文字就能写",
+      "oldHost": "更新这台主机上的 Orca 后可用",
+      "open": "评论",
+      "previous": "上一条评论",
+      "previousHint": "上一条评论（K）",
+      "relocate": "重新选原文",
+      "reopen": "重新打开",
+      "reply": "回复",
+      "resolve": "解决",
+      "resolveAll": "全部标为已解决",
+      "resolvedAll_one": "已解决 {{count}} 条评论",
+      "resolvedAll_other": "已解决 {{count}} 条评论",
+      "resolvedBy": "{{name}} 已解决",
+      "resolvedByYou": "已解决",
+      "save": "保存",
+      "sent": "已发送",
+      "sentTo": "已发给 {{name}}",
+      "title": "评论",
+      "write": "评论",
+      "you": "你",
+      "placeholder": "写评论",
+      "unsent": "还没发送的评论"
+    },
+    "openNav": "目录",
+    "openNotes_one": "{{count}} 条待处理的评论",
+    "openNotes_other": "{{count}} 条待处理的评论",
+    "previous": "上一篇",
+    "resume": "从「{{title}}」接着读",
+    "shortcuts": {
+      "goTo": "跳到标题或文档",
+      "sidePanels": "显示或收起 Markdown 侧栏"
+    },
+    "showPanels": "显示侧栏",
+    "siblings": "上一篇和下一篇",
+    "textSize": {
+      "label": "字号",
+      "large": "大",
+      "medium": "中",
+      "small": "小"
+    },
+    "undo": "撤销",
+    "view": {
+      "edit": "编辑",
+      "read": "阅读"
+    },
+    "width": {
+      "label": "正文宽度",
+      "medium": "中",
+      "mediumHint": "每行约 64 个字",
+      "narrow": "窄",
+      "narrowHint": "每行约 48 个字，适合读长文",
+      "wide": "宽",
+      "wideHint": "铺满窗格，适合宽表格和大图"
+    },
+    "share": "分享…",
+    "downloadFailed": "图片没有下载成功",
+    "downloadImage": "下载"
   },
   "markdownReviewAnchorRecovery": {
     "editDeleted": "这条笔记已删除。请先复制草稿，再取消编辑。",

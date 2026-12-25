@@ -19830,7 +19830,6 @@
           "collapseSection": "Collapse {{name}}"
         },
         "EditorContent": {
-          "56dba34e1a": "(edit in source mode)",
           "e4b074749d": "Front Matter",
           "9640d1d3db": "Previewing the modified version of this diff. Switch to source mode to inspect changes.",
           "78541e254e": "Binary file changed",
@@ -19969,7 +19968,6 @@
         },
         "MarkdownPreview": {
           "e4683f70c4": "Cancel",
-          "d737791433": "Add note for the AI",
           "b1bfc04034": "Selected text",
           "f37b98999e": "This note",
           "2b2b31382c": "Front Matter",
@@ -36034,6 +36032,146 @@
   },
   "terminalChatViewButton": {
     "switchToChatView": "Switch to Chat View"
+  },
+  "markdownReader": {
+    "noteThreads": {
+      "hostUpdate": "Update Orca on the workspace host to reply to comments or resolve them.",
+      "saveFailed": "Couldn't save the change to this comment.",
+      "sentFailed": "The comments were sent, but Orca couldn't mark them as sent."
+    },
+    "changes": {
+      "count_one": "{{count}} change",
+      "count_other": "{{count}} changes",
+      "markRead": "Mark as read",
+      "next": "Next change",
+      "position": "Change {{at}} of {{count}}",
+      "previous": "Previous change",
+      "show": "Show what changed here",
+      "title": "What changed",
+      "tooLong": "This document is too long to keep what was there before."
+    },
+    "closeNav": "Hide contents",
+    "collapse": "Collapse {{name}}",
+    "contents": {
+      "all": "All levels",
+      "copyLink": "Copy a link to this section",
+      "levels": "Show headings to a level",
+      "none": "No headings in this document",
+      "title": "Contents",
+      "toLevel": "To level {{level}}"
+    },
+    "documentGone": "{{name}} is no longer there",
+    "expand": "Expand {{name}}",
+    "files": {
+      "back": "Back to the group of this document",
+      "changed": "Changed since you read it",
+      "copyPath": "Copy path",
+      "location": "Location",
+      "onlyThisFolder": "Show only this folder",
+      "openSide": "Open on the right",
+      "openTab": "Open in a new tab",
+      "reveal": "Show in the file tree",
+      "title": "Files",
+      "folderOnly": "This workspace has too many documents to list, so only this folder is here."
+    },
+    "find": "Find in this document",
+    "hidePanels": "Hide side panels",
+    "info": {
+      "minutes": "about {{count}} min",
+      "notes_one": "{{count}} comment",
+      "notes_other": "{{count}} comments",
+      "properties": "Properties",
+      "propertiesCount": "Properties ({{count}})",
+      "updated": "updated {{when}}",
+      "words_one": "{{formatted}} word",
+      "words_other": "{{formatted}} words"
+    },
+    "jump": {
+      "description": "Headings of this document, then documents of the workspace",
+      "group": "Read together",
+      "headings": "In this document",
+      "none": "Nothing found",
+      "open": "Go to…",
+      "others": "Elsewhere in the workspace",
+      "placeholder": "Go to a heading or a document…",
+      "title": "Go to a heading or a document"
+    },
+    "more": "More",
+    "nav": "Contents and files",
+    "next": "Next",
+    "notes": {
+      "add": "Comment on this block",
+      "clearResolved": "Delete resolved comments…",
+      "close": "Hide comments",
+      "copy": "Copy",
+      "copyGroup": "Copy the comments listed here",
+      "copyOriginal": "Copy the text it was written on",
+      "delete": "Delete",
+      "edit": "Edit",
+      "groupOpen": "Open",
+      "groupOutdated": "Outdated",
+      "groupResolved": "Resolved",
+      "next": "Next comment",
+      "nextHint": "Next comment (J)",
+      "none": "No comments yet",
+      "noneHere": "Nothing here",
+      "noneHint": "Select some text to write one",
+      "oldHost": "Available once Orca on this host is updated",
+      "open": "Comments",
+      "previous": "Previous comment",
+      "previousHint": "Previous comment (K)",
+      "relocate": "Choose its text again",
+      "reopen": "Reopen",
+      "reply": "Reply",
+      "resolve": "Resolve",
+      "resolveAll": "Resolve all open comments",
+      "resolvedAll_one": "{{count}} comment resolved",
+      "resolvedAll_other": "{{count}} comments resolved",
+      "resolvedBy": "Resolved by {{name}}",
+      "resolvedByYou": "Resolved",
+      "save": "Save",
+      "sent": "Sent",
+      "sentTo": "Sent to {{name}}",
+      "title": "Comments",
+      "write": "Comment",
+      "you": "You",
+      "placeholder": "Write a comment",
+      "unsent": "Comments that were not sent yet"
+    },
+    "openNav": "Contents",
+    "openNotes_one": "{{count}} open comment",
+    "openNotes_other": "{{count}} open comments",
+    "previous": "Previous",
+    "resume": "Continue from “{{title}}”",
+    "shortcuts": {
+      "goTo": "Go to heading or document",
+      "sidePanels": "Toggle Markdown side panels"
+    },
+    "showPanels": "Show side panels",
+    "siblings": "Previous and next document",
+    "textSize": {
+      "label": "Text size",
+      "large": "Large",
+      "medium": "Medium",
+      "small": "Small"
+    },
+    "undo": "Undo",
+    "view": {
+      "edit": "Edit",
+      "read": "Read"
+    },
+    "width": {
+      "label": "Text width",
+      "medium": "Medium",
+      "mediumHint": "About 64 characters a line",
+      "narrow": "Narrow",
+      "narrowHint": "About 48 characters a line, for long texts",
+      "wide": "Wide",
+      "wideHint": "Fills the pane, for wide tables and large images"
+    },
+    "share": "Share…",
+    "downloadFailed": "The image could not be downloaded",
+    "downloadImage": "Download"
   },
   "markdownReviewAnchorRecovery": {
     "editDeleted": "This note was deleted. Copy your draft before canceling.",

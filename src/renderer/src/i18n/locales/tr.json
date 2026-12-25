@@ -19756,7 +19756,6 @@
           "expandSection": "{{name}} öğesini genişlet"
         },
         "EditorContent": {
-          "56dba34e1a": "(kaynak modunda düzenle)",
           "e4b074749d": "Front Matter",
           "9640d1d3db": "Bu diff'in değiştirilmiş sürümü önizleniyor. Değişiklikleri incelemek için kaynak moduna geçin.",
           "78541e254e": "İkili dosya değişti",
@@ -19894,7 +19893,6 @@
         },
         "MarkdownPreview": {
           "e4683f70c4": "İptal",
-          "d737791433": "AI için not ekle",
           "b1bfc04034": "Seçili metin",
           "f37b98999e": "Bu not",
           "2b2b31382c": "Front Matter",

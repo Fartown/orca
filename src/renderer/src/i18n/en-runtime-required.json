@@ -3444,6 +3444,24 @@
     "liveTerminals_one": "{{count}} live terminal will reconnect after restart.",
     "liveTerminals_other": "{{count}} live terminals will reconnect after restart."
   },
+  "markdownReader": {
+    "changes": {
+      "count_one": "{{count}} change",
+      "count_other": "{{count}} changes"
+    },
+    "info": {
+      "notes_one": "{{count}} comment",
+      "notes_other": "{{count}} comments",
+      "words_one": "{{formatted}} word",
+      "words_other": "{{formatted}} words"
+    },
+    "notes": {
+      "resolvedAll_one": "{{count}} comment resolved",
+      "resolvedAll_other": "{{count}} comments resolved"
+    },
+    "openNotes_one": "{{count}} open comment",
+    "openNotes_other": "{{count}} open comments"
+  },
   "menu": {
     "about": "About Orca",
     "bringAllToFront": "Bring All to Front",

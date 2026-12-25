@@ -170,7 +170,6 @@ export function EditorPanelShell({
           handleSaveForFile={onSaveForFile}
           reloadContent={onReloadContent}
           showMarkdownTableOfContents={showMarkdownTableOfContents}
-          showMarkdownFrontmatter={markdownFrontmatterVisible}
           onCloseMarkdownTableOfContents={onCloseMarkdownTableOfContents}
           markdownAnnotationsEnabled={markdownAnnotationsEnabled}
         />

@@ -119,6 +119,8 @@ const markdownPreviewSanitizeSchema = {
     'sup',
     'ins',
     'u',
+    'mark',
+    'abbr',
     ...COLUMN_TAGS
   ],
   protocols: {
@@ -132,6 +134,7 @@ const markdownPreviewSanitizeSchema = {
     ...defaultSchema.attributes,
     '*': [...(defaultSchema.attributes?.['*'] ?? []), 'id'],
     a: [...(defaultSchema.attributes?.a ?? []), 'href', 'title'],
+    abbr: ['title'],
     blockquote: [
       ...(defaultSchema.attributes?.blockquote ?? []),
       GITHUB_CALLOUT_SANITIZE_ATTRIBUTE

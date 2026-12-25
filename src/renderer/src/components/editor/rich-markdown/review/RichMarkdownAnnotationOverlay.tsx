@@ -66,6 +66,8 @@ export function RichMarkdownAnnotationOverlay({
             'Selected text'
           )}
           quote={formatMarkdownReviewCardQuote(popover.selectedText)}
+          placeholder={t('markdownReader.notes.placeholder', 'Write a comment')}
+          submitLabel={t('markdownReader.notes.write', 'Comment')}
           onCancel={onCancelPopover}
           onSubmit={onSubmit}
         />

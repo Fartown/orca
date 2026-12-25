@@ -27,14 +27,19 @@ function hidden(editor: Editor, pos: number): boolean {
   return hiddenMarkdownNode(node, editor.view.dom)
 }
 
-type Located = {
+export type LocatedMarkdownNote = {
   kind: MarkdownPositionState
   ranges: MarkdownReviewSourceRange[]
   /** What was found is a whole block that has no words of its own to mark. */
   isBlock?: boolean
 }
 
-function locate({ editor, comment, blocks, markdownSourceLineOffset }: Options): Located {
+export function locateMarkdownNote({
+  editor,
+  comment,
+  blocks,
+  markdownSourceLineOffset
+}: Options): LocatedMarkdownNote {
   const prepared = getPreparedRichMarkdownDocument(editor, blocks)
   const block = rangeWithoutWords(prepared, comment, markdownSourceLineOffset)
   if (block === 'ambiguous') {
@@ -55,14 +60,14 @@ function locate({ editor, comment, blocks, markdownSourceLineOffset }: Options):
 export function resolveMarkdownReviewHighlightRanges(
   options: Options
 ): MarkdownReviewSourceRange[] {
-  const { kind, ranges, isBlock } = locate(options)
+  const { kind, ranges, isBlock } = locateMarkdownNote(options)
   return kind === 'exact' && !isBlock ? ranges : []
 }
 
 export function resolveMarkdownReviewScrollTarget(
   options: Options
 ): MarkdownReviewScrollTarget | null {
-  const { kind, ranges } = locate(options)
+  const { kind, ranges } = locateMarkdownNote(options)
   if (!ranges.length) {
     return null
   }
@@ -73,7 +78,7 @@ export function resolveMarkdownReviewAnchorPosition(
   options: Options & { containerRect: DOMRect; scrollTop: number }
 ): RichMarkdownReviewNotePosition {
   const { comment, editor, containerRect, scrollTop } = options
-  const { kind, ranges } = locate(options)
+  const { kind, ranges } = locateMarkdownNote(options)
   if (ranges.length) {
     try {
       const top = editor.view.coordsAtPos(ranges[0]!.from).top - containerRect.top + scrollTop

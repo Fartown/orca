@@ -6,6 +6,13 @@ import { MarkdownPreviewPositionPanel } from '../../../markdown-review-anchor-re
 import { Loader2 } from 'lucide-react'
 import 'katex/dist/katex.min.css'
 import '@/assets/markdown-preview.css'
+import { ReaderPreviewLayer } from '../../../markdown-reader/preview/ReaderPreviewLayer'
+import { DocumentInfo } from '../../../markdown-reader/document-info/DocumentInfo'
+import { titleLine } from '../../../markdown-reader/document-info/title-line'
+import { SiblingDocuments } from '../../../markdown-reader/documents/SiblingDocuments'
+import { usePreviewReaderView } from '../../../markdown-reader/preview/use-preview-reader-view'
+import { useIsInReader } from '../../../markdown-reader/reader-session'
+import '../../../markdown-reader/reader-typography.css'
 import { useCallback, useMemo, useState, type RefObject } from 'react'
 import { Collapse, HorizontalCollapse } from '@/components/ui/collapse'
 import { parseMarkdownDocLinkHref } from '../../markdown/documents/markdown-doc-links'
@@ -26,6 +33,7 @@ import type { useMarkdownPreviewDocument } from '../document-worker/use-markdown
 import type { useMarkdownPreviewDocumentSearch } from '../search/use-markdown-preview-document-search'
 import type { Components } from 'react-markdown'
 import { useTranslate } from '@/i18n/use-translate'
+import type { MarkdownTocItem } from '../../markdown/navigation/markdown-table-of-contents'
 import { MarkdownTableOfContentsPanel } from '../../markdown/navigation/MarkdownTableOfContentsPanel'
 import { MarkdownPreviewBody } from '../render-tree/MarkdownPreviewBody'
 import { MarkdownPreviewReviewToolbar } from '../review/MarkdownPreviewReviewToolbar'
@@ -33,6 +41,8 @@ import { MarkdownPreviewSearchBar } from '../search/MarkdownPreviewSearchBar'
 import type { MarkdownPreviewFoundation } from './use-markdown-preview-foundation'
 import type { MarkdownPreviewReviewActions } from '../review/use-markdown-preview-review-actions'
 import type { MarkdownPreviewViewport } from '../viewport/use-markdown-preview-viewport'
+
+const NO_HEADINGS: MarkdownTocItem[] = []
 
 export function MarkdownPreviewSurface({
   largePreview,
@@ -120,6 +130,20 @@ export function MarkdownPreviewSurface({
   const frontMatterInner = useMemo(() => markdownFrontMatterInner(frontMatter), [frontMatter])
 
   const { navigateToTableOfContentsItem, setRootRef } = viewport
+  const isInReader = useIsInReader()
+  const longDocument = documentState.status === 'ready' ? documentState.document : null
+  const contents = largePreview ? (longDocument?.toc ?? NO_HEADINGS) : tableOfContentsItems
+  usePreviewReaderView({
+    foundation,
+    viewport,
+    reviewActions,
+    contents,
+    longDocument,
+    isLong: largePreview,
+    content: displayedContent,
+    filePath
+  })
+  const hasInfoFirst = largePreview || titleLine(displayedContent) === null
 
   const surface = (
     <div className="markdown-preview-shell">
@@ -127,24 +151,20 @@ export function MarkdownPreviewSurface({
       {canShowReviewTools && !documentState.refreshing ? (
         <MarkdownPreviewPositionPanel reviewActions={reviewActions} editor />
       ) : null}
-      <HorizontalCollapse
-        open={showTableOfContents}
-        className="min-h-0"
-        innerClassName="flex min-h-0"
-      >
-        <MarkdownTableOfContentsPanel
-          virtualized={largePreview}
-          items={
-            largePreview
-              ? documentState.status === 'ready'
-                ? documentState.document.toc
-                : []
-              : tableOfContentsItems
-          }
-          onClose={onCloseTableOfContents ?? (() => {})}
-          onNavigate={navigateToTableOfContentsItem}
-        />
-      </HorizontalCollapse>
+      {isInReader ? null : (
+        <HorizontalCollapse
+          open={showTableOfContents}
+          className="min-h-0"
+          innerClassName="flex min-h-0"
+        >
+          <MarkdownTableOfContentsPanel
+            virtualized={largePreview}
+            items={contents}
+            onClose={onCloseTableOfContents ?? (() => {})}
+            onNavigate={navigateToTableOfContentsItem}
+          />
+        </HorizontalCollapse>
+      )}
       <div
         ref={setRootRef}
         tabIndex={0}
@@ -153,7 +173,7 @@ export function MarkdownPreviewSurface({
           overflowAnchor: largePreview ? 'none' : undefined
         }}
         // Why: blocks get annotation controls exactly when review tools show and a comment owner exists.
-        className={`markdown-preview h-full min-h-0 overflow-auto scrollbar-editor ${isDark ? 'markdown-dark' : 'markdown-light'}${canShowReviewTools && foundation.commentOwner ? ' has-markdown-review-rail' : ''}`}
+        className={`markdown-preview h-full min-h-0 overflow-auto scrollbar-editor ${isDark ? 'markdown-dark' : 'markdown-light'}${canShowReviewTools && foundation.commentOwner && !isInReader ? ' has-markdown-review-rail' : ''}`}
       >
         {isSearchOpen ? (
           <MarkdownPreviewSearchBar
@@ -164,7 +184,7 @@ export function MarkdownPreviewSurface({
             viewport={viewport}
           />
         ) : null}
-        {canShowReviewTools ? (
+        {canShowReviewTools && !isInReader ? (
           <div inert={documentState.refreshing || undefined}>
             <MarkdownPreviewReviewToolbar
               foundation={foundation}
@@ -181,20 +201,26 @@ export function MarkdownPreviewSurface({
           translate="no"
           data-markdown-preview-incomplete={largePreview || undefined}
         >
-          <Collapse open={Boolean(frontMatter && frontmatterVisible)}>
-            {frontMatter ? (
-              <div className="pb-4">
-                <div className="rounded border border-border/60 bg-muted/40 px-3 py-2">
-                  <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    {t('auto.components.editor.MarkdownPreview.2b2b31382c', 'Front Matter')}
+          {isInReader ? (
+            hasInfoFirst ? (
+              <DocumentInfo />
+            ) : null
+          ) : (
+            <Collapse open={Boolean(frontMatter && frontmatterVisible)}>
+              {frontMatter ? (
+                <div className="pb-4">
+                  <div className="rounded border border-border/60 bg-muted/40 px-3 py-2">
+                    <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                      {t('auto.components.editor.MarkdownPreview.2b2b31382c', 'Front Matter')}
+                    </div>
+                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground font-mono scrollbar-editor">
+                      {frontMatterInner}
+                    </pre>
                   </div>
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground font-mono scrollbar-editor">
-                    {frontMatterInner}
-                  </pre>
                 </div>
-              </div>
-            ) : null}
-          </Collapse>
+              ) : null}
+            </Collapse>
+          )}
           {largePreview ? (
             <>
               <p className="relative text-xs text-muted-foreground">
@@ -250,7 +276,9 @@ export function MarkdownPreviewSurface({
           ) : (
             <MarkdownPreviewBody content={renderedContent} components={components} />
           )}
+          {isInReader ? <SiblingDocuments /> : null}
         </div>
+        {isInReader ? <ReaderPreviewLayer /> : null}
       </div>
       {linkBubble ? (
         <RichMarkdownLinkBubble

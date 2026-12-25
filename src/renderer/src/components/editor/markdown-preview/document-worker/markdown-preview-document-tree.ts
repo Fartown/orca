@@ -44,7 +44,7 @@ function collectAnchors(node: RootContent, anchors: string[], headings: Markdown
   const id = node.properties.id
   if (typeof id === 'string') {
     anchors.push(id)
-    if (/^h[1-5]$/.test(node.tagName)) {
+    if (/^h[1-6]$/.test(node.tagName)) {
       const level = Number(node.tagName.slice(1))
       if (isTocLevel(level)) {
         headings.push({ id, level, title: getMarkdownPreviewTreeText(node), children: [] })
@@ -57,7 +57,7 @@ function collectAnchors(node: RootContent, anchors: string[], headings: Markdown
 }
 
 function isTocLevel(level: number): level is MarkdownTocLevel {
-  return level >= 1 && level <= 5
+  return level >= 1 && level <= 6
 }
 
 function nestHeadings(headings: MarkdownTocItem[]): MarkdownTocItem[] {

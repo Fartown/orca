@@ -1,7 +1,6 @@
 import { toast } from 'sonner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
-import { MARKDOWN_DOCUMENT_LISTING_ERROR_MESSAGE } from '../../../../../../shared/file-listing/markdown-document-listing-limits'
 import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
@@ -28,6 +27,8 @@ import {
   useMarkdownDocumentWatchRefresh
 } from './use-markdown-document-watch-refresh'
 import { appStoreActions } from '@/store/actions'
+import { listOrReadFolder } from '../../../markdown-reader/documents/folder-documents'
+import { openReaderDocument } from '../../../markdown-reader/documents/open-reader-document'
 
 type OpenMarkdownDocumentOptions = {
   anchor?: string | null
@@ -55,10 +56,7 @@ type UseMarkdownDocumentsResult = {
   onOpenDocLink: (target: string) => void
   previewProps: {
     markdownDocuments: MarkdownDocument[]
-    onOpenDocument: (
-      document: MarkdownDocument,
-      options?: OpenMarkdownDocumentOptions
-    ) => Promise<void>
+    onOpenDocument: UseMarkdownDocumentsResult['openMarkdownDocument']
   }
   mdSave: (content: string) => Promise<boolean>
 }
@@ -133,15 +131,14 @@ export function useMarkdownDocuments(
       const requestId = requestRef.current + 1
       requestRef.current = requestId
       try {
-        const documents = await requestSharedMarkdownDocumentList(
-          {
-            target,
-            worktreeId,
-            worktreePath,
-            connectionId: connectionId ?? undefined
-          },
-          worktreePath,
-          { requireFresh, ...(freshAfter === undefined ? {} : { freshAfter }) }
+        const documents = await listOrReadFolder(
+          { target, worktreeId, worktreePath, connectionId: connectionId ?? undefined },
+          activeFile.filePath,
+          (context) =>
+            requestSharedMarkdownDocumentList(context, worktreePath, {
+              requireFresh,
+              ...(freshAfter === undefined ? {} : { freshAfter })
+            })
         )
         if (requestRef.current !== requestId) {
           return
@@ -149,25 +146,18 @@ export function useMarkdownDocuments(
         settledListingRef.current = { requestId, documents }
         setSnapshot({ key: scopeKey, documents })
       } catch (err) {
-        const errorDetail = readIpcErrorDetail(err)
-        const capacityExceeded = errorDetail === MARKDOWN_DOCUMENT_LISTING_ERROR_MESSAGE
-        if (!capacityExceeded) {
-          console.error('Failed to list markdown documents:', err)
-        }
+        console.error('Failed to list markdown documents:', err)
         // Watcher refreshes are background work: keep the last good list and stay quiet.
         if (background || requestRef.current !== requestId) {
           return
         }
-        // The index is optional when opening or saving a Markdown file.
-        if (!capacityExceeded) {
-          toast.error(
-            errorDetail ??
-              translate(
-                'auto.components.editor.useMarkdownDocuments.listFailed',
-                'Failed to list Markdown documents.'
-              )
-          )
-        }
+        toast.error(
+          readIpcErrorDetail(err) ??
+            translate(
+              'auto.components.editor.useMarkdownDocuments.listFailed',
+              'Failed to list Markdown documents.'
+            )
+        )
         settledListingRef.current = null
         setSnapshot({ key: scopeKey, documents: [] })
       }
@@ -191,6 +181,9 @@ export function useMarkdownDocuments(
     ): Promise<void> => {
       if (!worktreeId || !worktreePath) {
         return
+      }
+      if (activeFile.mode === 'edit' && viewMode === 'preview') {
+        return openReaderDocument(activeFile, document, 'preview', 'here', options.anchor)
       }
       let acquisition: ReturnType<typeof acquireEditorFileOperation>
       try {

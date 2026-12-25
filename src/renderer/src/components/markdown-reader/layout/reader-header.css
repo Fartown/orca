@@ -1,0 +1,33 @@
+.editor-header:has(.markdown-reader-views) {
+  position: relative;
+  container: markdown-reader-header / inline-size;
+}
+
+.markdown-reader-views svg {
+  display: none;
+}
+
+/* What is left out here is in the menu. */
+@container markdown-reader-header (width < 680px) {
+  .markdown-reader-widths {
+    display: none;
+  }
+}
+
+@container markdown-reader-header (width < 520px) {
+  .markdown-reader-share {
+    position: absolute;
+    right: 12px;
+    visibility: hidden;
+  }
+
+  .markdown-reader-views {
+    & svg {
+      display: block;
+    }
+
+    & span {
+      display: none;
+    }
+  }
+}

@@ -45,6 +45,7 @@ import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
 import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
 import { LayoutDiv } from '@/markdown-embed-blocks/NotesBeside'
+import { TitleInfo } from '@/components/markdown-reader/document-info/TitleInfo'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
 function hasMermaidCodeClass(value: unknown): boolean {
@@ -68,12 +69,16 @@ function annotatedHeading(
 ): NonNullable<Components['h1']> {
   return function MarkdownPreviewHeading({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
-    return wrapAnnotatedBlock(
-      Heading,
-      node as MarkdownPreviewPositionNode,
+    const heading = (
       <Heading {...props} tabIndex={-1}>
         {children}
       </Heading>
+    )
+    return (
+      <>
+        {wrapAnnotatedBlock(Heading, node as MarkdownPreviewPositionNode, heading)}
+        {Heading === 'h1' ? <TitleInfo line={node?.position?.start.line} /> : null}
+      </>
     )
   }
 }
@@ -152,7 +157,9 @@ const annotatedBlockComponents = {
     return wrapAnnotatedBlock(
       'table',
       node as MarkdownPreviewPositionNode,
-      <table {...props}>{children}</table>
+      <div className="tableWrapper scrollbar-editor">
+        <table {...props}>{children}</table>
+      </div>
     )
   },
   li: function MarkdownPreviewListItem({ node, children, ...props }) {

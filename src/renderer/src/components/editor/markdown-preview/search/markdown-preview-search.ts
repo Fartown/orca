@@ -1,4 +1,5 @@
 import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
+import { revealMarkdownNavigationDetails } from '../../markdown/navigation/markdown-navigation-details'
 import type { KeybindingOverrides } from '../../../../../../shared/keybindings/types'
 import {
   createDomTextSearchHighlights,
@@ -32,6 +33,11 @@ const previewHighlights = createDomTextSearchHighlights({
 /** Per-preview identity for the highlight maps; only compared by reference. */
 export type MarkdownPreviewSearchInstance = DomTextSearchInstance
 
+/** What a reader writes around the text, like its length, is not in the document. */
+const PREVIEW_SCOPE: DomTextSearchScope = {
+  rejectElement: (element) => element.closest('.markdown-reader [data-orca-export-hide]') !== null
+}
+
 const DOCUMENT_ONLY_SCOPE: DomTextSearchScope = {
   rejectElement: (element) =>
     element.closest(
@@ -55,7 +61,7 @@ export function applyMarkdownPreviewSearchHighlights(
   const ranges = findDomTextSearchRanges(
     root,
     query,
-    options.documentOnly ? DOCUMENT_ONLY_SCOPE : {}
+    options.documentOnly ? DOCUMENT_ONLY_SCOPE : PREVIEW_SCOPE
   )
   previewHighlights.setMatches(instanceId, ranges)
   return ranges
@@ -68,6 +74,9 @@ export function setActiveMarkdownPreviewSearchMatch(
   options: { scrollIntoView?: boolean } = {}
 ): void {
   const active = activeIndex >= 0 ? matches[activeIndex] : undefined
+  if (active?.startContainer.parentElement) {
+    revealMarkdownNavigationDetails(active.startContainer.parentElement)
+  }
   previewHighlights.setActive(instanceId, active)
 
   if (active && options.scrollIntoView !== false) {

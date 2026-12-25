@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { PanZoomImageDialog } from '@/components/editor/document-images/PanZoomImageDialog'
+import { DownloadImageButton } from '@/components/markdown-reader/image/DownloadImageButton'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
@@ -22,12 +23,15 @@ async function readVectorSize(src: string): Promise<PanZoomSize | null> {
 }
 
 type ZoomablePreviewImageProps = React.ComponentProps<'img'> & {
+  /** What the document says the image is, for the name of a download. */
+  source?: string
   /** Handles a modified click (open the file); true when it did, so the viewer stays closed. */
   onModifierClick?: (event: React.MouseEvent<HTMLImageElement>) => boolean
 }
 
 /** A document image that opens in the pan and zoom viewer on a plain click. */
 export function ZoomablePreviewImage({
+  source,
   onModifierClick,
   className,
   alt,
@@ -61,6 +65,7 @@ export function ZoomablePreviewImage({
           size={viewer.size}
           title={alt?.trim() || t('auto.components.sidebar.MarkdownImageLightbox.image', 'Image')}
           showTitle={Boolean(alt?.trim())}
+          toolbarActions={<DownloadImageButton src={viewer.src} source={source} title={alt} />}
         />
       ) : null}
     </>

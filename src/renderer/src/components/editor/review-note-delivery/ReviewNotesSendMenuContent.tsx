@@ -42,6 +42,7 @@ import {
   type NotesSendAgentTarget
 } from '@/lib/agent-session/messaging/notes-send-agent-targets'
 import { agentKindForAgentType } from '@/lib/agent-status/aggregation/worktree-agent-status'
+import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -78,7 +79,7 @@ export function ReviewNotesSendMenuContent({
   promptDelivery?: 'auto-submit' | 'draft' | 'submit-after-ready'
   launchSource?: LaunchSource
   canSendPrompt?: () => boolean
-  onPromptDelivered?: () => void
+  onPromptDelivered?: (agentType?: AgentType | null) => void
   /** Given each send's own result the moment its prompt is handed to an agent. */
   onPromptHandedOff?: (delivered: Promise<unknown>) => void
 }): React.JSX.Element {
@@ -238,7 +239,7 @@ export function ReviewNotesSendMenuContent({
     runNotesSend(
       () => sendMessageToAgent({ worktreeId, prompt, target: target.messageTarget }),
       () => {
-        onPromptDelivered?.()
+        onPromptDelivered?.(target.agentType)
         // Match sidebar telemetry for follow-up notes sent through the dropdown.
         track('agent_prompt_sent', {
           agent_kind: agentKindForAgentType(target.agentType),

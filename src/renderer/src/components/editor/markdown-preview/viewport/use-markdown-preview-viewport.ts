@@ -308,6 +308,7 @@ export function useMarkdownPreviewViewport({
 
   return {
     moveToMatch,
+    openSearch,
     closeSearch,
     clearReviewNotesCopiedResetTimer,
     clearCopiedReviewNoteResetTimer,

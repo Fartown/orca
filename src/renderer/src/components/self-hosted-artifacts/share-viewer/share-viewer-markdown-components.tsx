@@ -132,7 +132,9 @@ const ShareH6: NonNullable<Components['h6']> = ({ node, ...props }) => (
 )
 const ShareTable: NonNullable<Components['table']> = ({ node, ...props }) => (
   <ShareCommentBlock node={node} isTable>
-    <table {...props} />
+    <div className="tableWrapper scrollbar-editor">
+      <table {...props} />
+    </div>
   </ShareCommentBlock>
 )
 

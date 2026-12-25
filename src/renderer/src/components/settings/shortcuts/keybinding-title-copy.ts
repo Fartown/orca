@@ -121,6 +121,10 @@ const STATIC_TITLE_COPY = {
   'editor.goToSymbolInWorkspace': () =>
     translate('keybindings.title.editorGoToSymbolInWorkspace', 'Go to symbol in workspace'),
   'editor.addReviewNote': () => translate('keybindings.title.9cb1023d40', 'Add review note'),
+  'editor.markdownGoTo': () =>
+    translate('markdownReader.shortcuts.goTo', 'Go to heading or document'),
+  'editor.markdownSidePanels': () =>
+    translate('markdownReader.shortcuts.sidePanels', 'Toggle Markdown side panels'),
   'sourceControl.sendReviewNotes': () =>
     translate('keybindings.title.e9da9f872a', 'Send review notes to agent'),
   'fileExplorer.undo': () => translate('keybindings.title.fileExplorerUndo', 'Undo file operation'),

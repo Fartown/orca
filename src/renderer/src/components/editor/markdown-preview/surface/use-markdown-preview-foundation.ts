@@ -13,6 +13,9 @@ import { useOpenNote } from '../../../markdown-review-anchor-recovery/use-open-n
 import { selectMarkdownTableOfContents } from '../../markdown/navigation/markdown-toc-visibility-gate'
 import { buildMarkdownPreviewTableOfContents } from '../../markdown/navigation/markdown-preview-table-of-contents'
 import type { NotesSendMenuScope } from '../../review-note-delivery/NotesSendMenu'
+import { isUnsentNote } from '../../../../../../shared/markdown-reader/note-thread'
+import { useNoteThreadSupport } from '../../../markdown-reader/note-threads/use-note-thread-support'
+import { useNeedsContents } from '../../../markdown-reader/reader-session'
 import { useMarkdownPreviewSourceFoundation } from './use-markdown-preview-source-foundation'
 
 export function useMarkdownPreviewFoundation({
@@ -54,14 +57,15 @@ export function useMarkdownPreviewFoundation({
     markdownComments
   } = source
 
+  const needsContents = useNeedsContents(showTableOfContents)
   const tableOfContentsItems = useMemo(
     () =>
       selectMarkdownTableOfContents(
-        showTableOfContents && !exceedsMarkdownRichModeSizeLimit(renderedContent),
+        needsContents && !exceedsMarkdownRichModeSizeLimit(renderedContent),
         renderedContent,
         buildMarkdownPreviewTableOfContents
       ),
-    [renderedContent, showTableOfContents]
+    [renderedContent, needsContents]
   )
   const markdownDocumentIndex = useMemo(
     () => getMarkdownDocumentIndex(markdownDocuments),
@@ -98,20 +102,21 @@ export function useMarkdownPreviewFoundation({
     [markdownComments]
   )
   const unsentMarkdownReviewNotes = useMemo(
-    () => markdownReviewNotes.filter((note) => !note.sentAt),
+    () => markdownReviewNotes.filter(isUnsentNote),
     [markdownReviewNotes]
   )
+  const canReply = useNoteThreadSupport(source.commentOwner) !== 'unsupported'
   const unsentMarkdownReviewScope = useMemo<NotesSendMenuScope<MarkdownReviewNote>[]>(
     () => [
       {
         id: 'all',
         label: t('auto.components.editor.MarkdownPreview.ddf087d12e', 'All unsent notes'),
         notes: unsentMarkdownReviewNotes,
-        formatPrompt: (notes) => formatMarkdownReviewNotes(notes, renderedContent)
+        formatPrompt: (notes) => formatMarkdownReviewNotes(notes, renderedContent, { canReply })
       }
     ],
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate() reads the UI language implicitly.
-    [renderedContent, unsentMarkdownReviewNotes, languageRevision, t]
+    [renderedContent, unsentMarkdownReviewNotes, canReply, languageRevision, t]
   )
   const canShowReviewTools = Boolean(
     markdownAnnotationsEnabled && source.commentOwner && sourceRelativePath !== null

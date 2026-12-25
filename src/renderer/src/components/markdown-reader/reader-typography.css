@@ -1,0 +1,303 @@
+/*
+ * How the text of a Markdown document looks: in the preview, in the editor and on a shared page.
+ * After, and one level more specific than, the rules it replaces in markdown-preview.css and
+ * rich-markdown-editor.css.
+ */
+.markdown-preview .markdown-body,
+.rich-markdown-editor-shell .rich-markdown-editor {
+  --md-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
+
+  line-height: 1.8667;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  text-autospace: normal;
+}
+
+.rich-markdown-editor-shell .rich-markdown-editor {
+  font-size: var(--rich-md-font-size, 15px);
+}
+
+:is(.markdown-preview .markdown-body, .rich-markdown-editor-shell .rich-markdown-editor) {
+  & p {
+    margin: 0 0 14px;
+  }
+
+  & :is(li, blockquote, td, th) > p:last-child,
+  & :is(li, blockquote, td, th) > .markdown-annotation-block:last-of-type > p {
+    margin-bottom: 0;
+  }
+
+  & :is(h1, h2, h3, h4, h5, h6) {
+    margin: 20px 0 6px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+
+  & h1 {
+    margin: 32px 0 12px;
+    font-size: 1.7333em;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+
+  & h2 {
+    margin-top: 24px;
+    font-size: 1.3333em;
+    font-weight: 700;
+  }
+
+  & h3 {
+    font-size: 1.0667em;
+    line-height: 1.5;
+  }
+
+  & h4 {
+    font-size: 1em;
+    line-height: 1.5;
+  }
+
+  & :is(h5, h6) {
+    color: var(--muted-foreground);
+    font-size: 0.9333em;
+    line-height: 1.5;
+  }
+
+  & > :first-child,
+  & > .markdown-annotation-block:first-child > :first-child {
+    margin-top: 0;
+  }
+
+  & :is(ul, ol) {
+    margin: 8px 0 14px;
+    padding-left: 1.5rem;
+  }
+
+  & li {
+    margin: 4px 0;
+  }
+
+  & li > :is(ul, ol),
+  & li > .markdown-annotation-list-block :is(ul, ol) {
+    margin: 0;
+  }
+
+  & li::marker {
+    color: var(--muted-foreground);
+  }
+
+  & a {
+    text-decoration-line: none;
+    text-underline-offset: 3px;
+  }
+
+  & a:hover {
+    text-decoration-line: underline;
+  }
+
+  & blockquote {
+    margin: 14px 0;
+    padding: 0 0 0 12px;
+    border-left: 2px solid color-mix(in srgb, var(--foreground) 20%, transparent);
+    border-radius: 0;
+    background: none;
+    color: color-mix(in srgb, var(--foreground) 78%, transparent);
+  }
+
+  & [data-callout] {
+    --callout-color: var(--callout-note);
+
+    margin: 16px 0;
+    padding: 12px 16px;
+    border-radius: 4px var(--radius-lg) var(--radius-lg) 4px;
+    background: color-mix(in srgb, var(--callout-color) 8%, transparent);
+  }
+
+  & [data-callout='tip'] {
+    --callout-color: var(--status-success);
+  }
+
+  & [data-callout='important'] {
+    --callout-color: var(--callout-important);
+  }
+
+  & [data-callout='warning'] {
+    --callout-color: var(--status-warning);
+  }
+
+  & [data-callout='caution'] {
+    --callout-color: var(--destructive);
+  }
+
+  & [data-callout] > :last-child,
+  & [data-callout] > .markdown-annotation-block:last-child > *,
+  & :is([data-callout], blockquote) > .markdown-annotation-block:last-child pre {
+    margin-bottom: 0;
+  }
+
+  & hr {
+    margin: 24px 0;
+  }
+
+  & img {
+    border-radius: 8px;
+  }
+
+  & code {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+    font-size: 0.8667em;
+  }
+
+  /* One ground for the block, none for each of its lines. */
+  & pre {
+    margin: 6px 0 20px;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--md-fill);
+    font-size: 0.8667em;
+    line-height: 1.75;
+    text-autospace: no-autospace;
+  }
+
+  & pre code {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  & mark {
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--annotation-highlight) 32%, transparent);
+    color: inherit;
+  }
+
+  & kbd {
+    padding: 1px 6px;
+    border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--background);
+    font-family: inherit;
+    font-size: 0.8em;
+  }
+
+  & abbr[title] {
+    cursor: help;
+    text-decoration: underline dotted color-mix(in srgb, var(--foreground) 45%, transparent);
+    text-underline-offset: 4px;
+  }
+}
+
+/* The colors of the light and the dark preview are as specific as the rules above. */
+.markdown-preview .markdown-body.markdown-body {
+  & blockquote {
+    background: none;
+    color: color-mix(in srgb, var(--foreground) 78%, transparent);
+  }
+
+  & pre {
+    border: 0;
+    background: var(--md-fill);
+  }
+
+  & code {
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+
+  & pre code {
+    background: none;
+  }
+}
+
+/* The editor has its own box around the code. */
+.rich-markdown-editor-shell .rich-markdown-editor {
+  & .rich-markdown-code-block-wrapper {
+    margin: 6px 0 20px;
+    border-color: transparent;
+    background: var(--md-fill);
+  }
+
+  & .rich-markdown-code-block-wrapper pre {
+    margin: 0;
+    background: none;
+  }
+
+  & ul[data-type='taskList'] {
+    padding-left: 0;
+  }
+
+  & ul[data-type='taskList'] ul[data-type='taskList'] {
+    padding-left: 0.75em;
+  }
+
+  & ul[data-type='taskList'] > li > label {
+    height: 1.8667em;
+  }
+}
+
+/* Small pictures of one line stay beside each other. */
+.markdown-preview .markdown-body :is(p, td, th, li) img {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* The box around a table scrolls, so that a wide one keeps its columns readable. */
+:is(.markdown-preview .markdown-body, .rich-markdown-editor-shell .rich-markdown-editor) {
+  & .tableWrapper {
+    margin: 14px 0 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border-radius: var(--radius-lg);
+    background: var(--md-fill);
+  }
+
+  & .tableWrapper > table {
+    margin: 0;
+    font-size: 0.8667em;
+    line-height: 1.7;
+    overflow-wrap: break-word;
+  }
+
+  & .tableWrapper > table > * > tr > :is(th, td) {
+    min-width: 5rem;
+    padding: 9px 14px;
+    border: 0;
+    background: none;
+  }
+
+  & .tableWrapper > table > * > tr > th {
+    background: var(--md-fill);
+    font-size: inherit;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+  }
+}
+
+/* A long document draws a table in several pieces. */
+.markdown-preview .markdown-body {
+  & .tableWrapper:has(> table[data-preview-table-start='false']) {
+    margin-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  & .tableWrapper:has(> table[data-preview-table-end='false']) {
+    margin-bottom: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+
+@media print {
+  .markdown-preview .markdown-body .tableWrapper {
+    overflow: visible;
+  }
+}

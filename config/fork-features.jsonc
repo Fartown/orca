@@ -3823,6 +3823,9 @@
       "goal": "文件在哪台电脑就由那台电脑的 Orca 在局域网提供链接，本机文件与 SSH 主机上的文件走同一套规则",
       "journal": "docs/issue/自托管产物后端/journal.md",
       "dependsOn": [
+        "src/cli/markdown-reader/workspace-notes.ts",
+        "src/shared/markdown-reader/note-thread-changes.ts",
+        "src/shared/markdown-reader/note-thread.ts",
         "src/renderer/src/markdown-embed-blocks/embed-quote.ts",
         "src/shared/markdown-embed-blocks/html-box-frame.ts",
         "src/shared/hashing/sha256.ts",
@@ -5932,6 +5935,7 @@
         "src/shared/markdown-review-anchor-recovery/markdown-note.ts"
       ],
       "dependsOn": [
+        "src/shared/remote-runtime/protocol/protocol-version.ts",
         "src/renderer/src/lib/editor/markdown/review-notes/markdown-review-notes.ts",
         "src/shared/file-review/diff-comment-types.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-comment-blocks.ts",
@@ -6029,7 +6033,7 @@
           "why": "Use the displayed note as the expected revision even if the store refreshes during the edit."
         },
         {
-          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditorSurface.tsx",
+          "file": "src/renderer/src/components/markdown-reader/rich/RichReaderParts.tsx",
           "mustContain": "MarkdownPositionEditor",
           "why": "Retain original selections and confirm Markdown review position changes on the owning host."
         },
@@ -7698,6 +7702,8 @@
         "mobile/src/markdown-embed-blocks/drawing-as-png.ts"
       ],
       "dependsOn": [
+        "src/renderer/src/components/markdown-reader/reader-session.ts",
+        "src/renderer/src/components/markdown-reader/image/DownloadImageButton.tsx",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-document.ts",
         "src/shared/text/surrogate-safe-text-slice.ts",
         "src/shared/file-preview/media-mime-types.ts",
@@ -8499,6 +8505,603 @@
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks src/cli/feishu",
         "pnpm --dir mobile exec vitest run src/markdown-embed-blocks"
+      ]
+    },
+    {
+      "id": "markdown-reader",
+      "title": "Markdown 阅读器：目录、同组文件、评论列表和阅读排版",
+      "goal": "打开 Markdown 就能舒服地读：左边目录和同组文件，右边评论列表，能回复、能标已解决，智能体能用命令行回复；本机与 SSH 工作区一致",
+      "journal": "docs/issue/Markdown阅读器/journal.md",
+      "policyId": "markdown-reader",
+      "ownedPaths": [
+        "src/shared/markdown-reader/**",
+        "src/renderer/src/components/markdown-reader/**",
+        "src/cli/markdown-reader/**",
+        "docs/issue/Markdown阅读器/**"
+      ],
+      "requiredFiles": [
+        "src/renderer/src/components/markdown-reader/MarkdownReaderFrame.tsx",
+        "src/renderer/src/components/markdown-reader/reader-session.ts",
+        "src/renderer/src/components/markdown-reader/reader-document.ts",
+        "src/renderer/src/components/markdown-reader/reader-frame.css",
+        "src/renderer/src/components/markdown-reader/reader-typography.css",
+        "src/renderer/src/components/markdown-reader/layout/reading-layout.ts",
+        "src/renderer/src/components/markdown-reader/layout/ReaderHeaderControls.tsx",
+        "src/renderer/src/components/markdown-reader/layout/toggle-reading.ts",
+        "src/renderer/src/components/markdown-reader/layout/carry-place.ts",
+        "src/renderer/src/components/markdown-reader/contents/ContentsPanel.tsx",
+        "src/renderer/src/components/markdown-reader/contents/section-link.ts",
+        "src/renderer/src/components/markdown-reader/documents/FilesPanel.tsx",
+        "src/renderer/src/components/markdown-reader/documents/document-group.ts",
+        "src/renderer/src/components/markdown-reader/documents/open-reader-document.ts",
+        "src/renderer/src/components/markdown-reader/document-info/TitleInfo.tsx",
+        "src/renderer/src/components/markdown-reader/changes/ChangeMarks.tsx",
+        "src/renderer/src/components/markdown-reader/changes/seen-versions.ts",
+        "src/renderer/src/components/markdown-reader/resume/ResumeReading.tsx",
+        "src/renderer/src/components/markdown-reader/jump/JumpDialog.tsx",
+        "src/renderer/src/components/markdown-reader/notes/NotesPanel.tsx",
+        "src/renderer/src/components/markdown-reader/notes/NoteCard.tsx",
+        "src/renderer/src/components/markdown-reader/notes/NoteBubbles.tsx",
+        "src/renderer/src/components/markdown-reader/notes/deliver-notes.ts",
+        "src/renderer/src/components/markdown-reader/note-threads/note-threads-slice.ts",
+        "src/renderer/src/components/markdown-reader/preview/ReaderPreviewLayer.tsx",
+        "src/renderer/src/components/markdown-reader/rich/RichReaderParts.tsx",
+        "src/renderer/src/components/markdown-reader/image/DownloadImageButton.tsx",
+        "src/shared/markdown-reader/note-thread.ts",
+        "src/shared/markdown-reader/note-thread-changes.ts",
+        "src/shared/markdown-reader/keybinding-definitions.ts",
+        "src/cli/markdown-reader/note-commands.ts",
+        "src/cli/markdown-reader/note-handlers.ts"
+      ],
+      "dependsOn": [
+        "src/cli/arguments/args.ts",
+        "src/cli/discovery/command-spec.ts",
+        "src/cli/dispatch/dispatch.ts",
+        "src/cli/dispatch/remote-selection-flag-rejection.ts",
+        "src/cli/output/command-result-output.ts",
+        "src/cli/runtime/connection/types.ts",
+        "src/cli/workspace-selection/workspace-selector.ts",
+        "src/renderer/src/components/diff-comments/active-diff-comment-drafts.ts",
+        "src/renderer/src/components/diff-comments/use-diff-comment-owner.ts",
+        "src/renderer/src/components/editor/contextual-copy/selection-copy.ts",
+        "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-types.ts",
+        "src/renderer/src/components/editor/markdown/documents/markdown-doc-links.ts",
+        "src/renderer/src/components/editor/markdown/documents/markdown-document-worktree-path-selector.ts",
+        "src/renderer/src/components/editor/markdown/navigation/markdown-navigation-details.ts",
+        "src/renderer/src/components/editor/markdown/navigation/markdown-toc-collapse-state.ts",
+        "src/renderer/src/components/editor/markdown/source-scanning/markdown-frontmatter.ts",
+        "src/renderer/src/components/editor/model-lifetime/retention/editor-view-state-cache.ts",
+        "src/renderer/src/components/editor/review-note-delivery/SendNotesButton.tsx",
+        "src/renderer/src/components/editor/review-note-delivery/notes-copy-clear.tsx",
+        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-annotation-highlight.ts",
+        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-comment-blocks.ts",
+        "src/renderer/src/components/editor/rich-markdown/viewport/rich-markdown-viewport.ts",
+        "src/renderer/src/components/editor/view-mode/file-view-preference-storage.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/MarkdownPositionEditor.tsx",
+        "src/renderer/src/components/markdown-review-anchor-recovery/MarkdownReviewDrafts.tsx",
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-visibility.ts",
+        "src/renderer/src/components/native-chat/selection-quotes/add-to-chat-point-menu.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/hooks/theme/usePrefersReducedMotion.ts",
+        "src/renderer/src/hooks/useSidebarResize.ts",
+        "src/renderer/src/i18n/i18n.ts",
+        "src/renderer/src/i18n/relative-time-format.ts",
+        "src/renderer/src/i18n/short-time-ago.ts",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/browser/documents/side-group-placement.ts",
+        "src/renderer/src/lib/class-names.ts",
+        "src/renderer/src/lib/editor/file-operations/editor-file-operation-owner.ts",
+        "src/renderer/src/lib/editor/markdown/review-notes/markdown-review-note-copy.ts",
+        "src/renderer/src/lib/keyboard/app-keyboard-router.ts",
+        "src/renderer/src/lib/keyboard/shortcut-platform.ts",
+        "src/renderer/src/lib/keyboard/useShortcutLabel.ts",
+        "src/renderer/src/lib/path.ts",
+        "src/renderer/src/lib/source-control/review/comments/diff-comment-compat.ts",
+        "src/renderer/src/lib/text-input/ime/ime-text-field.tsx",
+        "src/renderer/src/lib/window-activity/use-now.ts",
+        "src/renderer/src/runtime/errors/ipc-error.ts",
+        "src/renderer/src/runtime/files/metadata/runtime-file-metadata-client.ts",
+        "src/renderer/src/runtime/files/reads/runtime-directory-read.ts",
+        "src/renderer/src/runtime/files/runtime-file-client-types.ts",
+        "src/renderer/src/runtime/hosts/capabilities/local-runtime-capabilities.ts",
+        "src/renderer/src/runtime/hosts/connections/runtime-host-connection-state.ts",
+        "src/renderer/src/store/actions.ts",
+        "src/renderer/src/store/slices/diff-comments/diff-comment-owner.ts",
+        "src/renderer/src/store/slices/diff-comments/diff-comment-persistence.ts",
+        "src/renderer/src/store/slices/editor/types/open-file.ts",
+        "src/renderer/src/store/slices/runtime-status/views/use-runtime-status-view.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
+        "src/shared/agent-conversations/agent-conversation-contracts.ts",
+        "src/shared/agent-session/identity/orca-session-address-prefix.ts",
+        "src/shared/agent-session/lifecycle/launch/agent-session-caller-env.ts",
+        "src/shared/agent-status/presentation/agent-type-label.ts",
+        "src/shared/editor/markdown/markdown-toc-panel-width.ts",
+        "src/shared/file-access/cross-platform-path.ts",
+        "src/shared/file-listing/file-document.ts",
+        "src/shared/file-listing/markdown-document-listing-limits.ts",
+        "src/shared/identifiers/non-secure-context-uuid.ts",
+        "src/shared/keybindings/definitions-support.ts",
+        "src/shared/keybindings/matching.ts",
+        "src/shared/markdown-review-anchor-recovery/markdown-note.ts",
+        "src/shared/markdown/markdown-front-matter.ts",
+        "src/shared/native-chat/input/quotes/native-chat-quote-selection.ts",
+        "src/shared/remote-runtime/host-status/runtime-host-connection-state.ts",
+        "src/shared/remote-runtime/host-status/runtime-host-status.ts",
+        "src/shared/remote-runtime/rpc/runtime-rpc-envelope.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/terminal/output/terminal-control-character-escape.ts",
+        "src/shared/terminal/runtime/runtime-terminal-contracts.ts",
+        "src/shared/workspace/identity/workspace-scope.ts"
+      ],
+      "seams": [
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/Markdown阅读器/**",
+          "why": "track the feature's requirement documents"
+        },
+        {
+          "file": "mobile/src/source-control/review/review-notes/mobile-diff-comment-edit.ts",
+          "mustContain": "comment.sentAt === undefined || comment.source === 'markdown'",
+          "why": "clearing sent notes on the phone keeps document comments"
+        },
+        {
+          "file": "mobile/src/source-control/review/review-notes/mobile-diff-comments.ts",
+          "mustContain": "replies: candidate.replies,",
+          "why": "the phone keeps replies, resolving and who a note was sent to"
+        },
+        {
+          "file": "mobile/src/source-control/review/review-notes/use-mobile-session-diff-comments.ts",
+          "mustContain": "next.every((comment, index) => comment === previous[index])",
+          "why": "a note that was only marked is saved from the phone"
+        },
+        {
+          "file": "src/cli/discovery/command-scoped-flag-help.ts",
+          "mustContain": "...MARKDOWN_NOTE_FLAG_HELP,",
+          "why": "flag help of file comments reply|resolve|reopen"
+        },
+        {
+          "file": "src/cli/dispatch/handler-group-manifest.ts",
+          "mustContain": "MARKDOWN_NOTE_HANDLER_GROUP,",
+          "why": "agents answer and resolve comments from the command line"
+        },
+        {
+          "file": "src/cli/dispatch/remote-selection-scope.ts",
+          "mustContain": "commandPath.slice(0, 2).join(' ') === 'file comments' ||",
+          "why": "the commands reach the host of the workspace"
+        },
+        {
+          "file": "src/cli/self-hosted-artifacts/artifact-share-cli-handlers.ts",
+          "mustContain": "async function readFileComments(ctx: HandlerContext)",
+          "why": "file comments lists the workspace comments too"
+        },
+        {
+          "file": "src/cli/skills/guides/orca-cli.md",
+          "mustContain": "ORCA file comments resolve <comment-id>",
+          "why": "agents learn the commands"
+        },
+        {
+          "file": "src/cli/skills/guides/orca-cli/references/artifacts.md",
+          "mustContain": "ORCA file comments resolve <comment-id>",
+          "why": "agents learn the commands"
+        },
+        {
+          "file": "src/cli/specs/artifacts.ts",
+          "mustContain": "['file', 'comments'],",
+          "why": "file comments is a command of its own"
+        },
+        {
+          "file": "src/cli/specs/index.ts",
+          "mustContain": "...MARKDOWN_NOTE_COMMAND_SPECS,",
+          "why": "registers the comment commands"
+        },
+        {
+          "file": "src/main/ipc/repos/repo-ipc-arg-schemas.ts",
+          "mustContain": "noteThreadChanges: NoteThreadChangesSchema.optional()",
+          "why": "the local app takes thread changes"
+        },
+        {
+          "file": "src/main/persistence/loading-store/worktree-metadata/worktree-meta-write-normalization.ts",
+          "mustContain": "noteThreadChanges,",
+          "why": "thread changes are applied to the stored notes"
+        },
+        {
+          "file": "src/main/persistence/restoring-sessions/folder-workspace-operations.ts",
+          "mustContain": "updates.noteThreadChanges",
+          "why": "thread changes are applied in folder workspaces"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/workspaces/worktree-set-method.ts",
+          "mustContain": "noteThreadChanges: params.noteThreadChanges",
+          "why": "the host of a remote workspace takes thread changes"
+        },
+        {
+          "file": "src/main/self-hosted-artifacts/artifact-share-comment-import.ts",
+          "mustContain": "!hasNoteThread(current) &&",
+          "why": "importing shared comments keeps an answered note"
+        },
+        {
+          "file": "src/main/self-hosted-artifacts/artifact-share-review-note.ts",
+          "mustContain": "replies: _replies,",
+          "why": "a shared page does not get replies, resolving and who a note was sent to"
+        },
+        {
+          "file": "src/renderer/src/components/agent/launch-menu/use-tab-agent-menu-launch.ts",
+          "mustContain": "onPromptDelivered: () => onPromptDelivered(agent)",
+          "why": "a note says which agent it was sent to"
+        },
+        {
+          "file": "src/renderer/src/components/diff-comments/diff-comment-zone-card.tsx",
+          "mustContain": "resolved: Boolean(comment.resolved),",
+          "why": "resolved notes are marked in the diff"
+        },
+        {
+          "file": "src/renderer/src/components/editor/EditorContent.tsx",
+          "mustContain": "<MarkdownReaderFrame",
+          "why": "the reader is around a Markdown preview"
+        },
+        {
+          "file": "src/renderer/src/components/editor/EditorPanel.tsx",
+          "mustContain": "onToggle: toggleReading",
+          "why": "the preview shortcut switches the view of the tab"
+        },
+        {
+          "file": "src/renderer/src/components/editor/diff/review/DiffNotesSendMenu.tsx",
+          "mustContain": "deliverNotes",
+          "why": "document comments stay and are marked as sent"
+        },
+        {
+          "file": "src/renderer/src/components/editor/document-images/image-png-export.ts",
+          "mustContain": "export async function readImageBlob(",
+          "why": "the download button reads the picture the same way"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-tree.ts",
+          "mustContain": "/^h[1-6]$/.test(node.tagName)",
+          "why": "the contents have all levels in long documents"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
+          "mustContain": "source={src}",
+          "why": "the download keeps the file name"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "abbr: ['title'],",
+          "why": "abbreviations keep their explanation"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+          "mustContain": "<TitleInfo",
+          "why": "length and reading time are under the title"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewAnnotationComposer.tsx",
+          "mustContain": "markdownReader.notes.placeholder",
+          "why": "the composer uses the words of the reader"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewReviewToolbar.tsx",
+          "mustContain": "deliverNotes(commentOwner, notes, to)",
+          "why": "sent comments are marked, not deleted"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
+          "mustContain": "const isInReader = useIsInReader()",
+          "why": "comments are in the list, not under their paragraph"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-review-actions.ts",
+          "mustContain": "positions,",
+          "why": "the list and the bubbles know where a comment is"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/search/markdown-preview-search.ts",
+          "mustContain": "const PREVIEW_SCOPE: DomTextSearchScope",
+          "why": "finding skips what the reader itself writes"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/MarkdownPreview.tsx",
+          "mustContain": "usePreviewSelectionActions(",
+          "why": "selected text can be commented on"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/MarkdownPreviewSurface.tsx",
+          "mustContain": "usePreviewReaderView({",
+          "why": "the preview tells the reader what it shows"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-foundation.ts",
+          "mustContain": "useNeedsContents",
+          "why": "the reader needs the headings"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-source-foundation.ts",
+          "mustContain": "readerFontSize(useReaderPreferences().textSize",
+          "why": "text size of the reader"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/viewport/use-markdown-preview-viewport.ts",
+          "mustContain": "openSearch,",
+          "why": "the find button of the header"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/documents/useMarkdownDocuments.ts",
+          "mustContain": "openReaderDocument(activeFile, document, 'preview', 'here'",
+          "why": "a document link opens in the same tab"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/navigation/MarkdownTableOfContentsPanel.tsx",
+          "mustContain": "const TOC_EXPAND_ALL_LEVEL: MarkdownTocLevel = 6",
+          "why": "headings of level 5 and 6 are listed"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/navigation/markdown-table-of-contents.ts",
+          "mustContain": "export type MarkdownTocLevel = 1 | 2 | 3 | 4 | 5 | 6",
+          "why": "headings of level 5 and 6 are listed"
+        },
+        {
+          "file": "src/renderer/src/components/editor/panel/EditorMarkdownFileSurface.tsx",
+          "mustContain": "<MarkdownReaderFrame",
+          "why": "the reader is around both views of a Markdown file"
+        },
+        {
+          "file": "src/renderer/src/components/editor/panel/header/EditorPanelActionsMenu.tsx",
+          "mustContain": "{readerItems}",
+          "why": "text size and width are in the menu"
+        },
+        {
+          "file": "src/renderer/src/components/editor/panel/header/EditorPanelHeader.tsx",
+          "mustContain": "<ReaderHeaderControls",
+          "why": "width, find and focus are in the header"
+        },
+        {
+          "file": "src/renderer/src/components/editor/review-note-delivery/NotesSendMenu.tsx",
+          "mustContain": "noun?: SendNotesNoun",
+          "why": "the list sends comments, not notes"
+        },
+        {
+          "file": "src/renderer/src/components/editor/review-note-delivery/ReviewNotesSendMenuContent.tsx",
+          "mustContain": "onPromptDelivered?.(target.agentType)",
+          "why": "a note says which agent it was sent to"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditor.tsx",
+          "mustContain": "useNeedsContents",
+          "why": "the reader needs the headings"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditorShell.tsx",
+          "mustContain": "readerFontSize(textSize, editorFontZoomLevel)",
+          "why": "text size of the reader"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditorSurface.tsx",
+          "mustContain": "open={showTableOfContents && !isInReader}",
+          "why": "the panels of the reader replace the old ones"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownAnnotationOverlay.tsx",
+          "mustContain": "markdownReader.notes.placeholder",
+          "why": "the composer uses the words of the reader"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownReviewNoteLayer.tsx",
+          "mustContain": "isUnsentNote(comment)",
+          "why": "a sent comment is not sent again"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownReviewRailActions.tsx",
+          "mustContain": "agentName?: string) => void",
+          "why": "a note says which agent it was sent to"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewData.ts",
+          "mustContain": "markdownReviewNotes.filter(isUnsentNote)",
+          "why": "a sent comment is not sent again"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewRailController.ts",
+          "mustContain": "return reader.showNote(commentId)",
+          "why": "a new comment is shown in the list"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/search/useRichMarkdownSearch.ts",
+          "mustContain": "openSearch,",
+          "why": "the find button of the header"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/viewport/rich-markdown-toc-heading-target.ts",
+          "mustContain": "export function richMarkdownTocHeadings(",
+          "why": "the reader finds the headings while the text is edited"
+        },
+        {
+          "file": "src/renderer/src/components/editor/view-mode/EditorViewToggle.tsx",
+          "mustContain": "showLabels?: boolean",
+          "why": "the views are named in the header"
+        },
+        {
+          "file": "src/renderer/src/components/editor/view-mode/MarkdownDefaultViewContextMenu.tsx",
+          "mustContain": "['preview', 'rich', 'source'] as const",
+          "why": "reading can be the default view"
+        },
+        {
+          "file": "src/renderer/src/components/editor/view-mode/markdown-preview-controls.ts",
+          "mustContain": "const MARKDOWN_EDIT_VIEW_MODES = [\n  'preview',",
+          "why": "reading is a view of the tab"
+        },
+        {
+          "file": "src/renderer/src/components/editor/view-mode/useMarkdownPreviewShortcut.ts",
+          "mustContain": "onToggle(activeFileId)",
+          "why": "the preview shortcut switches the view of the tab"
+        },
+        {
+          "file": "src/renderer/src/components/markdown-review-anchor-recovery/positioned-note-write.ts",
+          "mustContain": "export function noteHostEnvironmentId(",
+          "why": "thread changes go to the host of the note"
+        },
+        {
+          "file": "src/renderer/src/components/markdown-review-anchor-recovery/preview-positions.ts",
+          "mustContain": "export type PreviewNoteSpot",
+          "why": "the list and the bubbles know where a comment is"
+        },
+        {
+          "file": "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts",
+          "mustContain": "export function locateMarkdownNote(",
+          "why": "the list and the bubbles know where a comment is"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/selection-quotes/SelectionAddToChatPopover.tsx",
+          "mustContain": "export type SelectionAction =",
+          "why": "selected text can be commented on"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/html-comments/HtmlPreviewComments.tsx",
+          "mustContain": "notes.filter(isUnsentNote)",
+          "why": "a sent comment is not sent again"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
+          "mustContain": "<div className=\"tableWrapper scrollbar-editor\">",
+          "why": "wide tables scroll in shared pages"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/viewer.css",
+          "mustContain": "@import '../../markdown-reader/reader-typography.css';",
+          "why": "shared pages look like the reader"
+        },
+        {
+          "file": "src/renderer/src/components/settings/editor/MarkdownDefaultViewSetting.tsx",
+          "mustContain": "markdownReader.view.read",
+          "why": "reading can be the default view"
+        },
+        {
+          "file": "src/renderer/src/components/settings/shortcuts/keybinding-title-copy.ts",
+          "mustContain": "'editor.markdownGoTo': () =>",
+          "why": "names of the shortcuts"
+        },
+        {
+          "file": "src/renderer/src/lib/editor/markdown/review-notes/markdown-review-notes.ts",
+          "mustContain": "`Comment ID: ${note.id}`,",
+          "why": "an agent can answer the comment it was sent"
+        },
+        {
+          "file": "src/renderer/src/markdown-embed-blocks/NotesBeside.tsx",
+          "mustContain": "const isInReader = useIsInReader()",
+          "why": "comments on pictures and pages are in the list"
+        },
+        {
+          "file": "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
+          "mustContain": "<DownloadImageButton",
+          "why": "an enlarged picture can be downloaded"
+        },
+        {
+          "file": "src/renderer/src/markdown-embed-blocks/board/board-export.ts",
+          "mustContain": "export function downloadFile(",
+          "why": "an enlarged picture can be downloaded"
+        },
+        {
+          "file": "src/renderer/src/store/index.ts",
+          "mustContain": "...createNoteThreadsSlice(...a),",
+          "why": "registers the thread actions"
+        },
+        {
+          "file": "src/renderer/src/store/types.ts",
+          "mustContain": "NoteThreadsSlice &",
+          "why": "registers the thread actions"
+        },
+        {
+          "file": "src/renderer/src/store/testing/app-store-test-fixture.ts",
+          "mustContain": "...createNoteThreadsSlice(...a),",
+          "why": "registers the thread actions"
+        },
+        {
+          "file": "src/renderer/src/store/slices/diff-comments/diff-comment-host-write.ts",
+          "mustContain": "'noteThreadChanges'",
+          "why": "thread changes go to the host of the note"
+        },
+        {
+          "file": "src/renderer/src/store/slices/ui/ui-slice-agent-actions.ts",
+          "mustContain": "isUnsentNote(note) && !isNoteInFlight(",
+          "why": "a sent comment is not sent again"
+        },
+        {
+          "file": "src/renderer/src/store/slices/ui/ui-slice-contract-core.ts",
+          "mustContain": "onPromptDelivered?: (agentType?: AgentType | null) => void",
+          "why": "a note says which agent it was sent to"
+        },
+        {
+          "file": "src/shared/editor/markdown/markdown-default-view-mode.ts",
+          "mustContain": "export type MarkdownDefaultViewMode = 'source' | 'rich' | 'preview'",
+          "why": "reading can be the default view"
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-mutation.ts",
+          "mustContain": "applyNoteThreadChanges,",
+          "why": "a list written by an older app cannot drop replies, resolving and who a note was sent to"
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-schema.ts",
+          "mustContain": "replies: NoteRepliesSchema.optional(),",
+          "why": "stores replies, resolving and who a note was sent to"
+        },
+        {
+          "file": "src/shared/file-review/diff-comment-types.ts",
+          "mustContain": "export type DiffComment = NoteThread & {",
+          "why": "stores replies, resolving and who a note was sent to"
+        },
+        {
+          "file": "src/shared/keybindings/definitions.ts",
+          "mustContain": "...MARKDOWN_READER_KEYBINDINGS,",
+          "why": "registers the shortcuts"
+        },
+        {
+          "file": "src/shared/keybindings/types.ts",
+          "mustContain": "| 'editor.markdownGoTo'",
+          "why": "registers the shortcuts"
+        },
+        {
+          "file": "src/shared/remote-runtime/protocol/worktree-runtime-capabilities.ts",
+          "mustContain": "REVIEW_NOTE_THREADS_RUNTIME_CAPABILITY = 'worktree.review-note-threads.v1'",
+          "why": "replying is off while the host is too old to keep it"
+        },
+        {
+          "file": "src/shared/rpc-contract/workspaces/folder-workspace-params.ts",
+          "mustContain": "noteThreadChanges: NoteThreadChangesSchema.optional()",
+          "why": "the host of a remote folder takes thread changes"
+        },
+        {
+          "file": "src/shared/rpc-contract/workspaces/worktree-params.ts",
+          "mustContain": "noteThreadChanges: NoteThreadChangesSchema.optional(),",
+          "why": "the host of a remote workspace takes thread changes"
+        },
+        {
+          "file": "src/shared/settings/global-settings-types.ts",
+          "mustContain": "markdownDefaultViewMode?: 'source' | 'rich' | 'preview'",
+          "why": "reading can be the default view"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"markdownReader\": {",
+          "why": "words of the reader"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"markdownReader\": {",
+          "why": "words of the reader"
+        }
+      ],
+      "tests": [
+        "src/cli/markdown-reader/note-commands.test.ts",
+        "src/renderer/src/components/markdown-reader/changes/document-blocks.test.ts",
+        "src/renderer/src/components/markdown-reader/contents/section-link.test.ts",
+        "src/renderer/src/components/markdown-reader/documents/document-group.test.ts",
+        "src/renderer/src/components/markdown-reader/layout/reading-layout.test.ts",
+        "src/renderer/src/components/markdown-reader/note-threads/note-threads-slice.test.ts",
+        "src/shared/markdown-reader/note-thread-changes.test.ts",
+        "tests/e2e/markdown-review-anchor-recovery.spec.ts"
+      ],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/components/markdown-reader src/shared/markdown-reader src/cli/markdown-reader"
       ]
     },
     {

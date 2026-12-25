@@ -2,13 +2,14 @@
 @import 'orca-share-viewer-app-styles.css';
 /* Why: the comment rail and cards reuse the rich editor's rules, which the app loads only with its editor component. */
 @import '../../../assets/rich-markdown-editor.css';
+@import '../../markdown-reader/reader-typography.css';
 
 .markdown-preview > .orca-share-body {
   position: relative;
   box-sizing: border-box;
   max-width: none;
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 /* The rich editor's review rail: cards sit beside the reading column, never overlapping prose. */
@@ -102,11 +103,6 @@
   100% {
     box-shadow: none;
   }
-}
-
-/* Why: `.markdown-light .markdown-body code` outranks `.markdown-body pre code`, painting each code line as a chip. */
-.markdown-preview .markdown-body pre code {
-  background: none;
 }
 
 .orca-share-fallback {

@@ -21,6 +21,10 @@ vi.mock('@/components/editor/editor-lazy-views', () => ({
   MarkdownPreview: () => <div data-editor-view="preview" />
 }))
 
+vi.mock('@/components/markdown-reader/MarkdownReaderFrame', () => ({
+  MarkdownReaderFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>
+}))
+
 vi.mock('@/components/editor/rich-markdown/instance/RichMarkdownErrorBoundary', () => ({
   RichMarkdownErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }))
@@ -49,7 +53,6 @@ function renderSurface(state: MarkdownRenderState, content = '[reference]: https
       mdViewMode="rich"
       inlineMarkdownRenderState={state}
       showMarkdownTableOfContents={false}
-      showMarkdownFrontmatter={false}
       onCloseMarkdownTableOfContents={vi.fn()}
       markdownAnnotationsEnabled={false}
       markdownDocuments={{ previewProps: {} } as never}
