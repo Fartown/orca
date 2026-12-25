@@ -1,3 +1,4 @@
+import { MobileArtifactShareButton } from '../../self-hosted-artifacts/MobileArtifactShareButton'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -309,13 +310,25 @@ export function MobileChatAttachmentDocumentPreview({
               : undefined
           }
           trailing={
-            canCopy ? (
-              <NavBarButton
-                icon={Copy}
-                accessibilityLabel={t('common.copy', 'Copy')}
-                onPress={copy}
-              />
-            ) : null
+            <>
+              {canCopy ? (
+                <NavBarButton
+                  icon={Copy}
+                  accessibilityLabel={t('common.copy', 'Copy')}
+                  onPress={copy}
+                />
+              ) : null}
+              {state.status === 'ready' ? (
+                <MobileArtifactShareButton
+                  hostId={params.hostId}
+                  source={{
+                    source: 'chatAttachment',
+                    worktreeId: params.worktreeId,
+                    absolutePath: path
+                  }}
+                />
+              ) : null}
+            </>
           }
           accessory={
             labels ? (

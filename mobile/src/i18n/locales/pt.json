@@ -1,4 +1,28 @@
 {
+  "lanShare": {
+    "title": "Compartilhar na rede local",
+    "host": "Fornecido por {{host}}",
+    "scope": "Qualquer pessoa com o link pode abrir todos os arquivos de “{{folder}}”, exceto .git, .env e similares. O link mostra a versão salva.",
+    "unsaved": "Salve as alterações para exibi-las no link.",
+    "create": "Gerar link",
+    "send": "Compartilhar link",
+    "stop": "Parar de compartilhar",
+    "confirm": "Parar de compartilhar “{{folder}}”?",
+    "revoke": "Todos os links desta pasta vão parar de funcionar.",
+    "off": "Ative o compartilhamento na rede local nas configurações de Artifacts do host.",
+    "conflict": "A porta de compartilhamento do host está em uso.",
+    "conflictPort": "A porta {{port}} do host está em uso.",
+    "serviceFailed": "Falha no compartilhamento no host: {{reason}}",
+    "denied": "O host não pode compartilhar este arquivo. Verifique o local e as permissões de acesso.",
+    "expired": "O acesso ao arquivo expirou. Tente novamente para renová-lo.",
+    "changed": "O link mudou ou deixou de funcionar. Tente novamente para verificar o status.",
+    "unavailable": "O serviço de compartilhamento do host está indisponível.",
+    "update": "Atualize o Orca no host para compartilhar links.",
+    "failed": "Não foi possível verificar o compartilhamento. Tente de novo.",
+    "copyAndOpen": "Copiar e abrir navegador",
+    "openFailed": "Não foi possível abrir o link.",
+    "sendFailed": "Não foi possível compartilhar o link."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Usar o login do próprio agente",

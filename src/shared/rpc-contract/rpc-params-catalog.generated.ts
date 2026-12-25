@@ -1305,6 +1305,7 @@ import {
   ArtifactShareListRequest,
   ArtifactShareStopWorkspaceRequest
 } from '../self-hosted-artifacts/artifact-share-contract'
+import { MobileArtifactShareRequest } from '../self-hosted-artifacts/mobile-artifact-share'
 import { SessionNotesRequest } from '../session-notes/contract'
 import { RepoIconDataUrlsParams } from '../sidebar-list/catalog/repo-icon-data-urls-contract'
 import { SidebarInputsReadParams } from '../sidebar-list/feed/sidebar-inputs-feed-contract'
@@ -1513,6 +1514,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'artifactShare.hostStatus': ArtifactShareHostRef,
   'artifactShare.list': ArtifactShareListRequest,
   'artifactShare.lookup': ArtifactShareFileRequest,
+  'artifactShare.mobileFile': MobileArtifactShareRequest,
   'artifactShare.share': ArtifactShareFileRequest,
   'artifactShare.stopWorkspace': ArtifactShareStopWorkspaceRequest,
   'artifacts.delete': ArtifactsDeleteParams,

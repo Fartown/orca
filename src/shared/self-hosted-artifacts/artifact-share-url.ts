@@ -1,3 +1,5 @@
+export const ARTIFACT_SHARE_OPEN_HELP_PATH = '/_share/open'
+
 export function encodeArtifactShareRelativePath(relativePath: string): string {
   return relativePath
     .split('/')

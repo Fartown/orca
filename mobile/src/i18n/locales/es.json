@@ -1,4 +1,28 @@
 {
+  "lanShare": {
+    "title": "Compartir en la red local",
+    "host": "Desde {{host}}",
+    "scope": "Quien tenga el enlace podrá abrir todos los archivos de «{{folder}}» salvo .git, .env y similares. El enlace muestra la versión guardada.",
+    "unsaved": "Guarda los cambios para que se vean en el enlace.",
+    "create": "Generar enlace",
+    "send": "Compartir enlace",
+    "stop": "Dejar de compartir",
+    "confirm": "¿Dejar de compartir «{{folder}}»?",
+    "revoke": "Todos los enlaces a esta carpeta dejarán de funcionar.",
+    "off": "Activa el uso compartido en la red local en los ajustes de Artifacts del equipo.",
+    "conflict": "El puerto para compartir ya está en uso en el equipo.",
+    "conflictPort": "El puerto {{port}} del servidor está en uso.",
+    "serviceFailed": "No se pudo compartir desde el servidor: {{reason}}",
+    "denied": "El servidor no puede compartir este archivo. Comprueba la ubicación y los permisos de acceso.",
+    "expired": "El permiso de acceso al archivo ha caducado. Vuelve a intentarlo para renovarlo.",
+    "changed": "El enlace ha cambiado o ya no funciona. Vuelve a intentarlo para comprobar su estado.",
+    "unavailable": "El servicio para compartir del equipo no está disponible.",
+    "update": "Actualiza Orca en el equipo para compartir enlaces.",
+    "failed": "No se pudo comprobar el estado. Vuelve a intentarlo.",
+    "copyAndOpen": "Copiar y abrir navegador",
+    "openFailed": "No se pudo abrir el enlace.",
+    "sendFailed": "No se pudo compartir el enlace."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Usar el inicio de sesión del propio agente",

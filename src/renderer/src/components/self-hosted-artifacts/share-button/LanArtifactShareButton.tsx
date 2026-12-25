@@ -22,7 +22,7 @@ import {
   lookupLanArtifactShare,
   shareLanArtifact,
   stopLanArtifactWorkspace,
-  type LanArtifactShareTarget
+  type ConfirmedLanArtifactShareTarget
 } from '../client/lan-artifact-share-client'
 import { lanShareHostLabel, lanShareLabel } from './lan-artifact-share-copy'
 import {
@@ -67,7 +67,7 @@ export function LanArtifactShareButton({
   const open = controlledOpen ?? ownOpen
   const setOpen = onOpenChange ?? setOwnOpen
   const [state, dispatch] = useReducer(lanShareReducer, initialLanShareState)
-  const targetRef = useRef<LanArtifactShareTarget | null>(null)
+  const targetRef = useRef<ConfirmedLanArtifactShareTarget | null>(null)
   const sequence = useRef(0)
   const resolveTargetRef = useRef(resolveTarget)
 
@@ -88,10 +88,11 @@ export function LanArtifactShareButton({
       })
       return
     }
-    targetRef.current = resolution.target
+    targetRef.current = null
     try {
       const result = await lookupLanArtifactShare(resolution.target)
       if (current === sequence.current) {
+        targetRef.current = { ...resolution.target, confirmedRootPath: result.file.rootPath }
         dispatch({ type: 'check-succeeded', result })
       }
     } catch (error) {

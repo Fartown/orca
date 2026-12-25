@@ -1,4 +1,28 @@
 {
+  "lanShare": {
+    "title": "在區域網路分享",
+    "host": "由 {{host}} 提供",
+    "scope": "取得連結的人可以開啟「{{folder}}」中的所有檔案（.git、.env 等除外）。連結一律顯示已儲存的版本。",
+    "unsaved": "儲存後，連結才會顯示最新變更。",
+    "create": "產生連結",
+    "send": "分享連結",
+    "stop": "停止分享",
+    "confirm": "停止分享「{{folder}}」？",
+    "revoke": "此資料夾的所有分享連結都將失效。",
+    "off": "請在主機的 Artifacts 設定中開啟區域網路分享。",
+    "conflict": "主機的分享連接埠已被占用。",
+    "conflictPort": "主機上的連接埠 {{port}} 已被占用。",
+    "serviceFailed": "主機分享服務啟動失敗，原因是 {{reason}}",
+    "denied": "主機無法分享此檔案，請檢查檔案位置和存取權限。",
+    "expired": "檔案存取授權已過期，請重試以重新取得授權。",
+    "changed": "連結已變更或失效，請重試以查看目前狀態。",
+    "unavailable": "主機的分享服務無法使用。",
+    "update": "請更新主機上的 Orca 以分享連結。",
+    "failed": "無法查詢分享狀態，請重試。",
+    "copyAndOpen": "複製並開啟瀏覽器",
+    "openFailed": "無法開啟連結。",
+    "sendFailed": "無法分享連結。"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用代理程式本身的登入資訊",

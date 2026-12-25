@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** Where the shared file lives, spelled like `src/shared/execution-host.ts`: local | ssh:… | runtime:… */
 export const ArtifactShareHostRef = z.object({
@@ -61,6 +61,8 @@ export type ArtifactShareFileLink = z.infer<typeof ArtifactShareFileLink>
 export const ArtifactShareFileRequest = ArtifactShareHostRef.extend({
   /** Omitted when the file is outside any workspace; the owner then picks a shared folder or the file's folder. */
   workspaceRoot: HostPath.optional(),
+  /** The folder displayed at confirmation. The original workspace still identifies the task. */
+  confirmedRootPath: HostPath.optional(),
   sourcePath: HostPath
 })
 export type ArtifactShareFileRequest = z.infer<typeof ArtifactShareFileRequest>

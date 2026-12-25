@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ARTIFACT_SHARING_DISABLED_CODE } from '../artifacts/artifact-sharing-gate'
 
 export const ARTIFACT_SHARE_ERROR_CODES = {
@@ -25,7 +25,8 @@ export function isArtifactShareErrorCode(value: unknown): value is ArtifactShare
 export class ArtifactShareError extends Error {
   constructor(
     readonly code: ArtifactShareErrorCode,
-    message: string
+    message: string,
+    readonly details?: { port?: number; reason?: string }
   ) {
     super(message)
     this.name = 'ArtifactShareError'

@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { MobileArtifactShareRequest } from '../../../../shared/self-hosted-artifacts/mobile-artifact-share'
+import { mobileArtifactShare } from '../../../self-hosted-artifacts/mobile-artifact-share'
 import { listEnvironments } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
 import {
   ARTIFACT_SHARE_RELAY_METHODS,
@@ -137,6 +139,13 @@ export async function listArtifactShareHosts(
 }
 
 export const ARTIFACT_SHARE_METHODS = [
+  defineMethod({
+    permission: 'workspace',
+    share: 'not-shared',
+    name: 'artifactShare.mobileFile',
+    params: MobileArtifactShareRequest,
+    handler: mobileArtifactShare
+  }),
   defineMethod({
     permission: 'workspace',
     share: 'not-shared',
