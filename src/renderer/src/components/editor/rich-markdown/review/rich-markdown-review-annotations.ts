@@ -8,7 +8,7 @@ import {
 } from './rich-markdown-range-bounds'
 import type { RichMarkdownReviewNotePosition } from './rich-markdown-review-note-layout'
 import { resolveMarkdownReviewHighlightRanges } from '../../../markdown-review-anchor-recovery/review-anchor-position'
-import { getRichMarkdownSelectionVisibleText } from './rich-markdown-visible-text-map'
+import { selectedSeenText } from '@/markdown-embed-blocks/rich-text/seen-text'
 import {
   getRichMarkdownCommentBlocks,
   type RichMarkdownCommentBlock
@@ -203,7 +203,7 @@ export function getRichMarkdownAnnotationTarget(
   if (!rect) {
     return null
   }
-  const selectedText = getRichMarkdownSelectionVisibleText(editor.state)
+  const selectedText = selectedSeenText(editor.state)
   if (!selectedText) {
     return null
   }

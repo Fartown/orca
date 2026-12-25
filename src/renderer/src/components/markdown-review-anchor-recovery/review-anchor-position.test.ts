@@ -4,8 +4,11 @@ import { Editor } from '@tiptap/core'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
 import { createRichMarkdownExtensions } from '../editor/rich-markdown/schema/rich-markdown-extensions'
 import { createRichMarkdownEditorCodec } from '../editor/rich-markdown/document/rich-markdown-source-transport'
+import { encodeRawMarkdownHtmlForRichEditor } from '../editor/rich-markdown/raw-source/raw-markdown-html'
 import { getRichMarkdownCommentBlocks } from '../editor/rich-markdown/review/rich-markdown-comment-blocks'
 import { measureRichMarkdownReviewNotePositions } from '../editor/rich-markdown/review/rich-markdown-review-note-positioning'
+import { captureMarkdownPosition } from './markdown-position'
+import { buildMarkdownAnchorDocumentIndex } from './markdown-review-anchor-document'
 import {
   resolveMarkdownReviewAnchorPosition,
   resolveMarkdownReviewHighlightRanges,
@@ -13,13 +16,14 @@ import {
 } from './review-anchor-position'
 
 const editors: Editor[] = []
+const codec = createRichMarkdownEditorCodec()
 
 function fixture(source = '# Heading\n\nFirst paragraph\n\nLast paragraph') {
   const element = document.createElement('div')
   document.body.append(element)
   const editor = new Editor({
     element,
-    extensions: createRichMarkdownExtensions({ codec: createRichMarkdownEditorCodec() }),
+    extensions: createRichMarkdownExtensions({ codec }),
     content: source,
     contentType: 'markdown'
   })
@@ -141,6 +145,53 @@ describe('saved Markdown review anchors', () => {
         markdownSourceLineOffset: 0
       })
     ).toBeNull()
+  })
+
+  it('finds what the preview shows as a drawing, a picture, a table or colored words', () => {
+    const drawing = '<whiteboard type="svg" path="@./a.svg"></whiteboard>'
+    const { editor, comment } = fixture(
+      encodeRawMarkdownHtmlForRichEditor(
+        [
+          '开头',
+          drawing,
+          '![照片](b.png)',
+          `<table><tbody><tr><td>左${drawing.replace('a.svg', 'c.svg')}</td><td>右</td></tr></tbody></table>`,
+          '前<span style="color:rgb(216,57,49)">红字</span>后',
+          '结尾'
+        ].join('\n\n'),
+        codec
+      )
+    )
+    const preview = buildMarkdownAnchorDocumentIndex(
+      ['开头', '', '', '左 右', '前红字后', '结尾'].map((text, at) => ({
+        startLine: at * 2 + 1,
+        endLine: at * 2 + 1,
+        text
+      }))
+    )
+    const placeOf = (selectedText: string): string | undefined => {
+      const at = preview.fullText.indexOf(selectedText)
+      const target = resolveMarkdownReviewScrollTarget({
+        editor,
+        comment: {
+          ...comment,
+          selectedText,
+          ...(at !== -1 && {
+            markdownAnchor: captureMarkdownPosition(preview, at, at + selectedText.length)
+          })
+        },
+        blocks: getRichMarkdownCommentBlocks(editor),
+        markdownSourceLineOffset: 0
+      })
+      const node = target && editor.state.doc.resolve(target.from).nodeAfter
+      return node ? (node.text ?? node.attrs.alt ?? node.attrs.value) : undefined
+    }
+    expect(placeOf('./a.svg')).toBe(drawing)
+    expect(placeOf('照片')).toBe('照片')
+    expect(placeOf('./c.svg')).toMatch(/^<table>/)
+    expect(placeOf('左 右')).toMatch(/^<table>/)
+    expect(placeOf('红字')).toBe('红字')
+    expect(placeOf('./d.svg')).toBeUndefined()
   })
 
   it('preserves every note and stacks unresolved cards in an emptied document', () => {

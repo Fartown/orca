@@ -2,6 +2,7 @@ import { createNonSecureContextUuid } from '../../../../../../shared/identifiers
 import { BlockNotes, BlocksBeside } from '@/markdown-embed-blocks/NotesBeside'
 import { MarkdownPositionActions } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
 import { getMarkdownReviewAnchorLabel } from '../../../markdown-review-anchor-recovery/review-anchor-position'
+import { captureCopy } from '../../../markdown-review-anchor-recovery/preview-positions'
 import {
   matchesPreviewDraft,
   readMarkdownPreviewSelection
@@ -135,20 +136,22 @@ export function useMarkdownPreviewAnnotationRenderers({
           captured?.selectedText ??
           annotationQuote ??
           getMarkdownReviewHighlightedText(content, { startLine, lineNumber: range.endLine })
+        const markdownAnchor =
+          captured?.markdownAnchor ?? captureCopy(rootRef?.current, blockKey, selectedText, content)
         const result = await addDiffComment(
           commentOwner,
           {
             worktreeId: commentOwner.worktreeId,
             filePath: sourceRelativePath,
             source: 'markdown',
-            markdownAnchor: captured?.markdownAnchor,
+            markdownAnchor,
             startLine,
             lineNumber: range.endLine,
             ...(selectedText ? { selectedText } : {}),
             body,
             side: 'modified'
           },
-          ...(captured?.markdownAnchor ? [started.operationId] : [])
+          ...(markdownAnchor ? [started.operationId] : [])
         )
         if (result) {
           draft.current = null
@@ -156,7 +159,7 @@ export function useMarkdownPreviewAnnotationRenderers({
           return true
         }
         // The composer keeps the draft for retry.
-        if (!captured?.markdownAnchor) {
+        if (!markdownAnchor) {
           toast.error(
             translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment')
           )

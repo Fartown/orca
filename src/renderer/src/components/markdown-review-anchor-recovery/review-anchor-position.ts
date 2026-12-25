@@ -5,6 +5,7 @@ import type { RichMarkdownCommentBlock } from '../editor/rich-markdown/review/ri
 import type { RichMarkdownReviewNotePosition } from '../editor/rich-markdown/review/rich-markdown-review-note-layout'
 import {
   getPreparedRichMarkdownDocument,
+  rangeWithoutWords,
   resolveCachedRichMarkdownAnchor,
   segmentsToSourceRanges,
   type MarkdownReviewSourceRange
@@ -27,11 +28,25 @@ function hidden(editor: Editor, pos: number): boolean {
   return hiddenMarkdownNode(node, editor.view.dom)
 }
 
-function locate({ editor, comment, blocks, markdownSourceLineOffset }: Options): {
+type Located = {
   kind: MarkdownPositionState
   ranges: MarkdownReviewSourceRange[]
-} {
+  /** What was found is a whole block that has no words of its own to mark. */
+  isBlock?: boolean
+}
+
+function locate({ editor, comment, blocks, markdownSourceLineOffset }: Options): Located {
   const prepared = getPreparedRichMarkdownDocument(editor, blocks)
+  const block = rangeWithoutWords(prepared, comment, markdownSourceLineOffset)
+  if (block === 'ambiguous') {
+    return { kind: block, ranges: [] }
+  }
+  if (block) {
+    const node = editor.view.nodeDOM(block.from)
+    return node && hiddenMarkdownNode(node, editor.view.dom)
+      ? { kind: 'hidden', ranges: [] }
+      : { kind: 'exact', ranges: [block], isBlock: true }
+  }
   const result = resolveCachedRichMarkdownAnchor(prepared, comment, markdownSourceLineOffset)
   const ranges = 'segments' in result ? segmentsToSourceRanges(prepared.items, result.segments) : []
   if (ranges.some((range) => hidden(editor, range.from) || hidden(editor, range.to - 1))) {
@@ -43,8 +58,8 @@ function locate({ editor, comment, blocks, markdownSourceLineOffset }: Options):
 export function resolveMarkdownReviewHighlightRanges(
   options: Options
 ): MarkdownReviewSourceRange[] {
-  const { kind, ranges } = locate(options)
-  return kind === 'exact' ? ranges : []
+  const { kind, ranges, isBlock } = locate(options)
+  return kind === 'exact' && !isBlock ? ranges : []
 }
 
 export function resolveMarkdownReviewScrollTarget(

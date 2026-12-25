@@ -1,3 +1,5 @@
+import { nodesByQuote } from '@/markdown-embed-blocks/rich-text/quoted-nodes'
+import { seenTextOf } from '@/markdown-embed-blocks/rich-text/seen-text'
 import { markdownNoteAnchor } from '../../../../shared/markdown-review-anchor-recovery/markdown-note'
 import { getRichMarkdownCommentBlocks } from '../editor/rich-markdown/review/rich-markdown-comment-blocks'
 import {
@@ -5,10 +7,10 @@ import {
   resolveMarkdownPosition,
   type MarkdownPositionResult
 } from './markdown-position'
+import { pickCopy, wordsAround } from './wordless-copies'
 import type { Editor } from '@tiptap/react'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
 import type { RichMarkdownCommentBlock } from '../editor/rich-markdown/review/rich-markdown-comment-blocks'
-import { forEachRichMarkdownVisibleTextSegment } from '../editor/rich-markdown/review/rich-markdown-visible-text-map'
 import {
   buildMarkdownAnchorDocumentIndex,
   normalizeMarkdownAnchorText,
@@ -42,7 +44,8 @@ const preparedBlocksCache = new WeakMap<
 
 function buildPreparedBlock(
   editor: Editor,
-  block: RichMarkdownCommentBlock
+  block: RichMarkdownCommentBlock,
+  forEachSeenText: ReturnType<typeof seenTextOf>
 ): PreparedRichMarkdownBlock {
   const docSize = editor.state.doc.content.size
   const safeFrom = Math.max(0, Math.min(block.from, docSize))
@@ -51,7 +54,8 @@ function buildPreparedBlock(
   const charRanges: (MarkdownReviewSourceRange | null)[] = []
   let pendingSpace = false
 
-  forEachRichMarkdownVisibleTextSegment(editor.state.doc, safeFrom, safeTo, (segment) => {
+  // A block starts one place before what is in it, and there may be nothing in it.
+  forEachSeenText(Math.max(0, safeFrom - 1), safeTo, (segment) => {
     for (let index = 0; index < segment.text.length; index += 1) {
       const ch = segment.text.charAt(index)
       if (/\s/.test(ch)) {
@@ -74,7 +78,6 @@ function buildPreparedBlock(
             : { from: segment.from + index, to: segment.from + index + 1 }
       )
     }
-    return true
   })
 
   const nodeOffset = block.from - 1
@@ -105,7 +108,8 @@ export function getPreparedRichMarkdownDocument(
   if (cached && cached.doc === editor.state.doc) {
     return cached
   }
-  const items = blocks.map((block) => buildPreparedBlock(editor, block))
+  const forEachSeenText = seenTextOf(editor.state.doc)
+  const items = blocks.map((block) => buildPreparedBlock(editor, block, forEachSeenText))
   const docIndex = buildMarkdownAnchorDocumentIndex(items.map((item) => item.anchorBlock))
   const next: PreparedRichMarkdownDocument = {
     doc: editor.state.doc,
@@ -139,6 +143,36 @@ export function resolveCachedRichMarkdownAnchor(
   })
   prepared.resolutions.set(key, resolution)
   return resolution
+}
+
+/** Where the drawing, page or picture is that a note is on: it has no words to find it by. */
+export function rangeWithoutWords(
+  { doc, items, docIndex }: PreparedRichMarkdownDocument,
+  comment: DiffComment,
+  markdownSourceLineOffset: number
+): MarkdownReviewSourceRange | 'ambiguous' | null {
+  const { selectedText, lineNumber, startLine = lineNumber } = comment
+  const saved = markdownNoteAnchor(comment)
+  const alike = saved?.digest
+    ? undefined
+    : nodesByQuote(doc).get(normalizeMarkdownAnchorText(selectedText ?? ''))
+  if (!alike) {
+    return null
+  }
+  const itemAround = ({ from, to }: MarkdownReviewSourceRange): number =>
+    items.findIndex(({ block }) => block.from <= from + 1 && to <= block.to)
+  const isOnItsLines = (range: MarkdownReviewSourceRange): boolean => {
+    const block = items[itemAround(range)]?.block
+    return (
+      block !== undefined &&
+      block.startLine + markdownSourceLineOffset <= startLine &&
+      lineNumber <= block.endLine + markdownSourceLineOffset
+    )
+  }
+  return (
+    pickCopy(alike, saved, isOnItsLines, (range) => wordsAround(docIndex, itemAround(range))) ??
+    'ambiguous'
+  )
 }
 
 export function posAtNormalizedOffset(prepared: PreparedRichMarkdownBlock, offset: number): number {
