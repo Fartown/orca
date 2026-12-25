@@ -21,9 +21,16 @@ export function scrollerAround(element: Element): Element | null {
   return null
 }
 
-/** How far an element is above or below the screen, in pixels. */
+/** How far an element is above or below the screen, in pixels; one put out of sight is farther than any. */
 export function distanceFromScreen(element: Element | null): number {
-  const { top = 0, bottom = 0 } = element?.getBoundingClientRect() ?? {}
+  if (
+    !element ||
+    element.getClientRects().length === 0 ||
+    getComputedStyle(element).visibility === 'hidden'
+  ) {
+    return Infinity
+  }
+  const { top, bottom } = element.getBoundingClientRect()
   return Math.max(top - innerHeight, -bottom, 0)
 }
 

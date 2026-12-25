@@ -37,7 +37,7 @@ import { useHostDisplay } from '../host-descriptors/use-host-display'
 import { FileReader } from '../files/session-documents/MobileSessionFileReader'
 import { MobileSessionContentState } from './MobileSessionContentState'
 import { MobileStateView } from '../components/feedback/MobileStateView'
-import { MarkdownReader } from '../files/session-documents/MobileSessionMarkdownReader'
+import { MarkdownReader, MobileKeptDocuments } from '../markdown-embed-blocks/MobileKeptDocuments'
 import { workspaceDraftRowKey } from '../drafts/durable-draft-rows'
 
 export function MobileSessionActiveContent(props: {
@@ -399,7 +399,7 @@ export function MobileSessionActiveContent(props: {
         )
       }}
     >
-      {content}
+      <MobileKeptDocuments session={controller}>{content}</MobileKeptDocuments>
     </View>
   )
 }

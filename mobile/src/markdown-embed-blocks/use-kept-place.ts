@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, type Ref, type RefObject } from 'react'
 import type { HostInstance } from 'react-native'
 
 /** Each run of words, as a document shows it and as its editor does. */
@@ -45,55 +45,81 @@ function placeIn(frame: HTMLElement): Place {
   })).sort((a, b) => reach(a) - reach(b))
 }
 
-function showPlace(frame: HTMLElement, place: Place): (() => void) | undefined {
-  const scroller = place.length > 0 && scrollerIn(frame)
-  if (!scroller) {
-    return undefined
-  }
-  const runs = runsIn(scroller)
-  const found = place.find(({ words }) => runs.has(words))
-  const run = found && runs.get(found.words)
-  if (!run) {
-    return undefined
-  }
-  const top = Math.min(Math.max(found.top, 0), scroller.clientHeight)
-  const resizes = new ResizeObserver(() => {
-    if (run.isConnected) {
-      scroller.scrollTop += topIn(scroller, run) - top
-    }
-  })
-  // Told of each once before the next frame is drawn, and then whenever its height changes.
-  Array.from(scroller.children, (child) => resizes.observe(child))
-  const letGo = (): void => resizes.disconnect()
-  scroller.addEventListener('pointerdown', letGo, { once: true })
-  scroller.addEventListener('wheel', letGo, { once: true, passive: true })
-  setTimeout(letGo, DRAWN_MS)
-  return letGo
+type ShownPlace = {
+  letGo: () => void
+  /** The reader has not gone anywhere since. */
+  isStill: () => boolean
 }
 
-/** For the ref of what a document is in: shown another way, it is where the reader was. */
-export function useKeptPlace(
-  documentId: string,
-  isReading: boolean
-): (host: HostInstance | null) => void {
-  const frameRef = useRef<HTMLElement | null>(null)
-  const keptRef = useRef<{ documentId: string; place: Place } | null>(null)
+function showPlace(frame: HTMLElement, place: Place): ShownPlace {
+  const scroller = scrollerIn(frame)
+  const runs = scroller && runsIn(scroller)
+  const found = runs && place.find(({ words }) => runs.has(words))
+  const run = found && runs.get(found.words)
+  const top = scroller && found ? Math.min(Math.max(found.top, 0), scroller.clientHeight) : 0
+  let at = 0
+  const resizes = new ResizeObserver(() => {
+    if (scroller && run?.isConnected) {
+      scroller.scrollTop += topIn(scroller, run) - top
+      at = scroller.scrollTop
+    }
+  })
+  const letGo = (): void => resizes.disconnect()
+  if (scroller && run) {
+    // Told of each once before the next frame is drawn, and then whenever its height changes.
+    Array.from(scroller.children, (child) => resizes.observe(child))
+    scroller.addEventListener('pointerdown', letGo, { once: true })
+    scroller.addEventListener('wheel', letGo, { once: true, passive: true })
+    setTimeout(letGo, DRAWN_MS)
+  } else if (scroller && place.length === 0) {
+    scroller.scrollTop = 0
+  }
+  return { letGo, isStill: () => Math.abs((scrollerIn(frame)?.scrollTop ?? 0) - at) < 2 }
+}
+
+/** How a document is looked at; null while another tab is. */
+export type DocumentView = 'reading' | 'editing' | null
+
+/**
+ * For the refs of what a document is read in and edited in: shown the other way, it is where the
+ * reader was. The first stays on the page meanwhile, and stays put when they went nowhere else.
+ */
+export function useKeptPlace(view: DocumentView): {
+  readingRef: RefObject<HTMLDivElement | null>
+  editorRef: Ref<HostInstance>
+} {
+  const readingRef = useRef<HTMLDivElement>(null)
+  const editorHostRef = useRef<HTMLElement | null>(null)
+  const lastViewRef = useRef<DocumentView>(null)
+  const placeRef = useRef<{ place: Place; hasMoved: boolean }>({ place: [], hasMoved: false })
+  const shownRef = useRef<ShownPlace | null>(null)
   useEffect(() => {
-    const kept = keptRef.current
-    return frameRef.current && kept?.documentId === documentId
-      ? showPlace(frameRef.current, kept.place)
-      : undefined
-  }, [documentId, isReading])
-  return useCallback(
-    (host) => {
-      if (host instanceof HTMLElement) {
-        frameRef.current = host
-      } else if (frameRef.current) {
-        // It is still on the page when its ref is taken back.
-        keptRef.current = { documentId, place: placeIn(frameRef.current) }
-        frameRef.current = null
+    const { current: reading } = readingRef
+    const { current: editor } = editorHostRef
+    const { current: last } = lastViewRef
+    lastViewRef.current = view ?? last
+    if (view === 'editing' && editor) {
+      if (last === 'reading' && reading) {
+        placeRef.current = { place: placeIn(reading), hasMoved: false }
       }
-    },
-    [documentId]
-  )
+      shownRef.current = showPlace(editor, placeRef.current.place)
+      return shownRef.current.letGo
+    }
+    if (view === 'reading' && reading && last === 'editing' && placeRef.current.hasMoved) {
+      return showPlace(reading, placeRef.current.place).letGo
+    }
+    return undefined
+  }, [view])
+  const editorRef = useCallback((host: HostInstance | null) => {
+    if (host instanceof HTMLElement) {
+      editorHostRef.current = host
+      return
+    }
+    // It is still on the page when its ref is taken back.
+    if (editorHostRef.current && shownRef.current?.isStill() === false) {
+      placeRef.current = { place: placeIn(editorHostRef.current), hasMoved: true }
+    }
+    editorHostRef.current = null
+  }, [])
+  return { readingRef, editorRef }
 }

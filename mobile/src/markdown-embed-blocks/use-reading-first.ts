@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState, type Ref } from 'react'
 import type { HostInstance } from 'react-native'
 import type { MobileMarkdownNoteBarProps } from '../files/session-documents/MobileMarkdownNoteBar'
 import type { MarkdownDocState } from '../files/session-documents/session-document-state'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { isDrawnInReading } from './drawn-in-reading'
+import { KeptDocumentContext } from './kept-documents'
 import { useKeptPlace } from './use-kept-place'
 
 type ReadyDoc = Extract<MarkdownDocState, { status: 'ready' }>
@@ -17,34 +18,45 @@ const UNTOUCHED = { edits: false, editing: false }
  * edited when the reader wants to. Any other is edited where it is read.
  */
 export function useReadingFirst(
-  documentId: string,
   doc: ReadyDoc | null,
   onRefresh: () => void
 ): {
-  isReading: boolean
+  /** `kept` out of sight while the document is edited; null when there is nothing to read first. */
+  reading: 'shown' | 'kept' | null
+  readingRef: Ref<HTMLDivElement>
+  /** The editor goes while the reader looks at another tab, as that of any document does. */
+  hasEditor: boolean
+  /** Of what the editor is in, so that one opens where the other was. */
+  editorRef: Ref<HostInstance> | undefined
   editing: boolean
   setEditing: (editing: boolean) => void
   /** Adds the way between the two to what is at the foot of the document. */
   withWay: (bar: Bar) => Bar
-  /** Of what either of them is in, so that one opens where the other was. */
-  frameRef: ((host: HostInstance | null) => void) | undefined
   /** Reads the document again, and the files that are shown in it. */
   refresh: () => void
   refreshes: number
 } {
   const t = useMobileTranslation()
+  const { isShown, keep } = useContext(KeptDocumentContext)
   const content = doc?.content ?? ''
   const isDrawn = useMemo(() => isDrawnInReading(content), [content])
-  const [state, setState] = useState({ documentId, ...UNTOUCHED })
+  useEffect(() => keep(isDrawn), [isDrawn, keep])
+  const [state, setState] = useState(UNTOUCHED)
+  const [wasRead, setWasRead] = useState(false)
   const isClean = doc !== null && !doc.isDirty && !doc.saving
   const isReading = isDrawn && isClean && !(state.edits && doc.editable)
-  const keptPlaceRef = useKeptPlace(documentId, isReading)
+  const { readingRef, editorRef } = useKeptPlace(
+    !isShown ? null : isReading ? 'reading' : 'editing'
+  )
   const [refreshes, setRefreshes] = useState(0)
-  // The same reader shows one tab after another, and one that can no longer be edited is read again.
-  if (state.documentId !== documentId || (isReading && state.edits)) {
-    setState({ documentId, ...UNTOUCHED })
+  // One that can no longer be edited is read again.
+  if (isReading && state.edits) {
+    setState(UNTOUCHED)
   } else if (doc?.isDirty && !state.edits) {
     setState({ ...state, edits: true })
+  }
+  if (wasRead ? !isDrawn : isReading) {
+    setWasRead(!wasRead)
   }
   const setEditing = useCallback((editing: boolean) => {
     setState((now) =>
@@ -57,17 +69,19 @@ export function useReadingFirst(
       : isReading
         ? {
             label: t('common.edit', 'Edit'),
-            onPress: () => setState({ documentId, ...UNTOUCHED, edits: true })
+            onPress: () => setState({ ...UNTOUCHED, edits: true })
           }
         : {
             label: t('common.done', 'Done'),
-            onPress: () => setState({ documentId, ...UNTOUCHED })
+            onPress: () => setState(UNTOUCHED)
           }
   return {
-    isReading,
+    reading: isReading ? 'shown' : isDrawn && wasRead ? 'kept' : null,
+    readingRef,
+    hasEditor: isShown && !isReading,
+    editorRef: isDrawn ? editorRef : undefined,
     editing: state.editing,
     setEditing,
-    frameRef: isDrawn ? keptPlaceRef : undefined,
     refresh: () => {
       setRefreshes((count) => count + 1)
       onRefresh()

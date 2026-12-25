@@ -4,6 +4,7 @@ import { MobileLoadErrorState, MobileStateView } from '../components/feedback/Mo
 import { MermaidFrame } from '../components/mermaid/MermaidDiagram'
 import type { MobileFilePreviewRpcSender } from '../files/preview/mobile-file-preview-operations'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { useRouteShown } from '../navigation/route-shown'
 import { useNearScreen } from './html-box/use-near-screen'
 import {
   MobileEmbedDocumentContext,
@@ -75,8 +76,8 @@ function FileContent({
   if (near && !wanted) {
     setWanted(true)
   }
-  // Out of contact nothing is read, and once back in contact all is read again.
-  const host = connected ? client : null
+  // Out of contact or out of sight nothing is read, and once back all is read again.
+  const host = useRouteShown() && connected ? client : null
   const refreshes = useContext(MobileEmbedRefreshContext)
   const returns = useReturns()
   const read = useEffectEvent((from: MobileFilePreviewRpcSender) =>

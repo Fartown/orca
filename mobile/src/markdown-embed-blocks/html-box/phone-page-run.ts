@@ -125,7 +125,8 @@ export async function startPhonePage(args: {
   frame.setAttribute('sandbox', 'allow-scripts')
   frame.style.cssText =
     'position:absolute;inset:0;border:0;width:100%;height:100%;background:transparent'
-  frame.style.visibility = isReplacement ? 'hidden' : 'visible'
+  let isSeen = !isReplacement
+  frame.style.visibility = isSeen ? '' : 'hidden'
   frame.src = MOBILE_NATIVE_CHAT_VISUAL_FRAME_PATH
 
   const bring = async (wanted: Fields): Promise<PageFile> => {
@@ -199,7 +200,8 @@ export async function startPhonePage(args: {
     if (height !== null) {
       onEvent({ kind: 'height', height })
     }
-    frame.style.visibility = 'visible'
+    isSeen = true
+    frame.style.visibility = ''
     onEvent({ kind: 'shown' })
   }
   const connection = connectHtmlBox(
@@ -212,7 +214,7 @@ export async function startPhonePage(args: {
           tellAll()
         } else if (message.kind === 'height') {
           height = message.height
-          if (frame.style.visibility === 'visible') {
+          if (isSeen) {
             show()
           }
         } else if (message.kind === 'loaded') {

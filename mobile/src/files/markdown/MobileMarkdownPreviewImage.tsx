@@ -13,6 +13,7 @@ import { useRetryOnReadyResource } from '../preview/use-mobile-file-preview-load
 import { loadMarkdownPreviewImage } from './mobile-markdown-image-source'
 import { translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { useRouteShown } from '../../navigation/route-shown'
 
 /** Holds a row image's place while it loads when its HTML gave no width. */
 const INLINE_PLACEHOLDER_WIDTH = 64
@@ -53,7 +54,8 @@ export function MobileMarkdownPreviewImage({
     connectedRef.current = connected
   })
   // The document stays across a reconnect, so an image the drop cut off reads again by itself.
-  useRetryOnReadyResource(connected ? client : null, Boolean(load.uri), () => {
+  const isSeen = useRouteShown()
+  useRetryOnReadyResource(connected && isSeen ? client : null, Boolean(load.uri), () => {
     setLoad({})
     setAttempt((value) => value + 1)
   })

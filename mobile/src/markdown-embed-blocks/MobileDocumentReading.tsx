@@ -1,5 +1,4 @@
-import type { Ref } from 'react'
-import { View, type HostInstance } from 'react-native'
+import type { CSSProperties, Ref } from 'react'
 import { MarkdownLinkHandlerContext } from '../components/markdown/links/markdown-link-handler'
 import { Presence } from '../components/motion/AutoHeight'
 import { MobileFileMarkdownPreview } from '../files/markdown/MobileFileMarkdownPreview'
@@ -11,9 +10,11 @@ import {
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useWorkspaceClient } from '../worktree/execution-hosts/use-workspace-client'
 import { MobileEmbedRefreshContext } from './mobile-embed-files'
+import { MobileKeptView } from './MobileKeptView'
 
 /** A document of a session as the preview of its file shows it, with what can be done at its foot. */
 export function MobileDocumentReading({
+  shown,
   frameRef,
   session: { client, hostId, worktreeId },
   path,
@@ -23,7 +24,9 @@ export function MobileDocumentReading({
   onOpenLink,
   onOpenFile
 }: {
-  frameRef: Ref<HostInstance> | undefined
+  /** It stays out of sight while the document is edited. */
+  shown: boolean
+  frameRef: Ref<HTMLDivElement>
   session: { client: MobileFilePreviewRpcSender | null; hostId: string; worktreeId: string }
   path: string
   content: string
@@ -35,30 +38,39 @@ export function MobileDocumentReading({
   const styles = useThemedStyles(stylesSheet)
   const connected = useWorkspaceClient(hostId).state === 'connected'
   return (
-    <View ref={frameRef} style={styles.frame}>
-      <MarkdownLinkHandlerContext value={onOpenLink}>
-        <MobileEmbedRefreshContext value={refreshes}>
-          <MobileFileMarkdownPreview
-            mode="preview"
-            relativePath={path}
-            content={content}
-            // The foot of the document says so.
-            truncated={false}
-            byteLength={0}
-            client={client}
-            connected={connected}
-            worktreeId={worktreeId}
-            onOpenFile={onOpenFile}
-            canvas={styles.canvas}
-          />
-        </MobileEmbedRefreshContext>
-      </MarkdownLinkHandlerContext>
-      <Presence>{bar ? <MobileMarkdownNoteBar {...bar} /> : null}</Presence>
-    </View>
+    // What a page sent off still gets its answer.
+    <MobileKeptView shown={shown} follows={connected ? client : null}>
+      <div ref={frameRef} style={FRAME_STYLE}>
+        <MarkdownLinkHandlerContext value={onOpenLink}>
+          <MobileEmbedRefreshContext value={refreshes}>
+            <MobileFileMarkdownPreview
+              mode="preview"
+              relativePath={path}
+              content={content}
+              // The foot of the document says so.
+              truncated={false}
+              byteLength={0}
+              client={client}
+              connected={connected}
+              worktreeId={worktreeId}
+              onOpenFile={onOpenFile}
+              canvas={styles.canvas}
+            />
+          </MobileEmbedRefreshContext>
+        </MarkdownLinkHandlerContext>
+        <Presence>{bar ? <MobileMarkdownNoteBar {...bar} /> : null}</Presence>
+      </div>
+    </MobileKeptView>
   )
 }
 
+const FRAME_STYLE: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  flex: '1 1 0',
+  minHeight: 0
+}
+
 const stylesSheet = themedStyleSheet((colors) => ({
-  frame: { flex: 1, minHeight: 0 },
   canvas: { backgroundColor: colors.chatCanvas }
 }))

@@ -10,13 +10,14 @@ import {
   type CSSProperties
 } from 'react'
 import { createPortal } from 'react-dom'
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
+import { ActivityIndicator, Pressable, Text } from 'react-native'
 import { BoundedMap } from '../../../../src/shared/collections/bounded-map'
 import { parseHtmlBoxPage } from '../../../../src/shared/markdown-embed-blocks/html-box-page'
 import { TransientToast, useTransientToast } from '../../components/feedback/TransientToast'
 import { MarkdownLinkHandlerContext } from '../../components/markdown/links/markdown-link-handler'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useWindowSafeAreaInsets } from '../../layout/side-safe-area'
+import { useRouteShown } from '../../navigation/route-shown'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { useImageActions } from '../../platform/image-actions/image-actions'
 import { pressedStyle, radii, spacing, type } from '../../theme/mobile-theme'
@@ -26,6 +27,7 @@ import { encodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
 import { MobileEmbedDocumentContext } from '../mobile-embed-files'
 import { joinLivePages } from './live-pages'
 import { MobilePageBar, PAGE_DIALOG_STYLE, wholeScreen } from './MobilePageBar'
+import { MobilePageCover } from './MobilePageCover'
 import { MobilePageMedia } from './MobilePageMedia'
 import { answerToRun, pageToRun, type PageToRun } from './page-answer'
 import { PageRequestNotSentError, pageFilesFrom, type PageRequest } from './page-files'
@@ -47,6 +49,9 @@ const heights = new BoundedMap<string, number>({
   maxBytes: 8 * 1024 * 1024,
   sizeOf: (_, source) => source.length * 2
 })
+
+/** What goes over what the reader sees, and is not for a page that is put away. */
+const OVER_THE_SCREEN = new Set<PhonePageEvent['kind']>(['link', 'file', 'play', 'fill', 'reveal'])
 
 /** A web page running in the document, or over the whole screen without starting anew. */
 export function MobileHtmlBoxStage({ source }: { source: string }) {
@@ -78,6 +83,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const turnRef = useRef(0)
   const [height, setHeight] = useState<number | null>(() => heights.peek(source) ?? null)
   const near = useNearScreen(blockRef)
+  const isSeen = useRouteShown()
   const [full, setFull] = useState(false)
   const [state, setState] = useState<'stopped' | 'starting' | 'shown' | 'failed' | 'left'>(
     'stopped'
@@ -87,6 +93,10 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const [playing, setPlaying] = useState<PageMedia | null>(null)
   const [started, setStarted] = useState(source)
   const wanted = near || full
+  if (!isSeen && (full || playing)) {
+    setFull(false)
+    setPlaying(null)
+  }
   if (started !== source) {
     setStarted(source)
     setAnswer(null)
@@ -137,6 +147,9 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     }
   }
   const hear = useEffectEvent((event: PhonePageEvent): void => {
+    if (!isSeen && OVER_THE_SCREEN.has(event.kind)) {
+      return
+    }
     switch (event.kind) {
       case 'height':
         if (!answer) {
@@ -283,12 +296,6 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       : null
   )
 
-  const ending =
-    state === 'failed'
-      ? t('markdownEmbedBlocks.notStarted', 'The page didn’t start. Tap to try again.')
-      : state === 'left'
-        ? t('markdownEmbedBlocks.pageLeft', 'This page went to another address. Tap to reload.')
-        : null
   const isScreen = toRun.traits.heightMode === 'viewport'
   const toast = (
     <TransientToast message={message} bottomInset={insets.bottom + (full ? 0 : TOAST_CLEARANCE)} />
@@ -339,20 +346,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         <div style={BODY_STYLE}>
           <div ref={holderRef} style={HOLDER_STYLE} />
           {state === 'shown' ? null : (
-            <Pressable
-              style={styles.cover}
-              disabled={ending === null}
-              onPress={() => setState('stopped')}
-            >
-              {/* A page can be far taller than the screen: its middle may be out of sight. */}
-              <div style={IN_SIGHT_STYLE}>
-                {ending ? (
-                  <Text style={styles.coverText}>{ending}</Text>
-                ) : (
-                  <ActivityIndicator size="small" color={colors.textMuted} />
-                )}
-              </div>
-            </Pressable>
+            <MobilePageCover state={state} onPress={() => setState('stopped')} />
           )}
         </div>
         {full ? toast : null}
@@ -382,15 +376,6 @@ const INLINE_STYLE: CSSProperties = {
   overflow: 'clip'
 }
 const BODY_STYLE: CSSProperties = { position: 'relative', flex: '1 1 0', minHeight: 0 }
-/** Never taller than what scrolls: Chromium 126 lets go of a sticky box that has no room between its edges. */
-const IN_SIGHT_STYLE: CSSProperties = {
-  position: 'sticky',
-  top: 0,
-  bottom: 0,
-  display: 'flex',
-  alignItems: 'center',
-  height: 'min(100%, 40vh)'
-}
 const HOLDER_STYLE: CSSProperties = { position: 'absolute', inset: 0 }
 /** Keeps a message off what is at the bottom of a screen, such as where a chat is written. */
 const TOAST_CLEARANCE = 72
@@ -403,17 +388,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     height: '100%',
     paddingHorizontal: spacing.sm
   },
-  backText: { color: colors.textSecondary, fontSize: type.meta.fontSize },
-  cover: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bgRaised
-  },
-  coverText: {
-    padding: spacing.md,
-    color: colors.textSecondary,
-    fontSize: type.body.fontSize,
-    textAlign: 'center'
-  }
+  backText: { color: colors.textSecondary, fontSize: type.meta.fontSize }
 }))

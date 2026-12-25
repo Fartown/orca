@@ -93,8 +93,7 @@ export function MarkdownReader({
   const loadImageSource = (path: string) =>
     loadMarkdownPreviewImage(client, worktreeId, documentPath, path)
   const ready = doc?.status === 'ready' ? doc : null
-  const { isReading, editing, setEditing, withWay, frameRef, refresh, refreshes } = useReadingFirst(
-    documentId,
+  const { reading, hasEditor, editing, setEditing, withWay, refresh, ...first } = useReadingFirst(
     ready,
     onRefresh
   )
@@ -122,23 +121,8 @@ export function MarkdownReader({
       })
     : withWay(noteBar(doc, t, locale, colors, { onSave, onDiscard, onRefresh: refresh }))
 
-  if (isReading) {
-    return (
-      <MobileDocumentReading
-        key={documentId}
-        frameRef={frameRef}
-        session={session}
-        path={documentPath}
-        content={doc.localContent}
-        refreshes={refreshes}
-        bar={bar}
-        onOpenLink={handleOpenLink}
-        onOpenFile={openFile}
-      />
-    )
-  }
-  return (
-    <View ref={frameRef} style={styles.markdownEditor}>
+  const editor = (
+    <View ref={first.editorRef} style={styles.markdownEditor}>
       <MobileRichMarkdownEditor
         key={documentId}
         content={doc.localContent}
@@ -153,6 +137,24 @@ export function MarkdownReader({
       />
       <Presence>{bar && !editing ? <MobileMarkdownNoteBar {...bar} /> : null}</Presence>
     </View>
+  )
+  return (
+    <>
+      {reading ? (
+        <MobileDocumentReading
+          shown={reading === 'shown'}
+          frameRef={first.readingRef}
+          session={session}
+          path={documentPath}
+          content={doc.localContent}
+          refreshes={first.refreshes}
+          bar={bar}
+          onOpenLink={handleOpenLink}
+          onOpenFile={openFile}
+        />
+      ) : null}
+      {hasEditor ? editor : null}
+    </>
   )
 }
 

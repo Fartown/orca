@@ -7332,6 +7332,7 @@
         "src/main/markdown-embed-blocks/page-write.ts",
         "mobile/src/markdown-embed-blocks/MobileHtmlBoxBlock.tsx",
         "mobile/src/markdown-embed-blocks/MobileChatEmbeds.tsx",
+        "mobile/src/markdown-embed-blocks/MobileKeptDocuments.tsx",
         "mobile/src/markdown-embed-blocks/html-box/MobileHtmlBoxStage.tsx",
         "mobile/src/markdown-embed-blocks/html-box/phone-page-run.ts",
         "mobile/src/markdown-embed-blocks/html-box/page-start.ts",
@@ -7583,9 +7584,12 @@
         "mobile/src/files/session-documents/MobileMarkdownNoteBar.tsx",
         "mobile/src/files/session-documents/session-document-state.ts",
         "mobile/src/i18n/use-mobile-translation.ts",
+        "mobile/src/navigation/route-shown.ts",
         "mobile/src/navigation/use-back-claim.ts",
+        "mobile/src/navigation/workspace-execution-host.ts",
         "mobile/src/platform/clipboard/clipboard.ts",
         "mobile/src/session/native-chat/visual/MobileImageViewerActions.tsx",
+        "mobile/src/terminal/session/pane-layout/mounted-terminal-lru.ts",
         "mobile/src/theme/mobile-theme.ts",
         "mobile/src/theme/themed-styles.ts",
         "mobile/src/theme/use-mobile-color-scheme.ts",
@@ -7908,6 +7912,26 @@
           "why": "a document opened from a chat or on the computer shows its pages, boards and callouts first, and is edited when asked to"
         },
         {
+          "file": "mobile/src/session/MobileSessionActiveContent.tsx",
+          "mustContain": "<MobileKeptDocuments session={controller}>",
+          "why": "such a document stays as it is while the reader looks at a chat or another tab, so that its pages do not start over"
+        },
+        {
+          "file": "mobile/src/components/feedback/TransientToast.tsx",
+          "mustContain": "props.message === null || !isSeen",
+          "why": "a document that is kept that way shows no message over what the reader looks at, nor an old one when it is back"
+        },
+        {
+          "file": "mobile/src/files/media/presentation/MobileImageViewer.tsx",
+          "mustContain": "const leave = useEffectEvent(onClose)",
+          "why": "nor does a picture of it that was open over the whole screen stay there"
+        },
+        {
+          "file": "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
+          "mustContain": "connected && isSeen ? client : null",
+          "why": "nor are its pictures read again before it is back"
+        },
+        {
           "file": "mobile/src/files/markdown/mobile-markdown-image-source.ts",
           "mustContain": "readableSvgDataUri(await readMarkdownPreviewImage(...request))",
           "why": "the same for the images of a document on the phone"
@@ -8142,7 +8166,8 @@
         "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts",
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts",
         "mobile/src/markdown-embed-blocks/mobile-layout-tags.test.ts",
-        "mobile/src/markdown-embed-blocks/drawn-in-reading.test.ts"
+        "mobile/src/markdown-embed-blocks/drawn-in-reading.test.ts",
+        "mobile/src/markdown-embed-blocks/kept-documents.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks src/cli/feishu",
