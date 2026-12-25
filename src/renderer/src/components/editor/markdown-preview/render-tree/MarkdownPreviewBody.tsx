@@ -1,7 +1,8 @@
 import { memo, useSyncExternalStore } from 'react'
 import 'katex/dist/katex.min.css'
 import '@/assets/markdown-preview.css'
-import Markdown, { type Components } from 'react-markdown'
+import type { Components } from 'react-markdown'
+import { KeptMarkdown } from '@/markdown-embed-blocks/KeptMarkdown'
 import { MARKDOWN_REMARK_PLUGINS, MARKDOWN_REHYPE_PLUGINS } from './markdown-preview-plugins'
 import { markdownPreviewUrlTransform } from '../links/markdown-preview-url-transform'
 import {
@@ -31,13 +32,13 @@ export const MarkdownPreviewBody = memo(function MarkdownPreviewBody({
     waitForHighlights ? isPierreHighlightsReady : ALWAYS_READY
   )
   return (
-    <Markdown
+    <KeptMarkdown
       components={components}
       urlTransform={markdownPreviewUrlTransform}
       remarkPlugins={MARKDOWN_REMARK_PLUGINS}
       rehypePlugins={highlightsReady ? READY_MARKDOWN_REHYPE_PLUGINS : MARKDOWN_REHYPE_PLUGINS}
     >
       {content}
-    </Markdown>
+    </KeptMarkdown>
   )
 })

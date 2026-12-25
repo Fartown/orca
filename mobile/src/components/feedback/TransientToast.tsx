@@ -6,6 +6,7 @@ import { useMotionState } from '../motion/page-motion'
 import { MotionView } from '../motion/css-transition'
 import { EASE_OUT } from '../motion/sheet-motion-values'
 import { MOTION_ROLES } from '../motion/motion-roles'
+import { useRouteShown } from '../../navigation/route-shown'
 import { spacing } from '../../theme/mobile-theme'
 import { useThemedStyles } from '../../theme/themed-styles'
 
@@ -113,7 +114,9 @@ export function TransientToast({
   action?: TransientToastAction | null
   lift?: number
 }) {
-  const content = props.message === null ? null : toastContent(props.message)
+  // One on a screen that is put away is over by the time it shows again.
+  const isSeen = useRouteShown()
+  const content = props.message === null || !isSeen ? null : toastContent(props.message)
   const message = content?.message ?? null
   const action = props.action ?? content?.action ?? null
   const transientToastStyles = useThemedStyles(transientToastStylesSheet)

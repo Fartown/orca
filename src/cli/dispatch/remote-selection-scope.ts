@@ -7,6 +7,7 @@ export function ignoresRemoteSelection(
     commandPath[0] === 'account' ||
     commandPath[0] === 'auth' ||
     commandPath[0] === 'artifacts' ||
+    commandPath[0] === 'feishu' ||
     commandPath.join(' ') === 'file comments' ||
     commandPath[0] === 'environment' ||
     // Paired servers come from the local store; routing SSH lookup would mix two machines in one list.

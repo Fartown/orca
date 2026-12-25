@@ -15,7 +15,7 @@ import {
   sameMarkdownRevision
 } from '../../../../shared/markdown-review-anchor-recovery/markdown-note'
 import { getRichMarkdownCommentBlocks } from '../editor/rich-markdown/review/rich-markdown-comment-blocks'
-import { getRichMarkdownSelectionVisibleText } from '../editor/rich-markdown/review/rich-markdown-visible-text-map'
+import { selectedSeenText } from '@/markdown-embed-blocks/rich-text/seen-text'
 import { captureRichMarkdownPosition } from './rich-markdown-anchor-document'
 import type { MarkdownTarget } from './move-markdown-note'
 
@@ -24,7 +24,7 @@ function readRichSelection(editor: Editor, offset: number): MarkdownTarget | nul
     return null
   }
   const { from, to } = editor.state.selection
-  const selectedText = getRichMarkdownSelectionVisibleText(editor.state)
+  const selectedText = selectedSeenText(editor.state)
   const blocks = getRichMarkdownCommentBlocks(editor).filter((b) => b.to > from && b.from < to)
   if (!blocks.length || !selectedText) {
     return null

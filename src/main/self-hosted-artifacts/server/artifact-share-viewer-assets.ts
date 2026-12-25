@@ -7,13 +7,19 @@ export const ARTIFACT_SHARE_VIEWER_MANIFEST = 'manifest.json'
 
 const ViewerManifest = z.object({
   script: z.string().regex(/^[A-Za-z0-9._-]+\.js$/),
-  style: z.string().regex(/^[A-Za-z0-9._-]+\.css$/)
+  style: z.string().regex(/^[A-Za-z0-9._-]+\.css$/),
+  // Only the files an SSH host deploys have it: their names stay the same from version to version.
+  version: z
+    .string()
+    .regex(/^[0-9a-f]+$/)
+    .optional()
 })
 
 export type ArtifactShareViewerAssets = {
   directory: string
   script: string
   style: string
+  version?: string
 }
 
 /** Same lookup order as the goal driver bundle: env override, packaged resources, dev build output. */

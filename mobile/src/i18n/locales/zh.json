@@ -10261,5 +10261,22 @@
     "clearFilters": "清除筛选",
     "emptyBody": "创建工作区后会显示在这里。",
     "search": "搜索工作区"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "这个块里还没有内容",
+    "stillInFeishu": "这个块还在飞书里，在电脑上导入后就能在这里看到。",
+    "copyText": "复制文字",
+    "webPage": "网页",
+    "noFrame": "手机上不能在这里显示别的网站",
+    "onComputer": "手机上用不了这个功能，请在电脑上操作",
+    "askAgain": "{{question}} 再点一次确认",
+    "pageLeft": "这个页面跳到了别的地址，点一下重新加载",
+    "notStarted": "网页没有打开，点一下重试",
+    "playVideo": "播放视频",
+    "playAudio": "播放音频",
+    "fileMissing": "取不到这个文件，可能太大",
+    "noAnswer": "没有收到网站的回应",
+    "sent": "已提交",
+    "backToPage": "回到原来的网页"
   }
 }

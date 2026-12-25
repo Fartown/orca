@@ -15,6 +15,7 @@ import { plainMarkdownParagraphText } from '../../markdown/plain-markdown-paragr
 import { boundUnclosedHtmlComments } from '../../markdown/markdown-html-comment-guard'
 import { agentMessageDisplayText } from '../../agent-session/view/messages/agent-message-display-text'
 import { stripNativeChatAttachmentTokens } from '../attachments/native-chat-text-attachment-references'
+import { isEmbedCode } from '../../markdown-embed-blocks/embed-language'
 
 const MATH_CLASS_NAMES = new Set(['language-math', 'math-inline', 'math-display'])
 
@@ -61,7 +62,7 @@ function collect(node: Nodes, out: string[], inCode: boolean): void {
     }
     return
   }
-  if ((node.type !== 'element' && node.type !== 'root') || isMath(node)) {
+  if ((node.type !== 'element' && node.type !== 'root') || isMath(node) || isEmbedCode(node)) {
     return
   }
   // Code is highlighted into spans; Find joins them, so it is one run of text.

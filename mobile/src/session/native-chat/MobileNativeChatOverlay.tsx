@@ -16,7 +16,7 @@ import type { MobileNativeChatStructuredComposer } from './composer/commands/mob
 import { useMobileNativeChatControllerTray } from './composer/menus/use-mobile-native-chat-controller-tray'
 import { MobileAgentMessageContext } from './transcript/agent-messages/mobile-agent-message-context'
 import { useMobileNativeChatVisualRenderer } from './visual/MobileNativeChatVisual'
-import { MobileNativeChatVisualContext } from './visual/mobile-native-chat-visual-context'
+import { MobileChatEmbeds } from '../../markdown-embed-blocks/MobileChatEmbeds'
 import { MobileNativeChatRootItemSourceContext } from './transcript/projection/mobile-native-chat-item-read'
 import {
   useMobileNativeChatDetailSource,
@@ -258,7 +258,7 @@ export function MobileNativeChatOverlayContent({
       <MobileMarkdownLinksContext.Provider value={markdownLinks}>
         <MobileQueuedMessageComposerContext.Provider value={queuedComposerContext}>
           <View style={styles.overlay}>
-            <MobileNativeChatVisualContext.Provider value={visuals}>
+            <MobileChatEmbeds visuals={visuals} imageSource={imageSource} connState={connState}>
               <MobileNativeChatRootItemSourceContext.Provider value={detailSource}>
                 <MobileNativeChatReplyRevealsContext.Provider value={replyReveals}>
                   <MobileNativeChatNoticeContext.Provider value={noticeView}>
@@ -371,7 +371,7 @@ export function MobileNativeChatOverlayContent({
                   </MobileNativeChatNoticeContext.Provider>
                 </MobileNativeChatReplyRevealsContext.Provider>
               </MobileNativeChatRootItemSourceContext.Provider>
-            </MobileNativeChatVisualContext.Provider>
+            </MobileChatEmbeds>
           </View>
         </MobileQueuedMessageComposerContext.Provider>
       </MobileMarkdownLinksContext.Provider>

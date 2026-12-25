@@ -7,10 +7,9 @@ import {
   isTextSearchQueryTooLarge as isMarkdownPreviewSearchQueryTooLarge,
   type TextMatchOptions
 } from '../../../../../../shared/text-search/text-match-ranges'
-import {
-  createRichMarkdownVisibleTextMap,
-  type RichMarkdownVisibleTextSegment
-} from '../review/rich-markdown-visible-text-map'
+import { isHiddenEmbedSource } from '@/markdown-embed-blocks/rich-text/hidden-embed-source'
+import { textToFind } from '@/markdown-embed-blocks/rich-text/text-to-find'
+import type { RichMarkdownVisibleTextSegment } from '../review/rich-markdown-visible-text-map'
 
 export type RichMarkdownSearchMatch = {
   from: number
@@ -51,7 +50,7 @@ export function findRichMarkdownSearchMatches(
   }
 
   const matches: RichMarkdownSearchMatch[] = []
-  const visibleMap = createRichMarkdownVisibleTextMap(doc)
+  const visibleMap = textToFind(doc)
   const ranges = findTextMatchRanges(visibleMap.text, query, options)
   let segmentIndex = 0
   for (const range of ranges) {
@@ -92,6 +91,9 @@ export function findRichMarkdownSearchMatches(
     }
     const from = mapSegmentStart(first, range.start)
     const to = mapSegmentEnd(last, range.end)
+    if (isHiddenEmbedSource(doc, from)) {
+      continue
+    }
     matches.push(
       touchesReadOnlyAtom
         ? {

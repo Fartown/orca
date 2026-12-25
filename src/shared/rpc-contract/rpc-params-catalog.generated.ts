@@ -762,6 +762,12 @@ import {
 import { CreateProject } from './linear/linear-project-create-params'
 import { LinkPreviewGetParams } from './link-preview/link-preview-params'
 import {
+  MarkdownEmbedPageBodyParams,
+  MarkdownEmbedPageFileParams,
+  MarkdownEmbedPageModulesParams,
+  MarkdownEmbedPageSendParams
+} from './markdown-embed-params'
+import {
   McpServerAdd,
   McpServerAgentFilesAllow,
   McpServerConnect,
@@ -2261,6 +2267,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'managedServer.update': ManagedServerUpdate,
   'markdown.readTab': ReadMarkdownTab,
   'markdown.saveTab': SaveMarkdownTab,
+  'markdownEmbed.pageBody': MarkdownEmbedPageBodyParams,
+  'markdownEmbed.pageFile': MarkdownEmbedPageFileParams,
+  'markdownEmbed.pageModules': MarkdownEmbedPageModulesParams,
+  'markdownEmbed.pageSend': MarkdownEmbedPageSendParams,
   'mcpServers.add': McpServerAdd,
   'mcpServers.agentFiles.allow': McpServerAgentFilesAllow,
   'mcpServers.cancelProblems': McpServerProblemsCancel,

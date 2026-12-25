@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Toaster } from 'sonner'
-import DiagramViewerModal from '@/components/editor/diagrams/DiagramViewerModal'
 import { MarkdownPreviewBody } from '@/components/editor/markdown-preview/render-tree/MarkdownPreviewBody'
 import { MarkdownTableOfContentsPanel } from '@/components/editor/markdown/navigation/MarkdownTableOfContentsPanel'
 import { scrollToAnchorInEditor } from '@/components/editor/markdown/navigation/markdown-anchor-scroll'
@@ -12,9 +11,11 @@ import {
 import { revealMarkdownNavigationDetails } from '@/components/editor/markdown/navigation/markdown-navigation-details'
 import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
 import { exceedsMarkdownRichModeSizeLimit } from '@/components/editor/markdown/render-mode/markdown-rich-size-limit'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
 import { MarkdownMoveHint } from './ShareMarkdownComment'
+import { SHARE_EMBED_SURFACE } from './share-embed-surface'
 import { InlineComments, ShareCommentInlineContext } from './ShareCommentBlock'
 import { ShareCommentHighlights, ShareSelectionCommentButton } from './ShareCommentHighlights'
 import { ShareCommentPlacementsProvider } from './ShareCommentPlacements'
@@ -117,18 +118,19 @@ export function ShareViewerPage({
   useEffect(() => {
     window.document.documentElement.classList.toggle('dark', isDark)
   }, [isDark])
-  const diagramOpen = useAppStoreKey('activeModal') === 'diagram-viewer'
   return (
     <ShareCommentsProvider html={shared.html} sourceVersion={shared.sourceVersion}>
       <ShareImageViewerProvider>
         {shared.html ? (
           <ShareHtmlViewer document={shared} />
         ) : (
-          <ShareViewerLayout document={shared} isDark={isDark} />
+          <EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>
+            <TooltipProvider>
+              <ShareViewerLayout document={shared} isDark={isDark} />
+            </TooltipProvider>
+          </EmbedSurfaceContext>
         )}
       </ShareImageViewerProvider>
-      {/* Same diagram viewer the app opens from its Markdown preview. */}
-      {diagramOpen ? <DiagramViewerModal /> : null}
       <Toaster theme={isDark ? 'dark' : 'light'} position="bottom-center" />
     </ShareCommentsProvider>
   )

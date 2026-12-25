@@ -20,6 +20,7 @@ import { classifyRemoteChatImageUrl } from '../../../../src/shared/native-chat/m
 import { MarkdownTextContext, type MarkdownTextSetup } from './mobile-markdown-text-setup'
 import { MarkdownLinkHandlerContext } from './links/markdown-link-handler'
 import { useMobileMarkdownTree } from './parsing/use-mobile-markdown-tree'
+import { useKeptBlocks } from '../../markdown-embed-blocks/kept-blocks'
 import { MobileMarkdownSlackPeopleContext } from './parsing/mobile-markdown-mentions'
 import {
   MobileMarkdownLinksContext,
@@ -139,6 +140,7 @@ function MobileMarkdownContent({
     },
     documentImages
   )
+  useKeptBlocks(root, documentImages)
   if (!text) {
     return fallback ? (
       <MarkdownText selectable={rangeSelectable} style={styles.paragraph}>

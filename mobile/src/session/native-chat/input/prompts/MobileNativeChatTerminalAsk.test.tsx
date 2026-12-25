@@ -28,6 +28,10 @@ vi.mock('../../../../components/mermaid/MermaidDiagram', () => ({
 }))
 // Remote images fade in on Reanimated, which this renderer can't load.
 vi.mock('../../../../components/motion/ImageFadeIn', () => ({ ImageFadeIn: () => null }))
+vi.mock('../../../../components/feedback/MobileStateView', () => ({
+  MobileLoadErrorState: () => null,
+  MobileStateView: () => null
+}))
 vi.mock('expo-clipboard', () => ({ setStringAsync: vi.fn() }))
 vi.mock('expo-haptics', () => ({ impactAsync: vi.fn(), ImpactFeedbackStyle: { Light: 'light' } }))
 

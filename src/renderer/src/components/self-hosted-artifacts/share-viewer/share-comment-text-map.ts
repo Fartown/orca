@@ -5,12 +5,16 @@ import {
 } from '../../markdown-review-anchor-recovery/visible-text-map'
 import {
   SHARE_COMMENT_BLOCK_SELECTOR,
-  SHARE_COMMENT_CHROME_ATTRIBUTE
+  SHARE_COMMENT_CHROME_ATTRIBUTE,
+  SHARE_COMMENT_QUOTE_ATTRIBUTE
 } from './share-comment-blocks'
 
 export type ShareCommentTextMap = VisibleTextMap
 
 export function buildShareCommentTextMap(block: HTMLElement): ShareCommentTextMap {
+  if (block.hasAttribute(SHARE_COMMENT_QUOTE_ATTRIBUTE)) {
+    return { text: '', points: [] }
+  }
   return buildVisibleTextMap(
     block,
     (child) =>

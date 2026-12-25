@@ -10257,5 +10257,22 @@
     "clearFilters": "清除篩選",
     "emptyBody": "建立工作區後會顯示在這裡。",
     "search": "搜尋工作區"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "這個區塊裡還沒有內容",
+    "stillInFeishu": "這個區塊還在飛書裡，在電腦上匯入後就能在這裡看到。",
+    "copyText": "複製文字",
+    "webPage": "網頁",
+    "noFrame": "手機上不能在這裡顯示其他網站",
+    "onComputer": "手機上用不了這個功能，請在電腦上操作",
+    "askAgain": "{{question}} 再點一次確認",
+    "pageLeft": "這個頁面跳到了別的位址，點一下重新載入",
+    "notStarted": "網頁沒有打開，點一下重試",
+    "playVideo": "播放影片",
+    "playAudio": "播放音訊",
+    "fileMissing": "無法取得這個檔案，可能太大",
+    "noAnswer": "沒有收到網站的回應",
+    "sent": "已送出",
+    "backToPage": "回到原來的網頁"
   }
 }

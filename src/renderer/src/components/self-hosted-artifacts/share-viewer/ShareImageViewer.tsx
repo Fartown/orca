@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useMemo, useState } from 'react'
 import { PanZoomImageDialog } from '@/components/editor/document-images/PanZoomImageDialog'
 import { translate } from '@/i18n/i18n'
+import { useReadableSvgImage } from '@/markdown-embed-blocks/use-readable-svg-image'
 
 type ShareImageViewerState = { open: (src: string, title: string) => void }
 
@@ -33,12 +34,13 @@ export function ShareImageViewerProvider({
 
 export function ShareImage({ src, alt, ...props }: React.ComponentProps<'img'>): React.JSX.Element {
   const viewer = useContext(ShareImageViewerContext)
+  const shownSrc = useReadableSvgImage(src)
   const title =
     alt || translate('auto.components.selfHostedArtifacts.shareViewer.imageTitle', 'Image')
   return (
     <img
       {...props}
-      src={src}
+      src={shownSrc}
       alt={alt ?? ''}
       className={`${props.className ?? ''} cursor-zoom-in`.trim()}
       onClick={(event) => {

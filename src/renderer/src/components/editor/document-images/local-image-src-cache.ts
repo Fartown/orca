@@ -23,6 +23,7 @@ import {
   requestLocalImageRetry
 } from './local-image-cache-key-listeners'
 import { evictForLocalImageAdmission } from './local-image-cache-eviction'
+import { imageFileSize } from '@/markdown-embed-blocks/shown-image-file-sizes'
 import { isCommittedAgentSessionAttachmentPath } from '../../../../../shared/agent-session/agent-session-attachments'
 
 export { isPendingLocalImageRevocation } from './local-image-blob-revocation'
@@ -60,7 +61,7 @@ function pruneImageCache(): void {
 
 /** The bytes read for a cached image; undefined once it is no longer cached. */
 export function getCachedLocalImageBytes(key: string): number | undefined {
-  return blobUrlCacheBytes.get(key)
+  return imageFileSize(blobUrlCache.get(key)) ?? blobUrlCacheBytes.get(key)
 }
 
 /** Whether `cacheLocalImageBlob` would admit this many bytes now, evicting every unpinned entry if it

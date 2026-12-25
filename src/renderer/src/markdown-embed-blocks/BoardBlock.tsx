@@ -1,0 +1,111 @@
+import React, { useLayoutEffect, useRef, useState } from 'react'
+import '@/assets/mermaid-diagrams.css'
+import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-epoch'
+import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
+import { svgMarkupDataUri } from '../../../shared/file-preview/svg-document'
+import type { BoardMemory } from '../../../shared/markdown-embed-blocks/board/board-view'
+import { EmbedGuard } from './EmbedGuard'
+import { boardSources } from './paper-boards'
+import { useBoardModule } from './use-board-module'
+import { usePrinting } from './use-printing'
+import { useWholeMoves } from './use-whole-moves'
+import { useWithinReach } from './use-within-reach'
+
+/** How many times its width a place in the document gets at most; the whole drawing fits into it. */
+const TALLEST = 1.8
+
+/**
+ * A drawing in the document. Its place is an empty `svg` in `.mermaid-block`, the shape every
+ * surface already sizes and measures diagrams by; the canvas over it is there only while the
+ * reader is near.
+ */
+export function BoardBlock({
+  markup,
+  size,
+  title,
+  source,
+  mermaid = false,
+  outdated = false,
+  onModifierClick,
+  fallback
+}: {
+  markup: string
+  size: PanZoomSize
+  title: string
+  /** The text of the fence the drawing was written as, offered for copying. */
+  source?: string
+  mermaid?: boolean
+  /** Its source has changed since: an export waits for the next drawing. */
+  outdated?: boolean
+  /** Handles a modified click on it; true when it did, so the board does not open. */
+  onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
+  /** Shown where there can be no canvas; a picture of the drawing otherwise. */
+  fallback?: React.ReactNode
+}): React.JSX.Element {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const within = useWithinReach(boxRef)
+  const printing = usePrinting()
+  const module = useBoardModule()
+  const [broken, setBroken] = useState<string | null>(null)
+  const board = broken === markup ? null : module
+  const [memory] = useState<BoardMemory>(() => ({ view: null }))
+  useWholeMoves(boxRef)
+
+  useLayoutEffect(() => {
+    if (boxRef.current) {
+      boardSources.set(boxRef.current, { markup, size, title, mermaid })
+    }
+  }, [markup, mermaid, size, title])
+
+  // Chat rows re-measure only when a block reports that its size has changed.
+  useLayoutEffect(() => {
+    bumpMermaidViewEpoch()
+    return bumpMermaidViewEpoch
+  }, [size])
+
+  if (board === null && fallback !== undefined) {
+    return <>{fallback}</>
+  }
+  return (
+    <div
+      ref={boxRef}
+      data-embed-block=""
+      data-board-block=""
+      data-picture-coming={outdated ? title : undefined}
+      className="group/embed relative my-3"
+    >
+      <div className="mermaid-block">
+        <svg
+          viewBox={`0 0 ${size.width} ${size.height}`}
+          width={size.width}
+          height={size.height}
+          role="img"
+          aria-label={title}
+          className="block"
+          style={
+            size.height > size.width * TALLEST
+              ? { width: '100%', aspectRatio: 1 / TALLEST, maxHeight: size.height }
+              : undefined
+          }
+        >
+          {board === null ? (
+            <image href={svgMarkupDataUri(markup)} width={size.width} height={size.height} />
+          ) : null}
+        </svg>
+      </div>
+      {board && (within || printing) ? (
+        <EmbedGuard onFault={() => setBroken(markup)}>
+          <board.Board
+            markup={markup}
+            size={size}
+            title={title}
+            source={source}
+            mermaid={mermaid}
+            memory={memory}
+            onModifierClick={onModifierClick}
+          />
+        </EmbedGuard>
+      ) : null}
+    </div>
+  )
+}

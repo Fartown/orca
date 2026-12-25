@@ -2,6 +2,7 @@ import type { EditorDiscardGeneration } from '../../save/flush/editor-discard-ep
 import { useEffect } from 'react'
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import type { Editor } from '@tiptap/react'
+import { replaceChangedBlocks } from '@/markdown-embed-blocks/rich-text/replace-changed-blocks'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import { encodeRawMarkdownHtmlForRichEditor } from '../raw-source/raw-markdown-html'
 import { syncDocLinkMenu, type DocLinkMenuState } from '../doc-links/rich-markdown-commands'
@@ -186,19 +187,12 @@ function applyExternalRichMarkdownContent(
 ): void {
   try {
     const hadFocus = editor.isFocused
-    const { from: prevFrom, to: prevTo } = editor.state.selection
     // Exclude other views’ edits/reloads from this view’s undo so it cannot revert or resurrect their text.
-    editor
-      .chain()
-      .setMeta('addToHistory', false)
-      .setContent(
-        encodeRawMarkdownHtmlForRichEditor(content, codec, { htmlSuperscriptLinks: true }),
-        {
-          contentType: 'markdown',
-          emitUpdate: false
-        }
-      )
-      .run()
+    replaceChangedBlocks(
+      editor,
+      encodeRawMarkdownHtmlForRichEditor(content, codec, { htmlSuperscriptLinks: true })
+    )
+    const { from: prevFrom, to: prevTo } = editor.state.selection
     // Normalize empty lists without splitting soft-wrapped prose, matching initial editor loading.
     normalizeEmptyListItems(editor)
     lastCommittedMarkdownRef.current = content

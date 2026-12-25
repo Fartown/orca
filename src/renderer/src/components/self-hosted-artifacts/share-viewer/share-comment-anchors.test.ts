@@ -181,6 +181,37 @@ describe('share comment multi-tier anchor placement', () => {
     })
   })
 
+  it('finds a drawing again by what it shows, not by its lines or by words that name it', () => {
+    const drawing = (line: number, path: string) =>
+      block(line, line, '<div>加载中…</div>').replace(
+        '<div ',
+        `<div data-share-comment-quote="${path}" `
+      )
+    const { body, page } = mount(
+      `${block(1, 1, '<p>见 ./a.svg</p>')}<table><tbody><tr><td>${drawing(3, './b.svg')}</td><td>${drawing(3, './a.svg')}</td></tr></tbody></table>${drawing(5, './b.svg')}`
+    )
+    const [, inFirstCell, inSecondCell, below] = body.querySelectorAll<HTMLElement>(
+      '[data-share-comment-block]'
+    )
+    const saved = [inFirstCell!, inSecondCell!, below!].map((element) => {
+      const { range, quote, anchorContext } = captureShareCommentBlock(element)
+      return { range, quote, anchorContext }
+    })
+    expect(saved.map(({ quote }) => quote)).toEqual(['./b.svg', './a.svg', './b.svg'])
+    expect(saved.map((note) => placeShareComment(page(), note))).toEqual([
+      { kind: 'block', block: inFirstCell },
+      { kind: 'block', block: inSecondCell },
+      { kind: 'block', block: below }
+    ])
+
+    const moved = mount(drawing(8, './b.svg') + drawing(9, './b.svg') + drawing(12, './a.svg'))
+    expect(placeShareComment(moved.page(), saved[1]!)).toEqual({
+      kind: 'block',
+      block: moved.body.lastElementChild
+    })
+    expect(placeShareComment(moved.page(), saved[0]!)).toMatchObject({ reason: 'ambiguous' })
+  })
+
   it('requires image evidence to place a saved unquoted comment after the block changes', () => {
     const { body, page } = mount(block(1, 1, '<p><img src="./arch.png" alt="arch"></p>'))
     const imageBlock = body.querySelector<HTMLElement>('[data-source-line="1"]')!

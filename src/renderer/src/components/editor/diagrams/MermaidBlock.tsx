@@ -23,6 +23,7 @@ import { mermaidRenderer } from './mermaid-renderer'
 import { bumpMermaidViewEpoch } from './mermaid-view-epoch'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { MermaidBoard } from '@/markdown-embed-blocks/MermaidBoard'
 
 /** A diagram with the page background it was themed against. */
 export type RenderedMermaidDiagram = { svg: string; background?: string }
@@ -123,7 +124,11 @@ export default function MermaidBlock({
       </pre>
     </div>
   ) : result && onExpand ? (
-    <ExpandableDiagram diagram={result} onExpand={onExpand} />
+    <MermaidBoard
+      svg={result.svg}
+      source={content}
+      fallback={<ExpandableDiagram diagram={result} onExpand={onExpand} />}
+    />
   ) : (
     <DrawnDiagram svg={result?.svg} />
   )
@@ -133,7 +138,7 @@ export default function MermaidBlock({
 // Mirrors pele's root SVG attributes so each surface's `.mermaid-block svg` rules size it like the real diagram.
 function MermaidSizePlaceholder({ size }: { size: MermaidDiagramSize }): React.JSX.Element {
   return (
-    <div className="mermaid-block" aria-hidden="true">
+    <div className="mermaid-block" aria-hidden="true" data-picture-coming="Mermaid">
       <svg
         viewBox={`0 0 ${size.width} ${size.height}`}
         width={size.width}
@@ -177,6 +182,7 @@ function DrawnDiagram({ svg }: { svg?: string }): React.JSX.Element {
     <div
       ref={blockRef}
       className="mermaid-block"
+      data-picture-coming={svg ? undefined : 'Mermaid'}
       dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
     />
   )

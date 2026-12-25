@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { ImageFadeIn } from '../../components/motion/ImageFadeIn'
 import { spacing, typography, pressedStyle } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { MobileLoadErrorState } from '../../components/feedback/MobileStateView'
+import { CenteredCaptionsContext } from '../../markdown-embed-blocks/centered-captions'
 import type { MarkdownImageLayout } from '../../components/markdown/blocks/mobile-markdown-blocks'
 import { MobileImageViewer } from '../media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../session/native-chat/visual/MobileImageViewerActions'
@@ -12,6 +13,7 @@ import { useRetryOnReadyResource } from '../preview/use-mobile-file-preview-load
 import { loadMarkdownPreviewImage } from './mobile-markdown-image-source'
 import { translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { useRouteShown } from '../../navigation/route-shown'
 
 /** Holds a row image's place while it loads when its HTML gave no width. */
 const INLINE_PLACEHOLDER_WIDTH = 64
@@ -40,6 +42,7 @@ export function MobileMarkdownPreviewImage({
 }: Props) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const centersCaption = useContext(CenteredCaptionsContext)
   const [load, setLoad] = useState<{ uri?: string; error?: string }>({})
   const [attempt, setAttempt] = useState(0)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
@@ -51,7 +54,8 @@ export function MobileMarkdownPreviewImage({
     connectedRef.current = connected
   })
   // The document stays across a reconnect, so an image the drop cut off reads again by itself.
-  useRetryOnReadyResource(connected ? client : null, Boolean(load.uri), () => {
+  const isSeen = useRouteShown()
+  useRetryOnReadyResource(connected && isSeen ? client : null, Boolean(load.uri), () => {
     setLoad({})
     setAttempt((value) => value + 1)
   })
@@ -162,7 +166,11 @@ export function MobileMarkdownPreviewImage({
       )}
       {alt && !inline ? (
         <Text
-          style={[styles.caption, load.error && onOpenLink && styles.link]}
+          style={[
+            styles.caption,
+            centersCaption && styles.centeredCaption,
+            load.error && onOpenLink && styles.link
+          ]}
           onPress={load.error ? onOpenLink : undefined}
         >
           {alt}
@@ -184,5 +192,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   frame: { gap: spacing.xs },
   centered: { alignSelf: 'center' },
   caption: { color: colors.textSecondary, fontSize: typography.metaSize },
+  centeredCaption: { textAlign: 'center' },
   link: { textDecorationLine: 'underline', textDecorationColor: colors.textMuted }
 }))

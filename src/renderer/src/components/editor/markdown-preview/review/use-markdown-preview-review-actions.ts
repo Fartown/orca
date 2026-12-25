@@ -228,7 +228,10 @@ export function useMarkdownPreviewReviewActions({
       if (!isMarkdownAnnotationNavigationClick(event.target)) {
         return
       }
-      const commentsForBlock = getMarkdownCommentsForRange(range)
+      const commentsForBlock = getMarkdownCommentsForRange(
+        range,
+        event.currentTarget.dataset.annotationBlockKey
+      )
       const comment =
         commentsForBlock.find((candidate) => candidate.id !== activeReviewCommentId) ??
         commentsForBlock[0]

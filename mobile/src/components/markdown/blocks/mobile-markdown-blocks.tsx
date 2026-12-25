@@ -10,7 +10,8 @@ import { Square, SquareCheck } from 'lucide-react-native'
 import { Pressable, Text as NativeText, View, type StyleProp, type TextStyle } from 'react-native'
 import type { NativeChatVisualDirective } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
 import { isMobileMermaidLanguage } from './mobile-mermaid-language'
-import { renderMobileMarkdownCarouselCode } from './MobileMarkdownImageCarousel'
+import { renderMobileFenceDrawing } from '../../../markdown-embed-blocks/mobile-fence-drawing'
+import { keyOf, renderLaidOut } from '../../../markdown-embed-blocks/MobileLayoutBlock'
 import { mobileMathMeasureText } from '../math/mobile-markdown-math-nodes'
 import {
   mobileMarkdownTableColumnWidths,
@@ -95,7 +96,7 @@ function renderCode(node: Code, key: number, ctx: MarkdownBlockContext): ReactNo
   }
   return (
     (!ctx.growing && closed
-      ? renderMobileMarkdownCarouselCode(node.lang, node.value, key, ctx.renderImage)
+      ? renderMobileFenceDrawing(node.lang, node.value, key, ctx, MERMAID_BASE)
       : null) ?? (
       <MobileMarkdownCodeBlock
         key={key}
@@ -121,7 +122,7 @@ function renderList(node: List, key: number, ctx: MarkdownBlockContext, depth: n
       {node.children.map((item, itemIndex) => {
         const rtl = listItemReadsRtl(nested[itemIndex]!, ctx.renderImage)
         return (
-          <View key={itemIndex} style={[styles.listItem, rtl && styles.listItemRtl]}>
+          <View key={keyOf(item) ?? itemIndex} style={[styles.listItem, rtl && styles.listItemRtl]}>
             {item.checked == null ? (
               <NativeText style={[ctx.listMarker, listNumberColumn(node, numberSize, rtl)]}>
                 {node.ordered ? `${item.data?.value ?? (node.start ?? 1) + itemIndex}.` : '•'}
@@ -424,7 +425,7 @@ export function renderBlocks(
 ): ReactNode[] {
   return nodes.map((node, index) =>
     depth === 0
-      ? drawnBlock(node, ctx, text, () => renderBlock(node, index, ctx, text, 0))
-      : renderBlock(node, index, ctx, text, depth)
+      ? drawnBlock(node, ctx, text, () => renderLaidOut(node, index, ctx, text, 0, renderBlock))
+      : renderLaidOut(node, index, ctx, text, depth, renderBlock)
   )
 }

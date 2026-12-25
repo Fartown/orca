@@ -33,6 +33,8 @@ import {
   type LocalImageRuntimeContext
 } from './local-image-src-path'
 import { readBrowserAttachmentFile } from '@/lib/files/drop/browser-attachment-files'
+import { readableSvgBlob } from '../../../../../shared/markdown-embed-blocks/readable-svg-image'
+import { rememberImageFile } from '@/markdown-embed-blocks/shown-image-file-sizes'
 
 export {
   getLocalImageCacheKey,
@@ -250,16 +252,18 @@ export function loadLocalImageAbsolutePath(
             logLocalImageReadFailure(cacheKey, absolutePath, 'not-an-image')
             return null
           }
-          const blob = await decodeLocalImageForCache(cacheKey, result, superseded)
-          if (!blob) {
+          const decoded = await decodeLocalImageForCache(cacheKey, result, superseded)
+          if (!decoded) {
             return null
           }
+          const blob = await readableSvgBlob(decoded)
           const match = await findMatchingLocalImageUrl(cacheKey, blob, superseded)
           if (superseded()) {
             return null
           }
           const url =
             match && reclaimLocalImageUrl(cacheKey, match) ? match : URL.createObjectURL(blob)
+          rememberImageFile(url, decoded, blob)
           return cacheLocalImageBlob(cacheKey, url, blob.size) ? url : null
         }
       ),

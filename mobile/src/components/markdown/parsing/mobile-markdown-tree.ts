@@ -21,12 +21,15 @@ import {
 import { htmlPieces, restoreImageTokens, unindentImages } from './mobile-markdown-html-images'
 import { normalizeMobileMarkdownPreviewHtml } from './mobile-markdown-preview-html'
 import { endLinkifyUrlsAtProsePunctuation } from './markdown-linkify-prose-boundary'
+import { embedTagNode, mobileEmbedTags } from '../../../markdown-embed-blocks/mobile-embed-tags'
+import { layOutBlocks, placeBySide } from '../../../markdown-embed-blocks/mobile-layout-tags'
 
 // Match desktop CommonMark/GFM tables, strikethrough, autolinks, footnotes and CJK emphasis using phone-efficient parser.
 const markdown = new MarkdownIt({ html: true, linkify: true })
   .use(footnote)
   .use(cjkFriendly)
   .use(mobileMarkdownMath)
+  .use(mobileEmbedTags)
 // Every href parses as a link, file: included; routeMarkdownHref decides what a tap opens.
 markdown.validateLink = () => true
 endLinkifyUrlsAtProsePunctuation(markdown.linkify)
@@ -215,7 +218,7 @@ function toTree(tokens: readonly Token[], source: string, env: MathEnv): Root {
         break
       case 'fence':
       case 'code_block':
-        parent.children.push(mathFenceNode(codeNode(token, lines)))
+        parent.children.push(embedTagNode(token) ?? mathFenceNode(codeNode(token, lines)))
         break
       case 'math_block':
         parent.children.push(mathBlockNode(token))
@@ -291,7 +294,10 @@ function withLastBlockClosed(source: string, tokens: readonly Token[], chatMath:
   const tail = lines.slice(lastBlock).join('\n')
   // Like desktop, unfinished math stays as typed: remend would rewrite TeX as Markdown.
   const tailTokens = last ? tokens.slice(tokens.indexOf(last)) : []
-  if (tailTokens.some((token) => !mathClosed(token)) || (chatMath && /\\[[(]/.test(tail))) {
+  if (
+    tailTokens.some((token) => embedTagNode(token) || !mathClosed(token)) ||
+    (chatMath && /\\[[(]/.test(tail))
+  ) {
     return source
   }
   const closed = remend(tail, { linkMode: 'text-only', katex: false })
@@ -316,10 +322,10 @@ export function parseMobileMarkdownTree(
     text = withLastBlockClosed(source, tokens, chatMath)
     tokens = text === source ? tokens : markdown.parse(text, env)
   }
-  const root = toTree(tokens, text, env)
+  const root = layOutBlocks(toTree(tokens, text, env), text, growing)
   const images: Image[] | null = documentImages ? [] : null
   withoutHtml(root, false, env, images)
-  return restoreImageTokens(root, images)
+  return placeBySide(restoreImageTokens(root, images))
 }
 
 /** markdown-it's tokens for the text, as every parse here reads them. */

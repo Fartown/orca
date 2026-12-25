@@ -17,6 +17,10 @@ export const MarkdownNoteAnchorSchema = lazyZodSchema(() =>
     span: fingerprint.optional(),
     digest: fingerprint.optional(),
     length: z.number().int().positive().optional(),
+    /** Which one it is of the blocks without words that show the same. */
+    copies: z
+      .object({ nth: z.number().int().nonnegative(), of: z.number().int().positive() })
+      .optional(),
     original: z
       .object({
         startLine: z.number().int().nonnegative(),
@@ -56,6 +60,8 @@ export function sameMarkdownPosition(
     a.span === b.span &&
     a.length === b.length &&
     a.digest === b.digest &&
+    // A host that does not know of copies saves the rest.
+    (!a.copies || !b.copies || (a.copies.nth === b.copies.nth && a.copies.of === b.copies.of)) &&
     a.original?.startLine === b.original?.startLine &&
     a.original?.endLine === b.original?.endLine &&
     a.original?.quote === b.original?.quote

@@ -11,7 +11,9 @@ const LITERAL_BLOCK_TYPES = new Set([
   'blockquote',
   'bulletList',
   'orderedList',
-  'taskList'
+  'taskList',
+  'calloutBlock',
+  'columnsBlock'
 ])
 
 function withoutOptionalEscapes(markdown: string): string {

@@ -10260,5 +10260,22 @@
     "clearFilters": "Filter zurücksetzen",
     "emptyBody": "Erstellen Sie einen Arbeitsbereich, dann erscheint er hier.",
     "search": "Arbeitsbereiche suchen"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "Dieser Block ist noch leer",
+    "stillInFeishu": "Dieser Block liegt noch in Feishu. Auf dem Computer importieren, um ihn hier zu sehen.",
+    "copyText": "Text kopieren",
+    "webPage": "Webseite",
+    "noFrame": "Andere Websites können hier auf dem Smartphone nicht angezeigt werden",
+    "onComputer": "Das funktioniert auf dem Smartphone nicht. Verwende deinen Computer.",
+    "askAgain": "{{question}} Zum Bestätigen noch einmal ausführen.",
+    "pageLeft": "Diese Seite hat zu einer anderen Adresse gewechselt. Zum Neuladen tippen.",
+    "notStarted": "Die Seite wurde nicht geöffnet. Tippe, um es erneut zu versuchen.",
+    "playVideo": "Video abspielen",
+    "playAudio": "Audio abspielen",
+    "fileMissing": "Diese Datei konnte nicht geladen werden. Vielleicht ist sie zu groß.",
+    "noAnswer": "Keine Antwort von der Website",
+    "sent": "Gesendet",
+    "backToPage": "Zurück zur Seite"
   }
 }

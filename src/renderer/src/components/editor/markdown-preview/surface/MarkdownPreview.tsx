@@ -6,7 +6,7 @@ import type { MarkdownPreviewProps } from '../render-tree/markdown-preview-types
 import { useMarkdownPreviewAnnotationRenderers } from '../review/use-markdown-preview-annotation-renderers'
 import { MarkdownPreviewAnnotationContext } from '../review/markdown-preview-annotation-context'
 import { useMarkdownPreviewComponents } from '../render-tree/use-markdown-preview-components'
-import { MarkdownPreviewImageContext } from '../render-tree/MarkdownPreviewImage'
+import { PreviewDocumentEmbeds } from '@/markdown-embed-blocks/PreviewDocumentEmbeds'
 import { useMarkdownPreviewFoundation } from './use-markdown-preview-foundation'
 import { useMarkdownPreviewReviewActions } from '../review/use-markdown-preview-review-actions'
 import { exceedsMarkdownRichModeSizeLimit } from '../../markdown/render-mode/markdown-rich-size-limit'
@@ -98,7 +98,11 @@ export default function MarkdownPreview({
 
   return (
     <MarkdownPreviewAnnotationContext value={annotationRenderers}>
-      <MarkdownPreviewImageContext value={previewImageContext}>
+      <PreviewDocumentEmbeds
+        fileId={sourceFileId}
+        images={previewImageContext}
+        renderCode={components.code}
+      >
         <MarkdownPreviewSurface
           largePreview={largePreview}
           documentState={documentState}
@@ -113,7 +117,7 @@ export default function MarkdownPreview({
           showTableOfContents={showTableOfContents}
           onCloseTableOfContents={onCloseTableOfContents}
         />
-      </MarkdownPreviewImageContext>
+      </PreviewDocumentEmbeds>
       <SelectionAddToChatPopover
         rootRef={foundation.rootRef}
         enabled={chatWorktreeId !== null && chatRelativePath !== null}
