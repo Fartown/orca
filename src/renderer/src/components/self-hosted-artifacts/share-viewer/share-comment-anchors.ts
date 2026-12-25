@@ -14,7 +14,11 @@ import {
   ARTIFACT_SHARE_COMMENT_LIMITS,
   type ArtifactShareCommentAnchorContext
 } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
-import { readShareCommentBlockRange, SHARE_COMMENT_BLOCK_SELECTOR } from './share-comment-blocks'
+import {
+  readShareCommentBlockRange,
+  SHARE_COMMENT_BLOCK_SELECTOR,
+  SHARE_COMMENT_QUOTE_ATTRIBUTE
+} from './share-comment-blocks'
 import {
   buildShareCommentTextMap,
   shareCommentTextEnd,
@@ -57,6 +61,7 @@ function headingTextForBlock(block: HTMLElement, text: string): string | undefin
 export class ShareCommentPage {
   readonly blocks: HTMLElement[]
   private readonly maps = new Map<HTMLElement, ShareCommentTextMap>()
+  private readonly media = new Map<HTMLElement, string | undefined>()
   private cachedDocIndex: MarkdownAnchorDocumentIndex | null = null
 
   constructor(body: HTMLElement) {
@@ -70,6 +75,14 @@ export class ShareCommentPage {
       this.maps.set(block, map)
     }
     return map
+  }
+
+  /** Tells a block without words from others. */
+  mediaDigest(block: HTMLElement): string | undefined {
+    if (!this.media.has(block)) {
+      this.media.set(block, mediaDigest(block))
+    }
+    return this.media.get(block)
   }
 
   docIndex(): MarkdownAnchorDocumentIndex {
@@ -139,9 +152,13 @@ function mediaDigest(block: HTMLElement): string | undefined {
       img.closest(SHARE_COMMENT_BLOCK_SELECTOR) === block &&
       !img.closest('[data-share-comment-chrome]')
   )
-  return images.length
-    ? fingerprintPayload(images.map((img) => [img.getAttribute('src'), img.getAttribute('alt')]))
-    : undefined
+  if (images.length) {
+    return fingerprintPayload(
+      images.map((img) => [img.getAttribute('src'), img.getAttribute('alt')])
+    )
+  }
+  const quote = block.getAttribute(SHARE_COMMENT_QUOTE_ATTRIBUTE)
+  return quote ? fingerprintPayload(quote) : undefined
 }
 
 /** The note a text selection makes: the blocks it touches, its visible text, and surrounding context. */
@@ -192,14 +209,15 @@ export function captureShareCommentSelection(
 
 /** A note on a whole block, as the app's preview makes it: the block's text is its quote. */
 export function captureShareCommentBlock(block: HTMLElement): ShareCommentDraft {
-  const quote = normalizeMarkdownAnchorText(buildShareCommentTextMap(block).text)
-  const image = quote ? undefined : mediaDigest(block)
+  const words = normalizeMarkdownAnchorText(buildShareCommentTextMap(block).text)
+  const image = words ? undefined : mediaDigest(block)
+  const quote = words || block.getAttribute(SHARE_COMMENT_QUOTE_ATTRIBUTE)
   const container = block.closest<HTMLElement>('.orca-share-body') ?? block.parentElement
   let anchorContext: ArtifactShareCommentAnchorContext | undefined = image ? { image } : undefined
   if (container) {
     const page = new ShareCommentPage(container)
     const blockIndex = page.blocks.indexOf(block)
-    if (quote && blockIndex !== -1) {
+    if (words && blockIndex !== -1) {
       const length = page.map(block).text.length
       anchorContext = collectSurroundingContext(page, blockIndex, 0, blockIndex, length)
     }
@@ -218,20 +236,23 @@ export function placeShareComment(
 ): ShareCommentPlacement {
   const doc = page.docIndex()
   const context = target.anchorContext
-  if (!target.quote) {
+  if (!target.quote || context?.image) {
+    const isOnItsLines = (block: HTMLElement): boolean => {
+      const { startLine, endLine } = readShareCommentBlockRange(block)
+      return startLine === target.range.startLine && endLine === target.range.endLine
+    }
     const matches = page.blocks.filter(
       (block, i) =>
         !doc.blocks[i]?.text &&
         (context?.image
-          ? mediaDigest(block) === context.image
-          : target.wholeBlock &&
-            doc.blocks[i]?.startLine === target.range.startLine &&
-            doc.blocks[i]?.endLine === target.range.endLine)
+          ? page.mediaDigest(block) === context.image
+          : target.wholeBlock && isOnItsLines(block))
     )
-    if (matches.length !== 1) {
+    // Of several that show the same, it is the one still on its lines.
+    const block = matches.length > 1 ? matches.find(isOnItsLines) : matches[0]
+    if (!block) {
       return { kind: 'unresolved', block: null, reason: matches.length ? 'ambiguous' : 'missing' }
     }
-    const block = matches[0]!
     return block.closest('details:not([open]), [hidden]')
       ? { kind: 'unresolved', block: block.closest('[hidden]') ? null : block, reason: 'hidden' }
       : { kind: 'block', block }

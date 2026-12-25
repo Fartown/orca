@@ -13,7 +13,8 @@ import { captureShareCommentBlock, type ShareCommentPlacement } from './share-co
 import {
   SHARE_COMMENT_BLOCK_ATTRIBUTE,
   SHARE_COMMENT_CHROME_ATTRIBUTE,
-  SHARE_COMMENT_ID_ATTRIBUTE
+  SHARE_COMMENT_ID_ATTRIBUTE,
+  SHARE_COMMENT_QUOTE_ATTRIBUTE
 } from './share-comment-blocks'
 import {
   SHARE_DRAFT_PLACEMENT_ID,
@@ -188,9 +189,13 @@ function AddCommentButton({ block }: { block: HTMLElement | null }): React.JSX.E
   )
 }
 
-function blockAttributes(range: ShareCommentRange): Record<string, string | number> {
+function blockAttributes(
+  range: ShareCommentRange,
+  quote: string | undefined
+): Record<string, string | number | undefined> {
   return {
     [SHARE_COMMENT_BLOCK_ATTRIBUTE]: '',
+    [SHARE_COMMENT_QUOTE_ATTRIBUTE]: quote,
     'data-source-line': range.startLine,
     'data-source-end-line': range.endLine
   }
@@ -202,9 +207,11 @@ function blockAttributes(range: ShareCommentRange): Record<string, string | numb
  */
 function CommentableBlock({
   range,
+  quote,
   children
 }: {
   range: ShareCommentRange
+  quote?: string
   children: React.ReactNode
 }): React.JSX.Element {
   const { available } = useShareComments()
@@ -214,7 +221,7 @@ function CommentableBlock({
     // Why tabIndex: on touch screens focusing the block is what reveals its add button.
     <div
       ref={setBlock}
-      {...(available ? { ...blockAttributes(range), tabIndex: -1 } : null)}
+      {...(available ? { ...blockAttributes(range, quote), tabIndex: -1 } : null)}
       className={available ? 'orca-share-comment-block' : 'contents'}
     >
       {children}
@@ -227,13 +234,22 @@ function CommentableBlock({
 /** Paragraphs, headings, code and tables gain an add button; their cards live in the rail. */
 export function ShareCommentBlock({
   node,
+  quote,
   children
 }: {
   node?: MarkdownPreviewPositionNode
+  /** What a comment on it quotes when it has no words of its own. */
+  quote?: string
   children: React.ReactNode
 }): React.JSX.Element {
   const range = getMarkdownPreviewBlockRange(node)
-  return range ? <CommentableBlock range={range}>{children}</CommentableBlock> : <>{children}</>
+  return range ? (
+    <CommentableBlock range={range} quote={quote}>
+      {children}
+    </CommentableBlock>
+  ) : (
+    <>{children}</>
+  )
 }
 
 const LIST_TAGS = new Set(['ul', 'ol'])

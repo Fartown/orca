@@ -6,7 +6,8 @@ import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-gi
 import { readGitHubCalloutKind } from '../../../../../shared/github/markdown/github-callouts'
 import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
-import { markdownEmbedCode, markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
+import { markdownEmbedCode } from '@/markdown-embed-blocks/embed-fence'
+import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
 import { ShareCommentBlock, ShareCommentListItem } from './ShareCommentBlock'
 import { renderShareMermaid } from './share-embed-surface'
 import { ShareImage } from './ShareImageViewer'
@@ -78,23 +79,13 @@ const ShareCode: NonNullable<Components['code']> = function ShareCode({
 
 // Same copy button as the app's preview; a board and a page copy their source from their own tools.
 const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) => {
-  const isMermaid = Boolean(
-    node?.children.some(
-      (child) =>
-        child.type === 'element' &&
-        child.tagName === 'code' &&
-        Array.isArray(child.properties.className) &&
-        child.properties.className.some(
-          (name) => typeof name === 'string' && name === 'language-mermaid'
-        )
-    )
-  )
+  const quote = embedQuote(node)
   return (
-    <ShareCommentBlock node={node}>
-      {isMermaid || markdownEmbedFence(node) ? (
-        children
-      ) : (
+    <ShareCommentBlock node={node} quote={quote}>
+      {quote === undefined ? (
         <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
+      ) : (
+        children
       )}
     </ShareCommentBlock>
   )
@@ -104,7 +95,7 @@ const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) 
 const ShareParagraph: NonNullable<Components['p']> = ({ node, ...props }) => {
   const image = soleSvgImage(node)
   return (
-    <ShareCommentBlock node={node}>
+    <ShareCommentBlock node={node} quote={embedQuote(node)}>
       {image ? <SvgFileBoard {...image} image={<p {...props} />} /> : <p {...props} />}
     </ShareCommentBlock>
   )
