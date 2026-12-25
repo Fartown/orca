@@ -2,6 +2,7 @@ import type { Root, RootContent } from 'mdast'
 import type { Token } from '../blocks/mobile-markdown-code-nodes'
 import { hasDetailsSectionTag } from '../blocks/mobile-markdown-details'
 import type { MathEnv } from '../math/mobile-markdown-math'
+import { blocksInsideTags } from '../../../markdown-embed-blocks/mobile-layout-tags'
 import { markdownTokens, parseMobileMarkdownTree } from './mobile-markdown-tree'
 
 /** One parse's finished blocks, kept for the next parse of the same text grown longer. */
@@ -25,13 +26,19 @@ const CONTINUES_AFTER_BLANK = new Set(['bullet_list_open', 'ordered_list_open', 
 /** The token index where the last finished block ends (0: none yet): before a top-level block that has a blank line above it,
  *  under a block no later line can join, and above the block holding a waiting math opener. Text added later starts no earlier. */
 function finishedSplit(tokens: readonly Token[], waitingMathLine = Infinity): number {
+  const inside = blocksInsideTags(tokens)
   let split = 0
   let above: Token | undefined
   for (const [index, token] of tokens.entries()) {
     if (token.level !== 0 || token.nesting === -1 || !token.map) {
       continue
     }
-    if (above?.map && above.map[1] < token.map[0] && !CONTINUES_AFTER_BLANK.has(above.type)) {
+    if (
+      above?.map &&
+      above.map[1] < token.map[0] &&
+      !CONTINUES_AFTER_BLANK.has(above.type) &&
+      !inside.has(index)
+    ) {
       split = index
     }
     if (token.map[1] > waitingMathLine) {

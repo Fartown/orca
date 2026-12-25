@@ -12,5 +12,10 @@ if (shared && root) {
   window.document.title = shared.title
   // Why: screen readers and CJK font fallback follow the language the page's copy is shown in.
   window.document.documentElement.lang = getShareViewerLanguage()
+  // Why: the page sets this after its first render, by when a diagram has drawn its light version.
+  window.document.documentElement.classList.toggle(
+    'dark',
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  )
   createRoot(root).render(<ShareViewerPage document={shared} />)
 }

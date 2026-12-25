@@ -13,7 +13,8 @@ import { captureShareCommentBlock, type ShareCommentPlacement } from './share-co
 import {
   SHARE_COMMENT_BLOCK_ATTRIBUTE,
   SHARE_COMMENT_CHROME_ATTRIBUTE,
-  SHARE_COMMENT_ID_ATTRIBUTE
+  SHARE_COMMENT_ID_ATTRIBUTE,
+  SHARE_COMMENT_QUOTE_ATTRIBUTE
 } from './share-comment-blocks'
 import {
   SHARE_DRAFT_PLACEMENT_ID,
@@ -24,6 +25,9 @@ import { useShareComments, type ShareCommentRange } from './share-viewer-comment
 
 /** True when the page is too narrow for a side rail; cards then sit under their block. */
 export const ShareCommentInlineContext = React.createContext(false)
+
+/** A cell has no room for cards: those of the blocks in it are under the table. */
+const InTableContext = React.createContext(false)
 
 function isCardControl(target: EventTarget | null): boolean {
   return (
@@ -112,7 +116,13 @@ export function ShareCommentCardFrame({
 }
 
 /** On narrow pages there is no rail, so the composer and cards follow the block they are on. */
-export function InlineComments({ block }: { block: HTMLElement | null }): React.JSX.Element | null {
+export function InlineComments({
+  block,
+  isTable = false
+}: {
+  block: HTMLElement | null
+  isTable?: boolean
+}): React.JSX.Element | null {
   const { comments } = useShareComments()
   const placements = useShareCommentPlacements()
   const onBlock = (id: string): boolean => {
@@ -124,7 +134,7 @@ export function InlineComments({ block }: { block: HTMLElement | null }): React.
       return !placement.block || (placement.kind === 'unresolved' && placement.reason === 'hidden')
     }
     return (
-      placement.block === block &&
+      (isTable ? block.contains(placement.block) : placement.block === block) &&
       !(placement.kind === 'unresolved' && placement.reason === 'hidden')
     )
   }
@@ -188,41 +198,47 @@ function AddCommentButton({ block }: { block: HTMLElement | null }): React.JSX.E
   )
 }
 
-function useBlockRange(node: MarkdownPreviewPositionNode | undefined): ShareCommentRange | null {
-  const { available } = useShareComments()
-  const range = getMarkdownPreviewBlockRange(node)
-  return available && range ? range : null
-}
-
-function blockAttributes(range: ShareCommentRange): Record<string, string | number> {
+function blockAttributes(
+  range: ShareCommentRange,
+  quote: string | undefined
+): Record<string, string | number | undefined> {
   return {
     [SHARE_COMMENT_BLOCK_ATTRIBUTE]: '',
+    [SHARE_COMMENT_QUOTE_ATTRIBUTE]: quote,
     'data-source-line': range.startLine,
     'data-source-end-line': range.endLine
   }
 }
 
-/** The block wrapper the rest of the page finds comments by: its source lines and add button. */
+/**
+ * The block wrapper the rest of the page finds comments by: its source lines and add button. It is
+ * there before comments are: wrapping a block later would start over what runs in it.
+ */
 function CommentableBlock({
   range,
+  quote,
+  isTable = false,
   children
 }: {
   range: ShareCommentRange
+  quote?: string
+  isTable?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
-  const inline = useContext(ShareCommentInlineContext)
+  const { available } = useShareComments()
+  const isInTable = useContext(InTableContext)
+  const inline = useContext(ShareCommentInlineContext) && !isInTable
   const [block, setBlock] = useState<HTMLElement | null>(null)
   return (
     // Why tabIndex: on touch screens focusing the block is what reveals its add button.
     <div
       ref={setBlock}
-      {...blockAttributes(range)}
-      tabIndex={-1}
-      className="orca-share-comment-block"
+      {...(available ? { ...blockAttributes(range, quote), tabIndex: -1 } : null)}
+      className={available ? 'orca-share-comment-block' : 'contents'}
     >
-      {children}
-      <AddCommentButton block={block} />
-      {inline ? <InlineComments block={block} /> : null}
+      {isTable ? <InTableContext value={true}>{children}</InTableContext> : children}
+      {available ? <AddCommentButton block={block} /> : null}
+      {available && inline ? <InlineComments block={block} isTable={isTable} /> : null}
     </div>
   )
 }
@@ -230,13 +246,24 @@ function CommentableBlock({
 /** Paragraphs, headings, code and tables gain an add button; their cards live in the rail. */
 export function ShareCommentBlock({
   node,
+  quote,
+  isTable,
   children
 }: {
   node?: MarkdownPreviewPositionNode
+  /** What a comment on it quotes when it has no words of its own. */
+  quote?: string
+  isTable?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
-  const range = useBlockRange(node)
-  return range ? <CommentableBlock range={range}>{children}</CommentableBlock> : <>{children}</>
+  const range = getMarkdownPreviewBlockRange(node)
+  return range ? (
+    <CommentableBlock range={range} quote={quote} isTable={isTable}>
+      {children}
+    </CommentableBlock>
+  ) : (
+    <>{children}</>
+  )
 }
 
 const LIST_TAGS = new Set(['ul', 'ol'])
@@ -270,8 +297,7 @@ export function ShareCommentListItem({
 }: React.ComponentProps<'li'> & {
   node?: MarkdownPreviewPositionNode
 }): React.JSX.Element {
-  const { available } = useShareComments()
-  const range = available ? listItemOwnRange(node) : null
+  const range = listItemOwnRange(node)
   if (!range) {
     return <li {...props}>{children}</li>
   }

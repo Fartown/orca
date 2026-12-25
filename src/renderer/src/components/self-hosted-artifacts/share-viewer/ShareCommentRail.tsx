@@ -78,10 +78,10 @@ export function ShareCommentRail({
         ...(unresolved ? { anchorUnresolved: true } : {})
       })
     }
-    const draftTop = draft
-      ? shareCommentPlacementTop(placements.get(SHARE_DRAFT_PLACEMENT_ID))
-      : null
-    if (draft) {
+    const draftPlacement = placements.get(SHARE_DRAFT_PLACEMENT_ID)
+    const draftTop = shareCommentPlacementTop(draftPlacement)
+    // Its input takes the focus, which scrolls to it: it is not there before its place is known.
+    if (draft && draftPlacement) {
       // Why Infinity: at the same line a new draft stacks after the comments already there.
       anchored.push({
         comment: toReviewNote(SHARE_DRAFT_PLACEMENT_ID, draft, '', Infinity),

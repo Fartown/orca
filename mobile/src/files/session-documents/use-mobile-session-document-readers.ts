@@ -4,6 +4,7 @@ import { useOptionalRouteCapability } from '../../worktree/execution-hosts/use-r
 import { useCallback, useEffect, useRef } from 'react'
 import type { RpcFailure } from '../../transport/rpc/rpc-wire-types'
 import { translate } from '../../i18n/mobile-i18n'
+import { tellDocumentAsked } from '../../markdown-embed-blocks/kept-documents'
 import { resolveMobileFileTabDoc } from './mobile-file-tab-doc'
 import { shouldIgnoreTrimWhitespace } from '../../../../src/shared/source-control/diff/diff-whitespace'
 import { useMobileSourceControlSettings } from '../../source-control/settings/mobile-source-control-settings'
@@ -84,6 +85,7 @@ export function useMobileSessionDocumentReaders(scope: MobileSessionTabApplicati
       if (!client) {
         return
       }
+      tellDocumentAsked(tab.id)
       const seq = claimDocumentRead(markdownReadSeqRef.current, tab.id)
       const visibleAtStart = markdownDocsRef.current.get(tab.id)
       // Retain visible documents during refresh so WebView unmount cannot drop the caret.

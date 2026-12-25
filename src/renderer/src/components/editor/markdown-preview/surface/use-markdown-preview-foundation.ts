@@ -9,7 +9,7 @@ import {
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import { getMarkdownDocumentIndex } from '../../markdown/documents/markdown-doc-links'
 import { exceedsMarkdownRichModeSizeLimit } from '../../markdown/render-mode/markdown-rich-size-limit'
-import { previewHasAnnotationBlockKey } from '../review/markdown-preview-annotation-shortcut'
+import { useOpenNote } from '../../../markdown-review-anchor-recovery/use-open-note'
 import { selectMarkdownTableOfContents } from '../../markdown/navigation/markdown-toc-visibility-gate'
 import { buildMarkdownPreviewTableOfContents } from '../../markdown/navigation/markdown-preview-table-of-contents'
 import type { NotesSendMenuScope } from '../../review-note-delivery/NotesSendMenu'
@@ -71,7 +71,8 @@ export function useMarkdownPreviewFoundation({
   const frontmatterVisible = toggleableSourceFileId
     ? (frontmatterVisibleByFile[toggleableSourceFileId] ?? true)
     : true
-  const [activeAnnotationBlockKey, setActiveAnnotationBlockKey] = useState<string | null>(null)
+  const { openNote, activeAnnotationBlockKey, setActiveAnnotationBlockKey, keepOpenNoteOn } =
+    useOpenNote(rootRef, renderedContent)
   const activeAnnotationBlockKeyRef = useRef(activeAnnotationBlockKey)
   // Text selected in the block when its composer opened; the note and composer quote it instead of the whole block.
   const [annotationSelection, setAnnotationSelection] = useState<{
@@ -81,16 +82,6 @@ export function useMarkdownPreviewFoundation({
   useEffect(() => {
     activeAnnotationBlockKeyRef.current = activeAnnotationBlockKey
   }, [activeAnnotationBlockKey])
-  useEffect(() => {
-    if (!activeAnnotationBlockKey) {
-      return
-    }
-    const root = rootRef.current
-    if (!root || previewHasAnnotationBlockKey(root, activeAnnotationBlockKey)) {
-      return
-    }
-    setActiveAnnotationBlockKey(null)
-  }, [activeAnnotationBlockKey, renderedContent, rootRef])
   const [reviewNotesCopied, setReviewNotesCopied] = useState(false)
   const [copiedReviewNoteId, setCopiedReviewNoteId] = useState<string | null>(null)
   const reviewNotesCopiedResetTimerRef = useRef<number | null>(null)
@@ -131,6 +122,8 @@ export function useMarkdownPreviewFoundation({
     tableOfContentsItems,
     markdownDocumentIndex,
     frontmatterVisible,
+    openNote,
+    keepOpenNoteOn,
     activeAnnotationBlockKey,
     setActiveAnnotationBlockKey,
     activeAnnotationBlockKeyRef,

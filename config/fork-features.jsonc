@@ -3853,6 +3853,8 @@
         "src/main/native-chat/agent-session-attachments/agent-session-attachment-store-registry.ts",
         "src/main/runtime/files/file-target.ts",
         "src/main/runtime/rpc/methods/structured-sessions/creation/structured-agent-session-gate.ts",
+        "src/renderer/src/markdown-embed-blocks/embed-quote.ts",
+        "src/shared/markdown-embed-blocks/html-box-frame.ts",
         "src/shared/hashing/sha256.ts",
         "src/shared/secure-storage/secure-file-async-write.ts",
         "src/shared/schema/lazy-zod-schema.ts",
@@ -3940,13 +3942,11 @@
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
         "src/renderer/src/components/editor/document-images/PanZoomImageDialog.tsx",
         "src/renderer/src/components/diff-comments/DiffCommentCard.tsx",
-        "src/renderer/src/components/editor/diagrams/DiagramViewerModal.tsx",
         "src/renderer/src/components/editor/markdown-preview/viewport/markdown-preview-anchor-navigation.ts",
         "src/renderer/src/components/editor/markdown/navigation/markdown-navigation-details.ts",
         "src/renderer/src/components/editor/markdown/render-mode/markdown-rich-size-limit.ts",
         "src/renderer/src/components/editor/markdown-preview/render-tree/CodeBlockCopyButton.tsx",
         "src/renderer/src/components/editor/markdown/documents/markdown-doc-links.ts",
-        "src/renderer/src/components/editor/diagrams/use-mermaid-diagram-expand.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-range-bounds.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts",
@@ -3958,7 +3958,15 @@
         "src/renderer/src/components/rail-page/RailPageHeader.tsx",
         "src/renderer/src/components/settings/host-scope/settings-host-scope.ts",
         "src/renderer/src/components/settings/host-scope/use-host-setting.ts",
-        "src/renderer/src/i18n/use-translate.ts"
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/markdown-embed-blocks/MarkdownEmbedBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/SvgFileBoard.tsx",
+        "src/renderer/src/markdown-embed-blocks/embed-fence.ts",
+        "src/renderer/src/markdown-embed-blocks/embed-files.ts",
+        "src/renderer/src/markdown-embed-blocks/embed-surface.ts",
+        "src/renderer/src/markdown-embed-blocks/layout-block-notes.css",
+        "src/renderer/src/markdown-embed-blocks/layout-blocks.css",
+        "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts"
       ],
       "policyId": "self-hosted-artifacts",
       "ownedPaths": [
@@ -6090,10 +6098,16 @@
         "src/shared/markdown-review-anchor-recovery/markdown-note.ts"
       ],
       "dependsOn": [
+        "src/renderer/src/lib/editor/markdown/review-notes/markdown-review-notes.ts",
         "src/shared/file-review/diff-comment-types.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-comment-blocks.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
+        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-annotation-highlight.ts",
+        "src/shared/markdown-embed-blocks/block-keys.ts",
+        "src/shared/identifiers/non-secure-context-uuid.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/quoted-nodes.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/seen-text.ts",
         "src/renderer/src/i18n/i18n.ts",
         "src/renderer/src/components/ui/button.tsx",
         "src/renderer/src/components/ui/textarea.tsx",
@@ -6239,6 +6253,21 @@
           "file": "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-foundation.ts",
           "mustContain": "source.commentOwner",
           "why": "Allow notes in folder previews only when the source owner and root are both known."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-foundation.ts",
+          "mustContain": "useOpenNote(",
+          "why": "A note that is being written stays on its block when the document changes around it."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewAnnotationComposer.tsx",
+          "mustContain": "useWrittenNote(",
+          "why": "What is written so far is still in the input when that is drawn on another block."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/viewport/VirtualMarkdownPreviewBody.tsx",
+          "mustContain": "data-rows-drawn",
+          "why": "In a long document the input waits for the rows of the new text before it goes elsewhere."
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewReviewToolbar.tsx",
@@ -7704,6 +7733,938 @@
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/main/trae-agent src/shared/trae-agent"
+      ]
+    },
+    {
+      "id": "markdown-embed-blocks",
+      "title": "Markdown 嵌入块：画板和 HTML 嵌入块在文档里直接显示",
+      "goal": "Markdown 里的 svg 围栏在各处阅读界面直接画成图并可放大查看，html-box 围栏在文档里运行，预览里的图片单击放大；本地与 SSH 工作区一致",
+      "journal": "docs/issue/Markdown嵌入块/journal.md",
+      "policyId": "markdown-embed-blocks",
+      "ownedPaths": [
+        "src/shared/rpc-contract/markdown-embed-params.ts",
+        "src/main/markdown-embed-blocks/**",
+        "src/shared/markdown-embed-blocks/**",
+        "src/renderer/src/markdown-embed-blocks/**",
+        "mobile/src/markdown-embed-blocks/**",
+        "config/scripts/markdown-embed-blocks/**",
+        "src/cli/feishu/**",
+        "resources/licenses/fake-indexeddb/**",
+        "docs/issue/Markdown嵌入块/**"
+      ],
+      "requiredFiles": [
+        "src/main/markdown-embed-blocks/page-requests.ts",
+        "src/main/markdown-embed-blocks/page-write.ts",
+        "mobile/src/markdown-embed-blocks/MobileHtmlBoxBlock.tsx",
+        "mobile/src/markdown-embed-blocks/MobileChatEmbeds.tsx",
+        "mobile/src/markdown-embed-blocks/MobileKeptDocuments.tsx",
+        "mobile/src/markdown-embed-blocks/MobileKeptPreview.tsx",
+        "mobile/src/markdown-embed-blocks/html-box/MobileHtmlBoxStage.tsx",
+        "mobile/src/markdown-embed-blocks/html-box/phone-page-run.ts",
+        "mobile/src/markdown-embed-blocks/html-box/page-start.ts",
+        "mobile/src/markdown-embed-blocks/html-box/kept-on-phone.ts",
+        "mobile/src/markdown-embed-blocks/html-box/guest/phone-guest.ts",
+        "src/main/markdown-embed-blocks/page-file-methods.ts",
+        "src/main/markdown-embed-blocks/page-modules.ts",
+        "src/shared/rpc-contract/markdown-embed-params.ts",
+        "src/shared/markdown-embed-blocks/diagram-embed-language.ts",
+        "src/shared/markdown-embed-blocks/embed-language.ts",
+        "src/shared/markdown-embed-blocks/embed-tag.ts",
+        "src/shared/markdown-embed-blocks/remark-embed-tags.ts",
+        "src/shared/markdown-embed-blocks/layout-tag.ts",
+        "src/shared/markdown-embed-blocks/layout-look.ts",
+        "src/shared/markdown-embed-blocks/page-colors.ts",
+        "src/shared/markdown-embed-blocks/remark-layout-tags.ts",
+        "src/shared/markdown-embed-blocks/layout-tree.ts",
+        "src/shared/markdown-embed-blocks/html-box-document.ts",
+        "src/shared/markdown-embed-blocks/html-box-guest-script.ts",
+        "src/shared/markdown-embed-blocks/html-box-databases.ts",
+        "src/shared/markdown-embed-blocks/html-box-database-host.ts",
+        "src/shared/markdown-embed-blocks/html-box-frame.ts",
+        "src/main/markdown-embed-blocks/html-box-frames.ts",
+        "src/renderer/src/markdown-embed-blocks/reader-rush.ts",
+        "src/shared/markdown-embed-blocks/block-keys.ts",
+        "src/renderer/src/markdown-embed-blocks/KeptMarkdown.tsx",
+        "src/renderer/src/markdown-embed-blocks/use-kept-rows.ts",
+        "src/renderer/src/markdown-embed-blocks/use-whole-moves.ts",
+        "src/shared/markdown-embed-blocks/whole-moves.ts",
+        "src/renderer/src/markdown-embed-blocks/lost-page-focus.ts",
+        "src/renderer/src/markdown-embed-blocks/page-ground.ts",
+        "src/shared/markdown-embed-blocks/html-box-guest/page-databases.generated.ts",
+        "config/scripts/markdown-embed-blocks/build-html-box-databases.mjs",
+        "src/shared/markdown-embed-blocks/svg-embed-source.ts",
+        "src/shared/markdown-embed-blocks/diagram-store.ts",
+        "src/shared/markdown-embed-blocks/svg-diagram-store.ts",
+        "src/shared/markdown-embed-blocks/readable-diagram.ts",
+        "src/shared/markdown-embed-blocks/readable-svg-image.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-board-file.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-board-nodes.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-document-to-markdown.ts",
+        "src/shared/markdown-embed-blocks/feishu/markdown-to-feishu-document.ts",
+        "src/shared/markdown-embed-blocks/feishu/markdown-for-feishu.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-xml.ts",
+        "src/shared/markdown-embed-blocks/feishu/free-pictures.ts",
+        "src/shared/markdown-embed-blocks/native-board-nodes.ts",
+        "src/shared/markdown-embed-blocks/text-colors.ts",
+        "src/cli/feishu/feishu-command-handlers.ts",
+        "src/cli/feishu/feishu-pull.ts",
+        "src/cli/feishu/feishu-push.ts",
+        "src/cli/feishu/feishu-board-write.ts",
+        "src/cli/feishu/save-together.ts",
+        "src/renderer/src/markdown-embed-blocks/MarkdownEmbedBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/HtmlBoxEmbedBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/EmbedFileBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/html-box-run.ts",
+        "src/renderer/src/markdown-embed-blocks/html-box-runs.ts",
+        "src/renderer/src/markdown-embed-blocks/chat/ChatMarkdown.tsx",
+        "src/renderer/src/markdown-embed-blocks/rich-text/RichDocumentEmbeds.tsx",
+        "src/renderer/src/markdown-embed-blocks/rich-text/RichEmbedTag.tsx",
+        "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/text-look-tags.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/mend-look-tags.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/layout-tag-tokens.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/layout-nodes.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/layout-keys.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/replace-changed-blocks.ts",
+        "src/renderer/src/markdown-embed-blocks/layout-blocks.css",
+        "src/renderer/src/markdown-embed-blocks/layout-block-notes.css",
+        "src/renderer/src/markdown-embed-blocks/text-colors.ts",
+        "src/renderer/src/markdown-embed-blocks/long-layout-blocks.ts",
+        "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
+        "src/renderer/src/markdown-embed-blocks/BoardBlock.tsx",
+        "src/renderer/src/markdown-embed-blocks/SvgBoard.tsx",
+        "src/renderer/src/markdown-embed-blocks/SvgFileBoard.tsx",
+        "src/renderer/src/markdown-embed-blocks/MermaidBoard.tsx",
+        "src/renderer/src/markdown-embed-blocks/filling-surfaces.ts",
+        "src/renderer/src/markdown-embed-blocks/use-filling-window.ts",
+        "src/renderer/src/markdown-embed-blocks/board/Board.tsx",
+        "src/renderer/src/markdown-embed-blocks/board/BoardSelection.tsx",
+        "src/shared/markdown-embed-blocks/board/board-view.ts",
+        "src/shared/markdown-embed-blocks/board/board-picks.ts",
+        "src/renderer/src/markdown-embed-blocks/share-viewer-files.ts",
+        "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
+        "src/renderer/src/markdown-embed-blocks/paper-boards.ts",
+        "src/renderer/src/markdown-embed-blocks/paper-pages.ts",
+        "src/renderer/src/markdown-embed-blocks/paper-layouts.ts",
+        "src/renderer/src/markdown-embed-blocks/page-on-paper.ts",
+        "src/renderer/src/markdown-embed-blocks/board/board-on-paper.ts",
+        "mobile/src/markdown-embed-blocks/MobileDiagramEmbedBlock.tsx",
+        "mobile/src/markdown-embed-blocks/mobile-fence-drawing.tsx",
+        "mobile/src/markdown-embed-blocks/mobile-embed-tags.ts",
+        "mobile/src/markdown-embed-blocks/mobile-layout-tags.ts",
+        "mobile/src/markdown-embed-blocks/MobileLayoutBlock.tsx",
+        "mobile/src/markdown-embed-blocks/kept-blocks.ts",
+        "mobile/src/markdown-embed-blocks/text-sides.ts",
+        "mobile/src/markdown-embed-blocks/MobileColoredText.tsx",
+        "mobile/src/markdown-embed-blocks/mobile-text-colors.ts",
+        "mobile/src/markdown-embed-blocks/MobileEmbedFileBlock.tsx",
+        "mobile/src/markdown-embed-blocks/MobileViewerImage.tsx",
+        "mobile/src/markdown-embed-blocks/MobileBoardStage.tsx",
+        "mobile/src/markdown-embed-blocks/MobileBoardPick.tsx",
+        "mobile/src/markdown-embed-blocks/drawing-as-png.ts"
+      ],
+      "dependsOn": [
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-document.ts",
+        "src/shared/text/surrogate-safe-text-slice.ts",
+        "src/shared/file-preview/media-mime-types.ts",
+        "mobile/src/files/media/MobileMediaPlayback.tsx",
+        "mobile/src/platform/random-v4-uuid.ts",
+        "mobile/src/transport/rpc/rpc-delivery-ambiguity.ts",
+        "mobile/src/device-store/device-store-value-codec.ts",
+        "mobile/src/i18n/mobile-i18n.ts",
+        "mobile/src/layout/side-safe-area.tsx",
+        "mobile/src/mobile-web-shell/bridge/page-storage/page-device-store.ts",
+        "mobile/src/platform/image-actions/image-actions.ts",
+        "mobile/src/session/native-chat/visual/mobile-native-chat-visual-context.ts",
+        "mobile/src/session/native-chat/visual/mobile-native-chat-visual-frame-contract.ts",
+        "mobile/src/session/native-chat/visual/mobile-native-chat-visual-theme.ts",
+        "mobile/src/session/native-chat/visual/use-mobile-native-chat-visual-frame-grant.ts",
+        "mobile/src/transport/connection/connection-state.ts",
+        "mobile/src/transport/encryption/base64-byte-codec.ts",
+        "mobile/src/transport/rpc/rpc-operation-result-reader.ts",
+        "mobile/src/transport/rpc/rpc-operation.ts",
+        "src/shared/concurrency/abort-signal-reason.ts",
+        "src/shared/concurrency/coalescing-keyed-runner.ts",
+        "src/shared/concurrency/deadline-settle-notifier.ts",
+        "src/shared/concurrency/keyed-serialized-operations.ts",
+        "src/shared/concurrency/memoize-successful-load.ts",
+        "src/shared/concurrency/priority-semaphore.ts",
+        "src/shared/concurrency/promise-settlement-waiters.ts",
+        "src/main/link-preview/link-preview-page-fetch.ts",
+        "src/main/runtime/rpc/core.ts",
+        "src/cli/arguments/args.ts",
+        "src/cli/arguments/caller-file-path.ts",
+        "src/cli/arguments/flags.ts",
+        "src/cli/discovery/command-spec.ts",
+        "src/cli/dispatch/dispatch.ts",
+        "src/cli/dispatch/remote-selection-flag-rejection.ts",
+        "src/cli/mcp/mcp-command-launch.ts",
+        "src/cli/output/stdout-line.ts",
+        "src/cli/runtime/connection/types.ts",
+        "src/shared/collections/bounded-map.ts",
+        "src/shared/color/accent-ink.ts",
+        "src/shared/color/rgba-contrast.ts",
+        "src/shared/concurrency/map-with-concurrency.ts",
+        "src/shared/document-preview/mermaid-diagram.ts",
+        "src/shared/browser/downloads/browser-download-filename.ts",
+        "src/shared/errors/definitive-filesystem-absence.ts",
+        "src/shared/errors/error-message.ts",
+        "src/shared/file-links/file-uri-path.ts",
+        "src/shared/file-write/windows-retry-file-operations.ts",
+        "src/shared/file-access/cross-platform-path.ts",
+        "src/shared/file-access/local-file-access.ts",
+        "src/shared/file-access/strict-ancestor-paths.ts",
+        "src/shared/file-watch/filesystem-change-event.ts",
+        "src/shared/keybindings/matching.ts",
+        "src/shared/document-preview/pan-zoom-view.ts",
+        "src/shared/file-content/image-file-signature.ts",
+        "src/shared/file-preview/svg-document.ts",
+        "src/shared/text/html-entities.ts",
+        "src/shared/text/html-start-tag-attributes.ts",
+        "src/shared/native-chat/file-access/native-chat-href-routing.ts",
+        "src/shared/markdown/markdown-front-matter.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/native-chat/visuals/native-chat-visual-shell.ts",
+        "src/shared/native-chat/visuals/native-chat-visual-theme.ts",
+        "src/shared/terminal-themes/terminal-title-contrast.ts",
+        "src/renderer/src/app-shell/chrome/app-window-chrome.ts",
+        "src/renderer/src/assets/mermaid-diagrams.css",
+        "src/renderer/src/component-fixtures/component-fixture.ts",
+        "src/renderer/src/components/browser-pane/host-guest/drag/use-webview-drag-passthrough-active.ts",
+        "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+        "src/renderer/src/components/comment-markdown/CommentMermaidBlock.tsx",
+        "src/renderer/src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts",
+        "src/renderer/src/components/editor/diagrams/MermaidViewer.tsx",
+        "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts",
+        "src/renderer/src/components/editor/diagrams/mermaid-view-epoch.ts",
+        "src/renderer/src/components/editor/diagrams/use-mermaid-diagram-expand.ts",
+        "src/renderer/src/components/editor/diff/sections/diff-content-signature.ts",
+        "src/renderer/src/components/editor/external-changes/editor-watcher-reload-coalescer.ts",
+        "src/renderer/src/components/editor/document-images/PanZoomImageDialog.tsx",
+        "src/renderer/src/components/editor/document-images/image-png-export.ts",
+        "src/renderer/src/components/editor/document-images/local-image-src-cache.ts",
+        "src/renderer/src/components/editor/document-images/local-image-src-path.ts",
+        "src/renderer/src/components/editor/document-images/local-image-src-reader.ts",
+        "src/renderer/src/components/editor/document-images/markdown-image-carousel-export.ts",
+        "src/renderer/src/components/editor/markdown/link-routing/markdown-preview-links.ts",
+        "src/renderer/src/components/editor/markdown/render-mode/markdown-round-trip.ts",
+        "src/renderer/src/components/editor/markdown/source-scanning/markdown-reference-link-normalization.ts",
+        "src/renderer/src/components/editor/markdown/source-scanning/markdown-tokenizer-start.ts",
+        "src/renderer/src/components/editor/rich-markdown/document/rich-markdown-source-transport.ts",
+        "src/renderer/src/components/editor/rich-markdown/images/rich-markdown-image-context.ts",
+        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
+        "src/renderer/src/components/editor/rich-markdown/schema/rich-markdown-trailing-paragraph.ts",
+        "src/renderer/src/components/editor/viewer-viewport/image-viewer-zoom.ts",
+        "src/renderer/src/components/editor/viewer-viewport/viewer-zoom-request.ts",
+        "src/renderer/src/components/native-chat/media/visuals/use-native-chat-visual-theme.ts",
+        "src/renderer/src/components/native-chat/links/actions/native-chat-file-link.ts",
+        "src/renderer/src/components/native-chat/links/actions/native-chat-file-link-context.ts",
+        "src/renderer/src/components/native-chat/markdown/native-chat-markdown-code-block-context.ts",
+        "src/renderer/src/components/native-chat/media/images/native-chat-markdown-image-owner.tsx",
+        "src/renderer/src/components/native-chat/viewport/scroll/native-chat-autoscroll.ts",
+        "src/renderer/src/components/native-chat/viewport/scroll/native-chat-reader-scroll-input.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/i18n/i18n.ts",
+        "src/renderer/src/components/editor/rich-markdown/search/rich-markdown-search-matches-cache.ts",
+        "src/renderer/src/hooks/clipboard/use-clipboard-text-copy-feedback.ts",
+        "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-render-tree.tsx",
+        "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-tree-content.ts",
+        "src/renderer/src/app-shell/platform/web-client-location.ts",
+        "src/shared/identifiers/non-secure-context-uuid.ts",
+        "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-types.ts",
+        "src/renderer/src/components/native-chat/pane/ownership/native-chat-tab-owner.ts",
+        "src/renderer/src/i18n/use-translate.ts",
+        "src/renderer/src/lib/browser/navigation/app-http-link-open.ts",
+        "src/renderer/src/lib/class-names.ts",
+        "src/renderer/src/lib/clipboard/clipboard-line-endings.ts",
+        "src/renderer/src/lib/clipboard/images/image-blob-png.ts",
+        "src/renderer/src/lib/files/access/local-file-access.ts",
+        "src/renderer/src/lib/keyboard/app-keyboard-router.ts",
+        "src/renderer/src/lib/keyboard/shortcut-platform.ts",
+        "src/renderer/src/lib/recompute-on.ts",
+        "src/renderer/src/lib/text-input/ime/ime-composition-keyboard-event.ts",
+        "src/renderer/src/runtime/files/metadata/runtime-file-metadata-client.ts",
+        "src/renderer/src/runtime/files/reads/runtime-paged-file-read.ts",
+        "src/renderer/src/runtime/files/watching/worktree-file-change-event.ts",
+        "src/renderer/src/store/index.ts",
+        "src/renderer/src/store/shallow.ts",
+        "src/renderer/src/store/slices/worktrees/worktree.test-fixture.ts",
+        "src/renderer/src/store/use-app-store-keys.ts",
+        "mobile/src/components/feedback/MobileStateView.tsx",
+        "mobile/src/components/feedback/TransientToast.tsx",
+        "mobile/src/components/markdown/blocks/mobile-markdown-code-nodes.ts",
+        "mobile/src/components/markdown/blocks/MobileMarkdownCodeBlock.tsx",
+        "mobile/src/components/markdown/blocks/MobileMarkdownImageCarousel.tsx",
+        "mobile/src/components/markdown/blocks/MobileMarkdownTable.tsx",
+        "mobile/src/components/markdown/blocks/mobile-markdown-image-placement.ts",
+        "mobile/src/components/markdown/blocks/mobile-markdown-table-columns.ts",
+        "mobile/src/components/markdown/blocks/mobile-mermaid-language.ts",
+        "mobile/src/components/markdown/parsing/mobile-markdown-plain-text.ts",
+        "mobile/src/components/markdown/links/markdown-link-handler.ts",
+        "mobile/src/components/markdown/math/mobile-markdown-math.ts",
+        "mobile/src/components/markdown/math/mobile-markdown-math-nodes.ts",
+        "mobile/src/components/markdown/mobile-markdown-styles.ts",
+        "mobile/src/components/markdown/mobile-markdown-text.tsx",
+        "mobile/src/components/markdown/parsing/mobile-markdown-preview-html.ts",
+        "mobile/src/components/motion/AutoHeight.tsx",
+        "mobile/src/files/markdown/mobile-markdown-front-matter.ts",
+        "mobile/src/files/markdown/use-mobile-markdown-file-link-opener.ts",
+        "mobile/src/files/markdown/mobile-markdown-host-file-link.ts",
+        "mobile/src/files/media/presentation/MobilePanZoomImage.tsx",
+        "mobile/src/files/preview/mobile-file-preview-operations.ts",
+        "mobile/src/files/preview/mobile-file-preview-request.ts",
+        "mobile/src/files/session-documents/mobile-task-file-path.ts",
+        "mobile/src/files/session-documents/MobileMarkdownNoteBar.tsx",
+        "mobile/src/files/session-documents/session-document-state.ts",
+        "mobile/src/i18n/use-mobile-translation.ts",
+        "mobile/src/navigation/route-shown.ts",
+        "mobile/src/navigation/use-back-claim.ts",
+        "mobile/src/navigation/workspace-route-handoff.ts",
+        "mobile/src/session/floating-workspace.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "mobile/src/navigation/workspace-execution-host.ts",
+        "mobile/src/platform/clipboard/clipboard.ts",
+        "mobile/src/session/native-chat/visual/MobileImageViewerActions.tsx",
+        "mobile/src/terminal/session/pane-layout/mounted-terminal-lru.ts",
+        "mobile/src/theme/mobile-theme.ts",
+        "mobile/src/theme/themed-styles.ts",
+        "mobile/src/theme/use-mobile-color-scheme.ts",
+        "mobile/src/worktree/execution-hosts/use-route-capability.ts",
+        "mobile/src/worktree/execution-hosts/use-workspace-client.ts"
+      ],
+      "seams": [
+        {
+          "file": "config/packaged-runtime-node-modules.cjs",
+          "mustContain": "'remark-math',",
+          "why": "the installed `orca feishu` reads Markdown by itself, so its parsers have to be in the package"
+        },
+        {
+          "file": "mobile/src/session/native-chat/MobileNativeChatOverlay.tsx",
+          "mustContain": "<MobileChatEmbeds visuals={visuals}",
+          "why": "the messages of a chat on the phone run pages and show the files they name"
+        },
+        {
+          "file": "src/main/link-preview/link-preview-page-fetch.ts",
+          "mustContain": "request.anyAnswer || request.mimeTypes.has(mimeType)",
+          "why": "the pages a phone runs get their files through the same guarded fetch as link previews, with the status and type they came with"
+        },
+        {
+          "file": "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+          "mustContain": "...PAGE_FILE_METHODS",
+          "why": "the computer fetches public files for the pages a phone runs"
+        },
+        {
+          "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
+          "mustContain": "['markdownEmbed.']",
+          "why": "the same methods on a computer without a window"
+        },
+        {
+          "file": "src/main/runtime/rpc/server/fork-mobile-rpc-method-allowlist.ts",
+          "mustContain": "'markdownEmbed.pageFile'",
+          "why": "phones may ask for those files"
+        },
+        {
+          "file": "src/main/integration-builds/fork-teammate-method-classes.ts",
+          "mustContain": "'markdownEmbed.pageFile'",
+          "why": "teammates may not"
+        },
+        {
+          "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+          "mustContain": "'markdownEmbed.pageFile': MarkdownEmbedPageFileParams",
+          "why": "the generated table of what each method takes"
+        },
+        {
+          "file": "src/cli/dispatch/handler-group-manifest.ts",
+          "mustContain": "  FEISHU_HANDLER_GROUP",
+          "why": "orca feishu pull and push reach their handlers"
+        },
+        {
+          "file": "src/cli/specs/index.ts",
+          "mustContain": "...FEISHU_COMMAND_SPECS",
+          "why": "the same commands are known, checked and explained by --help"
+        },
+        {
+          "file": "src/cli/dispatch/remote-selection-scope.ts",
+          "mustContain": "commandPath[0] === 'feishu'",
+          "why": "they work on the files of the computer they run on, whichever server is selected"
+        },
+        {
+          "file": "src/cli/discovery/command-scoped-flag-help.ts",
+          "mustContain": "...FEISHU_FLAG_HELP",
+          "why": "their flags have help of their own"
+        },
+        {
+          "file": "src/cli/discovery/root-help-text-primary.ts",
+          "mustContain": "'  feishu pull ",
+          "why": "orca --help lists them"
+        },
+        {
+          "file": "src/renderer/src/components/editor/diagrams/MermaidBlock.tsx",
+          "mustContain": "<MermaidBoard",
+          "why": "a drawn Mermaid diagram that could be enlarged is a board, wherever Orca shows one in Markdown"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareViewerPage.tsx",
+          "mustContain": "<EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>",
+          "why": "the blocks of a shared page read the files its tags name from the same share"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-embed-surface.tsx",
+          "mustContain": "<MermaidBlock content={source} onExpand={openDiagram} />",
+          "why": "Mermaid diagrams on a shared page are boards too"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-embed-surface.tsx",
+          "mustContain": "import '@/markdown-embed-blocks/layout-blocks.css'",
+          "why": "callouts and columns look the same on a shared page"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
+          "mustContain": "<SvgFileBoard {...image}",
+          "why": "an SVG file that stands alone in its paragraph, such as a Feishu whiteboard export, is a board"
+        },
+        {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "board: 'board/Board.tsx'",
+          "why": "the board's code is a file of its own, fetched only by a shared page that has a drawing"
+        },
+        {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "'html-box': 'HtmlBoxEmbedBlock.tsx'",
+          "why": "the same for the code that runs html-box pages"
+        },
+        {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "writeHtmlBoxFramePage(outDir, portable)",
+          "why": "html-box frames of a shared document start from a page of their own, which the document's policy does not reach"
+        },
+        {
+          "file": "src/main/self-hosted-artifacts/server/artifact-share-markdown-page.ts",
+          "mustContain": "\"frame-src 'self' http: https:\"",
+          "why": "that page may be framed by a shared document"
+        },
+        {
+          "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
+          "mustContain": "renderMobileFenceDrawing(node.lang, node.value, key, ctx, MERMAID_BASE)",
+          "why": "the phone draws svg fences and the files that tags name; the call also carries upstream's image carousel, because the file is at its line limit"
+        },
+        {
+          "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
+          "mustContain": "export function MermaidFrame({",
+          "why": "svg drawings sit in the frame Mermaid diagrams use, labelled with their own language"
+        },
+        {
+          "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
+          "mustContain": "<Text style={styles.labelText}>{label}</Text>",
+          "why": "the shared frame shows the fence's language instead of a fixed mermaid"
+        },
+        {
+          "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
+          "mustContain": "export function ExpandedDiagram({",
+          "why": "a tapped svg drawing opens in the full-screen viewer Mermaid diagrams open in"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "  remarkEmbedTags,",
+          "why": "the preview, its worker and the share page read Feishu's html5-block and whiteboard tags as the blocks they stand for"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "  rehypeTextColors,",
+          "why": "the colors a document gives its text show in the preview"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "...LAYOUT_ATTRIBUTES,",
+          "why": "the callouts and columns of a Feishu document get past the sanitizer of the preview"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "  splitLongLayoutBlocks,",
+          "why": "the preview draws a document block by block, so a long callout is several of them"
+        },
+        {
+          "file": "src/shared/markdown/comment-markdown-sanitize-schema.ts",
+          "mustContain": "...LAYOUT_ATTRIBUTES",
+          "why": "the same past the sanitizer of a chat"
+        },
+        {
+          "file": "src/shared/markdown/comment-markdown-sanitize-schema.ts",
+          "mustContain": "['style', TEXT_COLORS]",
+          "why": "so do the colors a reply gives its text"
+        },
+        {
+          "file": "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+          "mustContain": "  rehypeTextColors,",
+          "why": "the colors a reply gives its text show in a chat, each as it is read in the theme"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
+          "mustContain": "<BlockNotes hasNotes",
+          "why": "notes on the blocks in a table or in columns are on the right of the text, not over what is in them"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+          "mustContain": "<LayoutDiv",
+          "why": "columns have a place on their right for the notes on the blocks in them"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+          "mustContain": "embedQuote(node)",
+          "why": "a note on a board or a page quotes its file or its source, by which it is found again"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+          "mustContain": "<MarkdownEmbedBlock {...embed} />",
+          "why": "the read-only preview draws svg fences and runs html-box pages instead of listing their source"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+          "mustContain": "<SvgFileBoard {...image}",
+          "why": "an SVG file that stands alone in its paragraph is a board there too"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/viewport/virtualization/native-chat-pinned-rows.ts",
+          "mustContain": "...fillingRowIndexes()",
+          "why": "a chat that goes on keeps the row of a block the reader has over the whole window"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/MarkdownPreview.tsx",
+          "mustContain": "<PreviewDocumentEmbeds",
+          "why": "the blocks of a previewed document read the files its tags name, and its pages keep running while its tab is open"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
+          "mustContain": "isMarkdownEmbedCode(node)",
+          "why": "preview search skips the source of a block shown as what it describes, so its match count equals what can be highlighted"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
+          "mustContain": "...previewNotes(tree)",
+          "why": "says which blocks of a document are web pages, for the preview to put the next ones in place early, and what each block is, to know it again after an edit"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/viewport/VirtualMarkdownPreviewBody.tsx",
+          "mustContain": "withPagesAround(",
+          "why": "a web page is in the document before the reader gets to it: one that starts on screen holds up the scroll"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/viewport/VirtualMarkdownPreviewBody.tsx",
+          "mustContain": "useKeptRows(",
+          "why": "pages and boards of a long document go on while an agent writes above them"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewBody.tsx",
+          "mustContain": "<KeptMarkdown",
+          "why": "the same in any other document: React would take the blocks after a new one out and put them in again, which starts their pages over"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewImage.tsx",
+          "mustContain": "<ZoomablePreviewImage",
+          "why": "a plain click on a preview image opens the pan and zoom viewer"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/export/markdown-export-extract.ts",
+          "mustContain": "drawBoardsForPaper(subtree, clone)",
+          "why": "a PDF gets each whole drawing in light colours: a copy of the document has none of the canvases"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/export/markdown-export-extract.ts",
+          "mustContain": "putPagesOnPaper(subtree, clone)",
+          "why": "an exported PDF shows each web page as it looks, where the export has no scripts to run it"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/export/markdown-export-extract.ts",
+          "mustContain": "styleLayoutsForPaper(clone)",
+          "why": "callouts and columns look the same in an exported PDF, which has none of the app's styles"
+        },
+        {
+          "file": "src/renderer/src/components/editor/document-images/useLocalImageSrc.ts",
+          "mustContain": "await readableSvgBlob(decoded)",
+          "why": "an SVG file drawn for a white page, such as a Feishu whiteboard export, keeps its text readable in the dark theme wherever Orca shows local images"
+        },
+        {
+          "file": "src/renderer/src/components/editor/document-images/local-image-src-cache.ts",
+          "mustContain": "imageFileSize(blobUrlCache.get(key))",
+          "why": "a chat tells the size of such a file, not of the picture made of it"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/ShareImageViewer.tsx",
+          "mustContain": "useReadableSvgImage(src)",
+          "why": "the same for the images of a shared page"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
+          "mustContain": ".use(mobileEmbedTags)",
+          "why": "the phone reads Feishu's html5-block and whiteboard tags"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
+          "mustContain": "embedTagNode(token) ?? mathFenceNode(",
+          "why": "a tag becomes the code block that shows the same thing"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
+          "mustContain": "embedTagNode(token) || !mathClosed(token)",
+          "why": "while a reply arrives, nothing is appended to a tag that would open it again"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-tree.ts",
+          "mustContain": "return placeBySide(",
+          "why": "the callouts, columns and HTML tables of a Feishu document, and what its HTML puts on a side, are blocks of their own on the phone"
+        },
+        {
+          "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
+          "mustContain": "renderLaidOut(node, index, ctx, text, depth, renderBlock)",
+          "why": "draws those"
+        },
+        {
+          "file": "mobile/src/components/markdown/MobileMarkdown.tsx",
+          "mustContain": "useKeptBlocks(root, documentImages)",
+          "why": "when a document changes while it is read, its pages and boards go on, whatever is written around them"
+        },
+        {
+          "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
+          "mustContain": "key={keyOf(item) ?? itemIndex}",
+          "why": "so do the ones in a list"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-growing-tree.ts",
+          "mustContain": "!inside.has(index)",
+          "why": "a reply that arrives keeps a callout whole: what is in it is not finished before it is"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-inline-html.ts",
+          "mustContain": "const colors = opened === 'span' ? colorsOf(content) : ''",
+          "why": "the phone reads the colors a document gives its text"
+        },
+        {
+          "file": "mobile/src/components/markdown/parsing/mobile-markdown-inline.tsx",
+          "mustContain": "<MobileColoredText",
+          "why": "shows them"
+        },
+        {
+          "file": "mobile/src/components/markdown/mobile-markdown-mdast-nodes.d.ts",
+          "mustContain": "layout?: MobileLayout",
+          "why": "the tree of a document on the phone has a place for all of these"
+        },
+        {
+          "file": "mobile/src/components/mermaid/MermaidDiagram.tsx",
+          "mustContain": "actions={MobileImageViewerActions}",
+          "why": "a drawing over the whole screen can be copied, saved and shared like an image"
+        },
+        {
+          "file": "mobile/src/files/media/presentation/MobileImageViewer.tsx",
+          "mustContain": "<MobileViewerImage",
+          "why": "a drawing over the whole screen is a board the reader can pick things from"
+        },
+        {
+          "file": "mobile/src/platform/image-actions/image-actions.web.ts",
+          "mustContain": "drawing ? await drawingAsPng(uri) : uri",
+          "why": "a drawing leaves the phone as a PNG, since the phone's apps take no SVG"
+        },
+        {
+          "file": "mobile/src/files/markdown/MobileFileMarkdownPreview.tsx",
+          "mustContain": "<MobileEmbedDocumentContext value={embedDocument}>",
+          "why": "the blocks of a document on the phone read the files beside it"
+        },
+        {
+          "file": "mobile/src/files/markdown/MobileFileMarkdownPreview.tsx",
+          "mustContain": "path: isPathKnown ? relativePath : null",
+          "why": "but none before the host has said where a document from an older tab is, or another file of that name would be shown"
+        },
+        {
+          "file": "mobile/src/files/preview/MobileFilePreviewBody.tsx",
+          "mustContain": "<MobileKeptPreview",
+          "why": "the pages in the preview of a file stay as the reader left them while its source or its editor is shown"
+        },
+        {
+          "file": "mobile/src/files/preview/mobile-html-chunk-read.ts",
+          "mustContain": "options.signal?.addEventListener('abort'",
+          "why": "nor any more of one once its document is closed"
+        },
+        {
+          "file": "mobile/src/files/preview/mobile-html-chunk-read.ts",
+          "mustContain": "if (options.held && sameStat(options.held.stat, current)) {",
+          "why": "and one that has not changed is not sent again, however many the reader has open"
+        },
+        {
+          "file": "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
+          "mustContain": "centersCaption && styles.centeredCaption",
+          "why": "what is said of a picture that a document puts in the middle or on the right is in the middle under it, as in Feishu"
+        },
+        {
+          "file": "mobile/src/files/session-documents/MobileSessionMarkdownReader.tsx",
+          "mustContain": "} = useReadingFirst(",
+          "why": "a document opened from a chat or on the computer shows its pages, boards and callouts first, and is edited when asked to"
+        },
+        {
+          "file": "mobile/src/files/session-documents/use-mobile-session-document-readers.ts",
+          "mustContain": "tellDocumentAsked(",
+          "why": "a document that is read again has the files shown in it read again too"
+        },
+        {
+          "file": "mobile/src/session/MobileSessionActiveContent.tsx",
+          "mustContain": "<MobileKeptDocuments session={controller}>",
+          "why": "such a document stays as it is while the reader looks at a chat or another tab, so that its pages do not start over"
+        },
+        {
+          "file": "mobile/src/components/feedback/TransientToast.tsx",
+          "mustContain": "props.message === null || !isSeen",
+          "why": "a document that is kept that way shows no message over what the reader looks at, nor an old one when it is back"
+        },
+        {
+          "file": "mobile/src/files/media/presentation/MobileImageViewer.tsx",
+          "mustContain": "const leave = useEffectEvent(onClose)",
+          "why": "nor does a picture of it that was open over the whole screen stay there"
+        },
+        {
+          "file": "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
+          "mustContain": "connected && isSeen ? client : null",
+          "why": "nor are its pictures read again before it is back"
+        },
+        {
+          "file": "mobile/src/files/markdown/mobile-markdown-image-source.ts",
+          "mustContain": "readableSvgDataUri(await readMarkdownPreviewImage(...request))",
+          "why": "the same for the images of a document on the phone"
+        },
+        {
+          "file": "mobile/src/session/native-chat/visual/mobile-native-chat-image-preview.ts",
+          "mustContain": "await readableSvgDataUri(uri)",
+          "why": "the same for the images of a chat on the phone"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx",
+          "mustContain": "useRichEmbedFence({ node, selectionInside })",
+          "why": "the rich editor shows the drawing under an svg code block, and an html-box page in place of its source"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditorSurface.tsx",
+          "mustContain": "<RichDocumentEmbeds editor={editor} fileId={fileId}>",
+          "why": "the blocks of a document being edited read its files, and keep its pages running"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditor.tsx",
+          "mustContain": "      fileId={fileId}",
+          "why": "tells the editor surface which open file those pages belong to"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/useRichMarkdownProgrammaticSync.ts",
+          "mustContain": "    replaceChangedBlocks(",
+          "why": "text that an agent writes into the file replaces only the blocks it changed: with the whole document replaced every page in it starts over, and the cursor is no longer in its words"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/raw-source/raw-markdown-html.ts",
+          "mustContain": "matchEmbedTag(source, index) ??",
+          "why": "an html5-block or whiteboard tag goes through the rich editor in one piece and is saved as it was written"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/schema/rich-markdown-extensions.ts",
+          "mustContain": "withEmbedTags(createRawMarkdownHtmlBlock(codec.transport))",
+          "why": "those pieces are shown as the blocks they stand for"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/schema/rich-markdown-extensions.ts",
+          "mustContain": "...createLayoutNodes(codec.transport)",
+          "why": "what is in a callout or a column is edited like the rest of the document, and its tags are saved as they were written"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/document/rich-markdown-literal-serialization.ts",
+          "mustContain": "  'calloutBlock',",
+          "why": "text typed in a callout or a column is saved without escapes it does not need, like text anywhere else"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/links/rich-markdown-link-dom-events.ts",
+          "mustContain": "isInHtmlTable(link)",
+          "why": "links in a table written as HTML open like any other: the document has no mark for them to be read from"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/lists/rich-markdown-ordered-list.ts",
+          "mustContain": "splitHtmlFromItems(list, lexer)",
+          "why": "a board, a page, a table or an image under the text of a numbered item is shown, and is not saved as the code it travels as"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/tables/use-rich-markdown-table-control-target.ts",
+          "mustContain": "!isInHtmlTable(target)",
+          "why": "a table written as HTML is not edited cell by cell, so it gets no buttons to add rows and columns"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/search/rich-markdown-search.ts",
+          "mustContain": "isHiddenEmbedSource(doc, from)",
+          "why": "find in the rich editor skips the source of a page while only the page is shown"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/search/useRichMarkdownSearch.ts",
+          "mustContain": "useFindMatches(isSearchOpen)",
+          "why": "find looks again when the source of a page is opened or closed: the document itself has not changed then"
+        },
+        {
+          "file": "src/main/startup/chromium-policy/privileged-custom-schemes.ts",
+          "mustContain": "HTML_BOX_CUSTOM_SCHEME",
+          "why": "each html-box page of the desktop app starts at an address of its own, so that it gets a process of its own"
+        },
+        {
+          "file": "src/main/startup/preview-protocol-handlers.ts",
+          "mustContain": "installHtmlBoxFrames()",
+          "why": "answers at those addresses; without it every page stays behind its spinner"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/render-mode/markdown-rich-mode.ts",
+          "mustContain": "sealMarkdownEmbedTags(source)",
+          "why": "what is written inside a tag does not decide whether a document opens in the rich editor"
+        },
+        {
+          "file": "src/renderer/src/components/comment-markdown/comment-markdown-code-renderers.tsx",
+          "mustContain": "useEmbedFence(node)",
+          "why": "chat, comments and plugin Markdown draw svg fences; a chat also runs html-box pages"
+        },
+        {
+          "file": "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
+          "mustContain": "useEmbedTagPlugins(unknownHtmlAsTextRemarkPlugins, growing)",
+          "why": "a chat reads embed tags before HTML it does not know becomes text"
+        },
+        {
+          "file": "src/renderer/src/components/native-chat/markdown/NativeChatMarkdown.tsx",
+          "mustContain": "<ChatMarkdown",
+          "why": "the blocks of a chat read files of the chat's workspace and keep their pages running"
+        },
+        {
+          "file": "src/shared/markdown/chat-markdown-pipeline.ts",
+          "mustContain": "withChatEmbedTags([",
+          "why": "Find reads a message the way the chat shows it"
+        },
+        {
+          "file": "src/shared/native-chat/find/native-chat-find-text.ts",
+          "mustContain": "isEmbedCode(node)",
+          "why": "Find does not count what is written in the source of a page or drawing that is shown instead"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown/link-routing/markdown-preview-links.ts",
+          "mustContain": "unmarkedImagePath(rawSrc)",
+          "why": "images that Feishu's Markdown marks with an @ are found beside the document"
+        },
+        {
+          "file": "src/renderer/src/components/right-sidebar/checks-panel/comments/review-comment-markdown.tsx",
+          "mustContain": "markdownDiagramEmbedFence(node)",
+          "why": "pull request review comments draw svg fences"
+        },
+        {
+          "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-viewer-markdown-components.tsx",
+          "mustContain": "markdownEmbedCode(_node)",
+          "why": "shared pages draw svg fences and run html-box pages for readers without Orca"
+        },
+        {
+          "file": "config/scripts/build-artifact-share-viewer.mjs",
+          "mustContain": "'markdown-embed-blocks/html-box-run.ts'",
+          "why": "links of an html-box page open through the share page's own stand-in"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/en.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "English copy for a fence that cannot be drawn"
+        },
+        {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "Chinese copy for a fence that cannot be drawn"
+        },
+        {
+          "file": "mobile/src/i18n/locales/de.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/en.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/es.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/fr.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ja.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ko.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/pt.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ru.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/tr.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/zh-Hant.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": "mobile/src/i18n/locales/zh.json",
+          "mustContain": "\"markdownEmbedBlocks\"",
+          "why": "copy of the phone for a block with nothing to show and for picking from a drawing"
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/Markdown嵌入块/**",
+          "why": "track the feature's requirement documents"
+        }
+      ],
+      "tests": [
+        "src/shared/markdown-embed-blocks/board/board-drawing.test.ts",
+        "src/main/markdown-embed-blocks/page-requests.test.ts",
+        "mobile/src/markdown-embed-blocks/html-box/kept-on-phone.test.ts",
+        "mobile/src/markdown-embed-blocks/html-box/kept-values.test.ts",
+        "mobile/src/markdown-embed-blocks/html-box/page-files.test.ts",
+        "src/main/markdown-embed-blocks/page-modules.test.ts",
+        "src/shared/markdown-embed-blocks/remark-embed-tags.test.ts",
+        "src/shared/markdown-embed-blocks/remark-layout-tags.test.ts",
+        "src/shared/markdown-embed-blocks/html-box-database-host.test.ts",
+        "src/shared/markdown-embed-blocks/html-box-storage.test.ts",
+        "src/shared/markdown-embed-blocks/html-box-guest-script.test.ts",
+        "src/renderer/src/markdown-embed-blocks/page-blocks.test.ts",
+        "src/shared/markdown-embed-blocks/block-keys.test.ts",
+        "src/renderer/src/markdown-embed-blocks/page-ground.test.ts",
+        "src/renderer/src/markdown-embed-blocks/KeptMarkdown.test.tsx",
+        "src/shared/markdown-embed-blocks/feishu/feishu-board-file.test.ts",
+        "src/shared/markdown-embed-blocks/feishu/feishu-document.test.ts",
+        "src/cli/feishu/feishu-pull.test.ts",
+        "src/cli/feishu/feishu-push.test.ts",
+        "src/cli/feishu/lark-cli.test.ts",
+        "src/renderer/src/markdown-embed-blocks/diagram-embed-fence.test.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/embed-tags.test.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/text-look-tags.test.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/layout-nodes.test.ts",
+        "src/renderer/src/markdown-embed-blocks/rich-text/replace-changed-blocks.test.ts",
+        "src/renderer/src/markdown-embed-blocks/chat/chat-embed-tags.test.ts",
+        "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts",
+        "mobile/src/markdown-embed-blocks/mobile-layout-tags.test.ts",
+        "mobile/src/markdown-embed-blocks/drawn-in-reading.test.ts",
+        "mobile/src/markdown-embed-blocks/kept-documents.test.ts",
+        "mobile/src/markdown-embed-blocks/mobile-embed-files.test.ts"
+      ],
+      "checks": [
+        "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks src/cli/feishu",
+        "pnpm --dir mobile exec vitest run src/markdown-embed-blocks"
       ]
     },
     {

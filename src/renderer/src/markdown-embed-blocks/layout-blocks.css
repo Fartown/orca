@@ -1,0 +1,152 @@
+/* The callouts, columns and text colors of a Feishu document, as on its pages. Also part of what is printed. */
+.orca-text-ink {
+  color: var(--text-ink);
+}
+
+.orca-text-fill {
+  background-color: var(--text-fill);
+}
+
+.dark .orca-text-ink {
+  color: var(--text-ink-dark);
+}
+
+.dark .orca-text-fill {
+  background-color: var(--text-fill-dark);
+}
+
+/* Over the stripes and headers of every table a cell can be in. */
+:is(td, th)[style*='--cell-fill'] {
+  background: var(--cell-fill) !important;
+}
+
+.dark :is(td, th)[style*='--cell-fill'] {
+  background: var(--cell-fill-dark) !important;
+}
+
+.orca-callout {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 16px 0;
+  padding: 16px 16px 16px 48px;
+  border: 1px solid var(--callout-edge, transparent);
+  border-radius: 8px;
+  background: var(--callout-fill, transparent);
+  color: var(--callout-ink, inherit);
+}
+
+.dark .orca-callout {
+  border-color: var(--callout-edge-dark, transparent);
+  background: var(--callout-fill-dark, transparent);
+  color: var(--callout-ink-dark, inherit);
+}
+
+/* Scaled instead of set larger, so the icon is as high as the first line and centered on it. */
+.orca-callout::before {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 24px;
+  content: attr(data-emoji);
+  color: initial;
+  text-align: center;
+  transform: scale(1.25);
+}
+
+.orca-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em 24px;
+  margin: 16px 0;
+}
+
+/* A row for each column where the grid is narrower than 576px, and one row for all where it is not. */
+.orca-column {
+  flex: calc(var(--column-share, 1) * 100) 1 calc((576px - 100%) * 9999);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* No space at either end, nor inside what is around tables, code, embeds and noted blocks.
+   Embeds on paper have theirs in their own style. */
+:is(.orca-callout, .orca-column) > :first-child,
+:is(.orca-callout, .orca-column)
+  > :is(
+    .code-block-wrapper,
+    .react-renderer,
+    .tableWrapper,
+    .markdown-annotation-block,
+    .orca-share-comment-block
+  ):first-child
+  :is(
+    :is(
+        .react-renderer,
+        .tableWrapper,
+        [data-html-table],
+        .markdown-annotation-block,
+        .orca-share-comment-block
+      )
+      > :first-child,
+    .code-block-wrapper > pre,
+    [data-embed-block],
+    [data-page-block]
+  ) {
+  margin-top: 0 !important;
+}
+
+:is(.orca-callout, .orca-column) > :last-child,
+:is(.orca-callout, .orca-column)
+  > :is(
+    .code-block-wrapper,
+    .react-renderer,
+    .tableWrapper,
+    .markdown-annotation-block,
+    .orca-share-comment-block
+  ):last-child
+  :is(
+    :is(
+        .react-renderer,
+        .tableWrapper,
+        [data-html-table],
+        .markdown-annotation-block,
+        .orca-share-comment-block
+      )
+      > :first-child,
+    .code-block-wrapper > pre,
+    [data-embed-block],
+    [data-page-block]
+  ) {
+  margin-bottom: 0 !important;
+}
+
+/* The line an editor keeps for the caret after a table that ends a paragraph: it is only a gap here. */
+.react-renderer:has(> [data-html-table]) ~ :is(.ProseMirror-separator, .ProseMirror-trailingBreak) {
+  display: none !important;
+}
+
+/* A callout that is all of a column is as high as the row. */
+.orca-column:has(> .orca-callout:only-child) {
+  display: grid;
+}
+
+/* A callout too long to be drawn at once is several that touch. */
+.orca-callout[data-goes-on] {
+  margin-bottom: 0;
+  padding-bottom: 0.75em;
+  border-bottom: 0;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.orca-callout[data-went-on] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.orca-callout[data-went-on]::before {
+  content: none;
+}

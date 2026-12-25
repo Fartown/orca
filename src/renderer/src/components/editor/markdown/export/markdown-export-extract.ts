@@ -4,6 +4,9 @@ import { detectLanguage } from '../../../../../../shared/editor-language/editor-
 import { expandMarkdownImageCarouselsForExport } from '../../document-images/markdown-image-carousel-export'
 import { buildMarkdownExportHtml } from './markdown-export-html'
 import { pinMermaidColors } from '../../../../../../shared/document-preview/mermaid-diagram'
+import { drawBoardsForPaper, whenPicturesAreThere } from '@/markdown-embed-blocks/paper-boards'
+import { styleLayoutsForPaper } from '@/markdown-embed-blocks/paper-layouts'
+import { putPagesOnPaper } from '@/markdown-embed-blocks/paper-pages'
 
 export type MarkdownExportPayload = {
   title: string
@@ -59,11 +62,13 @@ export async function getActiveMarkdownExportPayload({
     return null
   }
 
+  await whenPicturesAreThere(subtree)
   const clone = subtree.cloneNode(true) as Element
   // Diagrams take their colours from the app's stylesheet, which the export document doesn't have.
   const liveDiagrams = subtree.querySelectorAll<SVGSVGElement>('svg.pele')
   const diagrams = liveDiagrams.length ? clone.querySelectorAll<SVGSVGElement>('svg.pele') : []
   liveDiagrams.forEach((svg, index) => pinMermaidColors(svg, diagrams[index]))
+  await Promise.all([drawBoardsForPaper(subtree, clone), putPagesOnPaper(subtree, clone)])
   await expandMarkdownImageCarouselsForExport(subtree, clone, readBlobImageAsDataUrl)
   for (const selector of UI_ONLY_SELECTORS) {
     for (const node of clone.querySelectorAll(selector)) {
@@ -72,6 +77,7 @@ export async function getActiveMarkdownExportPayload({
   }
   // Inline renderer-owned blob images because the hidden PDF window cannot resolve their URLs.
   await inlineBlobImageSources(clone)
+  styleLayoutsForPaper(clone)
 
   const renderedHtml = clone.innerHTML.trim()
   if (!renderedHtml) {

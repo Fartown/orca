@@ -4,6 +4,7 @@ import type { LookupFunction } from 'node:net'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
 import { getMainHttpClient } from '../network/http-client'
 import { mainSessionFetch } from '../network/main-session-fetch'
+import { pageWrites, type AnswerHead, type PageWrite } from '../markdown-embed-blocks/page-write'
 import { onProxySessionReadinessChanged } from '../network/proxy-session-readiness-listeners'
 import {
   isProxySessionApplicationReady,
@@ -17,7 +18,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const USER_AGENT =
   'Mozilla/5.0 (compatible; OrcaLinkPreview/1.0; +https://github.com/stablyai/orca)'
 
-export type LinkPreviewResource = {
+export type LinkPreviewResource = AnswerHead & {
   /** The URL that answered, after redirects. */
   url: URL
   mimeType: string
@@ -34,14 +35,19 @@ export type LinkPreviewResourceRequest = {
   lookup?: LookupFunction
   /** Refuse every cleartext hop, redirects included. */
   httpsOnly?: boolean
+  /** Sent in place of a preview's own. */
+  headers?: Record<string, string>
+  /** Hand over whatever answers, an error page included; `mimeTypes` then counts for nothing. */
+  anyAnswer?: boolean
+  /** Sent instead of a GET. What may have changed something at the site is never sent again. */
+  write?: PageWrite
 }
 
 type Hop =
-  | { kind: 'redirect'; location: string }
+  | { kind: 'redirect'; status: number; location: string }
   | { kind: 'resource'; resource: LinkPreviewResource }
 
-type ResponseHead = {
-  status: number
+type ResponseHead = AnswerHead & {
   contentType: string
   contentLength: string | undefined
   location: string | undefined
@@ -52,7 +58,7 @@ type BodyReader = {
   end(): Hop
 }
 
-/** GET without cookies, re-checking every redirect hop; direct hops pin through `guardedLookup` while proxied hops follow the app's proxy policy. */
+/** GET or `write` without cookies, re-checking every redirect hop; direct hops pin through `guardedLookup` while proxied hops follow the app's proxy policy. */
 export async function fetchLinkPreviewResource(
   target: string,
   request: LinkPreviewResourceRequest
@@ -73,16 +79,15 @@ export async function fetchLinkPreviewResource(
     if (hop?.kind !== 'redirect') {
       return hop?.resource ?? null
     }
+    request = pageWrites.redirected(request, hop.status)
     url = redirects < MAX_REDIRECTS ? linkPreviewTarget(hop.location, url) : null
   }
   return null
 }
 
 function requestHeaders(request: LinkPreviewResourceRequest): Record<string, string> {
-  return {
-    accept: request.kind === 'page' ? 'text/html' : 'image/*',
-    'user-agent': USER_AGENT
-  }
+  const accept = request.kind === 'page' ? 'text/html' : 'image/*'
+  return request.headers ?? { accept, 'user-agent': USER_AGENT }
 }
 
 function readHead(
@@ -91,23 +96,24 @@ function readHead(
   request: LinkPreviewResourceRequest
 ): Hop | null | BodyReader {
   const { status, location } = head
-  if (REDIRECT_STATUSES.has(status) || status < 200 || status >= 300) {
-    return REDIRECT_STATUSES.has(status) && location ? { kind: 'redirect', location } : null
+  const found = status >= 200 && status < 300
+  if (REDIRECT_STATUSES.has(status) || !(found || request.anyAnswer)) {
+    return REDIRECT_STATUSES.has(status) && location ? { kind: 'redirect', status, location } : null
   }
   const mimeType = head.contentType.split(';')[0].trim().toLowerCase()
   if (
-    !request.mimeTypes.has(mimeType) ||
+    !(request.anyAnswer || request.mimeTypes.has(mimeType)) ||
     (request.kind === 'image' && Number(head.contentLength) > request.maxBytes)
   ) {
     return null
   }
-  return bodyReader(url, mimeType, head.contentType, request)
+  return bodyReader(url, mimeType, head, request)
 }
 
 function bodyReader(
   url: URL,
   mimeType: string,
-  contentType: string,
+  { status, contentType, headers }: ResponseHead,
   request: LinkPreviewResourceRequest
 ): BodyReader {
   const chunks: Buffer[] = []
@@ -115,7 +121,7 @@ function bodyReader(
   let headTail = ''
   const end = (): Hop => ({
     kind: 'resource',
-    resource: { url, mimeType, contentType, body: Buffer.concat(chunks) }
+    resource: { url, status, mimeType, contentType, headers, body: Buffer.concat(chunks) }
   })
   return {
     end,
@@ -155,19 +161,20 @@ function requestDirect(url: URL, request: LinkPreviewResourceRequest): Promise<H
       }
     }
     const client = url.protocol === 'https:' ? https : http
-    const outgoing = client.get(
+    const outgoing = client.request(
       url,
       {
         agent: false,
         lookup: request.lookup ?? guardedLookup,
         signal: request.signal,
-        headers: requestHeaders(request)
+        ...pageWrites.nodeOptions(requestHeaders(request), request.write)
       },
       (response) => {
         const outcome = readHead(
           url,
           {
             status: response.statusCode ?? 0,
+            headers: pageWrites.answerHeaders(response.headers),
             contentType: response.headers['content-type'] ?? '',
             contentLength: response.headers['content-length'],
             location: response.headers.location
@@ -198,6 +205,7 @@ function requestDirect(url: URL, request: LinkPreviewResourceRequest): Promise<H
       }
     )
     outgoing.on('error', () => settle(null))
+    outgoing.end(request.write?.body)
   })
 }
 
@@ -207,6 +215,7 @@ async function requestProxied(
   route: Extract<LinkPreviewRoute, { kind: 'proxy' }>
 ): Promise<Hop | null> {
   const init: RequestInit = {
+    ...pageWrites.fetchInit(request.write),
     redirect: 'manual',
     credentials: 'omit',
     cache: 'no-store',
@@ -240,8 +249,8 @@ async function requestProxied(
         )
         response = await waitForPromiseWithSignal(pending, request.signal)
         break
-      } catch {
-        continue
+      } catch (error) {
+        pageWrites.assertMayRepeat(request.write, error)
       }
     }
     if (!response) {
@@ -283,6 +292,7 @@ async function requestProxied(
     url,
     {
       status: response.status,
+      headers: pageWrites.answerHeaders(response.headers),
       contentType: response.headers.get('content-type') ?? '',
       contentLength: response.headers.get('content-length') ?? undefined,
       location: response.headers.get('location') ?? undefined

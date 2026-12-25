@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MobileRichMarkdownEditor } from '../../components/rich-markdown/MobileRichMarkdownEditor'
@@ -20,6 +19,8 @@ import {
 } from '../../drafts/use-document-edit-draft'
 import { documentEditDraftOfferText } from '../../drafts/DocumentEditDraftOfferBar'
 import { MobileMarkdownNoteBar, type MobileMarkdownNoteBarProps } from './MobileMarkdownNoteBar'
+import { MobileDocumentReading } from '../../markdown-embed-blocks/MobileDocumentReading'
+import { useReadingFirst } from '../../markdown-embed-blocks/use-reading-first'
 import { useWorkspaceRouteHandoff } from '../../navigation/workspace-route-handoff'
 import { openExternalLink } from '../../platform/external-links/external-link'
 import { useMobileSessionMarkdownFileLinkOpener } from '../markdown/use-mobile-markdown-file-link-opener'
@@ -44,7 +45,7 @@ export function MarkdownReader({
   onOpenFileFailed,
   keyboardLift
 }: {
-  tab: { id: string; relativePath: string }
+  tab: { id: string; relativePath: string; filePath?: string }
   session: {
     client: MobileFilePreviewRpcSender | null
     hostId: string
@@ -91,8 +92,11 @@ export function MarkdownReader({
   })
   const loadImageSource = (path: string) =>
     loadMarkdownPreviewImage(client, worktreeId, documentPath, path)
-  const [editing, setEditing] = useState(false)
   const ready = doc?.status === 'ready' ? doc : null
+  const { reading, hasEditor, editing, setEditing, withWay, ...first } = useReadingFirst(
+    ready,
+    documentId
+  )
   const editDraft = useDocumentEditDraft({
     draftKey,
     base: ready?.content ?? null,
@@ -100,13 +104,34 @@ export function MarkdownReader({
     live: ready?.localContent ?? '',
     onRestore: onChange
   })
-  if (!doc || doc.status === 'loading') {
+  const document = (content: string, bar: MobileMarkdownNoteBarProps | null) =>
+    reading ? (
+      <MobileDocumentReading
+        shown={reading === 'shown'}
+        frameRef={first.readingRef}
+        session={session}
+        tab={tab}
+        content={content}
+        refreshes={first.refreshes}
+        bar={bar}
+        onOpenLink={handleOpenLink}
+        onOpenFileFailed={onOpenFileFailed}
+      />
+    ) : null
+  if (doc?.status !== 'ready') {
     return (
-      <MobileStateView loading title={t('session.markdownReader.loading', 'Loading document…')} />
+      <>
+        {document('', null)}
+        {doc?.status === 'error' ? (
+          <MobileLoadErrorState error={doc.message} onRetry={onRefresh} />
+        ) : (
+          <MobileStateView
+            loading
+            title={t('session.markdownReader.loading', 'Loading document…')}
+          />
+        )}
+      </>
     )
-  }
-  if (doc.status === 'error') {
-    return <MobileLoadErrorState error={doc.message} onRetry={onRefresh} />
   }
 
   const bar = editDraft.offer
@@ -115,10 +140,10 @@ export function MarkdownReader({
         onRestore: editDraft.restore,
         onCopy: () => onCopy(editDraft.offer?.content ?? '')
       })
-    : noteBar(doc, t, locale, colors, { onSave, onDiscard, onRefresh })
+    : withWay(noteBar(doc, t, locale, colors, { onSave, onDiscard, onRefresh }))
 
-  return (
-    <View style={styles.markdownEditor}>
+  const editor = (
+    <View ref={first.editorRef} style={styles.markdownEditor}>
       <MobileRichMarkdownEditor
         key={documentId}
         content={doc.localContent}
@@ -133,6 +158,12 @@ export function MarkdownReader({
       />
       <Presence>{bar && !editing ? <MobileMarkdownNoteBar {...bar} /> : null}</Presence>
     </View>
+  )
+  return (
+    <>
+      {document(doc.localContent, bar)}
+      {hasEditor ? editor : null}
+    </>
   )
 }
 

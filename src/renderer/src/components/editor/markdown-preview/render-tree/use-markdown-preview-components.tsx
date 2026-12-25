@@ -41,14 +41,23 @@ import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-gi
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { readGitHubCalloutKind } from '../../../../../../shared/github/markdown/github-callouts'
 import { useTranslate } from '@/i18n/use-translate'
+import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
+import { markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
+import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
+import { LayoutDiv } from '@/markdown-embed-blocks/NotesBeside'
+import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
 function hasMermaidCodeClass(value: unknown): boolean {
   return typeof value === 'string' && /language-mermaid/.test(value)
 }
 
 function mermaidLinkHref(event: React.MouseEvent): string | undefined {
-  const link = event.target instanceof Element ? event.target.closest('a') : null
-  if (!link || !event.currentTarget.contains(link)) {
+  // A board's links are in a shadow tree, which only the path shows.
+  const path = event.nativeEvent.composedPath()
+  const link = path
+    .slice(0, path.indexOf(event.currentTarget))
+    .find((node) => node instanceof Element && node.localName === 'a')
+  if (!(link instanceof Element)) {
     return undefined
   }
   return link.getAttribute('href') ?? link.getAttribute('xlink:href') ?? undefined
@@ -84,6 +93,7 @@ const annotatedBlockComponents = {
       code && classes.some(hasMarkdownCarouselCodeClass)
         ? parseMarkdownImageCarousel(getMarkdownPreviewTreeText(code))
         : null
+    const embed = markdownEmbedFence(node)
     return wrapAnnotatedBlock(
       'pre',
       node,
@@ -93,20 +103,31 @@ const annotatedBlockComponents = {
           imageContext={imageContext}
           onModifierClick={onModifierClick}
         />
+      ) : embed ? (
+        <MarkdownEmbedBlock {...embed} />
+      ) : classes.some(hasMermaidCodeClass) ? (
+        children
       ) : (
-        <CodeBlockCopyButton {...props} wrapInPre={!classes.some(hasMermaidCodeClass)}>
-          {children}
-        </CodeBlockCopyButton>
-      )
+        <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
+      ),
+      embedQuote(node)
     )
   },
   img: MarkdownPreviewImage,
   p: function MarkdownPreviewParagraph({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
+    const { onModifierClick } = useContext(MarkdownPreviewImageContext)
+    const image = soleSvgImage(node)
+    const paragraph = <p {...props}>{children}</p>
     return wrapAnnotatedBlock(
       'p',
       node as MarkdownPreviewPositionNode,
-      <p {...props}>{children}</p>
+      image ? (
+        <SvgFileBoard {...image} image={paragraph} onModifierClick={onModifierClick} />
+      ) : (
+        paragraph
+      ),
+      embedQuote(node)
     )
   },
   blockquote: function MarkdownPreviewBlockquote({ node, children, ...props }) {
@@ -121,6 +142,10 @@ const annotatedBlockComponents = {
         <blockquote {...props}>{children}</blockquote>
       )
     )
+  },
+  div: function MarkdownPreviewDiv({ node: _node, ...props }) {
+    const { canAnnotate } = useMarkdownPreviewAnnotations()
+    return <LayoutDiv {...props} hasNotes={canAnnotate} />
   },
   table: function MarkdownPreviewTable({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
@@ -163,7 +188,7 @@ const annotatedBlockComponents = {
         <div
           className={cn(
             'markdown-annotation-list-block',
-            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes',
+            getMarkdownCommentsForRange(range, blockKey).length > 0 && 'has-review-notes',
             activeAnnotationBlockKey === blockKey && 'is-adding-note'
           )}
           data-source-line={range.startLine}
@@ -222,7 +247,7 @@ export function useMarkdownPreviewComponents({
   const readWorktreeRouting = useLatestHandler(() => ({ worktreesByRepo, sourceWorktree }))
 
   const onModifierClick = useLatestHandler(
-    (event: React.MouseEvent<HTMLImageElement>, src?: string) => {
+    (event: React.MouseEvent<HTMLImageElement | HTMLDivElement>, src?: string) => {
       if (
         !isMarkdownPreviewOpenModifier(event, isMac) ||
         !src ||

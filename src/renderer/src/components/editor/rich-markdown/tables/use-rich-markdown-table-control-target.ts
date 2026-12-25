@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { Editor } from '@tiptap/react'
 import { isInTable, selectionCell } from '@tiptap/pm/tables'
+import { isInHtmlTable } from '@/markdown-embed-blocks/rich-text/html-table'
 
 export type ActiveTableCell = { cell: HTMLTableCellElement; table: HTMLTableElement }
 export type TableAxis = 'column' | 'row'
@@ -11,7 +12,9 @@ type PointerSample = { cell: HTMLTableCellElement; x: number; y: number }
 const TABLE_EDGE_HIT_AREA = 8
 
 function tableCellFromTarget(target: EventTarget | null): HTMLTableCellElement | null {
-  return target instanceof Element ? target.closest<HTMLTableCellElement>('td, th') : null
+  return target instanceof Element && !isInHtmlTable(target)
+    ? target.closest<HTMLTableCellElement>('td, th')
+    : null
 }
 
 function selectionTableCell(editor: Editor): HTMLTableCellElement | null {

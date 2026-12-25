@@ -10475,5 +10475,22 @@
     "clearFilters": "Réinitialiser les filtres",
     "emptyBody": "Créez un espace de travail et il apparaîtra ici.",
     "search": "Rechercher des espaces de travail"
+  },
+  "markdownEmbedBlocks": {
+    "nothingInIt": "Ce bloc est encore vide",
+    "stillInFeishu": "Ce bloc est toujours dans Feishu. Importez-le sur votre ordinateur pour le voir ici.",
+    "copyText": "Copier le texte",
+    "webPage": "Page web",
+    "noFrame": "Les autres sites ne peuvent pas s’afficher ici sur le téléphone",
+    "onComputer": "Cela ne fonctionne pas sur le téléphone. Utilisez votre ordinateur.",
+    "askAgain": "{{question}} Recommencez pour confirmer.",
+    "pageLeft": "Cette page est partie vers une autre adresse. Touchez pour la recharger.",
+    "notStarted": "La page ne s’est pas ouverte. Touchez pour réessayer.",
+    "playVideo": "Lire la vidéo",
+    "playAudio": "Lire l’audio",
+    "fileMissing": "Impossible d’obtenir ce fichier. Il est peut-être trop volumineux.",
+    "noAnswer": "Aucune réponse du site",
+    "sent": "Envoyé",
+    "backToPage": "Revenir à la page"
   }
 }

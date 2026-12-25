@@ -15,7 +15,15 @@ import { useShareComments, type ShareCommentDraft } from './share-viewer-comment
 // Space between a line's text and its underline.
 const UNDERLINE_GAP_PX = 2
 
-type Mark = { key: string; id: string; left: number; top: number; width: number }
+type Mark = {
+  key: string
+  id: string
+  left: number
+  top: number
+  width: number
+  /** Of a block without words, which is marked as a whole. */
+  height?: number
+}
 
 /** Each piece of a range's text; inline code is flagged, its smaller font must not set the line. */
 function textLineRects(range: Range): { rect: DOMRect; code: boolean }[] {
@@ -92,14 +100,24 @@ function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
   }))
 }
 
-/** Like the app's notes, only selected text is marked; text in a folded section has no box. */
+function blockMark(id: string, block: HTMLElement, origin: DOMRect): Mark {
+  // What is after the first one is the button and, on a narrow page, the comments.
+  const rect = (block.firstElementChild ?? block).getBoundingClientRect()
+  const { width, height } = rect
+  return { key: id, id, left: rect.left - origin.left, top: rect.top - origin.top, width, height }
+}
+
+/** Text in a folded section has no box. */
 function marksFor(placements: ShareCommentPlacements, origin: DOMRect): Mark[] {
-  return [...placements].flatMap(([id, placement]): Mark[] =>
-    placement.kind === 'text' &&
-    !shareCommentFoldedSummary(placement.ranges[0]?.startContainer.parentElement ?? null)
+  return [...placements].flatMap(([id, placement]): Mark[] => {
+    if (placement.kind === 'block') {
+      return [blockMark(id, placement.block, origin)]
+    }
+    return placement.kind === 'text' &&
+      !shareCommentFoldedSummary(placement.ranges[0]?.startContainer.parentElement ?? null)
       ? underlineMarks(id, placement.ranges, origin)
       : []
-  )
+  })
 }
 
 function caretAt(x: number, y: number): { node: Node; offset: number } | null {
@@ -138,7 +156,7 @@ function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): stri
 }
 
 /**
- * Marks what each comment is about with a dashed line under its selected text. Clicking marked text brings its card forward, cycling through comments that overlap.
+ * Marks what each comment is about with a dashed line under its selected text, or around a drawing or a page while its card is pointed at. Clicking marked text brings its card forward, cycling through comments that overlap.
  */
 export function ShareCommentHighlights({
   bodyRef
@@ -198,13 +216,13 @@ export function ShareCommentHighlights({
         <span
           key={mark.key}
           className={[
-            'is-line',
+            mark.height === undefined ? 'is-line' : 'is-block',
             mark.id === active ? 'is-active' : '',
             mark.id === attentionCommentId ? 'is-attention' : ''
           ]
             .filter(Boolean)
             .join(' ')}
-          style={{ left: mark.left, top: mark.top, width: mark.width }}
+          style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}
         />
       ))}
     </div>

@@ -25,7 +25,7 @@ import type { RpcFailure } from '../../transport/rpc/rpc-wire-types'
 export const MOBILE_HTML_PREVIEW_MAX_BYTES = 10 * 1024 * 1024
 const BINARY_PROBE_BYTES = 8192
 
-type FileStat = { size: number; mtime: number; ctime?: number }
+export type FileStat = { size: number; mtime: number; ctime?: number }
 // Session tabs re-read on every visit; unchanged pages need not cross the link again. Holds at most the cap.
 const recentPages = new Map<
   string,
@@ -58,14 +58,16 @@ function sameStat(a: FileStat, b: FileStat): boolean {
 }
 
 export type MobileHtmlChunkReadResult =
-  | { status: 'ready'; content: string; byteLength: number }
+  | { status: 'ready'; content: string; byteLength: number; stat: FileStat }
   | { status: 'unavailable' }
 
 /** Reads a whole HTML file over stat + 384 KiB chunks; 'unavailable' on old hosts or past the cap. */
 export async function readMobileHtmlFileViaChunks(
   client: MobileFilePreviewRpcSender,
   target: MobileMediaDownloadTarget,
-  options: Pick<TerminalArtifactRetryOptions, 'isCurrent'> & {
+  options: Pick<TerminalArtifactRetryOptions, 'isCurrent' | 'signal'> & {
+    /** What the caller still has of the file: given back when the file is as it was then. */
+    held?: { content: string; stat: FileStat } | null
     refreshTerminalArtifactSource?: (
       source: MobileTerminalArtifactPreviewSource,
       refusal: RpcFailure['error'],
@@ -74,6 +76,7 @@ export async function readMobileHtmlFileViaChunks(
   } = {}
 ): Promise<MobileHtmlChunkReadResult> {
   const controller = new AbortController()
+  options.signal?.addEventListener('abort', () => controller.abort(), { once: true })
   const abortWhenStale = () => {
     if (options.isCurrent?.() === false) {
       controller.abort()
@@ -121,6 +124,9 @@ export async function readMobileHtmlFileViaChunks(
         allowEmpty: true,
         reuseCached(current) {
           stat = current
+          if (options.held && sameStat(options.held.stat, current)) {
+            return options.held.content
+          }
           const page = recentPages.get(key)
           // Worktree ids can repeat across hosts, so a page counts only for the client that read it.
           return page?.client === client && sameStat(page.stat, current) ? page.content : null
@@ -137,7 +143,7 @@ export async function readMobileHtmlFileViaChunks(
       }
     )
     rememberPage(key, client, stat, content)
-    return { status: 'ready', content, byteLength: stat.size }
+    return { status: 'ready', content, byteLength: stat.size, stat }
   } catch (error) {
     if (
       error instanceof MobileMediaHostOutdatedError ||
@@ -176,6 +182,7 @@ export async function settleMobileFilePreviewRead(
         : { worktreeId: source.worktreeId, relativePath: source.relativePath },
       {
         isCurrent: options.isCurrent,
+        signal: options.signal,
         refreshTerminalArtifactSource: async (artifact, refusal, signal) => {
           const refreshed = await refreshTerminalArtifactSourceAfterGrantFailure(
             client,

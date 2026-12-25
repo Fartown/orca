@@ -10,6 +10,16 @@ import remarkMath from 'remark-math'
 import { remarkMarkdownDocLinks } from '../../markdown/documents/markdown-doc-links'
 import { MARKDOWN_FRONT_MATTER_FORMATS } from '../../markdown/source-scanning/markdown-frontmatter'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../../../../../../shared/github/markdown/github-callouts'
+import {
+  LAYOUT_ATTRIBUTES,
+  LAYOUT_CLASSES
+} from '../../../../../../shared/markdown-embed-blocks/layout-look'
+import { remarkEmbedTags } from '../../../../../../shared/markdown-embed-blocks/remark-embed-tags'
+import {
+  CELL_ATTRIBUTES,
+  COLUMN_TAGS
+} from '../../../../../../shared/markdown-embed-blocks/table-cells'
+import { TEXT_COLORS } from '../../../../../../shared/markdown-embed-blocks/text-colors'
 import { remarkGitHubCallouts } from '../../../../../../shared/markdown/remark-github-callouts'
 import { remarkLineBreaks } from '../../../../../../shared/markdown/remark-line-breaks'
 import { remarkSkipImpossibleGfm } from '../../../../../../shared/markdown/remark-gfm-probes'
@@ -18,6 +28,8 @@ import { remarkAutolinkLiteralProseBoundary } from '@/lib/markdown/remark-autoli
 import { rehypePierreHighlight } from '@/lib/markdown/markdown-code-highlight'
 import { MARKDOWN_MATH_KATEX_SETTINGS } from '../../../../../../shared/markdown/markdown-math-rules'
 import { remarkSingleDollarMath } from '../../../../../../shared/markdown/chat-markdown-math'
+import { splitLongLayoutBlocks } from '@/markdown-embed-blocks/long-layout-blocks'
+import { rehypeTextColors } from '@/markdown-embed-blocks/text-colors'
 import {
   escapeLiteralPercent,
   filesystemPathToFileUri
@@ -98,7 +110,17 @@ export const MARKDOWN_PREVIEW_HTML_ID_PREFIX = 'user-content-'
 const markdownPreviewSanitizeSchema = {
   ...defaultSchema,
   clobberPrefix: MARKDOWN_PREVIEW_HTML_ID_PREFIX,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'details', 'summary', 'kbd', 'sub', 'sup', 'ins'],
+  tagNames: [
+    ...(defaultSchema.tagNames ?? []),
+    'details',
+    'summary',
+    'kbd',
+    'sub',
+    'sup',
+    'ins',
+    'u',
+    ...COLUMN_TAGS
+  ],
   protocols: {
     ...defaultSchema.protocols,
     // Why: keep file:// through sanitize so the click handler can open the target.
@@ -118,7 +140,12 @@ const markdownPreviewSanitizeSchema = {
       ...(defaultSchema.attributes?.code ?? []),
       ['className', /^language-[\w-]+$/, 'math-inline', 'math-display']
     ],
-    div: [...(defaultSchema.attributes?.div ?? []), ['className', /^language-[\w-]+$/], 'align'],
+    div: [
+      ...(defaultSchema.attributes?.div ?? []),
+      ['className', /^language-[\w-]+$/, ...LAYOUT_CLASSES],
+      ...LAYOUT_ATTRIBUTES,
+      'align'
+    ],
     details: [
       ...(defaultSchema.attributes?.details ?? []),
       'open',
@@ -134,9 +161,13 @@ const markdownPreviewSanitizeSchema = {
     img: [...(defaultSchema.attributes?.img ?? []), 'src', 'alt', 'title', 'width', 'height'],
     input: [...(defaultSchema.attributes?.input ?? []), 'type', 'checked', 'disabled'],
     pre: [...(defaultSchema.attributes?.pre ?? []), ['className', /^language-[\w-]+$/]],
-    span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs(?:-[\w-]+)?$/]],
-    td: [...(defaultSchema.attributes?.td ?? []), 'align'],
-    th: [...(defaultSchema.attributes?.th ?? []), 'align']
+    span: [
+      ...(defaultSchema.attributes?.span ?? []),
+      ['className', /^hljs(?:-[\w-]+)?$/],
+      ['style', TEXT_COLORS]
+    ],
+    td: [...(defaultSchema.attributes?.td ?? []), 'align', ...CELL_ATTRIBUTES],
+    th: [...(defaultSchema.attributes?.th ?? []), 'align', ...CELL_ATTRIBUTES]
   }
 }
 
@@ -146,6 +177,8 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
   remarkSkipImpossibleGfm,
   remarkAutolinkLiteralProseBoundary,
   remarkCjkFriendly,
+  // Before the plugins that rewrite raw HTML, and after the one that replaces the parser.
+  remarkEmbedTags,
   remarkGitHubCallouts,
   remarkLineBreaks,
   remarkGfmTagFilter,
@@ -158,6 +191,8 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
 ]
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [
   [rehypeSanitize, markdownPreviewSanitizeSchema],
+  rehypeTextColors,
+  splitLongLayoutBlocks,
   rehypeSlug
 ]
 export const MARKDOWN_REHYPE_EXPANSION_PLUGINS: MarkdownPluginList = [

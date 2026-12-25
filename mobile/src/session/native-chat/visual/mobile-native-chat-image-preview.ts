@@ -7,6 +7,7 @@ import { rpcResultVariant } from '../../../transport/rpc/rpc-operation-result-re
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { readAttachmentBase64InRanges } from '../../../../../src/shared/agent-session/agent-session-attachment-paged-read'
 import { IMAGE_FILE_MIME_TYPES } from '../../../../../src/shared/file-preview/image-mime-types'
+import { readableSvgDataUri } from '../../../../../src/shared/markdown-embed-blocks/readable-svg-image'
 import { filePreviewExtension } from '../../../../../src/shared/file-preview/file-preview-kind'
 import { createMobileChatAttachmentReader } from '../../../files/attachments/mobile-chat-attachment-read'
 
@@ -169,10 +170,11 @@ export async function readHostChatImage(
             : image?.isImage && image.content
               ? buildImageDataUri(image.mimeType, image.content)
               : null
-        if (immutable && uri !== null) {
-          writeCachedChatImage(cache, cacheKey, uri)
+        const shown = uri && (await readableSvgDataUri(uri))
+        if (immutable && shown !== null) {
+          writeCachedChatImage(cache, cacheKey, shown)
         }
-        return uri
+        return shown
       } catch {
         return null
       } finally {

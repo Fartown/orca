@@ -1,5 +1,6 @@
 import { SESSION_NOTE_METHODS } from './session-notes'
 import { WORKSPACE_MENTION_METHODS } from '../../../workspace-session-mentions/workspace-mention-methods'
+import { PAGE_FILE_METHODS } from '../../../markdown-embed-blocks/page-file-methods'
 import { PROJECT_SESSION_CATALOG_METHODS } from '../../../cross-host-project-sessions/project-session-catalog-methods'
 import { PROJECT_SESSION_GRANT_METHODS } from '../../../cross-host-project-sessions/project-session-grant-methods'
 import { SESSION_STATUS_BOT_WAKE_METHODS } from '../../../session-status-bot-wake/bot-wake-settings-methods'
@@ -113,6 +114,7 @@ const CORE_RPC_METHODS = [
   ...FILE_ATTACHMENT_UPLOAD_METHODS,
   ...SESSION_NOTE_METHODS,
   ...WORKSPACE_MENTION_METHODS,
+  ...PAGE_FILE_METHODS,
   ...PROJECT_SESSION_CATALOG_METHODS,
   ...PROJECT_SESSION_GRANT_METHODS,
   ...SESSION_STATUS_BOT_WAKE_METHODS,

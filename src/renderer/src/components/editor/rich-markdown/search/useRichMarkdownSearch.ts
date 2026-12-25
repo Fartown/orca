@@ -7,12 +7,8 @@ import {
   isMarkdownPreviewReplaceShortcut
 } from '../../markdown-preview/search/markdown-preview-search'
 import { isTextSearchQueryTooLarge as isMarkdownPreviewSearchQueryTooLarge } from '../../../../../../shared/text-search/text-match-ranges'
-import {
-  createRichMarkdownSearchPlugin,
-  findRichMarkdownSearchMatches,
-  richMarkdownSearchPluginKey
-} from './rich-markdown-search'
-import { createRichMarkdownSearchMatchesCache } from './rich-markdown-search-matches-cache'
+import { useFindMatches } from '@/markdown-embed-blocks/rich-text/use-find-matches'
+import { createRichMarkdownSearchPlugin, richMarkdownSearchPluginKey } from './rich-markdown-search'
 import { useRichMarkdownSearchHighlights } from './useRichMarkdownSearchHighlights'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -29,13 +25,7 @@ export function useRichMarkdownSearch({
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const keybindings = useAppStoreKey('keybindings')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const findMatches = useMemo(
-    () =>
-      editor && isSearchOpen
-        ? createRichMarkdownSearchMatchesCache()
-        : findRichMarkdownSearchMatches,
-    [editor, isSearchOpen]
-  )
+  const findMatches = useFindMatches(isSearchOpen)
   const [isReplaceMode, setIsReplaceMode] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [replaceQuery, setReplaceQuery] = useState('')

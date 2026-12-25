@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useOpenNote } from '../../../markdown-review-anchor-recovery/use-open-note'
 import type { MarkdownPreviewFoundation } from '../surface/use-markdown-preview-foundation'
 import { useMarkdownPreviewAnnotationRenderers } from './use-markdown-preview-annotation-renderers'
 import type { MarkdownPreviewReviewActions } from './use-markdown-preview-review-actions'
@@ -40,8 +41,12 @@ function PreviewBlockHarness({
   initialSelection?: { blockKey: string; selectedText: string } | null
   addDiffComment?: ReturnType<typeof vi.fn>
 }): React.JSX.Element {
-  const [activeAnnotationBlockKey, setActiveAnnotationBlockKey] = useState<string | null>(
-    initialActiveBlockKey
+  const rootRef = useRef<HTMLDivElement>(null)
+  const note = useOpenNote(rootRef, content)
+  const { setActiveAnnotationBlockKey } = note
+  useLayoutEffect(
+    () => setActiveAnnotationBlockKey(initialActiveBlockKey),
+    [initialActiveBlockKey, setActiveAnnotationBlockKey]
   )
   const [annotationSelection, setAnnotationSelection] = useState<{
     blockKey: string
@@ -53,8 +58,7 @@ function PreviewBlockHarness({
     commentOwner: TEST_COMMENT_OWNER,
     sourceWorktree: { id: 'wt-1' },
     sourceRelativePath: 'notes.md',
-    activeAnnotationBlockKey,
-    setActiveAnnotationBlockKey,
+    ...note,
     annotationSelection,
     setAnnotationSelection,
     activeReviewCommentId: null,

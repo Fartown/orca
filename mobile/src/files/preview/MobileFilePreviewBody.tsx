@@ -4,6 +4,7 @@ import { Text, View } from 'react-native'
 import { FileText } from 'lucide-react-native'
 import type { MobileFilePreviewResult } from './mobile-file-preview-response'
 import { MobileFileMarkdownPreview } from '../markdown/MobileFileMarkdownPreview'
+import { MobileKeptPreview } from '../../markdown-embed-blocks/MobileKeptPreview'
 import type { MobilePreviewMode } from './documents/MobilePreviewSourceTabs'
 import { MobileFilePreviewEditableSource } from './MobileFilePreviewEditableSource'
 import { MobileFilePreviewSourceText } from './MobileFilePreviewSourceText'
@@ -132,11 +133,9 @@ export function MobileFilePreviewBody({
     )
   }
   if (preview.kind === 'markdown') {
-    return options.editable ? (
-      <EditablePreviewSource {...options} />
-    ) : (
+    const renderMarkdown = (mode: MobilePreviewMode) => (
       <MobileFileMarkdownPreview
-        mode={options.previewMode}
+        mode={mode}
         relativePath={options.relativePath}
         client={options.client}
         connected={options.connected}
@@ -147,6 +146,16 @@ export function MobileFilePreviewBody({
         initialLine={options.lineColumn?.line}
         onOpenFile={openFile}
       />
+    )
+    const source = options.previewMode === 'source' ? renderMarkdown('source') : null
+    return (
+      <MobileKeptPreview
+        content={preview.content}
+        instead={options.editable ? <EditablePreviewSource {...options} /> : source}
+        follows={options.connected ? options.client : null}
+      >
+        {renderMarkdown('preview')}
+      </MobileKeptPreview>
     )
   }
   if ((preview.kind === 'svg' || preview.kind === 'html') && !preview.truncated) {

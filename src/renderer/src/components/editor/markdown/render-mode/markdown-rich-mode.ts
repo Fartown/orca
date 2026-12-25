@@ -10,6 +10,8 @@ import {
 import { createMarkdownFenceTracker } from '../../../../../../shared/markdown/markdown-fence-scanner'
 import { replaceInlineCodeSpans } from '../../../../../../shared/markdown/markdown-inline-code-spans'
 import { extractFrontMatter } from '../../../../../../shared/markdown/markdown-front-matter'
+import { sealMarkdownEmbedTags } from '../../../../../../shared/markdown-embed-blocks/embed-tag'
+import { mentionsLayoutTag } from '../../../../../../shared/markdown-embed-blocks/layout-tag'
 import {
   canRenderMarkdownAtSize,
   exceedsMarkdownRenderOverrideSizeLimit
@@ -221,10 +223,15 @@ function isHtmlOrJsxFragment(fragment: string): boolean {
   }
 
   const suffix = fragment.slice(tagName.length + 1, -1)
-  return suffix.length > 0 || KNOWN_MARKDOWN_HTML_TAG_NAMES.has(tagName.toLowerCase())
+  return (
+    suffix.length > 0 ||
+    KNOWN_MARKDOWN_HTML_TAG_NAMES.has(tagName.toLowerCase()) ||
+    mentionsLayoutTag(fragment)
+  )
 }
 
-function stripMarkdownCode(content: string): string {
+function stripMarkdownCode(source: string): string {
+  const content = sealMarkdownEmbedTags(source)
   if (!content.includes('`') && !content.includes('~')) {
     return content
   }
@@ -251,7 +258,8 @@ function stripMarkdownCode(content: string): string {
   return sanitized
 }
 
-function stripInlineCodeByLine(text: string): string {
+function stripInlineCodeByLine(output: string): string {
+  const text = sealMarkdownEmbedTags(output)
   if (!text.includes('`')) {
     return text
   }

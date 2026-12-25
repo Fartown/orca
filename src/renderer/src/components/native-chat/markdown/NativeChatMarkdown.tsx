@@ -10,9 +10,8 @@ import {
   type ReactNode
 } from 'react'
 import type { Element } from 'hast'
-import CommentMarkdown, {
-  type CommentMarkdownExtension
-} from '@/components/comment-markdown/CommentMarkdown'
+import type { CommentMarkdownExtension } from '@/components/comment-markdown/CommentMarkdown'
+import { ChatMarkdown } from '@/markdown-embed-blocks/chat/ChatMarkdown'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import { createDocumentCommentMarkdownComponents } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import {
@@ -73,7 +72,7 @@ function useWordFadeArmed(fading: boolean): boolean {
 }
 
 type NativeChatMarkdownProps = Omit<
-  ComponentProps<typeof CommentMarkdown>,
+  ComponentProps<typeof ChatMarkdown>,
   | 'fileLinkExists'
   | 'fileLinkWindowsHost'
   | 'fileLinkRootName'
@@ -400,7 +399,7 @@ export function NativeChatMarkdown({
       <CommentMarkdownCarouselImageContext.Provider
         value={!renderImages ? false : renderNativeChatCarouselImage}
       >
-        <CommentMarkdown
+        <ChatMarkdown
           {...props}
           variant={variant}
           growing={contentGrowing}

@@ -59,7 +59,7 @@
   margin: 8px 0 16px;
 }
 
-/* What a comment is about: a dashed rule a little below its selected text. */
+/* What a comment is about: a dashed rule a little below its selected text, or around a block without words. */
 .orca-share-comment-marks {
   --share-comment-mark: color-mix(in srgb, var(--foreground) 40%, transparent);
   position: absolute;
@@ -80,6 +80,11 @@
   height: 1px;
   background-image: linear-gradient(to right, var(--share-comment-mark) 60%, transparent 60%);
   background-size: 5px 1px;
+}
+
+.orca-share-comment-marks > span.is-block.is-active {
+  outline: 1px dashed var(--muted-foreground);
+  outline-offset: 3px;
 }
 
 /* A click on a card or on marked text flashes its counterpart, as the app does for review notes. */

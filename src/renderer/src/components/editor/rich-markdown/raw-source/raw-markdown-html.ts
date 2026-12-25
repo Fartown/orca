@@ -4,7 +4,7 @@ import {
   parseMarkdownDocLink,
   type ParsedMarkdownDocLink
 } from '../../markdown/documents/markdown-doc-links'
-import { normalizeMarkdownReferenceLinks } from '../../markdown/source-scanning/markdown-reference-link-normalization'
+import { matchEmbedTag, normalizeOuterLinks } from '@/markdown-embed-blocks/rich-text/embed-tags'
 import type { RichMarkdownEditorCodec } from '../document/rich-markdown-source-transport'
 import { isReservedRichMarkdownTransportBody } from '../document/rich-markdown-source-transport'
 import {
@@ -55,7 +55,7 @@ function matchBlockHtml(content: string, start: number): string | null {
   // Keep a CRLF's CR outside the envelope so CRLF and LF sources parse to the same node.
   const lineEnd = findLineContentEnd(content, start)
   const line = content.slice(start, lineEnd)
-  return isLineOnlyHtml(line) ? line : null
+  return isLineOnlyHtml(line) && !matchEmbedTag(content, start + line.indexOf('<')) ? line : null
 }
 
 type RawMarkdownHtmlEncodeOptions = { htmlSuperscriptLinks?: boolean }
@@ -68,7 +68,7 @@ type RawMarkdownAtomScan = {
 
 type RawMarkdownAtom =
   | { kind: 'html-superscript-link'; end: number; superscriptLink: HtmlSuperscriptLinkSource }
-  | { kind: 'inline-html'; end: number }
+  | { kind: 'inline-html' | 'block-html'; end: number; text?: string }
   | { kind: 'document-link'; end: number; link: ParsedMarkdownDocLink }
 
 export function createRawMarkdownAtomScan(
@@ -128,7 +128,7 @@ export function encodeRawMarkdownHtmlForRichEditor(
   codec: RichMarkdownEditorCodec,
   options: RawMarkdownHtmlEncodeOptions = {}
 ): string {
-  return encodeMarkdownSource(normalizeMarkdownReferenceLinks(content), codec, options)
+  return encodeMarkdownSource(normalizeOuterLinks(content), codec, options)
 }
 
 /** Encode without reference inlining, recording where each envelope ends in both strings. */
@@ -146,7 +146,8 @@ function formatRawMarkdownAtomBody(source: string, start: number, atom: RawMarkd
     case 'html-superscript-link':
       return JSON.stringify(atom.superscriptLink)
     case 'inline-html':
-      return source.slice(start, atom.end)
+    case 'block-html':
+      return atom.text ?? source.slice(start, atom.end)
     case 'document-link':
       return formatMarkdownDocLinkBody(atom.link.target, atom.link.alias)
   }
@@ -333,7 +334,7 @@ function encodeMarkdownSource(
     }
 
     // Match atoms only after excluding fenced and inline code from semantic preprocessing.
-    const atom = matchRawMarkdownAtomAt(source, index, atomScan)
+    const atom = matchEmbedTag(source, index) ?? matchRawMarkdownAtomAt(source, index, atomScan)
     if (atom) {
       result += transport.create(atom.kind, formatRawMarkdownAtomBody(source, index, atom))
       index = atom.end

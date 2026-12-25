@@ -317,5 +317,7 @@ ci-shards/
 !docs/issue/终端来信预览/
 !docs/issue/终端来信预览/**
 
+!docs/issue/Markdown嵌入块/
+!docs/issue/Markdown嵌入块/**
 !docs/issue/快速打开路径直达与提速/
 !docs/issue/快速打开路径直达与提速/**

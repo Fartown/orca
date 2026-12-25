@@ -1,10 +1,14 @@
-import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
+import { BlockNotes, BlocksBeside } from '@/markdown-embed-blocks/NotesBeside'
 import { MarkdownPositionActions } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
 import { getMarkdownReviewAnchorLabel } from '../../../markdown-review-anchor-recovery/review-anchor-position'
+import { captureCopy } from '../../../markdown-review-anchor-recovery/preview-positions'
 import {
-  matchesPreviewDraft,
-  readMarkdownPreviewSelection
-} from '../../../markdown-review-anchor-recovery/preview-document'
+  isOnItsText,
+  sayPositionIsNotSaved,
+  startNoteDraft,
+  type NoteDraft
+} from '../../../markdown-review-anchor-recovery/note-draft'
+import { useNoteFollowsContent } from '../../../markdown-review-anchor-recovery/use-open-note'
 import { diffCommentOwnerKey } from '@/store/slices/diff-comments/diff-comment-owner'
 import { cloneElement, isValidElement, useCallback, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
@@ -35,6 +39,11 @@ import type {
 import type { MarkdownPreviewFoundation } from '../surface/use-markdown-preview-foundation'
 import type { MarkdownPreviewReviewActions } from './use-markdown-preview-review-actions'
 
+type PlacedNode = MarkdownPreviewPositionNode & { position?: { start?: { column?: number } } }
+
+/** What has blocks in it that have notes of their own. */
+const AROUND_BLOCKS = new Set(['table', 'blockquote'])
+
 export function useMarkdownPreviewAnnotationRenderers({
   foundation,
   reviewActions,
@@ -51,6 +60,8 @@ export function useMarkdownPreviewAnnotationRenderers({
   const {
     commentOwner,
     sourceRelativePath,
+    openNote,
+    keepOpenNoteOn,
     activeAnnotationBlockKey,
     setActiveAnnotationBlockKey,
     annotationSelection,
@@ -70,14 +81,10 @@ export function useMarkdownPreviewAnnotationRenderers({
     handleCopyMarkdownReviewNote
   } = reviewActions
 
-  const draft = useRef<{
-    key: string
-    content: string
-    target: ReturnType<typeof readMarkdownPreviewSelection>
-    operationId: string
-  } | null>(null)
+  const draft = useRef<NoteDraft | null>(null)
   const { rootRef } = foundation
   const { positions, move } = reviewActions
+  useNoteFollowsContent(content, openNote, keepOpenNoteOn)
   const renderAnnotationControls = useCallback(
     (
       range: MarkdownPreviewBlockRange,
@@ -90,37 +97,30 @@ export function useMarkdownPreviewAnnotationRenderers({
       if (!markdownAnnotationsEnabled) {
         return null
       }
-      const commentsForBlock = getMarkdownCommentsForRange(range)
+      const commentsForBlock = getMarkdownCommentsForRange(range, blockKey)
       const startLine = range.startLine === range.endLine ? undefined : range.startLine
+      const open = openNote?.blockKey === blockKey ? openNote : null
+      const openedOn = open?.openedOn ?? blockKey
       const activeSelectedText =
-        annotationSelection?.blockKey === blockKey ? annotationSelection.selectedText : undefined
+        annotationSelection?.blockKey === openedOn ? annotationSelection.selectedText : undefined
 
-      const draftKey = JSON.stringify([
-        diffCommentOwnerKey(commentOwner),
-        sourceRelativePath,
-        blockKey
-      ])
+      const draftKeyOf = (key: string) =>
+        JSON.stringify([diffCommentOwnerKey(commentOwner), sourceRelativePath, key])
+      const draftKey = draftKeyOf(openedOn)
+      const placeNow = () => ({
+        root: rootRef?.current,
+        blockKey,
+        content,
+        quote: annotationQuote
+      })
+      const startDraft = (key: string, selectedText?: string) =>
+        (draft.current = startNoteDraft(draftKeyOf(key), placeNow(), selectedText))
       const handleSubmit = async (body: string): Promise<boolean> => {
-        if (draft.current?.key !== draftKey) {
-          draft.current = {
-            key: draftKey,
-            content,
-            target: readMarkdownPreviewSelection(rootRef?.current, blockKey, activeSelectedText),
-            operationId: createNonSecureContextUuid()
-          }
-        }
-        const captured = draft.current.target
-        if (
-          captured &&
-          draft.current.content !== content &&
-          !matchesPreviewDraft(rootRef?.current, blockKey, captured)
-        ) {
-          toast.error(
-            translate(
-              'markdownReviewAnchorRecovery.failed',
-              'Position not saved. Check the note and select the text again.'
-            )
-          )
+        const started =
+          draft.current?.key === draftKey ? draft.current : startDraft(openedOn, activeSelectedText)
+        const captured = started.target
+        if (!isOnItsText(started, placeNow())) {
+          sayPositionIsNotSaved()
           return false
         }
         const selectedText =
@@ -128,20 +128,22 @@ export function useMarkdownPreviewAnnotationRenderers({
           captured?.selectedText ??
           annotationQuote ??
           getMarkdownReviewHighlightedText(content, { startLine, lineNumber: range.endLine })
+        const markdownAnchor =
+          captured?.markdownAnchor ?? captureCopy(rootRef?.current, blockKey, selectedText, content)
         const result = await addDiffComment(
           commentOwner,
           {
             worktreeId: commentOwner.worktreeId,
             filePath: sourceRelativePath,
             source: 'markdown',
-            markdownAnchor: captured?.markdownAnchor,
+            markdownAnchor,
             startLine,
             lineNumber: range.endLine,
             ...(selectedText ? { selectedText } : {}),
             body,
             side: 'modified'
           },
-          ...(captured?.markdownAnchor ? [draft.current.operationId] : [])
+          ...(markdownAnchor ? [started.operationId] : [])
         )
         if (result) {
           draft.current = null
@@ -149,7 +151,7 @@ export function useMarkdownPreviewAnnotationRenderers({
           return true
         }
         // The composer keeps the draft for retry.
-        if (!captured?.markdownAnchor) {
+        if (!markdownAnchor) {
           toast.error(
             translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment')
           )
@@ -159,7 +161,7 @@ export function useMarkdownPreviewAnnotationRenderers({
 
       return (
         // Mark transient review controls for both PDF scrubbing and export CSS because they render inside the document subtree.
-        <div className="markdown-annotation-controls" data-orca-export-hide="true">
+        <BlockNotes hasNotes={commentsForBlock.length > 0}>
           {range.startLine > 0 && !move?.note ? (
             <button
               type="button"
@@ -178,27 +180,28 @@ export function useMarkdownPreviewAnnotationRenderers({
                 const selectedText = block
                   ? getMarkdownAnnotationSelectedText(block, window.getSelection())
                   : undefined
-                draft.current = {
-                  key: draftKey,
-                  content,
-                  target: readMarkdownPreviewSelection(rootRef?.current, blockKey, selectedText),
-                  operationId: createNonSecureContextUuid()
-                }
+                const started = draft.current?.key === draftKey ? draft.current : null
+                // One whose text is gone is put on what is there now, not closed.
+                const isMeantAnew =
+                  Boolean(selectedText) || (started !== null && !isOnItsText(started, placeNow()))
+                startDraft(blockKey, selectedText)
                 setAnnotationSelection(selectedText ? { blockKey, selectedText } : null)
-                setActiveAnnotationBlockKey((current) => (current === blockKey ? null : blockKey))
+                setActiveAnnotationBlockKey((current) =>
+                  current === blockKey && !isMeantAnew ? null : blockKey
+                )
               }}
             >
               <Plus className="size-3" />
             </button>
           ) : null}
-          {activeAnnotationBlockKey === blockKey ? (
+          {open ? (
             <MarkdownPreviewAnnotationComposer
               key={draftKey}
+              written={open.written}
               lineNumber={range.endLine}
               startLine={startLine}
               quote={
-                formatMarkdownReviewCardQuote(activeSelectedText) ??
-                annotationQuote ??
+                formatMarkdownReviewCardQuote(activeSelectedText ?? annotationQuote) ??
                 getMarkdownReviewCardQuote(content, { startLine, lineNumber: range.endLine })
               }
               onCancel={() => {
@@ -293,19 +296,19 @@ export function useMarkdownPreviewAnnotationRenderers({
                 <MarkdownPositionActions
                   comment={comment}
                   start={move.start}
-                  disabled={Boolean(move.note || activeAnnotationBlockKey)}
+                  disabled={Boolean(move.note || openNote)}
                 />
               </div>
             ))}
           </div>
-        </div>
+        </BlockNotes>
       )
     },
     [
       move,
       positions,
       rootRef,
-      activeAnnotationBlockKey,
+      openNote,
       activeReviewCommentId,
       attentionReviewCommentId,
       addDiffComment,
@@ -330,18 +333,22 @@ export function useMarkdownPreviewAnnotationRenderers({
   const wrapAnnotatedBlock = useCallback(
     (
       tagName: string,
-      node: MarkdownPreviewPositionNode | undefined,
-      rendered: React.ReactNode
+      node: PlacedNode | undefined,
+      rendered: React.ReactNode,
+      /** What a note on it quotes when it has no words of its own. */
+      quote?: string
     ): React.ReactNode => {
       const range = getMarkdownPreviewBlockRange(node)
       if (!range) {
         return rendered
       }
-      const blockKey = `${tagName}:${range.startLine}-${range.endLine}`
+      const lines = `${tagName}:${range.startLine}-${range.endLine}`
+      // The cells of a table can be on one line.
+      const blockKey = quote ? `${lines}:${node?.position?.start?.column}` : lines
       const controls = renderAnnotationControls(
         range,
         blockKey,
-        getMarkdownPreviewAnnotationQuote(rendered)
+        quote ?? getMarkdownPreviewAnnotationQuote(rendered)
       )
       if (!controls) {
         // Without review controls there is no wrapper, so the block itself names its source lines;
@@ -357,15 +364,17 @@ export function useMarkdownPreviewAnnotationRenderers({
         <div
           className={cn(
             'markdown-annotation-block',
-            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes',
+            getMarkdownCommentsForRange(range, blockKey).length > 0 && 'has-review-notes',
             activeAnnotationBlockKey === blockKey && 'is-adding-note'
           )}
           data-source-line={range.startLine}
           data-source-end-line={range.endLine}
           data-annotation-block-key={blockKey}
+          data-annotation-quote={quote}
+          data-notes-beside={AROUND_BLOCKS.has(tagName) ? tagName : undefined}
           onClick={(event) => handleAnnotatedMarkdownBlockClick(range, event)}
         >
-          {rendered}
+          {AROUND_BLOCKS.has(tagName) ? <BlocksBeside>{rendered}</BlocksBeside> : rendered}
           {controls}
         </div>
       )
@@ -378,9 +387,12 @@ export function useMarkdownPreviewAnnotationRenderers({
     ]
   )
 
+  const canAnnotate = markdownAnnotationsEnabled && foundation.canShowReviewTools
+
   return useMemo(
     () => ({
       activeAnnotationBlockKey,
+      canAnnotate,
       renderAnnotationControls,
       wrapAnnotatedBlock,
       getMarkdownCommentsForRange,
@@ -388,6 +400,7 @@ export function useMarkdownPreviewAnnotationRenderers({
     }),
     [
       activeAnnotationBlockKey,
+      canAnnotate,
       getMarkdownCommentsForRange,
       handleAnnotatedMarkdownBlockClick,
       renderAnnotationControls,
