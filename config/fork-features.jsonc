@@ -5937,6 +5937,9 @@
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-comment-blocks.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-layout.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
+        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-annotation-highlight.ts",
+        "src/shared/markdown-embed-blocks/block-keys.ts",
+        "src/shared/identifiers/non-secure-context-uuid.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/quoted-nodes.ts",
         "src/renderer/src/markdown-embed-blocks/rich-text/seen-text.ts",
         "src/renderer/src/i18n/i18n.ts",
@@ -6084,6 +6087,16 @@
           "file": "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-foundation.ts",
           "mustContain": "source.commentOwner",
           "why": "Allow notes in folder previews only when the source owner and root are both known."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-foundation.ts",
+          "mustContain": "useOpenNote(",
+          "why": "A note that is being written stays on its block when the document changes around it."
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewAnnotationComposer.tsx",
+          "mustContain": "useWrittenNote(",
+          "why": "What is written so far is still in the input when that is drawn on another block."
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewReviewToolbar.tsx",

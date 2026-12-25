@@ -1,6 +1,7 @@
 import { nodesByQuote } from '@/markdown-embed-blocks/rich-text/quoted-nodes'
 import { seenTextOf } from '@/markdown-embed-blocks/rich-text/seen-text'
 import { markdownNoteAnchor } from '../../../../shared/markdown-review-anchor-recovery/markdown-note'
+import { richMarkdownAnnotationHighlightPluginKey } from '../editor/rich-markdown/review/rich-markdown-annotation-highlight'
 import { getRichMarkdownCommentBlocks } from '../editor/rich-markdown/review/rich-markdown-comment-blocks'
 import { isRichMarkdownVisibleBlockStart } from '../editor/rich-markdown/review/rich-markdown-visible-text-map'
 import {
@@ -295,11 +296,20 @@ export function captureRichMarkdownPositionInput(
   },
   offset: number
 ) {
+  const live = editor && !editor.isDestroyed ? editor : null
+  // What is marked in the document went along with what changed while the note was written.
+  const marked = live && richMarkdownAnnotationHighlightPluginKey.getState(live.state)?.activeRange
+  const { from, to } = marked ?? target
+  const blocks =
+    live && marked
+      ? getRichMarkdownCommentBlocks(live).filter((block) => block.to > from && block.from < to)
+      : []
+  const startLine = blocks[0]?.startLine ?? target.startLine ?? target.lineNumber
+  const lineNumber = blocks.at(-1)?.endLine ?? target.lineNumber
   return {
-    startLine: target.startLine === undefined ? undefined : target.startLine + offset,
-    lineNumber: target.lineNumber + offset,
+    startLine: startLine === lineNumber ? undefined : startLine + offset,
+    lineNumber: lineNumber + offset,
     selectedText: target.selectedText,
-    markdownAnchor:
-      editor && !editor.isDestroyed ? captureRichMarkdownPosition(editor, target) : undefined
+    markdownAnchor: live ? captureRichMarkdownPosition(live, { ...target, from, to }) : undefined
   }
 }

@@ -9,7 +9,11 @@ import { getRichMarkdownCommentBlocks } from '../editor/rich-markdown/review/ric
 import { measureRichMarkdownReviewNotePositions } from '../editor/rich-markdown/review/rich-markdown-review-note-positioning'
 import { captureMarkdownPosition } from './markdown-position'
 import { buildMarkdownAnchorDocumentIndex } from './markdown-review-anchor-document'
-import { captureRichMarkdownPosition } from './rich-markdown-anchor-document'
+import {
+  captureRichMarkdownPosition,
+  captureRichMarkdownPositionInput
+} from './rich-markdown-anchor-document'
+import { richMarkdownAnnotationHighlightPluginKey } from '../editor/rich-markdown/review/rich-markdown-annotation-highlight'
 import {
   resolveMarkdownReviewAnchorPosition,
   resolveMarkdownReviewHighlightRanges,
@@ -250,6 +254,30 @@ describe('saved Markdown review anchors', () => {
         expect(captureRichMarkdownPosition(editor, target)).toEqual(saved)
       }
     }
+  })
+
+  it('saves a note where its text is by then when the document changed while it was written', () => {
+    const { editor, resolve, comment } = fixture('甲\n\n同一句\n\n乙\n\n同一句\n\n丙')
+    const secondPlace = (): number => {
+      let place = -1
+      editor.state.doc.descendants(({ text }, pos) => {
+        place = text === '同一句' ? pos : place
+      })
+      return place
+    }
+    const from = secondPlace()
+    const target = { from, to: from + 3, selectedText: '同一句', lineNumber: 7 }
+    const activeRange = { from: target.from, to: target.to }
+    editor.view.dispatch(
+      editor.state.tr.setMeta(richMarkdownAnnotationHighlightPluginKey, { activeRange })
+    )
+    const { schema, tr } = editor.state
+    const added = ['新一', '新二'].map((text) => schema.node('paragraph', null, schema.text(text)))
+    editor.view.dispatch(tr.insert(0, added))
+    const saved = captureRichMarkdownPositionInput(editor, target, 100)
+    expect(saved).toMatchObject({ lineNumber: 111, startLine: undefined, selectedText: '同一句' })
+    expect(secondPlace()).toBeGreaterThan(from)
+    expect(resolve({ ...comment, ...saved }).top).toBe(secondPlace() + 20)
   })
 
   it('preserves every note and stacks unresolved cards in an emptied document', () => {

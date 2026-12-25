@@ -1,12 +1,13 @@
-import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { BlockNotes, BlocksBeside } from '@/markdown-embed-blocks/NotesBeside'
 import { MarkdownPositionActions } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
 import { getMarkdownReviewAnchorLabel } from '../../../markdown-review-anchor-recovery/review-anchor-position'
 import { captureCopy } from '../../../markdown-review-anchor-recovery/preview-positions'
 import {
-  matchesPreviewDraft,
-  readMarkdownPreviewSelection
-} from '../../../markdown-review-anchor-recovery/preview-document'
+  isStillOnItsText,
+  startNoteDraft,
+  type NoteDraft
+} from '../../../markdown-review-anchor-recovery/note-draft'
+import { useNoteFollowsContent } from '../../../markdown-review-anchor-recovery/use-open-note'
 import { diffCommentOwnerKey } from '@/store/slices/diff-comments/diff-comment-owner'
 import { cloneElement, isValidElement, useCallback, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
@@ -55,6 +56,8 @@ export function useMarkdownPreviewAnnotationRenderers({
   const {
     commentOwner,
     sourceRelativePath,
+    openNote,
+    keepOpenNoteOn,
     activeAnnotationBlockKey,
     setActiveAnnotationBlockKey,
     annotationSelection,
@@ -74,15 +77,10 @@ export function useMarkdownPreviewAnnotationRenderers({
     handleCopyMarkdownReviewNote
   } = reviewActions
 
-  const draft = useRef<{
-    key: string
-    content: string
-    quote?: string
-    target: ReturnType<typeof readMarkdownPreviewSelection>
-    operationId: string
-  } | null>(null)
+  const draft = useRef<NoteDraft | null>(null)
   const { rootRef } = foundation
   const { positions, move } = reviewActions
+  useNoteFollowsContent(content, openNote, keepOpenNoteOn)
   const renderAnnotationControls = useCallback(
     (
       range: MarkdownPreviewBlockRange,
@@ -97,38 +95,29 @@ export function useMarkdownPreviewAnnotationRenderers({
       }
       const commentsForBlock = getMarkdownCommentsForRange(range, blockKey)
       const startLine = range.startLine === range.endLine ? undefined : range.startLine
+      const open = openNote?.blockKey === blockKey ? openNote : null
+      const openedOn = open?.openedOn ?? blockKey
       const activeSelectedText =
-        annotationSelection?.blockKey === blockKey ? annotationSelection.selectedText : undefined
+        annotationSelection?.blockKey === openedOn ? annotationSelection.selectedText : undefined
 
       const draftKey = JSON.stringify([
         diffCommentOwnerKey(commentOwner),
         sourceRelativePath,
-        blockKey
+        openedOn
       ])
+      const placeNow = () => ({
+        root: rootRef?.current,
+        blockKey,
+        content,
+        quote: annotationQuote
+      })
       const startDraft = (selectedText?: string) =>
-        (draft.current = {
-          key: draftKey,
-          content,
-          quote: annotationQuote,
-          target: readMarkdownPreviewSelection(rootRef?.current, blockKey, selectedText),
-          operationId: createNonSecureContextUuid()
-        })
+        (draft.current = startNoteDraft(draftKey, placeNow(), selectedText))
       const handleSubmit = async (body: string): Promise<boolean> => {
         const started =
           draft.current?.key === draftKey ? draft.current : startDraft(activeSelectedText)
         const captured = started.target
-        if (
-          started.content !== content &&
-          (captured
-            ? !matchesPreviewDraft(rootRef?.current, blockKey, captured)
-            : started.quote !== annotationQuote)
-        ) {
-          toast.error(
-            translate(
-              'markdownReviewAnchorRecovery.failed',
-              'Position not saved. Check the note and select the text again.'
-            )
-          )
+        if (!isStillOnItsText(started, placeNow())) {
           return false
         }
         const selectedText =
@@ -188,17 +177,22 @@ export function useMarkdownPreviewAnnotationRenderers({
                 const selectedText = block
                   ? getMarkdownAnnotationSelectedText(block, window.getSelection())
                   : undefined
+                // A note whose text has changed is put on what is there now, not closed.
+                const isMeantAnew = Boolean(selectedText) || draft.current?.content !== content
                 startDraft(selectedText)
-                setAnnotationSelection(selectedText ? { blockKey, selectedText } : null)
-                setActiveAnnotationBlockKey((current) => (current === blockKey ? null : blockKey))
+                setAnnotationSelection(selectedText ? { blockKey: openedOn, selectedText } : null)
+                setActiveAnnotationBlockKey((current) =>
+                  current === blockKey && !isMeantAnew ? null : blockKey
+                )
               }}
             >
               <Plus className="size-3" />
             </button>
           ) : null}
-          {activeAnnotationBlockKey === blockKey ? (
+          {open ? (
             <MarkdownPreviewAnnotationComposer
               key={draftKey}
+              writtenRef={open.writtenRef}
               lineNumber={range.endLine}
               startLine={startLine}
               quote={
@@ -297,7 +291,7 @@ export function useMarkdownPreviewAnnotationRenderers({
                 <MarkdownPositionActions
                   comment={comment}
                   start={move.start}
-                  disabled={Boolean(move.note || activeAnnotationBlockKey)}
+                  disabled={Boolean(move.note || openNote)}
                 />
               </div>
             ))}
@@ -309,7 +303,7 @@ export function useMarkdownPreviewAnnotationRenderers({
       move,
       positions,
       rootRef,
-      activeAnnotationBlockKey,
+      openNote,
       activeReviewCommentId,
       attentionReviewCommentId,
       addDiffComment,
