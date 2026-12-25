@@ -137,7 +137,7 @@ export function useFileShare(
       setBusy(action.action)
       setFailure(null)
       let source = sourceRef.current
-      const worktree = 'id:' + source.worktreeId
+      const worktree = `id:${source.worktreeId}`
       try {
         if (
           action.action === 'lookup' &&

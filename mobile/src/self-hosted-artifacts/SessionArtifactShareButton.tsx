@@ -3,7 +3,10 @@ import { MOBILE_ARTIFACT_SHARE_DOCUMENT_PATTERN } from '../../../src/shared/self
 import type { MobileSessionController } from '../session/use-mobile-session-controller'
 import { MobileArtifactShareButton } from './MobileArtifactShareButton'
 
-export function sessionArtifactShareButton(controller: MobileSessionController) {
+export function sessionArtifactShareButton(
+  controller: MobileSessionController,
+  press: (action: () => void) => () => void
+) {
   const { activeSessionTab: tab, hostId, worktreeId } = controller
   if (
     !tab ||
@@ -21,6 +24,7 @@ export function sessionArtifactShareButton(controller: MobileSessionController) 
     <MobileArtifactShareButton
       key={JSON.stringify([hostId, worktreeId, tab.id, tab.filePath, tab.relativePath])}
       hostId={hostId}
+      press={press}
       source={{
         source: 'session',
         worktreeId,

@@ -2039,7 +2039,7 @@
             "config/scripts/build/mobile-web-app/mobile-web-page-routes.mjs",
             "mobile/web-entry/web-overrides.json",
             "src/main/runtime/rpc/server/runtime-rpc-mobile-method-routing.ts",
-            "src/main/runtime/rpc/callers/teammate-method-classes.json",
+            "src/main/integration-builds/fork-teammate-method-classes.ts",
             "mobile/src/i18n/locales/de.json",
             "mobile/src/i18n/locales/en.json",
             "mobile/src/i18n/locales/es.json",

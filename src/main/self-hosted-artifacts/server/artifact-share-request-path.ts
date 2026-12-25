@@ -7,7 +7,7 @@ import {
 } from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { isDeniedArtifactSharePath } from '../../../shared/self-hosted-artifacts/artifact-share-denied-paths'
 import { isUnsafeArtifactSharePathSegment } from '../../../shared/self-hosted-artifacts/artifact-share-url'
-import { relativePathInsideRoot } from '../artifact-share-owner-paths'
+import { isDeniedArtifactFile, relativePathInsideRoot } from '../artifact-share-owner-paths'
 
 export type ArtifactShareRequestTarget =
   | { kind: 'identity' }
@@ -87,11 +87,7 @@ export async function resolveArtifactShareRequestFile(
       candidateStat = await stat(candidate)
     }
     const relativePath = relativePathInsideRoot(canonicalRoot, candidate)
-    if (
-      !candidateStat.isFile() ||
-      relativePath === null ||
-      isDeniedArtifactSharePath(relativePath)
-    ) {
+    if (!candidateStat.isFile() || relativePath === null || isDeniedArtifactFile(candidate)) {
       return null
     }
     return { absolutePath: candidate, relativePath, size: candidateStat.size }

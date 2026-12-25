@@ -22,6 +22,7 @@ type Props = {
   hostId: string
   source: ShareSource
   unsaved?: boolean
+  press?: (action: () => void) => () => void
   onSourceRefreshed?: (source: MobileTerminalArtifactPreviewSource) => void
 }
 
@@ -37,13 +38,14 @@ export function MobileArtifactShareButton(props: Props) {
   if (!canShareDocument(props.source)) {
     return null
   }
+  const showPanel = () => setOpen(true)
   return (
     <>
       <NavBarButton
         icon={Share2}
         active={open}
         accessibilityLabel={t('lanShare.title', 'Share on local network')}
-        onPress={() => setOpen(true)}
+        onPress={props.press ? props.press(showPanel) : showPanel}
       />
       {shown ? (
         <BottomDrawer visible={open} onClose={() => setOpen(false)}>

@@ -38,6 +38,7 @@ const FORK_REFUSED_METHODS = [
   'artifactShare.hostStatus',
   'artifactShare.list',
   'artifactShare.lookup',
+  'artifactShare.mobileFile',
   'artifactShare.share',
   'artifactShare.stopWorkspace',
   // workspace-session-mentions

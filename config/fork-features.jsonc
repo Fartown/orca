@@ -4087,8 +4087,8 @@
           "why": "配对手机只在文件所在主机请求分享。"
         },
         {
-          "file": "src/main/runtime/rpc/callers/teammate-method-classes.json",
-          "mustContain": "artifactShare.mobileFile",
+          "file": "src/main/integration-builds/fork-teammate-method-classes.ts",
+          "mustContain": "'artifactShare.mobileFile'",
           "why": "分享给同事的智能体不获得手机分享权限。"
         },
         {

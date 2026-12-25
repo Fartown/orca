@@ -734,7 +734,6 @@
     "aiVault.searchSessions",
     "aiVault.searchStatus",
     "aiVault.setSearchEnabled",
-    "artifactShare.mobileFile",
     "artifacts.delete",
     "artifacts.getPublishedLink",
     "artifacts.list",

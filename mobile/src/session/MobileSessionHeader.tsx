@@ -163,7 +163,7 @@ export function MobileSessionHeader({
       void forceReconnectHost(hostId)
     }
   }
-  const shareButton = sessionArtifactShareButton(controller)
+  const shareButton = sessionArtifactShareButton(controller, press)
   const trailing = (
     <>
       {shareButton}
