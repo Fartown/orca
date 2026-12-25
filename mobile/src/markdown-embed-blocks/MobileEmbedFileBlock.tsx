@@ -81,23 +81,23 @@ function FileContent({
   const host = useRouteShown() && connected ? client : null
   const refreshes = useContext(MobileEmbedRefreshContext)
   const returns = useReturns()
-  const read = useEffectEvent((from: MobileFilePreviewRpcSender, file: MobileEmbedFile) =>
-    readMobileEmbedFile(from, file, text !== undefined)
+  const read = useEffectEvent(
+    (from: MobileFilePreviewRpcSender, file: MobileEmbedFile, signal: AbortSignal) =>
+      readMobileEmbedFile(from, file, text !== undefined, signal)
   )
   useEffect(() => {
     if (!wanted || !host || documentPath === null) {
       return
     }
-    let isLatest = true
-    void read(host, { worktreeId, documentPath, path }).then(
-      (content) => isLatest && setRead((now) => (now.text === content ? now : { text: content })),
+    const left = new AbortController()
+    void read(host, { worktreeId, documentPath, path }, left.signal).then(
+      (content) =>
+        left.signal.aborted || setRead((now) => (now.text === content ? now : { text: content })),
       // What has been read stays when it cannot be read again.
       (reason: unknown) =>
-        isLatest && setRead((now) => (now.text === undefined ? { error: reason } : now))
+        left.signal.aborted || setRead((now) => (now.text === undefined ? { error: reason } : now))
     )
-    return () => {
-      isLatest = false
-    }
+    return () => left.abort()
   }, [attempt, documentPath, host, path, refreshes, returns, wanted, worktreeId])
   const retry = (): void => {
     setRead({})

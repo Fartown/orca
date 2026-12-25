@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import { throwIfSignalAborted } from '../../../src/shared/concurrency/abort-signal-reason'
 import { isRuntimePathAbsolute } from '../../../src/shared/file-access/cross-platform-path'
 import { resolveMobileMarkdownHostFileLink } from '../files/markdown/mobile-markdown-host-file-link'
 import { workspacePathBeside } from '../files/markdown/mobile-markdown-image-source'
@@ -58,23 +59,29 @@ async function findBeside(
 
 /**
  * The whole text of a file beside a document; empty when nothing is in it. One that was read before
- * is only sent again when it has changed, or when the computer is too old to say so.
+ * is only sent again when it has changed, or when the computer is too old to say so. Nothing more
+ * is asked for once `signal` says that nobody waits for it.
  */
 export async function readMobileEmbedFile(
   client: MobileFilePreviewRpcSender,
   named: MobileEmbedFile,
-  wasRead: boolean
+  wasRead: boolean,
+  signal: AbortSignal
 ): Promise<string> {
   const source = await findBeside(client, named)
+  throwIfSignalAborted(signal)
   const file =
     source.source === 'terminalArtifact' ? { source: source.source, artifact: source } : source
   if (wasRead) {
-    const now = await readMobileHtmlFileViaChunks(client, file)
+    const now = await readMobileHtmlFileViaChunks(client, file, { signal })
     if (now.status === 'ready') {
       return now.content
     }
+    throwIfSignalAborted(signal)
   }
-  const read = await loadMobileFilePreview(client, source)
+  const isCurrent = (): boolean => !signal.aborted
+  const read = await loadMobileFilePreview(client, source, undefined, { isCurrent, signal })
+  throwIfSignalAborted(signal)
   if (read.status === 'empty') {
     return ''
   }
@@ -85,7 +92,7 @@ export async function readMobileEmbedFile(
     return read.content
   }
   // One read stops at half a megabyte, which a board with pictures in it soon is.
-  const whole = await readMobileHtmlFileViaChunks(client, file)
+  const whole = await readMobileHtmlFileViaChunks(client, file, { signal })
   if (whole.status === 'unavailable') {
     throw new Error('file_too_large')
   }

@@ -65,7 +65,7 @@ export type MobileHtmlChunkReadResult =
 export async function readMobileHtmlFileViaChunks(
   client: MobileFilePreviewRpcSender,
   target: MobileMediaDownloadTarget,
-  options: Pick<TerminalArtifactRetryOptions, 'isCurrent'> & {
+  options: Pick<TerminalArtifactRetryOptions, 'isCurrent' | 'signal'> & {
     refreshTerminalArtifactSource?: (
       source: MobileTerminalArtifactPreviewSource,
       refusal: RpcFailure['error'],
@@ -74,6 +74,7 @@ export async function readMobileHtmlFileViaChunks(
   } = {}
 ): Promise<MobileHtmlChunkReadResult> {
   const controller = new AbortController()
+  options.signal?.addEventListener('abort', () => controller.abort(), { once: true })
   const abortWhenStale = () => {
     if (options.isCurrent?.() === false) {
       controller.abort()
@@ -176,6 +177,7 @@ export async function settleMobileFilePreviewRead(
         : { worktreeId: source.worktreeId, relativePath: source.relativePath },
       {
         isCurrent: options.isCurrent,
+        signal: options.signal,
         refreshTerminalArtifactSource: async (artifact, refusal, signal) => {
           const refreshed = await refreshTerminalArtifactSourceAfterGrantFailure(
             client,

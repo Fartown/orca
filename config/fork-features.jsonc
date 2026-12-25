@@ -7584,7 +7584,6 @@
         "mobile/src/files/media/presentation/MobilePanZoomImage.tsx",
         "mobile/src/files/preview/mobile-file-preview-operations.ts",
         "mobile/src/files/preview/mobile-file-preview-request.ts",
-        "mobile/src/files/preview/mobile-html-chunk-read.ts",
         "mobile/src/files/session-documents/mobile-task-file-path.ts",
         "mobile/src/files/session-documents/MobileMarkdownNoteBar.tsx",
         "mobile/src/files/session-documents/session-document-state.ts",
@@ -7924,6 +7923,11 @@
           "file": "mobile/src/files/markdown/MobileFileMarkdownPreview.tsx",
           "mustContain": "path: isPathKnown ? relativePath : null",
           "why": "but none before the host has said where a document from an older tab is, or another file of that name would be shown"
+        },
+        {
+          "file": "mobile/src/files/preview/mobile-html-chunk-read.ts",
+          "mustContain": "options.signal?.addEventListener('abort'",
+          "why": "nor any more of one once its document is closed"
         },
         {
           "file": "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
