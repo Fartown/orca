@@ -107,8 +107,12 @@ export function ShareHtmlViewer({
             webviewRef={frame}
             comments={comments}
             onSubmit={submit}
-            onEdit={editComment}
-            onDelete={deleteComment}
+            onEdit={(original, body, position) =>
+              editComment(original.id, body, original.updatedAt ?? original.createdAt, position)
+            }
+            onDelete={(original) =>
+              deleteComment(original.id, original.updatedAt ?? original.createdAt)
+            }
             shared
             file={location.pathname}
           />

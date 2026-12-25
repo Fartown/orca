@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createCommentEditor } from './ReviewCommentComposer'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
@@ -31,6 +32,7 @@ export type ShareCommentsState = {
   moving: ArtifactShareComment | null
   moveComment: (comment: ArtifactShareComment) => void
   draft: ShareCommentDraft | null
+  editor?: ReturnType<typeof createCommentEditor>
   startDraft: (draft: ShareCommentDraft) => void
   cancelDraft: () => void
   /** The comment whose card and text are emphasized, from a hover, focus or click on its text. */
@@ -87,7 +89,11 @@ export function ShareCommentsProvider({
   const [available, setAvailable] = useState(false)
   const [comments, setComments] = useState<ArtifactShareComment[]>([])
   const [moving, moveComment] = useState<ArtifactShareComment | null>(null)
-  const [draft, setDraft] = useState<ShareCommentDraft | null>(null)
+  const [composition, setComposition] = useState<{
+    target: ShareCommentDraft
+    editor: ReturnType<typeof createCommentEditor>
+  } | null>(null)
+  const draft = composition?.target ?? null
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
   const [attentionCommentId, setAttentionCommentId] = useState<string | null>(null)
   const attentionTimer = useRef(0)
@@ -155,13 +161,13 @@ export function ShareCommentsProvider({
   }, [html])
 
   const cancelDraft = useCallback(() => {
-    setDraft(null)
+    setComposition(null)
     moveComment(null)
   }, [])
   const startDraft = useCallback(
     (target: ShareCommentDraft) => {
       if (!draft && (!moving || target.anchorContext?.markdown)) {
-        setDraft(target)
+        setComposition({ target, editor: createCommentEditor(moving?.body) })
       } else if (moving && !draft) {
         toast.error(
           t(
@@ -202,7 +208,7 @@ export function ShareCommentsProvider({
           : [...current, result.comment]
       )
       setActiveCommentId(result.comment.id)
-      setDraft(null)
+      setComposition(null)
       return result.comment
     },
     [draft, html, write, sourceVersion]
@@ -278,6 +284,7 @@ export function ShareCommentsProvider({
       available,
       comments,
       draft,
+      editor: composition?.editor,
       startDraft,
       moving,
       moveComment,
@@ -294,6 +301,7 @@ export function ShareCommentsProvider({
       available,
       comments,
       draft,
+      composition,
       moving,
       startDraft,
       cancelDraft,

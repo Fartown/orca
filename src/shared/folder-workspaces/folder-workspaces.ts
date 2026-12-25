@@ -1,3 +1,4 @@
+import { restoreClearedShareNotes } from '../self-hosted-artifacts/cleared-share-notes'
 import type { FolderWorkspace } from './folder-workspace-types'
 import type { ProjectGroup } from '../project/groups/project-group-types'
 import { isTuiAgent } from '../agent-launch/catalog/tui-agent-config'
@@ -191,6 +192,7 @@ export function normalizeFolderWorkspaces(
       updatedAt:
         typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : now,
       // Legacy #14112 builds stored notes inline; canonical storage is PersistedState.folderWorkspaceDiffComments.
+      ...restoreClearedShareNotes(raw.clearedShareNoteIds),
       ...(Array.isArray(raw.diffComments) ? { diffComments: raw.diffComments } : {}),
       // Entries are validated where they are read (external-conversation-links.ts).
       ...(Array.isArray(raw.externalConversations)

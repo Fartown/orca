@@ -100,6 +100,38 @@ describe('Markdown static selection verification', () => {
     ).toEqual({ reason: 'ambiguous' })
   })
 
+  it('does not let short context override two conflicting neighbors after a repeated block is removed', () => {
+    const prefix = '甲'.repeat(64)
+    const suffix = '乙'.repeat(64)
+    const saved = selection('下载')
+    const target = {
+      ...saved,
+      anchorContext: {
+        prefix,
+        suffix,
+        markdown: {
+          ...saved.anchorContext.markdown,
+          repeated: true,
+          before: fingerprintPayload(`年报${prefix}`),
+          after: fingerprintPayload(`${suffix}年报`)
+        }
+      }
+    }
+    const remaining = [`月报${prefix}`, '下载', `${suffix}月报`].join('\n\n')
+    const both = [`年报${prefix}`, '下载', `${suffix}年报`, remaining].join('\n\n')
+    expect(createMarkdownSourceVerifier(both)(target)).toEqual({ startLine: 3, endLine: 3 })
+    expect(createMarkdownSourceVerifier(remaining)(target)).toEqual({ reason: 'ambiguous' })
+    expect(
+      createMarkdownSourceVerifier(both)({
+        ...target,
+        anchorContext: {
+          ...target.anchorContext,
+          markdown: { ...target.anchorContext.markdown, ambiguousAtCapture: true }
+        }
+      })
+    ).toEqual({ reason: 'ambiguous' })
+  })
+
   it('checks the entire selection across blocks even when the stored excerpt is shorter', () => {
     const initial = 'A'.repeat(2020)
     const mark = selection(`${initial} last block`)

@@ -7,6 +7,9 @@ const Digest = lazyZodSchema(() => z.string().regex(/^[0-9a-f]{64}$/))
 export const MarkdownEvidence = lazyZodSchema(() =>
   z.object({
     repeated: z.boolean(),
+    span: Digest.optional(),
+    repeatedInBlockOnly: z.literal(true).optional(),
+    ambiguousAtCapture: z.literal(true).optional(),
     length: z.number().int().positive().max(100_000_000),
     digest: Digest,
     block: Digest.optional(),

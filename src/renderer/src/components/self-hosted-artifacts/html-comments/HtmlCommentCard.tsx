@@ -1,5 +1,6 @@
 import { usePositionLabel } from '../share-viewer/use-position-label'
-import { memo, useRef } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import { Button } from '@/components/ui/button'
 import type { ShareCommentDraft } from '../share-viewer/share-viewer-comments-state'
 import { toast } from 'sonner'
@@ -10,15 +11,17 @@ import type { ArtifactShareComment } from '../../../../../shared/self-hosted-art
 import { formatCommentTime } from '../share-viewer/ShareMarkdownComment'
 import type { HtmlPlacement } from './html-comment-surface'
 
-export type HtmlCommentItem = ArtifactShareComment & { sentAt?: number }
+export type HtmlCommentItem = ArtifactShareComment & {
+  sentAt?: number
+  privateRevision?: DiffComment
+}
 export type HtmlCommentActions = {
   onEdit: (
-    id: string,
+    original: HtmlCommentItem,
     body: string,
-    version: string,
     position?: ShareCommentDraft
   ) => Promise<boolean>
-  onDelete: (id: string, version: string) => Promise<boolean>
+  onDelete: (original: HtmlCommentItem) => Promise<boolean>
 }
 
 export function useHtmlExcerpt({
@@ -41,6 +44,30 @@ export function useHtmlExcerpt({
   return quote
 }
 
+// Only keep the editor mounted. Removed notes must never re-enter the mark or send lists.
+export function useRetainedHtmlEdits(comments: HtmlCommentItem[]) {
+  const [editing, setEditing] = useState(() => new Map<string, HtmlCommentItem>())
+  const trackEdit = useCallback((comment: HtmlCommentItem, started: boolean) => {
+    setEditing((current) => {
+      const next = new Map(current)
+      if (started) {
+        next.set(comment.id, comment)
+      } else {
+        next.delete(comment.id)
+      }
+      return next
+    })
+  }, [])
+  const removed = useMemo(() => {
+    const items = new Map(editing)
+    for (const item of comments) {
+      items.delete(item.id)
+    }
+    return items
+  }, [comments, editing])
+  return { editing, removed, trackEdit }
+}
+
 export const HtmlCommentCard = memo(function HtmlCommentCard({
   comment,
   active,
@@ -48,6 +75,8 @@ export const HtmlCommentCard = memo(function HtmlCommentCard({
   jump,
   failed,
   shared,
+  editDeleted,
+  trackEdit,
   reveal,
   changePosition,
   onDelete,
@@ -59,6 +88,8 @@ export const HtmlCommentCard = memo(function HtmlCommentCard({
   jump: boolean
   failed: boolean
   shared: boolean
+  editDeleted: boolean
+  trackEdit: (comment: HtmlCommentItem, active: boolean) => void
   reveal: (id: string) => void
   changePosition?: (comment: HtmlCommentItem) => void
 }): React.JSX.Element {
@@ -67,13 +98,16 @@ export const HtmlCommentCard = memo(function HtmlCommentCard({
   const quote = useHtmlExcerpt(comment)
   const { id } = comment
   const version = comment.updatedAt ?? comment.createdAt
-  const editVersion = useRef(version)
+  const editBase = useRef(comment)
   const change = async (operation: () => Promise<boolean>): Promise<boolean> => {
-    const ok = await operation().catch(() => false)
-    if (!ok && !shared) {
-      toast.error(t('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment'))
+    try {
+      return await operation()
+    } catch {
+      if (!shared) {
+        toast.error(t('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment'))
+      }
+      return false
     }
-    return ok
   }
   return (
     <div
@@ -89,7 +123,7 @@ export const HtmlCommentCard = memo(function HtmlCommentCard({
           event.target.closest('button') &&
           !event.currentTarget.querySelector('textarea')
         ) {
-          editVersion.current = version
+          editBase.current = comment
         }
       }}
       onClick={(event) => {
@@ -114,8 +148,11 @@ export const HtmlCommentCard = memo(function HtmlCommentCard({
         sentAt={comment.sentAt}
         quote={formatMarkdownReviewCardQuote(quote)}
         body={comment.body}
-        onDelete={() => void change(() => onDelete(id, version))}
-        onSubmitEdit={(body) => change(() => onEdit(id, body, editVersion.current))}
+        editRevision={comment.privateRevision}
+        editDeleted={editDeleted}
+        onEditingChange={(editing) => trackEdit(comment, editing)}
+        onDelete={editDeleted ? undefined : () => void change(() => onDelete(comment))}
+        onSubmitEdit={(body) => change(() => onEdit(editBase.current, body))}
       />
       {comment.anchorContext?.html?.original?.quote && (
         <details

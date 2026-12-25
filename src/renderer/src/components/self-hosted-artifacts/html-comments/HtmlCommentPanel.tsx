@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -10,6 +9,8 @@ import {
   type RefObject
 } from 'react'
 import { MessageSquare, MessageSquarePlus, Plus, Scan, X } from 'lucide-react'
+import { useComposedRefs } from 'radix-ui/internal'
+import { useElementSize } from '@/hooks/use-element-size'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
@@ -20,6 +21,7 @@ import type {
 import { ReviewCommentComposer } from '../share-viewer/ReviewCommentComposer'
 import {
   HtmlCommentCard,
+  useRetainedHtmlEdits,
   useHtmlExcerpt,
   type HtmlCommentActions,
   type HtmlCommentItem
@@ -39,22 +41,6 @@ type HtmlCommentProps = HtmlCommentActions & {
   actions?: ReactNode
 }
 
-function usePanelWidth(root: RefObject<HTMLDivElement | null>): boolean {
-  const [narrow, setNarrow] = useState(true)
-  useLayoutEffect(() => {
-    const parent = root.current?.parentElement
-    if (!parent) {
-      return
-    }
-    const resize = (): void => setNarrow(parent.clientWidth < 760)
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(parent)
-    return () => observer.disconnect()
-  }, [root])
-  return narrow
-}
-
 export function HtmlCommentPanel({
   webviewRef,
   file,
@@ -71,7 +57,9 @@ export function HtmlCommentPanel({
   const rail = useRef<HTMLDivElement>(null)
   const session = useRef<ReturnType<typeof openHtmlReview> | null>(null)
   const awaiting = useRef<string | null>(null)
-  const narrow = usePanelWidth(root)
+  const { ref: measure, size } = useElementSize<HTMLDivElement>()
+  const panelRef = useComposedRefs(root, measure)
+  const narrow = (size?.width ?? 0) < 760
   const [selection, setSelection] = useState<ReturnType<typeof positionHtmlSelection>>(null)
   const [active, setActive] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -83,10 +71,12 @@ export function HtmlCommentPanel({
   const [reselect, setReselect] = useState(false)
   const moving = useRef<HtmlCommentItem | null>(null)
   const composer = useHtmlCommentDraft(webviewRef, session, file, loadSource, onSubmit, onEdit)
+  const { editing, removed, trackEdit } = useRetainedHtmlEdits(comments)
+  const count = comments.length + removed.size
   const draft = composer.draft?.selection
   const excerpt = useHtmlExcerpt(draft ?? {})
   const open =
-    !reselect && !(narrow && picking) && (!!draft || (comments.length > 0 && (expanded ?? !narrow)))
+    !reselect && !(narrow && picking) && (!!draft || (count > 0 && (expanded ?? !narrow)))
   const label = t('auto.components.selfHostedArtifacts.shareViewer.comments', 'Comments')
   const choose = t('auto.components.selfHostedArtifacts.shareViewer.pickElement', 'Select element')
   const add = t('auto.components.selfHostedArtifacts.shareViewer.addComment', 'Add comment')
@@ -215,13 +205,17 @@ export function HtmlCommentPanel({
   }, [picking, reselect])
 
   const order = useMemo(() => {
-    const rows = comments.map((comment) => ({ id: comment.id, comment, date: comment.createdAt }))
+    const rows = [...comments, ...removed.values()].map((comment) => ({
+      id: comment.id,
+      comment,
+      date: comment.createdAt
+    }))
     const candidates = draft ? [{ id: 'draft', comment: null, date: '' }, ...rows] : rows
     const top = (id: string): number => measurements.placements.get(id)?.top ?? Infinity
     return candidates.sort(
       (a, b) => top(a.id) - top(b.id) || a.date.localeCompare(b.date) || a.id.localeCompare(b.id)
     )
-  }, [comments, draft, measurements])
+  }, [comments, removed, draft, measurements])
   useHtmlCardLayout(
     rail,
     webviewRef,
@@ -246,7 +240,7 @@ export function HtmlCommentPanel({
   )
   return (
     <>
-      <div ref={root} className="pointer-events-none absolute inset-0 z-20">
+      <div ref={panelRef} className="pointer-events-none absolute inset-0 z-20">
         {(!draft || reselect) && !picking && selection ? (
           <Button
             type="button"
@@ -298,17 +292,18 @@ export function HtmlCommentPanel({
               <Button variant="outline" size="sm" onClick={cancelPick}>
                 {cancel}
               </Button>
-            ) : comments.length ? (
+            ) : count ? (
               <Button variant="outline" size="sm" onClick={() => setExpanded(true)}>
                 <MessageSquare />
-                {label} {comments.length}
+                {label} {count}
               </Button>
             ) : null}
           </div>
         ) : null}
       </div>
-      {open ? (
+      {open || editing.size ? (
         <aside
+          style={open ? undefined : { display: 'none' }}
           aria-label={label}
           data-html-comments=""
           className={`order-last flex min-h-0 shrink-0 flex-col border-border bg-editor-surface text-foreground ${narrow ? 'absolute inset-x-0 bottom-0 z-30 max-h-[48%] border-t shadow-floating' : 'relative w-72 border-l'}`}
@@ -317,7 +312,7 @@ export function HtmlCommentPanel({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-xs font-medium">
                 <MessageSquare className="size-3.5" />
-                {label} {comments.length || null}
+                {label} {count || null}
               </div>
               <div className="text-2xs text-muted-foreground">{audience}</div>
             </div>
@@ -374,7 +369,8 @@ export function HtmlCommentPanel({
                   </div>
                 )
               }
-              const placement = measurements.placements.get(id)
+              const deleted = removed.has(id)
+              const placement = deleted ? undefined : measurements.placements.get(id)
               return (
                 <HtmlCommentCard
                   key={id}
@@ -383,10 +379,12 @@ export function HtmlCommentPanel({
                   active={active === id}
                   failed={failed === id}
                   shared={shared}
+                  editDeleted={deleted}
+                  trackEdit={trackEdit}
                   jump={placement?.top !== undefined && !draft}
                   reveal={reveal}
                   changePosition={
-                    draft
+                    draft || editing.has(id)
                       ? undefined
                       : (item) => {
                           moving.current = item

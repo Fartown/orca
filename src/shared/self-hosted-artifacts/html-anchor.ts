@@ -32,6 +32,11 @@ function defineEvidence() {
     end: Point,
     heading: Digest.optional(),
     block: Digest.optional(),
+    span: Digest.optional(),
+    blockOffset: Index.optional(),
+    blockEndOffset: Index.optional(),
+    hiddenCopies: Digest.optional(),
+    blockIdentity: z.enum(['unique', 'neighbors', 'ambiguous']).optional(),
     before: Digest.optional(),
     after: Digest.optional(),
     element: z.object({ region: Region.optional() }).optional()

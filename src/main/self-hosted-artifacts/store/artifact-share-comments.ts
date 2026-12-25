@@ -58,7 +58,7 @@ function mutateCommentFile<T>(
     const result = apply(file)
     await writeCommentData(path, {
       ...file,
-      version: commentFileVersion(target.relativePath),
+      version: commentFileVersion(file),
       // Why bounded: tombstones only need to outlive the next import, not grow forever.
       deletedIds: (file.deletedIds ?? []).slice(-ARTIFACT_SHARE_COMMENT_LIMITS.perFile)
     })

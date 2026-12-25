@@ -64,6 +64,68 @@ describe('createHtmlSourceLocator', () => {
     ).toBeNull()
   })
 
+  it('rejects a surviving copy at the saved path when full neighboring blocks disagree', () => {
+    const left = '甲'.repeat(64)
+    const right = '乙'.repeat(64)
+    const section = (name: string) => `<p>${name}${left}</p>\n<p>下载</p>\n<p>${right}${name}</p>`
+    const saved = paragraph('下载', [2, 0])
+    saved.anchorContext!.prefix = left.slice(1)
+    saved.anchorContext!.suffix = right.slice(1)
+    Object.assign(saved.anchorContext!.html!, {
+      repeated: true,
+      before: fingerprintPayload(`年报${left}`),
+      block: fingerprintPayload('下载'),
+      after: fingerprintPayload(`${right}年报`)
+    })
+    expect(createHtmlSourceVerifier(section('年报') + section('月报'))(saved)).toEqual({
+      startLine: 2,
+      endLine: 2
+    })
+    expect(createHtmlSourceVerifier(section('月报'))(saved)).toEqual({ reason: 'ambiguous' })
+  })
+
+  it('preserves paragraph boundaries when the joined selection is identical', () => {
+    const saved = paragraph('甲 乙 丙', [0, 0])
+    Object.assign(saved.anchorContext!.html!, {
+      end: { tag: 'p', path: [2, 0], offset: 3 },
+      span: fingerprintPayload([fingerprintPayload('甲'), fingerprintPayload('乙 丙')]),
+      blockIdentity: 'unique',
+      blockOffset: 0,
+      blockEndOffset: 3
+    })
+    expect(createHtmlSourceLocator('<p>甲 乙</p>\n<p>丙</p>')(saved)).toBeNull()
+    expect(createHtmlSourceLocator('<p>前言</p>\n<p>甲</p>\n<p>乙 <em>丙</em></p>')(saved)).toEqual(
+      {
+        startLine: 2,
+        endLine: 3
+      }
+    )
+  })
+
+  it('does not reuse a keyed paragraph to verify a deleted second occurrence', () => {
+    const key = fingerprintPayload([['p', 'id', 'a']])
+    const saved: HtmlQuoteAnchor = {
+      quote: '通过',
+      anchorContext: {
+        prefix: '甲通过 乙',
+        html: {
+          version: 2,
+          repeated: true,
+          length: 2,
+          digest: fingerprintPayload('通过'),
+          block: fingerprintPayload('甲通过 乙通过'),
+          start: { path: [0, 0], tag: 'p', offset: 5, key, ownKey: true },
+          end: { path: [0, 0], tag: 'p', offset: 7, key, ownKey: true }
+        }
+      }
+    }
+    expect(createHtmlSourceVerifier('<p id="a">甲通过\n乙通过</p>')(saved)).toEqual({
+      startLine: 2,
+      endLine: 2
+    })
+    expect(createHtmlSourceVerifier('<p id="a">甲通过</p>')(saved)).toEqual({ reason: 'ambiguous' })
+  })
+
   it('counts CSS-hidden siblings, comments and whitespace in structural endpoints', () => {
     const verify = createHtmlSourceVerifier(
       '<style>.off {display:none}</style><p class="off">same</p>\n<!--same--><p>same</p>'
@@ -78,6 +140,24 @@ describe('createHtmlSourceLocator', () => {
     const locate = (tail: string) => createHtmlSourceLocator(`<p>${start}\n${tail}</p>`)(anchor)
     expect(locate('last row')).toEqual({ startLine: 1, endLine: 2 })
     expect(locate('last cow')).toBeNull()
+  })
+
+  it('does not verify a script-created paragraph against an unrelated static copy', () => {
+    const saved = paragraph('下载', [1, 0])
+    Object.assign(saved.anchorContext!.html!, {
+      block: fingerprintPayload('下载'),
+      before: fingerprintPayload('年报'),
+      blockIdentity: 'unique',
+      blockOffset: 0,
+      blockEndOffset: 2
+    })
+    const script = `<script>document.body.innerHTML='<p>年报</p><p>下载</p>'</script>`
+    expect(createHtmlSourceLocator(`<body>\n<p>下载</p>\n${script}`)(saved)).toBeNull()
+    expect(
+      createHtmlSourceLocator(`<p>年报</p><nav><strong>下载</strong></nav>${script}`)(saved)
+    ).toBeNull()
+    const moved = '<p>前言</p>\n<p>年报</p>\n<p><em>下载</em></p><script></script>'
+    expect(createHtmlSourceLocator(moved)(saved)).toEqual({ startLine: 3, endLine: 3 })
   })
 
   it('does not attribute a changed field or a runtime-only value to source', () => {

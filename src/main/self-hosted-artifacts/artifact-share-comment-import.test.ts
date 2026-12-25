@@ -11,6 +11,7 @@ import {
   DiffCommentDeliverySnapshotSchema,
   DiffCommentSchema
 } from '../../shared/file-review/diff-comment-schema'
+import { mergeWorktreeMetaForWrite } from '../persistence/loading-store/worktree-metadata/worktree-meta-write-normalization'
 import { deleteArtifactShareFileComments } from './artifact-share-owner-comments'
 import {
   importArtifactShareComments,
@@ -121,6 +122,36 @@ describe('reader comments becoming review notes', () => {
     expect(owner.state.notes.map((note) => [note.body, note.startLine, note.lineNumber])).toEqual([
       ['张三 via share link: 还有一处', undefined, 5]
     ])
+  })
+
+  it('retains a delivered import across a missing first ledger without swallowing a new comment', async () => {
+    const { runtime, state } = workspaceOwner()
+    let meta = mergeWorktreeMetaForWrite(undefined, {})
+    runtime.updateManagedWorktreeMeta = async (_, updates) => {
+      meta = mergeWorktreeMetaForWrite(meta, updates)
+      state.notes = meta.diffComments ?? []
+      return meta
+    }
+    const sync = () => importArtifactShareComments({ home, ledgerPath, runtime })
+    const first = await comment('original')
+    await sync()
+    await rm(ledgerPath)
+    meta = mergeWorktreeMetaForWrite(meta, { deliveredDiffCommentSnapshots: state.notes })
+    state.notes = meta.diffComments ?? []
+    expect(state.notes).toEqual([])
+    await editArtifactShareComment(
+      home,
+      { rootPath: workspace, relativePath: 'docs/plan.md' },
+      {
+        id: first.id,
+        body: 'edited',
+        now: new Date('2026-11-05T09:00:00Z')
+      }
+    )
+    await comment('new')
+    expect(await sync()).toBe(1)
+    expect(state.notes.map((note) => note.body)).toEqual(['张三 via share link: new'])
+    expect(await sync()).toBe(0)
   })
 
   it('leaves comments waiting while no workspace on this computer holds the file', async () => {

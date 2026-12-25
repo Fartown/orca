@@ -1,66 +1,14 @@
+import { elementRect, regionFor, type Region } from './html-image-region'
+import { createPickerInput } from './html-picker-input'
 import { fingerprintPayload } from './html-fingerprint'
 import type { HtmlAnchorEvidence } from './html-anchor'
 import type { HtmlLocation } from './html-document-index'
 import { domPoint, isHiddenElement, nodeAtPoint, PRIVATE_HTML } from './html-dom-point'
 import { normalizeHtmlQuote, type HtmlQuoteAnchor } from './html-quote'
 
-type Region = NonNullable<HtmlAnchorEvidence['element']>['region']
+export { elementRect }
+
 type Point = { x: number; y: number }
-
-function imageLayout(el: Element): string | null {
-  const win = el.ownerDocument.defaultView!
-  if (!(el instanceof win.HTMLImageElement) || !el.complete || !el.naturalWidth) {
-    return null
-  }
-  const css = win.getComputedStyle(el)
-  const rect = el.getBoundingClientRect()
-  if (!rect.width || !rect.height || css.transform !== 'none') {
-    return null
-  }
-  return fingerprintPayload([
-    el.currentSrc === el.src ? el.getAttribute('src') : el.currentSrc,
-    el.naturalWidth,
-    el.naturalHeight,
-    css.objectFit,
-    css.objectPosition,
-    css.padding,
-    css.borderWidth,
-    Math.round((rect.width / rect.height) * 1000)
-  ])
-}
-
-function regionFor(el: Element, start: Point, end: Point): Region {
-  const layout = imageLayout(el)
-  if (!layout || Math.abs(start.x - end.x) < 5 || Math.abs(start.y - end.y) < 5) {
-    return undefined
-  }
-  const rect = el.getBoundingClientRect()
-  const x = Math.min(start.x, end.x) - rect.left
-  const y = Math.min(start.y, end.y) - rect.top
-  const width = Math.abs(start.x - end.x)
-  const height = Math.abs(start.y - end.y)
-  return x < 0 || y < 0 || x + width > rect.width || y + height > rect.height
-    ? undefined
-    : {
-        x: x / rect.width,
-        y: y / rect.height,
-        width: width / rect.width,
-        height: height / rect.height,
-        layout
-      }
-}
-
-export function elementRect(el: Element, region?: Region): DOMRect {
-  const r = el.getBoundingClientRect()
-  return region
-    ? new DOMRect(
-        r.x + r.width * region.x,
-        r.y + r.height * region.y,
-        r.width * region.width,
-        r.height * region.height
-      )
-    : r
-}
 
 function identity(el: Element) {
   if (el.closest(PRIVATE_HTML) || el.querySelector(PRIVATE_HTML)) {
@@ -86,21 +34,38 @@ function identity(el: Element) {
   }
 }
 
-export function resolveHtmlElement(doc: Document, html: HtmlAnchorEvidence): HtmlLocation {
+export type HtmlElementIndex = Map<string, Map<string | undefined, Element[]>>
+
+export function resolveHtmlElement(
+  doc: Document,
+  html: HtmlAnchorEvidence,
+  index: HtmlElementIndex = new Map()
+): HtmlLocation {
   if (!/^[a-zA-Z][\w-]*$/.test(html.start.tag)) {
     return { state: 'missing' }
   }
   const original = nodeAtPoint(doc, html.start)
-  const nodes = doc.body.getElementsByTagName(html.start.tag)
   let found: Element | undefined
   let nearby: Element | undefined
-  if (nodes.length > 4096) {
-    return { state: 'ambiguous' }
-  }
-  for (const el of nodes) {
-    if (el.closest(PRIVATE_HTML) || domPoint(el, 0).key !== html.start.key) {
-      continue
+  let groups = index.get(html.start.tag)
+  if (!groups) {
+    const nodes = doc.body.getElementsByTagName(html.start.tag)
+    if (nodes.length > 4096) {
+      return { state: 'ambiguous' }
     }
+    groups = new Map<string | undefined, Element[]>()
+    for (const el of nodes) {
+      if (el.closest(PRIVATE_HTML)) {
+        continue
+      }
+      const key = domPoint(el, 0).key
+      const group = groups.get(key) ?? []
+      group.push(el)
+      groups.set(key, group)
+    }
+    index.set(html.start.tag, groups)
+  }
+  for (const el of groups.get(html.start.key) ?? []) {
     if (el === original && (isHiddenElement(el) || !el.getClientRects().length)) {
       return { state: 'hidden' }
     }
@@ -125,7 +90,7 @@ export function resolveHtmlElement(doc: Document, html: HtmlAnchorEvidence): Htm
     return { state: 'hidden' }
   }
   const region = html.element?.region
-  if (region && region.layout !== imageLayout(found)) {
+  if (region && !elementRect(found, region)) {
     return { state: 'changed', element: found }
   }
   return { state: 'exact', element: found }
@@ -157,35 +122,37 @@ export function installHtmlPicker(
   finish: (anchor: HtmlQuoteAnchor | null, el?: Element) => void
 ) {
   const win = doc.defaultView!
-  const preview = doc.createElement('div')
+  const abort = new win.AbortController()
+  const input = createPickerInput(doc, abort.signal, () => {
+    close()
+    finish(null)
+  })
+  if (!input) {
+    return undefined
+  }
+  const preview = input.body.ownerDocument.createElement('div')
   preview.style.cssText =
     'all:initial;position:fixed;pointer-events:none;z-index:2147483647;outline:2px solid Highlight;background:color-mix(in srgb, Highlight 15%, transparent)'
-  doc.documentElement.append(preview)
+  input.body.append(preview)
   let active: Element | null = null
   let leaf: Element | null = null
   let start: Point | undefined
-  let region: Region
-  const abort = new win.AbortController()
+  let region: Region | null
+  let confirm: string | undefined
   const options = { capture: true, signal: abort.signal, passive: false }
-  function target(e: Event): Element | null {
-    if (
-      !(e.target instanceof win.Element) ||
-      !doc.body.contains(e.target) ||
-      e.target.closest(PRIVATE_HTML)
-    ) {
+  function target(node: EventTarget | null): Element | null {
+    if (!(node instanceof win.Element) || !doc.body.contains(node) || node.closest(PRIVATE_HTML)) {
       return null
     }
     const el =
-      e.target.closest('button,a,[role=button]') ??
-      e.target.closest('img,svg,canvas,td,th') ??
-      e.target
+      node.closest('button,a,[role=button]') ?? node.closest('img,svg,canvas,td,th') ?? node
     return el === doc.body ? null : el
   }
   function display(el: Element | null): void {
     active = el
-    preview.style.display = el ? 'block' : 'none'
-    if (el) {
-      const r = elementRect(el, region)
+    const r = el && region !== null && elementRect(el, region)
+    preview.style.display = r ? 'block' : 'none'
+    if (r) {
       Object.assign(preview.style, {
         left: `${r.left}px`,
         top: `${r.top}px`,
@@ -194,20 +161,30 @@ export function installHtmlPicker(
       })
     }
   }
+  function candidate(node: EventTarget | null): void {
+    region = undefined
+    leaf = target(node)
+    display(leaf)
+  }
   function stop(e: Event): void {
     e.stopImmediatePropagation()
     e.preventDefault()
   }
-  function close(): void {
+  const close = (): void => {
     abort.abort()
-    preview.remove()
+    input.close()
   }
   function select(): void {
-    const anchor = active && captureElement(active, region)
+    if (!active || region === null) {
+      return
+    }
+    const anchor = captureElement(active, region)
     close()
-    finish(anchor, active ?? undefined)
+    finish(anchor, active)
   }
-  win.addEventListener(
+  display(null)
+  win.addEventListener('scroll', () => display(active), options)
+  input.win.addEventListener(
     'pointermove',
     (e) => {
       stop(e)
@@ -215,24 +192,21 @@ export function installHtmlPicker(
         region = regionFor(active, start, e)
         display(active)
       } else {
-        leaf = target(e)
-        display(leaf)
+        candidate(input.hit(e))
       }
     },
     options
   )
-  win.addEventListener(
+  input.win.addEventListener(
     'pointerdown',
     (e) => {
       stop(e)
-      region = undefined
-      leaf = target(e)
-      display(leaf)
+      candidate(input.hit(e))
       start = { x: e.clientX, y: e.clientY }
     },
     options
   )
-  win.addEventListener(
+  input.win.addEventListener(
     'pointerup',
     (e) => {
       stop(e)
@@ -243,50 +217,68 @@ export function installHtmlPicker(
     },
     options
   )
-  win.addEventListener(
+  input.win.addEventListener(
     'pointercancel',
-    () => {
+    (e) => {
+      stop(e)
       start = undefined
-      region = undefined
-      display(null)
+      candidate(null)
     },
     options
   )
-  win.addEventListener(
+  input.win.addEventListener(
     'click',
     (e) => {
       stop(e)
       if (!active) {
-        display(target(e))
+        candidate(input.hit(e))
       }
       select()
     },
     options
   )
-  for (const name of ['mousedown', 'mouseup', 'auxclick', 'dragstart', 'contextmenu', 'submit']) {
-    win.addEventListener(name, stop, options)
-  }
-  win.addEventListener(
+  input.win.addEventListener('contextmenu', stop, options)
+  input.win.addEventListener(
     'keydown',
     (e) => {
-      if (e.key === 'Escape') {
-        stop(e)
-        close()
-        finish(null)
-      } else if (e.key === 'Enter' || e.key === ' ') {
-        stop(e)
-        select()
+      e.stopImmediatePropagation()
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        candidate(input.next(leaf, e.shiftKey, target))
+        return
+      }
+      if (e.key === 'PageUp' || e.key === 'PageDown') {
+        return
+      }
+      e.preventDefault()
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        confirm = e.key
       } else if (
         e.key === 'ArrowUp' &&
         active?.parentElement &&
         active.parentElement !== doc.body
       ) {
-        stop(e)
         region = undefined
         display(active.parentElement)
       } else if (e.key === 'ArrowDown' && leaf) {
-        stop(e)
         display(leaf)
+      }
+    },
+    options
+  )
+  input.win.addEventListener(
+    'keyup',
+    (e) => {
+      stop(e)
+      if (e.key !== confirm) {
+        return
+      }
+      confirm = undefined
+      if (e.key === 'Escape') {
+        close()
+        finish(null)
+      } else {
+        select()
       }
     },
     options

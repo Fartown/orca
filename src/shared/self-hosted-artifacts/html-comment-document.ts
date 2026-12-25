@@ -1,6 +1,7 @@
 import type { HtmlQuoteAnchor } from './html-quote'
 import { htmlCommentRender, htmlLocations, type HtmlPlacement } from './html-comment-render'
 import { installHtmlPicker } from './html-element-anchor'
+import { initialDocumentUrl } from './html-image-region'
 import { PRIVATE_HTML } from './html-dom-point'
 
 export const HTML_COMMENT_CHANNEL = 'orca:html-review'
@@ -34,6 +35,7 @@ const INTERACTIVE = `button,${PRIVATE_HTML}`
 
 export function attachHtmlCommentDocument(doc: Document, emit: (event: HtmlReviewEvent) => void) {
   const win = doc.defaultView ?? window
+  initialDocumentUrl(doc)
   const render = htmlCommentRender(doc)
   const captures = new Map<string, [Node, Node]>()
   let index: ReturnType<typeof htmlLocations> | undefined
@@ -189,6 +191,7 @@ export function attachHtmlCommentDocument(doc: Document, emit: (event: HtmlRevie
   doc.addEventListener('selectionchange', schedule, options)
   doc.addEventListener('scroll', schedule, { ...options, capture: true })
   doc.addEventListener('load', refresh, { ...options, capture: true })
+  doc.addEventListener('error', refresh, { ...options, capture: true })
   doc.addEventListener('transitionend', refresh, options)
   doc.addEventListener('mousemove', onMove, options)
   doc.addEventListener('click', onClick, options)
@@ -235,7 +238,7 @@ export function attachHtmlCommentDocument(doc: Document, emit: (event: HtmlRevie
               }
             })
           : undefined
-        emit({ type: 'picking', enabled: command.enabled })
+        emit({ type: 'picking', enabled: !!stopPicker })
         break
       }
       case 'active': {

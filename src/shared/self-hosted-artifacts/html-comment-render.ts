@@ -1,5 +1,5 @@
 import type { HtmlMark } from './html-comment-document'
-import { elementRect, resolveHtmlElement } from './html-element-anchor'
+import { elementRect, resolveHtmlElement, type HtmlElementIndex } from './html-element-anchor'
 import { indexHtmlDocument, type HtmlLocation } from './html-document-index'
 import type { HtmlQuoteAnchor } from './html-quote'
 
@@ -12,9 +12,10 @@ export type HtmlPlacement = {
 
 export function htmlLocations(doc: Document) {
   const index = indexHtmlDocument(doc)
+  const elements: HtmlElementIndex = new Map()
   function resolve(anchor: HtmlQuoteAnchor): HtmlLocation {
     const html = anchor.anchorContext?.html
-    return html?.element ? resolveHtmlElement(doc, html) : index.resolve(anchor)
+    return html?.element ? resolveHtmlElement(doc, html, elements) : index.resolve(anchor)
   }
   return { capture: index.capture, resolve }
 }
@@ -62,6 +63,7 @@ export function htmlCommentRender(doc: Document) {
     }
     boxes.clear()
     const ranges: Range[] = []
+    const overlays = doc.createDocumentFragment()
     for (const mark of marks) {
       const location = (index ??= htmlLocations(doc)).resolve(mark)
       items.set(mark.id, { mark, location })
@@ -71,10 +73,11 @@ export function htmlCommentRender(doc: Document) {
         const box = doc.createElement('div')
         box.style.cssText =
           'all:initial;pointer-events:none;position:fixed;z-index:2147483646;outline:2px dashed Highlight'
-        doc.documentElement.append(box)
+        overlays.append(box)
         boxes.set(mark.id, box)
       }
     }
+    doc.documentElement.append(overlays)
     if (win.Highlight) {
       win.CSS.highlights.set('orca-review', new win.Highlight(...ranges))
     }
@@ -83,26 +86,35 @@ export function htmlCommentRender(doc: Document) {
 
   function measure(): HtmlPlacement[] {
     const placements: HtmlPlacement[] = []
+    const updates: [HTMLElement, DOMRect | undefined][] = []
     for (const [id, { mark, location }] of items) {
       const rect = rectOf(mark, location)
       const placement: HtmlPlacement = { id, state: location.state }
       const box = boxes.get(id)
+      if (box && !rect) {
+        placement.state = 'changed'
+      }
       if (rect?.height && rect.width) {
         placement.top = rect.top
         placement.height = rect.height
-        if (box) {
-          Object.assign(box.style, {
-            display: 'block',
-            left: `${rect.left}px`,
-            top: `${rect.top}px`,
-            width: `${rect.width}px`,
-            height: `${rect.height}px`
-          })
-        }
-      } else if (box) {
-        box.style.display = 'none'
+      }
+      if (box) {
+        updates.push([box, rect])
       }
       placements.push(placement)
+    }
+    for (const [box, rect] of updates) {
+      if (rect?.height && rect.width) {
+        Object.assign(box.style, {
+          display: 'block',
+          left: `${rect.left}px`,
+          top: `${rect.top}px`,
+          width: `${rect.width}px`,
+          height: `${rect.height}px`
+        })
+      } else {
+        box.style.display = 'none'
+      }
     }
     return placements
   }

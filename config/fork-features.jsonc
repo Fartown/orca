@@ -3908,6 +3908,9 @@
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-position.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/visible-text-map.ts",
+        "src/shared/markdown-review-anchor-recovery/markdown-span.ts",
+        "src/renderer/src/hooks/use-element-size.ts",
         "src/shared/github/markdown/github-callouts.ts",
         "src/renderer/src/components/rail-page/RailPageHeader.tsx",
         "src/renderer/src/components/settings/host-scope/settings-host-scope.ts",
@@ -3934,7 +3937,10 @@
         "src/shared/self-hosted-artifacts/html-comment-document.ts",
         "src/shared/self-hosted-artifacts/html-anchor.ts",
         "src/shared/self-hosted-artifacts/markdown-anchor.ts",
+        "src/shared/self-hosted-artifacts/cleared-share-notes.ts",
         "src/shared/self-hosted-artifacts/html-document-index.ts",
+        "src/shared/self-hosted-artifacts/html-image-region.ts",
+        "src/shared/self-hosted-artifacts/html-picker-input.ts",
         "src/main/self-hosted-artifacts/artifact-share-main-process.ts",
         "src/main/self-hosted-artifacts/artifact-share-runtime-registry.ts",
         "src/main/self-hosted-artifacts/artifact-share-owner-service.ts",
@@ -3953,6 +3959,31 @@
         "config/scripts/build-artifact-share-viewer.mjs"
       ],
       "seams": [
+        {
+          "file": "src/main/persistence/loading-store/worktree-metadata/worktree-meta-write-normalization.ts",
+          "mustContain": "mergeWorkspaceReviewNotes",
+          "why": "Keep cleared share note identities in the same persisted workspace write as delivery or removal."
+        },
+        {
+          "file": "src/main/persistence/restoring-sessions/folder-workspace-operations.ts",
+          "mustContain": "mergeWorkspaceReviewNotes",
+          "why": "Keep cleared share note identities in the same persisted workspace write as delivery or removal."
+        },
+        {
+          "file": "src/shared/folder-workspaces/folder-workspaces.ts",
+          "mustContain": "restoreClearedShareNotes",
+          "why": "Keep cleared share note identities in the same persisted workspace write as delivery or removal."
+        },
+        {
+          "file": "src/shared/folder-workspaces/folder-workspace-types.ts",
+          "mustContain": "clearedShareNoteIds",
+          "why": "Keep cleared share note identities in the same persisted workspace write as delivery or removal."
+        },
+        {
+          "file": "src/shared/worktree/meta-types.ts",
+          "mustContain": "clearedShareNoteIds",
+          "why": "Keep cleared share note identities in the same persisted workspace write as delivery or removal."
+        },
         {
           "file": "src/renderer/src/store/slices/diff-comments/create-diff-comments-slice.ts",
           "mustContain": "htmlPosition",

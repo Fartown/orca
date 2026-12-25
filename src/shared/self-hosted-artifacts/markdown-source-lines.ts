@@ -6,7 +6,11 @@ import remarkMath from 'remark-math'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import type { ArtifactShareCommentAnchorContext } from './artifact-share-comments-contract'
-import { fingerprintPayload } from './html-fingerprint'
+import {
+  markdownSpanDigest,
+  markdownSpanMatches,
+  markdownTextDigest
+} from '../markdown-review-anchor-recovery/markdown-span'
 
 type Anchor = { quote: string; anchorContext?: ArtifactShareCommentAnchorContext }
 type Result =
@@ -155,14 +159,18 @@ export function createMarkdownSourceVerifier(
     })
   }
   const { text, runs, blocks } = index
+  function blockDigest(block: Block) {
+    return (block.digest ??= markdownTextDigest(text.slice(block.start, block.end)))
+  }
   function digest(i: number) {
     const block = blocks[i]
-    return block
-      ? (block.digest ??= fingerprintPayload(text.slice(block.start, block.end)))
-      : undefined
+    return block && blockDigest(block)
   }
   return ({ quote: excerpt, anchorContext }): Result => {
     const { prefix = '', suffix = '', heading = '', markdown } = anchorContext ?? {}
+    if (markdown?.ambiguousAtCapture) {
+      return { reason: 'ambiguous' }
+    }
     const quote = normalize(excerpt)
     const length = markdown?.length ?? quote.length
     if (!quote || (!markdown && (excerpt.length >= 2000 || !(prefix || suffix)))) {
@@ -197,20 +205,11 @@ export function createMarkdownSourceVerifier(
       const selected = text.slice(at, end)
       if (
         selected.includes('\0') ||
-        (markdown && fingerprintPayload(selected) !== markdown.digest)
+        (markdown && markdownTextDigest(selected) !== markdown.digest)
       ) {
         continue
       }
       complete++
-      if (markdown?.block) {
-        const block =
-          first.block === last.block
-            ? digest(first.block)
-            : fingerprintPayload(text.slice(initial.start, final.end))
-        if (block !== markdown.block) {
-          continue
-        }
-      }
       const left =
         !before ||
         text
@@ -223,18 +222,57 @@ export function createMarkdownSourceVerifier(
           .slice(end, end + after.length + 1)
           .trimStart()
           .startsWith(after)
-      const neighbors =
-        (markdown?.before || markdown?.after) &&
-        markdown.before === digest(first.block - 1) &&
-        markdown.after === digest(last.block + 1)
+      const crossBlock = first.block !== last.block
+      if (markdown?.block || markdown?.span) {
+        const block = crossBlock
+          ? markdownTextDigest(text.slice(initial.start, final.end))
+          : blockDigest(initial)
+        const span = markdown.span
+          ? markdownSpanDigest(
+              at - initial.start,
+              end - final.start,
+              blocks.slice(first.block, last.block + 1).map(blockDigest)
+            )
+          : undefined
+        if (
+          !markdownSpanMatches(markdown, {
+            block,
+            span,
+            crossBlock,
+            truncated: length > quote.length,
+            before: digest(first.block - 1),
+            after: digest(last.block + 1),
+            prefixMatches: !!before && left,
+            suffixMatches: !!after && right
+          })
+        ) {
+          continue
+        }
+      }
+      const sameNeighbors =
+        markdown?.before === digest(first.block - 1) && markdown?.after === digest(last.block + 1)
+      const neighbors = (markdown?.before || markdown?.after) && sameNeighbors
       const context = (before || after) && left && right
       if (!markdown?.block && !context && !neighbors) {
         continue
       }
-      // Both excerpts can fit entirely inside an identical surviving paragraph.
-      const outside = before.length > at - initial.start || after.length > final.end - end
-      if (markdown?.repeated && (!context || !(outside || neighbors))) {
-        continue
+      // Short text can match even when the original neighboring blocks disappeared.
+      if (markdown?.repeated && !(markdown.span && markdown.repeatedInBlockOnly && !crossBlock)) {
+        const legacyHeading =
+          !markdown.before &&
+          !markdown.after &&
+          heading &&
+          markdown.block &&
+          before.length > at - initial.start &&
+          after.length > final.end - end
+        if (
+          !context ||
+          (!sameNeighbors && !legacyHeading) ||
+          (!before && at !== 0) ||
+          (!after && end !== text.length)
+        ) {
+          continue
+        }
       }
       if (found) {
         return { reason: 'ambiguous' }

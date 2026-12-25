@@ -3,10 +3,16 @@ import { fingerprintPayload } from './html-fingerprint'
 import type { HtmlPoint } from './html-anchor'
 import {
   findHtmlQuoteOffset,
+  hiddenHtmlCopies,
+  hiddenHtmlText,
+  htmlBlockEvidence,
   htmlPoint,
   htmlQuoteLength,
+  htmlRunAt,
   isHtmlBlockTag,
   normalizeHtmlQuote,
+  sameHtmlPath,
+  type HiddenHtmlText,
   type HtmlQuoteAnchor
 } from './html-quote'
 
@@ -21,7 +27,7 @@ type Run = {
   point: HtmlPoint
   block: number
 }
-type Block = { start: number; end: number; heading?: number; digest?: string }
+type Block = { start: number; end: number; tag: string; heading?: number; digest?: string }
 type Element = DefaultTreeAdapterTypes.Element
 type Ancestor = Parameters<typeof htmlPoint>[1][number]
 const SKIP = new Set('head script style template noscript iframe canvas title'.split(' '))
@@ -58,6 +64,7 @@ class SourceLimit extends Error {
 }
 
 function indexSource(html: string, deadline: number) {
+  let hasScript = false
   let nodes = 0
   let depth = 0
   function checkBudget(): void {
@@ -74,6 +81,7 @@ function indexSource(html: string, deadline: number) {
       ...defaultTreeAdapter,
       createElement(tag, namespace, attrs) {
         checkBudget()
+        hasScript ||= tag === 'script'
         return defaultTreeAdapter.createElement(tag, namespace, attrs)
       },
       createCommentNode(data) {
@@ -90,6 +98,7 @@ function indexSource(html: string, deadline: number) {
   })
   const runs: Run[] = []
   const blocks: Block[] = []
+  const hiddenText: HiddenHtmlText[] = []
   let previous: Element | undefined
   let heading: number | undefined
   const path: number[] = []
@@ -146,7 +155,7 @@ function indexSource(html: string, deadline: number) {
           if (/^h[1-6]$/.test(owner.tagName)) {
             heading = blocks.length
           }
-          blocks.push({ start, end: text.length, heading })
+          blocks.push({ start, end: text.length, tag: owner.tagName, heading })
         }
         const block = blocks.length - 1
         blocks[block]!.end = text.length
@@ -165,17 +174,34 @@ function indexSource(html: string, deadline: number) {
       throw new SourceLimit('unreadable')
     }
   }
-  function visit(el: Element, owner: Element): void {
+  function readHidden(node: DefaultTreeAdapterTypes.ChildNode) {
+    if ('value' in node) {
+      return node.value
+    }
+    if ('tagName' in node && !SKIP.has(node.tagName) && !privateElement(node)) {
+      return { tag: node.tagName, children: node.childNodes }
+    }
+    return undefined
+  }
+  function visit(el: Element, owner: Element, folded = false): void {
     if (path.length > 256) {
       throw new SourceLimit('too-large')
     }
     const block = isHtmlBlockTag(el.tagName)
     const closed = el.tagName === 'details' && !el.attrs.some(({ name }) => name === 'open')
-    space ||= block
     ancestors.push({
       tag: el.tagName,
       attr: (name) => el.attrs.find((attr) => attr.name === name)?.value
     })
+    if (hidden(el) || folded) {
+      hiddenText.push({
+        point: htmlPoint([...path], ancestors, 0),
+        text: () => hiddenHtmlText(el.childNodes, readHidden)
+      })
+      ancestors.pop()
+      return
+    }
+    space ||= block
     for (const [i, child] of el.childNodes.entries()) {
       // Include comments, spaces and CSS-hidden siblings in DOM paths even when excluded from text.
       path.push(i)
@@ -183,8 +209,8 @@ function indexSource(html: string, deadline: number) {
         append(child, block ? el : owner)
       } else if ('tagName' in child && privateElement(child)) {
         space = true
-      } else if ('tagName' in child && !hidden(child) && (!closed || child.tagName === 'summary')) {
-        visit(child, block ? el : owner)
+      } else if ('tagName' in child && !SKIP.has(child.tagName)) {
+        visit(child, block ? el : owner, closed && child.tagName !== 'summary')
       }
       path.pop()
     }
@@ -197,22 +223,7 @@ function indexSource(html: string, deadline: number) {
   if (body && 'tagName' in body && !hidden(body) && !privateElement(body)) {
     visit(body, body)
   }
-  return { text, runs, blocks }
-}
-
-function runAt(runs: Run[], offset: number): Run | undefined {
-  let low = 0
-  let high = runs.length
-  while (low < high) {
-    const mid = (low + high) >>> 1
-    if (runs[mid]!.end <= offset) {
-      low = mid + 1
-    } else {
-      high = mid
-    }
-  }
-  const run = runs[low]
-  return run && run.start <= offset ? run : undefined
+  return { text, runs, blocks, hiddenText, hasScript }
 }
 
 export function createHtmlSourceVerifier(html: string, deadline = Infinity): Verify {
@@ -225,30 +236,31 @@ export function createHtmlSourceVerifier(html: string, deadline = Infinity): Ver
   } catch (error) {
     return () => ({ reason: error instanceof SourceLimit ? error.reason : 'unreadable' })
   }
-  const { text, runs, blocks } = index
+  const { text, runs, blocks, hiddenText, hasScript } = index
   function digest(index: number | undefined): string | undefined {
     const block = index === undefined ? undefined : blocks[index]
     return block
       ? (block.digest ??= fingerprintPayload(text.slice(block.start, block.end)))
       : undefined
   }
-  const points = (start: number, end: number) => {
-    const first = runAt(runs, start)
-    const last = runAt(runs, end - 1)
+  const points = (start: number, end: number, checkHidden: boolean) => {
+    const first = htmlRunAt(runs, start)
+    const last = htmlRunAt(runs, end - 1)
     if (!first || !last || Date.now() >= deadline) {
       return null
     }
     return {
       start: { ...first.point, offset: first.raw + start - first.start },
       end: { ...last.point, offset: last.raw + end - last.start },
-      heading: digest(blocks[first.block]?.heading),
-      block: first.block === last.block ? digest(first.block) : undefined,
-      before: digest(first.block - 1),
-      after: digest(last.block + 1)
+      ...htmlBlockEvidence(blocks, first.block, last.block, start, end, digest),
+      hiddenCopies: checkHidden
+        ? hiddenHtmlCopies(hiddenText, first.point, text, blocks[first.block]!, start, end)
+        : undefined
     }
   }
   return (anchor) => {
-    if (anchor.anchorContext?.html?.element) {
+    const saved = anchor.anchorContext?.html
+    if (saved?.element) {
       return { reason: 'no-static-match' }
     }
     const offset = findHtmlQuoteOffset(text, anchor, points, 'source')
@@ -261,15 +273,26 @@ export function createHtmlSourceVerifier(html: string, deadline = Infinity): Ver
       if (!quote || at === -1) {
         return { reason: 'no-static-match' }
       }
-      return {
-        reason:
-          anchor.anchorContext?.html?.repeated || text.includes(quote, at + 1)
-            ? 'ambiguous'
-            : 'changed'
+      const repeated = saved?.repeated || text.includes(quote, at + 1)
+      return { reason: repeated ? 'ambiguous' : 'changed' }
+    }
+    const first = htmlRunAt(runs, offset)
+    const last = htmlRunAt(runs, offset + htmlQuoteLength(anchor) - 1)
+    if (hasScript && saved && first && last && !(saved.start.ownKey && saved.end.ownKey)) {
+      const conflicts = (point: HtmlPoint, run: Run) =>
+        (point.tag === 'body' || isHtmlBlockTag(point.tag)) && point.tag !== blocks[run.block]!.tag
+      // A whitespace node can give unrelated static and generated text the same path.
+      const supported =
+        saved.before || saved.after
+          ? (saved.before && saved.before === digest(first.block - 1)) ||
+            (saved.after && saved.after === digest(last.block + 1))
+          : sameHtmlPath(saved.start, first.point) && sameHtmlPath(saved.end, last.point)
+      if (conflicts(saved.start, first) || conflicts(saved.end, last) || !supported) {
+        return { reason: 'no-static-match' }
       }
     }
-    const startLine = runAt(runs, offset)?.line
-    const endLine = runAt(runs, offset + htmlQuoteLength(anchor) - 1)?.line
+    const startLine = first?.line
+    const endLine = last?.line
     return startLine && endLine && startLine <= endLine
       ? { startLine, endLine }
       : { reason: 'unreadable' }

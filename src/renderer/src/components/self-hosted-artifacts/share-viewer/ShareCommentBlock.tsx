@@ -8,7 +8,7 @@ import {
 } from '@/components/editor/markdown-preview/review/markdown-preview-block-model'
 import type { MarkdownPreviewPositionNode } from '@/components/editor/markdown-preview/render-tree/markdown-preview-types'
 import type { ArtifactShareComment } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
-import { ShareCommentCard, ShareCommentComposer } from './ShareMarkdownComment'
+import { ShareCommentCard, ShareCommentComposer, formatCommentTime } from './ShareMarkdownComment'
 import { captureShareCommentBlock, type ShareCommentPlacement } from './share-comment-anchors'
 import {
   SHARE_COMMENT_BLOCK_ATTRIBUTE,
@@ -81,6 +81,9 @@ export function ShareCommentCardFrame({
   const { activeCommentId, setActiveCommentId, attentionCommentId, flashComment } =
     useShareComments()
   const placements = useShareCommentPlacements()
+  const placement = placements.get(comment.id)
+  const position =
+    placement?.kind === 'unresolved' ? placement.reason : placement ? 'exact' : undefined
   const state = [
     activeCommentId === comment.id ? 'is-active' : '',
     attentionCommentId === comment.id ? 'is-attention' : ''
@@ -88,6 +91,8 @@ export function ShareCommentCardFrame({
   return (
     <div
       ref={frameRef}
+      data-markdown-position={position}
+      title={formatCommentTime(comment.updatedAt ?? comment.createdAt)}
       {...{ [SHARE_COMMENT_ID_ATTRIBUTE]: comment.id, 'data-share-rail-id': comment.id }}
       className={[className, ...state].filter(Boolean).join(' ')}
       style={style}
@@ -146,7 +151,7 @@ export function InlineComments({ block }: { block: HTMLElement | null }): React.
 
 /** Comments on the whole block; a second press closes the draft it opened. */
 function AddCommentButton({ block }: { block: HTMLElement | null }): React.JSX.Element {
-  const { draft, startDraft, cancelDraft, moving } = useShareComments()
+  const { draft, startDraft, cancelDraft, moving, editor } = useShareComments()
   const placements = useShareCommentPlacements()
   const draftPlacement = placements.get(SHARE_DRAFT_PLACEMENT_ID)
   const composing =
@@ -170,7 +175,9 @@ function AddCommentButton({ block }: { block: HTMLElement | null }): React.JSX.E
         event.preventDefault()
         event.stopPropagation()
         if (composing) {
-          cancelDraft()
+          if (!editor?.getState().submitting) {
+            cancelDraft()
+          }
         } else if (block) {
           startDraft(captureShareCommentBlock(block))
         }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DiffCommentCard } from '@/components/diff-comments/DiffCommentCard'
@@ -9,7 +9,7 @@ import type { ArtifactShareComment } from '../../../../../shared/self-hosted-art
 import { newOperationId } from '../html-comments/html-comment-surface'
 import { ReviewCommentComposer } from './ReviewCommentComposer'
 import { SHARE_DRAFT_PLACEMENT_ID, useShareCommentPlacements } from './ShareCommentPlacements'
-import { useShareComments, type ShareCommentDraft } from './share-viewer-comments-state'
+import { useShareComments } from './share-viewer-comments-state'
 import { usePositionLabel } from './use-position-label'
 
 export function formatCommentTime(createdAt: string, compact = false): string {
@@ -39,7 +39,7 @@ export function ShareCommentCard({
   const original = comment.anchorContext?.markdown?.original
   const version = comment.updatedAt ?? comment.createdAt
   return (
-    <div data-markdown-position={state} title={formatCommentTime(version)}>
+    <>
       <DiffCommentCard
         lineNumber={comment.endLine}
         startLine={comment.startLine === comment.endLine ? undefined : comment.startLine}
@@ -85,7 +85,7 @@ export function ShareCommentCard({
           </p>
         </details>
       )}
-    </div>
+    </>
   )
 }
 
@@ -127,17 +127,16 @@ export function MarkdownMoveHint(): React.JSX.Element | null {
 }
 
 export function ShareCommentComposer(): React.JSX.Element {
-  const { submit, editComment, cancelDraft, draft, moving } = useShareComments()
-  const retry = useRef<{ id: string; body: string; target: ShareCommentDraft } | null>(null)
+  const { submit, editComment, cancelDraft, draft, moving, editor } = useShareComments()
   const placement = useShareCommentPlacements().get(SHARE_DRAFT_PLACEMENT_ID)
   return (
     <ReviewCommentComposer
       cancelDraft={cancelDraft}
       draft={draft}
       moving={moving ? 'public' : undefined}
-      initialBody={moving?.body}
+      editor={editor}
       submit={async (body) => {
-        if (!draft || !placement || placement.kind === 'unresolved') {
+        if (!editor || !draft || !placement || placement.kind === 'unresolved') {
           return 'target-changed'
         }
         if (moving) {
@@ -153,10 +152,10 @@ export function ShareCommentComposer(): React.JSX.Element {
           cancelDraft()
           return moving
         }
-        if (retry.current?.body !== body || retry.current.target !== draft) {
-          retry.current = { id: newOperationId(), body, target: draft }
-        }
-        return submit(body, draft, retry.current.id)
+        const previous = editor.getState().retry
+        const retry = previous?.body === body ? previous : { id: newOperationId(), body }
+        editor.setState({ retry })
+        return submit(body, draft, retry.id)
       }}
     />
   )

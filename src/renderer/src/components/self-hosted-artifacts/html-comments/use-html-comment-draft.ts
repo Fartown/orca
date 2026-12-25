@@ -98,8 +98,8 @@ export function useHtmlCommentDraft(
       }
     }
     if (draft.moving) {
-      const { id, updatedAt, createdAt } = draft.moving
-      const ok = await onEdit(id, body, updatedAt ?? createdAt, operation.target).catch(() => false)
+      const { id } = draft.moving
+      const ok = await onEdit(draft.moving, body, operation.target).catch(() => false)
       if (!ok) {
         return 'conflict' as const
       }

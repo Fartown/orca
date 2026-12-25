@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { createStore, useStore } from 'zustand'
 import { CornerDownLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
@@ -45,7 +46,19 @@ function postErrorMessage(error: ComposerError, t: Translate): string {
   }
 }
 
+type CommentInput = {
+  body: string
+  submitting: boolean
+  error: ComposerError | null
+  retry?: { id: string; body: string }
+}
+
+export function createCommentEditor(body = '') {
+  return createStore<CommentInput>(() => ({ body, submitting: false, error: null }))
+}
+
 export function ReviewCommentComposer({
+  editor: sharedEditor,
   submit,
   cancelDraft,
   draft,
@@ -58,29 +71,28 @@ export function ReviewCommentComposer({
   cancelDraft: () => void
   draft: { quote?: string } | null
   moving?: 'public' | 'private'
+  editor?: ReturnType<typeof createCommentEditor>
   initialBody?: string
   onBodyChange?: (body: string) => void
   onSubmitting?: (saving: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [body, setBody] = useState(initialBody)
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<ComposerError | null>(null)
+  const [localEditor] = useState(() => createCommentEditor(initialBody))
+  const editor = sharedEditor ?? localEditor
+  const { body, submitting, error } = useStore(editor)
   const focusBodyRef = useCallback((textarea: HTMLTextAreaElement | null) => textarea?.focus(), [])
   const canSubmit = !submitting && body.trim().length > 0
   const quote = formatMarkdownReviewCardQuote(draft?.quote)
 
   const send = async (): Promise<void> => {
-    if (!canSubmit) {
+    if (!canSubmit || editor.getState().submitting) {
       return
     }
-    setSubmitting(true)
+    editor.setState({ submitting: true, error: null })
     onSubmitting?.(true)
-    setError(null)
-    const result = await submit(body.trim())
-    setSubmitting(false)
+    const result = await submit(body.trim()).catch(() => 'failed' as const)
+    editor.setState({ submitting: false, error: typeof result === 'string' ? result : null })
     onSubmitting?.(false)
-    setError(typeof result === 'string' ? result : null)
   }
 
   return (
@@ -106,7 +118,7 @@ export function ReviewCommentComposer({
         maxLength={4_000}
         rows={3}
         onChange={(event) => {
-          setBody(event.target.value)
+          editor.setState({ body: event.target.value })
           onBodyChange?.(event.target.value)
           const textarea = event.currentTarget
           textarea.style.height = 'auto'

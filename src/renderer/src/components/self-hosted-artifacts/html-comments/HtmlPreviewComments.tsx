@@ -1,5 +1,6 @@
 import { useCallback, useMemo, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { toast } from 'sonner'
 import { useDiffCommentView } from '@/components/diff-comments/use-diff-comment-owner'
 import { NotesSendMenu } from '@/components/editor/review-note-delivery/NotesSendMenu'
 import { SendNotesSlot } from '@/components/editor/review-note-delivery/SendNotesButton'
@@ -178,6 +179,7 @@ function HtmlPreviewComments({
         anchorContext: note.htmlAnchor,
         createdAt: new Date(note.createdAt).toISOString(),
         updatedAt: note.updatedAt ? new Date(note.updatedAt).toISOString() : undefined,
+        privateRevision: note,
         sentAt: note.sentAt
       })),
     [notes]
@@ -211,28 +213,34 @@ function HtmlPreviewComments({
 
   const submit = async (
     body: string,
-    draft: ShareCommentDraft
+    draft: ShareCommentDraft,
+    operation: string
   ): Promise<{ id: string } | 'local'> => {
     if (!isReachable(runtimeEnvironmentId) || !body.trim()) {
       return 'local'
     }
     const { startLine, endLine } = draft.range
-    const added = await appStoreActions.addDiffComment(owner, {
-      worktreeId,
-      filePath: relativePath,
-      source: 'markdown',
-      selectedText: draft.quote,
-      htmlAnchor: draft.anchorContext ?? {},
-      ...(startLine !== endLine ? { startLine } : {}),
-      lineNumber: endLine,
-      body: body.trim(),
-      side: 'modified'
-    })
+    const added = await appStoreActions.addDiffComment(
+      owner,
+      {
+        worktreeId,
+        filePath: relativePath,
+        source: 'markdown',
+        selectedText: draft.quote,
+        htmlAnchor: draft.anchorContext ?? {},
+        ...(startLine !== endLine ? { startLine } : {}),
+        lineNumber: endLine,
+        body: body.trim(),
+        side: 'modified'
+      },
+      operation
+    )
     return added ?? 'local'
   }
-  const currentItem = (id: string, version: string) =>
-    isReachable(runtimeEnvironmentId) &&
-    items.find((item) => item.id === id && (item.updatedAt ?? item.createdAt) === version)
+  const unavailable = () => {
+    toast.error(t('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment'))
+    return false
+  }
   const key = diffCommentOwnerKey(owner)
   return (
     <HtmlCommentPanel
@@ -242,28 +250,36 @@ function HtmlPreviewComments({
       comments={items}
       loadSource={loadSource}
       onSubmit={submit}
-      onEdit={async (id, body, version, position) => {
-        const previous = currentItem(id, version)
-        if (!previous) {
-          return false
+      onEdit={async (previous, body, position) => {
+        const { id, privateRevision } = previous
+        if (!privateRevision || !isReachable(runtimeEnvironmentId)) {
+          return unavailable()
         }
         if (!position) {
-          return appStoreActions.updateDiffComment(owner, id, body)
+          return appStoreActions.updateDiffComment(owner, id, body, undefined, privateRevision)
         }
         const next = moveHtmlPosition(previous, {
           ...position.range,
           quote: position.quote,
           anchorContext: position.anchorContext
         })
-        return appStoreActions.updateDiffComment(owner, id, body, {
-          startLine: next.startLine !== next.endLine ? next.startLine : undefined,
-          lineNumber: next.endLine,
-          selectedText: next.quote,
-          htmlAnchor: next.anchorContext
-        })
+        return appStoreActions.updateDiffComment(
+          owner,
+          id,
+          body,
+          {
+            startLine: next.startLine !== next.endLine ? next.startLine : undefined,
+            lineNumber: next.endLine,
+            selectedText: next.quote,
+            htmlAnchor: next.anchorContext
+          },
+          privateRevision
+        )
       }}
-      onDelete={async (id, version) =>
-        !!currentItem(id, version) && appStoreActions.deleteDiffCommentsByIds(owner, [id])
+      onDelete={async ({ id, privateRevision }) =>
+        privateRevision && isReachable(runtimeEnvironmentId)
+          ? appStoreActions.deleteDiffCommentsByIds(owner, [id], [privateRevision])
+          : unavailable()
       }
       actions={
         <SendNotesSlot fitContent>

@@ -3,9 +3,15 @@ import type { HtmlAnchorEvidence, HtmlPoint } from './html-anchor'
 import { domPoint, isHiddenElement, nodeAtPoint, PRIVATE_HTML } from './html-dom-point'
 import {
   findHtmlQuoteOffset,
+  hiddenHtmlCopies,
+  hiddenHtmlText,
+  sameHtmlBlocks,
+  htmlBlockEvidence,
   htmlQuoteLength,
+  htmlRunAt,
   isHtmlBlockTag,
   normalizeHtmlQuote,
+  type HiddenHtmlText,
   type HtmlQuoteAnchor
 } from './html-quote'
 
@@ -14,6 +20,7 @@ export type HtmlLocation = {
   range?: Range
   element?: Element
 }
+const SKIP = 'script,style,noscript,template,iframe,canvas,title'
 type Run = { node: Text; start: number; end: number; offset: number; block: number }
 type Block = { element: Element; start: number; end: number; heading?: number; digest?: string }
 
@@ -29,9 +36,19 @@ export function indexHtmlDocument(doc: Document) {
   const privateNodes: Element[] = []
   const barriers: number[] = []
   const excluded = new Set<Element>()
+  const hiddenText: HiddenHtmlText[] = []
   let text = ''
   let space = false
   let heading: number | undefined
+  function readHidden(node: ChildNode) {
+    if (node instanceof win.Text) {
+      return node.data
+    }
+    if (node instanceof win.Element && !node.matches(SKIP) && !node.matches(PRIVATE_HTML)) {
+      return { tag: node.localName, children: node.childNodes }
+    }
+    return undefined
+  }
   function visit(parent: Element, owner: Element, depth: number): void {
     for (const node of parent.childNodes) {
       if (node instanceof win.Text) {
@@ -63,13 +80,17 @@ export function indexHtmlDocument(doc: Document) {
           space = true
           continue
         }
-        if (node.matches('script,style,noscript,template,iframe,canvas,title')) {
+        if (node.matches(SKIP)) {
           continue
         }
         if (
           isHiddenElement(node) ||
           (parent.matches('details:not([open])') && node.localName !== 'summary')
         ) {
+          hiddenText.push({
+            point: domPoint(node, 0),
+            text: () => hiddenHtmlText(node.childNodes, readHidden)
+          })
           excluded.add(node)
           barriers.push(text.length)
           continue
@@ -90,38 +111,48 @@ export function indexHtmlDocument(doc: Document) {
     return b ? (b.digest ??= fingerprintPayload(text.slice(b.start, b.end))) : undefined
   }
 
-  function runAt(position: number): Run | undefined {
-    let low = 0
-    let high = runs.length
-    while (low < high) {
-      const mid = (low + high) >>> 1
-      if (runs[mid]!.end <= position) {
-        low = mid + 1
-      } else {
-        high = mid
-      }
-    }
-    return runs[low]
-  }
-
-  function points(start: number, end: number) {
-    const first = runAt(start)
-    const last = runAt(end - 1)
+  function points(start: number, end: number, checkHidden = true) {
+    const first = htmlRunAt(runs, start)
+    const last = htmlRunAt(runs, end - 1)
     if (!first || !last) {
       return null
     }
+    const point = domPoint(first.node, first.offset + start - first.start)
     return {
-      start: domPoint(first.node, first.offset + start - first.start),
+      start: point,
       end: domPoint(last.node, last.offset + end - last.start),
-      heading: digest(blocks[first.block]?.heading),
-      before: digest(first.block - 1),
-      after: digest(last.block + 1),
-      block: first.block === last.block ? digest(first.block) : undefined
+      ...htmlBlockEvidence(blocks, first.block, last.block, start, end, digest),
+      hiddenCopies: checkHidden
+        ? hiddenHtmlCopies(hiddenText, point, text, blocks[first.block]!, start, end)
+        : undefined
     }
   }
 
   function sensitive(range: Range): boolean {
     return privateNodes.some((el) => range.intersectsNode(el))
+  }
+
+  function blockIdentity(
+    start: number,
+    full: string,
+    selected: NonNullable<ReturnType<typeof points>>
+  ) {
+    let duplicate = false
+    let candidates = 0
+    for (let at = text.indexOf(full); at !== -1; at = text.indexOf(full, at + 1)) {
+      if (++candidates > 2048 || candidates * full.length > 8_000_000) {
+        return 'ambiguous'
+      }
+      const other = at !== start && points(at, at + full.length, false)
+      if (!other || !sameHtmlBlocks(selected, other)) {
+        continue
+      }
+      if (other.before === selected.before && other.after === selected.after) {
+        return 'ambiguous'
+      }
+      duplicate = true
+    }
+    return duplicate ? 'neighbors' : 'unique'
   }
 
   function capture(range: Range): HtmlQuoteAnchor | null {
@@ -164,11 +195,14 @@ export function indexHtmlDocument(doc: Document) {
     if (!endpoints) {
       return null
     }
+    endpoints.start.tag = blocks[htmlRunAt(runs, start)!.block]!.element.localName
+    endpoints.end.tag = blocks[htmlRunAt(runs, end - 1)!.block]!.element.localName
     const full = text.slice(start, end)
     const quote = excerpt(full.slice(0, 2000))
     if (!quote || full !== excerpt(full)) {
       return null
     }
+    const repeated = text.indexOf(full) !== text.lastIndexOf(full)
     return {
       quote,
       anchorContext: {
@@ -184,14 +218,15 @@ export function indexHtmlDocument(doc: Document) {
           ...endpoints,
           length: full.length,
           digest: fingerprintPayload(full),
-          repeated: text.indexOf(full) !== text.lastIndexOf(full)
+          repeated,
+          blockIdentity: repeated ? blockIdentity(start, full, endpoints) : 'unique'
         }
       }
     }
   }
 
   function hidden(point: HtmlPoint): boolean {
-    if (point.ownKey && [...excluded].some((el) => domPoint(el, 0).key === point.key)) {
+    if (point.ownKey && hiddenText.some((copy) => copy.point.key === point.key)) {
       return true
     }
     const node = nodeAtPoint(doc, point)
@@ -223,16 +258,16 @@ export function indexHtmlDocument(doc: Document) {
         }
         if (after === before + 2 && html.block) {
           const block = blocks[before + 1]!
-          const run = runAt(block.start)
+          const run = htmlRunAt(runs, block.start)
           if (run && domPoint(run.node, 0).key === html.start.key) {
             return { state: 'changed', element: block.element }
           }
         }
       }
     }
-    if (html.start.ownKey) {
+    if (html.start.ownKey && html.blockIdentity !== 'neighbors') {
       const matches = blocks.filter((b) => {
-        const run = runAt(b.start)
+        const run = htmlRunAt(runs, b.start)
         return run && domPoint(run.node, 0).key === html.start.key
       })
       if (matches.length === 1) {
@@ -244,6 +279,9 @@ export function indexHtmlDocument(doc: Document) {
 
   function resolve(mark: HtmlQuoteAnchor): HtmlLocation {
     const html = mark.anchorContext?.html
+    if (html?.blockIdentity === 'ambiguous') {
+      return { state: 'ambiguous' }
+    }
     if (html && (hidden(html.start) || hidden(html.end))) {
       return { state: 'hidden' }
     }
@@ -255,8 +293,8 @@ export function indexHtmlDocument(doc: Document) {
       )
     }
     const end = start + htmlQuoteLength(mark)
-    const first = runAt(start)
-    const last = runAt(end - 1)
+    const first = htmlRunAt(runs, start)
+    const last = htmlRunAt(runs, end - 1)
     if (!first || !last) {
       return { state: 'missing' }
     }
