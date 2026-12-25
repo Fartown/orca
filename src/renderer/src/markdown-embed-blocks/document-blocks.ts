@@ -6,19 +6,22 @@ import type { DocumentBlock } from '../../../shared/markdown-embed-blocks/block-
 
 const languagesOf = (code: Element): string[] => fenceLanguageNames(code.properties.className)
 
-/** Whether there is a page that runs in a node of a document, or a board to move about and zoom. */
-export function isLive(node: Nodes): boolean {
+/** The sources of the pages that run in a node of a document, and of the boards to move about and zoom. */
+export function liveIn(node: Nodes): string[] {
   if (node.type !== 'element') {
-    return node.type === 'root' && node.children.some(isLive)
+    return node.type === 'root' ? node.children.flatMap(liveIn) : []
   }
   if (node.tagName === 'code') {
-    return isEmbedCode(node) || languagesOf(node).includes('mermaid')
+    return isEmbedCode(node) || languagesOf(node).includes('mermaid') ? [textOf(node)] : []
   }
   if (node.tagName === 'img') {
-    return typeof node.properties.src === 'string' && isSvgFilePath(node.properties.src)
+    const { src } = node.properties
+    return typeof src === 'string' && isSvgFilePath(src) ? [src] : []
   }
-  return node.children.some(isLive)
+  return node.children.flatMap(liveIn)
 }
+
+export const isLive = (node: Nodes): boolean => liveIn(node).length > 0
 
 /** What an element is, down to the language of a code block. */
 export function kindOf(node: Element): string {
@@ -36,8 +39,13 @@ function textOf(node: Nodes): string {
   return 'children' in node ? node.children.map(textOf).join('') : ''
 }
 
-export const documentBlock = (node: Element): DocumentBlock => ({
-  kind: kindOf(node),
-  text: textOf(node),
-  isLive: isLive(node)
-})
+export function documentBlock(node: Element): DocumentBlock {
+  const live = liveIn(node)
+  const isLive = live.length > 0
+  return {
+    kind: kindOf(node),
+    text: textOf(node),
+    isLive,
+    live: isLive ? live.join('\n') : undefined
+  }
+}

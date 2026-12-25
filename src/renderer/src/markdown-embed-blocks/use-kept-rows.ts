@@ -35,11 +35,14 @@ function rowsOf(
   before: Rows | null,
   held: readonly string[]
 ): Rows {
-  const live = new Set(document.live)
+  const live = new Map(
+    document.live?.map((index, nth) => [index, document.liveSignatures?.[nth]] as const)
+  )
   const blocks = document.blocks.map(({ contentSignature = '' }, index) => ({
     kind: document.kinds?.[index] ?? '',
     text: contentSignature,
-    isLive: live.has(index)
+    isLive: live.has(index),
+    live: live.get(index)
   }))
   let made = before?.made ?? 0
   const keys = before

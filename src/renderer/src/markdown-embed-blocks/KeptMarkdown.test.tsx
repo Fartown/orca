@@ -57,6 +57,11 @@ it.each([
     'in a quote',
     `> 甲\n>\n${page('一', '> ')}\n\n${TWO}`,
     `新段\n\n> 甲\n>\n> 新句\n>\n${page('一', '> ')}\n\n${TWO}`
+  ],
+  [
+    'in the item of a page, and the one above it goes',
+    `- 甲\n- 乙\n\n${page('一', '  ')}\n\n> 丙\n\n丁\n\n> 戊\n>\n${page('二', '> ')}`,
+    `- 乙改\n\n${page('一', '  ')}\n\n> 戊改\n>\n${page('二', '> ')}`
   ]
 ])('lets pages run on while text is written %s', async (_, before, after) => {
   expect(await untouched(before, after)).toEqual(['网页一', '网页二'])

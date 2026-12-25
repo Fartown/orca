@@ -79,6 +79,11 @@ it.each([
       list('甲', '新项', `乙\n\n${ONE}`, '丙改'),
       quote('新句', '丁', callout(NEW, '戊', TWO, '己'))
     )
+  ],
+  [
+    'in the item of a page, and the one above it goes',
+    text(list('甲', `乙\n\n${ONE}`), callout('丙'), callout('丁', TWO)),
+    text(list(`乙改\n\n${ONE}`), callout('丁改', TWO))
   ]
 ])('leaves the pages alone when text comes in %s', (_, before, after) => {
   expect(takeOver(open(before), after)).toEqual(['网页一', '网页二'])

@@ -29,11 +29,16 @@ function embedsIn(node: ProseMirrorNode): string[] {
   return embeds
 }
 
-const blockOf = (node: ProseMirrorNode): DocumentBlock => ({
-  kind: [node.type.name, node.attrs.language ?? ''].join(' '),
-  text: written(node),
-  isLive: embedsIn(node).length > 0
-})
+function blockOf(node: ProseMirrorNode): DocumentBlock {
+  const live = embedsIn(node)
+  const isLive = live.length > 0
+  return {
+    kind: [node.type.name, node.attrs.language ?? ''].join(' '),
+    text: written(node),
+    isLive,
+    live: isLive ? live.join('\n') : undefined
+  }
+}
 
 /** How many blocks at the start, and then at the end, are the same in both. */
 function sameEnds(before: ProseMirrorNode, after: ProseMirrorNode): [number, number] {

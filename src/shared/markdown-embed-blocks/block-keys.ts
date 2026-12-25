@@ -4,6 +4,8 @@ export type DocumentBlock = {
   text: string
   /** There is something in it that the reader uses, e.g. a page that runs. */
   isLive: boolean
+  /** The source of that, by which a list item or a callout is known after its words have changed. */
+  live?: string
 }
 
 export type KeyedBlock = DocumentBlock & { key: string }
@@ -29,12 +31,15 @@ export function placesBefore(
   const taken = new Set<number>()
   const isSame = (at: number, was: number): boolean =>
     before[was]?.text === after[at]?.text && before[was]?.kind === after[at]?.kind
+  const take = (at: number, was: number): void => {
+    from[at] = was
+    taken.add(was)
+  }
   const pair = (at: number, was: number): boolean => {
     if (!(was in before) || from[at] !== NEW || taken.has(was) || !isSame(at, was)) {
       return false
     }
-    from[at] = was
-    taken.add(was)
+    take(at, was)
     return true
   }
   /** Pairs the neighbours of a pair, on one side, for as long as they are the same. */
@@ -46,12 +51,13 @@ export function placesBefore(
   }
   const openPlaces = (
     blocks: readonly DocumentBlock[],
-    isOpen: (place: number) => boolean
+    isOpen: (place: number) => boolean,
+    by: 'text' | 'live' = 'text'
   ): Map<string, number[]> => {
     const places = new Map<string, number[]>()
-    blocks.forEach(({ kind, text }, place) => {
-      if (isOpen(place)) {
-        push(places, `${kind}\n${text}`, place)
+    blocks.forEach(({ kind, [by]: written }, place) => {
+      if (written !== undefined && isOpen(place)) {
+        push(places, `${kind}\n${written}`, place)
       }
     })
     return places
@@ -72,6 +78,13 @@ export function placesBefore(
   for (const [text, places] of are) {
     const left = (were.get(text) ?? []).filter((was) => !taken.has(was))
     places.filter((at) => from[at] === NEW).forEach((at, nth) => pair(at, left[nth] ?? NEW))
+  }
+  const liveBefore = openPlaces(before, (place) => !taken.has(place), 'live')
+  for (const [live, places] of openPlaces(after, (place) => from[place] === NEW, 'live')) {
+    liveBefore
+      .get(live)
+      ?.slice(0, places.length)
+      .forEach((was, nth) => take(places[nth], was))
   }
 
   // What is left between two that stayed was written anew in its place.
