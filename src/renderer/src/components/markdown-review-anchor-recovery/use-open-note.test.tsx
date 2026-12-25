@@ -25,7 +25,7 @@ function Preview({ content, on }: { content: string; on: string }) {
         const key = `p:${index + 1}-${index + 1}`
         return (
           <div
-            key={index}
+            key={key}
             title={text}
             data-annotation-block-key={key}
             data-source-line={index + 1}
