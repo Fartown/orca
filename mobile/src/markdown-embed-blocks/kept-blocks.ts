@@ -41,14 +41,6 @@ function liveIn(node: Nodes): Code[] {
   return 'children' in node ? node.children.flatMap((child: Nodes) => liveIn(child)) : []
 }
 
-/** The key of a row of a table: that of the cell in it where something runs, if there is one. */
-export function keyOfRow(cells: readonly Nodes[]): string | undefined {
-  const [first] = cells
-  return first && keyOf(first) !== undefined
-    ? keyOf(cells.find((cell) => liveIn(cell).length > 0) ?? first)
-    : undefined
-}
-
 function documentBlock(node: Nodes): DocumentBlock {
   const live = liveIn(node)
   const isLive = live.length > 0

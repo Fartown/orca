@@ -89,6 +89,14 @@ it.each([
   expect(takeOver(open(before), after)).toEqual(['网页一', '网页二'])
 })
 
+it('knows which of two pages that are the same is gone by what is next to them', () => {
+  const editor = open(text(ONE, '甲', ONE, '乙'))
+  const [, second] = editor.view.dom.querySelectorAll('pre')
+  takeOver(editor, text(ONE, '乙'))
+  expect(Array.from(editor.view.dom.querySelectorAll('pre'))).toEqual([second])
+  expect(editor.view.dom.querySelector('pre')).toBe(second)
+})
+
 it('ends up with the same document as one that was opened, whatever was changed', () => {
   let seed = 7
   const random = (below: number): number => {

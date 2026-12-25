@@ -30,6 +30,8 @@ it.each([
   ['a text is put above the page it was below', 'html:x p:a p:b', 'p:a html:x p:b', '+ 1 3'],
   ['a page is written anew, below new text', 'p:a html:x p:b', 'p:a p:n html:z p:b', '1 + 2 3'],
   ['two pages that are the same', 'p:a html:x html:x p:b', 'p:n html:x html:x p:b', '1 2 3 4'],
+  ['the first of two that are the same is gone', 'html:x p:a html:x p:b', 'html:x p:b', '3 4'],
+  ['the second of two that are the same is gone', 'html:x p:a html:x p:b', 'html:x p:a', '1 2'],
   [
     'rules between sections',
     'hr: p:a hr: html:x hr: p:b',

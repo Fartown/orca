@@ -45,6 +45,36 @@ HTMLMediaElement.prototype.play = function () {
   return Promise.resolve()
 }
 
+// —— A page that is put away is silent, whatever in it makes the sound, and goes on when it is back.
+const speakers = new Set(), hushed = new Set()
+const { suspend: hush, resume: wake } = AudioContext.prototype
+const hushOne = (speaker) => {
+  if (speaker.state !== 'running') return
+  hushed.add(speaker)
+  hush.call(speaker).catch(() => {})
+}
+window.AudioContext = new Proxy(AudioContext, {
+  construct(native, args, made) {
+    const speaker = Reflect.construct(native, args, made)
+    speakers.add(speaker)
+    speaker.addEventListener('statechange', () => {
+      if (speaker.state === 'closed') speakers.delete(speaker)
+      else if (document.hidden) hushOne(speaker)
+    })
+    return speaker
+  }
+})
+AudioContext.prototype.resume = function () {
+  if (!document.hidden || this.state === 'closed') return wake.call(this)
+  hushed.add(this)
+  return Promise.resolve()
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return speakers.forEach(hushOne)
+  hushed.forEach((speaker) => wake.call(speaker).catch(() => {}))
+  hushed.clear()
+})
+
 // —— Sounds of the page's own, without buttons: decoded here, and played by the frame itself.
 let speaker = null
 const sounds = new WeakMap(), decoded = new Map()

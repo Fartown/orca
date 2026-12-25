@@ -8,6 +8,7 @@ import { useNearScreen } from './html-box/use-near-screen'
 import {
   MobileEmbedDocumentContext,
   MobileEmbedRefreshContext,
+  MobileLostDocumentContext,
   type MobileEmbedDocument
 } from './mobile-embed-document'
 import { canBeBeside, readMobileEmbedFile, type MobileEmbedFileText } from './mobile-embed-files'
@@ -66,7 +67,9 @@ function FileContent({
 } & Draw) {
   const t = useMobileTranslation()
   const { client, connected, worktreeId, path: documentPath } = document
-  const [{ text, error }, setRead] = useState<Read>({})
+  const [{ text, error: readError }, setRead] = useState<Read>({})
+  const lost = useContext(MobileLostDocumentContext)
+  const error = readError ?? (documentPath === null ? lost?.error : undefined)
   const [attempt, setAttempt] = useState(0)
   const placeRef = useRef<HTMLDivElement>(null)
   const near = useNearScreen(placeRef)
@@ -103,6 +106,7 @@ function FileContent({
     return () => left.abort()
   }, [attempt, documentPath, host, path, refreshes, returns, wanted, worktreeId])
   const retry = (): void => {
+    lost?.retry()
     setRead({})
     setAttempt((value) => value + 1)
   }

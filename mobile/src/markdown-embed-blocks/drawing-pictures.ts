@@ -1,9 +1,10 @@
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { svgMarkupDataUri } from '../../../src/shared/file-preview/svg-document'
 import {
   withPictures,
   type BringPicture
 } from '../../../src/shared/markdown-embed-blocks/board/board-pictures'
+import { useRouteShown } from '../navigation/route-shown'
 import { pageFilesFrom } from './html-box/page-files'
 import { usePageContact, type PageContact } from './html-box/use-page-contact'
 import { MobileEmbedDocumentContext } from './mobile-embed-document'
@@ -30,10 +31,12 @@ const notYet: BringPicture = () => Promise.reject(new Error('Still to come'))
 export function useDrawingImage(markup: string | null): string | null {
   const contact = useDocumentContact()
   const isConnected = useContext(MobileEmbedDocumentContext)?.connected ?? false
+  const mayAsk = useRouteShown() && isConnected
   const [whole, setWhole] = useState<{ markup: string; uri: string } | null>(null)
-  // Runs again once the phone is back in contact, for what could not come without it.
+  const doneRef = useRef<string | null>(null)
+  // Runs again once the drawing is in sight and the phone in contact, for what could not come before.
   useEffect(() => {
-    if (markup === null) {
+    if (markup === null || doneRef.current === markup) {
       return
     }
     const closed = new AbortController()
@@ -44,13 +47,25 @@ export function useDrawingImage(markup: string | null): string | null {
         setWhole((now) => (bring === notYet && now?.markup === markup ? now : next))
       }
     }
-    void fill(notYet).then(() => {
-      if (!closed.signal.aborted && isConnected) {
-        void fill((address) => pictureFromComputer(contact, address, closed.signal))
+    const fillAll = async (): Promise<void> => {
+      await fill(notYet)
+      if (closed.signal.aborted || !mayAsk) {
+        return
       }
-    })
+      let isDone = true
+      await fill((address) =>
+        pictureFromComputer(contact, address, closed.signal).catch((error: unknown) => {
+          isDone = false
+          throw error
+        })
+      )
+      if (isDone && !closed.signal.aborted) {
+        doneRef.current = markup
+      }
+    }
+    void fillAll()
     return () => closed.abort()
-  }, [contact, isConnected, markup])
+  }, [contact, markup, mayAsk])
   return useMemo(() => {
     if (markup === null) {
       return null

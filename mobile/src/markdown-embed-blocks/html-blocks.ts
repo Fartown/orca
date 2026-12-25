@@ -255,18 +255,18 @@ function tableOf(table: Element, kept: Kept): RootContent[] {
   const title = Array.from(table.children)
     .filter(({ localName }) => localName === 'caption')
     .flatMap((caption) => blocksOf(caption, kept))
+  const lines: RootContent[][] = Array.from({ length: rows }, () => [])
+  for (const { cell, ...place } of cells) {
+    const inside = cell ? onItsSide(cell.element, blocksOf(cell.element, kept)) : []
+    lines[place.row]?.push(laidOut({ name: 'cell', ...place, ...lookOf(cell?.element) }, inside))
+  }
   return cells.length === 0
     ? title
     : [
         ...title,
         laidOut(
-          { name: 'table', rows, widths },
-          cells.map(({ cell, ...place }) =>
-            laidOut(
-              { name: 'cell', ...place, ...lookOf(cell?.element) },
-              cell ? onItsSide(cell.element, blocksOf(cell.element, kept)) : []
-            )
-          )
+          { name: 'table', widths },
+          lines.map((line) => laidOut({ name: 'row' }, line))
         )
       ]
 }

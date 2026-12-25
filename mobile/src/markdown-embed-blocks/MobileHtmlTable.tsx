@@ -11,7 +11,7 @@ import { DEFAULT_MARKDOWN_TONE } from '../components/markdown/mobile-markdown-st
 import { spacing } from '../theme/mobile-theme'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import type { TableCell } from './html-blocks'
-import { keyOf, keyOfRow } from './kept-blocks'
+import { keyOf } from './kept-blocks'
 
 /** How wide a column is, padding and all, as in a table of Markdown. It grows with the text. */
 const NARROWEST = 48
@@ -37,20 +37,18 @@ function roomFor(node: Nodes, renderImage: MarkdownBlockContext['renderImage']):
     : 0
 }
 
-type Cell = { place: TableCell; content: Blockquote }
+type Row = { block: Blockquote; cells: readonly { place: TableCell; content: Blockquote }[] }
 
 /** A table written in HTML, in the frame of a Markdown one: its cells hold blocks, and can be merged. */
 export function MobileHtmlTable({
-  rows,
   widths,
-  cells,
+  rows,
   ctx,
   children
 }: {
-  rows: number
   /** Of each column as written, or 0. */
   widths: readonly number[]
-  cells: readonly Cell[]
+  rows: readonly Row[]
   ctx: MarkdownBlockContext
   children: (content: Blockquote, ctx: MarkdownBlockContext, text: ParagraphText) => ReactNode
 }) {
@@ -74,8 +72,6 @@ export function MobileHtmlTable({
     listText: [ctx.listText, words],
     listMarker: [ctx.listMarker, size]
   }
-  const lines: Cell[][] = Array.from({ length: rows }, () => [])
-  cells.forEach((cell) => lines[cell.place.row]?.push(cell))
   const padding = `${paddingVertical}px ${paddingHorizontal}px`
   const aroundWords = paddingHorizontal * 2 + 1
   const [narrowest, widest] = [NARROWEST, WIDEST].map(
@@ -95,13 +91,13 @@ export function MobileHtmlTable({
             ))}
           </colgroup>
           <tbody>
-            {lines.map((line, row) => (
-              <tr key={keyOfRow(line.map(({ content }) => content)) ?? `row ${row}`}>
-                {line.map(({ place, content }) => {
+            {rows.map(({ block, cells }, row) => (
+              <tr key={keyOf(block) ?? row}>
+                {cells.map(({ place, content }) => {
                   const { column, rowSpan, columnSpan, isHead, fill, align } = place
                   const Tag = isHead ? 'th' : 'td'
                   const right = column + columnSpan < columns.length ? 1 : 0
-                  const bottom = row + rowSpan < rows ? 1 : 0
+                  const bottom = row + rowSpan < rows.length ? 1 : 0
                   const most = columns
                     .slice(column, column + columnSpan)
                     .reduce((sum, { width }) => sum + (width || widest), 0)

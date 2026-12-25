@@ -1,4 +1,4 @@
-import type { CSSProperties, Ref } from 'react'
+import { useState, type CSSProperties, type Ref } from 'react'
 import type { ExecutionHostId } from '../../../src/shared/execution-host/execution-host'
 import { MarkdownLinkHandlerContext } from '../components/markdown/links/markdown-link-handler'
 import { Presence } from '../components/motion/AutoHeight'
@@ -9,10 +9,11 @@ import {
   MobileMarkdownNoteBar,
   type MobileMarkdownNoteBarProps
 } from '../files/session-documents/MobileMarkdownNoteBar'
+import { useRouteShown } from '../navigation/route-shown'
 import { useWorkspaceRouteHandoff } from '../navigation/workspace-route-handoff'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useWorkspaceClient } from '../worktree/execution-hosts/use-workspace-client'
-import { MobileEmbedRefreshContext } from './mobile-embed-document'
+import { MobileEmbedRefreshContext, MobileLostDocumentContext } from './mobile-embed-document'
 import { MobileKeptView } from './MobileKeptView'
 import { useDocumentPath } from './use-document-path'
 
@@ -47,7 +48,13 @@ export function MobileDocumentReading({
   const styles = useThemedStyles(stylesSheet)
   const { client, hostId, worktreeId } = session
   const connected = useWorkspaceClient(hostId).state === 'connected'
-  const path = useDocumentPath(tab, worktreeId, connected ? client : null)
+  const isSeen = useRouteShown() && shown
+  // What is changed in the editor is not for the pages here before the reader is back.
+  const [seen, setSeen] = useState(content)
+  if (isSeen && seen !== content) {
+    setSeen(content)
+  }
+  const { path, lost } = useDocumentPath(tab, worktreeId, connected ? client : null, refreshes)
   const openFile = useMobileSessionMarkdownFileLinkOpener({
     ...session,
     documentPath: path ?? tab.relativePath,
@@ -60,20 +67,22 @@ export function MobileDocumentReading({
       <div ref={frameRef} style={FRAME_STYLE}>
         <MarkdownLinkHandlerContext value={onOpenLink}>
           <MobileEmbedRefreshContext value={refreshes}>
-            <MobileFileMarkdownPreview
-              mode="preview"
-              relativePath={path ?? tab.relativePath}
-              isPathKnown={path !== null}
-              content={content}
-              // The foot of the document says so.
-              truncated={false}
-              byteLength={0}
-              client={client}
-              connected={connected}
-              worktreeId={worktreeId}
-              onOpenFile={openFile}
-              canvas={styles.canvas}
-            />
+            <MobileLostDocumentContext value={lost}>
+              <MobileFileMarkdownPreview
+                mode="preview"
+                relativePath={path ?? tab.relativePath}
+                isPathKnown={path !== null}
+                content={isSeen ? content : seen}
+                // The foot of the document says so.
+                truncated={false}
+                byteLength={0}
+                client={client}
+                connected={connected}
+                worktreeId={worktreeId}
+                onOpenFile={openFile}
+                canvas={styles.canvas}
+              />
+            </MobileLostDocumentContext>
           </MobileEmbedRefreshContext>
         </MarkdownLinkHandlerContext>
         <Presence>{bar ? <MobileMarkdownNoteBar {...bar} /> : null}</Presence>

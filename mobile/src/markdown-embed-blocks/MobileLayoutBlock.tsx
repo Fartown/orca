@@ -206,11 +206,19 @@ function layOut(
       return (
         <MobileHtmlTable
           key={key}
-          rows={layout.rows}
           widths={layout.widths}
-          cells={node.children.flatMap((cell) =>
-            cell.type === 'blockquote' && cell.data?.layout?.name === 'cell'
-              ? [{ place: cell.data.layout, content: cell }]
+          rows={node.children.flatMap((row) =>
+            row.type === 'blockquote'
+              ? [
+                  {
+                    block: row,
+                    cells: row.children.flatMap((cell) =>
+                      cell.type === 'blockquote' && cell.data?.layout?.name === 'cell'
+                        ? [{ place: cell.data.layout, content: cell }]
+                        : []
+                    )
+                  }
+                ]
               : []
           )}
           ctx={ctx}
@@ -218,6 +226,7 @@ function layOut(
           {(cell, inner, innerText) => renderIn(cell, inner, innerText, depth + 2)}
         </MobileHtmlTable>
       )
+    case 'row':
     case 'cell':
     case 'column':
     case 'side':

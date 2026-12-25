@@ -19,6 +19,9 @@ function read(node: Nodes): string {
   if (isText) {
     return node.data && 'side' in node.data ? `${inside}@${String(node.data.side)}` : inside
   }
+  if (layout?.name === 'row') {
+    return inside
+  }
   if (layout?.name === 'cell') {
     const { row, column, rowSpan, columnSpan } = layout
     const span = rowSpan * columnSpan === 1 ? '' : ` ${rowSpan}×${columnSpan}`

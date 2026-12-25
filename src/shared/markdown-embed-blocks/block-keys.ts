@@ -30,13 +30,16 @@ export function placesBefore(
   const from = after.map(() => NEW)
   const taken = new Set<number>()
   const isSame = (at: number, was: number): boolean =>
-    before[was]?.text === after[at]?.text && before[was]?.kind === after[at]?.kind
+    was in before &&
+    at in after &&
+    before[was].text === after[at].text &&
+    before[was].kind === after[at].kind
   const take = (at: number, was: number): void => {
     from[at] = was
     taken.add(was)
   }
   const pair = (at: number, was: number): boolean => {
-    if (!(was in before) || from[at] !== NEW || taken.has(was) || !isSame(at, was)) {
+    if (from[at] !== NEW || taken.has(was) || !isSame(at, was)) {
       return false
     }
     take(at, was)
@@ -63,6 +66,19 @@ export function placesBefore(
     return places
   }
 
+  const countSame = (at: number, was: number, step: 1 | -1): number => {
+    let count = 0
+    while (isSame(at + count * step, was + count * step)) {
+      count += 1
+    }
+    return count
+  }
+  const last = [after.length - 1, before.length - 1] as const
+  // The first of two that are the same may be the one that is gone: more of the same tells which.
+  const isEndSurer = countSame(0, 0, 1) < countSame(...last, -1)
+  if (isEndSurer) {
+    spread(after.length, before.length, -1)
+  }
   spread(-1, -1, 1)
   spread(after.length, before.length, -1)
   const were = openPlaces(before, (place) => !taken.has(place))

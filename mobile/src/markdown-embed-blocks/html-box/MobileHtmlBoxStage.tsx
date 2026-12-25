@@ -26,7 +26,7 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors, useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
 import { encodeBase64Bytes } from '../../transport/encryption/base64-byte-codec'
 import { MobileEmbedDocumentContext } from '../mobile-embed-document'
-import { joinLivePages } from './live-pages'
+import { joinLivePages, stopFarPages } from './live-pages'
 import { MobilePageBar, PAGE_DIALOG_STYLE, wholeScreen } from './MobilePageBar'
 import { MobilePageCover } from './MobilePageCover'
 import { MobilePageMedia } from './MobilePageMedia'
@@ -43,6 +43,7 @@ import {
 } from './phone-page-run'
 import { useNearScreen } from './use-near-screen'
 import { usePageContact } from './use-page-contact'
+import { useToastWhenSeen } from './use-toast-when-seen'
 
 /** A page last seen at this height gets it back at once, and the document does not move. */
 const heights = new BoundedMap<string, number>({
@@ -52,7 +53,12 @@ const heights = new BoundedMap<string, number>({
 })
 
 /** A page from when it is started until it ends; `run` is null before there is anything of it. */
-type Running = { ended: AbortController; run: PhonePageRun | null; leave: () => void }
+type Running = {
+  page: PageToRun
+  ended: AbortController
+  run: PhonePageRun | null
+  leave: () => void
+}
 
 /** What is no longer heard of a page once the one that is to take its place is on its way. */
 const OF_ITS_PLACE = new Set<PhonePageEvent['kind']>(['height', 'shown', 'ended'])
@@ -72,11 +78,12 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const contact = usePageContact(embedDocument?.connected ? embedDocument.client : null)
   const actionsFor = useImageActions()
   const { message, showToast } = useTransientToast()
+  const showWhenSeen = useToastWhenSeen(showToast)
   const written = useMemo(() => pageToRun(parseHtmlBoxPage(source)), [source])
   /** What a site answered a form of the page with, shown in its place. */
   const [answer, setAnswer] = useState<PageToRun | null>(null)
   const toRun = answer ?? written
-  const title = toRun.traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
+  const [shownPage, setShownPage] = useState(toRun)
 
   const blockRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -117,6 +124,9 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     setState('starting')
     setTimes((count) => count + 1)
   }
+  // The page before stays in sight until the next one is there, and so does what it is called.
+  const { traits } = state === 'shown' ? shownPage : toRun
+  const title = traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page')
 
   const share = async ({ type: fileType, body }: MadeFile): Promise<void> => {
     const uri = `data:${fileType};base64,${encodeBase64Bytes(new Uint8Array(body))}`
@@ -146,10 +156,10 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       if (next && turn === turnRef.current) {
         showInstead(next)
       } else {
-        showToast(t('markdownEmbedBlocks.sent', 'Sent'))
+        showWhenSeen(t('markdownEmbedBlocks.sent', 'Sent'))
       }
     } catch (error) {
-      showToast(
+      showWhenSeen(
         error instanceof PageRequestNotSentError
           ? t('tasks.commentSend.failed', 'Not sent. Try sending it again.')
           : pageLackText(t, 'silence', '')
@@ -183,6 +193,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
           ended.abort()
           touchedRef.current = false
         }
+        setShownPage(from.page)
         setState('shown')
         break
       case 'link':
@@ -236,7 +247,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       isTouched: () => touchedRef.current,
       stop: () => end('stopped')
     })
-    const running: Running = { ended: new AbortController(), run: null, leave }
+    const running: Running = { page: toRun, ended: new AbortController(), run: null, leave }
     const { signal } = running.ended
     signal.addEventListener('abort', leave)
     runsRef.current.push(running)
@@ -244,7 +255,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       holder: holderRef.current!,
       isReplacement,
       run: toRun,
-      title,
+      title: toRun.traits.title ?? t('markdownEmbedBlocks.webPage', 'Web page'),
       contact,
       scheme,
       words: {
@@ -288,6 +299,9 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   useEffect(() => {
     wantedRef.current = wanted
     runsRef.current.forEach(({ run }) => run?.rest(!wanted))
+    if (!wanted) {
+      stopFarPages()
+    }
   }, [wanted])
   useEffect(() => runsRef.current.forEach(({ run }) => run?.wear(scheme)), [scheme])
   useEffect(() => runsRef.current.forEach(({ run }) => run?.fill(full)), [full])
@@ -317,7 +331,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       : null
   )
 
-  const isScreen = toRun.traits.heightMode === 'viewport'
+  const isScreen = traits.heightMode === 'viewport'
   const toast = (
     <TransientToast message={message} bottomInset={insets.bottom + (full ? 0 : TOAST_CLEARANCE)} />
   )

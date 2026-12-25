@@ -40,7 +40,7 @@ function blockOf(node: ProseMirrorNode): DocumentBlock {
   }
 }
 
-/** How many blocks at the start, and then at the end, are the same in both. */
+/** How many blocks at the start and at the end are the same in both; one that is either goes with more. */
 function sameEnds(before: ProseMirrorNode, after: ProseMirrorNode): [number, number] {
   const [last, lastAfter] = [before.childCount - 1, after.childCount - 1]
   const most = Math.min(last, lastAfter) + 1
@@ -48,10 +48,10 @@ function sameEnds(before: ProseMirrorNode, after: ProseMirrorNode): [number, num
   while (first < most && before.child(first).eq(after.child(first))) {
     first += 1
   }
-  while (end < most - first && before.child(last - end).eq(after.child(lastAfter - end))) {
+  while (end < most && before.child(last - end).eq(after.child(lastAfter - end))) {
     end += 1
   }
-  return [first, end]
+  return first < end ? [Math.min(first, most - end), end] : [first, Math.min(end, most - first)]
 }
 
 /** Which of `blocks` is at `position`, when the first one starts at `start`. */

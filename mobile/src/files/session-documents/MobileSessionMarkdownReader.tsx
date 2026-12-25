@@ -104,13 +104,34 @@ export function MarkdownReader({
     live: ready?.localContent ?? '',
     onRestore: onChange
   })
-  if (!doc || doc.status === 'loading') {
+  const document = (content: string, bar: MobileMarkdownNoteBarProps | null) =>
+    reading ? (
+      <MobileDocumentReading
+        shown={reading === 'shown'}
+        frameRef={first.readingRef}
+        session={session}
+        tab={tab}
+        content={content}
+        refreshes={first.refreshes}
+        bar={bar}
+        onOpenLink={handleOpenLink}
+        onOpenFileFailed={onOpenFileFailed}
+      />
+    ) : null
+  if (doc?.status !== 'ready') {
     return (
-      <MobileStateView loading title={t('session.markdownReader.loading', 'Loading document…')} />
+      <>
+        {document('', null)}
+        {doc?.status === 'error' ? (
+          <MobileLoadErrorState error={doc.message} onRetry={onRefresh} />
+        ) : (
+          <MobileStateView
+            loading
+            title={t('session.markdownReader.loading', 'Loading document…')}
+          />
+        )}
+      </>
     )
-  }
-  if (doc.status === 'error') {
-    return <MobileLoadErrorState error={doc.message} onRetry={onRefresh} />
   }
 
   const bar = editDraft.offer
@@ -140,19 +161,7 @@ export function MarkdownReader({
   )
   return (
     <>
-      {reading ? (
-        <MobileDocumentReading
-          shown={reading === 'shown'}
-          frameRef={first.readingRef}
-          session={session}
-          tab={tab}
-          content={doc.localContent}
-          refreshes={first.refreshes}
-          bar={bar}
-          onOpenLink={handleOpenLink}
-          onOpenFileFailed={onOpenFileFailed}
-        />
-      ) : null}
+      {document(doc.localContent, bar)}
       {hasEditor ? editor : null}
     </>
   )

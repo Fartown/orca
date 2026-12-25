@@ -14,12 +14,11 @@ type LivePage = {
 
 const live = new Set<LivePage>()
 
-/** Counts a page in, and stops the farthest one the reader has left alone when there are too many. */
-export function joinLivePages(page: LivePage): () => void {
-  live.add(page)
+/** While there are too many, stops the farthest of those the reader has left alone, but not `newest`. */
+export function stopFarPages(newest?: LivePage): void {
   const isLeft = (touched: boolean): LivePage | undefined =>
     Array.from(live)
-      .filter((each) => each !== page && each.distance() !== null && each.isTouched() === touched)
+      .filter((each) => each !== newest && each.distance() !== null && each.isTouched() === touched)
       .sort((one, other) => (other.distance() ?? 0) - (one.distance() ?? 0))[0]
   while (live.size > LIVE_PAGES) {
     // What the reader did in a page is worth keeping, up to what the phone's memory can take.
@@ -30,6 +29,12 @@ export function joinLivePages(page: LivePage): () => void {
     live.delete(least)
     least.stop()
   }
+}
+
+/** Counts a page in for as long as it runs. */
+export function joinLivePages(page: LivePage): () => void {
+  live.add(page)
+  stopFarPages(page)
   return () => {
     live.delete(page)
   }

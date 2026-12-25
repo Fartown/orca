@@ -38,7 +38,11 @@ export function useReadingFirst(
 } {
   const t = useMobileTranslation()
   const { isShown, keep } = useContext(KeptDocumentContext)
-  const content = doc?.content ?? ''
+  // While it is read again after the reader gave up their changes, there is no document.
+  const [content, setContent] = useState('')
+  if (doc && doc.content !== content) {
+    setContent(doc.content)
+  }
   const isDrawn = useMemo(() => isDrawnInReading(content), [content])
   useEffect(() => keep(isDrawn), [isDrawn, keep])
   const [state, setState] = useState(UNTOUCHED)
