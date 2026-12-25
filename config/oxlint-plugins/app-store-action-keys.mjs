@@ -106,7 +106,7 @@ const ACTION_KEY_LIST = [
   'markWorktreeCardsIntroNoticeSeen markWorktreeCardsMinimalDisplayIntroSeen',
   'markWorktreeCardsV2IntroNoticeSeen markWorktreeVisited markWorktreesDeleting',
   'markWorktreesQueuedForDeletion mergeBrowserHistoryEntries mergeWorkspaceCleanupGitEvidence',
-  'migrateWorktreeIdentity moveProjectToGroup moveUnifiedTabToGroup notePersistedUIWriteSettled',
+  'migrateWorktreeIdentity moveMarkdownNote moveProjectToGroup moveUnifiedTabToGroup notePersistedUIWriteSettled',
   'notePersistedUIWriteStarted observeClaudeUsage observeCodexUsage observeMuseUsage',
   'observeOpenCodeUsage observeTerminalGitHubPullRequestLink openActivityPage',
   'openAgentSendPopoverTargetMode openAllDiffs openArtifactsPage openAutomationsPage',

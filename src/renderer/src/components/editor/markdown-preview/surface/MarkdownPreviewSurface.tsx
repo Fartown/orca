@@ -1,3 +1,8 @@
+import {
+  DeletedMarkdownDrafts,
+  MarkdownReviewDrafts
+} from '../../../markdown-review-anchor-recovery/MarkdownReviewDrafts'
+import { MarkdownPreviewPositionPanel } from '../../../markdown-review-anchor-recovery/MarkdownPreviewPositionPanel'
 import { Loader2 } from 'lucide-react'
 import 'katex/dist/katex.min.css'
 import '@/assets/markdown-preview.css'
@@ -116,8 +121,12 @@ export function MarkdownPreviewSurface({
 
   const { navigateToTableOfContentsItem, setRootRef } = viewport
 
-  return (
+  const surface = (
     <div className="markdown-preview-shell">
+      <DeletedMarkdownDrafts notes={foundation.markdownComments} />
+      {canShowReviewTools && !documentState.refreshing ? (
+        <MarkdownPreviewPositionPanel reviewActions={reviewActions} editor />
+      ) : null}
       <HorizontalCollapse
         open={showTableOfContents}
         className="min-h-0"
@@ -162,6 +171,7 @@ export function MarkdownPreviewSurface({
               reviewActions={reviewActions}
               filePath={filePath}
             />
+            <MarkdownPreviewPositionPanel reviewActions={reviewActions} />
           </div>
         ) : null}
         {/* Why: OS page translation can replace react-owned text nodes and crash reconciliation. */}
@@ -262,5 +272,10 @@ export function MarkdownPreviewSurface({
         />
       ) : null}
     </div>
+  )
+  return (
+    <MarkdownReviewDrafts owner={foundation.commentOwner} filePath={filePath}>
+      {surface}
+    </MarkdownReviewDrafts>
   )
 }

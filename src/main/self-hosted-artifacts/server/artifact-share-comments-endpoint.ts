@@ -1,5 +1,8 @@
+import type { ArtifactShareCommentRateLimiter } from './artifact-share-comment-rate'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { extname } from 'node:path'
+import { extname, join } from 'node:path'
+import { currentMarkdownRevision } from './artifact-share-markdown-revision'
+import { verifyHtmlSourceFile } from '../html-source-verification'
 import type { z } from 'zod'
 import {
   ARTIFACT_SHARE_COMMENT_LIMITS,
@@ -10,6 +13,7 @@ import { readArtifactShareWorkspaces } from '../store/artifact-share-records'
 import {
   addArtifactShareComment,
   ArtifactShareCommentsFullError,
+  ArtifactShareConflict,
   deleteArtifactShareComments,
   editArtifactShareComment,
   readArtifactShareComments,
@@ -19,30 +23,7 @@ import { resolveArtifactShareRequestFile } from './artifact-share-request-path'
 
 export const ARTIFACT_SHARE_MARKDOWN_EXTENSIONS = new Set(['.md', '.markdown'])
 
-const RATE_WINDOW_MS = 60_000
-const RATE_MAX_PER_ADDRESS = 20
-const RATE_MAX_ADDRESSES = 1_024
-
-export type ArtifactShareCommentRateLimiter = (address: string, now: number) => boolean
-
-/** Bounds how fast one address can write; memory stays bounded however many addresses call. */
-export function createArtifactShareCommentRateLimiter(): ArtifactShareCommentRateLimiter {
-  const recent = new Map<string, number[]>()
-  return (address, now) => {
-    const kept = (recent.get(address) ?? []).filter((at) => now - at < RATE_WINDOW_MS)
-    if (kept.length >= RATE_MAX_PER_ADDRESS) {
-      recent.set(address, kept)
-      return false
-    }
-    recent.delete(address)
-    const oldest = recent.keys().next()
-    if (recent.size >= RATE_MAX_ADDRESSES && !oldest.done) {
-      recent.delete(oldest.value)
-    }
-    recent.set(address, [...kept, now])
-    return true
-  }
-}
+export const ARTIFACT_SHARE_HTML_EXTENSIONS = new Set(['.html', '.htm'])
 
 type CommentsOutcome = { status: number }
 
@@ -103,27 +84,32 @@ async function resolveCommentTarget(
   if (!workspace || !file) {
     return null
   }
-  return ARTIFACT_SHARE_MARKDOWN_EXTENSIONS.has(extname(file.relativePath).toLowerCase())
+  const extension = extname(file.relativePath).toLowerCase()
+  return ARTIFACT_SHARE_MARKDOWN_EXTENSIONS.has(extension) ||
+    ARTIFACT_SHARE_HTML_EXTENSIONS.has(extension)
     ? { rootPath: workspace.rootPath, relativePath: file.relativePath }
     : null
 }
 
-/** Reader comments on a shared Markdown file: the only request the share server accepts a body for. */
+/** Reader comments on a shared document: the only request the share server accepts a body for. */
 export async function handleArtifactShareCommentsRequest(input: {
   home: string
   request: IncomingMessage
   response: ServerResponse
   token: string
   segments: readonly string[]
+  html: boolean
   allowWrite: ArtifactShareCommentRateLimiter
   now: () => Date
 }): Promise<CommentsOutcome> {
   const { request, response } = input
   if (request.method === 'GET' || request.method === 'HEAD') {
     const target = await resolveCommentTarget(input.home, input.token, input.segments)
-    return target
+    return target &&
+      (!input.html ||
+        ARTIFACT_SHARE_HTML_EXTENSIONS.has(extname(target.relativePath).toLowerCase()))
       ? sendJson(request, response, 200, {
-          comments: readArtifactShareComments(input.home, target)
+          comments: await readArtifactShareComments(input.home, target)
         })
       : sendJson(request, response, 404, { error: 'not-found' })
   }
@@ -146,7 +132,14 @@ export async function handleArtifactShareCommentsRequest(input: {
     return sendJson(request, response, 429, { error: 'rate-limited' })
   }
   if (request.method !== 'POST') {
-    return changeComment({ ...input, now })
+    try {
+      return await changeComment({ ...input, now })
+    } catch (error) {
+      if (error instanceof ArtifactShareConflict) {
+        return sendJson(request, response, 409, { error: 'conflict' })
+      }
+      throw error
+    }
   }
   const parsed = await readJsonBody(request, ArtifactShareCommentInput)
   if ('status' in parsed) {
@@ -156,15 +149,74 @@ export async function handleArtifactShareCommentsRequest(input: {
   if (!target) {
     return sendJson(request, response, 404, { error: 'not-found' })
   }
+  if (
+    input.html !== ARTIFACT_SHARE_HTML_EXTENSIONS.has(extname(target.relativePath).toLowerCase()) ||
+    (input.html && (parsed.data.anchorContext?.markdown || parsed.data.anchorContext?.image)) ||
+    (!input.html &&
+      (!parsed.data.startLine ||
+        parsed.data.anchorContext?.html ||
+        parsed.data.anchorContext?.markdown?.original))
+  ) {
+    return sendJson(request, response, 400, { error: 'invalid-comment' })
+  }
+  const operation = request.headers['x-orca-operation']
+  if (
+    !input.html &&
+    (operation !== undefined ||
+      parsed.data.anchorContext?.markdown ||
+      parsed.data.anchorContext?.image)
+  ) {
+    if (
+      typeof operation !== 'string' ||
+      (parsed.data.anchorContext?.markdown && !parsed.data.quote)
+    ) {
+      return sendJson(request, response, 400, { error: 'invalid-comment' })
+    }
+    if (!(await currentMarkdownRevision(target, request.headers['x-orca-source']))) {
+      return sendJson(request, response, 409, { error: 'document-changed' })
+    }
+  }
+  if (input.html) {
+    if (
+      !parsed.data.quote ||
+      !parsed.data.anchorContext?.html ||
+      parsed.data.anchorContext.html.original ||
+      typeof operation !== 'string' ||
+      !/^\d{13}-[a-f0-9]{32}$/.test(operation)
+    ) {
+      return sendJson(request, response, 400, { error: 'invalid-comment' })
+    }
+    Object.assign(parsed.data, await savedLines(target, parsed.data))
+  }
   try {
-    const comment = await addArtifactShareComment(input.home, target, parsed.data, now)
+    const comment = await addArtifactShareComment(
+      input.home,
+      target,
+      parsed.data,
+      now,
+      typeof operation === 'string' ? operation : undefined
+    )
     return sendJson(request, response, 201, { comment })
   } catch (error) {
+    if (error instanceof ArtifactShareConflict) {
+      return sendJson(request, response, 409, { error: 'conflict' })
+    }
     if (error instanceof ArtifactShareCommentsFullError) {
       return sendJson(request, response, 409, { error: 'too-many-comments' })
     }
     throw error
   }
+}
+
+async function savedLines(
+  target: ArtifactShareCommentTarget,
+  anchor: Pick<ArtifactShareCommentInput, 'anchorContext' | 'quote'>
+) {
+  const [source] = await verifyHtmlSourceFile(join(target.rootPath, target.relativePath), [
+    { quote: anchor.quote, anchorContext: anchor.anchorContext }
+  ])
+  const range = source?.currentSource.state === 'verified' ? source.currentSource.range : null
+  return { startLine: range?.startLine ?? 0, endLine: range?.endLine ?? 0 }
 }
 
 async function readJsonBody<T>(
@@ -187,6 +239,7 @@ async function readJsonBody<T>(
 
 /** PATCH edits and DELETE removes `?id=`; any reader with the link may, as no comment has an owner. */
 async function changeComment(input: {
+  html: boolean
   home: string
   request: IncomingMessage
   response: ServerResponse
@@ -203,8 +256,16 @@ async function changeComment(input: {
   if (!target) {
     return sendJson(request, response, 404, { error: 'not-found' })
   }
+  const expected = request.headers['x-orca-version']
+  const version = typeof expected === 'string' ? expected : undefined
+  if (
+    input.html !== ARTIFACT_SHARE_HTML_EXTENSIONS.has(extname(target.relativePath).toLowerCase()) ||
+    !version
+  ) {
+    return sendJson(request, response, 409, { error: 'conflict' })
+  }
   if (request.method === 'DELETE') {
-    const removed = await deleteArtifactShareComments(input.home, target, new Set([id]))
+    const removed = await deleteArtifactShareComments(input.home, target, new Set([id]), version)
     return removed.length > 0
       ? sendJson(request, response, 200, { deleted: id })
       : sendJson(request, response, 404, { error: 'not-found' })
@@ -213,9 +274,36 @@ async function changeComment(input: {
   if ('status' in parsed) {
     return sendJson(request, response, parsed.status, { error: parsed.error })
   }
+  const { position } = parsed.data
+  if (
+    position &&
+    (input.html
+      ? !position.anchorContext.html ||
+        position.anchorContext.html.original ||
+        position.anchorContext.markdown
+      : !position.anchorContext.markdown ||
+        position.anchorContext.markdown.original ||
+        position.anchorContext.html ||
+        !position.range?.startLine)
+  ) {
+    return sendJson(request, response, 400, { error: 'invalid-comment' })
+  }
+  if (
+    position &&
+    !input.html &&
+    !(await currentMarkdownRevision(target, request.headers['x-orca-source']))
+  ) {
+    return sendJson(request, response, 409, { error: 'document-changed' })
+  }
+  const range = position && (input.html ? await savedLines(target, position) : position.range)
   const comment = await editArtifactShareComment(input.home, target, {
     id,
+    position:
+      position && range
+        ? { quote: position.quote, anchorContext: position.anchorContext, ...range }
+        : undefined,
     body: parsed.data.body,
+    version,
     now: input.now
   })
   return comment

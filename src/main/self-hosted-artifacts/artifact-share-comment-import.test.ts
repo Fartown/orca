@@ -1,11 +1,21 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
-import { mergeDiffCommentMutation } from '../../shared/file-review/diff-comment-mutation'
+import {
+  applyDiffCommentWrite,
+  mergeDiffCommentMutation
+} from '../../shared/file-review/diff-comment-mutation'
+import {
+  DiffCommentDeliverySnapshotSchema,
+  DiffCommentSchema
+} from '../../shared/file-review/diff-comment-schema'
+import { mergeWorktreeMetaForWrite } from '../persistence/loading-store/worktree-metadata/worktree-meta-write-normalization'
+import { deleteArtifactShareFileComments } from './artifact-share-owner-comments'
 import {
   importArtifactShareComments,
+  removeArtifactShareReviewNotes,
   type ArtifactShareCommentImportRuntime
 } from './artifact-share-comment-import'
 import {
@@ -30,18 +40,34 @@ afterEach(async () => {
 })
 
 /** One workspace whose owner merges note writes against their base, like the real store. */
-function workspaceOwner(input: { hostId?: string; present?: boolean } = {}) {
+function workspaceOwner(
+  input: { hostId?: string; present?: boolean; directory?: string; folder?: boolean } = {}
+) {
   const notes: DiffComment[] = []
   const state = { notes, present: input.present ?? true }
   const worktree = () => ({
-    id: 'repo::/work/orca-docs',
-    path: workspace,
+    id: input.folder ? 'folder:docs' : 'repo::/work/orca-docs',
+    path: input.directory ?? workspace,
     hostId: input.hostId,
     diffComments: state.notes
   })
   const runtime: ArtifactShareCommentImportRuntime = {
-    resolveWorktreeForContainedPath: async (path) =>
-      state.present && path.startsWith(`${workspace}/`) ? worktree() : null,
+    peekPublishedWorkspaceFileTarget: ({ absolutePath }) =>
+      state.present && absolutePath.startsWith(worktree().path)
+        ? { worktree: worktree(), executionHostId: input.hostId ?? 'local' }
+        : null,
+    listManagedWorktrees: async () => [],
+    updateFolderWorkspace: async (_, updates) => {
+      if (!input.folder) {
+        return null
+      }
+      state.notes = mergeDiffCommentMutation(
+        updates.diffCommentsBase,
+        state.notes,
+        updates.diffComments
+      )
+      return worktree()
+    },
     showManagedWorktree: async () => worktree(),
     updateManagedWorktreeMeta: async (_selector, updates) => {
       state.notes = mergeDiffCommentMutation(
@@ -98,6 +124,36 @@ describe('reader comments becoming review notes', () => {
     ])
   })
 
+  it('retains a delivered import across a missing first ledger without swallowing a new comment', async () => {
+    const { runtime, state } = workspaceOwner()
+    let meta = mergeWorktreeMetaForWrite(undefined, {})
+    runtime.updateManagedWorktreeMeta = async (_, updates) => {
+      meta = mergeWorktreeMetaForWrite(meta, updates)
+      state.notes = meta.diffComments ?? []
+      return meta
+    }
+    const sync = () => importArtifactShareComments({ home, ledgerPath, runtime })
+    const first = await comment('original')
+    await sync()
+    await rm(ledgerPath)
+    meta = mergeWorktreeMetaForWrite(meta, { deliveredDiffCommentSnapshots: state.notes })
+    state.notes = meta.diffComments ?? []
+    expect(state.notes).toEqual([])
+    await editArtifactShareComment(
+      home,
+      { rootPath: workspace, relativePath: 'docs/plan.md' },
+      {
+        id: first.id,
+        body: 'edited',
+        now: new Date('2026-11-05T09:00:00Z')
+      }
+    )
+    await comment('new')
+    expect(await sync()).toBe(1)
+    expect(state.notes.map((note) => note.body)).toEqual(['张三 via share link: new'])
+    expect(await sync()).toBe(0)
+  })
+
   it('leaves comments waiting while no workspace on this computer holds the file', async () => {
     const remote = workspaceOwner({ hostId: 'ssh:minizc' })
     await comment('等工作区打开')
@@ -150,5 +206,147 @@ describe('reader comments becoming review notes', () => {
     await expect(
       importArtifactShareComments({ home, ledgerPath, runtime: owner.runtime })
     ).resolves.toBe(0)
+  })
+})
+
+async function htmlFixture(folder = false) {
+  const directory = await realpath(root)
+  const target = { rootPath: directory, relativePath: 'report.html' }
+  const sourcePath = join(directory, target.relativePath)
+  await writeFile(sourcePath, '<p>Annual</p>')
+  const { state, runtime } = workspaceOwner({ folder, directory })
+  const now = new Date('2026-12-24T00:00:00Z')
+  const point = { path: [0], tag: 'p', offset: 0 }
+  return {
+    state,
+    runtime,
+    target,
+    add: (body: string) =>
+      addArtifactShareComment(
+        home,
+        target,
+        {
+          body,
+          startLine: 1,
+          endLine: 1,
+          quote: 'Annual',
+          anchorContext: {
+            offset: 0,
+            html: {
+              version: 2,
+              digest: 'a'.repeat(64),
+              repeated: false,
+              length: 6,
+              start: point,
+              end: { ...point, offset: 6 }
+            }
+          }
+        },
+        now
+      ),
+    edit: (id: string, body: string) => editArtifactShareComment(home, target, { id, body, now }),
+    sync: () => importArtifactShareComments({ home, ledgerPath, runtime }),
+    remove: (id?: string) =>
+      deleteArtifactShareFileComments(
+        home,
+        { sourcePath, ...(id ? { commentIds: [id] } : { all: true }) },
+        (file, ids) => removeArtifactShareReviewNotes(runtime, file, ids)
+      )
+  }
+}
+
+describe('HTML reader comments and private copies', () => {
+  it('follows reader edits and deletes only while the complete imported copy is untouched', async () => {
+    const { state, add, edit, sync, target } = await htmlFixture()
+    const comments = await Promise.all(['a', 'b', 'c', 'd'].map(add))
+    expect(await sync()).toBe(4)
+    const original = state.notes.map((note) => DiffCommentSchema.parse(note))
+    expect(original[0]?.htmlAnchor?.html?.end.offset).toBe(6)
+    state.notes = [
+      { ...original[0]!, sentAt: 42 },
+      { ...original[1]!, body: 'my changes' },
+      { ...original[2]!, htmlAnchor: { ...original[2]!.htmlAnchor, offset: 10 } }
+    ]
+    for (const comment of comments) {
+      await edit(comment.id, 'updated')
+    }
+    expect(await sync()).toBe(1)
+    expect(state.notes.map((note) => note.body)).toEqual([
+      'Via share link: updated',
+      'my changes',
+      original[2]!.body
+    ])
+    expect(state.notes[0]?.sentAt).toBeUndefined()
+    expect(state.notes[2]?.htmlAnchor?.offset).toBe(10)
+    await deleteArtifactShareComments(home, target, 'all')
+    expect(await sync()).toBe(1)
+    expect(state.notes.map((note) => note.body)).toEqual(['my changes', original[2]!.body])
+    expect(await sync()).toBe(0)
+  })
+
+  it('keeps private and unproven legacy copies across individual and bulk CLI deletion in folders', async () => {
+    const { add, state, remove, sync } = await htmlFixture(true)
+    const first = await add('first')
+    await add('second')
+    await add('old')
+    await add('changed')
+    await sync()
+    state.notes = state.notes.map((note, i) => {
+      if (i === 2) {
+        return { ...note, htmlImport: undefined }
+      }
+      return i === 0 || i === 3 ? { ...note, body: 'private' } : note
+    })
+    await expect(remove(first.id)).resolves.toEqual({ deletedComments: 1, removedNotes: 0 })
+    await expect(remove()).resolves.toEqual({ deletedComments: 3, removedNotes: 1 })
+    expect(await sync()).toBe(0)
+    expect(state.notes.map((note) => note.body)).toEqual([
+      'private',
+      'Via share link: old',
+      'private'
+    ])
+  })
+
+  it('rechecks the scanned file under lock and recovers a missing ledger from the saved note', async () => {
+    const { runtime, state, target, add, sync, edit } = await htmlFixture()
+    const first = await add('first')
+    const other = await add('other')
+    runtime.listManagedWorktrees = async () => {
+      runtime.listManagedWorktrees = async () => []
+      await deleteArtifactShareComments(home, target, new Set([first.id]))
+      await edit(other.id, 'new')
+      return []
+    }
+    const changes = await Promise.all([sync(), sync()])
+    expect(changes.sort()).toEqual([0, 1])
+    expect(state.notes.map((note) => note.body)).toEqual(['Via share link: new'])
+    await rm(ledgerPath)
+    await edit(other.id, 'newer')
+    expect(await sync()).toBe(1)
+    expect(state.notes.map((note) => note.body)).toEqual(['Via share link: newer'])
+  })
+
+  it('a concurrent edit wins over CLI removal and a stale delivery receipt or unversioned list', async () => {
+    const { runtime, state, add, sync, remove } = await htmlFixture()
+    const first = await add('first')
+    await sync()
+    const original = state.notes[0]!
+    const delivered = DiffCommentDeliverySnapshotSchema.parse(original)
+    const moved = { ...original, htmlAnchor: { ...original.htmlAnchor, offset: 2 } }
+    const save = runtime.updateManagedWorktreeMeta
+    runtime.updateManagedWorktreeMeta = async (...args) => {
+      state.notes = [moved]
+      return save(...args)
+    }
+    await expect(remove(first.id)).resolves.toEqual({ deletedComments: 1, removedNotes: 0 })
+    expect(await sync()).toBe(0)
+    expect(state.notes).toEqual([moved])
+    expect(
+      applyDiffCommentWrite(state.notes, { deliveredDiffCommentSnapshots: [delivered] })
+    ).toEqual([moved])
+    expect(applyDiffCommentWrite(state.notes, { diffComments: [] })).toEqual([moved])
+    expect(
+      applyDiffCommentWrite([original], { deliveredDiffCommentSnapshots: [delivered] })
+    ).toEqual([])
   })
 })

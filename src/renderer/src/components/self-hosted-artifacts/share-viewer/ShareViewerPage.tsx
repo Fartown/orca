@@ -14,11 +14,13 @@ import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navig
 import { exceedsMarkdownRichModeSizeLimit } from '@/components/editor/markdown/render-mode/markdown-rich-size-limit'
 import { translate } from '@/i18n/i18n'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { ShareCommentInlineContext } from './ShareCommentBlock'
+import { MarkdownMoveHint } from './ShareMarkdownComment'
+import { InlineComments, ShareCommentInlineContext } from './ShareCommentBlock'
 import { ShareCommentHighlights, ShareSelectionCommentButton } from './ShareCommentHighlights'
 import { ShareCommentPlacementsProvider } from './ShareCommentPlacements'
 import { ShareCommentRail } from './ShareCommentRail'
 import { ShareImageViewerProvider } from './ShareImageViewer'
+import { ShareHtmlViewer } from './ShareHtmlViewer'
 import { ShareViewerHeader } from './ShareViewerHeader'
 import { ShareCommentsProvider, useShareComments } from './share-viewer-comments-state'
 import {
@@ -112,11 +114,18 @@ export function ShareViewerPage({
   document: ShareDocument
 }): React.JSX.Element {
   const isDark = usePrefersDark()
+  useEffect(() => {
+    window.document.documentElement.classList.toggle('dark', isDark)
+  }, [isDark])
   const diagramOpen = useAppStoreKey('activeModal') === 'diagram-viewer'
   return (
-    <ShareCommentsProvider>
+    <ShareCommentsProvider html={shared.html} sourceVersion={shared.sourceVersion}>
       <ShareImageViewerProvider>
-        <ShareViewerLayout document={shared} isDark={isDark} />
+        {shared.html ? (
+          <ShareHtmlViewer document={shared} />
+        ) : (
+          <ShareViewerLayout document={shared} isDark={isDark} />
+        )}
       </ShareImageViewerProvider>
       {/* Same diagram viewer the app opens from its Markdown preview. */}
       {diagramOpen ? <DiagramViewerModal /> : null}
@@ -150,10 +159,6 @@ function ShareViewerLayout({
   const inlineComments = useNarrow(scrollRef, COMMENT_RAIL_MIN_WIDTH)
   const showRail = commentsAvailable && !inlineComments && (comments.length > 0 || draft !== null)
 
-  useEffect(() => {
-    window.document.documentElement.classList.toggle('dark', isDark)
-  }, [isDark])
-
   // Why: the browser's own fragment scroll runs before React renders the headings.
   useEffect(() => {
     if (bodyReady) {
@@ -181,6 +186,7 @@ function ShareViewerLayout({
         tableOfContentsOpen={tableOfContentsOpen}
         onToggleTableOfContents={() => setTableOfContentsOpen((open) => !open)}
       />
+      <MarkdownMoveHint />
       <div ref={shellRef} className="markdown-preview-shell min-h-0 flex-1">
         {tableOfContentsOpen && bodyReady ? (
           <MarkdownTableOfContentsPanel
@@ -223,6 +229,7 @@ function ShareViewerLayout({
               </ShareDarkContext.Provider>
               {bodyReady ? (
                 <>
+                  {inlineComments && <InlineComments block={null} />}
                   <ShareCommentHighlights bodyRef={bodyRef} />
                   {showRail ? <ShareCommentRail bodyRef={bodyRef} /> : null}
                 </>

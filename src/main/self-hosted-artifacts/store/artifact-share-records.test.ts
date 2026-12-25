@@ -2,6 +2,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import { addArtifactShareComment, readArtifactShareComments } from './artifact-share-comments'
+import { commentFilePath } from './artifact-share-comment-file'
+import { readVersionedArtifactShareFileAsync } from './artifact-share-json-file'
 import { ArtifactShareError } from '../../../shared/self-hosted-artifacts/artifact-share-errors'
 import {
   readArtifactShareWorkspaces,
@@ -101,4 +105,25 @@ describe('artifact share config', () => {
     await updateArtifactShareConfig(home, { ip: '10.0.0.5' })
     expect(readArtifactShareConfig(home)).toMatchObject({ confirmedPort: 18787, ip: '10.0.0.5' })
   })
+})
+
+it('prevents a legacy writer from silently stripping position evidence from unrelated comments', async () => {
+  const target = { rootPath: home, relativePath: 'notes.md' }
+  const note = { body: 'Check this', startLine: 1, endLine: 1 }
+  const anchorContext = {
+    markdown: {
+      digest: 'a'.repeat(64),
+      length: 2,
+      repeated: false,
+      span: 'b'.repeat(64)
+    }
+  }
+  const created = new Date('2026-12-24T00:00:00Z')
+  await addArtifactShareComment(home, target, { ...note, quote: '下载', anchorContext }, created)
+  await addArtifactShareComment(home, target, note, created)
+  const file = commentFilePath(home, target)
+  await expect(readVersionedArtifactShareFileAsync(file, z.unknown(), 3)).rejects.toThrow(
+    ArtifactShareError
+  )
+  expect((await readArtifactShareComments(home, target))[0]?.anchorContext).toEqual(anchorContext)
 })

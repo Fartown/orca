@@ -17,6 +17,7 @@ import {
 } from '../host-guest/viewport/browser-page-viewport'
 import { isBrowserPagePanePaintable } from '../host-guest/retention/browser-page-paintability'
 import { getShareableBrowserArtifactFile } from '../describe-page/browser-artifact-upload'
+import { htmlCommentsPortal } from '@/components/self-hosted-artifacts/html-comments/HtmlPreviewComments'
 import {
   createBrowserPageExternalOpeners,
   toDisplayUrl
@@ -299,7 +300,7 @@ export function BrowserPagePane({
   )
   const currentBrowserUrl = toDisplayUrl(liveBrowserUrl)
   // A file: page in this webview is always this machine's file, even in an SSH workspace.
-  const shareableArtifactFile = getShareableBrowserArtifactFile(currentBrowserUrl)
+  const htmlFile = getShareableBrowserArtifactFile(currentBrowserUrl)
   const failureExternalUrl = (sshRoutedExternalUrl ?? normalizeExternalBrowserUrl)(
     browserTab.loadError?.validatedUrl ?? currentBrowserUrl
   )
@@ -363,7 +364,7 @@ export function BrowserPagePane({
         markupIsActive={markup.isActive}
         markupStart={async () => toolSwitch.selectTool('draw')}
         markupCancel={toolSwitch.exit}
-        shareableArtifactFile={shareableArtifactFile}
+        shareableArtifactFile={htmlFile}
         currentBrowserUrl={currentBrowserUrl}
         liveBrowserUrl={liveBrowserUrl}
         resolveOpenExternal={resolveOpenExternal}
@@ -409,6 +410,7 @@ export function BrowserPagePane({
             pageViewport.container
           )
         : null}
+      {htmlCommentsPortal(pageViewport, browserTab, webviewRef, documentGeneration, htmlFile)}
       <BrowserPageDevToolsDock browserPageId={browserTab.id} viewport={pageViewport} />
     </div>
   )

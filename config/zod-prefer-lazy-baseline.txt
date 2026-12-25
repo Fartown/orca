@@ -16,7 +16,6 @@
 1 src/main/self-hosted-artifacts/artifact-share-known-hosts.ts
 1 src/main/self-hosted-artifacts/server/artifact-share-listener.ts
 1 src/main/self-hosted-artifacts/server/artifact-share-viewer-assets.ts
-2 src/main/self-hosted-artifacts/store/artifact-share-comments.ts
 1 src/main/self-hosted-artifacts/store/artifact-share-config.ts
 3 src/main/self-hosted-artifacts/store/artifact-share-records.ts
 1 src/main/self-hosted-artifacts/store/artifact-share-serving-state.ts

@@ -10,10 +10,8 @@ import { WORKTREE_META_PERSISTED_DEFAULTS } from '../../../../shared/worktree/me
 import { normalizeGitHubPRSuppressionUpdate } from '../../../../shared/worktree/hosted-review/github-pr-suppression'
 import type { WorkspaceAttachmentMutation } from '../../../../shared/workspace-attachments/workspace-attachment-mutation'
 import { normalizeWorkspaceAttachmentUpdate } from '../../../../shared/workspace-attachments/workspace-attachments'
-import {
-  applyDiffCommentWrite,
-  type DiffCommentBaseMutation
-} from '../../../../shared/file-review/diff-comment-mutation'
+import type { DiffCommentBaseMutation } from '../../../../shared/file-review/diff-comment-mutation'
+import { mergeWorkspaceReviewNotes } from '../../../../shared/self-hosted-artifacts/cleared-share-notes'
 
 /** Create-time write only; never persisted. A create at a reused path replaces the old row. */
 export type WorktreeMetaCreateMutation = {
@@ -51,13 +49,14 @@ export function mergeWorktreeMetaForWrite(
 ): WorktreeMeta {
   const {
     diffCommentsBase: _diffCommentsBase,
+    clearedShareNoteIds: _clearedShareNoteIds,
     deliveredDiffCommentSnapshots,
     replaceExisting,
     ...metaUpdates
   } = updates
   const base = replaceExisting ? undefined : existing
   if (metaUpdates.diffComments !== undefined || deliveredDiffCommentSnapshots !== undefined) {
-    metaUpdates.diffComments = applyDiffCommentWrite(base?.diffComments, updates)
+    Object.assign(metaUpdates, mergeWorkspaceReviewNotes(base, updates))
   }
   const normalizedUpdates = normalizeWorkspaceAttachmentUpdate(base, metaUpdates)
   const updated = {

@@ -11,6 +11,7 @@ import {
   returnAcrossBrowserPageConversion
 } from '@/lib/browser/history/browser-page-conversion-history'
 import { BrowserGuestAnnotateOverlays } from '@/components/browser-pane/annotate/browser-guest-annotate-overlays'
+import { HtmlDocComments } from '@/components/self-hosted-artifacts/html-comments/HtmlPreviewComments'
 import { attachDocPreviewWebview } from './doc-preview-webview-attach'
 import { setBrowserGuestVisible } from '../host-guest/browser-guest-activity'
 import {
@@ -126,6 +127,7 @@ export function HtmlDocPreview({
     [filePath, hostLabel, worktreeRoot]
   )
   const isUnavailable = state === 'unavailable' || failureReason !== null
+  const ready = state === 'ready' && !isUnavailable
   const guestTools = useDocPreviewGuestTools({
     documentGeneration,
     previewId,
@@ -136,7 +138,7 @@ export function HtmlDocPreview({
     containerRef,
     isActive,
     chromeShortcutScope,
-    toolsReady: state === 'ready' && !isUnavailable
+    toolsReady: ready
   })
   const { handleAnnotationViewportMessage, resetBrowserOverlayViewport } = guestTools
   const previewDocument = useMemo(
@@ -319,6 +321,7 @@ export function HtmlDocPreview({
 
   const notices = docPreviewNotices(isUnavailable, downloadBlocked, assetFailures, t)
   const handleOpenSource = (): void => openDocPreviewSource(previewDocument)
+  const review = { grant, webviewRef, previewDocument, history, documentGeneration }
 
   return (
     <div
@@ -348,7 +351,7 @@ export function HtmlDocPreview({
         markupActive={guestTools.markup.isActive}
         onToggleMarkup={() => guestTools.toolSwitch.toggleTool('draw')}
         // Nothing has painted yet on a loading or failed preview, so there is nothing to draw on.
-        markupDisabled={isUnavailable || state !== 'ready' || guestTools.grab.state !== 'idle'}
+        markupDisabled={!ready || guestTools.grab.state !== 'idle'}
         shareLocation={grant?.location ?? null}
         shareControl={buildDocPreviewShareControl(filePath, grant?.location ?? null)}
       />
@@ -373,6 +376,7 @@ export function HtmlDocPreview({
         />
       ) : null}
       <div className="relative flex min-h-0 flex-1 overflow-hidden" ref={containerRef}>
+        {ready && <HtmlDocComments {...review} failures={[...assetFailures, ...accessRequests]} />}
         <BrowserPageFeedbackBadge ref={feedbackBadgeRef} />
         <BrowserGuestAnnotateOverlays
           markup={guestTools.markup}
@@ -385,7 +389,7 @@ export function HtmlDocPreview({
           worktreeId={worktreeId}
           currentUrl={history.currentUrl}
           toolSwitch={guestTools.toolSwitch}
-          canPickElements={state === 'ready' && !isUnavailable}
+          canPickElements={ready}
           showPaletteKeyHints={true}
           isActive={isActive}
         />
