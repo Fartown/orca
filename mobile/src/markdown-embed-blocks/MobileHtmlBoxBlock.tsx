@@ -4,32 +4,32 @@ import { HTML_BOX_LANGUAGE } from '../../../src/shared/markdown-embed-blocks/emb
 import { useMobileNativeChatVisualFrameGrant } from '../session/native-chat/visual/use-mobile-native-chat-visual-frame-grant'
 import { spacing } from '../theme/mobile-theme'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import type * as PageEngine from './html-box/page-engine'
+import type * as HtmlBoxStage from './html-box/MobileHtmlBoxStage'
 import { roomForPage } from './html-box/page-place'
 import { MobileEmbedFileBlock } from './MobileEmbedFileBlock'
 import { MobileEmbedGuard } from './MobileEmbedGuard'
 import { MobileEmbedDocumentContext } from './mobile-embed-document'
 
-type Engine = typeof PageEngine
+type StageModule = typeof HtmlBoxStage
 
 /** A web page running where it is written; `fallback` where a page has no frame to run in. */
 export function MobileHtmlBoxBlock({ source, fallback }: { source: string; fallback: ReactNode }) {
   const hasFrame = useMobileNativeChatVisualFrameGrant()
   const isRead = useContext(MobileEmbedDocumentContext) !== null
-  const [engine, setEngine] = useState<Engine | 'missing' | null>(null)
+  const [stage, setStage] = useState<StageModule | 'missing' | null>(null)
   const [broken, setBroken] = useState<string | null>(null)
-  const runs = hasFrame && isRead && engine !== 'missing' && broken !== source
+  const runs = hasFrame && isRead && stage !== 'missing' && broken !== source
   useEffect(() => {
     if (runs) {
-      import('./html-box/page-engine').then(setEngine, () => setEngine('missing'))
+      import('./html-box/MobileHtmlBoxStage').then(setStage, () => setStage('missing'))
     }
   }, [runs])
   if (!runs) {
     return fallback
   }
-  return engine ? (
+  return stage ? (
     <MobileEmbedGuard onFault={() => setBroken(source)}>
-      <engine.MobileHtmlBoxStage source={source} />
+      <stage.MobileHtmlBoxStage source={source} />
     </MobileEmbedGuard>
   ) : (
     <PagePlace />
