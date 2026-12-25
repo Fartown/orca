@@ -88,6 +88,15 @@ test('every place is covered once, whatever the cells say they cover', () => {
   ])
 })
 
+test('a cell covers no rows past its part of the table, and the footer is last', () => {
+  const head = '<thead><tr><th rowspan="0">姓名</th><th>年龄</th></tr></thead>'
+  const body = '<tbody><tr><td rowspan="9">张三</td><td>20</td></tr><tr><td>21</td></tr></tbody>'
+  const foot = '<tfoot><tr><td>共</td><td>1</td></tr></tfoot>'
+  const table = 'table(0,0(姓名) 0,1(年龄) 1,0 2×1(张三) 1,1(20) 2,1(21) 3,0(共) 3,1(1))'
+  expect(shown(`<table>${head}${body}${foot}</table>`)).toEqual([table])
+  expect(shown(`<table>${head}${foot}${body}</table>`)).toEqual([table])
+})
+
 test('a column has the width it is written with, unless that says nothing in pixels', () => {
   const widths = (columns: string, row = '<td>a</td><td>b</td><td>c</td>'): unknown => {
     const source = `<table>${columns}<tr>${row}</tr></table>`

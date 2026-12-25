@@ -1,7 +1,6 @@
 /** Where a cell of a table is, from 0 on, and how many rows and columns of it the cell covers. */
 export type CellPlace = { row: number; column: number; rowSpan: number; columnSpan: number }
 
-/** A cell as it is written: one that covers 0 rows covers all there are. */
 type WrittenCell = { rowSpan: number; columnSpan: number }
 
 type Grid<T> = {
@@ -45,7 +44,7 @@ export function placeCells<T extends WrittenCell>(
       }
       const start = column
       const end = Math.min(start + cell.columnSpan, MOST_COLUMNS)
-      const rowEnd = Math.min(row + (cell.rowSpan || rows.length), rows.length)
+      const rowEnd = row + cell.rowSpan
       do {
         takenUntil[column] = rowEnd
         column += 1

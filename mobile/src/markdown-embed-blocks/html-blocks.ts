@@ -193,13 +193,16 @@ function listOf(element: Element, kept: Kept): List {
   return list
 }
 
-function rowsOf(part: Element): Element[] {
-  return Array.from(part.children).flatMap((child) =>
-    child.localName === 'tr'
-      ? [child]
-      : /^t(?:head|body|foot)$/.test(child.localName)
-        ? rowsOf(child)
-        : []
+/** The rows of each part of a table, where a browser puts the header first and the footer last. */
+function rowGroupsOf(table: Element): Element[][] {
+  const parts = Array.from(table.children)
+  const head = parts.find(({ localName }) => localName === 'thead')
+  const foot = parts.find(({ localName }) => localName === 'tfoot')
+  const others = parts.filter(
+    (part) => /^t(?:head|body|foot)$/.test(part.localName) && part !== head && part !== foot
+  )
+  return [head, table, ...others, foot].map((part) =>
+    Array.from(part?.children ?? []).filter(({ localName }) => localName === 'tr')
   )
 }
 
@@ -216,9 +219,14 @@ function widthsOf(table: Element): number[] {
   )
 }
 
-function readCell(element: Element): { element: Element; rowSpan: number; columnSpan: number } {
+/** Of the rows of its part of the table, a cell that covers 0 covers all that are left. */
+function readCell(
+  element: Element,
+  rowsLeft: number
+): { element: Element; rowSpan: number; columnSpan: number } {
   const [rows, columns] = [numberIn(element, 'rowspan'), numberIn(element, 'colspan')]
-  return { element, rowSpan: rows >= 0 ? rows : 1, columnSpan: Math.max(columns || 1, 1) }
+  const rowSpan = Math.min(rows >= 0 ? rows || rowsLeft : 1, rowsLeft)
+  return { element, rowSpan, columnSpan: Math.max(columns || 1, 1) }
 }
 
 function lookOf(cell: Element | undefined): Omit<TableCell, keyof CellPlace> {
@@ -233,10 +241,12 @@ function lookOf(cell: Element | undefined): Omit<TableCell, keyof CellPlace> {
 
 function tableOf(table: Element, kept: Kept): RootContent[] {
   const { rows, widths, cells } = placeCells(
-    rowsOf(table).map((row) =>
-      Array.from(row.children)
-        .filter(({ localName }) => localName === 'td' || localName === 'th')
-        .map(readCell)
+    rowGroupsOf(table).flatMap((rows) =>
+      rows.map((row, index) =>
+        Array.from(row.children)
+          .filter(({ localName }) => localName === 'td' || localName === 'th')
+          .map((cell) => readCell(cell, rows.length - index))
+      )
     ),
     widthsOf(table)
   )
