@@ -1,3 +1,4 @@
+import { MobileArtifactShareButton } from '../../self-hosted-artifacts/MobileArtifactShareButton'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, Pencil, Save } from 'lucide-react-native'
 import { NavBar } from '../../components/nav-bar/NavBar'
@@ -72,6 +73,14 @@ export function MobileFilePreviewHeader({
   const t = useMobileTranslation()
   const previewSwitch = previewSourceSwitchLabels(preview, editing, t)
 
+  const shareButton =
+    params &&
+    source &&
+    (preview.status === 'ready' || preview.status === 'empty') &&
+    (preview.kind === 'html' || preview.kind === 'markdown') ? (
+      <MobileArtifactShareButton hostId={params.hostId} source={source} unsaved={hasUnsavedDraft} />
+    ) : null
+
   return (
     <>
       <SafeAreaView style={styles.header} edges={['top']}>
@@ -86,6 +95,7 @@ export function MobileFilePreviewHeader({
           title={title || t('files.filePreviewScreen.title', 'Preview')}
           fileTitle
           subtitle={subtitle}
+          wideTrailing={shareButton !== null && (editing || canEdit)}
           trailing={
             <>
               {editing ? (
@@ -106,6 +116,7 @@ export function MobileFilePreviewHeader({
                   accessibilityLabel={t('files.filePreviewScreen.editFile', 'Edit file')}
                 />
               ) : null}
+              {shareButton}
               {params ? (
                 <MobileFilePreviewMoreButton
                   params={params}

@@ -72,6 +72,8 @@ export type NativeVerbs = {
   canOpenDocuments: boolean
   openDocument: (params: BridgeDocumentOpenParams) => Promise<void>
   cancelDocument: () => Promise<void>
+  canShareLinks: boolean
+  shareLink: (url: string) => Promise<void>
   canShareFiles: boolean
   shareFile: (params: BridgeFileShareParams) => Promise<void>
   cancelFileShare: () => Promise<void>
@@ -217,6 +219,10 @@ export function useNativeVerbs(): NativeVerbs {
       },
       cancelDocument: async () => {
         await call('native.document.view', { action: 'cancel' }, documentViewResultSchema)
+      },
+      canShareLinks: has('native.link.share'),
+      shareLink: async (url) => {
+        await call('native.link.share', { url }, fileShareResultSchema)
       },
       canShareFiles: has('native.file.share'),
       shareFile: async (params) => {

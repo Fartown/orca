@@ -1,3 +1,4 @@
+import { sessionArtifactShareButton } from '../self-hosted-artifacts/SessionArtifactShareButton'
 import { useRef, useSyncExternalStore } from 'react'
 import { StyleSheet, View, type HostInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -162,8 +163,10 @@ export function MobileSessionHeader({
       void forceReconnectHost(hostId)
     }
   }
+  const shareButton = sessionArtifactShareButton(controller)
   const trailing = (
     <>
+      {shareButton}
       {botItems ? (
         <NavBarButton
           icon={botItems.needsYou > 0 ? ItemsNeedYouIcon : ItemsIcon}
@@ -216,6 +219,7 @@ export function MobileSessionHeader({
               leading={leading}
               center={title}
               trailing={trailing}
+              wideTrailing={shareButton !== null}
               style={barStyles.inChrome}
             />
             {showRefreshLine ? <NavBarRefreshLine /> : null}

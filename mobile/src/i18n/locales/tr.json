@@ -1,4 +1,22 @@
 {
+  "lanShare": {
+    "title": "Yerel ağda paylaş",
+    "host": "{{host}} üzerinden sunuluyor",
+    "scope": "Bağlantıya sahip herkes “{{folder}}” içindeki .git, .env ve benzerleri dışındaki tüm dosyaları açabilir. Bağlantı kaydedilen sürümü gösterir.",
+    "unsaved": "Değişikliklerin bağlantıda görünmesi için kaydedin.",
+    "create": "Bağlantı oluştur",
+    "send": "Bağlantıyı paylaş",
+    "stop": "Paylaşımı durdur",
+    "confirm": "“{{folder}}” paylaşımı durdurulsun mu?",
+    "revoke": "Bu klasöre ait tüm bağlantılar geçersiz olacak.",
+    "off": "Ana bilgisayardaki Artifacts ayarlarından yerel ağ paylaşımını açın.",
+    "conflict": "Ana bilgisayarın paylaşım bağlantı noktası kullanımda.",
+    "unavailable": "Ana bilgisayarın paylaşım hizmeti kullanılamıyor.",
+    "update": "Bağlantı paylaşmak için ana bilgisayardaki Orca’yı güncelleyin.",
+    "failed": "Paylaşım kontrol edilemedi. Tekrar deneyin.",
+    "openFailed": "Bağlantı açılamadı.",
+    "sendFailed": "Bağlantı paylaşılamadı."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Ajanın kendi oturum açma bilgilerini kullan",

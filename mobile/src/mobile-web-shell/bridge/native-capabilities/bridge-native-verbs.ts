@@ -67,6 +67,7 @@ export const BRIDGE_NATIVE_VERB_NAMES = [
   BRIDGE_STORE_VERB,
   'native.a11y.announce',
   'native.link.open',
+  'native.link.share',
   BRIDGE_SHARED_AGENTS_VERB,
   BRIDGE_DIRECT_PAIRINGS_VERB
 ] as const
@@ -282,10 +283,8 @@ export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNative
     params: a11yAnnounceParamsSchema,
     result: a11yAnnounceResultSchema
   },
-  'native.link.open': {
-    params: linkOpenParamsSchema,
-    result: linkOpenResultSchema
-  },
+  'native.link.share': { params: linkOpenParamsSchema, result: fileShareResultSchema },
+  'native.link.open': { params: linkOpenParamsSchema, result: linkOpenResultSchema },
   [BRIDGE_SHARED_AGENTS_VERB]: {
     params: sharedAgentsParamsSchema,
     result: sharedAgentsResultSchema

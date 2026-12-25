@@ -17,6 +17,7 @@ import { createNativeSpeechServer } from './speech/native-speech'
 import { nativeSpeechDeviceEngine } from './speech/native-speech-device'
 import { serveNativeClipboardVerb } from './clipboard/native-clipboard'
 import { serveNativeAnnounceVerb } from './accessibility/native-accessibility-announce'
+import { serveNativeShareLink } from '../self-hosted-artifacts/native-share-link'
 import { serveNativeLinkOpenVerb } from './external-links/native-link-open-verb'
 import { createNativeMediaVerbServer } from './media-picking/native-media'
 import { discardStagedMedia, nativeMediaDeviceDeps } from './media-picking/native-media-device'
@@ -78,6 +79,9 @@ export function useNativeDeviceVerbs(
       }
       if (verb === BRIDGE_SHARED_AGENTS_VERB) {
         return serveSharedAgentsVerb(phoneSharedAgents(), hostId, params)
+      }
+      if (verb === 'native.link.share') {
+        return serveNativeShareLink(params)
       }
       if (verb === 'native.link.open') {
         return serveNativeLinkOpenVerb(params)

@@ -132,6 +132,20 @@ describe('artifact share owner service', () => {
     expect(result.file.relativePath).toBe('report.md')
   })
 
+  it('refuses a larger share root than the folder confirmed on the phone', async () => {
+    const sourcePath = await writeWorkspaceFile('docs/report.md')
+    const confirmed = await owner().lookup({ sourcePath })
+    await owner().share({ workspaceRoot: workspace, sourcePath: await writeWorkspaceFile('a.md') })
+
+    await expectShareError(
+      owner().share({ sourcePath }, confirmed.file.rootPath),
+      ARTIFACT_SHARE_ERROR_CODES.pathDenied
+    )
+    expect(
+      readArtifactShareWorkspaces(home)[0]?.linkedFiles.map((file) => file.relativePath)
+    ).toEqual(['a.md'])
+  })
+
   it('reuses the deepest shared folder that already holds the file', async () => {
     const outer = await writeWorkspaceFile('a.md')
     const nested = await writeWorkspaceFile('docs/sub/b.md')

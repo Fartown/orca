@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** Where the shared file lives, spelled like `src/shared/execution-host.ts`: local | ssh:… | runtime:… */
 export const ArtifactShareHostRef = z.object({

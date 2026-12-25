@@ -41,7 +41,10 @@ import {
 export type ArtifactShareOwnerService = {
   status: () => Promise<ArtifactShareStatusResult>
   lookup: (request: ArtifactShareOwnerFileRequest) => Promise<ArtifactShareLookupResult>
-  share: (request: ArtifactShareOwnerFileRequest) => Promise<ArtifactShareShareResult>
+  share: (
+    request: ArtifactShareOwnerFileRequest,
+    confirmedRootPath?: string
+  ) => Promise<ArtifactShareShareResult>
   stopWorkspace: (token: string) => Promise<{ stopped: boolean }>
   list: () => Promise<ArtifactShareHostListing>
   comments: (request: ArtifactShareOwnerFileRequest) => Promise<ArtifactShareCommentsResult>
@@ -157,7 +160,7 @@ export function createArtifactShareOwnerService(deps: {
       const workspace = stored ? toWorkspace(stored, service) : null
       return { host: deps.host, service, file: fileLink(workspace, target, service) }
     },
-    share: async (request) => {
+    share: async (request, confirmedRootPath) => {
       const service = await deps.readStatus()
       const unavailable = serviceUnavailableError(service, deps.host.label)
       if (unavailable) {
@@ -167,6 +170,12 @@ export function createArtifactShareOwnerService(deps: {
         ...request,
         sharedRoots: rootsOf(readArtifactShareWorkspaces(deps.home))
       })
+      if (confirmedRootPath !== undefined && target.rootPath !== confirmedRootPath) {
+        throw new ArtifactShareError(
+          ARTIFACT_SHARE_ERROR_CODES.pathDenied,
+          'The share folder changed. Check the folder again before sharing.'
+        )
+      }
       const { workspace, created } = await shareArtifactWorkspaceFile(deps.home, {
         ...target,
         now: now()

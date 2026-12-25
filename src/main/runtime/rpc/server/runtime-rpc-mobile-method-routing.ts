@@ -13,6 +13,7 @@ import { DEFAULT_SCOPE_HOST_METHODS } from './runtime-rpc-mobile-tracker-methods
 export type MobileRpcMethodRoute = 'execution-host' | 'paired-desktop' | 'default-scope-host'
 
 const taskFileMethods = [
+  'artifactShare.mobileFile',
   'files.createFile',
   'files.list',
   'files.open',

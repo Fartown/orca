@@ -12,7 +12,8 @@ external_ids:
     'Fartown/orca#167',
     'Fartown/orca#172',
     'Fartown/orca#246',
-    'Fartown/orca#297'
+    'Fartown/orca#297',
+    'Fartown/orca#307'
   ]
 ---
 
@@ -222,6 +223,15 @@ external_ids:
 - 影响范围：需求、技术说明、测试规格及本需求的执行证据。
 
 ## 3. 开发记录
+
+### 2026-12-25 手机获取 HTML 和 Markdown 局域网链接（testing，Fartown/orca#307）
+
+- 本轮目标：手机从已打开的文档取得与桌面相同的 Artifacts 链接。
+- 完成内容：预览和会话标签可查看主机和目录、生成、复制、打开、系统转发及确认停止分享。文件所在主机校验文件授权、确认目录和当前令牌，复用桌面记录。
+- 代码或文档变更：更新分享需求、局域网分享方案和测试场景。实现见 feat/mobile-lan-artifact-share。
+- 验证证据：Android 16 实机生成并复制链接，调起系统分享，在浏览器直接打开，另一台电脑验证停止后旧链接返回 404。本机及 SSH 上的 Git 与文件夹工作区双向复用桌面链接，附件和多仓目录按实际范围分享。证据见 .docs/mobile-lan-share-ui-validation/2026-12-25/。
+- 未解决问题：未在 iOS 实机验证。
+- 下一步：通过关联 Fartown/orca#307 的 PR 进入集成版本。
 
 ### 2026-12-25 移动网页版评论协议打包（testing，Fartown/orca#297）
 

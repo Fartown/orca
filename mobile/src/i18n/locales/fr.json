@@ -1,4 +1,22 @@
 {
+  "lanShare": {
+    "title": "Partager sur le réseau local",
+    "host": "Hébergé par {{host}}",
+    "scope": "Toute personne ayant le lien peut ouvrir les fichiers de « {{folder}} », sauf .git, .env et autres fichiers similaires. Le lien affiche la version enregistrée.",
+    "unsaved": "Enregistrez vos modifications pour les rendre visibles via le lien.",
+    "create": "Créer un lien",
+    "send": "Partager le lien",
+    "stop": "Arrêter le partage",
+    "confirm": "Arrêter le partage de « {{folder}} » ?",
+    "revoke": "Tous les liens vers ce dossier cesseront de fonctionner.",
+    "off": "Activez le partage sur le réseau local dans les réglages Artifacts de l’hôte.",
+    "conflict": "Le port de partage de l’hôte est déjà utilisé.",
+    "unavailable": "Le service de partage de l’hôte est indisponible.",
+    "update": "Mettez à jour Orca sur l’hôte pour partager des liens.",
+    "failed": "Impossible de vérifier le partage. Réessayez.",
+    "openFailed": "Impossible d’ouvrir le lien.",
+    "sendFailed": "Impossible de partager le lien."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Utiliser l'authentification de l'agent",
