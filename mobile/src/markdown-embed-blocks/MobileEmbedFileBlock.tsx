@@ -8,11 +8,9 @@ import { useNearScreen } from './html-box/use-near-screen'
 import {
   MobileEmbedDocumentContext,
   MobileEmbedRefreshContext,
-  canBeBeside,
-  readMobileEmbedFile,
-  type MobileEmbedDocument,
-  type MobileEmbedFileText
-} from './mobile-embed-files'
+  type MobileEmbedDocument
+} from './mobile-embed-document'
+import { canBeBeside, readMobileEmbedFile, type MobileEmbedFileText } from './mobile-embed-files'
 
 type Read = { text?: string; error?: unknown }
 

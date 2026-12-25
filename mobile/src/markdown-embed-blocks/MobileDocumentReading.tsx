@@ -12,7 +12,7 @@ import {
 import { useWorkspaceRouteHandoff } from '../navigation/workspace-route-handoff'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useWorkspaceClient } from '../worktree/execution-hosts/use-workspace-client'
-import { MobileEmbedRefreshContext } from './mobile-embed-files'
+import { MobileEmbedRefreshContext } from './mobile-embed-document'
 import { MobileKeptView } from './MobileKeptView'
 import { useDocumentPath } from './use-document-path'
 

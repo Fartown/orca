@@ -1,4 +1,3 @@
-import { createContext } from 'react'
 import { throwIfSignalAborted } from '../../../src/shared/concurrency/abort-signal-reason'
 import { PromiseSettlementWaiters } from '../../../src/shared/concurrency/promise-settlement-waiters'
 import {
@@ -13,20 +12,7 @@ import {
   type MobileFilePreviewSource
 } from '../files/preview/mobile-file-preview-request'
 import { readMobileHtmlFileViaChunks, type FileStat } from '../files/preview/mobile-html-chunk-read'
-
-/** The document that blocks stand in, on the host that has the files beside it. */
-export type MobileEmbedDocument = {
-  client: MobileFilePreviewRpcSender | null
-  connected: boolean
-  worktreeId: string
-  /** Null while its host has yet to say where it is. */
-  path: string | null
-}
-
-export const MobileEmbedDocumentContext = createContext<MobileEmbedDocument | null>(null)
-
-/** Another number each time the reader has asked for the document again. */
-export const MobileEmbedRefreshContext = createContext(0)
+import type { MobileEmbedDocument } from './mobile-embed-document'
 
 /** Whether there can be a file where a document says; one that climbs out of the workspace is not read. */
 export const canBeBeside = (document: MobileEmbedDocument, path: string): boolean =>

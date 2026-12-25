@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { withFrontMatterAsCode } from './mobile-markdown-front-matter'
-import { MobileEmbedDocumentContext } from '../../markdown-embed-blocks/mobile-embed-files'
+import { MobileEmbedDocumentContext } from '../../markdown-embed-blocks/mobile-embed-document'
 import { MobileMarkdownPreviewImage } from './MobileMarkdownPreviewImage'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'

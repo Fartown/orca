@@ -5,7 +5,7 @@ import {
   type BringPicture
 } from '../../../src/shared/markdown-embed-blocks/board/board-pictures'
 import { usePageContact, type PageContact } from './html-box/use-page-contact'
-import { MobileEmbedDocumentContext } from './mobile-embed-files'
+import { MobileEmbedDocumentContext } from './mobile-embed-document'
 
 /** The computer the document around a drawing came from. */
 export function useDocumentContact(): PageContact {
@@ -19,7 +19,7 @@ export async function pictureFromComputer(
   address: string,
   signal?: AbortSignal
 ): Promise<Blob> {
-  const { pageFilesFrom } = await import('./html-box/page-files')
+  const { pageFilesFrom } = await import('./html-box/page-engine')
   const { type, body } = await pageFilesFrom(contact, signal).file(address)
   return new Blob([new Uint8Array(body)], { type })
 }

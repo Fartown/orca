@@ -5,7 +5,7 @@ import {
 } from '../session/native-chat/visual/mobile-native-chat-visual-context'
 import type { MobileNativeChatImageSource } from '../session/native-chat/visual/mobile-native-chat-image-preview'
 import type { ConnectionState } from '../transport/connection/connection-state'
-import { MobileEmbedDocumentContext } from './mobile-embed-files'
+import { MobileEmbedDocumentContext } from './mobile-embed-document'
 
 /** Lets the messages of a chat run pages, and show what is in the files of its workspace. */
 export function MobileChatEmbeds({
