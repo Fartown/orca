@@ -7678,6 +7678,7 @@
         "mobile/src/markdown-embed-blocks/drawing-as-png.ts"
       ],
       "dependsOn": [
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-document.ts",
         "src/shared/text/surrogate-safe-text-slice.ts",
         "src/shared/file-preview/media-mime-types.ts",
         "mobile/src/files/media/MobileMediaPlayback.tsx",
@@ -8005,6 +8006,16 @@
           "file": "src/renderer/src/components/comment-markdown/CommentMarkdown.tsx",
           "mustContain": "  rehypeTextColors,",
           "why": "the colors a reply gives its text show in a chat, each as it is read in the theme"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
+          "mustContain": "<BlockNotes hasNotes",
+          "why": "notes on the blocks in a table or in columns are on the right of the text, not over what is in them"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+          "mustContain": "<LayoutDiv",
+          "why": "columns have a place on their right for the notes on the blocks in them"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",

@@ -4,14 +4,11 @@ import {
   type RichMarkdownVisibleTextMap
 } from '@/components/editor/rich-markdown/review/rich-markdown-visible-text-map'
 import { htmlTableText, isHtmlTable } from './html-table'
-import { forEachLooks } from './look-tags'
+import { lookTagPlaces } from './seen-text'
 
 /** The text of `doc` as it is read: words on both sides of a tag that cannot be seen are one text. */
 export function textToFind(doc: Node): RichMarkdownVisibleTextMap {
-  const hiddenTags = new Set<number>()
-  forEachLooks(doc, ({ byTag }, start) =>
-    byTag.forEach((_look, offset) => hiddenTags.add(start + offset))
-  )
+  const hiddenTags = lookTagPlaces(doc)
   const segments: RichMarkdownVisibleTextMap['segments'] = []
   let text = ''
   forEachRichMarkdownVisibleTextSegment(doc, 0, doc.content.size, (segment) => {

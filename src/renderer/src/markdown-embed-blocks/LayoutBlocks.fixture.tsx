@@ -208,6 +208,22 @@ ${callout('', small('高亮块里'))}
 ${small('<whiteboard type="svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 60"><rect x="10" y="10" width="100" height="40" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="36" y="35" font-size="14">画板</text><path d="M110 30h80" stroke="#64748b"/><rect x="190" y="10" width="100" height="40" rx="8" fill="#dcfce7" stroke="#22c55e"/></svg></whiteboard>')}
 `
 
+const drawing = (name: string): string =>
+  `<whiteboard type="svg" path="@./${name}.svg"></whiteboard>`
+
+const cells = `表格前面的正文。
+
+<table><tbody><tr><td>左边${drawing('甲')}</td><td>右边${drawing('乙')}</td></tr><tr><td>第二行只有字</td><td>第二行${drawing('丙')}</td></tr></tbody></table>
+
+表格后面的正文。
+
+| 列一 | 列二 |
+| --- | --- |
+| 字 | ${drawing('丁')} |
+
+最后一段。
+`
+
 const base64Of = (text: string): string =>
   btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(''))
 
@@ -249,12 +265,13 @@ const preview = (content: string, width = 860) =>
   })
 
 const NOTED = ['第二段。', '第二项', '右栏。', '栏里的高亮块']
+const NOTED_CELLS = ['./甲.svg', './乙.svg', './丙.svg', './丁.svg', '表格后面的正文。']
 
 /** With a note on some blocks, and the button to add one on the block that is pointed at. */
-const reviewed = (content: string, width = 1180) => {
+const reviewed = (content: string, width = 1180, noted = NOTED) => {
   const lines = content.split('\n')
   const worktree = makeWorktree({ id: 'repo::/docs', repoId: 'repo', path: '/docs' })
-  const diffComments = NOTED.flatMap((text) => {
+  const diffComments = noted.flatMap((text) => {
     const line = lines.findIndex((written) => written.includes(text)) + 1
     return line === 0
       ? []
@@ -265,6 +282,7 @@ const reviewed = (content: string, width = 1180) => {
             filePath: 'a.md',
             source: 'markdown' as const,
             lineNumber: line,
+            selectedText: text,
             body: `说明「${text}」`,
             createdAt: 1,
             side: 'modified' as const
@@ -369,6 +387,8 @@ export const reviewedCalloutNarrow = reviewed(callouts, 700)
 export const reviewedColumnsNarrow = reviewed(columns, 700)
 export const embedsInPreview = preview(embeds)
 export const reviewedEmbeds = reviewed(embeds)
+export const reviewedCells = reviewed(cells, 1180, NOTED_CELLS)
+export const reviewedCellsNarrow = reviewed(cells, 700, NOTED_CELLS)
 export const embedsInEditor = editor(embeds)
 export const colorsInEditor = editor(colors)
 export const calloutInEditor = editor(callouts)

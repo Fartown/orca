@@ -1,10 +1,10 @@
 import { CommandManager, type Editor } from '@tiptap/core'
 import { Fragment, type Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { getRichMarkdownSerializationDocument } from '@/components/editor/rich-markdown/schema/rich-markdown-trailing-paragraph'
-import { markdownEmbedLanguage } from '../../../../shared/markdown-embed-blocks/embed-language'
 import { NEW, type DocumentBlock } from '../../../../shared/markdown-embed-blocks/block-keys'
 import { htmlBoxIn, leaveHtmlBox } from '../html-box-runs'
 import { placesInOrder } from './places-in-order'
+import { isEmbedCode } from './quoted-nodes'
 import { readRichEmbedTag } from './RichEmbedTag'
 
 const NOWHERE = -1
@@ -13,9 +13,7 @@ const NOWHERE = -1
 type Change = { from: number; to: number; nodes: ProseMirrorNode[] }
 
 const isEmbed = (node: ProseMirrorNode): boolean =>
-  node.type.name === 'codeBlock'
-    ? node.attrs.language === 'mermaid' || markdownEmbedLanguage(node.attrs.language) !== null
-    : readRichEmbedTag(node) !== null
+  isEmbedCode(node) || readRichEmbedTag(node) !== null
 
 const written = (node: ProseMirrorNode): string => JSON.stringify(node.toJSON())
 

@@ -1,11 +1,8 @@
 import type { Element } from 'hast'
 import { getMarkdownPreviewTreeText } from '@/components/editor/markdown-preview/render-tree/markdown-preview-tree-content'
-import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { markdownEmbedFence } from './embed-fence'
+import { shortQuote } from './quote-of-source'
 import { soleSvgImage } from './SvgFileBoard'
-
-/** As much of a text as a comment on a shared page may quote. */
-const LONGEST_QUOTE = 2000
 
 function mermaidSource(pre: Element): string | undefined {
   const [code] = pre.children
@@ -28,5 +25,5 @@ export function embedQuote(block: Element | undefined): string | undefined {
     block?.tagName === 'pre'
       ? (markdownEmbedFence(block)?.source ?? mermaidSource(block))
       : undefined
-  return source && sliceAtCodeUnitLimit(source, LONGEST_QUOTE).trim()
+  return source && shortQuote(source)
 }

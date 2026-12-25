@@ -44,6 +44,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
 import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
+import { LayoutDiv } from '@/markdown-embed-blocks/NotesBeside'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
 function hasMermaidCodeClass(value: unknown): boolean {
@@ -141,6 +142,10 @@ const annotatedBlockComponents = {
         <blockquote {...props}>{children}</blockquote>
       )
     )
+  },
+  div: function MarkdownPreviewDiv({ node: _node, ...props }) {
+    const { canAnnotate } = useMarkdownPreviewAnnotations()
+    return <LayoutDiv {...props} hasNotes={canAnnotate} />
   },
   table: function MarkdownPreviewTable({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()

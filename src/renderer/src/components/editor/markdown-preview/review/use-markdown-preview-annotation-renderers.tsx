@@ -1,4 +1,5 @@
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
+import { BlockNotes, BlocksBeside } from '@/markdown-embed-blocks/NotesBeside'
 import { MarkdownPositionActions } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
 import { getMarkdownReviewAnchorLabel } from '../../../markdown-review-anchor-recovery/review-anchor-position'
 import {
@@ -75,6 +76,7 @@ export function useMarkdownPreviewAnnotationRenderers({
   const draft = useRef<{
     key: string
     content: string
+    quote?: string
     target: ReturnType<typeof readMarkdownPreviewSelection>
     operationId: string
   } | null>(null)
@@ -102,20 +104,23 @@ export function useMarkdownPreviewAnnotationRenderers({
         sourceRelativePath,
         blockKey
       ])
+      const startDraft = (selectedText?: string) =>
+        (draft.current = {
+          key: draftKey,
+          content,
+          quote: annotationQuote,
+          target: readMarkdownPreviewSelection(rootRef?.current, blockKey, selectedText),
+          operationId: createNonSecureContextUuid()
+        })
       const handleSubmit = async (body: string): Promise<boolean> => {
-        if (draft.current?.key !== draftKey) {
-          draft.current = {
-            key: draftKey,
-            content,
-            target: readMarkdownPreviewSelection(rootRef?.current, blockKey, activeSelectedText),
-            operationId: createNonSecureContextUuid()
-          }
-        }
-        const captured = draft.current.target
+        const started =
+          draft.current?.key === draftKey ? draft.current : startDraft(activeSelectedText)
+        const captured = started.target
         if (
-          captured &&
-          draft.current.content !== content &&
-          !matchesPreviewDraft(rootRef?.current, blockKey, captured)
+          started.content !== content &&
+          (captured
+            ? !matchesPreviewDraft(rootRef?.current, blockKey, captured)
+            : started.quote !== annotationQuote)
         ) {
           toast.error(
             translate(
@@ -143,7 +148,7 @@ export function useMarkdownPreviewAnnotationRenderers({
             body,
             side: 'modified'
           },
-          ...(captured?.markdownAnchor ? [draft.current.operationId] : [])
+          ...(captured?.markdownAnchor ? [started.operationId] : [])
         )
         if (result) {
           draft.current = null
@@ -161,7 +166,7 @@ export function useMarkdownPreviewAnnotationRenderers({
 
       return (
         // Mark transient review controls for both PDF scrubbing and export CSS because they render inside the document subtree.
-        <div className="markdown-annotation-controls" data-orca-export-hide="true">
+        <BlockNotes hasNotes={commentsForBlock.length > 0}>
           {range.startLine > 0 && !move?.note ? (
             <button
               type="button"
@@ -180,12 +185,7 @@ export function useMarkdownPreviewAnnotationRenderers({
                 const selectedText = block
                   ? getMarkdownAnnotationSelectedText(block, window.getSelection())
                   : undefined
-                draft.current = {
-                  key: draftKey,
-                  content,
-                  target: readMarkdownPreviewSelection(rootRef?.current, blockKey, selectedText),
-                  operationId: createNonSecureContextUuid()
-                }
+                startDraft(selectedText)
                 setAnnotationSelection(selectedText ? { blockKey, selectedText } : null)
                 setActiveAnnotationBlockKey((current) => (current === blockKey ? null : blockKey))
               }}
@@ -299,7 +299,7 @@ export function useMarkdownPreviewAnnotationRenderers({
               </div>
             ))}
           </div>
-        </div>
+        </BlockNotes>
       )
     },
     [
@@ -369,9 +369,10 @@ export function useMarkdownPreviewAnnotationRenderers({
           data-source-end-line={range.endLine}
           data-annotation-block-key={blockKey}
           data-annotation-quote={quote}
+          data-notes-beside={tagName === 'table' ? tagName : undefined}
           onClick={(event) => handleAnnotatedMarkdownBlockClick(range, event)}
         >
-          {rendered}
+          {tagName === 'table' ? <BlocksBeside>{rendered}</BlocksBeside> : rendered}
           {controls}
         </div>
       )
@@ -384,9 +385,12 @@ export function useMarkdownPreviewAnnotationRenderers({
     ]
   )
 
+  const canAnnotate = markdownAnnotationsEnabled && foundation.canShowReviewTools
+
   return useMemo(
     () => ({
       activeAnnotationBlockKey,
+      canAnnotate,
       renderAnnotationControls,
       wrapAnnotatedBlock,
       getMarkdownCommentsForRange,
@@ -394,6 +398,7 @@ export function useMarkdownPreviewAnnotationRenderers({
     }),
     [
       activeAnnotationBlockKey,
+      canAnnotate,
       getMarkdownCommentsForRange,
       handleAnnotatedMarkdownBlockClick,
       renderAnnotationControls,

@@ -3649,6 +3649,7 @@
             "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
             "src/renderer/src/components/editor/markdown-preview/render-tree/MarkdownPreviewBody.tsx",
             "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
+            "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
             "src/renderer/src/components/editor/markdown-preview/surface/MarkdownPreview.tsx",
             "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-engine.ts",
             "src/renderer/src/components/editor/markdown-preview/viewport/VirtualMarkdownPreviewBody.tsx",

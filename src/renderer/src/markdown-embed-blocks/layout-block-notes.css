@@ -38,7 +38,48 @@
   }
 }
 
-/* Beside a column is another one: its notes are below their block, and the button is between the two. */
+/* Beside a cell or a column is another one: the notes are on the right of them all. */
+[data-notes-beside] :is(.markdown-annotation-block, .markdown-annotation-list-block) {
+  grid-template-columns: minmax(0, 1fr) 0px;
+}
+
+.orca-notes-beside {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.markdown-annotation-block[data-note-pointed] > :not(.markdown-annotation-controls) {
+  outline: 1px dashed var(--muted-foreground);
+  outline-offset: 3px;
+}
+
+/* On a narrow page they are below the table, or below their block in its column. */
+@container markdown-doc (width <= 696px) {
+  .orca-notes-beside {
+    gap: 8px;
+  }
+
+  [data-notes-beside='table']
+    :is(.markdown-annotation-block, .markdown-annotation-list-block)
+    > .markdown-annotation-controls {
+    position: static;
+    margin-top: 0;
+  }
+
+  .markdown-body
+    [data-notes-beside='table']
+    :is(.markdown-annotation-block, .markdown-annotation-list-block)
+    > .markdown-annotation-controls
+    > .markdown-annotation-add {
+    position: absolute;
+    top: 2px;
+    right: -24px;
+    left: auto;
+  }
+}
+
+/* The button of a block in a column is between that one and the next. */
 .orca-column :is(.markdown-annotation-block, .markdown-annotation-list-block) {
   display: block;
   margin-right: 0;
@@ -49,17 +90,7 @@
   margin-top: 0;
 }
 
-.orca-column :is(.has-review-notes, .is-adding-note) > .markdown-annotation-controls {
-  margin-top: 6px;
-}
-
-.orca-column
-  :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
-    .has-review-notes,
-    .is-adding-note
-  )
-  > .markdown-annotation-controls
-  > .markdown-annotation-note-stack {
+.orca-column .markdown-annotation-controls > .markdown-annotation-note-stack {
   display: none;
 }
 
