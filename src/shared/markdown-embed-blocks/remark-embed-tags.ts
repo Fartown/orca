@@ -177,13 +177,19 @@ const embedTagFromMarkdown = (takesRest: boolean): FromMarkdownExtension => ({
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-/** A tag inside other HTML, where the block the HTML parser knows has to stand for it. */
+const lineBreaks = (text: string): number => text.split('\n').length - 1
+
+/**
+ * A tag inside other HTML, where the block the HTML parser knows has to stand for it. It takes as
+ * many lines as the tag did: the parser counts them for everything after it.
+ */
 function rewriteHtml(node: Html): void {
   node.value = styleTableCells(layOutTagsInHtml(node.value))
   if (mentionsMarkdownEmbedTag(node.value)) {
     node.value = replaceMarkdownEmbedTags(node.value, (tag, written) => {
       const { language, value } = markdownEmbedTagCode(tag, written)
-      return `<pre><code class="language-${language}">${escapeHtml(value)}\n</code></pre>`
+      const code = `<pre><code class="language-${language}">${escapeHtml(value)}</code></pre>`
+      return code + '\n'.repeat(Math.max(0, lineBreaks(written) - lineBreaks(code)))
     })
   }
 }

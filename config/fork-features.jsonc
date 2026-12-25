@@ -7676,6 +7676,7 @@
         "mobile/src/markdown-embed-blocks/drawing-as-png.ts"
       ],
       "dependsOn": [
+        "src/shared/text/surrogate-safe-text-slice.ts",
         "src/shared/file-preview/media-mime-types.ts",
         "mobile/src/files/media/MobileMediaPlayback.tsx",
         "mobile/src/platform/random-v4-uuid.ts",

@@ -97,7 +97,7 @@ it('keeps a tag that is still in Feishu as it was written, and stands for one in
     '[embed-in-feishu] <html5-block alt="x" data-ref="html5_1"></html5-block>'
   ])
   expect(blocks('<div>\n<whiteboard type="mermaid">A<B</whiteboard>\n</div>')).toEqual([
-    '<div>\n<pre><code class="language-mermaid">A&lt;B\n</code></pre>\n</div>'
+    '<div>\n<pre><code class="language-mermaid">A&lt;B</code></pre>\n</div>'
   ])
 })
 
@@ -117,4 +117,12 @@ it("reads Feishu's mark for a file beside the document in the address of an imag
     '"url":"@./d.md"',
     '"url":"@../b.png"'
   ])
+})
+
+it('leaves what is after a tag in other HTML on the line it was written on', () => {
+  const written =
+    '<table><td><whiteboard path="a.svg"/>\n1<html5-block path="b">\n</html5-block>\n2<whiteboard type="mermaid">\n\tgraph TD\n</whiteboard>\n3</td></table>'
+  const starts = (text: string | undefined) =>
+    text?.split('\n').map((line) => /^\d?/.exec(line)?.[0])
+  expect(starts(blocks(written)[0])).toEqual(starts(written))
 })
