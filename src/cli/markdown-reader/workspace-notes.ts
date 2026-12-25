@@ -10,12 +10,11 @@ import { relativePathInsideRoot } from '../../shared/file-access/cross-platform-
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RuntimeTerminalListResultWithoutPreview } from '../../shared/terminal/runtime/runtime-terminal-contracts'
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
+import { SHARE_NOTE_ID_PREFIX } from '../../shared/markdown-reader/share-note'
 import { folderIdOfSelector } from '../../shared/workspace/identity/workspace-scope'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { getBrowserWorktreeSelector } from '../workspace-selection/workspace-selector'
-
-const SHARE_NOTE_ID_PREFIX = 'share-comment-'
 
 type ChangedWorkspace = Partial<
   Record<'folderWorkspace' | 'worktree', { diffComments?: DiffComment[] } | null>

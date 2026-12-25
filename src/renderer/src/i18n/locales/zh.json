@@ -16196,7 +16196,7 @@
             "425f138269": "中止变基",
             "d7a5942e41": "{{value0}}：{{value1}} 未解决",
             "c56ba7fa06": "差异",
-            "94c42b252e": "医学博士",
+            "94c42b252e": "MD",
             "b6922abb13": "无法加载分支比较",
             "715d229c86": "分支比较不可用",
             "97d8b03cdf": "分支比较失败",
@@ -35931,7 +35931,12 @@
       "placeholder": "写评论",
       "unsent": "还没发送的评论",
       "sendTo": "把评论发给",
-      "sendToAgent": "发给智能体"
+      "sendToAgent": "发给智能体",
+      "reader": "读者",
+      "clearFailed": "评论没有删掉，再试一次。",
+      "clearResolvedDescription": "下面的回复会一起删掉。",
+      "clearResolvedTitle_one": "删除 {{count}} 条已解决的评论？",
+      "clearResolvedTitle_other": "删除 {{count}} 条已解决的评论？"
     },
     "openNav": "目录",
     "openNotes_one": "{{count}} 条待处理的评论",

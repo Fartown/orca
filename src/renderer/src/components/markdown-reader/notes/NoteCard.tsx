@@ -24,6 +24,7 @@ import { markdownNoteAnchor } from '../../../../../shared/markdown-review-anchor
 import { NotesSendMenu } from '../../editor/review-note-delivery/NotesSendMenu'
 import { useReviewNoteEdit } from '../../markdown-review-anchor-recovery/MarkdownReviewDrafts'
 import { getMarkdownReviewAnchorLabel } from '../../markdown-review-anchor-recovery/review-anchor-position'
+import { readShareNote } from '../../../../../shared/markdown-reader/share-note'
 import type { NoteThreadSupport } from '../note-threads/use-note-thread-support'
 import type { ReaderNotes } from '../reader-session'
 import type { NoteGroup } from './notes-in-order'
@@ -56,6 +57,8 @@ export function NoteCard({
   const [reply, setReply] = useState(() => replyDrafts.get(note.id) ?? null)
   const [isReplying, setIsReplying] = useState(false)
   const isOld = support === 'unsupported'
+  const shared = readShareNote(note)
+  const text = shared?.text ?? note.body
   const oldHost = isOld
     ? t('markdownReader.notes.oldHost', 'Available once Orca on this host is updated')
     : undefined
@@ -76,7 +79,7 @@ export function NoteCard({
     if (!edit) {
       return
     }
-    const body = edit.text.trim()
+    const body = `${shared?.prefix ?? ''}${edit.text.trim()}`
     if (body === note.body) {
       setEdit(undefined)
       return
@@ -116,7 +119,11 @@ export function NoteCard({
       }}
     >
       <div className="markdown-reader-note-meta">
-        <strong>{t('markdownReader.notes.you', 'You')}</strong>
+        <strong>
+          {shared
+            ? (shared.reader ?? t('markdownReader.notes.reader', 'Reader'))
+            : t('markdownReader.notes.you', 'You')}
+        </strong>
         <When at={note.createdAt} />
         {note.sentAt ? (
           <span
@@ -156,7 +163,7 @@ export function NoteCard({
           onCancel={() => setEdit(undefined)}
         />
       ) : (
-        <p className="markdown-reader-note-body">{note.body}</p>
+        <p className="markdown-reader-note-body">{text}</p>
       )}
       {note.replies?.map((one) => (
         <Reply
@@ -292,9 +299,7 @@ export function NoteCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => setEdit({ base: note, text: note.body, submitting: false })}
-                >
+                <DropdownMenuItem onSelect={() => setEdit({ base: note, text, submitting: false })}>
                   {t('markdownReader.notes.edit', 'Edit')}
                 </DropdownMenuItem>
                 <DropdownMenuItem

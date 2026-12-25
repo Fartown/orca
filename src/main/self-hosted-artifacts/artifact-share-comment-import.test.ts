@@ -11,6 +11,7 @@ import {
   DiffCommentDeliverySnapshotSchema,
   DiffCommentSchema
 } from '../../shared/file-review/diff-comment-schema'
+import { readShareNote } from '../../shared/markdown-reader/share-note'
 import { mergeWorktreeMetaForWrite } from '../persistence/loading-store/worktree-metadata/worktree-meta-write-normalization'
 import { deleteArtifactShareFileComments } from './artifact-share-owner-comments'
 import {
@@ -213,6 +214,7 @@ describe('reader comments becoming review notes', () => {
     const target = { rootPath: workspace, relativePath: 'docs/plan.md' }
     const created = await comment('第一处')
     await importArtifactShareComments({ home, ledgerPath, runtime })
+    expect(readShareNote(state.notes[0]!)).toMatchObject({ reader: '张三', text: '第一处' })
     const thread = {
       replies: [{ id: 'r1', body: 'Done.', author: 'Claude', createdAt: 5 }],
       resolved: { at: 6, by: 'Claude' }

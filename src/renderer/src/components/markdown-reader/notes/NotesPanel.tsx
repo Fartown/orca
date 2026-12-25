@@ -20,10 +20,7 @@ import { copyMarkdownReviewNotesForAgent } from '@/lib/editor/markdown/review-no
 import { appStoreActions } from '@/store/actions'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
-import {
-  diffNotesClearRequest,
-  useClearNotesConfirm
-} from '../../editor/review-note-delivery/notes-copy-clear'
+import { useConfirmationDialog } from '../../dismiss/confirmation/confirmation-dialog-context'
 import { NotesSendMenu } from '../../editor/review-note-delivery/NotesSendMenu'
 import { SendNotesSlot } from '../../editor/review-note-delivery/SendNotesButton'
 import {
@@ -73,7 +70,7 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
   const groups = useNoteGroups(notes)
   const [chosen, setChosen] = useState<NoteGroup>('open')
   const list = useRef<HTMLDivElement>(null)
-  const clearConfirm = useClearNotesConfirm()
+  const confirm = useConfirmationDialog()
   const names: Record<NoteGroup, string> = {
     open: t('markdownReader.notes.groupOpen', 'Open'),
     resolved: t('markdownReader.notes.groupResolved', 'Resolved'),
@@ -144,6 +141,25 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
     }
   }
   const hasAny = GROUPS.some((group) => groups[group].length > 0)
+  const deleteResolved = async (): Promise<void> => {
+    const ids = groups.resolved.map(({ id }) => id)
+    const isSure = await confirm({
+      title: t('markdownReader.notes.clearResolvedTitle', 'Delete {{count}} resolved comments?', {
+        count: ids.length,
+        defaultValue_one: 'Delete {{count}} resolved comment?'
+      }),
+      description: t(
+        'markdownReader.notes.clearResolvedDescription',
+        'Their replies are deleted too.'
+      ),
+      confirmLabel: t('markdownReader.notes.delete', 'Delete'),
+      confirmVariant: 'destructive'
+    })
+    if (isSure && !(await appStoreActions.deleteDiffCommentsByIds(owner, ids).catch(() => false))) {
+      toast.error(t('markdownReader.notes.clearFailed', "The comments weren't deleted. Try again."))
+    }
+  }
+
   return (
     <aside
       className={cn('markdown-reader-panel is-notes', isOver && 'is-over')}
@@ -214,11 +230,7 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
                 <DropdownMenuItem
                   variant="destructive"
                   disabled={groups.resolved.length === 0}
-                  onSelect={() =>
-                    clearConfirm.requestClear(
-                      diffNotesClearRequest(owner, groups.resolved, filePath)
-                    )
-                  }
+                  onSelect={() => void deleteResolved()}
                 >
                   {t('markdownReader.notes.clearResolved', 'Delete resolved comments…')}
                 </DropdownMenuItem>
@@ -303,7 +315,6 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
           </SendNotesSlot>
         </div>
       ) : null}
-      {clearConfirm.dialog}
     </aside>
   )
 }

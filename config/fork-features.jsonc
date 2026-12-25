@@ -3826,6 +3826,7 @@
         "src/cli/markdown-reader/workspace-notes.ts",
         "src/shared/markdown-reader/note-thread-changes.ts",
         "src/shared/markdown-reader/note-thread.ts",
+        "src/shared/markdown-reader/share-note.ts",
         "src/renderer/src/markdown-embed-blocks/embed-quote.ts",
         "src/shared/markdown-embed-blocks/html-box-frame.ts",
         "src/shared/hashing/sha256.ts",
@@ -8563,6 +8564,7 @@
         "src/cli/workspace-selection/workspace-selector.ts",
         "src/renderer/src/components/diff-comments/active-diff-comment-drafts.ts",
         "src/renderer/src/components/diff-comments/use-diff-comment-owner.ts",
+        "src/renderer/src/components/dismiss/confirmation/confirmation-dialog-context.ts",
         "src/renderer/src/components/editor/contextual-copy/selection-copy.ts",
         "src/renderer/src/components/editor/markdown-preview/document-worker/markdown-preview-document-types.ts",
         "src/renderer/src/components/editor/markdown/documents/markdown-doc-links.ts",
@@ -8572,8 +8574,6 @@
         "src/renderer/src/components/editor/markdown/source-scanning/markdown-frontmatter.ts",
         "src/renderer/src/components/editor/model-lifetime/retention/editor-view-state-cache.ts",
         "src/renderer/src/components/editor/review-note-delivery/SendNotesButton.tsx",
-        "src/renderer/src/components/editor/review-note-delivery/notes-copy-clear.tsx",
-        "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-annotation-highlight.ts",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-comment-blocks.ts",
         "src/renderer/src/components/editor/rich-markdown/viewport/rich-markdown-viewport.ts",
         "src/renderer/src/components/editor/view-mode/file-view-preference-storage.ts",
@@ -8883,6 +8883,11 @@
           "file": "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownAnnotationOverlay.tsx",
           "mustContain": "markdownReader.notes.placeholder",
           "why": "the composer uses the words of the reader"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-annotation-highlight.ts",
+          "mustContain": "' is-resolved'",
+          "why": "the text of a resolved comment is marked lighter"
         },
         {
           "file": "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownReviewNoteLayer.tsx",

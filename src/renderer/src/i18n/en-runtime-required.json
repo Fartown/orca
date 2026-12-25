@@ -3456,6 +3456,8 @@
       "words_other": "{{formatted}} words"
     },
     "notes": {
+      "clearResolvedTitle_one": "Delete {{count}} resolved comment?",
+      "clearResolvedTitle_other": "Delete {{count}} resolved comments?",
       "resolvedAll_one": "{{count}} comment resolved",
       "resolvedAll_other": "{{count}} comments resolved"
     },

@@ -36138,7 +36138,12 @@
       "placeholder": "Write a comment",
       "unsent": "Comments that were not sent yet",
       "sendTo": "Send comments to",
-      "sendToAgent": "Send to an agent"
+      "sendToAgent": "Send to an agent",
+      "reader": "Reader",
+      "clearFailed": "The comments weren't deleted. Try again.",
+      "clearResolvedDescription": "Their replies are deleted too.",
+      "clearResolvedTitle_one": "Delete {{count}} resolved comment?",
+      "clearResolvedTitle_other": "Delete {{count}} resolved comments?"
     },
     "openNav": "Contents",
     "openNotes_one": "{{count}} open comment",

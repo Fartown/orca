@@ -59,9 +59,12 @@ export function locateMarkdownNote({
 
 export function resolveMarkdownReviewHighlightRanges(
   options: Options
-): MarkdownReviewSourceRange[] {
+): (MarkdownReviewSourceRange & { isResolved?: boolean })[] {
   const { kind, ranges, isBlock } = locateMarkdownNote(options)
-  return kind === 'exact' && !isBlock ? ranges : []
+  if (kind !== 'exact' || isBlock) {
+    return []
+  }
+  return options.comment.resolved ? ranges.map((range) => ({ ...range, isResolved: true })) : ranges
 }
 
 export function resolveMarkdownReviewScrollTarget(

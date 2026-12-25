@@ -616,8 +616,12 @@
 .markdown-reader .rich-markdown-annotation-selection {
   border-radius: 0;
   background: none;
-  text-decoration: underline dotted var(--muted-foreground);
+  text-decoration: underline 1.5px color-mix(in srgb, var(--foreground) 45%, transparent);
   text-underline-offset: 5px;
+
+  &.is-resolved {
+    text-decoration: underline dashed 1px color-mix(in srgb, var(--foreground) 35%, transparent);
+  }
 }
 
 .markdown-reader .rich-markdown-annotation-selection-active {

@@ -33,6 +33,7 @@ import { holdReadingPlace } from './layout/hold-reading-place'
 import { NavPanel } from './layout/NavPanel'
 import { ReadingProgress } from './layout/ReadingProgress'
 import { readerFontSize, readingLayout } from './layout/reading-layout'
+import { useKeysAreFor } from './layout/use-keys-are-for'
 import {
   getReaderPreferences,
   updateReaderPreferences,
@@ -213,6 +214,7 @@ export function MarkdownReaderFrame({
     }
   }
   const { notesFit, notesDocked } = layout
+  const areKeysForThis = useKeysAreFor(frame)
   useEffect(
     () => session.onShowNote(() => (notesDocked ? undefined : show('notes', notesFit))),
     [session, notesDocked, notesFit, show]
@@ -221,11 +223,7 @@ export function MarkdownReaderFrame({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const { target } = event
-      if (
-        event.defaultPrevented ||
-        !(target instanceof Element) ||
-        !frame.current?.contains(target)
-      ) {
+      if (event.defaultPrevented || !areKeysForThis(target)) {
         return
       }
       const isFor = (action: 'editor.markdownGoTo' | 'editor.markdownSidePanels'): boolean =>
@@ -257,7 +255,7 @@ export function MarkdownReaderFrame({
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [session, keybindings, over])
+  }, [session, keybindings, over, areKeysForThis])
 
   useEffect(() => {
     const element = frame.current

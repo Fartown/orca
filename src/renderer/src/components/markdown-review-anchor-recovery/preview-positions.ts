@@ -186,8 +186,9 @@ function place(
   return { state: result.kind, ...placeOf(block) }
 }
 
-const highlightName = 'orca-markdown-review-selection'
-function mark(ranges: Range[]) {
+const openName = 'orca-markdown-review-selection'
+const resolvedName = 'orca-markdown-review-resolved'
+function mark(highlightName: string, ranges: Range[]) {
   if (!ranges.length || typeof Highlight === 'undefined') {
     return
   }
@@ -223,11 +224,12 @@ export function usePreviewPositions(
     const refresh = () => {
       clearMarks?.()
       const view = previewDocument(container)
-      const marks: Range[] = []
+      const open: Range[] = []
+      const resolved: Range[] = []
       const map = new Map<string, Placement>()
       const spots = new Map<string, PreviewNoteSpot>()
       for (const note of comments) {
-        map.set(note.id, place(view, note, marks, content, spots))
+        map.set(note.id, place(view, note, note.resolved ? resolved : open, content, spots))
       }
       spotsRef.current = spots
       setPositions((previous) => {
@@ -247,7 +249,12 @@ export function usePreviewPositions(
         }
         return previous
       })
-      clearMarks = mark(marks)
+      const clearOpen = mark(openName, open)
+      const clearResolved = mark(resolvedName, resolved)
+      clearMarks = () => {
+        clearOpen?.()
+        clearResolved?.()
+      }
     }
     refresh()
     const stop = observeMarkdownVisibility(container, refresh, true)

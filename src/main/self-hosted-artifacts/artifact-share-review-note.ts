@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
+import { SHARE_NOTE_ID_PREFIX } from '../../shared/markdown-reader/share-note'
 import { canonicalJson } from '../../shared/self-hosted-artifacts/html-fingerprint'
 import type { ArtifactShareComment } from '../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import type { ArtifactShareCommentImportRecord } from './store/artifact-share-comment-import-ledger'
 
 export function artifactShareReviewNoteId(commentId: string): string {
-  return `share-comment-${commentId}`
+  return `${SHARE_NOTE_ID_PREFIX}${commentId}`
 }
 
 export function toReviewNote(
