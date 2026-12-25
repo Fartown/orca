@@ -6012,6 +6012,11 @@
           "why": "Retain original selections and confirm Markdown review position changes on the owning host."
         },
         {
+          "file": "config/oxlint-plugins/app-store-action-keys.mjs",
+          "mustContain": "moveMarkdownNote",
+          "why": "Keep the static store action list aligned with the Markdown note move action."
+        },
+        {
           "file": "src/renderer/src/store/slices/diff-comments/create-diff-comments-slice.ts",
           "mustContain": "moveMarkdownNote",
           "why": "Retain original selections and confirm Markdown review position changes on the owning host."

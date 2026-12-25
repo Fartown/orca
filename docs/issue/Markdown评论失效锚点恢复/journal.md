@@ -37,6 +37,15 @@ updated: 2026-12-25
 
 ## 3. 开发记录
 
+### 2026-12-25 登记重新定位操作（testing）
+
+- 本轮目标是修复完整单测发现的状态操作清单不一致。
+- 完成内容为登记已有的 `moveMarkdownNote`，保持运行时操作与静态规则一致。
+- 代码或文档变更包括 `app-store-action-keys.mjs`、对应的功能接缝及路径登记和本记录。
+- 验证证据为原有 `src/renderer/src/store/actions.test.ts` 修前报缺少这一项，修后 3 项通过。对照见 `.docs/comment-fixes-ui-validation/2026-12-24/build/land/action-{before,after}.log`。
+- 未解决问题与之前的实机覆盖限制相同。没有修改 UI、存储行为或测试预期。
+- 下一步由 PR 运行完整单测及汇总检查。
+
 ### 2026-12-25 原段身份与同段选文重试（testing）
 
 - 本轮目标：修复两侧短摘录相同导致的错挂，以及独立预览选区收起后无法查收原有记录的问题。
