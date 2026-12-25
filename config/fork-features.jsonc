@@ -7333,6 +7333,7 @@
         "mobile/src/markdown-embed-blocks/MobileHtmlBoxBlock.tsx",
         "mobile/src/markdown-embed-blocks/MobileChatEmbeds.tsx",
         "mobile/src/markdown-embed-blocks/MobileKeptDocuments.tsx",
+        "mobile/src/markdown-embed-blocks/MobileKeptPreview.tsx",
         "mobile/src/markdown-embed-blocks/html-box/MobileHtmlBoxStage.tsx",
         "mobile/src/markdown-embed-blocks/html-box/phone-page-run.ts",
         "mobile/src/markdown-embed-blocks/html-box/page-start.ts",
@@ -7925,6 +7926,11 @@
           "why": "but none before the host has said where a document from an older tab is, or another file of that name would be shown"
         },
         {
+          "file": "mobile/src/files/preview/MobileFilePreviewBody.tsx",
+          "mustContain": "<MobileKeptPreview",
+          "why": "the pages in the preview of a file stay as the reader left them while its source or its editor is shown"
+        },
+        {
           "file": "mobile/src/files/preview/mobile-html-chunk-read.ts",
           "mustContain": "options.signal?.addEventListener('abort'",
           "why": "nor any more of one once its document is closed"
@@ -8200,7 +8206,8 @@
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.test.ts",
         "mobile/src/markdown-embed-blocks/mobile-layout-tags.test.ts",
         "mobile/src/markdown-embed-blocks/drawn-in-reading.test.ts",
-        "mobile/src/markdown-embed-blocks/kept-documents.test.ts"
+        "mobile/src/markdown-embed-blocks/kept-documents.test.ts",
+        "mobile/src/markdown-embed-blocks/mobile-embed-files.test.ts"
       ],
       "checks": [
         "pnpm exec vitest run --config config/vitest.config.ts src/shared/markdown-embed-blocks src/renderer/src/markdown-embed-blocks src/main/markdown-embed-blocks src/cli/feishu",
