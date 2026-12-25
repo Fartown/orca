@@ -208,15 +208,17 @@ function rowGroupsOf(table: Element): Element[][] {
 
 /** How many pixels wide each column is written to be, or 0. */
 function widthsOf(table: Element): number[] {
+  const widths: number[] = []
   const groups = Array.from(table.children).filter(({ localName }) => localName === 'colgroup')
-  return groups.flatMap((group) =>
-    (group.children.length > 0 ? Array.from(group.children) : [group]).flatMap((column) => {
+  for (const group of groups) {
+    for (const column of group.children.length > 0 ? group.children : [group]) {
       const written = column.getAttribute('width') ?? group.getAttribute('width') ?? ''
       const [, width = 0] = /^\s*([\d.]+)(?:px)?\s*$/i.exec(written) ?? []
-      const span = Math.min(Math.max(numberIn(column, 'span') || 1, 1), MOST_COLUMNS)
-      return Array<number>(span).fill(Number(width) || 0)
-    })
-  )
+      const span = Math.min(numberIn(column, 'span') || 1, MOST_COLUMNS - widths.length)
+      widths.push(...Array<number>(Math.max(span, 1)).fill(Number(width) || 0))
+    }
+  }
+  return widths
 }
 
 /** Of the rows of its part of the table, a cell that covers 0 covers all that are left. */

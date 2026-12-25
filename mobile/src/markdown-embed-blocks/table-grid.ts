@@ -12,6 +12,8 @@ type Grid<T> = {
 
 /** Nothing that stands for more than one column stands for one past this. */
 export const MOST_COLUMNS = 1000
+/** No table in a document has as many places as this; in a larger one, empty ones have no cell. */
+const MOST_PLACES = 5000
 
 /** How many of `starts` come before a place, which is where that place is once the others are gone. */
 function placesLeft(starts: ReadonlySet<number>): number[] {
@@ -60,22 +62,26 @@ export function placeCells<T extends WrittenCell>(
   widths.slice(0, takenUntil.length).forEach((width, column) => {
     widthsLeft[(columnsLeft[column + 1] ?? count.columns) - 1]! += width
   })
+  const placed = written.map(({ cell, ...from }) => {
+    const [row, column] = [rowsLeft[from.row]!, columnsLeft[from.column]!]
+    const rowSpan = (rowsLeft[from.rowEnd] ?? count.rows) - row
+    const columnSpan = (columnsLeft[from.columnEnd] ?? count.columns) - column
+    return { cell, row, column, rowSpan, columnSpan }
+  })
+  if (count.rows * count.columns > MOST_PLACES) {
+    return { rows: count.rows, widths: widthsLeft, cells: placed }
+  }
   const cells: Grid<T>['cells'] = []
-  const coveredUntil: number[] = []
+  const coveredUntil = widthsLeft.map(() => 0)
   let next = 0
   for (let row = 0; row < count.rows; row += 1) {
     for (let column = 0; column < count.columns; column += 1) {
-      const found = written[next]
-      if (found && rowsLeft[found.row] === row && columnsLeft[found.column] === column) {
+      const found = placed[next]
+      if (found?.row === row && found.column === column) {
         next += 1
-        const rowSpan = (rowsLeft[found.rowEnd] ?? count.rows) - row
-        const columnSpan = (columnsLeft[found.columnEnd] ?? count.columns) - column
-        cells.push({ cell: found.cell, row, column, rowSpan, columnSpan })
-        for (let covered = 0; covered < columnSpan; covered += 1) {
-          coveredUntil[column + covered] = row + rowSpan
-        }
-        column += columnSpan - 1
-      } else if ((coveredUntil[column] ?? 0) <= row) {
+        cells.push(found)
+        coveredUntil.fill(row + found.rowSpan, column, column + found.columnSpan)
+      } else if (coveredUntil[column]! <= row) {
         cells.push({ cell: null, row, column, rowSpan: 1, columnSpan: 1 })
       }
     }

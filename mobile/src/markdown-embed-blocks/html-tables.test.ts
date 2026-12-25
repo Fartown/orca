@@ -97,6 +97,14 @@ test('a cell covers no rows past its part of the table, and the footer is last',
   expect(shown(`<table>${head}${foot}${body}</table>`)).toEqual([table])
 })
 
+test('a table that would be huge once filled up has only the cells it is written with', () => {
+  const [first, second] = ['<td>一</td>'.repeat(1000), '<tr><td>二</td></tr>'.repeat(1000)]
+  const [table] = shown(`<table><tr>${first}</tr>${second}</table>`)
+  expect(table?.match(/\(一\)/g)).toHaveLength(1000)
+  expect(table?.match(/\(二\)/g)).toHaveLength(1000)
+  expect(table).not.toContain('()')
+})
+
 test('a column has the width it is written with, unless that says nothing in pixels', () => {
   const widths = (columns: string, row = '<td>a</td><td>b</td><td>c</td>'): unknown => {
     const source = `<table>${columns}<tr>${row}</tr></table>`

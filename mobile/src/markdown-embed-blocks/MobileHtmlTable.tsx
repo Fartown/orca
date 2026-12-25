@@ -73,11 +73,8 @@ export function MobileHtmlTable({
     listText: [ctx.listText, words],
     listMarker: [ctx.listMarker, size]
   }
-  const lines = new Map<number, Cell[]>()
-  cells.forEach((cell) => {
-    const { row } = cell.place
-    lines.set(row, [...(lines.get(row) ?? []), cell])
-  })
+  const lines: Cell[][] = Array.from({ length: rows }, () => [])
+  cells.forEach((cell) => lines[cell.place.row]?.push(cell))
   const padding = `${paddingVertical}px ${paddingHorizontal}px`
   const aroundWords = paddingHorizontal * 2 + 1
   const [narrowest, widest] = [NARROWEST, WIDEST].map(
@@ -97,7 +94,7 @@ export function MobileHtmlTable({
             ))}
           </colgroup>
           <tbody>
-            {Array.from(lines, ([row, line]) => (
+            {lines.map((line, row) => (
               <tr key={row}>
                 {line.map(({ place, content }) => {
                   const { column, rowSpan, columnSpan, isHead, fill, align } = place
