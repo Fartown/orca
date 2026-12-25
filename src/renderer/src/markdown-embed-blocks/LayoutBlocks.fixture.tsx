@@ -267,6 +267,35 @@ const preview = (content: string, width = 860) =>
 const NOTED = ['第二段。', '第二项', '右栏。', '栏里的高亮块']
 const NOTED_CELLS = ['./甲.svg', './乙.svg', './丙.svg', './丁.svg', '表格后面的正文。']
 
+const quotes = `前面一段普通文字。
+
+> 引用的第一段
+>
+> 引用的第二段，写得长一些，看看换行以后离右边的按钮有多远。${LONG}
+>
+> - 引用里的一项
+>
+> | 甲 | 乙 |
+> | --- | --- |
+> | 丙 | 丁 |
+
+> [!NOTE]
+> 提示块里的一段
+
+${callout('emoji="💡" background-color="light-blue"', '> 高亮块里的引用')}
+
+后面一段普通文字。
+`
+const NOTED_QUOTES = [
+  '前面一段普通文字。',
+  '引用的第一段',
+  '引用的第二段',
+  '引用里的一项',
+  '提示块里的一段',
+  '高亮块里的引用',
+  '后面一段普通文字。'
+]
+
 /** With a note on some blocks, and the button to add one on the block that is pointed at. */
 const reviewed = (content: string, width = 1180, noted = NOTED) => {
   const lines = content.split('\n')
@@ -389,6 +418,8 @@ export const embedsInPreview = preview(embeds)
 export const reviewedEmbeds = reviewed(embeds)
 export const reviewedCells = reviewed(cells, 1180, NOTED_CELLS)
 export const reviewedCellsNarrow = reviewed(cells, 700, NOTED_CELLS)
+export const reviewedQuotes = reviewed(quotes, 1180, NOTED_QUOTES)
+export const reviewedQuotesNarrow = reviewed(quotes, 700, NOTED_QUOTES)
 export const embedsInEditor = editor(embeds)
 export const colorsInEditor = editor(colors)
 export const calloutInEditor = editor(callouts)

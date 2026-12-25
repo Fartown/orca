@@ -41,6 +41,9 @@ import type { MarkdownPreviewReviewActions } from './use-markdown-preview-review
 
 type PlacedNode = MarkdownPreviewPositionNode & { position?: { start?: { column?: number } } }
 
+/** What has blocks in it that have notes of their own. */
+const AROUND_BLOCKS = new Set(['table', 'blockquote'])
+
 export function useMarkdownPreviewAnnotationRenderers({
   foundation,
   reviewActions,
@@ -368,10 +371,10 @@ export function useMarkdownPreviewAnnotationRenderers({
           data-source-end-line={range.endLine}
           data-annotation-block-key={blockKey}
           data-annotation-quote={quote}
-          data-notes-beside={tagName === 'table' ? tagName : undefined}
+          data-notes-beside={AROUND_BLOCKS.has(tagName) ? tagName : undefined}
           onClick={(event) => handleAnnotatedMarkdownBlockClick(range, event)}
         >
-          {tagName === 'table' ? <BlocksBeside>{rendered}</BlocksBeside> : rendered}
+          {AROUND_BLOCKS.has(tagName) ? <BlocksBeside>{rendered}</BlocksBeside> : rendered}
           {controls}
         </div>
       )
