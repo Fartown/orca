@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { useLayoutEffect, useRef } from 'react'
 import { afterEach, expect, it } from 'vitest'
 import { useNoteFollowsContent, useOpenNote } from './use-open-note'
-import { useWrittenNote } from './use-written-note'
+import { useWrittenNote, type WrittenNote } from './use-written-note'
 
 afterEach(cleanup)
 
-function Input({ writtenRef }: { writtenRef: Parameters<typeof useWrittenNote>[0] }) {
-  const { body, textareaRef, onWrite } = useWrittenNote(writtenRef)
+function Input({ written }: { written: WrittenNote }) {
+  const { body, textareaRef, onWrite } = useWrittenNote(written)
   return (
     <textarea ref={textareaRef} value={body} onChange={(event) => onWrite(event.currentTarget)} />
   )
@@ -31,7 +31,7 @@ function Preview({ content, on }: { content: string; on: string }) {
             data-source-line={index + 1}
             data-source-end-line={index + 1}
           >
-            {openNote?.blockKey === key ? <Input writtenRef={openNote.writtenRef} /> : null}
+            {openNote?.blockKey === key ? <Input written={openNote.written} /> : null}
           </div>
         )
       })}
@@ -57,6 +57,8 @@ it('keeps what is written for a block, on that block, while the document changes
   rerender(<Preview content={'新一\n新二\n甲\n丙'} on="p:2-2" />)
   expect([isOn(), input()?.value]).toEqual(['丙', '写到一半'])
 
+  input()!.blur()
   rerender(<Preview content={'新一\n新二\n甲\n丙'} on="p:1-1" />)
-  expect([isOn(), input()?.value]).toEqual(['新一', '写到一半'])
+  expect([isOn(), input()?.value, input()?.selectionStart]).toEqual(['新一', '写到一半', 4])
+  expect(document.activeElement).toBe(input())
 })

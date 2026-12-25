@@ -14,7 +14,9 @@ describe('the block a note is being written on', () => {
     ['相同的两句，中间插一段', before.replace('乙一', '新\n\n乙一'), 'p:5-5', 'p:5-5'],
     ['同一行的第二格', `先\n\n${before}`, 'pre:12-12:30', 'pre:14-14:30'],
     ['改写了这一段', before.replace('乙一\n乙二', '全改了\n乙二'), 'p:7-8', 'p:7-8'],
-    ['删掉了这一段', before.replace('乙一\n乙二\n\n', ''), 'p:7-8', 'p:7-7']
+    ['删掉了这一段', before.replace('乙一\n乙二\n\n', ''), 'p:7-8', 'p:7-7'],
+    ['删掉了最后一段', before.replace('\n\n丙', '\n'), 'p:12-12', 'p:10-10'],
+    ['全删了', '', 'p:12-12', 'p:1-1']
   ])('%s', (_what, after, key, followed) => {
     expect(followBlockKey(before, after, key)).toBe(followed)
   })

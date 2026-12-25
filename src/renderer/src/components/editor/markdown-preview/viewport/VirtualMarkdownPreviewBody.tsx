@@ -214,6 +214,7 @@ export function VirtualMarkdownPreviewBody({
       className="relative w-full"
       style={{ height: virtualizer.getTotalSize() }}
       data-markdown-virtual-preview="true"
+      data-rows-drawn={viewportReady || undefined}
     >
       {rows.map((row) => {
         const block = available.get(row.index)

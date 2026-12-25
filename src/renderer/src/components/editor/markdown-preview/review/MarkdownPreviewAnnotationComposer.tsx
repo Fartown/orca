@@ -12,7 +12,10 @@ import {
 import { installOpenDraftAddReviewNoteGuard } from '../../commands/editor-shortcuts'
 import { useActiveEditorTransientDraft } from '../../../diff-comments/active-diff-comment-drafts'
 import { DiffCommentQuote } from '../../../diff-comments/DiffCommentQuote'
-import { useWrittenNote } from '../../../markdown-review-anchor-recovery/use-written-note'
+import {
+  useWrittenNote,
+  type WrittenNote
+} from '../../../markdown-review-anchor-recovery/use-written-note'
 import { NotesSendMenu } from '../../review-note-delivery/NotesSendMenu'
 import { runWithFinally } from '@/lib/run-with-finally'
 
@@ -61,19 +64,19 @@ export function MarkdownPreviewSingleNoteSendMenu({
 
 export function MarkdownPreviewAnnotationComposer({
   quote,
-  writtenRef,
+  written,
   onCancel,
   onSubmit
 }: {
   lineNumber: number
   startLine?: number
   quote?: string
-  writtenRef: Parameters<typeof useWrittenNote>[0]
+  written: WrittenNote
   onCancel: () => void
   onSubmit: (body: string) => Promise<boolean>
 }): React.JSX.Element {
   const t = useTranslate()
-  const { body, textareaRef, onWrite } = useWrittenNote(writtenRef)
+  const { body, textareaRef, onWrite } = useWrittenNote(written)
   const [submitting, setSubmitting] = useState(false)
   const mountedRef = useMountedRef()
   const composerRef = useRef<HTMLDivElement | null>(null)

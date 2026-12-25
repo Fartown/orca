@@ -1,7 +1,23 @@
-import { useCallback, useState, type RefCallback, type RefObject } from 'react'
+import { useCallback, useState, type RefCallback } from 'react'
 
-/** What is in the input of a note, with the caret when that is in it. */
-export type WrittenNote = { body: string; caret: [number, number] | null }
+type Written = {
+  body: string
+  /** Null when it was not in the input, and undefined for an input that is yet to be opened. */
+  caret?: [number, number] | null
+}
+
+/** Holds what is written so far, for the input that is drawn for it later on. */
+export type WrittenNote = { read: () => Written; write: (written: Written) => void }
+
+export function createWrittenNote(body = ''): WrittenNote {
+  let latest: Written = { body }
+  return {
+    read: () => latest,
+    write: (written) => {
+      latest = written
+    }
+  }
+}
 
 const fit = (textarea: HTMLTextAreaElement): void => {
   textarea.style.height = 'auto'
@@ -9,45 +25,41 @@ const fit = (textarea: HTMLTextAreaElement): void => {
 }
 
 /** The text of a note that is being written, which is still there when its input is drawn elsewhere. */
-export function useWrittenNote(writtenRef: RefObject<WrittenNote | null>): {
+export function useWrittenNote(note: WrittenNote): {
   body: string
   textareaRef: RefCallback<HTMLTextAreaElement>
   onWrite: (textarea: HTMLTextAreaElement) => void
 } {
-  const [body, setBody] = useState(() => writtenRef.current?.body ?? '')
+  const [body, setBody] = useState(() => note.read().body)
   const textareaRef = useCallback(
     (textarea: HTMLTextAreaElement) => {
-      const written = writtenRef.current
-      if (!written || written.caret) {
-        textarea.focus({ preventScroll: true })
+      const { body: written, caret } = note.read()
+      if (written) {
+        fit(textarea)
       }
-      if (!written) {
+      if (caret !== null) {
+        textarea.focus({ preventScroll: true })
+        textarea.setSelectionRange(...(caret ?? [written.length, written.length]))
+      }
+      if (caret === undefined) {
         // Focus alone would bring it to the middle, and the block it is on out of sight.
         textarea.parentElement?.scrollIntoView({ block: 'nearest' })
-      } else if (written.caret) {
-        textarea.setSelectionRange(...written.caret)
-      }
-      if (written?.body) {
-        fit(textarea)
       }
       return () => {
         const { value, selectionStart, selectionEnd } = textarea
         const hasCaret = textarea === document.activeElement
-        writtenRef.current = {
-          body: value,
-          caret: hasCaret ? [selectionStart, selectionEnd] : null
-        }
+        note.write({ body: value, caret: hasCaret ? [selectionStart, selectionEnd] : null })
       }
     },
-    [writtenRef]
+    [note]
   )
   const onWrite = useCallback(
     (textarea: HTMLTextAreaElement): void => {
       setBody(textarea.value)
-      writtenRef.current = { body: textarea.value, caret: null }
+      note.write({ body: textarea.value, caret: null })
       fit(textarea)
     },
-    [writtenRef]
+    [note]
   )
   return { body, textareaRef, onWrite }
 }

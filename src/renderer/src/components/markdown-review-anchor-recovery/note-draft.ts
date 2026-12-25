@@ -27,19 +27,19 @@ export function startNoteDraft(key: string, place: Place, selectedText?: string)
   return { key, content, quote, target, operationId: createNonSecureContextUuid() }
 }
 
-/** Whether the block still says what the note was started on; tells the reader when it does not. */
-export function isStillOnItsText({ content, quote, target }: NoteDraft, place: Place): boolean {
-  if (
+/** Whether the block still says what the note was started on. */
+export function isOnItsText({ content, quote, target }: NoteDraft, place: Place): boolean {
+  return (
     content === place.content ||
     (target ? matchesPreviewDraft(place.root, place.blockKey, target) : quote === place.quote)
-  ) {
-    return true
-  }
+  )
+}
+
+export function sayPositionIsNotSaved(): void {
   toast.error(
     translate(
       'markdownReviewAnchorRecovery.failed',
       'Position not saved. Check the note and select the text again.'
     )
   )
-  return false
 }

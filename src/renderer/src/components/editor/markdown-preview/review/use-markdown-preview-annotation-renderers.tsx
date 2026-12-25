@@ -3,7 +3,8 @@ import { MarkdownPositionActions } from '../../../markdown-review-anchor-recover
 import { getMarkdownReviewAnchorLabel } from '../../../markdown-review-anchor-recovery/review-anchor-position'
 import { captureCopy } from '../../../markdown-review-anchor-recovery/preview-positions'
 import {
-  isStillOnItsText,
+  isOnItsText,
+  sayPositionIsNotSaved,
   startNoteDraft,
   type NoteDraft
 } from '../../../markdown-review-anchor-recovery/note-draft'
@@ -100,24 +101,23 @@ export function useMarkdownPreviewAnnotationRenderers({
       const activeSelectedText =
         annotationSelection?.blockKey === openedOn ? annotationSelection.selectedText : undefined
 
-      const draftKey = JSON.stringify([
-        diffCommentOwnerKey(commentOwner),
-        sourceRelativePath,
-        openedOn
-      ])
+      const draftKeyOf = (key: string) =>
+        JSON.stringify([diffCommentOwnerKey(commentOwner), sourceRelativePath, key])
+      const draftKey = draftKeyOf(openedOn)
       const placeNow = () => ({
         root: rootRef?.current,
         blockKey,
         content,
         quote: annotationQuote
       })
-      const startDraft = (selectedText?: string) =>
-        (draft.current = startNoteDraft(draftKey, placeNow(), selectedText))
+      const startDraft = (key: string, selectedText?: string) =>
+        (draft.current = startNoteDraft(draftKeyOf(key), placeNow(), selectedText))
       const handleSubmit = async (body: string): Promise<boolean> => {
         const started =
-          draft.current?.key === draftKey ? draft.current : startDraft(activeSelectedText)
+          draft.current?.key === draftKey ? draft.current : startDraft(openedOn, activeSelectedText)
         const captured = started.target
-        if (!isStillOnItsText(started, placeNow())) {
+        if (!isOnItsText(started, placeNow())) {
+          sayPositionIsNotSaved()
           return false
         }
         const selectedText =
@@ -177,10 +177,12 @@ export function useMarkdownPreviewAnnotationRenderers({
                 const selectedText = block
                   ? getMarkdownAnnotationSelectedText(block, window.getSelection())
                   : undefined
-                // A note whose text has changed is put on what is there now, not closed.
-                const isMeantAnew = Boolean(selectedText) || draft.current?.content !== content
-                startDraft(selectedText)
-                setAnnotationSelection(selectedText ? { blockKey: openedOn, selectedText } : null)
+                const started = draft.current?.key === draftKey ? draft.current : null
+                // One whose text is gone is put on what is there now, not closed.
+                const isMeantAnew =
+                  Boolean(selectedText) || (started !== null && !isOnItsText(started, placeNow()))
+                startDraft(blockKey, selectedText)
+                setAnnotationSelection(selectedText ? { blockKey, selectedText } : null)
                 setActiveAnnotationBlockKey((current) =>
                   current === blockKey && !isMeantAnew ? null : blockKey
                 )
@@ -192,7 +194,7 @@ export function useMarkdownPreviewAnnotationRenderers({
           {open ? (
             <MarkdownPreviewAnnotationComposer
               key={draftKey}
-              writtenRef={open.writtenRef}
+              written={open.written}
               lineNumber={range.endLine}
               startLine={startLine}
               quote={

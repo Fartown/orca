@@ -13,12 +13,16 @@ function partsOf(blockKey: string): { tag: string; start: number; end: number; r
 /** The key of a block of the preview, which has its lines in it, after the document changed around it. */
 export function followBlockKey(before: string, after: string, blockKey: string): string {
   const { tag, start, end, rest } = partsOf(blockKey)
-  const from = placesBefore(linesOf(before), linesOf(after))
+  const lines = linesOf(after)
+  const from = placesBefore(linesOf(before), lines)
   const lineOf = (line: number): number => (line > 0 ? from.indexOf(line - 1) + 1 : 0)
   let first = lineOf(start)
   // One that is gone was after what is still above it.
   for (let above = start - 1; first === 0; above -= 1) {
     first = above > 0 ? lineOf(above) && lineOf(above) + 1 : 1
+  }
+  while (first > 1 && !lines[first - 1]?.text.trim()) {
+    first -= 1
   }
   return [tag, `${first}-${Math.max(first, lineOf(end))}`, ...rest].join(':')
 }

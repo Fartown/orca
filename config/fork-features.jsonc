@@ -6099,6 +6099,11 @@
           "why": "What is written so far is still in the input when that is drawn on another block."
         },
         {
+          "file": "src/renderer/src/components/editor/markdown-preview/viewport/VirtualMarkdownPreviewBody.tsx",
+          "mustContain": "data-rows-drawn",
+          "why": "In a long document the input waits for the rows of the new text before it goes elsewhere."
+        },
+        {
           "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewReviewToolbar.tsx",
           "mustContain": "commentOwner.worktreeId",
           "why": "Allow notes in folder previews only when the source owner and root are both known."
