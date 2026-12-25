@@ -92,7 +92,10 @@ describe('artifact share owner service', () => {
     await expect(task.stopWorkspace(legacy.file.workspace?.token ?? '')).resolves.toEqual({
       stopped: true
     })
-    await expectShareError(task.share(phone, workspace), ARTIFACT_SHARE_ERROR_CODES.pathDenied)
+    await expectShareError(
+      task.share({ ...phone, confirmedRootPath: workspace }),
+      ARTIFACT_SHARE_ERROR_CODES.pathDenied
+    )
     await expectShareError(
       shareArtifactWorkspaceFile(home, {
         rootPath: workspace,
@@ -127,15 +130,21 @@ describe('artifact share owner service', () => {
         }
       ]
     })
-    const shared = await task.share(request)
+    const confirmedRootPath = (await task.lookup(request)).file.rootPath
+    const shared = await task.share({ ...request, confirmedRootPath })
     expect(shared.file.rootPath).toBe(folder)
     expect((await task.lookup({ ...request, workspaceRoot: checkoutPath })).file.url).toBe(
       shared.file.url
     )
     await rm(checkoutPath)
-    await writeFile(join(base, 'index.html'), 'unrelated')
-    await symlink(base, checkoutPath, 'junction')
-    await expectShareError(task.share(request), ARTIFACT_SHARE_ERROR_CODES.pathDenied)
+    const archive = join(folder, 'archive')
+    await mkdir(archive)
+    await writeFile(join(archive, 'index.html'), 'unrelated')
+    await symlink(archive, checkoutPath, 'junction')
+    await expectShareError(
+      task.share({ ...request, confirmedRootPath }),
+      ARTIFACT_SHARE_ERROR_CODES.pathDenied
+    )
   })
 
   it('names the workspace a share would open before anything is shared', async () => {
@@ -216,7 +225,7 @@ describe('artifact share owner service', () => {
     await owner().share({ workspaceRoot: workspace, sourcePath: await writeWorkspaceFile('a.md') })
 
     await expectShareError(
-      owner().share({ sourcePath }, confirmed.file.rootPath),
+      owner().share({ sourcePath, confirmedRootPath: confirmed.file.rootPath }),
       ARTIFACT_SHARE_ERROR_CODES.pathDenied
     )
     expect(

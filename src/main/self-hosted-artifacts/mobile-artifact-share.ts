@@ -131,7 +131,7 @@ export async function mobileArtifactShare(
   const target = await resolveDocument(params, context)
   const { owner } = requireArtifactShareRuntime()
   if (params.action === 'share') {
-    return mobileResult(await owner.share(target, params.rootPath))
+    return mobileResult(await owner.share({ ...target, confirmedRootPath: params.rootPath }))
   }
   const current = await owner.lookup(target)
   if (params.action === 'lookup') {

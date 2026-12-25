@@ -42,10 +42,7 @@ import {
 export type ArtifactShareOwnerService = {
   status: () => Promise<ArtifactShareStatusResult>
   lookup: (request: ArtifactShareOwnerFileRequest) => Promise<ArtifactShareLookupResult>
-  share: (
-    request: ArtifactShareOwnerFileRequest,
-    confirmedRootPath?: string
-  ) => Promise<ArtifactShareShareResult>
+  share: (request: ArtifactShareOwnerFileRequest) => Promise<ArtifactShareShareResult>
   stopWorkspace: (token: string) => Promise<{ stopped: boolean }>
   list: () => Promise<ArtifactShareHostListing>
   comments: (request: ArtifactShareOwnerFileRequest) => Promise<ArtifactShareCommentsResult>
@@ -173,7 +170,7 @@ export function createArtifactShareOwnerService(deps: {
       const workspace = stored ? toWorkspace(stored, service) : null
       return { host: deps.host, service, file: fileLink(workspace, target, service) }
     },
-    share: async (request, confirmedRootPath) => {
+    share: async ({ confirmedRootPath, ...request }) => {
       const service = await deps.readStatus()
       const unavailable = serviceUnavailableError(service, deps.host.label)
       if (unavailable) {
