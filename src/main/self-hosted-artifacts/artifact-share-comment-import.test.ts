@@ -207,6 +207,30 @@ describe('reader comments becoming review notes', () => {
       importArtifactShareComments({ home, ledgerPath, runtime: owner.runtime })
     ).resolves.toBe(0)
   })
+
+  it('keeps the replies and resolution of a note through a reader’s edit and delete', async () => {
+    const { runtime, state } = workspaceOwner()
+    const target = { rootPath: workspace, relativePath: 'docs/plan.md' }
+    const created = await comment('第一处')
+    await importArtifactShareComments({ home, ledgerPath, runtime })
+    const thread = {
+      replies: [{ id: 'r1', body: 'Done.', author: 'Claude', createdAt: 5 }],
+      resolved: { at: 6, by: 'Claude' }
+    }
+    state.notes = [{ ...state.notes[0]!, ...thread, sentAt: 4, sentTo: 'Claude' }]
+    const now = new Date('2026-11-05T09:00:00Z')
+    await editArtifactShareComment(home, target, { id: created.id, body: '读者改了', now })
+    expect(await importArtifactShareComments({ home, ledgerPath, runtime })).toBe(1)
+    expect(state.notes).toEqual([
+      expect.objectContaining({ ...thread, body: '张三 via share link: 读者改了' })
+    ])
+    expect(state.notes[0]).not.toHaveProperty('sentAt')
+    expect(state.notes[0]).not.toHaveProperty('sentTo')
+
+    await deleteArtifactShareComments(home, target, 'all')
+    expect(await importArtifactShareComments({ home, ledgerPath, runtime })).toBe(0)
+    expect(state.notes[0]).toMatchObject(thread)
+  })
 })
 
 async function htmlFixture(folder = false) {

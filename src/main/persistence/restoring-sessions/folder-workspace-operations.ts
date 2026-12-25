@@ -247,7 +247,11 @@ export class FolderWorkspacePersistenceOperations {
     if (updates.lastTerminalUseAt !== undefined && Number.isFinite(updates.lastTerminalUseAt)) {
       workspace.lastTerminalUseAt = updates.lastTerminalUseAt
     }
-    if (updates.diffComments !== undefined || updates.deliveredDiffCommentSnapshots !== undefined) {
+    if (
+      updates.diffComments ??
+      updates.deliveredDiffCommentSnapshots ??
+      updates.noteThreadChanges
+    ) {
       Object.assign(workspace, mergeWorkspaceReviewNotes(workspace, updates))
     }
     if ('botOwner' in updates) {

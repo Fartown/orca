@@ -51,11 +51,12 @@ export function mergeWorktreeMetaForWrite(
     diffCommentsBase: _diffCommentsBase,
     clearedShareNoteIds: _clearedShareNoteIds,
     deliveredDiffCommentSnapshots,
+    noteThreadChanges,
     replaceExisting,
     ...metaUpdates
   } = updates
   const base = replaceExisting ? undefined : existing
-  if (metaUpdates.diffComments !== undefined || deliveredDiffCommentSnapshots !== undefined) {
+  if (metaUpdates.diffComments ?? deliveredDiffCommentSnapshots ?? noteThreadChanges) {
     Object.assign(metaUpdates, mergeWorkspaceReviewNotes(base, updates))
   }
   const normalizedUpdates = normalizeWorkspaceAttachmentUpdate(base, metaUpdates)

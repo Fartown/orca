@@ -28,6 +28,7 @@ import type { RuntimeEnvironmentSshSlice } from './slices/ssh/runtime-environmen
 import type { WslHostsSlice } from './slices/wsl/wsl-hosts'
 import type { AgentStatusSlice } from './slices/agent-status/contracts/agent-status-slice-contract'
 import type { PaneForegroundAgentSlice } from './slices/agent-status/pane-authority/pane-foreground-agent'
+import type { NoteThreadsSlice } from '@/components/markdown-reader/note-threads/note-threads-slice'
 import type { DiffCommentsSlice } from './slices/diff-comments/create-diff-comments-slice'
 import type { DetectedAgentsSlice } from './slices/agent-inventory/create-detected-agents-slice'
 import type { RuntimeDetectedAgentsSlice } from './slices/agent-inventory/runtime-detected-agents'
@@ -83,6 +84,7 @@ export type AppState = RepoSlice &
   AgentStatusSlice &
   PaneForegroundAgentSlice &
   DiffCommentsSlice &
+  NoteThreadsSlice &
   DetectedAgentsSlice &
   RuntimeDetectedAgentsSlice &
   WorktreeNavHistorySlice &

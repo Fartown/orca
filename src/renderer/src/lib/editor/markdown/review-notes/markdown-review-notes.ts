@@ -1,5 +1,6 @@
 import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
 import { quoteMarkdownNoteExcerpt } from '../../../../../../shared/file-review/diff-comments-format'
+import { ORCA_CLI_SHELL_LAUNCHER } from '../../../../../../shared/cli/orca-cli-display-command'
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
 import { getDiffCommentLineLabel } from '../../../source-control/review/comments/diff-comment-compat'
 
@@ -184,16 +185,29 @@ function formatMarkdownReviewNoteDetails(note: MarkdownReviewNote, content: stri
     ? quoteMarkdownNoteExcerpt(getMarkdownReviewHighlightedText(content, note))
     : getMarkdownReviewExcerpt(content, note)
   const parts = [
+    `Comment ID: ${note.id}`,
     getDiffCommentLineLabel(note),
     excerpt ? `Excerpt:\n${excerpt}` : null,
-    `User comment: "${escapeMarkdownReviewNoteBody(note.body)}"`
+    `User comment: "${escapeMarkdownReviewNoteBody(note.body)}"`,
+    ...(note.replies ?? []).map(
+      (reply) =>
+        `Reply from ${escapeMarkdownReviewNoteBody(reply.author ?? 'user')}: "${escapeMarkdownReviewNoteBody(reply.body)}"`
+    )
   ]
   return parts.filter((part): part is string => part !== null).join('\n')
 }
 
+function noteThreadInstructions(): string {
+  // PowerShell cannot expand the POSIX launcher; Windows terminals have `orca` on PATH.
+  const cli = navigator.userAgent.includes('Windows') ? 'orca' : ORCA_CLI_SHELL_LAUNCHER
+  return `To answer a comment, run \`${cli} file comments reply <comment-id> --body "<text>"\`; once it is handled, run \`${cli} file comments resolve <comment-id>\`.`
+}
+
+/** `canReply` is false for a host whose Orca is too old to know the reply commands. */
 export function formatMarkdownReviewNotes(
   notes: readonly MarkdownReviewNote[],
-  content: string
+  content: string,
+  { canReply = true }: { canReply?: boolean } = {}
 ): string {
   const groups = new Map<string, MarkdownReviewNote[]>()
   for (const note of sortMarkdownReviewNotes(notes)) {
@@ -205,15 +219,16 @@ export function formatMarkdownReviewNotes(
     }
   }
 
-  return [...groups.entries()]
-    .map(([filePath, fileNotes]) => {
-      // Why: agents need the file once; repeated markdown note blocks waste prompt context.
-      return [
-        `File: ${filePath}`,
-        'Source: markdown',
-        '',
-        fileNotes.map((note) => formatMarkdownReviewNoteDetails(note, content)).join('\n\n')
-      ].join('\n')
-    })
-    .join('\n\n')
+  const files = [...groups.entries()].map(([filePath, fileNotes]) => {
+    // Why: agents need the file once; repeated markdown note blocks waste prompt context.
+    return [
+      `File: ${filePath}`,
+      'Source: markdown',
+      '',
+      fileNotes.map((note) => formatMarkdownReviewNoteDetails(note, content)).join('\n\n')
+    ].join('\n')
+  })
+  return [...files, ...(canReply && files.length > 0 ? [noteThreadInstructions()] : [])].join(
+    '\n\n'
+  )
 }

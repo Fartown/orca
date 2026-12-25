@@ -14,6 +14,7 @@ import {
   DiffCommentSchema,
   MobileDiffReviewSchema
 } from '../../file-review/diff-comment-schema'
+import { NoteThreadChangesSchema } from '../../markdown-reader/note-thread-change-schema'
 import { TaskSourceContextSchema } from '../../work-items/task-source-context-schema'
 import { CrossStoreParentRefSchema, WorkspaceBotOwnerSchema } from './cross-store-parent-params'
 import {
@@ -75,6 +76,7 @@ export const WorktreeSet = lazyZodSchema(() =>
     // The list the writer started from; the host applies only its changes so other devices' notes survive.
     diffCommentsBase: z.array(DiffCommentSchema).optional(),
     deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional(),
+    noteThreadChanges: NoteThreadChangesSchema.optional(),
     // Older clients may send unsupported review shapes alongside unrelated metadata edits.
     mobileDiffReview: MobileDiffReviewSchema.optional().catch(undefined),
     parentWorktree: OptionalString,

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, watch, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
+import { hasNoteThread } from '../../shared/markdown-reader/note-thread-changes'
 import { relativePathInsideRoot } from '../../shared/file-access/cross-platform-path'
 import { folderIdOfSelector } from '../../shared/workspace/identity/workspace-scope'
 import {
@@ -190,6 +191,7 @@ async function syncCommentFile(
       current &&
       current.filePath === filePath &&
       (!record || record.fingerprint) &&
+      !hasNoteThread(current) &&
       untouchedReviewNote(current)
     ) {
       changes.set(noteId, null)
@@ -299,7 +301,11 @@ export async function removeArtifactShareReviewNotes(
   const noteIds = new Set(commentIds.map(artifactShareReviewNoteId))
   const base = worktree.diffComments ?? []
   const removable = base.filter(
-    (note) => noteIds.has(note.id) && note.filePath === filePath && untouchedReviewNote(note)
+    (note) =>
+      noteIds.has(note.id) &&
+      note.filePath === filePath &&
+      !hasNoteThread(note) &&
+      untouchedReviewNote(note)
   )
   if (!removable.length) {
     return 0

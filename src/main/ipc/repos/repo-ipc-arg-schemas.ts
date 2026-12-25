@@ -9,6 +9,7 @@ import {
   DiffCommentDeliverySnapshotSchema,
   DiffCommentSchema
 } from '../../../shared/file-review/diff-comment-schema'
+import { NoteThreadChangesSchema } from '../../../shared/markdown-reader/note-thread-change-schema'
 import {
   FolderWorkspaceHookCreateShape,
   FolderWorkspaceDelete,
@@ -83,7 +84,8 @@ export const FolderWorkspaceUpdateArgs = lazyZodSchema(() =>
         lastActivityAt: z.number().finite().optional(),
         diffComments: z.array(DiffCommentSchema).optional(),
         diffCommentsBase: z.array(DiffCommentSchema).optional(),
-        deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional()
+        deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional(),
+        noteThreadChanges: NoteThreadChangesSchema.optional()
       })
       .superRefine(assertFolderWorkspaceLinkedSourceContextMatch)
   })
