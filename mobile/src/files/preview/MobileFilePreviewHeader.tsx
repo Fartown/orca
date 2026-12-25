@@ -1,4 +1,7 @@
-import { MobileArtifactShareButton } from '../../self-hosted-artifacts/MobileArtifactShareButton'
+import {
+  canShareDocument,
+  MobileArtifactShareButton
+} from '../../self-hosted-artifacts/MobileArtifactShareButton'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, Pencil, Save } from 'lucide-react-native'
 import { NavBar } from '../../components/nav-bar/NavBar'
@@ -26,6 +29,7 @@ type Props = {
   params: MobileFilePreviewRouteParams | null
   client: (MobileFilePreviewRpcSender & Parameters<typeof selectOpenedSessionFileTab>[0]) | null
   source: MobileFilePreviewSource | null
+  onShareSourceRefreshed: (source: MobileFilePreviewSource) => void
   displayPath: string
   preview: MobileFilePreviewResult
   share: MobileFilePreviewShare | null
@@ -51,6 +55,7 @@ export function MobileFilePreviewHeader({
   params,
   client,
   source,
+  onShareSourceRefreshed,
   displayPath,
   preview,
   share,
@@ -76,9 +81,15 @@ export function MobileFilePreviewHeader({
   const shareButton =
     params &&
     source &&
+    canShareDocument(source) &&
     (preview.status === 'ready' || preview.status === 'empty') &&
     (preview.kind === 'html' || preview.kind === 'markdown') ? (
-      <MobileArtifactShareButton hostId={params.hostId} source={source} unsaved={hasUnsavedDraft} />
+      <MobileArtifactShareButton
+        hostId={params.hostId}
+        source={source}
+        unsaved={hasUnsavedDraft}
+        onSourceRefreshed={onShareSourceRefreshed}
+      />
     ) : null
 
   return (

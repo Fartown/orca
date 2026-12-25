@@ -88,10 +88,14 @@ export function LanArtifactShareButton({
       })
       return
     }
-    targetRef.current = resolution.target
+    targetRef.current = null
     try {
       const result = await lookupLanArtifactShare(resolution.target)
       if (current === sequence.current) {
+        targetRef.current =
+          resolution.target.workspaceRoot && !result.file.workspace
+            ? { ...resolution.target, workspaceRoot: result.file.rootPath }
+            : resolution.target
         dispatch({ type: 'check-succeeded', result })
       }
     } catch (error) {

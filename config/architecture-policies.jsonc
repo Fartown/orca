@@ -653,6 +653,9 @@
           "baseRef": "$base",
           "requireBaseAncestor": false,
           "allowedPaths": [
+            "mobile/src/mobile-web-shell/MobileWebShellScreen.tsx",
+            "mobile/src/platform/external-links/external-link.ts",
+            "mobile/src/platform/external-links/external-link.web.ts",
             "mobile/src/components/nav-bar/NavBar.tsx",
             "mobile/src/self-hosted-artifacts/**",
             "mobile/src/files/preview/MobileFilePreviewHeader.tsx",
@@ -1957,6 +1960,10 @@
             "docs/issue/自托管产物后端/**"
           ],
           "allowedPaths": [
+            "mobile/src/files/MobileFilePreviewScreen.tsx",
+            "mobile/src/mobile-web-shell/MobileWebShellScreen.tsx",
+            "mobile/src/platform/external-links/external-link.ts",
+            "mobile/src/platform/external-links/external-link.web.ts",
             "mobile/src/components/nav-bar/NavBar.tsx",
             "mobile/src/self-hosted-artifacts/**",
             "mobile/src/files/preview/MobileFilePreviewHeader.tsx",

@@ -1,4 +1,5 @@
 import { MOBILE_ARTIFACT_SHARE_DOCUMENT_PATTERN } from '../../../src/shared/self-hosted-artifacts/mobile-artifact-share'
+import { ARTIFACT_SHARE_OPEN_HELP_PATH } from '../../../src/shared/self-hosted-artifacts/artifact-share-url'
 import { useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { Check, Copy, ExternalLink, Share, Share2 } from 'lucide-react-native'
@@ -8,6 +9,7 @@ import { ConfirmContent } from '../components/sheets/ConfirmModal'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import { SheetSecondaryButton } from '../components/sheets/SheetSecondaryButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import type { MobileTerminalArtifactPreviewSource } from '../files/terminal-artifacts/mobile-terminal-artifact-grant-refresh'
 import { useRouteShown } from '../navigation/route-shown'
 import { useClipboardWriter } from '../platform/clipboard/clipboard'
 import { openExternalLink } from '../platform/external-links/external-link'
@@ -20,15 +22,19 @@ type Props = {
   hostId: string
   source: ShareSource
   unsaved?: boolean
+  onSourceRefreshed?: (source: MobileTerminalArtifactPreviewSource) => void
+}
+
+export function canShareDocument(source: ShareSource): boolean {
+  const path = 'relativePath' in source ? source.relativePath : source.absolutePath
+  return MOBILE_ARTIFACT_SHARE_DOCUMENT_PATTERN.test(path)
 }
 
 export function MobileArtifactShareButton(props: Props) {
   const t = useMobileTranslation()
   const [open, setOpen] = useState(false)
   const shown = useRouteShown()
-  const path =
-    'relativePath' in props.source ? props.source.relativePath : props.source.absolutePath
-  if (!MOBILE_ARTIFACT_SHARE_DOCUMENT_PATTERN.test(path)) {
+  if (!canShareDocument(props.source)) {
     return null
   }
   return (
@@ -48,10 +54,14 @@ export function MobileArtifactShareButton(props: Props) {
   )
 }
 
-function SharePanel({ hostId, source, unsaved }: Props) {
+function SharePanel({ hostId, source, unsaved, onSourceRefreshed }: Props) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  const { result, host, error, connected, busy, request } = useFileShare(hostId, source)
+  const { result, host, error, connected, busy, request, retry } = useFileShare(
+    hostId,
+    source,
+    onSourceRefreshed
+  )
   const [confirmToken, setConfirmToken] = useState<string | null>(null)
   const token = result?.token
   if (token && token === confirmToken && result) {
@@ -81,7 +91,7 @@ function SharePanel({ hostId, source, unsaved }: Props) {
             <SheetSecondaryButton
               label={t('common.retry', 'Retry')}
               busy={busy === 'lookup'}
-              onPress={() => void request({ action: 'lookup' })}
+              onPress={() => void retry()}
             />
           ) : null}
         </>
@@ -129,7 +139,7 @@ function LinkActions({ url, disabled }: { url: string; disabled: boolean }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const clipboard = useClipboardWriter()
-  const share = useShareLink()
+  const { share, openPrivateLink } = useShareLink()
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   const copy = async () => {
@@ -137,14 +147,22 @@ function LinkActions({ url, disabled }: { url: string; disabled: boolean }) {
     try {
       await clipboard.writeText(url)
       setCopied(true)
+      return true
     } catch {
       setCopied(false)
       setError(t('components.sourceCopyButton.couldNotCopy', "Couldn't copy"))
+      return false
     }
   }
   const open = async () => {
     setError('')
-    if (!(await openExternalLink(url))) {
+    if (!openPrivateLink && !(await copy())) {
+      return
+    }
+    const opened = openPrivateLink
+      ? await openPrivateLink(url).catch(() => false)
+      : await openExternalLink(new URL(url).origin + ARTIFACT_SHARE_OPEN_HELP_PATH)
+    if (!opened) {
       setError(t('lanShare.openFailed', 'Couldn’t open the link.'))
     }
   }
@@ -172,7 +190,11 @@ function LinkActions({ url, disabled }: { url: string; disabled: boolean }) {
         <SheetSecondaryButton
           disabled={disabled}
           icon={ExternalLink}
-          label={t('browser.pagePrompt.openLink', 'Open link')}
+          label={
+            openPrivateLink
+              ? t('browser.pagePrompt.openLink', 'Open link')
+              : t('lanShare.copyAndOpen', 'Copy and open browser')
+          }
           onPress={() => void open()}
         />
         {share ? (

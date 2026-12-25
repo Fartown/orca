@@ -1,9 +1,10 @@
 import { realpath } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { dirname, isAbsolute } from 'node:path'
+import { resolveRuntimeAuthorizedPath } from '../runtime/files/chat-scratch-file-root'
 import { parseAgentSessionAttachmentStorePath } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { getAgentSessionAttachmentStore } from '../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { requireInstalledStructuredHost } from '../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-gate'
-import { relativePathInsideRoot } from '../../shared/file-access/cross-platform-path'
+import { findTaskShareMember } from './artifact-share-owner-paths'
 import type { RpcContext } from '../runtime/rpc/core'
 import {
   requireLocalRuntimeFileRoute,
@@ -63,6 +64,25 @@ async function resolveDocument(
       'A paired phone is required.'
     )
   }
+  if ('markdownTabId' in params) {
+    requireLocalRuntimeFileRoute(await runtime.resolveRuntimeFileTarget(params.worktree))
+    // Only the host's listed tab can supply an external path. The phone pins the file it saw.
+    const tab = await runtime.readMobileMarkdownTab(params.worktree, params.markdownTabId)
+    if (
+      tab.tabId !== params.markdownTabId ||
+      tab.filePath !== params.expectedFilePath ||
+      !isAbsolute(tab.filePath) ||
+      !isAbsolute(tab.relativePath) ||
+      tab.source !== 'file' ||
+      tab.readOnlyReason === 'unsupported_untitled'
+    ) {
+      throw new ArtifactShareError(
+        ARTIFACT_SHARE_ERROR_CODES.pathDenied,
+        'This Markdown tab no longer points to the requested file.'
+      )
+    }
+    return { sourcePath: await resolveRuntimeAuthorizedPath(tab.filePath, runtime.requireStore()) }
+  }
   if ('chatAttachmentPath' in params) {
     return resolveAttachment(context, params.worktree, params.chatAttachmentPath)
   }
@@ -79,17 +99,12 @@ async function resolveDocument(
   await requireRuntimeReadFileProvider(target, runtime, { allowProjectFolderLinks: true }).stat(
     target.path
   )
-  // The phone reads paths from the task folder. Share only the member holding this file.
-  let workspaceRoot = target.worktree.path
-  for (const { checkoutPath } of target.worktree.taskFolderMembers ?? []) {
-    if (
-      relativePathInsideRoot(workspaceRoot, checkoutPath) &&
-      relativePathInsideRoot(checkoutPath, target.path)
-    ) {
-      workspaceRoot = checkoutPath
-    }
-  }
-  return { workspaceRoot, sourcePath: target.path }
+  const member = findTaskShareMember(
+    target.worktree.path,
+    target.path,
+    target.worktree.taskFolderMembers
+  )
+  return { workspaceRoot: member?.checkoutPath ?? target.worktree.path, sourcePath: target.path }
 }
 
 function mobileResult({
@@ -100,6 +115,8 @@ function mobileResult({
   return {
     hostLabel: host.label,
     service: service.state,
+    ...(service.state === 'port-conflict' ? { port: service.port } : {}),
+    ...(service.state === 'failed' ? { reason: service.reason } : {}),
     rootPath: file.rootPath,
     workspaceLabel: file.workspaceLabel,
     token: file.workspace?.token ?? null,

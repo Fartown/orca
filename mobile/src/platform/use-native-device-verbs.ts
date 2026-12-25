@@ -83,7 +83,7 @@ export function useNativeDeviceVerbs(
       if (verb === 'native.link.share') {
         return serveNativeShareLink(params)
       }
-      if (verb === 'native.link.open') {
+      if (verb === 'native.link.open' || verb === 'native.link.open.private') {
         return serveNativeLinkOpenVerb(params)
       }
       if (verb === BRIDGE_DIRECT_PAIRINGS_VERB) {

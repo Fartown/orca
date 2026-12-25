@@ -3823,6 +3823,11 @@
       "goal": "文件在哪台电脑就由那台电脑的 Orca 在局域网提供链接，本机文件与 SSH 主机上的文件走同一套规则",
       "journal": "docs/issue/自托管产物后端/journal.md",
       "dependsOn": [
+        "mobile/src/files/terminal-artifacts/mobile-terminal-artifact-grant-refresh.ts",
+        "mobile/src/files/terminal-artifacts/terminal-artifact-grant-error.ts",
+        "src/shared/i18n/ui-locale.ts",
+        "src/shared/project/task-folder/task-folder-types.ts",
+        "src/main/runtime/files/chat-scratch-file-root.ts",
         "mobile/src/components/bottom-drawer/BottomDrawer.tsx",
         "mobile/src/components/nav-bar/NavBarButton.tsx",
         "mobile/src/components/sheets/ConfirmModal.tsx",
@@ -3834,7 +3839,6 @@
         "mobile/src/mobile-web-shell/bridge/protocol/bridge-caps.ts",
         "mobile/src/navigation/route-shown.ts",
         "mobile/src/platform/clipboard/clipboard.ts",
-        "mobile/src/platform/external-links/external-link.ts",
         "mobile/src/session/floating-workspace.ts",
         "mobile/src/session/use-mobile-session-controller.ts",
         "mobile/src/theme/mobile-theme.ts",
@@ -4004,6 +4008,26 @@
         "config/scripts/build-artifact-share-viewer.mjs"
       ],
       "seams": [
+        {
+          "file": "mobile/src/files/MobileFilePreviewScreen.tsx",
+          "mustContain": "onShareSourceRefreshed",
+          "why": "分享重试更新预览中同一外部文件的访问授权。"
+        },
+        {
+          "file": "mobile/src/mobile-web-shell/MobileWebShellScreen.tsx",
+          "mustContain": "void openExternalLink(url)",
+          "why": "旧版网页打开外部链接时复用原生错误处理，避免日志暴露访问令牌。"
+        },
+        {
+          "file": "mobile/src/platform/external-links/external-link.web.ts",
+          "mustContain": "[page] the shell did not open a URL",
+          "why": "网页打开失败时不记录分享地址或异常原文。"
+        },
+        {
+          "file": "mobile/src/platform/external-links/external-link.ts",
+          "mustContain": "[platform] could not open a URL",
+          "why": "原生打开链接失败时不记录地址或异常原文。"
+        },
         {
           "file": "mobile/src/components/nav-bar/NavBar.tsx",
           "mustContain": "wideTrailing",

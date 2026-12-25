@@ -9,6 +9,11 @@ export const MobileArtifactShareRequest = lazyZodSchema(() => {
   const path = z.string().min(1).max(32_768)
   const document = path.regex(MOBILE_ARTIFACT_SHARE_DOCUMENT_PATTERN)
   const file = z.strictObject({ worktree, relativePath: document })
+  const markdownTab = z.strictObject({
+    worktree,
+    markdownTabId: z.string().min(1).max(32_768),
+    expectedFilePath: path.regex(/\.(?:md|markdown)$/i)
+  })
   const granted = z.strictObject({
     worktree,
     absolutePath: document,
@@ -20,20 +25,31 @@ export const MobileArtifactShareRequest = lazyZodSchema(() => {
   const stop = { action: z.literal('stop'), token: z.string().regex(ARTIFACT_SHARE_TOKEN_PATTERN) }
   return z.union([
     file.extend(lookup),
+    markdownTab.extend(lookup),
     granted.extend(lookup),
     attachment.extend(lookup),
     file.extend(share),
+    markdownTab.extend(share),
     granted.extend(share),
     attachment.extend(share),
     file.extend(stop),
+    markdownTab.extend(stop),
     granted.extend(stop),
     attachment.extend(stop)
   ])
 })
 export type MobileArtifactShareRequest = z.infer<typeof MobileArtifactShareRequest>
 
+export const MobileArtifactShareFailureDetails = lazyZodSchema(() =>
+  z.object({
+    port: z.number().int().min(1).max(65535).optional(),
+    reason: z.string().optional()
+  })
+)
+
 export const MobileArtifactShareResult = lazyZodSchema(() =>
   z.object({
+    ...MobileArtifactShareFailureDetails.shape,
     hostLabel: z.string(),
     service: z.enum([
       'serving',

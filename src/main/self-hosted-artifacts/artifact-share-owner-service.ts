@@ -29,7 +29,8 @@ import {
 } from '../../shared/self-hosted-artifacts/artifact-share-url'
 import {
   resolveArtifactShareOwnerTarget,
-  type ArtifactShareOwnerTarget
+  type ArtifactShareOwnerTarget,
+  type ArtifactShareTaskFolder
 } from './artifact-share-owner-paths'
 import {
   readArtifactShareWorkspaces,
@@ -68,12 +69,14 @@ function serviceUnavailableError(
     case 'port-conflict':
       return new ArtifactShareError(
         ARTIFACT_SHARE_ERROR_CODES.portConflict,
-        `Port ${status.port} on ${label} is used by another program.`
+        `Port ${status.port} on ${label} is used by another program.`,
+        { port: status.port }
       )
     case 'failed':
       return new ArtifactShareError(
         ARTIFACT_SHARE_ERROR_CODES.serveFailed,
-        `The share service on ${label} failed: ${status.reason}`
+        `The share service on ${label} failed: ${status.reason}`,
+        { reason: status.reason }
       )
     case 'orca-not-running':
     case 'unverifiable':
@@ -143,17 +146,27 @@ export function createArtifactShareOwnerService(deps: {
   home: string
   host: ArtifactShareHostLabel
   readStatus: () => Promise<ArtifactShareServiceStatus>
+  readTaskFolders?: () => readonly ArtifactShareTaskFolder[]
   now?: () => Date
   /** Present where this Orca owns workspaces; deleted comments take their review notes along. */
   removeReviewNotes?: ArtifactShareReviewNoteRemover
 }): ArtifactShareOwnerService {
   const now = deps.now ?? (() => new Date())
+  const resolveTarget = (
+    request: ArtifactShareOwnerFileRequest,
+    workspaces: StoredArtifactShareWorkspace[]
+  ) =>
+    resolveArtifactShareOwnerTarget({
+      ...request,
+      sharedRoots: rootsOf(workspaces),
+      tasks: request.workspaceRoot ? deps.readTaskFolders?.() : undefined
+    })
   return {
     status: async () => ({ host: deps.host, service: await deps.readStatus() }),
     lookup: async (request) => {
       const workspaces = readArtifactShareWorkspaces(deps.home)
       const [target, service] = await Promise.all([
-        resolveArtifactShareOwnerTarget({ ...request, sharedRoots: rootsOf(workspaces) }),
+        resolveTarget(request, workspaces),
         deps.readStatus()
       ])
       const stored = workspaces.find((workspace) => workspace.rootPath === target.rootPath)
@@ -166,10 +179,7 @@ export function createArtifactShareOwnerService(deps: {
       if (unavailable) {
         throw unavailable
       }
-      const target = await resolveArtifactShareOwnerTarget({
-        ...request,
-        sharedRoots: rootsOf(readArtifactShareWorkspaces(deps.home))
-      })
+      const target = await resolveTarget(request, readArtifactShareWorkspaces(deps.home))
       if (confirmedRootPath !== undefined && target.rootPath !== confirmedRootPath) {
         throw new ArtifactShareError(
           ARTIFACT_SHARE_ERROR_CODES.pathDenied,

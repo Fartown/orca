@@ -25,6 +25,7 @@ import {
   pdfViewResultSchema,
   documentViewResultSchema,
   fileShareResultSchema,
+  linkOpenResultSchema,
   type BridgeDocumentOpenParams,
   type BridgeFileShareParams,
   type BridgeClipboardMime,
@@ -73,6 +74,7 @@ export type NativeVerbs = {
   openDocument: (params: BridgeDocumentOpenParams) => Promise<void>
   cancelDocument: () => Promise<void>
   canShareLinks: boolean
+  openPrivateLink: ((url: string) => Promise<boolean>) | null
   shareLink: (url: string) => Promise<void>
   canShareFiles: boolean
   shareFile: (params: BridgeFileShareParams) => Promise<void>
@@ -221,6 +223,11 @@ export function useNativeVerbs(): NativeVerbs {
         await call('native.document.view', { action: 'cancel' }, documentViewResultSchema)
       },
       canShareLinks: has('native.link.share'),
+      // An older native.link.open may log the full URL if the system rejects it.
+      openPrivateLink: has('native.link.open.private')
+        ? async (url) =>
+            (await call('native.link.open.private', { url }, linkOpenResultSchema)).opened
+        : null,
       shareLink: async (url) => {
         await call('native.link.share', { url }, fileShareResultSchema)
       },

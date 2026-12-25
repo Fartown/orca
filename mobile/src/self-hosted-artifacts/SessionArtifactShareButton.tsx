@@ -1,3 +1,4 @@
+import { isRuntimePathAbsolute } from '../../../src/shared/file-access/cross-platform-path'
 import { MOBILE_ARTIFACT_SHARE_DOCUMENT_PATTERN } from '../../../src/shared/self-hosted-artifacts/mobile-artifact-share'
 import type { MobileSessionController } from '../session/use-mobile-session-controller'
 import { MobileArtifactShareButton } from './MobileArtifactShareButton'
@@ -18,13 +19,15 @@ export function sessionArtifactShareButton(controller: MobileSessionController) 
   const doc = controller.markdownDocs.get(tab.id)
   return (
     <MobileArtifactShareButton
-      key={JSON.stringify([hostId, worktreeId, tab.id, tab.filePath])}
+      key={JSON.stringify([hostId, worktreeId, tab.id, tab.filePath, tab.relativePath])}
       hostId={hostId}
       source={{
         source: 'session',
         worktreeId,
         relativePath: tab.relativePath,
-        filePath: tab.filePath
+        filePath: tab.filePath,
+        markdownTabId:
+          tab.type === 'markdown' && isRuntimePathAbsolute(tab.relativePath) ? tab.id : undefined
       }}
       unsaved={tab.isDirty || (doc?.status === 'ready' && doc.isDirty)}
     />

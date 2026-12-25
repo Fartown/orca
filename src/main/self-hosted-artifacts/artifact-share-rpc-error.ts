@@ -11,6 +11,6 @@ export function mapArtifactShareRpcError(
   error: unknown
 ): RpcFailure {
   return error instanceof ArtifactShareError
-    ? errorResponse(id, meta, error.code, error.message)
+    ? errorResponse(id, meta, error.code, error.message, error.details)
     : mapRuntimeError(id, meta, error)
 }

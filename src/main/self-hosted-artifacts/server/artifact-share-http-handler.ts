@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
 import { extname, join } from 'node:path'
+import { ARTIFACT_SHARE_OPEN_HELP_PATH } from '../../../shared/self-hosted-artifacts/artifact-share-url'
 import { docPreviewContentType } from '../../document-preview-size/document-preview-content-type'
 import { readArtifactShareWorkspaces } from '../store/artifact-share-records'
 import {
@@ -23,6 +24,7 @@ import {
 } from './artifact-share-request-path'
 import type { ArtifactShareViewerAssets } from './artifact-share-viewer-assets'
 import { ARTIFACT_SHARE_PROTOCOL, ARTIFACT_SHARE_SERVICE_NAME } from './artifact-share-identity'
+import { artifactShareOpenHelp } from './artifact-share-open-help'
 
 // Why: past this size the rendered page would embed megabytes of JSON; the raw file still streams.
 const MARKDOWN_PAGE_MAX_BYTES = 20 * 1024 * 1024
@@ -112,6 +114,17 @@ async function handle(
     response.setHeader('Allow', 'GET, HEAD')
     sendText(response, 405, 'Method Not Allowed')
     return { category: 'refused', status: 405 }
+  }
+  if (request.url === ARTIFACT_SHARE_OPEN_HELP_PATH) {
+    response.setHeader('Content-Security-Policy', "default-src 'none'")
+    response.setHeader('Cache-Control', 'no-store')
+    sendBody(
+      request,
+      response,
+      'text/html; charset=utf-8',
+      artifactShareOpenHelp(request.headers['accept-language'])
+    )
+    return { category: 'page', status: 200 }
   }
   if (target.kind === 'bad-request') {
     sendText(response, 400, 'Bad Request')
