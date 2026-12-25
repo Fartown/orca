@@ -18,10 +18,13 @@ export function useWrittenNote(writtenRef: RefObject<WrittenNote | null>): {
   const textareaRef = useCallback(
     (textarea: HTMLTextAreaElement) => {
       const written = writtenRef.current
-      if (!written) {
-        textarea.focus()
-      } else if (written.caret) {
+      if (!written || written.caret) {
         textarea.focus({ preventScroll: true })
+      }
+      if (!written) {
+        // Focus alone would bring it to the middle, and the block it is on out of sight.
+        textarea.parentElement?.scrollIntoView({ block: 'nearest' })
+      } else if (written.caret) {
         textarea.setSelectionRange(...written.caret)
       }
       if (written?.body) {
