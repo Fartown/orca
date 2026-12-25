@@ -11,7 +11,7 @@ import { Pressable, Text as NativeText, View, type StyleProp, type TextStyle } f
 import type { NativeChatVisualDirective } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
 import { isMobileMermaidLanguage } from './mobile-mermaid-language'
 import { renderMobileFenceDrawing } from '../../../markdown-embed-blocks/mobile-fence-drawing'
-import { renderLaidOut } from '../../../markdown-embed-blocks/MobileLayoutBlock'
+import { keyOf, renderLaidOut } from '../../../markdown-embed-blocks/MobileLayoutBlock'
 import { mobileMathMeasureText } from '../math/mobile-markdown-math-nodes'
 import {
   mobileMarkdownTableColumnWidths,
@@ -122,7 +122,7 @@ function renderList(node: List, key: number, ctx: MarkdownBlockContext, depth: n
       {node.children.map((item, itemIndex) => {
         const rtl = listItemReadsRtl(nested[itemIndex]!, ctx.renderImage)
         return (
-          <View key={itemIndex} style={[styles.listItem, rtl && styles.listItemRtl]}>
+          <View key={keyOf(item) ?? itemIndex} style={[styles.listItem, rtl && styles.listItemRtl]}>
             {item.checked == null ? (
               <NativeText style={[ctx.listMarker, listNumberColumn(node, numberSize, rtl)]}>
                 {node.ordered ? `${item.data?.value ?? (node.start ?? 1) + itemIndex}.` : '•'}

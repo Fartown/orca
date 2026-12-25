@@ -7361,6 +7361,7 @@
         "src/renderer/src/markdown-embed-blocks/KeptMarkdown.tsx",
         "src/renderer/src/markdown-embed-blocks/use-kept-rows.ts",
         "src/renderer/src/markdown-embed-blocks/use-whole-moves.ts",
+        "src/shared/markdown-embed-blocks/whole-moves.ts",
         "src/renderer/src/markdown-embed-blocks/lost-page-focus.ts",
         "src/renderer/src/markdown-embed-blocks/page-ground.ts",
         "src/shared/markdown-embed-blocks/html-box-guest/page-databases.generated.ts",
@@ -7426,6 +7427,7 @@
         "mobile/src/markdown-embed-blocks/mobile-embed-tags.ts",
         "mobile/src/markdown-embed-blocks/mobile-layout-tags.ts",
         "mobile/src/markdown-embed-blocks/MobileLayoutBlock.tsx",
+        "mobile/src/markdown-embed-blocks/kept-blocks.ts",
         "mobile/src/markdown-embed-blocks/text-sides.ts",
         "mobile/src/markdown-embed-blocks/MobileColoredText.tsx",
         "mobile/src/markdown-embed-blocks/mobile-text-colors.ts",
@@ -7568,6 +7570,7 @@
         "mobile/src/components/markdown/blocks/mobile-markdown-image-placement.ts",
         "mobile/src/components/markdown/blocks/mobile-markdown-table-columns.ts",
         "mobile/src/components/markdown/blocks/mobile-mermaid-language.ts",
+        "mobile/src/components/markdown/parsing/mobile-markdown-plain-text.ts",
         "mobile/src/components/markdown/links/markdown-link-handler.ts",
         "mobile/src/components/markdown/math/mobile-markdown-math.ts",
         "mobile/src/components/markdown/math/mobile-markdown-math-nodes.ts",
@@ -7860,6 +7863,16 @@
           "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
           "mustContain": "renderLaidOut(node, index, ctx, text, depth, renderBlock)",
           "why": "draws those"
+        },
+        {
+          "file": "mobile/src/components/markdown/MobileMarkdown.tsx",
+          "mustContain": "useKeptBlocks(root, documentImages)",
+          "why": "when a document changes while it is read, its pages and boards go on, whatever is written around them"
+        },
+        {
+          "file": "mobile/src/components/markdown/blocks/mobile-markdown-blocks.tsx",
+          "mustContain": "key={keyOf(item) ?? itemIndex}",
+          "why": "so do the ones in a list"
         },
         {
           "file": "mobile/src/components/markdown/parsing/mobile-markdown-growing-tree.ts",

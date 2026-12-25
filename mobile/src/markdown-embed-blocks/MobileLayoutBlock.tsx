@@ -1,5 +1,5 @@
 import type { Blockquote, RootContent } from 'mdast'
-import { cloneElement, Fragment, isValidElement, useState, type ReactNode } from 'react'
+import { cloneElement, Fragment, isValidElement, useState, type Key, type ReactNode } from 'react'
 import {
   StyleSheet,
   Text,
@@ -18,8 +18,12 @@ import { mobileMarkdownBlockIsLiteral } from '../components/markdown/blocks/mobi
 import { spacing } from '../theme/mobile-theme'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import { CenteredCaptionsContext } from './centered-captions'
+import { keyOf, withKeptKey } from './kept-blocks'
 import { tonedIn } from './MobileColoredText'
 import { MobileHtmlTable } from './MobileHtmlTable'
+
+// Goes along with it because the block renderer is at its line limit.
+export { keyOf }
 
 type RenderBlock = (
   node: RootContent,
@@ -77,7 +81,7 @@ function MobileColumns({
   columns
 }: {
   gap: number
-  columns: readonly { place: number; share: number; blocks: ReactNode }[]
+  columns: readonly { key: Key; share: number; blocks: ReactNode }[]
 }) {
   // Until it is measured, a grid is taken to be as wide as the page.
   const [width, setWidth] = useState(useWindowDimensions().width)
@@ -87,9 +91,9 @@ function MobileColumns({
       style={isRow ? styles.row : { gap }}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
     >
-      {columns.map(({ place, share, blocks }) => (
+      {columns.map(({ key, share, blocks }) => (
         <View
-          key={place}
+          key={key}
           style={[styles.column, { gap }, isRow && { flexBasis: 0, flexGrow: share * 100 }]}
         >
           {blocks}
@@ -120,7 +124,9 @@ function renderAligned(
     tone: { ...tone, heading: { ...(tone.heading ?? tone.text), ...words } },
     styles: { ...sheet, imageParagraph: { ...sheet.imageParagraph, ...styles.wide, ...blocks } }
   }
-  const drawn = renderBlock(node, key, aligned, { ...text, style: [text.style, words] }, depth)
+  // The only one in there: all that its key has to say is whether it is the first of the document.
+  const place = Math.min(key, 1)
+  const drawn = renderBlock(node, place, aligned, { ...text, style: [text.style, words] }, depth)
   const isPictures =
     'children' in node && node.children.some(({ type }) => type === 'image' || type === 'link')
   return (
@@ -135,11 +141,7 @@ function renderAligned(
   )
 }
 
-/**
- * Draws a callout, columns or an HTML table, and what aligned HTML puts on a side; anything else is
- * what `renderBlock` makes of it.
- */
-export function renderLaidOut(
+function layOut(
   node: RootContent,
   key: number,
   ctx: MarkdownBlockContext,
@@ -191,7 +193,7 @@ export function renderLaidOut(
             column.type === 'blockquote' && column.data?.layout?.name === 'column'
               ? [
                   {
-                    place,
+                    key: keyOf(column) ?? place,
                     share: column.data.layout.share,
                     blocks: renderIn(column, ctx, text, depth + 2, column.children.length === 1)
                   }
@@ -222,6 +224,13 @@ export function renderLaidOut(
       return <Fragment key={key}>{renderIn(node, ctx, text, depth + 1)}</Fragment>
   }
 }
+
+/**
+ * Draws a callout, columns or an HTML table, and what aligned HTML puts on a side; anything else is
+ * what `renderBlock` makes of it. Where a page runs, blocks go by the keys they keep.
+ */
+export const renderLaidOut = (...args: Parameters<typeof layOut>): ReactNode =>
+  withKeptKey(args[0], args[1], layOut(...args))
 
 const styles = StyleSheet.create({
   callout: {

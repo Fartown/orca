@@ -1,9 +1,7 @@
 import type { Nodes } from 'mdast'
-import { markdownEmbedLanguage } from '../../../src/shared/markdown-embed-blocks/embed-language'
-import { codeFenceClosed } from '../components/markdown/blocks/mobile-markdown-code-nodes'
-import { isMobileMermaidLanguage } from '../components/markdown/blocks/mobile-mermaid-language'
 import { parseMobileMarkdownTree } from '../components/markdown/parsing/mobile-markdown-tree'
 import { withFrontMatterAsCode } from '../files/markdown/mobile-markdown-front-matter'
+import { isDrawnFence } from './drawn-fence'
 
 /** An HTML tag, or a fence of something that is drawn: a document with neither is not parsed. */
 const MAY_BE_DRAWN = /<[a-z]|(?:`{3}|~{3})[^\n]*(?:svg|mermaid|html-box)/i
@@ -11,11 +9,7 @@ const MAY_BE_DRAWN = /<[a-z]|(?:`{3}|~{3})[^\n]*(?:svg|mermaid|html-box)/i
 function isDrawn(node: Nodes): boolean {
   switch (node.type) {
     case 'code':
-      return (
-        codeFenceClosed(node) &&
-        (isMobileMermaidLanguage(node.lang ?? undefined) ||
-          markdownEmbedLanguage(node.lang) !== null)
-      )
+      return isDrawnFence(node)
     case 'htmlSpan':
       return node.tag === 'ins' || node.colors !== undefined
     case 'image':

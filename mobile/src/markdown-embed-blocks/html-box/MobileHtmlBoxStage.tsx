@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import { ActivityIndicator, Pressable, Text } from 'react-native'
 import { BoundedMap } from '../../../../src/shared/collections/bounded-map'
 import { parseHtmlBoxPage } from '../../../../src/shared/markdown-embed-blocks/html-box-page'
+import { moveWholeAround } from '../../../../src/shared/markdown-embed-blocks/whole-moves'
 import { TransientToast, useTransientToast } from '../../components/feedback/TransientToast'
 import { MarkdownLinkHandlerContext } from '../../components/markdown/links/markdown-link-handler'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -33,7 +34,7 @@ import { answerToRun, pageToRun, type PageToRun } from './page-answer'
 import { PageRequestNotSentError, pageFilesFrom, type PageRequest } from './page-files'
 import { pageLackText } from './page-lack-text'
 import type { PageMedia } from './page-media'
-import { distanceFromScreen, revealInFrame, roomForPage } from './page-place'
+import { distanceFromScreen, revealInFrame, roomForPage, scrollerAround } from './page-place'
 import {
   startPhonePage,
   type MadeFile,
@@ -278,6 +279,13 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   useEffect(() => runsRef.current.forEach((run) => run.wear(scheme)), [scheme])
   useEffect(() => runsRef.current.forEach((run) => run.fill(full)), [full])
 
+  useLayoutEffect(() => {
+    const block = blockRef.current!
+    const scroller = scrollerAround(block)
+    if (scroller) {
+      moveWholeAround(block, scroller)
+    }
+  }, [])
   useLayoutEffect(() => {
     // The same element in the document and over all of it: a frame that is moved loads anew.
     const dialog = dialogRef.current!
