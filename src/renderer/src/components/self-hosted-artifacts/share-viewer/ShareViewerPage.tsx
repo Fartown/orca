@@ -115,6 +115,9 @@ export function ShareViewerPage({
   document: ShareDocument
 }): React.JSX.Element {
   const isDark = usePrefersDark()
+  useEffect(() => {
+    window.document.documentElement.classList.toggle('dark', isDark)
+  }, [isDark])
   return (
     <ShareCommentsProvider html={shared.html} sourceVersion={shared.sourceVersion}>
       <ShareImageViewerProvider>
