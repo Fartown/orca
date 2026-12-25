@@ -35972,7 +35972,9 @@
     "share": "分享…",
     "downloadFailed": "图片没有下载成功",
     "downloadImage": "下载",
+    "pictureFrom": "来自「{{section}}」一节",
     "page": {
+      "imageFailed": "图片加载失败：{{name}}",
       "chooseAgain": "重选",
       "closeFind": "关闭查找",
       "commentGone": "这条评论已经被删掉了，刷新页面再看。",

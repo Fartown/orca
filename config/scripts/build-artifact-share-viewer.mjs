@@ -110,6 +110,7 @@ const LENT_MODULES = [
   'react',
   'react/jsx-runtime',
   'react-dom',
+  '@/components/self-hosted-artifacts/share-viewer/reader/share-history',
   '@/components/ui/button',
   '@/components/ui/LoadingSpinner',
   '@/components/ui/portal-container-context',

@@ -14,6 +14,7 @@ import { ShareCommentPlacementsProvider } from '../ShareCommentPlacements'
 import { useShareComments } from '../share-viewer-comments-state'
 import type { ShareDocument } from '../viewer-document'
 import { CommentCount } from '@/components/markdown-reader/notes/CommentCount'
+import { useCloseWithBack } from './share-history'
 import { ShareCommentPanel } from './ShareCommentPanel'
 import { ShareDocumentHead } from './ShareDocumentHead'
 import { ShareFindBar } from './ShareFindBar'
@@ -135,6 +136,10 @@ function Reader({
     isPhone,
     onEscape: moving && !draft ? cancelDraft : undefined
   })
+  // On a phone "back" closes what is open, the last one first, before it leaves the page.
+  useCloseWithBack(find.isOpen, find.close)
+  useCloseWithBack(draft !== null || moving !== null, cancelDraft)
+  useCloseWithBack(isJumping, () => setIsJumping(false))
   const phoneBar = useRef<HTMLElement>(null)
   useHideOnScroll(
     phoneBar,

@@ -13,6 +13,15 @@
   text-autospace: normal;
 }
 
+/* What waits for the reader: comments, changes, and what to do about them. Not for decoration. */
+:root {
+  --reader-mark: #006a78;
+}
+
+.dark {
+  --reader-mark: #00cae0;
+}
+
 .rich-markdown-editor-shell .rich-markdown-editor {
   font-size: var(--rich-md-font-size, 15px);
 }
@@ -283,6 +292,15 @@
 .markdown-preview .markdown-body :is(p, td, th, li) img {
   display: inline-block;
   vertical-align: middle;
+}
+
+/* A long formula scrolls in a box of its own, not the whole page. */
+:is(.markdown-preview .markdown-body, .rich-markdown-editor-shell .rich-markdown-editor)
+  .katex-display {
+  margin-block: calc(1em - 4px);
+  padding-block: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 /* The box around a table scrolls, so that a wide one keeps its columns readable. */

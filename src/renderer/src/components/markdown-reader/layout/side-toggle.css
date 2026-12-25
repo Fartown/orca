@@ -47,7 +47,7 @@
 
     &.is-counting {
       width: 23px;
-      color: var(--foreground);
+      color: var(--reader-mark);
     }
   }
 

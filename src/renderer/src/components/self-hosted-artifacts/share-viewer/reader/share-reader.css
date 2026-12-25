@@ -139,7 +139,13 @@
 
 /* A press on small buttons may miss by a little on a phone. */
 .is-phone
-  :is(.share-icon-button, .share-stepper button, .share-comment-action, .share-capsule button) {
+  :is(
+    .share-icon-button,
+    .share-stepper button,
+    .share-comment-action,
+    .share-capsule button,
+    button.share-capsule
+  ) {
   position: relative;
 
   &::before {
@@ -147,6 +153,20 @@
     position: absolute;
     inset: -6px 0;
   }
+}
+
+.is-phone .code-block-copy-btn::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+.share-image-missing {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  color: var(--muted-foreground);
+  font-size: 12px;
 }
 
 /* Buttons */
@@ -181,7 +201,7 @@
   }
 
   &.is-main {
-    color: var(--foreground);
+    color: var(--reader-mark);
   }
 
   &.is-solid {
@@ -503,12 +523,12 @@
   margin-left: 10px;
   padding: 0 10px;
   border-radius: 9999px;
-  background: var(--share-chosen);
-  color: var(--foreground);
+  background: color-mix(in srgb, var(--reader-mark) 12%, transparent);
+  color: var(--reader-mark);
   font-weight: 500;
 
   &:hover {
-    background: color-mix(in srgb, var(--foreground) 14%, transparent);
+    background: color-mix(in srgb, var(--reader-mark) 20%, transparent);
   }
 }
 
@@ -957,7 +977,7 @@
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: var(--foreground);
+  background: var(--reader-mark);
 }
 
 /* Comments */
@@ -1016,6 +1036,11 @@
 .share-comments-tabs {
   flex-shrink: 0;
   padding: 0 10px 6px;
+
+  /* Those that wait are the first of the three. */
+  & [role='tab']:first-child[aria-selected='true'] > span {
+    color: var(--reader-mark);
+  }
 }
 
 .share-comments-none {
@@ -1146,7 +1171,7 @@
 }
 
 :is(.share-comment[aria-current] .share-comment-quote, .share-draft-quote)::before {
-  background: var(--foreground);
+  background: var(--reader-mark);
 }
 
 .share-comment .share-comment-original {
@@ -1223,7 +1248,7 @@
   }
 
   &.is-main {
-    color: var(--foreground);
+    color: var(--reader-mark);
   }
 
   & > svg {
@@ -1252,6 +1277,7 @@
     field-sizing: content;
     font-size: 13px;
     line-height: 22px;
+    caret-color: var(--reader-mark);
     outline: none;
     resize: none;
 
@@ -1295,7 +1321,7 @@
 .orca-share-comment-marks {
   position: absolute;
   inset: 0;
-  color: color-mix(in srgb, var(--foreground) 60%, transparent);
+  color: color-mix(in srgb, var(--reader-mark) 60%, transparent);
   pointer-events: none;
 
   & > span {
@@ -1311,7 +1337,7 @@
     }
 
     &.is-active {
-      color: var(--foreground);
+      color: var(--reader-mark);
     }
 
     &.is-line.is-active {
@@ -1366,8 +1392,8 @@
   }
 
   &.is-current {
-    background: color-mix(in srgb, var(--foreground) 14%, transparent);
-    color: var(--foreground);
+    background: color-mix(in srgb, var(--reader-mark) 14%, transparent);
+    color: var(--reader-mark);
   }
 
   &.is-add {
@@ -1488,6 +1514,7 @@
 
   & > svg {
     margin-right: 6px;
+    color: var(--reader-mark);
   }
 
   & > span {
@@ -1530,6 +1557,7 @@
     flex: 1;
     min-width: 0;
     background: none;
+    caret-color: var(--reader-mark);
     color: var(--foreground);
     font-size: 15px;
     outline: none;
@@ -1703,7 +1731,7 @@
       &.is-counting {
         width: 25px;
         height: 25px;
-        color: var(--foreground);
+        color: var(--reader-mark);
       }
     }
   }

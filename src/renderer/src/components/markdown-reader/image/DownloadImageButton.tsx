@@ -46,12 +46,12 @@ export function DownloadImageButton({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon-xs"
           aria-label={label}
           disabled={isBusy}
           onClick={() => void download()}
         >
-          <Download />
+          <Download className="size-3.5" />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={4}>

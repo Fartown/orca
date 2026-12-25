@@ -484,7 +484,7 @@
   }
 
   .is-active > &::before {
-    background: var(--foreground);
+    background: var(--reader-mark);
   }
 
   & > span {
@@ -632,7 +632,7 @@
 :where(html.native-shell) .markdown-preview::highlight(markdown-reader-active-note),
 :where(html.web-shell) .markdown-preview ::highlight(markdown-reader-active-note) {
   background-color: color-mix(in srgb, var(--foreground) 9%, transparent);
-  text-decoration: underline 2px var(--foreground);
+  text-decoration: underline 2px var(--reader-mark);
 }
 
 .markdown-reader .markdown-preview .markdown-body {
@@ -643,7 +643,7 @@
 .markdown-reader .rich-markdown-annotation-selection {
   border-radius: 0;
   background: none;
-  text-decoration: underline 1.5px color-mix(in srgb, var(--foreground) 45%, transparent);
+  text-decoration: underline 2px color-mix(in srgb, var(--reader-mark) 60%, transparent);
   text-underline-offset: 5px;
 
   &.is-resolved {
@@ -654,7 +654,7 @@
 .markdown-reader .rich-markdown-annotation-selection-active {
   animation: none;
   background: color-mix(in srgb, var(--foreground) 9%, transparent);
-  text-decoration: underline 2px var(--foreground);
+  text-decoration: underline 2px var(--reader-mark);
 }
 
 .markdown-reader-heading-link {

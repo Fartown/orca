@@ -14,7 +14,6 @@ import { ShareOpenContext } from './share-document-context'
 import { ShareCommentsProvider } from './share-viewer-comments-state'
 import { ShareDarkContext } from './share-viewer-markdown-components'
 import { ShareHtmlViewer } from './ShareHtmlViewer'
-import { ShareImageViewerProvider } from './ShareImageViewer'
 import { readShareDocument, type ShareDocument } from './viewer-document'
 
 const MARKDOWN_PATH = /\.(?:md|mdx|markdown)$/i
@@ -104,21 +103,19 @@ export function ShareViewerPage({
 
   return (
     <ShareCommentsProvider key={path} html={shared.html} sourceVersion={shared.sourceVersion}>
-      <ShareImageViewerProvider>
-        {shared.html ? (
-          <ShareHtmlViewer document={shared} />
-        ) : (
-          <EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>
-            <TooltipProvider>
-              <ShareDarkContext value={isDark}>
-                <ShareOpenContext value={openLink}>
-                  <ShareReader document={shared} onOpen={open} />
-                </ShareOpenContext>
-              </ShareDarkContext>
-            </TooltipProvider>
-          </EmbedSurfaceContext>
-        )}
-      </ShareImageViewerProvider>
+      {shared.html ? (
+        <ShareHtmlViewer document={shared} />
+      ) : (
+        <EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>
+          <TooltipProvider>
+            <ShareDarkContext value={isDark}>
+              <ShareOpenContext value={openLink}>
+                <ShareReader document={shared} onOpen={open} />
+              </ShareOpenContext>
+            </ShareDarkContext>
+          </TooltipProvider>
+        </EmbedSurfaceContext>
+      )}
       <Toaster theme={isDark ? 'dark' : 'light'} position="bottom-center" />
     </ShareCommentsProvider>
   )

@@ -8,6 +8,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
+import { useCloseWithBack } from './share-history'
 
 /** Before something goes that nobody can bring back. */
 export function ShareConfirm({
@@ -22,6 +23,7 @@ export function ShareConfirm({
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  useCloseWithBack(true, onClose)
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent>

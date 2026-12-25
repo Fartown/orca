@@ -36179,7 +36179,9 @@
     "share": "Share…",
     "downloadFailed": "The image could not be downloaded",
     "downloadImage": "Download",
+    "pictureFrom": "in “{{section}}”",
     "page": {
+      "imageFailed": "Image not loaded: {{name}}",
       "chooseAgain": "Choose again",
       "closeFind": "Close find",
       "commentGone": "Someone deleted this comment. Refresh the page.",

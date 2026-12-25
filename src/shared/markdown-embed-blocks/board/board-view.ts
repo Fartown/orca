@@ -23,6 +23,8 @@ export type BoardPlacement = { scale: number; x: number; y: number }
 export type BoardView = ReturnType<typeof createBoardView>
 
 const WINDOW_PADDING = 32
+/** On a phone a margin like that would make the drawing smaller than it is in the text. */
+const NARROW = 50
 const SETTLE_MS = 160
 
 /**
@@ -34,8 +36,8 @@ export function createBoardView(
   layer: HTMLElement,
   content: PanZoomSize,
   memory: BoardMemory,
-  /** How it fits when it fills the window; `upscale` lets a small one grow to the edges. */
-  { padding = WINDOW_PADDING, upscale = false }: { padding?: number; upscale?: boolean } = {}
+  /** How it fits when it fills the window; `upscale` lets a small one grow, so many times at most. */
+  { padding, upscale = false }: { padding?: number; upscale?: boolean | number } = {}
 ) {
   const listeners = new Set<() => void>()
   const stopped = new AbortController()
@@ -47,8 +49,14 @@ export function createBoardView(
   let frame = 0
   let settling: number | undefined
 
-  const fitScale = (): number =>
-    getPanZoomFitScale(content, viewport, filling ? padding : 0, filling && upscale)
+  const fitScale = (): number => {
+    if (!filling) {
+      return getPanZoomFitScale(content, viewport, 0)
+    }
+    const room = padding ?? Math.min(WINDOW_PADDING, viewport.width / NARROW)
+    const fit = getPanZoomFitScale(content, viewport, room, upscale !== false)
+    return typeof upscale === 'number' ? Math.min(upscale, fit) : fit
+  }
   const current = (): PanZoomView => {
     const from = view ?? getFittedPanZoomView(content)
     return filling ? from : containPanZoomView(from, { content, viewport, fitScale: fitScale() })

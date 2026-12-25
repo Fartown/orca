@@ -7,7 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
 import { EmbedBlockToolbar, EmbedIconButton } from '../EmbedBlockToolbar'
-import { FillingHeader } from '../FillingHeader'
+import { FillingHeader, FillingTools } from '../FillingHeader'
 import { useDocumentDarkMode } from '../use-document-dark-mode'
 import { useFillingWindow } from '../use-filling-window'
 import {
@@ -225,7 +225,7 @@ export function Board({
           {filling ? (
             <FillingHeader title={title} onExit={() => fill(false)}>
               {board ? (
-                <div className="flex shrink-0 items-center gap-0.5">
+                <FillingTools>
                   <BoardDownloads board={board} />
                   <ToolDivider />
                   <EmbedIconButton
@@ -238,11 +238,16 @@ export function Board({
                   </EmbedIconButton>
                   <ToolDivider />
                   <BoardZoomControls view={board.view} />
-                </div>
+                </FillingTools>
               ) : null}
             </FillingHeader>
           ) : null}
-          <div className={cn('relative', filling ? 'min-h-0 flex-1' : 'size-full')}>
+          <div
+            className={cn(
+              'relative',
+              filling ? 'min-h-0 flex-1 max-md:pointer-coarse:mb-17' : 'size-full'
+            )}
+          >
             <div
               ref={canvasRef}
               style={{ backgroundColor: paper ?? undefined }}
