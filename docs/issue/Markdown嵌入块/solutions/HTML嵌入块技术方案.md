@@ -366,7 +366,7 @@ stateDiagram-v2
 | `src/renderer/src/markdown-embed-blocks/reader-rush.ts`                                     | 判断读者是不是在飞快地滚                           |
 | `src/renderer/src/markdown-embed-blocks/{html-box-turns,use-within-reach,preview-pages}.ts` | 提前启动、排队、预览里前后多挂几个网页             |
 | `src/renderer/src/markdown-embed-blocks/page-blocks.ts`                                     | 认出文档里的哪一个网页                             |
-| `src/renderer/src/markdown-embed-blocks/{block-keys,document-blocks}.ts`                    | 文档改写前后，哪一块还是原来那一块                 |
+| `src/shared/markdown-embed-blocks/block-keys.ts`、桌面的 `document-blocks.ts`               | 文档改写前后，哪一块还是原来那一块；手机共用       |
 | `src/renderer/src/markdown-embed-blocks/{KeptMarkdown,use-kept-rows,use-whole-moves}.*`     | 预览和大文档按上面的结果留住块，移动时不取出来     |
 | `src/renderer/src/markdown-embed-blocks/page-ground.ts`                                     | 移动网页框时垫在下面的底色                         |
 | `config/scripts/markdown-embed-blocks/`                                                     | 生成网页里数据库脚本的构建脚本                     |

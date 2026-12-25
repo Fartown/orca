@@ -4,7 +4,7 @@ import type { Element, Root, RootContent, Text } from 'hast'
 import Markdown, { type Components, type Options } from 'react-markdown'
 import { renderMarkdownPreviewTree } from '@/components/editor/markdown-preview/render-tree/markdown-preview-render-tree'
 import { shallow } from '@/store/shallow'
-import { keepBlockKeys, type KeyedBlock } from './block-keys'
+import { keepBlockKeys, type KeyedBlock } from '../../../shared/markdown-embed-blocks/block-keys'
 import { documentBlock, isLive } from './document-blocks'
 
 /** A block, and the ones in it when there is something among them that the reader uses. */

@@ -2,7 +2,7 @@ import type { Element, Nodes } from 'hast'
 import { isSvgFilePath } from '../../../shared/file-preview/svg-document'
 import { fenceLanguageNames } from '../../../shared/markdown-embed-blocks/diagram-embed-language'
 import { isEmbedCode } from '../../../shared/markdown-embed-blocks/embed-language'
-import type { DocumentBlock } from './block-keys'
+import type { DocumentBlock } from '../../../shared/markdown-embed-blocks/block-keys'
 
 const languagesOf = (code: Element): string[] => fenceLanguageNames(code.properties.className)
 

@@ -3,7 +3,7 @@ import type {
   MarkdownPreviewDocument,
   MarkdownPreviewRenderedBlock
 } from '@/components/editor/markdown-preview/document-worker/markdown-preview-document-types'
-import { keepBlockKeys, type KeyedBlock } from './block-keys'
+import { keepBlockKeys, type KeyedBlock } from '../../../shared/markdown-embed-blocks/block-keys'
 import type { PreviewNotes } from './preview-pages'
 
 /** What was drawn last of a long document, and the keys its rows had then. */

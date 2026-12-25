@@ -1,4 +1,8 @@
-import { NEW, placesBefore, type DocumentBlock } from '../block-keys'
+import {
+  NEW,
+  placesBefore,
+  type DocumentBlock
+} from '../../../../shared/markdown-embed-blocks/block-keys'
 
 /** The most of `places` that can stay when the others are taken out for all to be in order. */
 function longestRise(places: readonly number[]): Set<number> {
