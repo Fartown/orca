@@ -9,12 +9,21 @@ import { captureMarkdownPosition } from './markdown-position'
 import type { MarkdownTarget } from './move-markdown-note'
 
 const selector = '[data-annotation-block-key]'
+const notWords = `.markdown-annotation-controls,[data-orca-export-hide],${selector}`
+
+/** A table has words around the blocks in its cells; those of a quote are all in its blocks. */
+const hasOwnWords = (el: HTMLElement): boolean =>
+  !el.querySelector(selector) || el.firstElementChild?.tagName === 'TABLE'
+
 function content(el: HTMLElement) {
-  const { text, points: chars } = buildVisibleTextMap(el, (child) =>
-    child.matches('.markdown-annotation-controls,[data-orca-export-hide]')
-  )
+  const { annotationBlockKey: key, annotationQuote: quote } = el.dataset
+  const { text, points: chars } = quote
+    ? { text: '', points: [] }
+    : buildVisibleTextMap(el, (child) => child.matches(notWords))
   return {
     el,
+    key,
+    quote,
     chars,
     text,
     startLine: Number(el.dataset.sourceLine),
@@ -40,7 +49,7 @@ export function previewSelectionQuote(block: Element, range: Range): string | un
 
 export function previewDocument(root: HTMLElement) {
   const blocks = Array.from(root.querySelectorAll<HTMLElement>(selector))
-    .filter((el) => !el.querySelector(selector))
+    .filter(hasOwnWords)
     .map(content)
   const index = buildMarkdownAnchorDocumentIndex(blocks)
   return { blocks, index, incomplete: !!root.querySelector('[data-markdown-preview-incomplete]') }
@@ -71,7 +80,7 @@ export function matchesPreviewDraft(
     return false
   }
   const block = Array.from(root.querySelectorAll<HTMLElement>(selector)).find(
-    (el) => el.dataset.annotationBlockKey === blockKey && !el.querySelector(selector)
+    (el) => el.dataset.annotationBlockKey === blockKey && hasOwnWords(el)
   )
   if (!block) {
     return false

@@ -23,6 +23,10 @@ export function hiddenMarkdownNode(node: Node, root: HTMLElement): boolean {
   return false
 }
 
+/** Controls, and what drawings and pages do inside their own place, e.g. while one is zoomed. */
+const notText =
+  '[data-orca-export-hide],.markdown-annotation-controls,[data-embed-block],[data-page-block]'
+
 export function observeMarkdownVisibility(
   root: HTMLElement,
   update: () => void,
@@ -40,7 +44,7 @@ export function observeMarkdownVisibility(
   const mutations = new MutationObserver((records) => {
     for (const record of records) {
       const el = record.target instanceof Element ? record.target : record.target.parentElement
-      if (el?.closest('[data-orca-export-hide],.markdown-annotation-controls')) {
+      if (el?.closest(notText)) {
         continue
       }
       if (

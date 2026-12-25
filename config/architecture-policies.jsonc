@@ -3104,6 +3104,7 @@
             "src/shared/remote-runtime/protocol/worktree-runtime-capabilities.ts",
             "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-review-actions.ts",
             "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
+            "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
             "src/renderer/src/components/editor/markdown-preview/surface/MarkdownPreviewSurface.tsx",
             "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-source-foundation.ts",
             "src/renderer/src/components/editor/markdown-preview/surface/use-markdown-preview-foundation.ts",

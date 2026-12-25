@@ -43,6 +43,7 @@ import { readGitHubCalloutKind } from '../../../../../../shared/github/markdown/
 import { useTranslate } from '@/i18n/use-translate'
 import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
+import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
 function hasMermaidCodeClass(value: unknown): boolean {
@@ -107,7 +108,8 @@ const annotatedBlockComponents = {
         children
       ) : (
         <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
-      )
+      ),
+      embedQuote(node)
     )
   },
   img: MarkdownPreviewImage,
@@ -123,7 +125,8 @@ const annotatedBlockComponents = {
         <SvgFileBoard {...image} image={paragraph} onModifierClick={onModifierClick} />
       ) : (
         paragraph
-      )
+      ),
+      embedQuote(node)
     )
   },
   blockquote: function MarkdownPreviewBlockquote({ node, children, ...props }) {
@@ -180,7 +183,7 @@ const annotatedBlockComponents = {
         <div
           className={cn(
             'markdown-annotation-list-block',
-            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes',
+            getMarkdownCommentsForRange(range, blockKey).length > 0 && 'has-review-notes',
             activeAnnotationBlockKey === blockKey && 'is-adding-note'
           )}
           data-source-line={range.startLine}

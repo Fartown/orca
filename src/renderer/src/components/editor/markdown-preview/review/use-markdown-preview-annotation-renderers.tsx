@@ -35,6 +35,8 @@ import type {
 import type { MarkdownPreviewFoundation } from '../surface/use-markdown-preview-foundation'
 import type { MarkdownPreviewReviewActions } from './use-markdown-preview-review-actions'
 
+type PlacedNode = MarkdownPreviewPositionNode & { position?: { start?: { column?: number } } }
+
 export function useMarkdownPreviewAnnotationRenderers({
   foundation,
   reviewActions,
@@ -90,7 +92,7 @@ export function useMarkdownPreviewAnnotationRenderers({
       if (!markdownAnnotationsEnabled) {
         return null
       }
-      const commentsForBlock = getMarkdownCommentsForRange(range)
+      const commentsForBlock = getMarkdownCommentsForRange(range, blockKey)
       const startLine = range.startLine === range.endLine ? undefined : range.startLine
       const activeSelectedText =
         annotationSelection?.blockKey === blockKey ? annotationSelection.selectedText : undefined
@@ -197,8 +199,7 @@ export function useMarkdownPreviewAnnotationRenderers({
               lineNumber={range.endLine}
               startLine={startLine}
               quote={
-                formatMarkdownReviewCardQuote(activeSelectedText) ??
-                annotationQuote ??
+                formatMarkdownReviewCardQuote(activeSelectedText ?? annotationQuote) ??
                 getMarkdownReviewCardQuote(content, { startLine, lineNumber: range.endLine })
               }
               onCancel={() => {
@@ -330,18 +331,22 @@ export function useMarkdownPreviewAnnotationRenderers({
   const wrapAnnotatedBlock = useCallback(
     (
       tagName: string,
-      node: MarkdownPreviewPositionNode | undefined,
-      rendered: React.ReactNode
+      node: PlacedNode | undefined,
+      rendered: React.ReactNode,
+      /** What a note on it quotes when it has no words of its own. */
+      quote?: string
     ): React.ReactNode => {
       const range = getMarkdownPreviewBlockRange(node)
       if (!range) {
         return rendered
       }
-      const blockKey = `${tagName}:${range.startLine}-${range.endLine}`
+      const lines = `${tagName}:${range.startLine}-${range.endLine}`
+      // The cells of a table can be on one line.
+      const blockKey = quote ? `${lines}:${node?.position?.start?.column}` : lines
       const controls = renderAnnotationControls(
         range,
         blockKey,
-        getMarkdownPreviewAnnotationQuote(rendered)
+        quote ?? getMarkdownPreviewAnnotationQuote(rendered)
       )
       if (!controls) {
         // Without review controls there is no wrapper, so the block itself names its source lines;
@@ -357,12 +362,13 @@ export function useMarkdownPreviewAnnotationRenderers({
         <div
           className={cn(
             'markdown-annotation-block',
-            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes',
+            getMarkdownCommentsForRange(range, blockKey).length > 0 && 'has-review-notes',
             activeAnnotationBlockKey === blockKey && 'is-adding-note'
           )}
           data-source-line={range.startLine}
           data-source-end-line={range.endLine}
           data-annotation-block-key={blockKey}
+          data-annotation-quote={quote}
           onClick={(event) => handleAnnotatedMarkdownBlockClick(range, event)}
         >
           {rendered}
