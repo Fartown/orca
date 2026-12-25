@@ -92,7 +92,10 @@ describe('callouts and columns', () => {
     ['引用里', `> ${CALLOUT}\n>\n> 一|\n>\n> </callout>`],
     ['列表项里', `- 甲\n\n  ${CALLOUT}\n\n  一|\n\n  </callout>\n\n- 乙`],
     ['编号列表项里', `1. 甲\n   ${CALLOUT}\n   一|\n   </callout>\n2. 乙`],
+    ['编号列表项里写在一行', `1. 甲\n   ${CALLOUT}一|</callout>\n2. 乙`],
+    ['编号列表项里的编号列表', `1. 甲\n   ${CALLOUT}\n   1. 一|\n   </callout>\n2. 乙`],
     ['不空行', `前\n${CALLOUT}\n一|\n</callout>\n后`],
+    ['挨着编号列表', `1. 甲\n2. 乙\n${CALLOUT}\n一|\n</callout>\n后`],
     ['写在一行', `${CALLOUT}一|</callout>`],
     ['代码里的标签', callout('一|\n\n```\n</callout>\n```')]
   ])('saves the tags, and what is around typed text, as they were written: %s', (_, source) => {
@@ -127,6 +130,14 @@ describe('callouts and columns', () => {
       grid(['0.200000', '一'], ['0.300000', '二'], ['0.500000', '|']).replace(
         ' width-ratio="0.300000"',
         ''
+      ),
+      grid(['0.500000', '一'], ['0.500000', '二'])
+    ],
+    [
+      '两种写法的宽度',
+      grid(['0.200000', '一'], ['0.300000', '二'], ['0.500000', '|']).replace(
+        'width-ratio="0.200000"',
+        'width="20"'
       ),
       grid(['0.500000', '一'], ['0.500000', '二'])
     ],

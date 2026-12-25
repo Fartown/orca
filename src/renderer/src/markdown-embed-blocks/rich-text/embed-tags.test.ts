@@ -40,6 +40,13 @@ const WRITTEN: [string, string][] = [
   ],
   ['引用里的编号列表项下面', '> 1. 一\n>    <whiteboard path="a.svg"/>\n> 2. 二'],
   ['编号列表项下面的高亮块', '1. 一\n   <callout emoji="💡">\n   甲\n   </callout>\n2. 二'],
+  ['编号列表项下面写在一行的高亮块', '1. 一\n   <callout emoji="💡">甲</callout>\n2. 二'],
+  ['编号列表项下面写在一行的分栏', '1. 一\n   <grid><column>甲</column><column>乙</column></grid>'],
+  [
+    '编号列表项里的高亮块里的编号列表',
+    '1. 一\n   <callout>\n   1. 甲\n   2. 乙\n   </callout>\n   <whiteboard path="a.svg"/>\n2. 二'
+  ],
+  ['编号列表后面的高亮块', '1. 一\n   1. 二\n   <callout>\n   甲\n   </callout>\n2. 三'],
   [
     '列表项下面的图片',
     '- 一\n  <img src="a.png" width="20"/>\n\n1. 二\n   <img src="a.png" width="20"/>\n   <img src="b.png"/>'

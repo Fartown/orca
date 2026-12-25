@@ -1,5 +1,6 @@
 import type { MarkdownTokenizer } from '@tiptap/core'
 import { OrderedList, ORDERED_LIST_MARKER_PATTERN } from '@tiptap/extension-list'
+import { isLayoutTagLine } from '@/markdown-embed-blocks/rich-text/layout-tag-tokens'
 import { splitHtmlFromItems } from '@/markdown-embed-blocks/rich-text/ordered-list-blocks'
 
 // Same as the base tokenizer's paragraph-interrupter patterns, which it does not export.
@@ -45,7 +46,9 @@ function boundOrderedListSource(src: string): string {
       sawBlankLine = true
     } else if (
       !/^\s/.test(line) &&
-      (sawBlankLine || paragraphInterrupters.some((pattern) => pattern.test(line)))
+      (sawBlankLine ||
+        paragraphInterrupters.some((pattern) => pattern.test(line)) ||
+        isLayoutTagLine(line))
     ) {
       // Exclude the newline too: a trailing empty line would join the list's raw source.
       return src.slice(0, lineStart - 1)

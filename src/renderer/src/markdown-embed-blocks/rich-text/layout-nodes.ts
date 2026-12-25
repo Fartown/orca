@@ -13,6 +13,7 @@ import {
 } from '../../../../shared/markdown-embed-blocks/layout-look'
 import { readLayoutTags } from '../../../../shared/markdown-embed-blocks/layout-tag'
 import { layoutKeys } from './layout-keys'
+import { keepOthersBlocks } from './others-blocks'
 import { layoutTagTokenizer, type WrittenLayout } from './layout-tag-tokens'
 
 const WRITTEN: WrittenLayout = { open: '', lead: '\n\n', tail: '\n\n', close: '' }
@@ -117,7 +118,7 @@ export function createLayoutNodes(transport: RichMarkdownSourceTransport): Node[
       },
       renderMarkdown: renderBlocks,
       parseHTML: parseHTML('orca-callout'),
-      addProseMirrorPlugins: () => [layoutKeys()]
+      addProseMirrorPlugins: () => [layoutKeys(), keepOthersBlocks()]
     }),
     Node.create({
       ...layoutNode,

@@ -28,8 +28,16 @@ const LAYOUT_TAG_LINE = new RegExp(
   'i'
 )
 
+const LAYOUT_OPENING = new RegExp(
+  `^\\[\\[[^\\]]*-html:(?:%20){0,3}%3C(?:callout|grid)${AFTER_NAME}`,
+  'i'
+)
+
 /** Whether there are only layout tags, each in an envelope, on a line of the source. */
 export const isLayoutTagLine = (line: string): boolean => LAYOUT_TAG_LINE.test(line)
+
+/** Whether a line of the source starts with the tag that opens a callout or columns. */
+export const opensLayout = (line: string): boolean => LAYOUT_OPENING.test(line)
 
 /**
  * The line breaks of the space before a tag, but not its indent, which is set by what is around the

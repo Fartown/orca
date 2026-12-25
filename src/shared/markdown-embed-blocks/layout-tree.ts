@@ -61,7 +61,8 @@ const endsAtLineStart = (node: PhrasingContent, isStart: boolean): boolean =>
 
 function partsOfHtml(html: Html, { takesRest, splitsHtml }: Layout): Part[] {
   const tags = readLayoutTags(html.value)
-  if (tags.length === 0 || !(isOnlyTags(html) || splitsHtml)) {
+  const hasOnlyTags = tags.length > 0 && isOnlyTags(html)
+  if (tags.length === 0 || !(hasOnlyTags || splitsHtml)) {
     return [{ tag: null, from: html, nodes: [] }]
   }
   const parts: Part[] = []
@@ -76,13 +77,24 @@ function partsOfHtml(html: Html, { takesRest, splitsHtml }: Layout): Part[] {
     read = tag.end
     parts.push({
       tag,
-      isOpenEnded: takesRest && (isOnlyTags(html) || tag.attributes.size > 0),
+      isOpenEnded: takesRest && (hasOnlyTags || tag.attributes.size > 0),
       from: html,
       nodes: [pieceOf(html, tag.start, tag.end)]
     })
   }
   readTo(html.value.length)
   return parts
+}
+
+/** Whether a sentence only names the tag, as it does in the middle of a line, or the end of one it names. */
+function namesTags(): (tag: LayoutTag, isLineStart: boolean) => boolean {
+  const [opened, named] = [new Map<string, number>(), new Map<string, number>()]
+  return ({ name, closes }, isLineStart) => {
+    const isName = !isLineStart && (!closes || (!opened.get(name) && (named.get(name) ?? 0) > 0))
+    const open = isName ? named : opened
+    open.set(name, Math.max(0, (open.get(name) ?? 0) + (closes ? -1 : 1)))
+    return isName
+  }
 }
 
 function partsOf(block: RootContent, layout: Layout): Part[] {
@@ -95,10 +107,11 @@ function partsOf(block: RootContent, layout: Layout): Part[] {
   const parts: Part[] = []
   let isOpenEnded = layout.takesRest && (tagOf(block.children[0])?.attributes.size ?? 0) > 0
   let isLineStart = true
+  const isName = namesTags()
   for (const node of block.children) {
-    const named = tagOf(node)
-    // In the middle of a sentence it is only a name.
-    const tag: LayoutTag | undefined = named?.closes || isLineStart ? named : undefined
+    const written = tagOf(node)
+    const tag: LayoutTag | undefined =
+      written && !isName(written, isLineStart) ? written : undefined
     isLineStart = tag !== undefined || endsAtLineStart(node, isLineStart)
     const last = parts.at(-1)
     if (tag) {

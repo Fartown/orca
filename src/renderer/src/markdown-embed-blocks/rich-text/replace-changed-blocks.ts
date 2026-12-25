@@ -1,8 +1,10 @@
 import { CommandManager, type Editor } from '@tiptap/core'
+import { redoDepth, undoDepth } from '@tiptap/pm/history'
 import { Fragment, type Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { getRichMarkdownSerializationDocument } from '@/components/editor/rich-markdown/schema/rich-markdown-trailing-paragraph'
 import { NEW, type DocumentBlock } from '../../../../shared/markdown-embed-blocks/block-keys'
 import { htmlBoxIn, leaveHtmlBox } from '../html-box-runs'
+import { OthersBlocks } from './others-blocks'
 import { placesInOrder } from './places-in-order'
 import { isEmbedCode } from './quoted-nodes'
 import { readRichEmbedTag } from './RichEmbedTag'
@@ -10,7 +12,7 @@ import { readRichEmbedTag } from './RichEmbedTag'
 const NOWHERE = -1
 
 /** What is to be between two positions of a document instead of what is there. */
-type Change = { from: number; to: number; nodes: ProseMirrorNode[] }
+type Change = { from: number; to: number; nodes: ProseMirrorNode[]; added: Set<ProseMirrorNode> }
 
 const isEmbed = (node: ProseMirrorNode): boolean =>
   isEmbedCode(node) || readRichEmbedTag(node) !== null
@@ -79,14 +81,15 @@ function changesBetween(
   let was = 0
   let at = before.children.slice(0, first).reduce((sum, { nodeSize }) => sum + nodeSize, start)
   const from = placesInOrder(old, next, placeOf(held, known, at))
-  const change = (to: number, nodes: ProseMirrorNode[]): void => {
+  const change = (to: number, nodes: ProseMirrorNode[]): Change => {
     if (!open) {
-      open = { from: at, to: at, nodes: [] }
+      open = { from: at, to: at, nodes: [], added: new Set() }
       changes.at(-1)?.push(open)
     }
     open.to = to
     open.nodes.push(...nodes)
     at = to
+    return open
   }
   const removeUpTo = (place: number): void => {
     for (; was < place; was += 1) {
@@ -95,7 +98,7 @@ function changesBetween(
   }
   wanted.forEach((node, index) => {
     if (from[index] === NEW) {
-      change(at, [node])
+      change(at, [node]).added.add(node)
       return
     }
     removeUpTo(from[index])
@@ -140,13 +143,24 @@ function leaveMovedPages({ view }: Editor, changes: readonly Change[]): void {
 /** Makes changes that lie one after the other, or says that the document cannot be like that. */
 function make({ view }: Editor, changes: readonly Change[]): boolean {
   const { tr } = view.state
+  const others = new OthersBlocks(tr)
   // From the end, so that the places of those before it still hold.
-  for (const { from, to, nodes } of changes.toReversed()) {
+  for (const { from, to, nodes, added } of changes.toReversed()) {
     const [$from, $to] = [from, to].map((place) => tr.doc.resolve(place))
     if (!$from.parent.canReplace($from.index(), $to.index(), Fragment.from(nodes))) {
       return false
     }
     tr.replaceWith(from, to, nodes)
+    let at = from
+    for (const node of nodes) {
+      if (added.has(node)) {
+        others.add(at)
+      }
+      at += node.nodeSize
+    }
+  }
+  if (undoDepth(view.state) + redoDepth(view.state) > 0) {
+    others.tell()
   }
   view.dispatch(tr.setMeta('addToHistory', false).setMeta('preventUpdate', true))
   return true
@@ -187,6 +201,6 @@ export function replaceChangedBlocks(editor: Editor, markdown: string): void {
   // Never half of it: what the reader types next would be saved with that.
   if (!isMade || !getRichMarkdownSerializationDocument(editor).eq(next)) {
     const { size } = editor.view.state.doc.content
-    make(editor, [{ from: 0, to: size, nodes: [...next.children] }])
+    make(editor, [{ from: 0, to: size, nodes: [...next.children], added: new Set() }])
   }
 }

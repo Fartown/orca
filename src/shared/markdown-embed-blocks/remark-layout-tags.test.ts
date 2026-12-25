@@ -73,6 +73,13 @@ it('leaves tags alone that a sentence names', () => {
     'callout🎁(paragraph(一))',
     'callout📌(paragraph(二))'
   ])
+  const named = '提到 <callout> 这个词和 </callout> 这个词'
+  expect(blocks(`<callout emoji="🎁">\n\n${named}\n\n后\n\n</callout>`)).toEqual([
+    'callout🎁(paragraph(提到 |<callout>| 这个词和 |</callout>| 这个词)|paragraph(后))'
+  ])
+  expect(blocks('<callout emoji="🎁">提到 <callout> 这个词</callout>')).toEqual([
+    'callout🎁(paragraph(提到 |<callout>| 这个词))'
+  ])
 })
 
 it('nests blocks, and finds them in quotes and lists', () => {

@@ -99,16 +99,13 @@ function deleteBackward(state: EditorState): Transaction | null {
     : null
 }
 
-const SHARE = /(\swidth(?:-ratio)?\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s"'>]+)/gi
+const SHARE = /\swidth(?:-ratio)?\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+)/gi
 
 const hasShare = (open: string): boolean => open.search(SHARE) !== -1
 
+/** One way of writing it for all: 20 of one column next to 0.5 of the other would not be half. */
 const withShare = (open: string, count: number): string =>
-  (hasShare(open) ? open : open.replace(/<column/i, '$& width-ratio=""')).replace(
-    SHARE,
-    (_written, name: string) =>
-      `${name}"${/ratio/i.test(name) ? (1 / count).toFixed(6) : Math.round(100 / count)}"`
-  )
+  open.replace(SHARE, '').replace(/<column/i, `$& width-ratio="${(1 / count).toFixed(6)}"`)
 
 /** The grids an edit took columns out of, by their places after it. */
 function findShrunkGrids(maps: Mapping, before: Node, after: Node): number[] {

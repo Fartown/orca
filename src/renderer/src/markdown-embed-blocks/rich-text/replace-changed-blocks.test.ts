@@ -135,6 +135,43 @@ it('lets the reader undo what they typed themselves, and nothing that came from 
   expect(documentOf(editor)).toEqual(documentOf(open(text('新段', '重写', ONE, '乙改'))))
 })
 
+it('leaves what came from elsewhere when the reader undoes the lines around it', () => {
+  const editor = open(text(list('甲', '乙')))
+  const undoAll = (): void => {
+    while (editor.commands.undo()) {
+      editor.state.doc.check()
+    }
+  }
+  const isNow = (...items: string[]): void =>
+    expect(documentOf(editor)).toEqual(documentOf(open(text(list(...items)))))
+
+  editor.chain().setTextSelection(4).splitListItem('listItem').insertContent('读者').run()
+  isNow('甲', '读者', '乙')
+  takeOver(editor, text(list('甲', '外部', '又一项', '读者', '乙')))
+  takeOver(editor, text(list('甲', '外部', '又一项', '第三项', '读者', '乙')))
+  undoAll()
+  isNow('甲', '外部', '又一项', '第三项', '乙')
+  while (editor.commands.redo()) {
+    editor.state.doc.check()
+  }
+  isNow('甲', '外部', '又一项', '第三项', '读者', '乙')
+  undoAll()
+  isNow('甲', '外部', '又一项', '第三项', '乙')
+})
+
+it('puts it behind the words that a line was split from, or in front of them', () => {
+  for (const [caret, saved, undone] of [
+    [2, ['甲', '外部', '乙'], ['甲乙', '外部']],
+    [1, ['外部', '甲乙'], ['外部', '甲乙']]
+  ] as const) {
+    const editor = open(text('甲乙'))
+    editor.chain().setTextSelection(caret).splitBlock().run()
+    replaceChangedBlocks(editor, encoded(text(...saved)))
+    editor.commands.undo()
+    expect(editor.getText({ blockSeparator: '|' }).replace(/\|$/, '')).toBe(undone.join('|'))
+  }
+})
+
 it.each([
   [
     'below a page',
