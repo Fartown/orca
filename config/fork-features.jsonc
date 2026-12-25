@@ -5873,6 +5873,10 @@
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-position.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/MarkdownPositionEditor.tsx",
+        "src/renderer/src/components/markdown-review-anchor-recovery/positioned-note-write.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/visible-text-map.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/MarkdownReviewDrafts.tsx",
+        "src/shared/markdown-review-anchor-recovery/markdown-span.ts",
         "src/shared/markdown-review-anchor-recovery/markdown-note.ts"
       ],
       "dependsOn": [
@@ -5882,10 +5886,13 @@
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-visible-text-map.ts",
         "src/renderer/src/i18n/i18n.ts",
         "src/renderer/src/components/ui/button.tsx",
+        "src/renderer/src/components/ui/textarea.tsx",
+        "src/renderer/src/components/diff-comments/active-diff-comment-drafts.ts",
         "src/renderer/src/components/ui/popover.tsx",
         "src/renderer/src/i18n/use-translate.ts",
         "src/shared/hashing/sha256.ts",
-        "src/renderer/src/store/slices/diff-comments/diff-comment-host-write.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/runtime/hosts/capabilities/local-runtime-capabilities.ts",
         "src/renderer/src/store/slices/diff-comments/diff-comment-persistence.ts",
         "src/renderer/src/store/slices/diff-comments/diff-comment-owner.ts",
         "src/renderer/src/store/actions.ts",
@@ -5898,6 +5905,26 @@
         "src/shared/file-review/diff-comment-mutation.ts"
       ],
       "seams": [
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/review/markdown-preview-annotation-shortcut.ts",
+          "mustContain": "previewSelectionQuote",
+          "why": "Exclude hidden math copies from both keyboard and pointer selection."
+        },
+        {
+          "file": "src/renderer/src/components/diff-comments/DiffCommentCard.tsx",
+          "mustContain": "editRevision",
+          "why": "Keep the draft separate from a newer host revision while the user edits it."
+        },
+        {
+          "file": "src/renderer/src/store/slices/diff-comments/diff-comment-host-write.ts",
+          "mustContain": "expectedEnvironmentRuntimeId",
+          "why": "Only use the runtime that advertised position support, and require the actual receipt."
+        },
+        {
+          "file": "src/shared/remote-runtime/protocol/worktree-runtime-capabilities.ts",
+          "mustContain": "REVIEW_NOTE_POSITIONS_RUNTIME_CAPABILITY",
+          "why": "Tell clients that worktree and folder writes preserve review note positions."
+        },
         {
           "file": "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-review-note-positioning.ts",
           "mustContain": "resolveMarkdownReviewAnchorPosition",
@@ -5939,6 +5966,11 @@
           "why": "Keep saved review notes accessible when source anchors change."
         },
         {
+          "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditor.tsx",
+          "mustContain": "updateDiffComment(commentOwner, note.id, body, undefined, note)",
+          "why": "Use the displayed note as the expected revision even if the store refreshes during the edit."
+        },
+        {
           "file": "src/renderer/src/components/editor/rich-markdown/instance/RichMarkdownEditorSurface.tsx",
           "mustContain": "MarkdownPositionEditor",
           "why": "Retain original selections and confirm Markdown review position changes on the owning host."
@@ -5965,7 +5997,7 @@
         },
         {
           "file": "src/shared/file-review/diff-comment-mutation.ts",
-          "mustContain": "assertMarkdownPositionFresh",
+          "mustContain": "sameReviewNoteRevision",
           "why": "Retain original selections and confirm Markdown review position changes on the owning host."
         },
         {
@@ -6003,7 +6035,8 @@
         "src/renderer/src/components/markdown-review-anchor-recovery/review-anchor-position.test.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.test.ts",
         "tests/e2e/markdown-review-anchor-recovery.spec.ts",
-        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-position.test.ts"
+        "src/renderer/src/components/markdown-review-anchor-recovery/markdown-position.test.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/positioned-note-write.test.ts"
       ],
       "checks": [
         "ORCA_BACKGROUND_LAUNCH=1 pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/components/markdown-review-anchor-recovery"

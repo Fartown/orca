@@ -1,3 +1,7 @@
+import {
+  DeletedMarkdownDrafts,
+  MarkdownReviewDrafts
+} from '../../../markdown-review-anchor-recovery/MarkdownReviewDrafts'
 import { MarkdownPreviewPositionPanel } from '../../../markdown-review-anchor-recovery/MarkdownPreviewPositionPanel'
 import { Loader2 } from 'lucide-react'
 import 'katex/dist/katex.min.css'
@@ -117,8 +121,9 @@ export function MarkdownPreviewSurface({
 
   const { navigateToTableOfContentsItem, setRootRef } = viewport
 
-  return (
+  const surface = (
     <div className="markdown-preview-shell">
+      <DeletedMarkdownDrafts notes={foundation.markdownComments} />
       {canShowReviewTools && !documentState.refreshing ? (
         <MarkdownPreviewPositionPanel reviewActions={reviewActions} editor />
       ) : null}
@@ -267,5 +272,10 @@ export function MarkdownPreviewSurface({
         />
       ) : null}
     </div>
+  )
+  return (
+    <MarkdownReviewDrafts owner={foundation.commentOwner} filePath={filePath}>
+      {surface}
+    </MarkdownReviewDrafts>
   )
 }

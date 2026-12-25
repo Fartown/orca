@@ -1,5 +1,5 @@
 import {
-  assertMarkdownPositionFresh,
+  hasReviewPosition,
   sameMarkdownPosition
 } from '../markdown-review-anchor-recovery/markdown-note'
 import type { DiffComment } from './diff-comment-types'
@@ -47,6 +47,16 @@ export function matchesDeliveredDiffComment(
     (comment.htmlAnchor === snapshot.htmlAnchor ||
       canonicalJson(comment.htmlAnchor) === canonicalJson(snapshot.htmlAnchor)) &&
     comment.updatedAt === snapshot.updatedAt
+  )
+}
+
+export function sameReviewNoteRevision(a: DiffComment, b: DiffComment): boolean {
+  return (
+    a.worktreeId === b.worktreeId &&
+    a.createdAt === b.createdAt &&
+    a.sentAt === b.sentAt &&
+    a.htmlImport?.detached === b.htmlImport?.detached &&
+    matchesDeliveredDiffComment(a, b)
   )
 }
 
@@ -117,19 +127,16 @@ export function mergeDiffCommentMutation(
     if (!before) {
       return [comment]
     }
-    assertMarkdownPositionFresh(comment, before, requestedById.get(comment.id))
     const after = requestedById.get(comment.id)
-    // Older clients may omit position fields, and a concurrent edit must survive a stale update or delete.
+    // A stale or partial writer gets the current revision back for reconciliation.
     if (
-      (comment.htmlAnchor ||
-        comment.htmlImport ||
-        before.htmlAnchor ||
-        before.htmlImport ||
-        comment.markdownImport ||
-        before.markdownImport) &&
-      (!matchesDeliveredDiffComment(comment, before) ||
+      (hasReviewPosition(comment) ||
+        hasReviewPosition(before) ||
+        (after && hasReviewPosition(after))) &&
+      (!sameReviewNoteRevision(comment, before) ||
         (after &&
-          ((comment.htmlAnchor && !after.htmlAnchor) ||
+          ((comment.markdownAnchor && !after.markdownAnchor) ||
+            (comment.htmlAnchor && !after.htmlAnchor) ||
             (comment.htmlImport && !after.htmlImport) ||
             (comment.markdownImport && !after.markdownImport))))
     ) {
@@ -176,7 +183,7 @@ export function applyDiffCommentWrite(
   const merged = diffComments
     ? diffCommentsBase
       ? mergeDiffCommentMutation(diffCommentsBase, current ?? [], diffComments)
-      : preserveImportedNotes(current ?? [], diffComments)
+      : preservePositionedNotes(current ?? [], diffComments)
     : undefined
   if (deliveredDiffCommentSnapshots) {
     const expected = new Map(deliveredDiffCommentSnapshots.map((note) => [note.id, note]))
@@ -188,8 +195,8 @@ export function applyDiffCommentWrite(
   return merged
 }
 
-/** A full list without a base cannot prove an imported note was intentionally changed. */
-function preserveImportedNotes(
+/** A full list without a base cannot prove a positioned note was intentionally changed. */
+function preservePositionedNotes(
   current: readonly DiffComment[],
   requested: DiffComment[]
 ): DiffComment[] {
@@ -199,7 +206,7 @@ function preserveImportedNotes(
       note.htmlImport ||
       (note.htmlAnchor && note.id.startsWith('share-comment-'))
     )
-  const protectedNotes = current.filter(imported)
+  const protectedNotes = current.filter(hasReviewPosition)
   if (!protectedNotes.length && !requested.some(imported)) {
     return requested
   }

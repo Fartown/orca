@@ -1,5 +1,10 @@
-import { sha256 } from '../../../../shared/hashing/sha256'
 import {
+  markdownSpanMatches,
+  markdownTextDigest as hash
+} from '../../../../shared/markdown-review-anchor-recovery/markdown-span'
+import {
+  blockDigest,
+  describeMarkdownSpan,
   mapFullRangeToSegments,
   normalizeMarkdownAnchorText,
   type MarkdownAnchorDocumentIndex,
@@ -11,9 +16,12 @@ export type MarkdownPositionEvidence = {
   suffix?: string
   heading?: string
   repeated?: boolean
+  repeatedInBlockOnly?: true
+  ambiguousAtCapture?: true
   before?: string
   after?: string
   block?: string
+  span?: string
   length?: number
   digest?: string
 }
@@ -31,34 +39,6 @@ export type MarkdownPositionResult =
 type Doc = MarkdownAnchorDocumentIndex
 type Interval = { start: number; end: number }
 const limit = 512
-const encoder = new TextEncoder()
-function hash(text: string): string {
-  return Array.from(sha256(encoder.encode(JSON.stringify(text))), (x) =>
-    x.toString(16).padStart(2, '0')
-  ).join('')
-}
-
-function describe(doc: Doc, { start, end }: Interval) {
-  const first = doc.spans.findIndex((span) => span.to > start)
-  const last = doc.spans.findIndex((span) => span.to >= end)
-  if (first === -1 || last < first) {
-    return undefined
-  }
-  const left = doc.spans[first]!
-  const right = doc.spans[last]!
-  const adjacent = (index: number) => {
-    const span = doc.spans[index]
-    return span ? hash(doc.blocks[span.blockIndex]!.text) : undefined
-  }
-  return {
-    prefix: doc.fullText.slice(Math.max(0, start - 64), start).trim(),
-    suffix: doc.fullText.slice(end, end + 64).trim(),
-    heading: doc.sectionHeadings[left.blockIndex]?.slice(0, 160).trim(),
-    block: hash(doc.fullText.slice(left.from, right.to)),
-    before: adjacent(first - 1),
-    after: adjacent(last + 1)
-  }
-}
 
 export function captureMarkdownPosition(
   doc: Doc,
@@ -69,12 +49,33 @@ export function captureMarkdownPosition(
   if (start < 0 || end > doc.fullText.length || !quote.trim()) {
     return {}
   }
-  return {
-    ...describe(doc, { start, end }),
+  const range = describeMarkdownSpan(doc, { start, end })
+  if (!range) {
+    return {}
+  }
+  const first = doc.fullText.indexOf(quote)
+  const last = doc.fullText.lastIndexOf(quote)
+  const evidence: MarkdownPositionEvidence = {
+    ...range.evidence,
     length: quote.length,
     digest: hash(quote),
-    repeated: doc.fullText.indexOf(quote) !== doc.fullText.lastIndexOf(quote)
+    repeated: first !== last
   }
+  if (
+    evidence.repeated &&
+    range.left === range.right &&
+    first >= range.left.from &&
+    last + quote.length <= range.right.to
+  ) {
+    evidence.repeatedInBlockOnly = true
+  }
+  if (
+    evidence.repeated &&
+    resolveMarkdownPosition(doc, { quote, anchorContext: evidence }).kind === 'ambiguous'
+  ) {
+    evidence.ambiguousAtCapture = true
+  }
+  return evidence
 }
 
 function uniqueIndex(text: string, needle: string): number {
@@ -90,8 +91,8 @@ function neighboringBlocks(doc: Doc, evidence: MarkdownPositionEvidence): Interv
   let indices = documents.get(doc)
   if (!indices) {
     indices = new Map()
-    for (const [index, span] of doc.spans.entries()) {
-      const key = hash(doc.blocks[span.blockIndex]!.text)
+    for (const index of doc.spans.keys()) {
+      const key = blockDigest(doc, index)
       indices.set(key, indices.has(key) ? -1 : index)
     }
     documents.set(doc, indices)
@@ -176,33 +177,59 @@ function matches(doc: Doc, quote: string, evidence: MarkdownPositionEvidence): I
   return result
 }
 
-function classify(doc: Doc, candidate: Interval, evidence: MarkdownPositionEvidence) {
-  const current = describe(doc, candidate)
-  if (!current) {
+function classify(
+  doc: Doc,
+  candidate: Interval,
+  evidence: MarkdownPositionEvidence,
+  truncated: boolean
+) {
+  const range = describeMarkdownSpan(doc, candidate)
+  if (!range) {
     return 0
   }
+  const { evidence: current } = range
   const prefix = Boolean(evidence.prefix && current.prefix.endsWith(evidence.prefix))
   const suffix = Boolean(evidence.suffix && current.suffix.startsWith(evidence.suffix))
   const before = Boolean(evidence.before && current.before === evidence.before)
   const after = Boolean(evidence.after && current.after === evidence.after)
   const block = current.block === evidence.block
   const heading = Boolean(evidence.heading && evidence.heading === current.heading)
-  if (evidence.heading && current.heading && !heading) {
+  const crossBlock = range.left !== range.right
+  if (
+    (evidence.heading && current.heading && !heading) ||
+    !markdownSpanMatches(evidence, {
+      ...current,
+      crossBlock,
+      truncated,
+      prefixMatches: prefix,
+      suffixMatches: suffix
+    })
+  ) {
     return 0
   }
+  if (evidence.span && (!evidence.repeated || (evidence.repeatedInBlockOnly && !crossBlock))) {
+    return 4
+  }
   if (evidence.repeated && evidence.block) {
-    const sameNeighbors = current.before === evidence.before && current.after === evidence.after
-    if (block && sameNeighbors && (prefix || suffix || evidence.digest === evidence.block)) {
-      return 4
-    }
-    // Context entirely inside a repeated paragraph says nothing about which copy survived.
-    const span = doc.spans.find((s) => s.from <= candidate.start && s.to >= candidate.end)
-    if (span && candidate.start - span.from >= 64 && span.to - candidate.end >= 64) {
+    // A trimmed excerpt can repeat even across a paragraph boundary. Never overrule complete neighbors.
+    if (!block || (evidence.heading && !heading)) {
       return 0
     }
-    if (!block) {
-      return 0
+    if (current.before !== evidence.before || current.after !== evidence.after) {
+      if (evidence.before || evidence.after || !heading) {
+        return 0
+      }
+      // Older records have only a heading and excerpts. Both must reach outside the block.
+      if (
+        (evidence.prefix?.length ?? 0) <= candidate.start - range.left.from ||
+        (evidence.suffix?.length ?? 0) <= range.right.to - candidate.end
+      ) {
+        return 0
+      }
     }
+    const left = evidence.prefix ? prefix : !current.prefix
+    const right = evidence.suffix ? suffix : !current.suffix
+    return left && right ? 4 : 0
   }
   if (prefix && suffix) {
     return 3
@@ -231,6 +258,9 @@ function classify(doc: Doc, candidate: Interval, evidence: MarkdownPositionEvide
 export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPositionResult {
   const quote = normalizeMarkdownAnchorText(target.quote ?? '')
   const evidence = target.anchorContext ?? {}
+  if (evidence.ambiguousAtCapture) {
+    return { kind: 'ambiguous' }
+  }
   const length = evidence.length ?? quote.length
   if (!quote || (evidence.digest && length === quote.length && hash(quote) !== evidence.digest)) {
     return { kind: 'missing' }
@@ -239,7 +269,10 @@ export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPosit
   if (!candidates) {
     return { kind: 'ambiguous' }
   }
-  const ranked = candidates.map((match) => ({ ...match, rank: classify(doc, match, evidence) }))
+  const ranked = candidates.map((match) => ({
+    ...match,
+    rank: classify(doc, match, evidence, length > quote.length)
+  }))
   const rank = Math.max(0, ...ranked.map((x) => x.rank))
   const winners = ranked.filter((x) => x.rank === rank)
   const chosen = winners.length === 1 ? winners[0] : undefined
@@ -250,9 +283,12 @@ export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPosit
   if (chosen && (rank >= 3 || (rank > 0 && candidates.length === 1 && !evidence.repeated))) {
     return exact(chosen)
   }
+  if (evidence.span && rank > 0) {
+    return { kind: 'ambiguous' }
+  }
   const gap = betweenContexts(doc, evidence) ?? neighboringBlocks(doc, evidence)
   if (gap) {
-    const inside = candidates.filter(
+    const inside = ranked.filter(
       (candidate) => candidate.start >= gap.start && candidate.end <= gap.end
     )
     if (!inside.length) {
@@ -260,7 +296,7 @@ export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPosit
     }
     if (inside.length === 1 && doc.fullText.slice(gap.start, gap.end).trim().length === length) {
       const match = inside[0]!
-      if (classify(doc, match, evidence) > 0) {
+      if (match.rank > 0) {
         return exact(match)
       }
     }

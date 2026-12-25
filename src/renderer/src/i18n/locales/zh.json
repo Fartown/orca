@@ -35797,6 +35797,9 @@
     "switchToChatView": "切到聊天视图"
   },
   "markdownReviewAnchorRecovery": {
+    "editDeleted": "这条笔记已删除。请先复制草稿，再取消编辑。",
+    "editConflict": "笔记已更新。请先复制草稿，再取消编辑查看最新版本。",
+    "hostUpdate": "请升级工作区主机上的 Orca 后再保存笔记位置。",
     "originalTextChanged": "原文已变更",
     "hidden": "原文已隐藏",
     "deleted": "原文已删除",

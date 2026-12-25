@@ -76,10 +76,8 @@ export default function RichMarkdownEditor({
     worktreeId,
     noteSource
   )
-  const addDiffComment = appStoreActions.addDiffComment
-  const deleteDiffComment = appStoreActions.deleteDiffComment
-  const updateDiffComment = appStoreActions.updateDiffComment
-  const clearDeliveredDiffComments = appStoreActions.clearDeliveredDiffComments
+  const { addDiffComment, deleteDiffComment, updateDiffComment, clearDeliveredDiffComments } =
+    appStoreActions
   const { codec, htmlSuperscriptLinkContext, worktreeRoot } = useRichMarkdownSuperscriptLinkSetup({
     filePath,
     runtimeEnvironmentId,
@@ -408,11 +406,13 @@ export default function RichMarkdownEditor({
         void (commentOwner && clearDeliveredDiffComments(commentOwner, notes))
       }
       onReviewNoteSourceClick={review.scrollRichMarkdownReviewNoteSourceIntoView}
-      onDeleteReviewComment={(commentId) =>
-        void (commentOwner && deleteDiffComment(commentOwner, commentId))
+      onDeleteReviewComment={(note) =>
+        void (commentOwner && deleteDiffComment(commentOwner, note.id, note))
       }
-      onSubmitReviewCommentEdit={(commentId, body) =>
-        commentOwner ? updateDiffComment(commentOwner, commentId, body) : Promise.resolve(false)
+      onSubmitReviewCommentEdit={(note, body) =>
+        commentOwner
+          ? updateDiffComment(commentOwner, note.id, body, undefined, note)
+          : Promise.resolve(false)
       }
       onReviewNoteContentResize={review.syncNotePositions}
       onNavigateTableOfContentsItem={navigateToTableOfContentsItem}

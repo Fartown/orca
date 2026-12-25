@@ -1,4 +1,8 @@
 import {
+  DeletedMarkdownDrafts,
+  MarkdownReviewDrafts
+} from '../../../markdown-review-anchor-recovery/MarkdownReviewDrafts'
+import {
   MarkdownPositionEditor,
   useMarkdownPositionChange
 } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
@@ -135,8 +139,8 @@ type RichMarkdownEditorSurfaceProps = {
   onToggleReviewRail: () => void
   onReviewNotesDelivered: (notes: readonly MarkdownReviewNote[]) => void
   onReviewNoteSourceClick: (comment: DiffComment) => void
-  onDeleteReviewComment: (commentId: string) => void
-  onSubmitReviewCommentEdit: (commentId: string, body: string) => Promise<boolean>
+  onDeleteReviewComment: (comment: DiffComment) => void
+  onSubmitReviewCommentEdit: (comment: DiffComment, body: string) => Promise<boolean>
   onReviewNoteContentResize: () => void
   onNavigateTableOfContentsItem: (id: string) => void
   onCloseTableOfContents?: () => void
@@ -206,7 +210,7 @@ export function RichMarkdownEditorSurface({
 }: RichMarkdownEditorSurfaceProps): React.JSX.Element {
   const wrapCode = useRichMarkdownCodeWrap(editor)
   const move = useMarkdownPositionChange(commentOwner, filePath, markdownComments)
-  return (
+  const surface = (
     <div className="rich-markdown-editor-layout" data-wrap-code={wrapCode}>
       <RichMarkdownTableOfContentsCollapse
         open={showTableOfContents}
@@ -228,6 +232,7 @@ export function RichMarkdownEditorSurface({
         reviewRailExpanded={reviewRailExpanded}
         annotationPopoverFrom={annotationPopover?.from}
       >
+        <DeletedMarkdownDrafts notes={markdownComments} />
         <RichMarkdownToolbar
           editor={editor}
           onToggleLink={onToggleLink}
@@ -375,5 +380,10 @@ export function RichMarkdownEditorSurface({
         />
       </RichMarkdownEditorShell>
     </div>
+  )
+  return (
+    <MarkdownReviewDrafts owner={commentOwner} filePath={filePath}>
+      {surface}
+    </MarkdownReviewDrafts>
   )
 }

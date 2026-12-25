@@ -90,18 +90,100 @@ it('preserves the first selection through storage and rejects a stale reassignme
   ])
   expect(applyDiffCommentWrite([note], { deliveredDiffCommentSnapshots: [delivered] })).toEqual([])
   const edited = { ...note, body: 'edited' }
-  expect(() => mergeDiffCommentMutation([note], [edited], [{ ...note, lineNumber: 9 }])).toThrow()
-  expect(() => mergeDiffCommentMutation([note], [edited], [])).toThrow()
+  expect(mergeDiffCommentMutation([note], [edited], [{ ...note, lineNumber: 9 }])).toEqual([edited])
+  expect(mergeDiffCommentMutation([note], [edited], [])).toEqual([edited])
   expect(mergeDiffCommentMutation([note], [edited], [note])).toEqual([edited])
 })
 
-it('uses neighboring paragraphs when the whole context repeats inside two identical blocks', () => {
-  const padding = 'x'.repeat(64)
+it.each([63, 64])('checks complete neighbors after trimming a %i-character edge', (length) => {
+  const padding = 'x'.repeat(length)
   const paragraph = `${padding}target${padding}`
   const note = target([paragraph, paragraph], 'target')
   expect(resolveMarkdownPosition(doc(paragraph, paragraph), note)).toEqual({
     kind: 'exact',
-    segments: [{ blockIndex: 1, start: 64, end: 70 }]
+    segments: [{ blockIndex: 1, start: length, end: length + 6 }]
   })
   expect(resolveMarkdownPosition(doc(paragraph), note).kind).toBe('ambiguous')
+})
+
+it('rejects a surviving duplicate when short excerpts match but full neighbors disagree', () => {
+  const group = (name: string) => [name + '甲'.repeat(64), '下载', '乙'.repeat(64) + name]
+  const original = [...group('年报'), ...group('月报')]
+  const note = target(original, '下载')
+  expect(resolveMarkdownPosition(doc(...original), note)).toEqual({
+    kind: 'exact',
+    segments: [{ blockIndex: 4, start: 0, end: 2 }]
+  })
+  expect(resolveMarkdownPosition(doc(...group('年报')), note).kind).toBe('ambiguous')
+})
+
+it('distinguishes two occurrences within a single paragraph, including legacy excerpts', () => {
+  const original = ['申请通过 审核通过']
+  const note = target(original, '通过')
+  const expected = { kind: 'exact', segments: [{ blockIndex: 0, start: 7, end: 9 }] }
+  expect(resolveMarkdownPosition(doc(...original), note)).toEqual(expected)
+  expect(
+    resolveMarkdownPosition(doc(...original), { quote: '通过', anchorContext: { prefix: '审核' } })
+  ).toEqual(expected)
+  expect(resolveMarkdownPosition(doc('申请通过'), note).kind).not.toBe('exact')
+})
+
+it('retains a heading and two external excerpts from before adjacent digests were available', () => {
+  const original = ['# First', 'Same sentence.', '# Second', 'Same sentence.', 'End.']
+  const saved = target(original, 'Same sentence.')
+  const legacy = {
+    ...saved,
+    anchorContext: {
+      ...saved.anchorContext,
+      before: undefined,
+      after: undefined,
+      prefix: '# Second'
+    }
+  }
+  expect(resolveMarkdownPosition(doc(...original), legacy)).toEqual({
+    kind: 'exact',
+    segments: [{ blockIndex: 3, start: 0, end: 14 }]
+  })
+  expect(resolveMarkdownPosition(doc(...original.slice(0, 3), 'End.'), legacy).kind).not.toBe(
+    'exact'
+  )
+})
+
+it('keeps an indistinguishable selection ambiguous if an identical group is removed', () => {
+  const group = ['A'.repeat(64), '下载', 'B'.repeat(64)]
+  const original = [...group, ...group]
+  const note = target(original, '下载')
+  expect(note.anchorContext.ambiguousAtCapture).toBe(true)
+  expect(resolveMarkdownPosition(doc(...original), note)).toEqual({ kind: 'ambiguous' })
+  expect(resolveMarkdownPosition(doc(...group), note)).toEqual({ kind: 'ambiguous' })
+})
+
+it('keeps the original paragraph when a lookalike shares both 64-character excerpts', () => {
+  const passage = `${'甲'.repeat(64)}下载${'乙'.repeat(64)}`
+  const original = `年报${passage}`
+  const other = `月报${passage}`
+  const note = target([original], '下载')
+  expect(resolveMarkdownPosition(doc(other), note).kind).toBe('missing')
+  expect(resolveMarkdownPosition(doc(other, original), note)).toEqual({
+    kind: 'exact',
+    segments: [{ blockIndex: 1, start: 66, end: 68 }]
+  })
+})
+
+it('verifies the original paragraph boundaries even when flattened text and endpoints agree', () => {
+  const original = ['甲', '乙', '丙 丁', '戊']
+  const note = target(original, '甲 乙 丙 丁 戊')
+  expect(resolveMarkdownPosition(doc('甲', '乙 丙', '丁', '戊'), note).kind).toBe('missing')
+  expect(resolveMarkdownPosition(doc('引言', ...original), note).kind).toBe('exact')
+})
+
+it('does not confuse a repeated selection within one paragraph with a surviving copy', () => {
+  const block = '通过甲，通过乙'
+  const local = target([block], '通过')
+  expect(resolveMarkdownPosition(doc(block, '文末'), local)).toEqual({
+    kind: 'exact',
+    segments: [{ blockIndex: 0, start: 4, end: 6 }]
+  })
+  const copied = target([block, block], '通过')
+  expect(resolveMarkdownPosition(doc(block, '文末'), copied).kind).toBe('ambiguous')
 })

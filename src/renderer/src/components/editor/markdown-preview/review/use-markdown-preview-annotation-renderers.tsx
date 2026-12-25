@@ -1,6 +1,10 @@
+import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { MarkdownPositionActions } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
 import { getMarkdownReviewAnchorLabel } from '../../../markdown-review-anchor-recovery/review-anchor-position'
-import { readMarkdownPreviewSelection } from '../../../markdown-review-anchor-recovery/preview-document'
+import {
+  matchesPreviewDraft,
+  readMarkdownPreviewSelection
+} from '../../../markdown-review-anchor-recovery/preview-document'
 import { diffCommentOwnerKey } from '@/store/slices/diff-comments/diff-comment-owner'
 import { cloneElement, isValidElement, useCallback, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
@@ -70,6 +74,7 @@ export function useMarkdownPreviewAnnotationRenderers({
     key: string
     content: string
     target: ReturnType<typeof readMarkdownPreviewSelection>
+    operationId: string
   } | null>(null)
   const { rootRef } = foundation
   const { positions, move } = reviewActions
@@ -96,35 +101,59 @@ export function useMarkdownPreviewAnnotationRenderers({
         blockKey
       ])
       const handleSubmit = async (body: string): Promise<boolean> => {
-        const captured =
-          (draft.current?.key === draftKey && draft.current.content === content
-            ? draft.current.target
-            : null) ?? readMarkdownPreviewSelection(rootRef?.current, blockKey, activeSelectedText)
+        if (draft.current?.key !== draftKey) {
+          draft.current = {
+            key: draftKey,
+            content,
+            target: readMarkdownPreviewSelection(rootRef?.current, blockKey, activeSelectedText),
+            operationId: createNonSecureContextUuid()
+          }
+        }
+        const captured = draft.current.target
+        if (
+          captured &&
+          draft.current.content !== content &&
+          !matchesPreviewDraft(rootRef?.current, blockKey, captured)
+        ) {
+          toast.error(
+            translate(
+              'markdownReviewAnchorRecovery.failed',
+              'Position not saved. Check the note and select the text again.'
+            )
+          )
+          return false
+        }
         const selectedText =
           activeSelectedText ??
           captured?.selectedText ??
           annotationQuote ??
           getMarkdownReviewHighlightedText(content, { startLine, lineNumber: range.endLine })
-        const result = await addDiffComment(commentOwner, {
-          worktreeId: commentOwner.worktreeId,
-          filePath: sourceRelativePath,
-          source: 'markdown',
-          markdownAnchor: captured?.markdownAnchor,
-          startLine,
-          lineNumber: range.endLine,
-          ...(selectedText ? { selectedText } : {}),
-          body,
-          side: 'modified'
-        })
+        const result = await addDiffComment(
+          commentOwner,
+          {
+            worktreeId: commentOwner.worktreeId,
+            filePath: sourceRelativePath,
+            source: 'markdown',
+            markdownAnchor: captured?.markdownAnchor,
+            startLine,
+            lineNumber: range.endLine,
+            ...(selectedText ? { selectedText } : {}),
+            body,
+            side: 'modified'
+          },
+          ...(captured?.markdownAnchor ? [draft.current.operationId] : [])
+        )
         if (result) {
           draft.current = null
           setActiveAnnotationBlockKey(null)
           return true
         }
         // The composer keeps the draft for retry.
-        toast.error(
-          translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment')
-        )
+        if (!captured?.markdownAnchor) {
+          toast.error(
+            translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment')
+          )
+        }
         return false
       }
 
@@ -152,7 +181,8 @@ export function useMarkdownPreviewAnnotationRenderers({
                 draft.current = {
                   key: draftKey,
                   content,
-                  target: readMarkdownPreviewSelection(rootRef?.current, blockKey, selectedText)
+                  target: readMarkdownPreviewSelection(rootRef?.current, blockKey, selectedText),
+                  operationId: createNonSecureContextUuid()
                 }
                 setAnnotationSelection(selectedText ? { blockKey, selectedText } : null)
                 setActiveAnnotationBlockKey((current) => (current === blockKey ? null : blockKey))
@@ -163,7 +193,7 @@ export function useMarkdownPreviewAnnotationRenderers({
           ) : null}
           {activeAnnotationBlockKey === blockKey ? (
             <MarkdownPreviewAnnotationComposer
-              key={diffCommentOwnerKey(commentOwner)}
+              key={draftKey}
               lineNumber={range.endLine}
               startLine={startLine}
               quote={
@@ -189,6 +219,7 @@ export function useMarkdownPreviewAnnotationRenderers({
                 } ${attentionReviewCommentId === comment.id ? 'is-attention' : ''}`.trim()}
               >
                 <DiffCommentCard
+                  editRevision={comment}
                   lineNumber={comment.lineNumber}
                   startLine={comment.startLine}
                   label={getMarkdownReviewAnchorLabel(
@@ -199,11 +230,11 @@ export function useMarkdownPreviewAnnotationRenderers({
                   body={comment.body}
                   sentAt={comment.sentAt}
                   onDelete={() =>
-                    void (commentOwner && deleteDiffComment(commentOwner, comment.id))
+                    void (commentOwner && deleteDiffComment(commentOwner, comment.id, comment))
                   }
                   onSubmitEdit={(body) =>
                     commentOwner
-                      ? updateDiffComment(commentOwner, comment.id, body)
+                      ? updateDiffComment(commentOwner, comment.id, body, undefined, comment)
                       : Promise.resolve(false)
                   }
                   headerActions={

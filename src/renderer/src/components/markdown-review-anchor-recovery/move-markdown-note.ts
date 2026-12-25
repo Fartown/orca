@@ -1,19 +1,9 @@
 import type { StateCreator } from 'zustand'
 import type { AppState } from '@/store/types'
-import {
-  readOwnedDiffComments,
-  type DiffCommentOwner
-} from '@/store/slices/diff-comments/diff-comment-owner'
-import {
-  enqueueDiffCommentHostWrite,
-  reconcileDiffCommentQueueFloor
-} from '@/store/slices/diff-comments/diff-comment-persistence'
-import { writeDiffCommentsToHost } from '@/store/slices/diff-comments/diff-comment-host-write'
+import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
+import { writePositionedNotes } from './positioned-note-write'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
-import {
-  markdownNoteAnchor,
-  sameMarkdownRevision
-} from '../../../../shared/markdown-review-anchor-recovery/markdown-note'
+import { markdownNoteAnchor } from '../../../../shared/markdown-review-anchor-recovery/markdown-note'
 
 export type MarkdownTarget = Pick<
   DiffComment,
@@ -49,27 +39,5 @@ export async function moveMarkdownNote(
     updatedAt: Math.max(Date.now(), (before.updatedAt ?? before.createdAt) + 1),
     sentAt: undefined
   }
-  let success = false
-  await enqueueDiffCommentHostWrite(owner, async () => {
-    const notes = readOwnedDiffComments(get(), owner)
-    if (!notes?.some((n) => sameMarkdownRevision(n, before))) {
-      return
-    }
-    const saved = await writeDiffCommentsToHost(owner, {
-      diffCommentsBase: notes,
-      diffComments: notes.map((n) => (n.id === before.id ? next : n))
-    })
-    const result = saved?.find((n) => n.id === before.id)
-    if (!result || !sameMarkdownRevision(result, next)) {
-      return
-    }
-    reconcileDiffCommentQueueFloor(set, owner, (current) => {
-      if (!current.some((n) => sameMarkdownRevision(n, before))) {
-        return null
-      }
-      return current.map((n) => (n.id === before.id ? result : n))
-    })
-    success = true
-  })
-  return success
+  return Boolean(await writePositionedNotes(set, get, owner, [before], [next]))
 }

@@ -35,8 +35,8 @@ type RichMarkdownReviewNoteLayerProps = {
   filePath: string
   onCopyNote: (note: MarkdownReviewNote) => void
   onScrollSourceIntoView: (comment: DiffComment) => void
-  onDeleteComment: (commentId: string) => void
-  onSubmitEdit: (commentId: string, body: string) => Promise<boolean>
+  onDeleteComment: (comment: DiffComment) => void
+  onSubmitEdit: (comment: DiffComment, body: string) => Promise<boolean>
   onContentResize: () => void
   onDelivered: (notes: readonly MarkdownReviewNote[]) => void
 }
@@ -85,6 +85,7 @@ export function RichMarkdownReviewNoteLayer({
           }}
         >
           <DiffCommentCard
+            editRevision={comment}
             lineNumber={comment.lineNumber}
             startLine={comment.startLine}
             label={getMarkdownReviewAnchorLabel(anchorUnresolved, anchorState)}
@@ -95,8 +96,8 @@ export function RichMarkdownReviewNoteLayer({
             }
             body={comment.body}
             sentAt={comment.sentAt}
-            onDelete={() => onDeleteComment(comment.id)}
-            onSubmitEdit={(body) => onSubmitEdit(comment.id, body)}
+            onDelete={() => onDeleteComment(comment)}
+            onSubmitEdit={(body) => onSubmitEdit(comment, body)}
             observeRenderedSize
             onContentResize={onContentResize}
             headerActions={

@@ -1,3 +1,4 @@
+import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { captureRichMarkdownPositionInput } from '../../../markdown-review-anchor-recovery/rich-markdown-anchor-document'
 import { useOwnedDiffCommentTarget } from '../../../diff-comments/use-diff-comment-owner'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -61,6 +62,7 @@ export function useRichMarkdownReviewController({
   const [annotationPopover, setAnnotationPopover, annotationOwnerRef] =
     useOwnedDiffCommentTarget<RichMarkdownAnnotationTarget>(worktreeId, noteSource)
   const annotationPopoverRef = useRef<RichMarkdownAnnotationTarget | null>(null)
+  const operationId = useRef<string | undefined>(undefined)
   const canAnnotateRichMarkdownRef = useRef(false)
   const markdownCommentsRef = useRef<DiffComment[]>([])
   const markdownSourceLineOffsetRef = useRef(markdownSourceLineOffset)
@@ -167,38 +169,30 @@ export function useRichMarkdownReviewController({
 
   const submitAnnotation = useCallback(
     async (body: string): Promise<void> => {
-      if (!annotationPopover || sourceRelativePath === null) {
-        return
-      }
-      const submittedEditor = editorRef.current
       const owner = annotationOwnerRef.current
-      if (!owner) {
+      if (!owner || !annotationPopover || sourceRelativePath === null) {
         return
       }
-      const result = await addDiffComment(owner, {
+      const editor = editorRef.current
+      const input = {
         worktreeId,
         filePath: sourceRelativePath,
         source: 'markdown',
-        ...captureRichMarkdownPositionInput(
-          submittedEditor,
-          annotationPopover,
-          markdownSourceLineOffset
-        ),
+        ...captureRichMarkdownPositionInput(editor, annotationPopover, markdownSourceLineOffset),
         body,
         side: 'modified'
-      })
+      } as const
+      const result = await addDiffComment(owner, input, operationId.current)
       if (!result) {
         // The draft stays open for retry.
-        toast.error(
-          translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment')
-        )
+        if (!input.markdownAnchor) {
+          toast.error(
+            translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment')
+          )
+        }
         return
       }
-      if (
-        !submittedEditor ||
-        submittedEditor.isDestroyed ||
-        annotationPopoverRef.current !== annotationPopover
-      ) {
+      if (!editor || editor.isDestroyed || annotationPopoverRef.current !== annotationPopover) {
         return
       }
       const currentComments = markdownCommentsRef.current
@@ -207,7 +201,7 @@ export function useRichMarkdownReviewController({
         comments: currentComments.some((comment) => comment.id === result.id)
           ? currentComments
           : [...currentComments, result],
-        editor: submittedEditor,
+        editor,
         markdownSourceLineOffset
       })
       setAnnotationPopover(null)
@@ -263,6 +257,7 @@ export function useRichMarkdownReviewController({
         })
       )
       // Claim the draft before setState so same-tick chords/repeats cannot remount it and discard typing.
+      operationId.current = createNonSecureContextUuid()
       annotationPopoverRef.current = target
       // Why: opening a draft should reserve the notes rail immediately; saved notes stay visible.
       setReviewRailOpen(true)

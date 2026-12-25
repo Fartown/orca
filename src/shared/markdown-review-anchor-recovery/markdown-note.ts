@@ -9,9 +9,12 @@ export const MarkdownNoteAnchorSchema = lazyZodSchema(() =>
     suffix: z.string().optional(),
     heading: z.string().optional(),
     repeated: z.boolean().optional(),
+    repeatedInBlockOnly: z.literal(true).optional(),
+    ambiguousAtCapture: z.literal(true).optional(),
     before: fingerprint.optional(),
     after: fingerprint.optional(),
     block: fingerprint.optional(),
+    span: fingerprint.optional(),
     digest: fingerprint.optional(),
     length: z.number().int().positive().optional(),
     original: z
@@ -45,9 +48,12 @@ export function sameMarkdownPosition(
     a.prefix === b.prefix &&
     a.suffix === b.suffix &&
     a.repeated === b.repeated &&
+    a.repeatedInBlockOnly === b.repeatedInBlockOnly &&
+    a.ambiguousAtCapture === b.ambiguousAtCapture &&
     a.before === b.before &&
     a.after === b.after &&
     a.block === b.block &&
+    a.span === b.span &&
     a.length === b.length &&
     a.digest === b.digest &&
     a.original?.startLine === b.original?.startLine &&
@@ -72,21 +78,6 @@ export function sameMarkdownRevision(a: DiffComment, b: DiffComment): boolean {
   )
 }
 
-export function assertMarkdownPositionFresh(
-  current: DiffComment,
-  before: DiffComment,
-  after?: DiffComment
-) {
-  if (!(current.markdownAnchor || before.markdownAnchor || after?.markdownAnchor)) {
-    return
-  }
-  if (after && before.markdownAnchor && !after.markdownAnchor) {
-    throw new Error('A client without position data cannot overwrite this review note.')
-  }
-  if (after && sameMarkdownRevision(before, after)) {
-    return
-  }
-  if (!sameMarkdownRevision(before, current) && (!after || !sameMarkdownRevision(current, after))) {
-    throw new Error('The review note changed before its new position could be saved.')
-  }
+export function hasReviewPosition(note: Omit<DiffComment, 'id' | 'createdAt'>): boolean {
+  return Boolean(note.markdownAnchor || note.htmlAnchor || note.markdownImport || note.htmlImport)
 }

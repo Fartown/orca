@@ -1,3 +1,4 @@
+import { previewSelectionQuote } from '../../../markdown-review-anchor-recovery/preview-document'
 import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
 import type { KeybindingOverrides } from '../../../../../../shared/keybindings/types'
 
@@ -33,7 +34,7 @@ export function getMarkdownAnnotationSelectedText(
       return undefined
     }
   }
-  return selection.toString().trim() || undefined
+  return (previewSelectionQuote(block, range) ?? selection.toString().trim()) || undefined
 }
 
 /** Choose the composer’s annotation block from a noncollapsed selection within this preview. */

@@ -1,3 +1,5 @@
+import { markdownTextDigest } from '../../../../shared/markdown-review-anchor-recovery/markdown-span'
+import { buildVisibleTextMap, type TextPoint } from './visible-text-map'
 import {
   buildMarkdownAnchorDocumentIndex,
   normalizeMarkdownAnchorText,
@@ -7,37 +9,10 @@ import { captureMarkdownPosition } from './markdown-position'
 import type { MarkdownTarget } from './move-markdown-note'
 
 const selector = '[data-annotation-block-key]'
-type Point = { node: Text; offset: number }
 function content(el: HTMLElement) {
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-  const chars: (Point | null)[] = []
-  let text = '',
-    space = false
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (
-      !(n instanceof Text) ||
-      n.parentElement?.closest('.markdown-annotation-controls,button,[data-orca-export-hide]')
-    ) {
-      continue
-    }
-    if (n.previousSibling instanceof HTMLBRElement) {
-      space = true
-    }
-    for (let i = 0; i < n.length; i++) {
-      const ch = n.data.charAt(i)
-      if (/\s/.test(ch)) {
-        space = true
-        continue
-      }
-      if (space && text) {
-        text += ' '
-        chars.push(null)
-      }
-      space = false
-      text += ch
-      chars.push({ node: n, offset: i })
-    }
-  }
+  const { text, points: chars } = buildVisibleTextMap(el, (child) =>
+    child.matches('.markdown-annotation-controls,[data-orca-export-hide]')
+  )
   return {
     el,
     chars,
@@ -46,6 +21,21 @@ function content(el: HTMLElement) {
     endLine: Number(el.dataset.sourceEndLine),
     headingText: el.firstElementChild?.matches('h1,h2,h3,h4,h5,h6') ? text : undefined
   }
+}
+
+function visibleOffsets(chars: (TextPoint | null)[], range: Range) {
+  const start = chars.findIndex((p) => p && range.comparePoint(p.node, p.offset) >= 0)
+  const end = chars.findLastIndex((p) => p && range.comparePoint(p.node, p.offset + 1) <= 0)
+  return { start, end }
+}
+
+export function previewSelectionQuote(block: Element, range: Range): string | undefined {
+  if (!(block instanceof HTMLElement)) {
+    return undefined
+  }
+  const { chars, text } = content(block)
+  const { start, end } = visibleOffsets(chars, range)
+  return start >= 0 && end >= start ? text.slice(start, end + 1) : ''
 }
 
 export function previewDocument(root: HTMLElement) {
@@ -70,11 +60,34 @@ export function previewRange(view: Preview, segment: MarkdownAnchorSegment) {
   return range
 }
 
+type PreviewTarget = MarkdownTarget & { offsets?: { start: number; end: number } }
+
+export function matchesPreviewDraft(
+  root: HTMLElement | null,
+  blockKey: string,
+  target: PreviewTarget
+): boolean {
+  if (!root || !target.offsets || root.querySelector('[data-markdown-preview-incomplete]')) {
+    return false
+  }
+  const block = Array.from(root.querySelectorAll<HTMLElement>(selector)).find(
+    (el) => el.dataset.annotationBlockKey === blockKey && !el.querySelector(selector)
+  )
+  if (!block) {
+    return false
+  }
+  const { text } = content(block)
+  return (
+    text.slice(target.offsets.start, target.offsets.end) === target.selectedText &&
+    markdownTextDigest(text) === target.markdownAnchor?.block
+  )
+}
+
 export function readMarkdownPreviewSelection(
   root: HTMLElement | null,
   blockKey?: string,
   quote?: string
-): MarkdownTarget | null {
+): PreviewTarget | null {
   if (!root) {
     return null
   }
@@ -84,6 +97,7 @@ export function readMarkdownPreviewSelection(
   if (incomplete) {
     return null
   }
+  let blockStart = 0
   let from = -1,
     to = -1,
     startLine = 0,
@@ -97,14 +111,12 @@ export function readMarkdownPreviewSelection(
       ) {
         continue
       }
-      const start = block.chars.findIndex((p) => p && range.comparePoint(p.node, p.offset) >= 0)
-      const end = block.chars.findLastIndex(
-        (p) => p && range.comparePoint(p.node, p.offset + 1) <= 0
-      )
+      const { start, end } = visibleOffsets(block.chars, range)
       if (start === -1 || end < start) {
         continue
       }
       if (from < 0) {
+        blockStart = span.from
         from = span.from + start
         startLine = block.startLine
       }
@@ -125,6 +137,7 @@ export function readMarkdownPreviewSelection(
     if (offset < 0 || (needle && offset !== block.text.lastIndexOf(needle))) {
       return null
     }
+    blockStart = span.from
     from = span.from + offset
     to = needle ? from + needle.length : span.to
     startLine = block.startLine
@@ -138,6 +151,7 @@ export function readMarkdownPreviewSelection(
     return null
   }
   return {
+    ...(blockKey && { offsets: { start: from - blockStart, end: to - blockStart } }),
     selectedText,
     startLine: startLine === lineNumber ? undefined : startLine,
     lineNumber,

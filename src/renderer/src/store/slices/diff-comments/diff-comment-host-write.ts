@@ -17,9 +17,11 @@ type HostDiffCommentWrite =
 /** Persist a review-note change on its owning host and return the authoritative notes. */
 export async function writeDiffCommentsToHost(
   owner: DiffCommentOwner,
-  updates: HostDiffCommentWrite
+  updates: HostDiffCommentWrite,
+  positionWriter?: { runtimeId: string | undefined }
 ): Promise<DiffComment[] | undefined> {
   const worktreeId = owner.worktreeId
+  const expectedEnvironmentRuntimeId = positionWriter?.runtimeId
   const scope = parseWorkspaceKey(worktreeId)
   if (scope?.type === 'folder' && owner.kind === 'folder') {
     const runtimeEnvironmentId = owner.runtimeEnvironmentId
@@ -33,7 +35,7 @@ export async function writeDiffCommentsToHost(
             }),
             'folderWorkspace.update',
             { folderWorkspaceId: scope.folderWorkspaceId, updates },
-            { timeoutMs: 15_000 }
+            { timeoutMs: 15_000, expectedEnvironmentRuntimeId }
           )
         ).folderWorkspace
       : await window.api.folderWorkspaces.update({
@@ -60,7 +62,7 @@ export async function writeDiffCommentsToHost(
     if (!meta) {
       throw new Error('This computer did not save the review notes.')
     }
-    return meta.diffComments ?? []
+    return positionWriter ? meta.diffComments : (meta.diffComments ?? [])
   }
   const { worktree } = await callRuntimeRpc<{ worktree?: { diffComments?: DiffComment[] } }>(
     { kind: 'environment', environmentId: endpoint.environmentId },
@@ -69,9 +71,9 @@ export async function writeDiffCommentsToHost(
       worktree: toRuntimeWorktreeSelector(worktreeId),
       ...updates
     },
-    { timeoutMs: 15_000 }
+    { timeoutMs: 15_000, expectedEnvironmentRuntimeId }
   )
-  return worktree && (worktree.diffComments ?? [])
+  return positionWriter ? worktree?.diffComments : worktree && (worktree.diffComments ?? [])
 }
 
 /** The notes a copy's host holds now; this computer's worktrees are read through an update that changes nothing. */
