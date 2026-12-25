@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
-import { usePanelRows } from './use-panel-rows'
+import { useCallback, useState, type ReactNode } from 'react'
+import { VirtualizedList } from '@/components/ui/virtualized-list'
+
+const ROW_HEIGHT = 28
 
 /** Where a list was scrolled to, kept while the panel is drawn again for another document. */
 export type ListPlace = { top: number }
@@ -25,30 +27,36 @@ export function PanelList<Row>({
   place: ListPlace
   children: (row: Row) => ReactNode
 }): React.JSX.Element {
-  const { scroller, height, drawn } = usePanelRows({
-    count: rows.length,
-    keyAt: (index) => keyOf(rows[index]!),
-    active: activeKey === undefined ? -1 : rows.findIndex((row) => keyOf(row) === activeKey),
-    initialTop: place.top
-  })
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (element) {
+        element.scrollTop = place.top
+      }
+      setScroller(element)
+    },
+    [place]
+  )
   return (
     <div
-      ref={scroller}
+      ref={attach}
       className="markdown-reader-list scrollbar-editor"
       role="group"
       aria-label={label}
       onScroll={(event) => keepTop(place, event.currentTarget.scrollTop)}
     >
-      <div className="relative w-full" style={{ height }}>
-        {drawn.map(({ index, key, start }) => (
-          <div
-            key={key}
-            className="absolute left-0 top-0 w-full"
-            style={{ transform: `translateY(${start}px)` }}
-          >
-            {children(rows[index]!)}
-          </div>
-        ))}
+      {/* As high as its rows from the start, so that it can be scrolled to where it was. */}
+      <div style={{ height: rows.length * ROW_HEIGHT }}>
+        <VirtualizedList
+          rows={rows}
+          getRowKey={keyOf}
+          renderRow={children}
+          scrollElement={scroller}
+          activeRowKey={activeKey}
+          estimateRowHeightPx={ROW_HEIGHT}
+          minimumRows={0}
+          fixedRowHeight
+        />
       </div>
     </div>
   )

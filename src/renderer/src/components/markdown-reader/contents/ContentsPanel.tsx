@@ -25,8 +25,20 @@ import { useActiveHeading } from './use-active-heading'
 
 type Row = { item: MarkdownTocItem; depth: number }
 
-/** Which headings are folded, and where the list is, for as long as the window is open. */
-const kept = new Map<string, { folded: ReadonlySet<string>; place: ListPlace }>()
+const rowKey = ({ item }: Row): string => item.id
+
+/** Which headings are folded, null until one is, and where the list is. */
+type Kept = { folded: ReadonlySet<string> | null; place: ListPlace }
+/** For as long as the window is open. */
+const kept = new Map<string, Kept>()
+const NONE: ReadonlySet<string> = new Set()
+
+function keptOf(documentKey: string): Kept {
+  const state = kept.get(documentKey) ?? { folded: null, place: { top: 0 } }
+  kept.set(documentKey, state)
+  return state
+}
+
 const LEVELS: readonly MarkdownTocLevel[] = [1, 2, 3]
 const ALL_LEVELS: MarkdownTocLevel = 6
 
@@ -83,13 +95,11 @@ export function ContentsPanel({
   onNavigate: (id: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { contents } = view
-  const [{ folded, place }, setKept] = useState(
-    () =>
-      kept.get(documentKey) ?? {
-        folded: view.isLong ? collapseMarkdownTocToLevel(contents, 2) : new Set<string>(),
-        place: { top: 0 }
-      }
+  const { contents, isLong } = view
+  const [{ folded: chosen, place }, setKept] = useState(() => keptOf(documentKey))
+  const folded = useMemo(
+    () => chosen ?? (isLong ? collapseMarkdownTocToLevel(contents, 2) : NONE),
+    [chosen, contents, isLong]
   )
   const fold = (next: ReadonlySet<string>): void => {
     const state = { folded: next, place }
@@ -144,7 +154,7 @@ export function ContentsPanel({
       <PanelList
         label={t('markdownReader.contents.title', 'Contents')}
         rows={rows}
-        keyOf={({ item }) => item.id}
+        keyOf={rowKey}
         activeKey={active}
         place={place}
       >

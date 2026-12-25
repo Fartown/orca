@@ -25,7 +25,14 @@ type Row =
 const SHOW_ALL = 40
 
 /** What the reader folded or unfolded in a workspace, and where the list is. */
-const kept = new Map<string, { opened: ReadonlyMap<string, boolean>; place: ListPlace }>()
+type Kept = { opened: ReadonlyMap<string, boolean>; place: ListPlace }
+const kept = new Map<string, Kept>()
+
+function keptOf(workspace: string): Kept {
+  const state = kept.get(workspace) ?? { opened: new Map<string, boolean>(), place: { top: 0 } }
+  kept.set(workspace, state)
+  return state
+}
 
 function rowsOf(
   { documents, folders }: DocumentFolder,
@@ -60,9 +67,7 @@ export function FilesPanel({
   const t = useTranslate()
   const reader = useReaderDocument()
   const workspace = reader?.file.worktreeId ?? ''
-  const [{ opened, place }, setKept] = useState(
-    () => kept.get(workspace) ?? { opened: new Map<string, boolean>(), place: { top: 0 } }
-  )
+  const [{ opened, place }, setKept] = useState(() => keptOf(workspace))
   const tree = reader?.group.tree
   const current = reader?.file.relativePath ?? ''
   const rows = useMemo(
