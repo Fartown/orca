@@ -45,10 +45,16 @@ const PACKAGED_RUNTIME_PACKAGE_ROOTS = [
   'i18next',
   'jsonc-parser',
   'node-pty',
+  // Markdown of `orca feishu`, which the CLI reads by itself.
+  'remark-cjk-friendly',
+  'remark-gfm',
+  'remark-math',
+  'remark-parse',
   'smol-toml',
   'ssh2',
   'tweetnacl',
   'undici',
+  'unified',
   'ws',
   'yaml',
   'zod'
@@ -675,6 +681,10 @@ function prunePackagedBuildOnlyArtifacts(resourcesDir) {
         rmSync(join(claudeSdkDir, entry), { force: true })
       }
     }
+  }
+  // remark-math needs katex to load, and nothing that is for a page or a build of it.
+  for (const entry of ['src', 'contrib', join('dist', 'fonts'), join('dist', 'katex.min.js')]) {
+    rmSync(join(nodeModulesDir, 'katex', entry), { recursive: true, force: true })
   }
   // i18next Node exports resolve to dist/cjs and dist/esm; UMD and root bundles are browser-only.
   const i18nextDir = join(nodeModulesDir, 'i18next')

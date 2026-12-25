@@ -7868,6 +7868,11 @@
       ],
       "seams": [
         {
+          "file": "config/packaged-runtime-node-modules.cjs",
+          "mustContain": "'remark-math',",
+          "why": "the installed `orca feishu` reads Markdown by itself, so its parsers have to be in the package"
+        },
+        {
           "file": "mobile/src/session/native-chat/MobileNativeChatOverlay.tsx",
           "mustContain": "<MobileChatEmbeds visuals={visuals}",
           "why": "the messages of a chat on the phone run pages and show the files they name"
