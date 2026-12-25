@@ -73,8 +73,8 @@ async function exerciseNotes(
   await expect(page.locator('[data-rich-markdown-review-note-id]')).toHaveCount(3)
   const missing = page.locator(`[data-rich-markdown-review-note-id="${notes.missing.id}"]`)
   const moved = page.locator(`[data-rich-markdown-review-note-id="${notes.moved.id}"]`)
-  await expect(missing).toContainText(/Original text changed|原文已变更/)
-  await expect(moved).not.toContainText(/Original text changed|原文已变更/)
+  await expect(missing).toContainText(/Original text not found|未找到原文/)
+  await expect(moved).not.toContainText(/Original text not found|未找到原文/)
   await expect(moved).toContainText('Moved review body')
   await expect
     .poll(

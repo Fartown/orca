@@ -1,3 +1,8 @@
+import {
+  markdownSpanDigest,
+  markdownTextDigest
+} from '../../../../shared/markdown-review-anchor-recovery/markdown-span'
+
 export type MarkdownAnchorBlock = {
   startLine: number
   endLine: number
@@ -208,4 +213,45 @@ export function mapFullPointToBlockOffset(
     }
   }
   return spans[0] ? { spanIndex: 0, blockIndex: spans[0].blockIndex, offset: 0 } : null
+}
+
+const digests = new WeakMap<MarkdownAnchorDocumentIndex, string[]>()
+export function blockDigest(doc: MarkdownAnchorDocumentIndex, index: number): string {
+  let cache = digests.get(doc)
+  if (!cache) {
+    cache = []
+    digests.set(doc, cache)
+  }
+  return (cache[index] ??= markdownTextDigest(doc.blocks[doc.spans[index]!.blockIndex]!.text))
+}
+
+export function describeMarkdownSpan(
+  doc: MarkdownAnchorDocumentIndex,
+  { start, end }: { start: number; end: number }
+) {
+  const first = doc.spans.findIndex((span) => span.to > start)
+  const last = doc.spans.findIndex((span) => span.to >= end)
+  if (first === -1 || last < first) {
+    return undefined
+  }
+  const left = doc.spans[first]!
+  const right = doc.spans[last]!
+  const blocks: string[] = []
+  for (let index = first; index <= last; index++) {
+    blocks.push(blockDigest(doc, index))
+  }
+  return {
+    left,
+    right,
+    evidence: {
+      prefix: doc.fullText.slice(Math.max(0, start - 64), start).trim(),
+      suffix: doc.fullText.slice(end, end + 64).trim(),
+      heading: doc.sectionHeadings[left.blockIndex]?.slice(0, 160).trim(),
+      block:
+        first === last ? blocks[0]! : markdownTextDigest(doc.fullText.slice(left.from, right.to)),
+      span: markdownSpanDigest(start - left.from, end - right.from, blocks),
+      before: first > 0 ? blockDigest(doc, first - 1) : undefined,
+      after: last + 1 < doc.spans.length ? blockDigest(doc, last + 1) : undefined
+    }
+  }
 }

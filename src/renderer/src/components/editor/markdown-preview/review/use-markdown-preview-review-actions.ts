@@ -1,3 +1,6 @@
+import { usePreviewPositions } from '../../../markdown-review-anchor-recovery/preview-positions'
+import { useMarkdownPositionChange } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
+import { readMarkdownPreviewSelection } from '../../../markdown-review-anchor-recovery/preview-document'
 import { useCallback } from 'react'
 import { copyMarkdownReviewNotesForAgent } from '@/lib/editor/markdown/review-notes/markdown-review-note-copy'
 import type { MarkdownReviewNote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
@@ -42,8 +45,7 @@ export function useMarkdownPreviewReviewActions({
     markdownComments,
     activeReviewCommentId
   } = foundation
-  const { clearReviewNotesCopiedResetTimer, clearCopiedReviewNoteResetTimer, scrollToSourceLine } =
-    viewport
+  const { clearReviewNotesCopiedResetTimer, clearCopiedReviewNoteResetTimer } = viewport
 
   const handleCopyMarkdownReviewNotes = useCallback(async (): Promise<void> => {
     if (markdownReviewNotes.length === 0) {
@@ -207,38 +209,19 @@ export function useMarkdownPreviewReviewActions({
     ]
   )
 
-  const scrollToReviewNote = useCallback(
-    (comment: DiffComment): void => {
-      setActiveReviewCommentId(comment.id)
-      if (scrollToSourceLine(comment.lineNumber)) {
-        return
-      }
-      const root = rootRef.current
-      if (!root) {
-        return
-      }
-      const blocks = root.querySelectorAll<HTMLElement>('[data-source-line][data-source-end-line]')
-      let target: HTMLElement | null = null
-      for (const block of blocks) {
-        const startLine = Number(block.dataset.sourceLine)
-        const endLine = Number(block.dataset.sourceEndLine)
-        if (startLine <= comment.lineNumber && comment.lineNumber <= endLine) {
-          target = block
-          break
-        }
-      }
-      target?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
-    },
-    [rootRef, scrollToSourceLine, setActiveReviewCommentId]
+  const { positions, commentsForRange: getMarkdownCommentsForRange } = usePreviewPositions(
+    rootRef,
+    markdownComments,
+    renderedContent,
+    foundation.canShowReviewTools
   )
-
-  const getMarkdownCommentsForRange = useCallback(
-    (range: MarkdownPreviewBlockRange): DiffComment[] =>
-      markdownComments.filter(
-        (comment) => range.startLine <= comment.lineNumber && comment.lineNumber <= range.endLine
-      ),
-    [markdownComments]
+  const move = useMarkdownPositionChange(
+    foundation.commentOwner,
+    foundation.sourceRelativePath ?? '',
+    markdownComments
   )
+  const readSelection = useCallback(() => readMarkdownPreviewSelection(rootRef.current), [rootRef])
+  const scrollToReviewNote = scrollRenderedMarkdownReviewNoteIntoView
 
   const handleAnnotatedMarkdownBlockClick = useCallback(
     (range: MarkdownPreviewBlockRange, event: React.MouseEvent<HTMLElement>): void => {
@@ -249,15 +232,25 @@ export function useMarkdownPreviewReviewActions({
       const comment =
         commentsForBlock.find((candidate) => candidate.id !== activeReviewCommentId) ??
         commentsForBlock[0]
-      if (!comment) {
+      if (!comment || !positions.get(comment.id)?.range) {
         return
       }
       scrollRenderedMarkdownReviewNoteIntoView(comment)
     },
-    [activeReviewCommentId, getMarkdownCommentsForRange, scrollRenderedMarkdownReviewNoteIntoView]
+    [
+      activeReviewCommentId,
+      getMarkdownCommentsForRange,
+      scrollRenderedMarkdownReviewNoteIntoView,
+      positions
+    ]
   )
 
   return {
+    positions,
+    move,
+    owner: foundation.commentOwner,
+    comments: markdownComments,
+    readSelection,
     handleCopyMarkdownReviewNotes,
     handleCopyMarkdownReviewNote,
     scrollToReviewNote,

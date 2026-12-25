@@ -1,8 +1,24 @@
+import {
+  hasReviewPosition,
+  sameMarkdownPosition
+} from '../markdown-review-anchor-recovery/markdown-note'
 import type { DiffComment } from './diff-comment-types'
+import { canonicalJson } from '../self-hosted-artifacts/html-fingerprint'
 
 export type DiffCommentDeliverySnapshot = Pick<
   DiffComment,
-  'body' | 'filePath' | 'id' | 'lineNumber' | 'selectedText' | 'source' | 'startLine' | 'updatedAt'
+  | 'markdownAnchor'
+  | 'body'
+  | 'filePath'
+  | 'id'
+  | 'lineNumber'
+  | 'selectedText'
+  | 'source'
+  | 'startLine'
+  | 'updatedAt'
+  | 'htmlAnchor'
+  | 'htmlImport'
+  | 'markdownImport'
 >
 
 /** Mutation-only snapshot; never persisted with workspace metadata. */
@@ -16,6 +32,7 @@ export function matchesDeliveredDiffComment(
   snapshot: DiffCommentDeliverySnapshot
 ): boolean {
   return (
+    sameMarkdownPosition(comment.markdownAnchor, snapshot.markdownAnchor) &&
     comment.id === snapshot.id &&
     comment.body === snapshot.body &&
     comment.filePath === snapshot.filePath &&
@@ -23,7 +40,23 @@ export function matchesDeliveredDiffComment(
     comment.startLine === snapshot.startLine &&
     comment.selectedText === snapshot.selectedText &&
     comment.source === snapshot.source &&
+    (comment.markdownImport === snapshot.markdownImport ||
+      canonicalJson(comment.markdownImport) === canonicalJson(snapshot.markdownImport)) &&
+    comment.htmlImport?.version === snapshot.htmlImport?.version &&
+    comment.htmlImport?.fingerprint === snapshot.htmlImport?.fingerprint &&
+    (comment.htmlAnchor === snapshot.htmlAnchor ||
+      canonicalJson(comment.htmlAnchor) === canonicalJson(snapshot.htmlAnchor)) &&
     comment.updatedAt === snapshot.updatedAt
+  )
+}
+
+export function sameReviewNoteRevision(a: DiffComment, b: DiffComment): boolean {
+  return (
+    a.worktreeId === b.worktreeId &&
+    a.createdAt === b.createdAt &&
+    a.sentAt === b.sentAt &&
+    a.htmlImport?.detached === b.htmlImport?.detached &&
+    matchesDeliveredDiffComment(a, b)
   )
 }
 
@@ -95,8 +128,39 @@ export function mergeDiffCommentMutation(
       return [comment]
     }
     const after = requestedById.get(comment.id)
+    // A stale or partial writer gets the current revision back for reconciliation.
+    if (
+      (hasReviewPosition(comment) ||
+        hasReviewPosition(before) ||
+        (after && hasReviewPosition(after))) &&
+      (!sameReviewNoteRevision(comment, before) ||
+        (after &&
+          ((comment.markdownAnchor && !after.markdownAnchor) ||
+            (comment.htmlAnchor && !after.htmlAnchor) ||
+            (comment.htmlImport && !after.htmlImport) ||
+            (comment.markdownImport && !after.markdownImport))))
+    ) {
+      return [comment]
+    }
     if (!after) {
       return []
+    }
+    const imported = comment.markdownImport
+    if (
+      imported &&
+      imported.version === after.markdownImport?.version &&
+      (imported.detached || !matchesDeliveredDiffComment(comment, after))
+    ) {
+      return [{ ...after, markdownImport: { ...imported, detached: true } }]
+    }
+    // Restoring the old wording is still a private edit, even if its digest matches again.
+    if (
+      comment.htmlImport &&
+      after.htmlImport &&
+      comment.htmlImport.version === after.htmlImport.version &&
+      (comment.htmlImport.detached || !matchesDeliveredDiffComment(comment, after))
+    ) {
+      return [{ ...after, htmlImport: { ...comment.htmlImport, detached: true } }]
     }
     return [JSON.stringify(before) === JSON.stringify(after) ? comment : after]
   })
@@ -119,7 +183,7 @@ export function applyDiffCommentWrite(
   const merged = diffComments
     ? diffCommentsBase
       ? mergeDiffCommentMutation(diffCommentsBase, current ?? [], diffComments)
-      : diffComments
+      : preservePositionedNotes(current ?? [], diffComments)
     : undefined
   if (deliveredDiffCommentSnapshots) {
     const expected = new Map(deliveredDiffCommentSnapshots.map((note) => [note.id, note]))
@@ -129,4 +193,23 @@ export function applyDiffCommentWrite(
     })
   }
   return merged
+}
+
+/** A full list without a base cannot prove a positioned note was intentionally changed. */
+function preservePositionedNotes(
+  current: readonly DiffComment[],
+  requested: DiffComment[]
+): DiffComment[] {
+  const imported = (note: DiffComment): boolean =>
+    Boolean(
+      note.markdownImport ||
+      note.htmlImport ||
+      (note.htmlAnchor && note.id.startsWith('share-comment-'))
+    )
+  const protectedNotes = current.filter(hasReviewPosition)
+  if (!protectedNotes.length && !requested.some(imported)) {
+    return requested
+  }
+  const ids = new Set(protectedNotes.map((note) => note.id))
+  return [...requested.filter((note) => !ids.has(note.id) && !imported(note)), ...protectedNotes]
 }

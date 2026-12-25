@@ -1,7 +1,10 @@
 import { realpath, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ARTIFACT_SHARE_TOKEN_PATTERN } from '../../../shared/self-hosted-artifacts/artifact-share-contract'
-import { ARTIFACT_SHARE_COMMENTS_SEGMENT } from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
+import {
+  ARTIFACT_SHARE_COMMENTS_SEGMENT,
+  ARTIFACT_SHARE_HTML_COMMENTS_SEGMENT
+} from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { isDeniedArtifactSharePath } from '../../../shared/self-hosted-artifacts/artifact-share-denied-paths'
 import { isUnsafeArtifactSharePathSegment } from '../../../shared/self-hosted-artifacts/artifact-share-url'
 import { relativePathInsideRoot } from '../artifact-share-owner-paths'
@@ -10,7 +13,7 @@ export type ArtifactShareRequestTarget =
   | { kind: 'identity' }
   | { kind: 'asset'; name: string }
   | { kind: 'file'; token: string; segments: string[]; raw: boolean }
-  | { kind: 'comments'; token: string; segments: string[] }
+  | { kind: 'comments'; token: string; segments: string[]; html: boolean }
   | { kind: 'bad-request' }
   | { kind: 'not-found' }
 
@@ -37,9 +40,10 @@ export function parseArtifactShareRequest(rawUrl: string | undefined): ArtifactS
     if (segments.length === 3 && segments[1] === 'assets' && ASSET_NAME_PATTERN.test(segments[2])) {
       return { kind: 'asset', name: segments[2] }
     }
-    if (segments[1] === ARTIFACT_SHARE_COMMENTS_SEGMENT) {
+    const html = segments[1] === ARTIFACT_SHARE_HTML_COMMENTS_SEGMENT
+    if (html || segments[1] === ARTIFACT_SHARE_COMMENTS_SEGMENT) {
       const target = parseTokenPath(segments.slice(2))
-      return target && target.segments.length > 0 ? { kind: 'comments', ...target } : NOT_FOUND
+      return target ? { kind: 'comments', html, ...target } : NOT_FOUND
     }
     return NOT_FOUND
   }

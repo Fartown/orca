@@ -1,11 +1,20 @@
-import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
+import {
+  matchesExpectedNotes,
+  reportNoteWriteFailure,
+  writePositionedNotes
+} from '@/components/markdown-review-anchor-recovery/positioned-note-write'
+import { hasReviewPosition } from '../../../../../shared/markdown-review-anchor-recovery/markdown-note'
+import {
+  moveMarkdownNote,
+  type MarkdownTarget
+} from '@/components/markdown-review-anchor-recovery/move-markdown-note'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import {
   createDeliveredDiffCommentMatcher,
   filterRevisionsStillListed,
+  sameReviewNoteRevision,
   type DiffCommentDeliverySnapshot
 } from '../../../../../shared/file-review/diff-comment-mutation'
 import {
@@ -29,11 +38,23 @@ import { readOwnedDiffComments, type DiffCommentOwner } from './diff-comment-own
 
 export type DiffCommentsSlice = {
   getDiffComments: (worktreeId: string | null | undefined) => DiffComment[]
+  moveMarkdownNote: (
+    owner: DiffCommentOwner,
+    before: DiffComment,
+    target: MarkdownTarget
+  ) => Promise<boolean>
   addDiffComment: (
     owner: DiffCommentOwner,
-    input: Omit<DiffComment, 'id' | 'createdAt'>
+    input: Omit<DiffComment, 'id' | 'createdAt'>,
+    operationId?: string
   ) => Promise<DiffComment | null>
-  updateDiffComment: (owner: DiffCommentOwner, commentId: string, body: string) => Promise<boolean>
+  updateDiffComment: (
+    owner: DiffCommentOwner,
+    commentId: string,
+    body: string,
+    htmlPosition?: Pick<DiffComment, 'selectedText' | 'htmlAnchor' | 'lineNumber' | 'startLine'>,
+    expected?: DiffComment
+  ) => Promise<boolean>
   clearDeliveredDiffComments: (
     owner: DiffCommentOwner,
     comments: readonly DiffCommentDeliverySnapshot[]
@@ -43,11 +64,12 @@ export type DiffCommentsSlice = {
     commentIds: readonly string[],
     sentAt?: number
   ) => Promise<boolean>
-  deleteDiffComment: (owner: DiffCommentOwner, commentId: string) => Promise<void>
+  deleteDiffComment: (owner: DiffCommentOwner, id: string, base?: DiffComment) => Promise<void>
   /** Removes the listed notes that still exist; notes added since the list was taken stay. */
   deleteDiffCommentsByIds: (
     owner: DiffCommentOwner,
-    commentIds: readonly string[]
+    commentIds: readonly string[],
+    expected?: readonly DiffComment[]
   ) => Promise<boolean>
 }
 
@@ -99,7 +121,7 @@ function reportLostDiffCommentOwner(action: 'save' | 'clear'): void {
     showClearNotesFailedToast()
     return
   }
-  toast.error(translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment'))
+  reportNoteWriteFailure(true)
 }
 
 export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffCommentsSlice> = (
@@ -109,15 +131,24 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
   // Why the shared selector: rendered surfaces and actions must read the same twin's notes.
   getDiffComments: (worktreeId) => selectWorktreeDiffCommentsOrEmpty(get(), worktreeId),
 
-  addDiffComment: async (owner, input) => {
+  moveMarkdownNote: (owner, before, target) => moveMarkdownNote(set, get, owner, before, target),
+  addDiffComment: async (owner, input, operationId) => {
     if (!readOwnedDiffComments(get(), owner) || owner.worktreeId !== input.worktreeId) {
+      reportNoteWriteFailure(hasReviewPosition(input))
       return null
     }
     const comment: DiffComment = normalizeDiffComment({
       ...input,
-      id: createNonSecureContextUuid(),
+      id: operationId ?? createNonSecureContextUuid(),
       createdAt: Date.now()
     })
+    if (hasReviewPosition(comment)) {
+      const saved = await writePositionedNotes(set, get, owner, [], [comment])
+      if (saved) {
+        recordReviewNoteInteraction(get)
+      }
+      return saved?.[0] ?? null
+    }
     const result = mutateDiffComments(set, owner, (existing) => [...existing, comment])
     if (!result) {
       return null
@@ -133,34 +164,34 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
     return comment
   },
 
-  updateDiffComment: async (owner, commentId, body) => {
-    if (!readOwnedDiffComments(get(), owner)) {
+  updateDiffComment: async (owner, commentId, body, htmlPosition, expected) => {
+    const existing = readOwnedDiffComments(get(), owner)
+    if (!existing) {
       reportLostDiffCommentOwner('save')
       return false
     }
-    const worktreeId = owner.worktreeId
-    // Why: reject an empty edit so we never save a note that renders as a blank card; false means "not committed", keep the editor open.
     const trimmed = body.trim()
-    if (!trimmed) {
-      return false
+    const before = existing.find((c) => c.id === commentId)
+    if (!trimmed || !before || (expected && !sameReviewNoteRevision(before, expected))) {
+      return reportNoteWriteFailure(!!expected)
     }
-
-    // Missing notes return false to keep draft; unchanged body returns true to close editor without mutation.
-    const existing = readOwnedDiffComments(get(), owner) ?? []
-    const existingIdx = existing.findIndex((c) => c.id === commentId)
-    if (existingIdx === -1) {
-      return false
-    }
-    if (existing[existingIdx].body === trimmed) {
+    if (!htmlPosition && before.body === trimmed) {
       return true
+    }
+    if (hasReviewPosition(before) || htmlPosition) {
+      const next = {
+        ...before,
+        ...htmlPosition,
+        body: trimmed,
+        sentAt: undefined,
+        updatedAt: Math.max(Date.now(), (before.updatedAt ?? before.createdAt) + 1)
+      }
+      return Boolean(await writePositionedNotes(set, get, owner, [before], [next]))
     }
 
     const result = mutateDiffComments(set, owner, (current) => {
       const idx = current.findIndex((c) => c.id === commentId)
-      if (idx === -1) {
-        return null
-      }
-      if (current[idx].body === trimmed) {
+      if (idx === -1 || current[idx].body === trimmed) {
         return null
       }
       const next = current.slice()
@@ -173,11 +204,11 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
       return true
     }
     try {
-      await enqueueDiffCommentPersist(set, worktreeId, get, result)
+      await enqueueDiffCommentPersist(set, owner.worktreeId, get, result)
       return true
     } catch (err) {
       console.error('Failed to persist diff comments:', err)
-      return false
+      return reportNoteWriteFailure(!!expected)
     }
   },
 
@@ -228,7 +259,6 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
     if (!readOwnedDiffComments(get(), owner)) {
       return false
     }
-    const worktreeId = owner.worktreeId
     if (commentIds.length === 0) {
       return true
     }
@@ -248,7 +278,7 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
       return true
     }
     try {
-      await enqueueDiffCommentPersist(set, worktreeId, get, result)
+      await enqueueDiffCommentPersist(set, owner.worktreeId, get, result)
     } catch (err) {
       console.error('Failed to persist diff comments:', err)
       return false
@@ -257,32 +287,26 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
     return true
   },
 
-  deleteDiffComment: async (owner, commentId) => {
-    if (!readOwnedDiffComments(get(), owner)) {
-      reportLostDiffCommentOwner('clear')
-      return
-    }
-    const worktreeId = owner.worktreeId
-    const result = mutateDiffComments(set, owner, (existing) => {
-      const next = existing.filter((c) => c.id !== commentId)
-      return next.length === existing.length ? null : next
-    })
-    if (!result) {
-      return
-    }
-    try {
-      // Why: serialize through the per-worktree queue so concurrent writes can't land out of call order.
-      await enqueueDiffCommentPersist(set, worktreeId, get, result)
-    } catch (err) {
-      console.error('Failed to persist diff comments:', err)
+  deleteDiffComment: async (owner, commentId, expected) => {
+    const ok = await get().deleteDiffCommentsByIds(owner, [commentId], expected && [expected])
+    if (!ok && !expected) {
+      showClearNotesFailedToast()
     }
   },
 
-  deleteDiffCommentsByIds: async (owner, commentIds) => {
-    if (!readOwnedDiffComments(get(), owner)) {
-      return false
+  deleteDiffCommentsByIds: async (owner, commentIds, expected) => {
+    const shown = readOwnedDiffComments(get(), owner)
+    if (!shown) {
+      return reportNoteWriteFailure(!!expected)
     }
     const ids = new Set(commentIds)
+    const targets = shown.filter((note) => ids.has(note.id))
+    if (expected && !matchesExpectedNotes(expected, targets, ids.size)) {
+      return reportNoteWriteFailure(!!expected)
+    }
+    if (targets.some(hasReviewPosition)) {
+      return Boolean(await writePositionedNotes(set, get, owner, targets, [], !!expected))
+    }
     const result = mutateDiffComments(set, owner, (existing) => {
       const next = existing.filter((c) => !ids.has(c.id))
       return next.length === existing.length ? null : next
@@ -295,7 +319,7 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
       return true
     } catch (err) {
       console.error('Failed to persist diff comments:', err)
-      return false
+      return reportNoteWriteFailure(!!expected)
     }
   }
 })

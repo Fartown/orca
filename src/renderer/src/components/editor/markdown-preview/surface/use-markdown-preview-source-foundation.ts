@@ -99,7 +99,7 @@ export function useMarkdownPreviewSourceFoundation({
   // Notes and their owner come from the copy this preview's content does: its source tab's own
   // provenance and host. The row lookup above only supplies the id and path every copy shares.
   const { owner: commentOwner, comments: allDiffComments } = useDiffCommentView(
-    sourceWorktree?.id,
+    sourceWorktree?.id ?? resolvedSourceWorktreeId,
     sourceOpenFile ?? { runtimeEnvironmentId: resolvedSourceRuntimeEnvironmentId }
   )
   const sourceRoutingWorktreeId = sourceWorktree?.id ?? resolvedSourceWorktreeId
@@ -178,12 +178,12 @@ export function useMarkdownPreviewSourceFoundation({
             : { kind: 'ssh', connectionId: sourceConnectionId },
     [runtimeOwnerId, sourceConnectionId, sourceRuntimeExecutionHostId]
   )
-  const sourceRelativePath = useMemo(() => {
-    if (!sourceWorktree) {
-      return null
-    }
-    return getMarkdownPreviewSourceRelativePath(filePath, sourceWorktree.path)
-  }, [filePath, sourceWorktree])
+  const reviewRoot =
+    sourceWorktree?.path ??
+    (commentOwner?.kind === 'folder' && !hasOutsideWorkspaceAuthority ? folderWorkspaceRoot : null)
+  const sourceRelativePath = reviewRoot
+    ? getMarkdownPreviewSourceRelativePath(filePath, reviewRoot)
+    : null
   const markdownComments = useMemo(() => {
     if (sourceRelativePath === null) {
       return []

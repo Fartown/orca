@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createCommentEditor } from './ReviewCommentComposer'
 import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   ArtifactShareComment,
   ArtifactShareCommentAnchorContext
@@ -28,7 +29,10 @@ export type ShareCommentsState = {
   /** False while loading and when the server cannot take comments; blocks then render bare. */
   available: boolean
   comments: ArtifactShareComment[]
+  moving: ArtifactShareComment | null
+  moveComment: (comment: ArtifactShareComment) => void
   draft: ShareCommentDraft | null
+  editor?: ReturnType<typeof createCommentEditor>
   startDraft: (draft: ShareCommentDraft) => void
   cancelDraft: () => void
   /** The comment whose card and text are emphasized, from a hover, focus or click on its text. */
@@ -37,10 +41,19 @@ export type ShareCommentsState = {
   /** Briefly flashed card and text, so the eye finds which pair a click connected. */
   attentionCommentId: string | null
   flashComment: (id: string) => void
-  submit: (body: string) => Promise<ShareCommentPostError | null>
+  submit: (
+    body: string,
+    target?: ShareCommentDraft,
+    operation?: string
+  ) => Promise<ShareCommentPostError | ArtifactShareComment>
   /** A share link carries no identity, so every reader may edit or delete every comment. */
-  editComment: (id: string, body: string) => Promise<boolean>
-  deleteComment: (id: string) => Promise<boolean>
+  editComment: (
+    id: string,
+    body: string,
+    version: string,
+    position?: ShareCommentDraft
+  ) => Promise<boolean>
+  deleteComment: (id: string, version: string) => Promise<boolean>
 }
 
 const ShareCommentsContext = React.createContext<ShareCommentsState | null>(null)
@@ -48,14 +61,39 @@ const ShareCommentsContext = React.createContext<ShareCommentsState | null>(null
 // Matches the app's review-note attention animation.
 const ATTENTION_MS = 900
 
+async function trackWrite<T>(
+  epoch: React.RefObject<number>,
+  pending: React.RefObject<number>,
+  request: () => Promise<T>
+): Promise<T> {
+  epoch.current++
+  pending.current++
+  try {
+    return await request()
+  } finally {
+    pending.current--
+    epoch.current++
+  }
+}
+
 export function ShareCommentsProvider({
-  children
+  children,
+  sourceVersion,
+  html = false
 }: {
+  sourceVersion?: string
+  html?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
   const [available, setAvailable] = useState(false)
   const [comments, setComments] = useState<ArtifactShareComment[]>([])
-  const [draft, setDraft] = useState<ShareCommentDraft | null>(null)
+  const [moving, moveComment] = useState<ArtifactShareComment | null>(null)
+  const [composition, setComposition] = useState<{
+    target: ShareCommentDraft
+    editor: ReturnType<typeof createCommentEditor>
+  } | null>(null)
+  const draft = composition?.target ?? null
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
   const [attentionCommentId, setAttentionCommentId] = useState<string | null>(null)
   const attentionTimer = useRef(0)
@@ -68,13 +106,43 @@ export function ShareCommentsProvider({
   }, [])
   useEffect(() => () => window.clearTimeout(attentionTimer.current), [])
 
+  const epoch = useRef(0)
+  const pending = useRef(0)
+  const write = useCallback(
+    <T,>(request: () => Promise<T>) => trackWrite(epoch, pending, request),
+    []
+  )
+
   // Why on return to the tab: other readers comment meanwhile; the page never polls on its own.
   useEffect(() => {
     let cancelled = false
     const load = (): void => {
-      void fetchShareComments().then((loaded) => {
-        if (!cancelled && loaded) {
-          setComments(loaded)
+      if (pending.current) {
+        return
+      }
+      const generation = ++epoch.current
+      void fetchShareComments(html).then((loaded) => {
+        if (!cancelled && generation === epoch.current && loaded) {
+          // A remote deletion must not unmount an edit in progress.
+          const editing = new Set(
+            [
+              ...document.querySelectorAll(
+                '[data-html-comment] textarea, [data-share-comment-id] textarea'
+              )
+            ].map(
+              (node) =>
+                node.closest('[data-html-comment]')?.getAttribute('data-html-comment') ??
+                node.closest('[data-share-comment-id]')?.getAttribute('data-share-comment-id')
+            )
+          )
+          setComments((current) => [
+            ...loaded.map((row) =>
+              editing.has(row.id) ? (current.find((item) => item.id === row.id) ?? row) : row
+            ),
+            ...current.filter(
+              (row) => editing.has(row.id) && !loaded.some((next) => next.id === row.id)
+            )
+          ])
           setAvailable(true)
         }
       })
@@ -90,69 +158,136 @@ export function ShareCommentsProvider({
       cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [])
+  }, [html])
 
-  const cancelDraft = useCallback(() => setDraft(null), [])
+  const cancelDraft = useCallback(() => {
+    setComposition(null)
+    moveComment(null)
+  }, [])
+  const startDraft = useCallback(
+    (target: ShareCommentDraft) => {
+      if (!draft && (!moving || target.anchorContext?.markdown)) {
+        setComposition({ target, editor: createCommentEditor(moving?.body) })
+      } else if (moving && !draft) {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.markdownMoveHint',
+            'Select text or choose a paragraph to move this comment.'
+          )
+        )
+      }
+    },
+    [draft, moving, t]
+  )
 
   const submit = useCallback<ShareCommentsState['submit']>(
-    async (body) => {
-      if (!draft) {
+    async (body, target = draft ?? undefined, operation) => {
+      if (!target || !operation) {
         return 'failed'
       }
-      const result = await postShareComment({
-        body,
-        startLine: draft.range.startLine,
-        endLine: draft.range.endLine,
-        ...(draft.quote ? { quote: draft.quote } : {}),
-        ...(draft.anchorContext ? { anchorContext: draft.anchorContext } : {})
-      })
+      const result = await write(() =>
+        postShareComment(
+          {
+            body,
+            startLine: target.range.startLine,
+            endLine: target.range.endLine,
+            ...(target.quote ? { quote: target.quote } : {}),
+            ...(target.anchorContext ? { anchorContext: target.anchorContext } : {})
+          },
+          html,
+          operation,
+          sourceVersion
+        )
+      )
       if ('failure' in result) {
         return result.failure
       }
-      setComments((current) => [...current, result.comment])
+      setComments((current) =>
+        current.some((item) => item.id === result.comment.id)
+          ? current
+          : [...current, result.comment]
+      )
       setActiveCommentId(result.comment.id)
-      setDraft(null)
-      return null
+      setComposition(null)
+      return result.comment
     },
-    [draft]
+    [draft, html, write, sourceVersion]
   )
 
-  const editComment = useCallback(async (id: string, body: string) => {
-    const updated = await editShareComment(id, body)
-    if (updated) {
-      setComments((current) => current.map((comment) => (comment.id === id ? updated : comment)))
-    } else {
-      toast.error(
-        translate(
-          'auto.components.selfHostedArtifacts.shareViewer.commentEditFailed',
-          "Couldn't save the change. Check that the link still opens, then try again."
-        )
+  const editComment = useCallback(
+    async (id: string, body: string, version: string, position?: ShareCommentDraft) => {
+      const updated = await write(() =>
+        editShareComment(html, id, body, version, position, sourceVersion)
       )
-    }
-    return updated !== null
-  }, [])
+      if (updated === 'document-changed') {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.documentChanged',
+            'The document changed. Refresh the page and select the text again.'
+          )
+        )
+        return false
+      }
+      if (updated === 'conflict') {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.commentConflict',
+            'This comment changed or was deleted. Copy your edit and refresh the page.'
+          )
+        )
+        return false
+      }
+      if (updated) {
+        setComments((current) => current.map((comment) => (comment.id === id ? updated : comment)))
+      } else {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.commentEditFailed',
+            "Couldn't save the change. Check that the link still opens, then try again."
+          )
+        )
+      }
+      return updated !== null
+    },
+    [html, write, t, sourceVersion]
+  )
 
-  const deleteComment = useCallback(async (id: string) => {
-    const result = await deleteShareComment(id)
-    if (result === 'failed') {
-      toast.error(
-        translate(
-          'auto.components.selfHostedArtifacts.shareViewer.commentDeleteFailed',
-          "Couldn't delete the comment. Check that the link still opens, then try again."
+  const deleteComment = useCallback(
+    async (id: string, version: string) => {
+      const result = await write(() => deleteShareComment(html, id, version))
+      if (result === 'conflict') {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.deleteConflict',
+            'This comment changed. Refresh the page before deleting it.'
+          )
         )
-      )
-      return false
-    }
-    setComments((current) => current.filter((comment) => comment.id !== id))
-    return true
-  }, [])
+        return false
+      }
+      if (result === 'failed') {
+        toast.error(
+          t(
+            'auto.components.selfHostedArtifacts.shareViewer.commentDeleteFailed',
+            "Couldn't delete the comment. Check that the link still opens, then try again."
+          )
+        )
+        return false
+      }
+      setComments((current) => current.filter((comment) => comment.id !== id))
+      return true
+    },
+    [html, write, t]
+  )
 
   const value = useMemo<ShareCommentsState>(
     () => ({
       available,
       comments,
       draft,
-      startDraft: setDraft,
+      editor: composition?.editor,
+      startDraft,
+      moving,
+      moveComment,
       cancelDraft,
       activeCommentId,
       setActiveCommentId,
@@ -166,6 +301,9 @@ export function ShareCommentsProvider({
       available,
       comments,
       draft,
+      composition,
+      moving,
+      startDraft,
       cancelDraft,
       activeCommentId,
       attentionCommentId,

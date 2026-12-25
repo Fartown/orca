@@ -14,12 +14,14 @@ import { exceedsMarkdownRichModeSizeLimit } from '@/components/editor/markdown/r
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
+import { MarkdownMoveHint } from './ShareMarkdownComment'
 import { SHARE_EMBED_SURFACE } from './share-embed-surface'
-import { ShareCommentInlineContext } from './ShareCommentBlock'
+import { InlineComments, ShareCommentInlineContext } from './ShareCommentBlock'
 import { ShareCommentHighlights, ShareSelectionCommentButton } from './ShareCommentHighlights'
 import { ShareCommentPlacementsProvider } from './ShareCommentPlacements'
 import { ShareCommentRail } from './ShareCommentRail'
 import { ShareImageViewerProvider } from './ShareImageViewer'
+import { ShareHtmlViewer } from './ShareHtmlViewer'
 import { ShareViewerHeader } from './ShareViewerHeader'
 import { ShareCommentsProvider, useShareComments } from './share-viewer-comments-state'
 import {
@@ -114,13 +116,17 @@ export function ShareViewerPage({
 }): React.JSX.Element {
   const isDark = usePrefersDark()
   return (
-    <ShareCommentsProvider>
+    <ShareCommentsProvider html={shared.html} sourceVersion={shared.sourceVersion}>
       <ShareImageViewerProvider>
-        <EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>
-          <TooltipProvider>
-            <ShareViewerLayout document={shared} isDark={isDark} />
-          </TooltipProvider>
-        </EmbedSurfaceContext>
+        {shared.html ? (
+          <ShareHtmlViewer document={shared} />
+        ) : (
+          <EmbedSurfaceContext value={SHARE_EMBED_SURFACE}>
+            <TooltipProvider>
+              <ShareViewerLayout document={shared} isDark={isDark} />
+            </TooltipProvider>
+          </EmbedSurfaceContext>
+        )}
       </ShareImageViewerProvider>
       <Toaster theme={isDark ? 'dark' : 'light'} position="bottom-center" />
     </ShareCommentsProvider>
@@ -152,10 +158,6 @@ function ShareViewerLayout({
   const inlineComments = useNarrow(scrollRef, COMMENT_RAIL_MIN_WIDTH)
   const showRail = commentsAvailable && !inlineComments && (comments.length > 0 || draft !== null)
 
-  useEffect(() => {
-    window.document.documentElement.classList.toggle('dark', isDark)
-  }, [isDark])
-
   // Why: the browser's own fragment scroll runs before React renders the headings.
   useEffect(() => {
     if (bodyReady) {
@@ -183,6 +185,7 @@ function ShareViewerLayout({
         tableOfContentsOpen={tableOfContentsOpen}
         onToggleTableOfContents={() => setTableOfContentsOpen((open) => !open)}
       />
+      <MarkdownMoveHint />
       <div ref={shellRef} className="markdown-preview-shell min-h-0 flex-1">
         {tableOfContentsOpen && bodyReady ? (
           <MarkdownTableOfContentsPanel
@@ -225,6 +228,7 @@ function ShareViewerLayout({
               </ShareDarkContext.Provider>
               {bodyReady ? (
                 <>
+                  {inlineComments && <InlineComments block={null} />}
                   <ShareCommentHighlights bodyRef={bodyRef} />
                   {showRail ? <ShareCommentRail bodyRef={bodyRef} /> : null}
                 </>

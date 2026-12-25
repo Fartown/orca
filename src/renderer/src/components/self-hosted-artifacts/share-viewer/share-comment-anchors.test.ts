@@ -116,15 +116,13 @@ describe('share comment multi-tier anchor placement', () => {
     expect(textBefore(placeShareComment(page(), repeated))).toBe(
       '评论定位要准：第一个评论在这里，第二个'
     )
-    // Legacy comments without anchorContext still match the first occurrence in their home block.
     expect(
-      textBefore(
-        placeShareComment(page(), {
-          range: repeated.range,
-          quote: repeated.quote
-        })
-      )
-    ).toBe('')
+      placeShareComment(page(), { range: repeated.range, quote: repeated.quote })
+    ).toMatchObject({
+      kind: 'unresolved',
+      block: null,
+      reason: 'ambiguous'
+    })
   })
 
   it('lets a parent list item own its text and comments on whole blocks by their text', () => {
@@ -143,7 +141,7 @@ describe('share comment multi-tier anchor placement', () => {
     expect(placedText(placeShareComment(page(), whole))).toEqual(['跨段落的第一段，结尾在这里。'])
   })
 
-  it('relocates moved text, fuzzy-parks edited quotes near the edit, and parks deleted text near its block or section', () => {
+  it('preserves exact movement and distinguishes rewrites, confirmed gaps and missing references', () => {
     const { body, page } = mount()
     const note = captureShareCommentSelection(page(), select(body, '乙二'))!
 
@@ -166,39 +164,24 @@ describe('share comment multi-tier anchor placement', () => {
       expect(pinched.anchorRanges?.[0]?.toString()).toBe('改过了')
     }
 
-    // Legacy comment without context whose sentence was partially edited and shifted down: fuzzy match relocates it.
-    const editedDoc = mount(
-      [
-        block(1, 1, '<h2>背景</h2>'),
-        block(3, 3, '<p>新插入的一段无关说明。</p>'),
-        block(6, 6, '<p>跨段落的第二段，现在开头就在这里了。</p>')
-      ].join('')
+    const deleted = mount(PAGE.replace(block(11, 11, '<p>跨段落的第一段，结尾在这里。</p>'), ''))
+    const paragraph = captureShareCommentBlock(
+      body.querySelector<HTMLElement>('[data-source-line="11"]')!
     )
-    const fuzzy = placeShareComment(editedDoc.page(), {
-      range: { startLine: 13, endLine: 13 },
-      quote: '跨段落的第二段，开头在这里。'
-    })
-    expect(fuzzy.kind).toBe('unresolved')
-    if (fuzzy.kind === 'unresolved') {
-      expect(fuzzy.block).toBe(editedDoc.body.querySelector('[data-source-line="6"]'))
-      expect(fuzzy.anchorRanges?.length).toBe(1)
-    }
-
-    // Completely deleted quote past end of file: parks on the nearest block instead of null / top 0.
-    const truncated = mount(
-      [block(1, 1, '<h2>其他章节</h2>'), block(3, 3, '<p>只剩下这一段。</p>')].join('')
-    )
-    const parked = placeShareComment(truncated.page(), {
-      range: { startLine: 50, endLine: 50 },
-      quote: '已经彻底删除的旧内容'
-    })
-    expect(parked).toEqual({
+    expect(placeShareComment(deleted.page(), paragraph)).toMatchObject({
       kind: 'unresolved',
-      block: truncated.body.querySelector('[data-source-line="3"]')
+      reason: 'deleted',
+      block: null
+    })
+    const unrelated = mount(block(11, 11, '<p>别的文章。</p>'))
+    expect(placeShareComment(unrelated.page(), paragraph)).toMatchObject({
+      kind: 'unresolved',
+      reason: 'missing',
+      block: null
     })
   })
 
-  it('keeps whole-block drafts and unquoted comments working on image-only or diagram-only pages', () => {
+  it('requires image evidence to place a saved unquoted comment after the block changes', () => {
     const { body, page } = mount(block(1, 1, '<p><img src="./arch.png" alt="arch"></p>'))
     const imageBlock = body.querySelector<HTMLElement>('[data-source-line="1"]')!
     const draft = captureShareCommentBlock(imageBlock)
@@ -207,5 +190,13 @@ describe('share comment multi-tier anchor placement', () => {
       kind: 'block',
       block: imageBlock
     })
+    imageBlock.querySelector('img')!.src = './replacement.png'
+    for (const anchorContext of [draft.anchorContext, undefined]) {
+      expect(placeShareComment(page(), { range: draft.range, anchorContext })).toEqual({
+        kind: 'unresolved',
+        block: null,
+        reason: 'missing'
+      })
+    }
   })
 })

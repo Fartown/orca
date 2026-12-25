@@ -50,7 +50,6 @@ export function useMarkdownPreviewFoundation({
     rootRef,
     renderedContent,
     frontmatterVisibleByFile,
-    sourceWorktree,
     sourceRelativePath,
     markdownComments
   } = source
@@ -124,7 +123,7 @@ export function useMarkdownPreviewFoundation({
     [renderedContent, unsentMarkdownReviewNotes, languageRevision, t]
   )
   const canShowReviewTools = Boolean(
-    markdownAnnotationsEnabled && sourceWorktree && sourceRelativePath !== null
+    markdownAnnotationsEnabled && source.commentOwner && sourceRelativePath !== null
   )
 
   return {

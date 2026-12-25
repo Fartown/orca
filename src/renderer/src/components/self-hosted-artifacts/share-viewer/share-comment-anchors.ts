@@ -1,8 +1,12 @@
+import {
+  captureMarkdownPosition,
+  resolveMarkdownPosition
+} from '@/components/markdown-review-anchor-recovery/markdown-position'
+import { fingerprintPayload } from '../../../../../shared/self-hosted-artifacts/html-fingerprint'
 import { getRichMarkdownLineRangeFromBlocks } from '@/components/editor/rich-markdown/review/rich-markdown-range-bounds'
 import {
   buildMarkdownAnchorDocumentIndex,
   normalizeMarkdownAnchorText,
-  resolveMarkdownReviewAnchorInIndex,
   type MarkdownAnchorBlock,
   type MarkdownAnchorDocumentIndex
 } from '@/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher'
@@ -22,14 +26,22 @@ import type { ShareCommentDraft } from './share-viewer-comments-state'
 
 /**
  * Where a comment lands: on its exact selected text, on its block when it quotes nothing, or
- * unresolved ("Original text changed") parked near its fuzzy match or closest structural block.
+ * unresolved. A guessed original line is not a navigation target.
  */
 export type ShareCommentPlacement =
   | { kind: 'text'; block: HTMLElement; ranges: Range[] }
   | { kind: 'block'; block: HTMLElement }
-  | { kind: 'unresolved'; block: HTMLElement | null; anchorRanges?: Range[] }
+  | {
+      kind: 'unresolved'
+      block: HTMLElement | null
+      anchorRanges?: Range[]
+      reason: 'ambiguous' | 'missing' | 'deleted' | 'changed' | 'hidden'
+    }
 
-export type ShareCommentTarget = Pick<ShareCommentDraft, 'range' | 'quote' | 'anchorContext'>
+export type ShareCommentTarget = Pick<
+  ShareCommentDraft,
+  'range' | 'quote' | 'anchorContext' | 'wholeBlock'
+>
 
 const HEADING_CHILD_SELECTOR =
   ':scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6'
@@ -95,45 +107,41 @@ function collectSurroundingContext(
   lastIndex: number,
   lastEnd: number
 ): ArtifactShareCommentAnchorContext | undefined {
-  const maxContext = ARTIFACT_SHARE_COMMENT_LIMITS.anchorContextText
-  let prefix = page.map(page.blocks[firstIndex]!).text.slice(0, firstStart)
-  for (let index = firstIndex - 1; index >= 0 && prefix.length < maxContext + 8; index -= 1) {
-    const prev = page.map(page.blocks[index]!).text
-    if (prev) {
-      prefix = prefix ? `${prev} ${prefix}` : prev
-    }
+  const doc = page.docIndex()
+  const first = doc.spanByBlock[firstIndex]
+  const last = doc.spanByBlock[lastIndex]
+  if (!first || !last) {
+    return undefined
   }
-  const normalizedPrefix = normalizeMarkdownAnchorText(prefix).slice(-maxContext).trim()
+  const raw = doc.fullText.slice(first.from + firstStart, last.from + lastEnd)
+  const start = first.from + firstStart + raw.length - raw.trimStart().length
+  const { prefix, suffix, heading, length, digest, repeated, ...context } = captureMarkdownPosition(
+    doc,
+    start,
+    start + raw.trim().length
+  )
+  if (!length || !digest || repeated === undefined) {
+    return undefined
+  }
+  return { prefix, suffix, heading, markdown: { ...context, length, digest, repeated } }
+}
 
-  let suffix = page.map(page.blocks[lastIndex]!).text.slice(lastEnd)
-  for (
-    let index = lastIndex + 1;
-    index < page.blocks.length && suffix.length < maxContext + 8;
-    index += 1
-  ) {
-    const next = page.map(page.blocks[index]!).text
-    if (next) {
-      suffix = suffix ? `${suffix} ${next}` : next
-    }
-  }
-  const normalizedSuffix = normalizeMarkdownAnchorText(suffix).slice(0, maxContext).trim()
+function excerpt(text: string): string {
+  return text
+    .slice(0, ARTIFACT_SHARE_COMMENT_LIMITS.quote)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trimEnd()
+}
 
-  let heading = ''
-  for (let index = firstIndex; index >= 0; index -= 1) {
-    const block = page.blocks[index]!
-    const candidate = headingTextForBlock(block, page.map(block).text)
-    if (candidate) {
-      heading = candidate.slice(0, ARTIFACT_SHARE_COMMENT_LIMITS.anchorHeading).trim()
-      break
-    }
-  }
-
-  const context: ArtifactShareCommentAnchorContext = {
-    ...(normalizedPrefix ? { prefix: normalizedPrefix } : {}),
-    ...(normalizedSuffix ? { suffix: normalizedSuffix } : {}),
-    ...(heading ? { heading } : {})
-  }
-  return Object.keys(context).length > 0 ? context : undefined
+function mediaDigest(block: HTMLElement): string | undefined {
+  const images = [...block.querySelectorAll('img')].filter(
+    (img) =>
+      img.closest(SHARE_COMMENT_BLOCK_SELECTOR) === block &&
+      !img.closest('[data-share-comment-chrome]')
+  )
+  return images.length
+    ? fingerprintPayload(images.map((img) => [img.getAttribute('src'), img.getAttribute('alt')]))
+    : undefined
 }
 
 /** The note a text selection makes: the blocks it touches, its visible text, and surrounding context. */
@@ -177,7 +185,7 @@ export function captureShareCommentSelection(
   const anchorContext = collectSurroundingContext(page, firstIndex, firstStart, lastIndex, lastEnd)
   return {
     range,
-    quote: quote.slice(0, ARTIFACT_SHARE_COMMENT_LIMITS.quote),
+    quote: excerpt(quote),
     ...(anchorContext ? { anchorContext } : {})
   }
 }
@@ -185,80 +193,84 @@ export function captureShareCommentSelection(
 /** A note on a whole block, as the app's preview makes it: the block's text is its quote. */
 export function captureShareCommentBlock(block: HTMLElement): ShareCommentDraft {
   const quote = normalizeMarkdownAnchorText(buildShareCommentTextMap(block).text)
+  const image = quote ? undefined : mediaDigest(block)
   const container = block.closest<HTMLElement>('.orca-share-body') ?? block.parentElement
-  let anchorContext: ArtifactShareCommentAnchorContext | undefined
+  let anchorContext: ArtifactShareCommentAnchorContext | undefined = image ? { image } : undefined
   if (container) {
     const page = new ShareCommentPage(container)
     const blockIndex = page.blocks.indexOf(block)
-    if (blockIndex !== -1) {
+    if (quote && blockIndex !== -1) {
       const length = page.map(block).text.length
       anchorContext = collectSurroundingContext(page, blockIndex, 0, blockIndex, length)
     }
   }
   return {
     range: readShareCommentBlockRange(block),
-    ...(quote ? { quote: quote.slice(0, ARTIFACT_SHARE_COMMENT_LIMITS.quote) } : {}),
+    ...(quote ? { quote: excerpt(quote) } : {}),
     ...(anchorContext ? { anchorContext } : {}),
     wholeBlock: true
   }
 }
 
-/**
- * Places a comment via the shared multi-tier anchor matcher:
- * exact match with context disambiguation -> fuzzy relocation -> heading/line/nearest-block park.
- */
 export function placeShareComment(
   page: ShareCommentPage,
   target: ShareCommentTarget
 ): ShareCommentPlacement {
-  const resolution = resolveMarkdownReviewAnchorInIndex(page.docIndex(), {
-    startLine: target.range.startLine,
-    endLine: target.range.endLine,
+  const doc = page.docIndex()
+  const context = target.anchorContext
+  if (!target.quote) {
+    const matches = page.blocks.filter(
+      (block, i) =>
+        !doc.blocks[i]?.text &&
+        (context?.image
+          ? mediaDigest(block) === context.image
+          : target.wholeBlock &&
+            doc.blocks[i]?.startLine === target.range.startLine &&
+            doc.blocks[i]?.endLine === target.range.endLine)
+    )
+    if (matches.length !== 1) {
+      return { kind: 'unresolved', block: null, reason: matches.length ? 'ambiguous' : 'missing' }
+    }
+    const block = matches[0]!
+    return block.closest('details:not([open]), [hidden]')
+      ? { kind: 'unresolved', block: block.closest('[hidden]') ? null : block, reason: 'hidden' }
+      : { kind: 'block', block }
+  }
+  const resolved = resolveMarkdownPosition(doc, {
     quote: target.quote,
-    anchorContext: target.anchorContext
+    anchorContext: {
+      prefix: context?.prefix,
+      suffix: context?.suffix,
+      heading: context?.heading,
+      ...context?.markdown
+    }
   })
-
-  if (resolution.kind === 'exact') {
-    const ranges: Range[] = []
-    let firstBlock: HTMLElement | null = null
-    for (const seg of resolution.segments) {
-      const block = page.blocks[seg.blockIndex]
-      if (!block) {
-        continue
-      }
-      const range = shareCommentTextRange(page.map(block), seg.start, seg.end)
-      if (range) {
-        firstBlock ??= block
-        ranges.push(range)
-      }
-    }
-    if (firstBlock && ranges.length > 0) {
-      return { kind: 'text', block: firstBlock, ranges }
-    }
-    return { kind: 'unresolved', block: page.blocks[resolution.blockIndex] ?? null }
+  if (!('segments' in resolved)) {
+    return { kind: 'unresolved', block: null, reason: resolved.kind }
   }
-
-  if (resolution.kind === 'block') {
-    const block = page.blocks[resolution.blockIndex]
-    return block ? { kind: 'block', block } : { kind: 'unresolved', block: null }
-  }
-
-  if (resolution.kind === 'fuzzy') {
-    const block = page.blocks[resolution.blockIndex] ?? null
-    if (!block) {
-      return { kind: 'unresolved', block: null }
+  const ranges: Range[] = []
+  for (const segment of resolved.segments) {
+    const block = page.blocks[segment.blockIndex]
+    const range = block && shareCommentTextRange(page.map(block), segment.start, segment.end)
+    if (!range) {
+      return { kind: 'unresolved', block: null, reason: 'missing' }
     }
-    const range = shareCommentTextRange(page.map(block), resolution.start, resolution.end)
-    return {
-      kind: 'unresolved',
-      block,
-      ...(range ? { anchorRanges: [range] } : {})
+    const element = range.startContainer.parentElement
+    const closed = element?.closest('details:not([open])')
+    if (closed && !element?.closest('summary')) {
+      return { kind: 'unresolved', block, reason: 'hidden' }
     }
+    if (element?.closest('[hidden]') || block.closest('[hidden]')) {
+      return { kind: 'unresolved', block: null, reason: 'hidden' }
+    }
+    ranges.push(range)
   }
-
-  if (resolution.kind === 'nearby') {
-    return { kind: 'unresolved', block: page.blocks[resolution.blockIndex] ?? null }
+  const first = resolved.segments[0]
+  const block = first && page.blocks[first.blockIndex]
+  if (!block) {
+    return { kind: 'unresolved', block: null, reason: 'missing' }
   }
-
-  return { kind: 'unresolved', block: null }
+  return resolved.kind === 'exact'
+    ? { kind: 'text', block, ranges }
+    : { kind: 'unresolved', block, reason: 'changed', anchorRanges: ranges }
 }

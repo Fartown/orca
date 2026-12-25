@@ -3,19 +3,25 @@ import { mkdirSync, watch, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
 import { relativePathInsideRoot } from '../../shared/file-access/cross-platform-path'
-import { parseExecutionHostId } from '../../shared/execution-host/execution-host'
-import type { ArtifactShareComment } from '../../shared/self-hosted-artifacts/artifact-share-comments-contract'
+import { folderIdOfSelector } from '../../shared/workspace/identity/workspace-scope'
 import {
   OWNER_RPC_CALLER_SCOPE,
   type RpcCallerScope
 } from '../runtime/rpc/callers/rpc-caller-scope'
+import type { ArtifactShareCommentImportRecord } from './store/artifact-share-comment-import-ledger'
 import {
+  withArtifactShareCommentImportLedger,
   listArtifactShareCommentFiles,
-  readArtifactShareCommentImportLedger,
-  recordArtifactShareCommentImports,
-  type ArtifactShareCommentImportRecord,
+  withCurrentArtifactShareCommentFile,
   type StoredArtifactShareCommentFile
 } from './store/artifact-share-comments'
+import {
+  artifactShareReviewNoteId,
+  needsSync,
+  commentVersion,
+  toReviewNote,
+  untouchedReviewNote
+} from './artifact-share-review-note'
 import {
   artifactShareCommentImportLedgerPath,
   artifactShareCommentsDir
@@ -27,62 +33,63 @@ type ImportWorktree = { id: string; path: string; hostId?: string; diffComments?
 
 /** The slice of the workspace runtime that owns review notes on this computer. */
 export type ArtifactShareCommentImportRuntime = {
-  resolveWorktreeForContainedPath(path: string): Promise<ImportWorktree | null>
+  peekPublishedWorkspaceFileTarget(request: {
+    absolutePath: string
+    executionHostId: 'local'
+  }): { worktree: ImportWorktree; executionHostId: string } | null | undefined
+  listManagedWorktrees(repo: undefined, limit: number): Promise<unknown>
+  updateFolderWorkspace(
+    id: string,
+    updates: { diffComments: DiffComment[]; diffCommentsBase: DiffComment[] },
+    options: { requireUniqueId: true }
+  ): Promise<{ diffComments?: DiffComment[] } | null>
   showManagedWorktree(selector: string, requiredHostId?: 'local'): Promise<ImportWorktree>
   updateManagedWorktreeMeta(
     selector: string,
     updates: { diffComments: DiffComment[]; diffCommentsBase: DiffComment[] },
     writer: RpcCallerScope | undefined
-  ): Promise<unknown>
+  ): Promise<{ diffComments?: DiffComment[] } | void>
 }
 
-export function artifactShareReviewNoteId(commentId: string): string {
-  return `share-comment-${commentId}`
-}
-
-function toReviewNote(
-  worktreeId: string,
-  filePath: string,
-  comment: ArtifactShareComment
-): DiffComment {
-  const createdAt = Date.parse(comment.createdAt)
-  return {
-    id: artifactShareReviewNoteId(comment.id),
-    worktreeId,
-    filePath,
-    source: 'markdown',
-    ...(comment.startLine === comment.endLine ? {} : { startLine: comment.startLine }),
-    lineNumber: comment.endLine,
-    ...(comment.quote ? { selectedText: comment.quote } : {}),
-    // Why the name in the body: notes have no author field, and the agent should know who asked.
-    body: comment.author
-      ? `${comment.author} via share link: ${comment.body}`
-      : `Via share link: ${comment.body}`,
-    createdAt: Number.isFinite(createdAt) ? createdAt : Date.now(),
-    side: 'modified'
+async function localWorkspace(
+  runtime: ArtifactShareCommentImportRuntime,
+  absolutePath: string
+): Promise<ImportWorktree | null> {
+  const request = { absolutePath, executionHostId: 'local' } as const
+  // A published snapshot can predate a newly added workspace. Let the catalog refresh it first.
+  await runtime.listManagedWorktrees(undefined, 1)
+  const target = runtime.peekPublishedWorkspaceFileTarget(request)
+  if (target?.executionHostId !== 'local') {
+    return null
   }
+  const { worktree } = target
+  return folderIdOfSelector(worktree.id)
+    ? worktree
+    : runtime.showManagedWorktree(`id:${worktree.id}`, 'local')
 }
 
-/** Only workspaces this process runs on this computer; an SSH-routed row with the same path is not it. */
-function isOnThisComputer(worktree: ImportWorktree): boolean {
-  return !worktree.hostId || parseExecutionHostId(worktree.hostId)?.kind === 'local'
+async function saveNotes(
+  runtime: ArtifactShareCommentImportRuntime,
+  worktree: ImportWorktree,
+  diffComments: DiffComment[]
+): Promise<DiffComment[]> {
+  const mutation = { diffComments, diffCommentsBase: worktree.diffComments ?? [] }
+  const folderId = folderIdOfSelector(worktree.id)
+  const saved = folderId
+    ? await runtime.updateFolderWorkspace(folderId, mutation, { requireUniqueId: true })
+    : await runtime.updateManagedWorktreeMeta(`id:${worktree.id}`, mutation, OWNER_RPC_CALLER_SCOPE)
+  if (folderId && !saved) {
+    throw new Error('The folder workspace is no longer available')
+  }
+  if (saved) {
+    return saved.diffComments ?? []
+  }
+  return (await runtime.showManagedWorktree(`id:${worktree.id}`, 'local')).diffComments ?? []
 }
 
 const DELETED_VERSION = 'deleted'
 
 type Ledger = ReadonlyMap<string, ArtifactShareCommentImportRecord>
-
-function commentVersion(comment: ArtifactShareComment): string {
-  return comment.updatedAt ?? comment.createdAt
-}
-
-/** A note follows its comment only while it still holds exactly what the import wrote. */
-function isUntouched(
-  note: DiffComment | undefined,
-  record: ArtifactShareCommentImportRecord
-): boolean {
-  return note !== undefined && record.noteBody !== null && note.body === record.noteBody
-}
 
 /**
  * Keeps review notes in step with reader comments: new comments become notes, an author's edit
@@ -94,21 +101,31 @@ export async function importArtifactShareComments(input: {
   ledgerPath: string
   runtime: ArtifactShareCommentImportRuntime
 }): Promise<number> {
-  const ledger = readArtifactShareCommentImportLedger(input.ledgerPath)
-  const records = new Map<string, ArtifactShareCommentImportRecord>()
   const failures: unknown[] = []
   let changed = 0
-  for (const file of listArtifactShareCommentFiles(input.home)) {
-    try {
-      changed += await syncCommentFile(input.runtime, file, ledger, records)
-    } catch (error) {
-      // Why: one workspace that cannot be written must not hold back notes for the others.
-      failures.push(error)
+  await withArtifactShareCommentImportLedger(input.ledgerPath, async (ledger, records) => {
+    for (const file of await listArtifactShareCommentFiles(input.home)) {
+      if (
+        !file.comments.some((comment) => needsSync(comment, ledger)) &&
+        !file.deletedIds.some((id) => ledger.get(id)?.version !== DELETED_VERSION)
+      ) {
+        continue
+      }
+      try {
+        const absolutePath = join(file.rootPath, file.relativePath)
+        const worktree = await localWorkspace(input.runtime, absolutePath)
+        const path = worktree && relativePathInsideRoot(worktree.path, absolutePath)
+        if (worktree && path) {
+          changed += await withCurrentArtifactShareCommentFile(input.home, file, (current) =>
+            syncCommentFile(input.runtime, worktree, path, current, ledger, records)
+          )
+        }
+      } catch (error) {
+        // A failed workspace write must not advance that file's ledger or block other files.
+        failures.push(error)
+      }
     }
-  }
-  if (records.size > 0) {
-    await recordArtifactShareCommentImports(input.ledgerPath, records)
-  }
+  })
   if (failures.length > 0) {
     throw failures[0]
   }
@@ -117,77 +134,98 @@ export async function importArtifactShareComments(input: {
 
 async function syncCommentFile(
   runtime: ArtifactShareCommentImportRuntime,
+  worktree: ImportWorktree,
+  filePath: string,
   file: StoredArtifactShareCommentFile,
   ledger: Ledger,
   records: Map<string, ArtifactShareCommentImportRecord>
 ): Promise<number> {
-  const added = file.comments.filter((comment) => !ledger.has(comment.id))
-  const edited = file.comments.filter((comment) => {
-    const record = ledger.get(comment.id)
-    return (
-      record !== undefined && record.noteBody !== null && record.version !== commentVersion(comment)
-    )
-  })
-  const deleted = file.deletedIds.filter((id) => {
-    const record = ledger.get(id)
-    return record !== undefined && record.version !== DELETED_VERSION
-  })
-  if (added.length + edited.length + deleted.length === 0) {
-    return 0
-  }
-  const absolutePath = join(file.rootPath, file.relativePath)
-  const owner = await runtime.resolveWorktreeForContainedPath(absolutePath)
-  if (!owner || !isOnThisComputer(owner)) {
-    return 0
-  }
-  const worktree = await runtime.showManagedWorktree(`id:${owner.id}`, 'local')
-  const filePath = relativePathInsideRoot(worktree.path, absolutePath)
-  if (!filePath) {
-    return 0
-  }
   const base = worktree.diffComments ?? []
   const notesById = new Map(base.map((note) => [note.id, note]))
-  let next = [...base]
-  let changes = 0
-  for (const comment of added) {
-    const note = toReviewNote(worktree.id, filePath, comment)
-    if (!notesById.has(note.id)) {
-      next.push(note)
-      changes += 1
+  const pending = new Map<string, ArtifactShareCommentImportRecord>()
+  const changes = new Map<string, DiffComment | null>()
+  for (const comment of file.comments) {
+    if (!needsSync(comment, ledger)) {
+      continue
     }
-    records.set(comment.id, { version: commentVersion(comment), noteBody: note.body })
-  }
-  for (const comment of edited) {
     const record = ledger.get(comment.id)
-    const noteId = artifactShareReviewNoteId(comment.id)
-    const current = notesById.get(noteId)
-    if (record && isUntouched(current, record)) {
-      const body = toReviewNote(worktree.id, filePath, comment).body
-      next = next.map((note) => (note.id === noteId ? { ...note, body, sentAt: undefined } : note))
-      records.set(comment.id, { version: commentVersion(comment), noteBody: body })
-      changes += 1
-    } else {
-      records.set(comment.id, { version: commentVersion(comment), noteBody: null })
+    const note = toReviewNote(worktree.id, filePath, comment)
+    const current = notesById.get(note.id)
+    const version = commentVersion(comment)
+    pending.set(comment.id, { version, noteBody: null })
+    if (!current && record) {
+      // A cleared or delivered note stays gone even when a reader edits the public comment.
+      continue
     }
+    if (current) {
+      const baseline = current.markdownImport ?? current.htmlImport
+      if (!baseline || !untouchedReviewNote(current) || current.filePath !== filePath) {
+        continue
+      }
+      // Recover a workspace write that succeeded just before a ledger write failed.
+      if (Date.parse(baseline.version) >= Date.parse(version)) {
+        pending.set(comment.id, {
+          version: baseline.version,
+          fingerprint: baseline.fingerprint,
+          noteBody: null
+        })
+        continue
+      }
+    }
+    changes.set(note.id, note)
+    pending.set(comment.id, {
+      version,
+      noteBody: null,
+      fingerprint: (note.markdownImport ?? note.htmlImport)?.fingerprint
+    })
   }
-  for (const id of deleted) {
+  for (const id of file.deletedIds) {
     const record = ledger.get(id)
-    const noteId = artifactShareReviewNoteId(id)
-    if (record && isUntouched(notesById.get(noteId), record)) {
-      next = next.filter((note) => note.id !== noteId)
-      changes += 1
+    if (record?.version === DELETED_VERSION) {
+      continue
     }
-    records.set(id, { version: DELETED_VERSION, noteBody: null })
+    const noteId = artifactShareReviewNoteId(id)
+    const current = notesById.get(noteId)
+    if (
+      current &&
+      current.filePath === filePath &&
+      (!record || record.fingerprint) &&
+      untouchedReviewNote(current)
+    ) {
+      changes.set(noteId, null)
+    }
+    pending.set(id, { version: DELETED_VERSION, noteBody: null })
   }
-  if (changes > 0) {
-    // Why the base: the owner merges, so notes another client added meanwhile are kept.
-    await runtime.updateManagedWorktreeMeta(
-      `id:${worktree.id}`,
-      { diffComments: next, diffCommentsBase: base },
-      OWNER_RPC_CALLER_SCOPE
-    )
+  let changed = 0
+  if (changes.size) {
+    const next = base.flatMap((note) => {
+      const update = changes.get(note.id)
+      return update === null ? [] : [update ?? note]
+    })
+    for (const [id, note] of changes) {
+      if (note && !notesById.has(id)) {
+        next.push(note)
+      }
+    }
+    const saved = await saveNotes(runtime, worktree, next)
+    const savedById = new Map(saved.map((note) => [note.id, note]))
+    for (const [id, note] of changes) {
+      const actual = savedById.get(id)
+      if (
+        note
+          ? actual?.body === note.body &&
+            (actual.markdownImport ?? actual.htmlImport)?.fingerprint ===
+              (note.markdownImport ?? note.htmlImport)?.fingerprint
+          : !actual
+      ) {
+        changed++
+      }
+    }
   }
-  return changes
+  for (const [id, record] of pending) {
+    records.set(id, record)
+  }
+  return changed
 }
 
 /**
@@ -221,7 +259,10 @@ export function startArtifactShareCommentImport(input: {
   let watcher: FSWatcher | null = null
   try {
     mkdirSync(artifactShareCommentsDir(input.home), { recursive: true, mode: 0o700 })
-    watcher = watch(artifactShareCommentsDir(input.home), () => {
+    watcher = watch(artifactShareCommentsDir(input.home), (_event, filename) => {
+      if (filename && !filename.endsWith('.json')) {
+        return
+      }
       if (timer) {
         clearTimeout(timer)
       }
@@ -241,29 +282,34 @@ export function startArtifactShareCommentImport(input: {
   }
 }
 
-/**
- * Deleting a comment also deletes the review note it became here, so a handled comment does not
- * linger in Orca. Notes in workspaces on other computers are theirs to keep.
- */
+/** A CLI deletion on this computer removes only proven, untouched imported copies. */
 export async function removeArtifactShareReviewNotes(
   runtime: ArtifactShareCommentImportRuntime,
   absolutePath: string,
   commentIds: readonly string[]
 ): Promise<number> {
-  const owner = await runtime.resolveWorktreeForContainedPath(absolutePath)
-  if (!owner || !isOnThisComputer(owner) || commentIds.length === 0) {
+  const worktree = await localWorkspace(runtime, absolutePath)
+  if (!worktree || commentIds.length === 0) {
     return 0
   }
-  const worktree = await runtime.showManagedWorktree(`id:${owner.id}`, 'local')
+  const filePath = relativePathInsideRoot(worktree.path, absolutePath)
+  if (!filePath) {
+    return 0
+  }
   const noteIds = new Set(commentIds.map(artifactShareReviewNoteId))
   const base = worktree.diffComments ?? []
-  const kept = base.filter((note) => !noteIds.has(note.id))
-  if (kept.length !== base.length) {
-    await runtime.updateManagedWorktreeMeta(
-      `id:${worktree.id}`,
-      { diffComments: kept, diffCommentsBase: base },
-      OWNER_RPC_CALLER_SCOPE
-    )
+  const removable = base.filter(
+    (note) => noteIds.has(note.id) && note.filePath === filePath && untouchedReviewNote(note)
+  )
+  if (!removable.length) {
+    return 0
   }
-  return base.length - kept.length
+  const ids = new Set(removable.map((note) => note.id))
+  const saved = await saveNotes(
+    runtime,
+    worktree,
+    base.filter((note) => !ids.has(note.id))
+  )
+  const remaining = new Set(saved.map((note) => note.id))
+  return removable.filter((note) => !remaining.has(note.id)).length
 }

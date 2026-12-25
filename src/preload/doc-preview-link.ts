@@ -1,3 +1,4 @@
+import { installHtmlCommentGuest } from '../shared/self-hosted-artifacts/html-comment-guest'
 import { installBrowserGuestNativeToolKeys } from './browser/element-grab/browser-guest-native-tool-keys'
 import { installBrowserGuestExecution } from './browser/element-grab/browser-guest-execution'
 import {
@@ -12,11 +13,12 @@ import { BROWSER_GUEST_PAGE_VISIBILITY_CHANNEL } from '../shared/browser/guest-l
 
 // Raw require keeps the sandboxed preload standalone in the CJS build.
 const electron: {
-  ipcRenderer: Pick<IpcRenderer, 'send' | 'sendSync' | 'on'>
+  ipcRenderer: Pick<IpcRenderer, 'send' | 'sendToHost' | 'sendSync' | 'on'>
   webFrame: WebFrame
 } = require('electron')
 const { ipcRenderer, webFrame } = electron
 if (process.isMainFrame) {
+  installHtmlCommentGuest(ipcRenderer)
   const retireNativePolicy = installBrowserGuestNativeToolKeys({
     send: (channel, payload) => ipcRenderer.send(channel, payload),
     on: (channel, listener) =>

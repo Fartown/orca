@@ -49,11 +49,22 @@ function fileTarget(ctx: HandlerContext) {
 
 async function readComments(ctx: HandlerContext): Promise<void> {
   reject(ctx)
+  const target = fileTarget(ctx)
   const response = await ctx.client.call<ArtifactShareCommentsResult>(
     'artifactShare.comments',
-    fileTarget(ctx)
+    target
   )
-  printResult(response, ctx.json, formatArtifactShareComments)
+  // Older hosts return only saved lines. Keep both JSON and text explicit about that.
+  const markdown = /\.(md|markdown)$/i.test(target.sourcePath)
+  if (markdown || /\.html?$/i.test(target.sourcePath)) {
+    for (const comment of response.result.comments) {
+      comment.sourceLocation ??= {
+        page: 'not-checked',
+        currentSource: { state: 'unverified', reason: 'not-checked' }
+      }
+    }
+  }
+  printResult(response, ctx.json, (result) => formatArtifactShareComments(result, markdown))
 }
 
 export const ARTIFACT_SHARE_CLI_HANDLERS: Record<string, CommandHandler> = {

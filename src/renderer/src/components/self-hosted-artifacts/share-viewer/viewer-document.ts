@@ -6,7 +6,9 @@ export const SHARE_ROOT_ELEMENT_ID = 'orca-share-root'
 const ShareDocument = z.object({
   title: z.string(),
   relativePath: z.string(),
-  markdown: z.string(),
+  html: z.literal(true).optional(),
+  sourceVersion: z.string().optional(),
+  markdown: z.string().default(''),
   computer: z.string()
 })
 export type ShareDocument = z.infer<typeof ShareDocument>

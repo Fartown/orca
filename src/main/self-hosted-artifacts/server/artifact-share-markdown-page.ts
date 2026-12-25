@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { basename } from 'node:path'
+import { markdownRevision } from './artifact-share-markdown-revision'
 import type { ArtifactShareViewerAssets } from './artifact-share-viewer-assets'
 
 export const ARTIFACT_SHARE_DOCUMENT_ELEMENT_ID = 'orca-share-document'
@@ -70,14 +71,17 @@ function embedJson(value: unknown): string {
     .replace(/\u2029/g, '\\u2029')
 }
 
-export function buildArtifactShareMarkdownPage(input: {
+export function buildArtifactShareDocumentPage(input: {
   relativePath: string
-  markdown: string
+  markdown?: string
   computerLabel: string
   viewer: ArtifactShareViewerAssets | null
 }): string {
   const title = escapeHtml(basename(input.relativePath))
-  const fallback = `<pre class="orca-share-fallback">${escapeHtml(input.markdown)}</pre>`
+  const fallback =
+    input.markdown === undefined
+      ? '<a href="?raw=1">HTML</a>'
+      : `<pre class="orca-share-fallback">${escapeHtml(input.markdown)}</pre>`
   if (!input.viewer) {
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title></head><body>${fallback}</body></html>`
   }
@@ -86,7 +90,9 @@ export function buildArtifactShareMarkdownPage(input: {
   const documentJson = embedJson({
     title: basename(input.relativePath),
     relativePath: input.relativePath,
-    markdown: input.markdown,
+    ...(input.markdown === undefined
+      ? { html: true }
+      : { markdown: input.markdown, sourceVersion: markdownRevision(input.markdown) }),
     computer: input.computerLabel
   })
   return `<!DOCTYPE html>
