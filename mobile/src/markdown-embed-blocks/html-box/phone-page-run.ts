@@ -60,7 +60,6 @@ export type PhonePageRun = {
   wear: (scheme: MobileColorScheme) => void
   rest: (on: boolean) => void
   fill: (on: boolean) => void
-  close: () => void
 }
 
 type Fields = Record<string, unknown>
@@ -79,8 +78,9 @@ const readRequest = ({ url, method, headers, body }: Fields): PageRequest => ({
 })
 
 /**
- * Starts a page inside `holder`; null when it was no longer wanted by the time it could start. With
- * `isReplacement` nothing is shown of it before all of it is there: the reader still sees the page before it.
+ * Starts a page inside `holder`, to run until `signal` ends it; null when that was before it could
+ * start. With `isReplacement` nothing is shown of it before all of it is there: the reader still
+ * sees the page before it.
  */
 export async function startPhonePage(args: {
   holder: HTMLElement
@@ -237,6 +237,11 @@ export async function startPhonePage(args: {
     frame.contentWindow?.postMessage(mobileNativeChatVisualDocumentMessage(html, title), '*')
   })
   const starting = setTimeout(() => onEvent({ kind: 'ended', why: 'silent' }), SILENT_MS)
+  signal.addEventListener('abort', () => {
+    clearTimeout(starting)
+    connection.close()
+    frame.remove()
+  })
   holder.append(frame)
 
   return {
@@ -251,11 +256,6 @@ export async function startPhonePage(args: {
     fill(on) {
       now.filling = on
       tellFill()
-    },
-    close() {
-      clearTimeout(starting)
-      connection.close()
-      frame.remove()
     }
   }
 }

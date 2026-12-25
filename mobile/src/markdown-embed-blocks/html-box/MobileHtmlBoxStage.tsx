@@ -51,6 +51,12 @@ const heights = new BoundedMap<string, number>({
   sizeOf: (_, source) => source.length * 2
 })
 
+/** A page from when it is started until it ends; `run` is null before there is anything of it. */
+type Running = { ended: AbortController; run: PhonePageRun | null; leave: () => void }
+
+/** What is no longer heard of a page once the one that is to take its place is on its way. */
+const OF_ITS_PLACE = new Set<PhonePageEvent['kind']>(['height', 'shown', 'ended'])
+
 /** What goes over what the reader sees, and is not for a page that is put away. */
 const OVER_THE_SCREEN = new Set<PhonePageEvent['kind']>(['link', 'file', 'play', 'fill', 'reveal'])
 
@@ -76,7 +82,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const holderRef = useRef<HTMLDivElement>(null)
   /** The page, and before it the one it takes the place of, until all of it is there. */
-  const runsRef = useRef<PhonePageRun[]>([])
+  const runsRef = useRef<Running[]>([])
   const wantedRef = useRef(false)
   const touchedRef = useRef(false)
   const closedRef = useRef<AbortController | null>(null)
@@ -127,8 +133,13 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     setHeight(next ? null : (heights.peek(source) ?? null))
     setState('stopped')
   }
-  const post = async (request: PageRequest, closed: AbortSignal): Promise<void> => {
-    const turn = ++turnRef.current
+  const post = async (
+    request: PageRequest,
+    isReplaced: boolean,
+    closed: AbortSignal
+  ): Promise<void> => {
+    // What a page is sent as an answer is not to take the place of the one after it.
+    const turn = isReplaced ? null : ++turnRef.current
     setPosting((count) => count + 1)
     try {
       const next = answerToRun(await pageFilesFrom(contact, closed).send(request))
@@ -147,8 +158,17 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
       setPosting((count) => count - 1)
     }
   }
-  const hear = useEffectEvent((event: PhonePageEvent): void => {
-    if (!isSeen && OVER_THE_SCREEN.has(event.kind)) {
+  const end = (next: 'stopped' | 'left' | 'failed'): void => {
+    runsRef.current.splice(0).forEach(({ ended }) => ended.abort())
+    setState(next)
+  }
+  const hear = useEffectEvent((event: PhonePageEvent, from: Running): void => {
+    const isReplaced = runsRef.current.at(-1) !== from
+    if (
+      from.ended.signal.aborted ||
+      (isReplaced && OF_ITS_PLACE.has(event.kind)) ||
+      (!isSeen && OVER_THE_SCREEN.has(event.kind))
+    ) {
       return
     }
     switch (event.kind) {
@@ -159,7 +179,10 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         setHeight(event.height)
         break
       case 'shown':
-        runsRef.current.splice(0, runsRef.current.length - 1).forEach((run) => run.close())
+        for (const { ended } of runsRef.current.splice(0, runsRef.current.length - 1)) {
+          ended.abort()
+          touchedRef.current = false
+        }
         setState('shown')
         break
       case 'link':
@@ -174,7 +197,7 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         )
         break
       case 'post':
-        void post(event.request, closedRef.current!.signal)
+        void post(event.request, isReplaced, closedRef.current!.signal)
         break
       case 'play':
         setPlaying(event.media)
@@ -193,15 +216,31 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         revealInFrame(holderRef.current!, event)
         break
       case 'ended':
-        setState('failed')
+        // One that left waits for the reader: a page that leaves as it opens would open forever.
+        if (event.why === 'left') {
+          end('left')
+        } else {
+          setState('failed')
+        }
         break
     }
   })
-  const start = useEffectEvent((signal: AbortSignal, end: (next: 'left') => void) => {
+  const start = useEffectEvent((): void => {
     // Of the pages before it only the one the reader sees stays, until this one takes its place.
     const isReplacement = state === 'shown'
-    runsRef.current.splice(isReplacement ? 1 : 0).forEach((run) => run.close())
-    return startPhonePage({
+    touchedRef.current &&= isReplacement
+    runsRef.current.splice(isReplacement ? 1 : 0).forEach(({ ended }) => ended.abort())
+    runsRef.current.forEach(({ leave }) => leave())
+    const leave = joinLivePages({
+      distance: () => (wantedRef.current ? null : distanceFromScreen(blockRef.current)),
+      isTouched: () => touchedRef.current,
+      stop: () => end('stopped')
+    })
+    const running: Running = { ended: new AbortController(), run: null, leave }
+    const { signal } = running.ended
+    signal.addEventListener('abort', leave)
+    runsRef.current.push(running)
+    startPhonePage({
       holder: holderRef.current!,
       isReplacement,
       run: toRun,
@@ -214,24 +253,20 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
         frame: t('markdownEmbedBlocks.noFrame', 'Other sites can’t be shown here on the phone'),
         open: t('markdown.remoteImage.openInBrowser', 'Open in browser')
       },
-      onEvent: (event) => {
-        if (signal.aborted) {
-          return
-        }
-        if (event.kind === 'ended' && event.why === 'left') {
-          end('left')
-        } else {
-          hear(event)
-        }
-      },
+      onEvent: (event) => hear(event, running),
       signal
-    })
+    }).then(
+      (run) => {
+        running.run = run
+        settle(run)
+      },
+      () => signal.aborted || end('failed')
+    )
   })
-  const settle = useEffectEvent((run: PhonePageRun): void => {
-    runsRef.current.push(run)
-    run.wear(scheme)
-    run.rest(!wanted)
-    run.fill(full)
+  const settle = useEffectEvent((run: PhonePageRun | null): void => {
+    run?.wear(scheme)
+    run?.rest(!wanted)
+    run?.fill(full)
   })
 
   useEffect(() => {
@@ -240,44 +275,22 @@ export function MobileHtmlBoxStage({ source }: { source: string }) {
     const { current: runs } = runsRef
     return () => {
       closed.abort()
-      runs.splice(0).forEach((run) => run.close())
+      runs.splice(0).forEach(({ ended }) => ended.abort())
     }
   }, [])
   // What the page before was sent as an answer is not to take the place of this one.
   useEffect(() => void (turnRef.current += 1), [source])
   useEffect(() => {
-    if (times === 0) {
-      return
+    if (times > 0) {
+      start()
     }
-    const ended = new AbortController()
-    touchedRef.current = false
-    const close = (): void => {
-      ended.abort()
-      leave()
-    }
-    // One that left waits for the reader: a page that leaves as it opens would open forever.
-    const end = (next: 'stopped' | 'left' | 'failed'): void => {
-      close()
-      runsRef.current.splice(0).forEach((run) => run.close())
-      setState(next)
-    }
-    const leave = joinLivePages({
-      distance: () => (wantedRef.current ? null : distanceFromScreen(blockRef.current)),
-      isTouched: () => touchedRef.current,
-      stop: () => end('stopped')
-    })
-    start(ended.signal, end).then(
-      (run) => run && settle(run),
-      () => ended.signal.aborted || end('failed')
-    )
-    return close
   }, [times])
   useEffect(() => {
     wantedRef.current = wanted
-    runsRef.current.forEach((run) => run.rest(!wanted))
+    runsRef.current.forEach(({ run }) => run?.rest(!wanted))
   }, [wanted])
-  useEffect(() => runsRef.current.forEach((run) => run.wear(scheme)), [scheme])
-  useEffect(() => runsRef.current.forEach((run) => run.fill(full)), [full])
+  useEffect(() => runsRef.current.forEach(({ run }) => run?.wear(scheme)), [scheme])
+  useEffect(() => runsRef.current.forEach(({ run }) => run?.fill(full)), [full])
 
   useLayoutEffect(() => {
     const block = blockRef.current!
