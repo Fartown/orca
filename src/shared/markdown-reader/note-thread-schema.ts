@@ -16,6 +16,7 @@ export const NoteReplySchema = lazyZodSchema(() =>
     id: z.string().min(1).max(200),
     body: NoteReplyBodySchema,
     author: AgentNameSchema.optional(),
+    fromReader: z.literal(true).optional(),
     createdAt: z.number().finite(),
     updatedAt: z.number().finite().optional()
   })
@@ -24,5 +25,9 @@ export const NoteReplySchema = lazyZodSchema(() =>
 export const NoteRepliesSchema = lazyZodSchema(() => z.array(NoteReplySchema).max(NOTE_REPLIES_MAX))
 
 export const NoteResolutionSchema = lazyZodSchema(() =>
-  z.object({ at: z.number().finite(), by: AgentNameSchema.optional() })
+  z.object({
+    at: z.number().finite(),
+    by: AgentNameSchema.optional(),
+    fromReader: z.literal(true).optional()
+  })
 )

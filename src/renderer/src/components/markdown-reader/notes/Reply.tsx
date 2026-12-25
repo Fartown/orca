@@ -35,13 +35,19 @@ export function Reply({
   return (
     <div className="markdown-reader-reply">
       <div className="markdown-reader-note-meta">
-        <strong>{reply.author ?? t('markdownReader.notes.you', 'You')}</strong>
+        <strong>
+          {reply.fromReader
+            ? t('markdownReader.notes.reader', 'Reader')
+            : (reply.author ?? t('markdownReader.notes.you', 'You'))}
+        </strong>
         <When at={reply.createdAt} />
         {isActive && canWrite && text === null && !reply.author ? (
           <span className="ml-auto flex">
-            <Button variant="ghost" size="xs" onClick={() => setText(reply.body)}>
-              {t('markdownReader.notes.edit', 'Edit')}
-            </Button>
+            {reply.fromReader ? null : (
+              <Button variant="ghost" size="xs" onClick={() => setText(reply.body)}>
+                {t('markdownReader.notes.edit', 'Edit')}
+              </Button>
+            )}
             <Button variant="ghost" size="xs" onClick={onRemove}>
               {t('markdownReader.notes.delete', 'Delete')}
             </Button>

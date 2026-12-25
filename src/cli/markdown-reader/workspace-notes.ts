@@ -102,7 +102,7 @@ export function workspaceComment(note: DiffComment): WorkspaceComment {
     ...(note.resolved?.by && { resolvedBy: note.resolved.by }),
     replies: (note.replies ?? []).map((reply) => ({
       id: reply.id,
-      author: reply.author ?? null,
+      author: reply.fromReader ? 'Reader' : (reply.author ?? null),
       body: reply.body,
       createdAt: new Date(reply.createdAt).toISOString()
     }))

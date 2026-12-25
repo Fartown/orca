@@ -24,7 +24,7 @@ import {
 import type { StateWriteOptions } from '../loading-store/profile-writing/write-scheduling'
 import { findFolderWorkspace } from './folder-workspace-index'
 import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
-import { mergeWorkspaceReviewNotes } from '../../../shared/self-hosted-artifacts/cleared-share-notes'
+import { mergeWorkspaceReviewNotes } from '../../self-hosted-artifacts/workspace-review-notes'
 
 export type FolderWorkspaceMutationOperations = {
   state: PersistedState

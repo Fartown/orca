@@ -1,8 +1,8 @@
 import { getIntlLocale } from '@/i18n/i18n'
 import type { MarkdownDocument } from '../../../../../shared/file-listing/file-document'
+import { isInFolder, parentFolder } from '../../../../../shared/markdown-reader/document-group'
 
-/** A group is what is read together: more than this is several of them. */
-const GROUP_LIMIT = 30
+export { documentGroup, parentFolder } from '../../../../../shared/markdown-reader/document-group'
 
 export type DocumentFolder = {
   /** From the workspace root; '' is the root itself. */
@@ -12,44 +12,6 @@ export type DocumentFolder = {
   folders: DocumentFolder[]
   documents: MarkdownDocument[]
   total: number
-}
-
-export function parentFolder(path: string): string {
-  const slash = path.lastIndexOf('/')
-  return slash === -1 ? '' : path.slice(0, slash)
-}
-
-const isIn = (path: string, folder: string): boolean =>
-  folder === '' || path.startsWith(`${folder}/`)
-
-/** The folder around `current` that has what it is read with: its own, or the largest one above that is still small. */
-export function documentGroup(paths: readonly string[], current: string): string {
-  const totals = new Map<string, number>()
-  const direct = new Set<string>()
-  for (const path of paths) {
-    let folder = parentFolder(path)
-    direct.add(folder)
-    for (;;) {
-      totals.set(folder, (totals.get(folder) ?? 0) + 1)
-      if (folder === '') {
-        break
-      }
-      folder = parentFolder(folder)
-    }
-  }
-  let folder = parentFolder(current)
-  let group = folder
-  while (folder !== '') {
-    folder = parentFolder(folder)
-    if ((totals.get(folder) ?? 0) > GROUP_LIMIT) {
-      break
-    }
-    // One that only holds folders is on the way to the next, not a group of its own.
-    if (direct.has(folder)) {
-      group = folder
-    }
-  }
-  return group
 }
 
 export function documentTree(documents: readonly MarkdownDocument[], root: string): DocumentFolder {
@@ -75,7 +37,7 @@ export function documentTree(documents: readonly MarkdownDocument[], root: strin
   }
   const tree = folderAt(root)
   for (const document of documents) {
-    if (isIn(document.relativePath, root)) {
+    if (isInFolder(document.relativePath, root)) {
       folderAt(parentFolder(document.relativePath)).documents.push(document)
     }
   }

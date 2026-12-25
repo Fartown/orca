@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
 import { extname, join } from 'node:path'
+import type { ArtifactShareDocuments } from '../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
 import { docPreviewContentType } from '../../document-preview-size/document-preview-content-type'
 import { readArtifactShareWorkspaces } from '../store/artifact-share-records'
 import {
@@ -13,6 +14,7 @@ import {
   createArtifactShareCommentRateLimiter,
   type ArtifactShareCommentRateLimiter
 } from './artifact-share-comment-rate'
+import { readSharedDocumentGroup } from './artifact-share-document-group'
 import {
   ARTIFACT_SHARE_MARKDOWN_PAGE_CSP,
   buildArtifactShareDocumentPage
@@ -28,7 +30,7 @@ import { ARTIFACT_SHARE_PROTOCOL, ARTIFACT_SHARE_SERVICE_NAME } from './artifact
 const MARKDOWN_PAGE_MAX_BYTES = 20 * 1024 * 1024
 
 export type ArtifactShareRequestLogEntry = {
-  category: 'page' | 'file' | 'asset' | 'identity' | 'comments' | 'refused' | 'error'
+  category: 'page' | 'file' | 'asset' | 'identity' | 'comments' | 'documents' | 'refused' | 'error'
   status: number
   durationMs: number
 }
@@ -130,6 +132,20 @@ async function handle(
       })
     )
     return { category: 'identity', status: 200 }
+  }
+  if (target.kind === 'documents') {
+    const documents = await readSharedDocumentGroup(options.home, target)
+    if (documents) {
+      response.setHeader('Cache-Control', 'no-store')
+      response.setHeader('Content-Security-Policy', "default-src 'none'")
+      sendBody(
+        request,
+        response,
+        'application/json; charset=utf-8',
+        JSON.stringify(documents satisfies ArtifactShareDocuments)
+      )
+      return { category: 'documents', status: 200 }
+    }
   }
   if (target.kind === 'asset' && options.viewer) {
     const absolutePath = join(options.viewer.directory, target.name)

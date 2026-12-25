@@ -9,6 +9,8 @@ export type NoteReply = {
   body: string
   /** The agent that wrote it; none when the user did. */
   author?: string
+  /** Written on the shared page, by whoever has the link. */
+  fromReader?: true
   createdAt: number
   updatedAt?: number
 }
@@ -17,6 +19,8 @@ export type NoteResolution = {
   at: number
   /** The agent that resolved it; none when the user did. */
   by?: string
+  /** Resolved on the shared page. */
+  fromReader?: true
 }
 
 /** What has happened to a note since it was written. Only `NoteThreadChange` alters it, never a list write. */

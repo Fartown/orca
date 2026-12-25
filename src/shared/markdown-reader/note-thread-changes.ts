@@ -22,6 +22,13 @@ export function hasNoteThread(note: NoteThread): boolean {
   return Boolean(note.replies?.length || note.resolved)
 }
 
+/** Whether anyone but readers of the shared page answered or resolved it. */
+export function hasOwnNoteThread(note: NoteThread): boolean {
+  return Boolean(
+    note.replies?.some((reply) => !reply.fromReader) || (note.resolved && !note.resolved.fromReader)
+  )
+}
+
 /** What a list write leaves of a note: older clients do not know its thread, so it stays as the host holds it. */
 export function keepNoteThread(held: DiffComment, written: DiffComment): DiffComment {
   if (!held.replies && !held.resolved && !held.sentTo) {

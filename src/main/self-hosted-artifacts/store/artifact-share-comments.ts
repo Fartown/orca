@@ -4,17 +4,19 @@ import { dirname, join } from 'node:path'
 import { relativePathInsideRoot } from '../artifact-share-owner-paths'
 import { moveMarkdownPosition } from '../../../shared/self-hosted-artifacts/markdown-anchor'
 import { moveHtmlPosition } from '../../../shared/self-hosted-artifacts/html-anchor'
-import { writeSecureFileAsync } from '../../../shared/secure-storage/secure-file-async-write'
 import {
   ARTIFACT_SHARE_COMMENT_LIMITS,
   type ArtifactShareComment,
-  type ArtifactShareCommentAnchorContext,
-  type ArtifactShareCommentInput
+  type ArtifactShareCommentInput,
+  type ArtifactShareThreadChange
 } from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
+import { changeSharedThread, withSharedThread, type SharedThread } from '../artifact-share-thread'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
 import { ARTIFACT_SHARE_FILE_VERSION } from './artifact-share-json-file'
 import {
   commentFileVersion,
+  compactAnchorContext,
+  writeCommentData,
   commentFilePath,
   readComments,
   toFile,
@@ -22,10 +24,6 @@ import {
   type StoredArtifactShareCommentFile,
   type StoredCommentFileShape
 } from './artifact-share-comment-file'
-import {
-  readArtifactShareCommentImportLedger,
-  type ArtifactShareCommentImportRecord
-} from './artifact-share-comment-import-ledger'
 import { artifactShareCommentsDir } from './artifact-share-store-layout'
 
 export type {
@@ -36,10 +34,6 @@ export type {
 const RECEIPT_WINDOW = 24 * 60 * 60 * 1000
 export class ArtifactShareCommentsFullError extends Error {}
 export class ArtifactShareConflict extends Error {}
-
-async function writeCommentData(path: string, data: object): Promise<void> {
-  await writeSecureFileAsync(path, JSON.stringify(data, null, 2), { durable: true })
-}
 
 /** Every write goes through one cross-process lock, like the share records. */
 function mutateCommentFile<T>(
@@ -72,24 +66,6 @@ export async function readArtifactShareComments(
 ): Promise<ArtifactShareComment[]> {
   const stored = await readComments(commentFilePath(home, target))
   return stored ? stored.comments : []
-}
-
-function compactAnchorContext(
-  context: ArtifactShareCommentAnchorContext | undefined
-): ArtifactShareCommentAnchorContext | undefined {
-  if (!context) {
-    return undefined
-  }
-  const compacted: ArtifactShareCommentAnchorContext = {
-    ...(context.html ? { html: context.html } : {}),
-    ...(context.image ? { image: context.image } : {}),
-    ...(context.markdown ? { markdown: context.markdown } : {}),
-    ...(context.offset !== undefined ? { offset: context.offset } : {}),
-    ...(context.prefix ? { prefix: context.prefix } : {}),
-    ...(context.suffix ? { suffix: context.suffix } : {}),
-    ...(context.heading ? { heading: context.heading } : {})
-  }
-  return Object.keys(compacted).length > 0 ? compacted : undefined
 }
 
 export function addArtifactShareComment(
@@ -197,6 +173,24 @@ export function editArtifactShareComment(
   })
 }
 
+/** Applied to what is stored, whatever version the reader saw: an answer never overwrites another. */
+export function changeArtifactShareThread(
+  home: string,
+  target: ArtifactShareCommentTarget,
+  { id, change, now }: { id: string; change: ArtifactShareThreadChange; now: Date }
+): Promise<ArtifactShareComment | null> {
+  return mutateCommentFile(home, target, (file) => {
+    const index = file.comments.findIndex((comment) => comment.id === id)
+    const stored = file.comments[index]
+    const changed = stored && changeSharedThread(stored, change, now.toISOString())
+    if (!changed) {
+      return null
+    }
+    file.comments[index] = changed
+    return changed
+  })
+}
+
 /** Removes the listed comments, or all of them: a reader on the page, or the CLI on this computer. */
 export function deleteArtifactShareComments(
   home: string,
@@ -279,7 +273,10 @@ export async function findArtifactShareCommentFiles(
 export function withCurrentArtifactShareCommentFile(
   home: string,
   target: ArtifactShareCommentTarget,
-  sync: (file: StoredArtifactShareCommentFile) => Promise<number>
+  sync: (
+    file: StoredArtifactShareCommentFile,
+    saveThreads: (threads: ReadonlyMap<string, SharedThread>) => Promise<void>
+  ) => Promise<number>
 ): Promise<number> {
   const path = commentFilePath(home, target)
   return withFileTransactionLock(path, async () => {
@@ -291,31 +288,16 @@ export function withCurrentArtifactShareCommentFile(
     ) {
       return 0
     }
-    return sync(toFile(stored))
-  })
-}
-
-/** Serialize the read and the merge too, so an old importer cannot overwrite a later receipt. */
-export function withArtifactShareCommentImportLedger(
-  path: string,
-  sync: (
-    ledger: ReadonlyMap<string, ArtifactShareCommentImportRecord>,
-    records: Map<string, ArtifactShareCommentImportRecord>
-  ) => Promise<void>
-): Promise<void> {
-  return withFileTransactionLock(path, async () => {
-    const ledger = await readArtifactShareCommentImportLedger(path)
-    const records = new Map<string, ArtifactShareCommentImportRecord>()
-    await sync(ledger, records)
-    if (!records.size) {
-      return
-    }
-    for (const [id, record] of records) {
-      ledger.set(id, record)
-    }
-    await writeCommentData(path, {
-      version: ARTIFACT_SHARE_FILE_VERSION,
-      imported: Object.fromEntries(ledger)
+    return sync(toFile(stored), async (threads) => {
+      if (threads.size === 0) {
+        return
+      }
+      const comments = stored.comments.map((comment) => {
+        const thread = threads.get(comment.id)
+        return thread ? withSharedThread(comment, thread) : comment
+      })
+      const file = { ...stored, comments }
+      await writeCommentData(path, { ...file, version: commentFileVersion(file) })
     })
   })
 }

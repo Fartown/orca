@@ -11,7 +11,7 @@ import { normalizeGitHubPRSuppressionUpdate } from '../../../../shared/worktree/
 import type { WorkspaceAttachmentMutation } from '../../../../shared/workspace-attachments/workspace-attachment-mutation'
 import { normalizeWorkspaceAttachmentUpdate } from '../../../../shared/workspace-attachments/workspace-attachments'
 import type { DiffCommentBaseMutation } from '../../../../shared/file-review/diff-comment-mutation'
-import { mergeWorkspaceReviewNotes } from '../../../../shared/self-hosted-artifacts/cleared-share-notes'
+import { mergeWorkspaceReviewNotes } from '../../../self-hosted-artifacts/workspace-review-notes'
 
 /** Create-time write only; never persisted. A create at a reused path replaces the old row. */
 export type WorktreeMetaCreateMutation = {

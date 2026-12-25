@@ -2,11 +2,16 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { ArtifactShareComment } from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
+import { writeSecureFileAsync } from '../../../shared/secure-storage/secure-file-async-write'
+import {
+  ArtifactShareComment,
+  type ArtifactShareCommentAnchorContext
+} from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { readVersionedArtifactShareFileAsync } from './artifact-share-json-file'
 import { artifactShareCommentsDir } from './artifact-share-store-layout'
 
 const POSITION_EVIDENCE_VERSION = 4
+const THREADS_VERSION = 5
 
 function originalVersion(relativePath: string): number {
   return /\.html?$/i.test(relativePath) ? 2 : 3
@@ -14,6 +19,12 @@ function originalVersion(relativePath: string): number {
 
 // Older servers strip unknown evidence when they rewrite any comment in this file.
 export function commentFileVersion(file: StoredCommentFileShape): number {
+  if (
+    file.version === THREADS_VERSION ||
+    file.comments.some(({ replies, resolvedAt }) => replies?.length || resolvedAt)
+  ) {
+    return THREADS_VERSION
+  }
   if (file.version === POSITION_EVIDENCE_VERSION) {
     return file.version
   }
@@ -64,14 +75,10 @@ export type StoredArtifactShareCommentFile = {
 export type ArtifactShareCommentTarget = { rootPath: string; relativePath: string }
 
 export async function readComments(path: string): Promise<StoredCommentFileShape | null> {
-  const file = await readVersionedArtifactShareFileAsync(
-    path,
-    StoredCommentFile,
-    POSITION_EVIDENCE_VERSION
-  )
+  const file = await readVersionedArtifactShareFileAsync(path, StoredCommentFile, THREADS_VERSION)
   if (
     file &&
-    file.version !== POSITION_EVIDENCE_VERSION &&
+    file.version < POSITION_EVIDENCE_VERSION &&
     file.version > originalVersion(file.relativePath)
   ) {
     throw new Error('Update Orca to read this newer comment file.')
@@ -95,4 +102,26 @@ export function toFile(stored: StoredCommentFileShape): StoredArtifactShareComme
     comments: stored.comments,
     deletedIds: stored.deletedIds ?? []
   }
+}
+
+export async function writeCommentData(path: string, data: object): Promise<void> {
+  await writeSecureFileAsync(path, JSON.stringify(data, null, 2), { durable: true })
+}
+
+export function compactAnchorContext(
+  context: ArtifactShareCommentAnchorContext | undefined
+): ArtifactShareCommentAnchorContext | undefined {
+  if (!context) {
+    return undefined
+  }
+  const compacted: ArtifactShareCommentAnchorContext = {
+    ...(context.html ? { html: context.html } : {}),
+    ...(context.image ? { image: context.image } : {}),
+    ...(context.markdown ? { markdown: context.markdown } : {}),
+    ...(context.offset !== undefined ? { offset: context.offset } : {}),
+    ...(context.prefix ? { prefix: context.prefix } : {}),
+    ...(context.suffix ? { suffix: context.suffix } : {}),
+    ...(context.heading ? { heading: context.heading } : {})
+  }
+  return Object.keys(compacted).length > 0 ? compacted : undefined
 }
