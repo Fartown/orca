@@ -84,10 +84,10 @@ async function exerciseNotes(
   testInfo: TestInfo
 ) {
   const list = noteList(page)
-  const closed = page.locator('.markdown-reader-edge.is-notes')
-  await expect(list.or(closed)).toBeVisible()
-  if (await closed.isVisible()) {
-    await closed.click()
+  const toggle = page.locator('.markdown-reader-side-toggle.is-right')
+  await expect(toggle).toBeAttached()
+  if (!(await list.isVisible())) {
+    await toggle.click()
   }
   await expect(noteGroup(page, OPEN)).toContainText('2')
   await expect(noteGroup(page, OUTDATED)).toContainText('1')
