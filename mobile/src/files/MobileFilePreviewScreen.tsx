@@ -304,6 +304,7 @@ function MobileFilePreviewDocument({ route, routeKey }: Props & { routeKey: stri
         params={previewParams}
         client={client}
         source={previewSource}
+        onShareSourceRefreshed={setPreviewSource}
         displayPath={displayPath}
         preview={preview}
         share={share}

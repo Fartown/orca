@@ -1,4 +1,4 @@
-import { mkdir, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, rename, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { ArtifactShareDocuments } from '../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
@@ -110,4 +110,12 @@ it('answers nothing for what the link does not open', async () => {
   ]) {
     expect((await fetchLocal(port, `/_share/documents/${path}`)).status).toBe(404)
   }
+})
+
+it('names nothing once the shared folder is a link to another one', async () => {
+  await documentsOf(LETTER[0])
+  await rename(sandbox.workspace, `${sandbox.workspace}-moved`)
+  await symlink(`${sandbox.workspace}-moved`, sandbox.workspace, 'junction')
+  const response = await fetchLocal(port, `/_share/documents/${token}/${LETTER[0]}`)
+  expect(response.status).toBe(404)
 })

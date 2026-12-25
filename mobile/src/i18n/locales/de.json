@@ -1,4 +1,28 @@
 {
+  "lanShare": {
+    "title": "Im lokalen Netzwerk teilen",
+    "host": "Bereitgestellt von {{host}}",
+    "scope": "Wer den Link hat, kann alle Dateien in „{{folder}}“ außer .git, .env und ähnlichen Dateien öffnen. Der Link zeigt die gespeicherte Version.",
+    "unsaved": "Speichere die Änderungen, damit sie unter dem Link sichtbar werden.",
+    "create": "Link erstellen",
+    "send": "Link teilen",
+    "stop": "Freigabe beenden",
+    "confirm": "Freigabe für „{{folder}}“ beenden?",
+    "revoke": "Alle Links zu diesem Ordner werden ungültig.",
+    "off": "Aktiviere die lokale Netzwerkfreigabe in den Artifacts-Einstellungen auf dem Host.",
+    "conflict": "Der Freigabeport des Hosts ist belegt.",
+    "conflictPort": "Port {{port}} auf dem Host wird bereits verwendet.",
+    "serviceFailed": "Freigabe auf dem Host fehlgeschlagen: {{reason}}",
+    "denied": "Der Host kann diese Datei nicht freigeben. Prüfe den Speicherort und die Zugriffsrechte.",
+    "expired": "Der Dateizugriff ist abgelaufen. Versuche es erneut, um ihn zu erneuern.",
+    "changed": "Der Link wurde geändert oder ist ungültig. Versuche es erneut, um den Status zu prüfen.",
+    "unavailable": "Der Freigabedienst des Hosts ist nicht verfügbar.",
+    "update": "Aktualisiere Orca auf dem Host, um Links zu teilen.",
+    "failed": "Freigabe konnte nicht geprüft werden. Versuche es erneut.",
+    "copyAndOpen": "Kopieren und Browser öffnen",
+    "openFailed": "Link konnte nicht geöffnet werden.",
+    "sendFailed": "Link konnte nicht geteilt werden."
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Agenteneigene Anmeldung verwenden",

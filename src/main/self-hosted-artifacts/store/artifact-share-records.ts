@@ -7,6 +7,11 @@ import {
   readVersionedArtifactShareFile
 } from './artifact-share-json-file'
 import { artifactShareRecordsPath } from './artifact-share-store-layout'
+import {
+  ARTIFACT_SHARE_ERROR_CODES,
+  ArtifactShareError
+} from '../../../shared/self-hosted-artifacts/artifact-share-errors'
+import type { ArtifactShareOwnerTarget } from '../artifact-share-owner-paths'
 
 const MAX_LINKED_FILES_PER_WORKSPACE = 200
 
@@ -57,13 +62,19 @@ async function mutateRecords<T>(home: string, apply: (records: StoredRecords) =>
 
 export function shareArtifactWorkspaceFile(
   home: string,
-  input: { rootPath: string; label: string; relativePath: string; now: Date }
+  input: ArtifactShareOwnerTarget & { now: Date }
 ): Promise<{ workspace: StoredArtifactShareWorkspace; created: boolean }> {
   return mutateRecords(home, (records) => {
     const timestamp = input.now.toISOString()
     let workspace = records.workspaces.find((candidate) => candidate.rootPath === input.rootPath)
     const created = !workspace
     if (!workspace) {
+      if (input.reuseOnly) {
+        throw new ArtifactShareError(
+          ARTIFACT_SHARE_ERROR_CODES.notFound,
+          'The task share was stopped.'
+        )
+      }
       workspace = {
         token: createArtifactShareToken(),
         rootPath: input.rootPath,

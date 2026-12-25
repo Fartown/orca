@@ -1,4 +1,28 @@
 {
+  "lanShare": {
+    "title": "Share on local network",
+    "host": "Served by {{host}}",
+    "scope": "Anyone with the link can open all files in {{folder}} except .git, .env and similar files. The link shows the saved version.",
+    "unsaved": "Save your changes to show them in the link.",
+    "create": "Generate link",
+    "send": "Share link",
+    "stop": "Stop sharing",
+    "confirm": "Stop sharing {{folder}}?",
+    "revoke": "All links to this folder will stop working.",
+    "off": "Turn on local network sharing in Artifacts settings on the host.",
+    "conflict": "The sharing port on the host is in use.",
+    "conflictPort": "Port {{port}} on the host is in use.",
+    "serviceFailed": "Sharing failed on the host: {{reason}}",
+    "denied": "The host can’t share this file. Check its location and access permissions.",
+    "expired": "File access expired. Retry to renew it.",
+    "changed": "This link has changed or stopped working. Retry to check its status.",
+    "unavailable": "The host’s sharing service is unavailable.",
+    "update": "Update Orca on the host to share links.",
+    "failed": "Couldn’t check sharing. Try again.",
+    "copyAndOpen": "Copy and open browser",
+    "openFailed": "Couldn’t open the link.",
+    "sendFailed": "Couldn’t share the link."
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

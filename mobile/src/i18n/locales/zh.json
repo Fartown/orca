@@ -1,4 +1,28 @@
 {
+  "lanShare": {
+    "title": "在局域网分享",
+    "host": "由 {{host}} 提供",
+    "scope": "拿到链接的人可以打开「{{folder}}」里的所有文件（.git、.env 等除外）。链接始终显示已保存的版本。",
+    "unsaved": "保存后，链接才会显示你的最新修改。",
+    "create": "生成链接",
+    "send": "分享链接",
+    "stop": "停止分享",
+    "confirm": "停止分享「{{folder}}」？",
+    "revoke": "此文件夹的所有分享链接都将失效。",
+    "off": "请在主机的 Artifacts 设置中开启局域网分享。",
+    "conflict": "主机的分享端口已被占用。",
+    "conflictPort": "主机上的端口 {{port}} 已被占用。",
+    "serviceFailed": "主机分享服务启动失败，原因是 {{reason}}",
+    "denied": "主机无法分享此文件，请检查文件位置和访问权限。",
+    "expired": "文件访问授权已过期，点“重试”重新获取授权。",
+    "changed": "链接已更改或失效，请重试以查看当前状态。",
+    "unavailable": "主机的分享服务不可用。",
+    "update": "请更新主机上的 Orca 以分享链接。",
+    "failed": "无法查询分享状态，请重试。",
+    "copyAndOpen": "复制并打开浏览器",
+    "openFailed": "无法打开链接。",
+    "sendFailed": "无法分享链接。"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用智能体自身的登录信息",

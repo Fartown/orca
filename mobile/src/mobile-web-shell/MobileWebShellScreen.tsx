@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
-import { Alert, Linking, View } from 'react-native'
+import { Alert, View } from 'react-native'
+import { openExternalLink } from '../platform/external-links/external-link'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationContainerRef, useRouter } from 'expo-router'
 import { OrcaMobileWebShellView } from '../../modules/orca-mobile-web-shell/src/index'
@@ -185,9 +186,7 @@ export function MobileWebShellScreen({
             : serveDeviceVerb(verb, params)
   // Both externalLink and cancelled navigation use this filtered opener. Report device-handler failure without throwing from a native frame callback; neither path has a reply.
   const openUrlForPage = (url: string) => {
-    void Linking.openURL(url).catch((error: unknown) => {
-      console.warn('[web-shell] could not open a URL for the page', { url, error })
-    })
+    void openExternalLink(url)
   }
 
   // Push so Back reveals the mounted page without downloading or handshaking again, unless the page replaced itself.

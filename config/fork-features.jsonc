@@ -3824,6 +3824,57 @@
       "journal": "docs/issue/自托管产物后端/journal.md",
       "dependsOn": [
         "src/cli/arguments/flags.ts",
+        "mobile/src/files/terminal-artifacts/mobile-terminal-artifact-grant-refresh.ts",
+        "mobile/src/files/terminal-artifacts/terminal-artifact-grant-error.ts",
+        "src/shared/i18n/ui-locale.ts",
+        "src/shared/project/task-folder/task-folder-types.ts",
+        "src/main/runtime/files/chat-scratch-file-root.ts",
+        "mobile/src/components/bottom-drawer/BottomDrawer.tsx",
+        "mobile/src/components/nav-bar/NavBarButton.tsx",
+        "mobile/src/components/sheets/ConfirmModal.tsx",
+        "mobile/src/components/sheets/SheetPrimaryButton.tsx",
+        "mobile/src/components/sheets/SheetSecondaryButton.tsx",
+        "mobile/src/files/preview/mobile-file-preview-request.ts",
+        "mobile/src/files/session-documents/mobile-task-file-path.ts",
+        "mobile/src/i18n/use-mobile-translation.ts",
+        "mobile/src/mobile-web-shell/bridge/protocol/bridge-caps.ts",
+        "mobile/src/navigation/route-shown.ts",
+        "mobile/src/platform/clipboard/clipboard.ts",
+        "mobile/src/session/floating-workspace.ts",
+        "mobile/src/session/use-mobile-session-controller.ts",
+        "mobile/src/theme/mobile-theme.ts",
+        "mobile/src/theme/themed-styles.ts",
+        "mobile/src/transport/rpc/mobile-method-unavailable.ts",
+        "mobile/src/transport/rpc/rpc-operation-result-reader.ts",
+        "mobile/src/transport/rpc/rpc-operation.ts",
+        "mobile/src/transport/rpc/rpc-refused-error.ts",
+        "mobile/src/worktree/execution-hosts/use-route-capability.ts",
+        "mobile/src/worktree/execution-hosts/use-workspace-client.ts",
+        "src/main/native-chat/agent-session-attachments/agent-session-attachment-references.ts",
+        "src/main/native-chat/agent-session-attachments/agent-session-attachment-store-registry.ts",
+        "src/main/runtime/files/file-target.ts",
+        "src/main/runtime/rpc/methods/structured-sessions/creation/structured-agent-session-gate.ts",
+        "src/renderer/src/markdown-embed-blocks/embed-quote.ts",
+        "src/shared/markdown-embed-blocks/html-box-frame.ts",
+        "src/shared/hashing/sha256.ts",
+        "src/shared/secure-storage/secure-file-async-write.ts",
+        "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/file-review/diff-comment-mutation.ts",
+        "src/renderer/src/runtime/files/reads/runtime-file-read-client.ts",
+        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
+        "src/renderer/src/lib/path.ts",
+        "src/renderer/src/components/editor/review-note-delivery/SendNotesButton.tsx",
+        "src/renderer/src/components/diff-comments/use-diff-comment-owner.ts",
+        "src/renderer/src/components/editor/review-note-delivery/NotesSendMenu.tsx",
+        "src/shared/document-preview/doc-preview-scheme.ts",
+        "src/renderer/src/runtime/rpc/targets/runtime-worktree-selector.ts",
+        "src/shared/file-review/diff-comments-format.ts",
+        "src/shared/git/status/git-path-decoration.ts",
+        "src/renderer/src/runtime/hosts/platform/worktree-host-folds-unicode-spellings.ts",
+        "src/renderer/src/store/slices/diff-comments/diff-comment-owner.ts",
+        "src/main/runtime/rpc/callers/rpc-caller-scope.ts",
+        "src/renderer/src/components/native-chat/media/visuals/native-chat-visual-owner.tsx",
+        "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
         "src/cli/dispatch/dispatch.ts",
         "src/cli/dispatch/remote-selection-flag-rejection.ts",
         "src/cli/markdown-reader/workspace-notes.ts",
@@ -3835,7 +3886,6 @@
         "src/main/ripgrep/bundled-ripgrep-spawn.ts",
         "src/main/ripgrep/bundled-ripgrep-stop.ts",
         "src/main/ripgrep/bundled-ripgrep-wsl-routing.ts",
-        "src/main/runtime/rpc/callers/rpc-caller-scope.ts",
         "src/main/runtime/rpc/core.ts",
         "src/main/runtime/rpc/responses/rpc-response.ts",
         "src/main/runtime/rpc/server/pairing/network/pairing-network-interfaces.ts",
@@ -3848,7 +3898,6 @@
         "src/renderer/src/components/browser-pane/workspace-doc/doc-preview-document-identity.ts",
         "src/renderer/src/components/comment-markdown/markdown-github-callout.tsx",
         "src/renderer/src/components/diff-comments/DiffCommentCard.tsx",
-        "src/renderer/src/components/diff-comments/use-diff-comment-owner.ts",
         "src/renderer/src/components/dismiss/confirmation/confirmation-dialog-context.ts",
         "src/renderer/src/components/editor/diagrams/MermaidBlock.tsx",
         "src/renderer/src/components/editor/document-images/PanZoomImageDialog.tsx",
@@ -3862,8 +3911,6 @@
         "src/renderer/src/components/editor/markdown/navigation/markdown-navigation-details.ts",
         "src/renderer/src/components/editor/markdown/navigation/markdown-table-of-contents.ts",
         "src/renderer/src/components/editor/markdown/render-mode/markdown-rich-size-limit.ts",
-        "src/renderer/src/components/editor/review-note-delivery/NotesSendMenu.tsx",
-        "src/renderer/src/components/editor/review-note-delivery/SendNotesButton.tsx",
         "src/renderer/src/components/editor/rich-markdown/review/rich-markdown-range-bounds.ts",
         "src/renderer/src/components/host-picker/HostListOverflowNote.tsx",
         "src/renderer/src/components/host-picker/HostListSearchField.tsx",
@@ -3894,13 +3941,11 @@
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-position.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-matcher.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/visible-text-map.ts",
-        "src/renderer/src/components/native-chat/media/visuals/native-chat-visual-owner.tsx",
         "src/renderer/src/components/rail-page/RailPageHeader.tsx",
         "src/renderer/src/components/settings/form-controls/SettingsFormControls.tsx",
         "src/renderer/src/components/settings/host-scope/settings-host-scope.ts",
         "src/renderer/src/components/settings/host-scope/use-host-setting.ts",
         "src/renderer/src/components/settings/search/settings-search-keywords.ts",
-        "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
         "src/renderer/src/hooks/theme/usePrefersReducedMotion.ts",
         "src/renderer/src/hooks/use-element-size.ts",
         "src/renderer/src/hooks/use-media-query.ts",
@@ -3911,7 +3956,6 @@
         "src/renderer/src/lib/browser/documents/doc-preview-grants.ts",
         "src/renderer/src/lib/class-names.ts",
         "src/renderer/src/lib/editor/markdown/review-notes/markdown-review-notes.ts",
-        "src/renderer/src/lib/path.ts",
         "src/renderer/src/lib/text-input/ime/ime-text-field.tsx",
         "src/renderer/src/lib/window-activity/use-now.ts",
         "src/renderer/src/lib/workspace/ownership/worktree-operation-route.ts",
@@ -3920,39 +3964,27 @@
         "src/renderer/src/markdown-embed-blocks/SvgFileBoard.tsx",
         "src/renderer/src/markdown-embed-blocks/embed-fence.ts",
         "src/renderer/src/markdown-embed-blocks/embed-files.ts",
-        "src/renderer/src/markdown-embed-blocks/embed-quote.ts",
         "src/renderer/src/markdown-embed-blocks/embed-surface.ts",
         "src/renderer/src/markdown-embed-blocks/layout-block-notes.css",
         "src/renderer/src/markdown-embed-blocks/layout-blocks.css",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
-        "src/renderer/src/runtime/files/reads/runtime-file-read-client.ts",
-        "src/renderer/src/runtime/hosts/platform/worktree-host-folds-unicode-spellings.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-result.ts",
-        "src/renderer/src/runtime/rpc/targets/runtime-client-target.ts",
-        "src/renderer/src/runtime/rpc/targets/runtime-worktree-selector.ts",
         "src/renderer/src/store/actions.ts",
         "src/renderer/src/store/index.ts",
-        "src/renderer/src/store/slices/diff-comments/diff-comment-owner.ts",
         "src/renderer/src/store/slices/editor/types/open-file.ts",
         "src/renderer/src/store/use-app-store-keys.ts",
         "src/renderer/src/store/workspaces/selection/workspace-host-target.ts",
         "src/shared/app-lifecycle/app-environment.ts",
         "src/shared/artifacts/artifact-cli-bridge.ts",
         "src/shared/artifacts/artifact-sharing-gate.ts",
-        "src/shared/document-preview/doc-preview-scheme.ts",
         "src/shared/editor/markdown/markdown-toc-panel-width.ts",
         "src/shared/execution-host/execution-host.ts",
         "src/shared/file-access/cross-platform-path.ts",
         "src/shared/file-listing/file-document.ts",
         "src/shared/file-listing/node-markdown-document-listing.ts",
-        "src/shared/file-review/diff-comment-mutation.ts",
         "src/shared/file-review/diff-comment-types.ts",
-        "src/shared/file-review/diff-comments-format.ts",
-        "src/shared/git/status/git-path-decoration.ts",
         "src/shared/github/markdown/github-callouts.ts",
-        "src/shared/hashing/sha256.ts",
-        "src/shared/markdown-embed-blocks/html-box-frame.ts",
         "src/shared/markdown-reader/document-group.ts",
         "src/shared/markdown-reader/note-thread-changes.ts",
         "src/shared/markdown-reader/note-thread.ts",
@@ -3963,8 +3995,6 @@
         "src/shared/remote-runtime/host-store/runtime-environment-store.ts",
         "src/shared/remote-runtime/pairing/pairing-address-auto-selection.ts",
         "src/shared/remote-runtime/rpc/runtime-rpc-envelope.ts",
-        "src/shared/schema/lazy-zod-schema.ts",
-        "src/shared/secure-storage/secure-file-async-write.ts",
         "src/shared/secure-storage/secure-file.ts",
         "src/shared/settings/global-settings-types.ts",
         "src/shared/workspace/identity/workspace-scope.ts",
@@ -3976,6 +4006,7 @@
         "docs/issue/自托管产物后端/**",
         "src/main/self-hosted-artifacts/**",
         "src/shared/self-hosted-artifacts/**",
+        "mobile/src/self-hosted-artifacts/**",
         "src/cli/self-hosted-artifacts/**",
         "src/renderer/src/components/self-hosted-artifacts/**",
         "src/main/runtime/rpc/methods/artifact-share.ts",
@@ -3983,6 +4014,11 @@
         "config/scripts/build-artifact-share-viewer.test.mjs"
       ],
       "requiredFiles": [
+        "mobile/src/self-hosted-artifacts/MobileArtifactShareButton.tsx",
+        "mobile/src/self-hosted-artifacts/SessionArtifactShareButton.tsx",
+        "mobile/src/self-hosted-artifacts/use-file-share.ts",
+        "src/main/self-hosted-artifacts/mobile-artifact-share.ts",
+        "src/shared/self-hosted-artifacts/mobile-artifact-share.ts",
         "docs/issue/自托管产物后端/requirements/HTML评论与元素定位.md",
         "docs/issue/自托管产物后端/solutions/HTML评论与元素定位.md",
         "docs/issue/自托管产物后端/tests/cases/HTML评论与元素定位.md",
@@ -4013,6 +4049,136 @@
         "config/scripts/build-artifact-share-viewer.mjs"
       ],
       "seams": [
+        {
+          "file": "mobile/src/files/MobileFilePreviewScreen.tsx",
+          "mustContain": "onShareSourceRefreshed",
+          "why": "分享重试更新预览中同一外部文件的访问授权。"
+        },
+        {
+          "file": "mobile/src/mobile-web-shell/MobileWebShellScreen.tsx",
+          "mustContain": "void openExternalLink(url)",
+          "why": "旧版网页打开外部链接时复用原生错误处理，避免日志暴露访问令牌。"
+        },
+        {
+          "file": "mobile/src/platform/external-links/external-link.web.ts",
+          "mustContain": "[page] the shell did not open a URL",
+          "why": "网页打开失败时不记录分享地址或异常原文。"
+        },
+        {
+          "file": "mobile/src/platform/external-links/external-link.ts",
+          "mustContain": "[platform] could not open a URL",
+          "why": "原生打开链接失败时不记录地址或异常原文。"
+        },
+        {
+          "file": "mobile/src/components/nav-bar/NavBar.tsx",
+          "mustContain": "wideTrailing",
+          "why": "长标题为分享、编辑和更多三个操作保留空间。"
+        },
+        {
+          "file": "mobile/src/files/preview/MobileFilePreviewHeader.tsx",
+          "mustContain": "MobileArtifactShareButton",
+          "why": "在文件和终端产物预览中获取局域网链接。"
+        },
+        {
+          "file": "mobile/src/files/attachments/MobileChatAttachmentDocumentPreview.tsx",
+          "mustContain": "MobileArtifactShareButton",
+          "why": "聊天附件从当前预览打开分享面板。"
+        },
+        {
+          "file": "mobile/src/session/MobileSessionHeader.tsx",
+          "mustContain": "sessionArtifactShareButton",
+          "why": "会话文件标签与独立预览共用分享面板。"
+        },
+        {
+          "file": "mobile/src/mobile-web-shell/bridge/native-capabilities/bridge-native-verbs.ts",
+          "mustContain": "native.link.share",
+          "why": "登记手机系统分享链接的桥接方法。"
+        },
+        {
+          "file": "mobile/src/mobile-web-shell/bridge/native-capabilities/use-native-verbs.ts",
+          "mustContain": "native.link.share",
+          "why": "旧手机壳未授予该能力时只保留复制与打开。"
+        },
+        {
+          "file": "mobile/src/platform/use-native-device-verbs.ts",
+          "mustContain": "serveNativeShareLink",
+          "why": "由手机调起原生分享面板。"
+        },
+        {
+          "file": "config/scripts/build/mobile-web-app/mobile-web-page-routes.mjs",
+          "mustContain": "native.link.share",
+          "why": "文件列表、预览和会话都可以请求系统分享。"
+        },
+        {
+          "file": "mobile/web-entry/web-overrides.json",
+          "mustContain": "self-hosted-artifacts/use-share-link.web.ts",
+          "why": "在 WebView 里请求手机转发链接。"
+        },
+        {
+          "file": "src/main/runtime/rpc/server/runtime-rpc-mobile-method-routing.ts",
+          "mustContain": "artifactShare.mobileFile",
+          "why": "配对手机只在文件所在主机请求分享。"
+        },
+        {
+          "file": "src/main/integration-builds/fork-teammate-method-classes.ts",
+          "mustContain": "'artifactShare.mobileFile'",
+          "why": "分享给同事的智能体不获得手机分享权限。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/de.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/en.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/es.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/fr.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ja.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ko.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/pt.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/ru.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/tr.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/zh-Hant.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
+        {
+          "file": "mobile/src/i18n/locales/zh.json",
+          "mustContain": "\"lanShare\"",
+          "why": "手机分享面板的本地化文案。"
+        },
         {
           "file": "src/main/persistence/loading-store/worktree-metadata/worktree-meta-write-normalization.ts",
           "mustContain": "mergeWorkspaceReviewNotes",
