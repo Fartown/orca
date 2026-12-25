@@ -3,7 +3,7 @@ title: 'Markdown阅读器'
 slug: 'markdown阅读器'
 status: testing
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 external_ids:
   - 'Fartown/orca#306'
 ---
@@ -142,6 +142,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-26 最终代码重跑全部走查，测试报告写好
+
+- 本轮目标：给出可读的测试报告，补上缺的证据
+- 完成内容：桌面 9 组和 SSH 主机都用最终代码重跑；补上智能体收到评论全文的证据；需求配图换成现在的界面
+- 代码或文档变更：分支 feat/markdown-reader
+- 验证证据：桌面和 SSH 走查没有失败步骤，网页走查 96 项全过；报告在 .docs/markdown-reader-ui-validation/2026-12-25/report/测试报告.md
+- 未解决问题：Windows、Linux、真实手机、真正的旧版本没有实测
+- 下一步：看 CI，作者试用后决定是否合入
 
 ### 2026-12-25 顶栏收紧，推送前检查修到通过
 

@@ -30,37 +30,38 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
   return (
     <>
       <span className="markdown-reader-title" />
-      <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="xs"
-                className="markdown-reader-width"
-                disabled={disabled}
-                aria-label={t('markdownReader.width.label', 'Text width')}
-              >
-                {widths[width][0]}
-                <ChevronDown />
-              </Button>
-            </DropdownMenuTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={4}>
-            {t('markdownReader.width.label', 'Text width')}
-          </TooltipContent>
-        </Tooltip>
-        <DropdownMenuContent align="end">
-          <DropdownMenuRadioGroup value={width} onValueChange={setReadingWidth}>
-            {READING_WIDTHS.map((value) => (
-              <DropdownMenuRadioItem key={value} value={value}>
-                {widths[value][0]}
-                <span className="text-xs text-muted-foreground">{widths[value][1]}</span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <div className="markdown-reader-width">
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={disabled}
+                  aria-label={t('markdownReader.width.label', 'Text width')}
+                >
+                  {widths[width][0]}
+                  <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={4}>
+              {t('markdownReader.width.label', 'Text width')}
+            </TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent align="end">
+            <DropdownMenuRadioGroup value={width} onValueChange={setReadingWidth}>
+              {READING_WIDTHS.map((value) => (
+                <DropdownMenuRadioItem key={value} value={value}>
+                  {widths[value][0]}
+                  <span className="text-xs text-muted-foreground">{widths[value][1]}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
