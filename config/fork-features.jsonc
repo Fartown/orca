@@ -7511,6 +7511,7 @@
         "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts",
         "src/renderer/src/components/editor/diagrams/mermaid-view-epoch.ts",
         "src/renderer/src/components/editor/diagrams/use-mermaid-diagram-expand.ts",
+        "src/renderer/src/components/editor/diff/sections/diff-content-signature.ts",
         "src/renderer/src/components/editor/external-changes/editor-watcher-reload-coalescer.ts",
         "src/renderer/src/components/editor/document-images/PanZoomImageDialog.tsx",
         "src/renderer/src/components/editor/document-images/image-png-export.ts",
