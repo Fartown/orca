@@ -16,6 +16,17 @@ const SCROLL_INPUTS = ['wheel', 'pointerdown', 'keydown'] as const
 const headingsIn = (view: ReaderView): HTMLElement[] =>
   Array.from(view.body.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6'))
 
+function onScrollInput(scroller: HTMLElement, act: () => void): () => void {
+  for (const input of SCROLL_INPUTS) {
+    scroller.addEventListener(input, act, { passive: true })
+  }
+  return () => {
+    for (const input of SCROLL_INPUTS) {
+      scroller.removeEventListener(input, act)
+    }
+  }
+}
+
 /** Null above the first heading; undefined when nothing is on the screen to tell it from. */
 function placeIn(view: ReaderView): Place | null | undefined {
   const { scroller, body, kind } = view
@@ -62,12 +73,14 @@ export function useCarriedPlace(view: ReaderView | null): void {
     let stopReading: (() => void) | undefined
     const follow = (): void => {
       cancelAnimationFrame(frame)
-      stopReading ??= onReading(view, () => {
-        const place = placeIn(view)
-        if (place !== undefined) {
-          read.current = place
-        }
-      })
+      if (!stopReading) {
+        stopReading = onReading(view, () => {
+          const place = placeIn(view)
+          if (place !== undefined) {
+            read.current = place
+          }
+        })
+      }
     }
     const settle = (): void => {
       const heading = from && headingsIn(view)[from.heading]
@@ -85,20 +98,17 @@ export function useCarriedPlace(view: ReaderView | null): void {
         follow()
       }
     }
+    // Whoever scrolls before it has settled has the place they scroll to.
+    const stopWaiting = onScrollInput(scroller, follow)
     if (from && from.kind !== view.kind) {
       frame = requestAnimationFrame(settle)
-      for (const input of SCROLL_INPUTS) {
-        scroller.addEventListener(input, follow, { passive: true })
-      }
     } else {
       follow()
     }
     return () => {
       cancelAnimationFrame(frame)
       stopReading?.()
-      for (const input of SCROLL_INPUTS) {
-        scroller.removeEventListener(input, follow)
-      }
+      stopWaiting()
     }
   }, [view])
 }

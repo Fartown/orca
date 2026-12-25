@@ -35,9 +35,9 @@ import { noteGroup, notesInOrder, type NoteGroup } from './notes-in-order'
 
 const GROUPS: readonly NoteGroup[] = ['open', 'resolved', 'outdated']
 
-function useNoteGroups(notes: ReaderNotes): Record<NoteGroup, DiffComment[]> {
+function useNoteGroups(notes: ReaderNotes): Record<NoteGroup, MarkdownReviewNote[]> {
   return useMemo(() => {
-    const groups: Record<NoteGroup, DiffComment[]> = { open: [], resolved: [], outdated: [] }
+    const groups: Record<NoteGroup, MarkdownReviewNote[]> = { open: [], resolved: [], outdated: [] }
     for (const note of notesInOrder(notes)) {
       groups[noteGroup(note, notes.states.get(note.id))].push(note)
     }
@@ -109,7 +109,7 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
     notes.scrollTo(note)
   }
   const { owner, content, worktreeId, filePath } = notes
-  const unsent = useMemo(() => groups.open.filter(isUnsentNote) as MarkdownReviewNote[], [groups])
+  const unsent = useMemo(() => groups.open.filter(isUnsentNote), [groups])
   const scopes = useMemo(
     () => [
       {
@@ -219,7 +219,7 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
                   disabled={shown.length === 0}
                   onSelect={() =>
                     void copyMarkdownReviewNotesForAgent({
-                      notes: shown as MarkdownReviewNote[],
+                      notes: shown,
                       content,
                       writeClipboardText: window.api.ui.writeClipboardText
                     })
@@ -248,28 +248,29 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
           </Button>
         </span>
       </div>
-      <ToggleGroup
-        type="single"
-        size="sm"
-        variant="segmented-pill"
-        className="markdown-reader-tabs is-row"
-        value={chosen}
-        onValueChange={(next) => {
-          const group = GROUPS.find((known) => known === next)
-          if (group) {
-            setChosen(group)
-          }
-        }}
-      >
-        {GROUPS.map((group) => (
-          <ToggleGroupItem key={group} value={group}>
-            {names[group]}
-            {groups[group].length > 0 ? (
-              <span className="ml-1 tabular-nums opacity-60">{groups[group].length}</span>
-            ) : null}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <div className="markdown-reader-tabs is-row">
+        <ToggleGroup
+          type="single"
+          size="sm"
+          variant="segmented-pill"
+          value={chosen}
+          onValueChange={(next) => {
+            const group = GROUPS.find((known) => known === next)
+            if (group) {
+              setChosen(group)
+            }
+          }}
+        >
+          {GROUPS.map((group) => (
+            <ToggleGroupItem key={group} value={group}>
+              {names[group]}
+              {groups[group].length > 0 ? (
+                <span className="ml-1 tabular-nums opacity-60">{groups[group].length}</span>
+              ) : null}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
       <div className="relative">
         <DeletedMarkdownDrafts notes={notes.notes} />
       </div>

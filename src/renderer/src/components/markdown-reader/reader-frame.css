@@ -369,7 +369,6 @@
 .markdown-reader-edge {
   position: absolute;
   top: var(--reader-edge);
-  color: var(--muted-foreground);
 
   &.is-nav {
     left: var(--reader-edge);
@@ -377,10 +376,13 @@
 
   &.is-notes {
     right: var(--reader-edge);
-    width: auto;
-    min-width: 32px;
-    gap: 4px;
-    padding: 0 8px;
+
+    & > button {
+      width: auto;
+      min-width: 32px;
+      gap: 4px;
+      padding: 0 8px;
+    }
   }
 }
 
@@ -392,10 +394,13 @@
 }
 
 .markdown-reader-tabs {
-  width: auto;
   flex: 1;
 
-  & > button {
+  & > [data-slot='toggle-group'] {
+    width: 100%;
+  }
+
+  & button {
     height: 24px;
     flex: 1;
     padding: 0 4px;

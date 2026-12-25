@@ -653,6 +653,7 @@
           "baseRef": "$base",
           "requireBaseAncestor": false,
           "allowedPaths": [
+            "config/oxlint-dead-classes.json",
             "src/shared/markdown-reader/**",
             "src/renderer/src/components/markdown-reader/**",
             "src/cli/markdown-reader/**",
@@ -3663,6 +3664,8 @@
             "docs/issue/Markdown阅读器/**"
           ],
           "allowedPaths": [
+            "config/oxlint-dead-classes.json",
+            "config/oxlint-plugins/app-store-action-keys.mjs",
             "src/shared/markdown-reader/**",
             "src/renderer/src/components/markdown-reader/**",
             "src/cli/markdown-reader/**",

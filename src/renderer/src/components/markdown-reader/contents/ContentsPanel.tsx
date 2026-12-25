@@ -111,34 +111,35 @@ export function ContentsPanel({
   return (
     <>
       {hasFolds ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="markdown-reader-levels"
-              aria-label={t('markdownReader.contents.levels', 'Show headings to a level')}
-              title={t('markdownReader.contents.levels', 'Show headings to a level')}
-            >
-              <ListCollapse />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {LEVELS.map((level) => (
-              <DropdownMenuItem
-                key={level}
-                onSelect={() => fold(collapseMarkdownTocToLevel(contents, level))}
+        <div className="markdown-reader-levels">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t('markdownReader.contents.levels', 'Show headings to a level')}
+                title={t('markdownReader.contents.levels', 'Show headings to a level')}
               >
-                {t('markdownReader.contents.toLevel', 'To level {{level}}', { level })}
+                <ListCollapse />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {LEVELS.map((level) => (
+                <DropdownMenuItem
+                  key={level}
+                  onSelect={() => fold(collapseMarkdownTocToLevel(contents, level))}
+                >
+                  {t('markdownReader.contents.toLevel', 'To level {{level}}', { level })}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem
+                onSelect={() => fold(collapseMarkdownTocToLevel(contents, ALL_LEVELS))}
+              >
+                {t('markdownReader.contents.all', 'All levels')}
               </DropdownMenuItem>
-            ))}
-            <DropdownMenuItem
-              onSelect={() => fold(collapseMarkdownTocToLevel(contents, ALL_LEVELS))}
-            >
-              {t('markdownReader.contents.all', 'All levels')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       ) : null}
       <PanelList
         label={t('markdownReader.contents.title', 'Contents')}

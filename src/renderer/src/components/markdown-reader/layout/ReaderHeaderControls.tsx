@@ -8,7 +8,6 @@ import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { READER_FIND_EVENT } from '../reader-session'
 import { READING_WIDTHS } from './reading-layout'
 import { updateReaderPreferences, useReaderPreferences } from './reader-preferences'
-import { READER_PILL_ITEM } from './reader-pill'
 import { setReadingWidth, useReadingWidthNames } from './reading-width-names'
 import './reader-header.css'
 
@@ -23,29 +22,28 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
     : t('markdownReader.hidePanels', 'Hide side panels')
   return (
     <>
-      <ToggleGroup
-        type="single"
-        size="sm"
-        variant="segmented-pill"
-        className="markdown-reader-widths"
-        aria-label={t('markdownReader.width.label', 'Text width')}
-        value={width}
-        disabled={disabled}
-        onValueChange={setReadingWidth}
-      >
-        {READING_WIDTHS.map((value) => (
-          <Tooltip key={value}>
-            <TooltipTrigger asChild>
-              <ToggleGroupItem value={value} className={READER_PILL_ITEM}>
-                {widths[value][0]}
-              </ToggleGroupItem>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={4}>
-              {widths[value][1]}
-            </TooltipContent>
-          </Tooltip>
-        ))}
-      </ToggleGroup>
+      <div className="markdown-reader-pill markdown-reader-widths">
+        <ToggleGroup
+          type="single"
+          size="sm"
+          variant="segmented-pill"
+          aria-label={t('markdownReader.width.label', 'Text width')}
+          value={width}
+          disabled={disabled}
+          onValueChange={setReadingWidth}
+        >
+          {READING_WIDTHS.map((value) => (
+            <Tooltip key={value}>
+              <TooltipTrigger asChild>
+                <ToggleGroupItem value={value}>{widths[value][0]}</ToggleGroupItem>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={4}>
+                {widths[value][1]}
+              </TooltipContent>
+            </Tooltip>
+          ))}
+        </ToggleGroup>
+      </div>
       <Button
         variant="ghost"
         size="icon-xs"

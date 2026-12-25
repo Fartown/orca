@@ -14,8 +14,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { isMarkdownComment } from '@/lib/source-control/review/comments/diff-comment-compat'
-import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
 import type { MarkdownDocument } from '../../../../shared/file-listing/file-document'
@@ -134,7 +133,7 @@ export function MarkdownReaderFrame({
     [file, content, kind, listed, group, open]
   )
 
-  const workspacePath = useAppStore((state) =>
+  const workspacePath = useAppStoreFields(['worktreesByRepo', 'folderWorkspaces'], (state) =>
     selectMarkdownDocumentWorktreePath(state, file.worktreeId)
   )
   const { comments } = useDiffCommentView(file.worktreeId, file)
@@ -301,16 +300,17 @@ export function MarkdownReaderFrame({
                 onClose={() => hide('nav')}
               />
             ) : (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="markdown-reader-edge is-nav"
-                aria-label={t('markdownReader.openNav', 'Contents')}
-                title={t('markdownReader.openNav', 'Contents')}
-                onClick={() => show('nav', layout.navFits)}
-              >
-                <ListTree />
-              </Button>
+              <div className="markdown-reader-edge is-nav">
+                <Button
+                  variant="ghost-muted"
+                  size="icon-sm"
+                  aria-label={t('markdownReader.openNav', 'Contents')}
+                  title={t('markdownReader.openNav', 'Contents')}
+                  onClick={() => show('nav', layout.navFits)}
+                >
+                  <ListTree />
+                </Button>
+              </div>
             )}
             {areNotesShown ? (
               <NotesPanel
@@ -320,17 +320,18 @@ export function MarkdownReaderFrame({
                 onClose={() => hide('notes')}
               />
             ) : notes ? (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="markdown-reader-edge is-notes"
-                aria-label={t('markdownReader.notes.open', 'Comments')}
-                title={t('markdownReader.notes.open', 'Comments')}
-                onClick={() => show('notes', notesFit)}
-              >
-                <MessageSquare />
-                {waiting > 0 ? <span className="markdown-reader-count">{waiting}</span> : null}
-              </Button>
+              <div className="markdown-reader-edge is-notes">
+                <Button
+                  variant="ghost-muted"
+                  size="icon-sm"
+                  aria-label={t('markdownReader.notes.open', 'Comments')}
+                  title={t('markdownReader.notes.open', 'Comments')}
+                  onClick={() => show('notes', notesFit)}
+                >
+                  <MessageSquare />
+                  {waiting > 0 ? <span className="markdown-reader-count">{waiting}</span> : null}
+                </Button>
+              </div>
             ) : null}
           </div>
           {isJumping ? (

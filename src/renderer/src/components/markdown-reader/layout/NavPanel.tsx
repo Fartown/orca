@@ -67,34 +67,35 @@ export function NavPanel({
     >
       <div className="markdown-reader-panel-header">
         {hasFiles ? (
-          <ToggleGroup
-            type="single"
-            size="sm"
-            variant="segmented-pill"
-            className="markdown-reader-tabs"
-            value={tab}
-            onValueChange={(next) => {
-              if (next === 'contents' || next === 'files') {
-                updateReaderPreferences({ navTab: next })
-              }
-            }}
-          >
-            <ToggleGroupItem value="contents">
-              {t('markdownReader.contents.title', 'Contents')}
-            </ToggleGroupItem>
-            <ToggleGroupItem value="files">
-              {t('markdownReader.files.title', 'Files')}
-            </ToggleGroupItem>
-          </ToggleGroup>
+          <div className="markdown-reader-tabs">
+            <ToggleGroup
+              type="single"
+              size="sm"
+              variant="segmented-pill"
+              value={tab}
+              onValueChange={(next) => {
+                if (next === 'contents' || next === 'files') {
+                  updateReaderPreferences({ navTab: next })
+                }
+              }}
+            >
+              <ToggleGroupItem value="contents">
+                {t('markdownReader.contents.title', 'Contents')}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="files">
+                {t('markdownReader.files.title', 'Files')}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
         ) : (
           <span className="markdown-reader-panel-title">
             {t('markdownReader.contents.title', 'Contents')}
           </span>
         )}
         <Button
-          variant="ghost"
+          variant="ghost-muted"
           size="icon-xs"
-          className="ml-auto text-muted-foreground"
+          className="ml-auto"
           aria-label={t('markdownReader.closeNav', 'Hide contents')}
           title={t('markdownReader.closeNav', 'Hide contents')}
           onClick={onClose}

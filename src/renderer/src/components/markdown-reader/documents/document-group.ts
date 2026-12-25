@@ -1,3 +1,4 @@
+import { getIntlLocale } from '@/i18n/i18n'
 import type { MarkdownDocument } from '../../../../../shared/file-listing/file-document'
 
 /** A group is what is read together: more than this is several of them. */
@@ -51,9 +52,8 @@ export function documentGroup(paths: readonly string[], current: string): string
   return group
 }
 
-const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-
 export function documentTree(documents: readonly MarkdownDocument[], root: string): DocumentFolder {
+  const byName = new Intl.Collator(getIntlLocale(), { numeric: true, sensitivity: 'base' })
   const folders = new Map<string, DocumentFolder>()
   const folderAt = (path: string): DocumentFolder => {
     const known = folders.get(path)

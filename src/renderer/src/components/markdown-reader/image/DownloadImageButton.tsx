@@ -8,6 +8,16 @@ import { downloadFile } from '@/markdown-embed-blocks/board/board-export'
 import { readImageBlob } from '../../editor/document-images/image-png-export'
 import { imageFileName } from './image-file-name'
 
+async function saveImage(src: string, source: string | undefined, title: string | undefined) {
+  try {
+    const blob = await readImageBlob(src)
+    downloadFile(imageFileName(source, title, blob.type), blob)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** In the bar of an opened image: saves the image as it is, not a copy of what is drawn. */
 export function DownloadImageButton({
   src,
@@ -24,13 +34,10 @@ export function DownloadImageButton({
   const label = t('markdownReader.downloadImage', 'Download')
   const download = async (): Promise<void> => {
     setIsBusy(true)
-    try {
-      const blob = await readImageBlob(src)
-      downloadFile(imageFileName(source, title, blob.type), blob)
-    } catch {
+    const isSaved = await saveImage(src, source, title)
+    setIsBusy(false)
+    if (!isSaved) {
       toast.error(t('markdownReader.downloadFailed', 'The image could not be downloaded'))
-    } finally {
-      setIsBusy(false)
     }
   }
   return (

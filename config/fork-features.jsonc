@@ -8635,6 +8635,16 @@
       ],
       "seams": [
         {
+          "file": "config/oxlint-dead-classes.json",
+          "mustContain": "markdown-reader-*",
+          "why": "the classes of the reader have their styles in its own files"
+        },
+        {
+          "file": "config/oxlint-plugins/app-store-action-keys.mjs",
+          "mustContain": "changeNoteThread",
+          "why": "the static list of store actions has the reader's"
+        },
+        {
           "file": ".gitignore",
           "mustContain": "!docs/issue/Markdown阅读器/**",
           "why": "track the feature's requirement documents"

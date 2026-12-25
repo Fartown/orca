@@ -12,7 +12,10 @@ const LOST: ReadonlySet<MarkdownPositionState> = new Set([
   'ambiguous'
 ])
 
-export function noteGroup(note: DiffComment, state: MarkdownPositionState | undefined): NoteGroup {
+export function noteGroup(
+  note: Pick<DiffComment, 'resolved'>,
+  state: MarkdownPositionState | undefined
+): NoteGroup {
   if (!isOpenNote(note)) {
     return 'resolved'
   }

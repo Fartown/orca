@@ -1,4 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
+import type { MarkdownReviewNote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import type { MarkdownTocItem } from '../editor/markdown/navigation/markdown-table-of-contents'
@@ -10,7 +11,7 @@ export type ReaderNotes = {
   worktreeId: string
   filePath: string
   content: string
-  notes: readonly DiffComment[]
+  notes: readonly MarkdownReviewNote[]
   states: ReadonlyMap<string, MarkdownPositionState>
   /** Sorts notes as they are in the text. */
   orderOf: (note: DiffComment) => readonly number[]

@@ -1,12 +1,16 @@
+import { z } from 'zod'
+
 /** A document as it was read last. Its blocks are kept whole, or as digests when it is very long. */
-export type SeenVersion = {
-  key: string
-  readAt: number
-  modifiedAt: number | null
-  isWhole: boolean
-  blocks: string[]
-}
-export type SeenMark = Pick<SeenVersion, 'key' | 'readAt' | 'modifiedAt'>
+const SeenVersion = z.object({
+  key: z.string(),
+  readAt: z.number(),
+  modifiedAt: z.number().nullable(),
+  isWhole: z.boolean(),
+  blocks: z.array(z.string())
+})
+const SeenMark = SeenVersion.pick({ key: true, readAt: true, modifiedAt: true })
+export type SeenVersion = z.infer<typeof SeenVersion>
+export type SeenMark = z.infer<typeof SeenMark>
 
 const DATABASE = 'orca-markdown-reader'
 const VERSIONS = 'versions'
@@ -40,13 +44,16 @@ function database(): Promise<IDBDatabase> {
 
 export async function readSeenVersion(key: string): Promise<SeenVersion | null> {
   const store = (await database()).transaction(VERSIONS).objectStore(VERSIONS)
-  return ((await settled(store.get(key))) as SeenVersion | undefined) ?? null
+  return SeenVersion.safeParse(await settled(store.get(key))).data ?? null
 }
 
 export async function readSeenMarks(): Promise<SeenMark[]> {
   const store = (await database()).transaction(MARKS).objectStore(MARKS)
-  return (await settled(store.getAll())) as SeenMark[]
+  return seenMarks(await settled(store.getAll()))
 }
+
+const seenMarks = (stored: readonly unknown[]): SeenMark[] =>
+  stored.flatMap((one) => SeenMark.safeParse(one).data ?? [])
 
 export async function writeSeenVersion(version: SeenVersion): Promise<void> {
   const { key, readAt, modifiedAt } = version
@@ -55,7 +62,7 @@ export async function writeSeenVersion(version: SeenVersion): Promise<void> {
   const marks = transaction.objectStore(MARKS)
   versions.put(version)
   marks.put({ key, readAt, modifiedAt } satisfies SeenMark)
-  const all = (await settled(marks.getAll())) as SeenMark[]
+  const all = seenMarks(await settled(marks.getAll()))
   for (const { key: old } of all.toSorted((a, b) => b.readAt - a.readAt).slice(KEPT)) {
     versions.delete(old)
     marks.delete(old)

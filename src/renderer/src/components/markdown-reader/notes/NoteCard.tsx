@@ -16,7 +16,6 @@ import {
 } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import { copyMarkdownReviewNotesForAgent } from '@/lib/editor/markdown/review-notes/markdown-review-note-copy'
 import { appStoreActions } from '@/store/actions'
-import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import { sameReviewNoteRevision } from '../../../../../shared/file-review/diff-comment-mutation'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
@@ -43,7 +42,7 @@ export function NoteCard({
   support,
   onPick
 }: {
-  note: DiffComment
+  note: MarkdownReviewNote
   notes: ReaderNotes
   group: NoteGroup
   isActive: boolean
@@ -277,7 +276,7 @@ export function NoteCard({
                   {
                     id: 'note',
                     label: t('auto.components.editor.MarkdownPreview.f37b98999e', 'This note'),
-                    notes: [note as MarkdownReviewNote],
+                    notes: [note],
                     formatPrompt: (sent) =>
                       formatMarkdownReviewNotes(sent, content, { canReply: !isOld })
                   }
@@ -305,7 +304,7 @@ export function NoteCard({
                 <DropdownMenuItem
                   onSelect={() =>
                     void copyMarkdownReviewNotesForAgent({
-                      notes: [note as MarkdownReviewNote],
+                      notes: [note],
                       content,
                       writeClipboardText: window.api.ui.writeClipboardText
                     })

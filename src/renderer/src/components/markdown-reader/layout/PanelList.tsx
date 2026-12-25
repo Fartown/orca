@@ -1,10 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { useVirtualizer } from '@tanstack/react-virtual'
-
-const ROW_HEIGHT = 28
+import type { ReactNode } from 'react'
+import { usePanelRows } from './use-panel-rows'
 
 /** Where a list was scrolled to, kept while the panel is drawn again for another document. */
 export type ListPlace = { top: number }
+
+function keepTop(place: ListPlace, top: number): void {
+  place.top = top
+}
 
 /** The rows of a side panel; only those on the screen are drawn, a repository can have thousands. */
 export function PanelList<Row>({
@@ -23,33 +25,22 @@ export function PanelList<Row>({
   place: ListPlace
   children: (row: Row) => ReactNode
 }): React.JSX.Element {
-  const scroller = useRef<HTMLDivElement>(null)
-  const virtualizer = useVirtualizer({
+  const { scroller, height, drawn } = usePanelRows({
     count: rows.length,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => ROW_HEIGHT,
-    initialOffset: place.top,
-    overscan: 8,
-    getItemKey: (index) => keyOf(rows[index]!)
+    keyAt: (index) => keyOf(rows[index]!),
+    active: activeKey === undefined ? -1 : rows.findIndex((row) => keyOf(row) === activeKey),
+    initialTop: place.top
   })
-  const active = activeKey === undefined ? -1 : rows.findIndex((row) => keyOf(row) === activeKey)
-  useEffect(() => {
-    if (active !== -1) {
-      virtualizer.scrollToIndex(active, { align: 'auto' })
-    }
-  }, [active, virtualizer])
   return (
     <div
       ref={scroller}
       className="markdown-reader-list scrollbar-editor"
       role="group"
       aria-label={label}
-      onScroll={(event) => {
-        place.top = event.currentTarget.scrollTop
-      }}
+      onScroll={(event) => keepTop(place, event.currentTarget.scrollTop)}
     >
-      <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
-        {virtualizer.getVirtualItems().map(({ index, key, start }) => (
+      <div className="relative w-full" style={{ height }}>
+        {drawn.map(({ index, key, start }) => (
           <div
             key={key}
             className="absolute left-0 top-0 w-full"

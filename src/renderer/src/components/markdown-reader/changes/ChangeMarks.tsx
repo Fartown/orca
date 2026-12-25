@@ -10,7 +10,7 @@ import { useReaderSession, useReaderSnapshot } from '../reader-session'
 import type { DocumentChange } from './document-blocks'
 import { markSeen, useSeenChanges } from './seen-versions'
 
-type Bar = { top: number; height: number } | null
+type Bar = { key: string; top: number; height: number } | null
 
 /** The blocks on the lines of a change; one that was only taken out is at the block that follows it. */
 function blocksOn(body: HTMLElement, { startLine, endLine }: DocumentChange): HTMLElement[] {
@@ -38,7 +38,6 @@ function Marks({ file, content }: Pick<ReaderDocument, 'file' | 'content'>) {
   const scrolled = useRef<string | null>(null)
   useEffect(() => {
     if (!view || changes.length === 0) {
-      setBars([])
       return
     }
     return onReading(view, () => {
@@ -53,7 +52,11 @@ function Marks({ file, content }: Pick<ReaderDocument, 'file' | 'content'>) {
         }
         const top = Math.min(...rects.map((rect) => rect.top))
         const bottom = Math.max(...rects.map((rect) => rect.bottom))
-        return { top: top + down, height: change.after === '' ? 0 : bottom - top }
+        return {
+          key: `${change.startLine}:${change.endLine}`,
+          top: top + down,
+          height: change.after === '' ? 0 : bottom - top
+        }
       })
       setBars((prior) => (JSON.stringify(prior) === JSON.stringify(next) ? prior : next))
     })
@@ -82,7 +85,7 @@ function Marks({ file, content }: Pick<ReaderDocument, 'file' | 'content'>) {
       {bars.map((one, index) =>
         one ? (
           <button
-            key={index}
+            key={one.key}
             type="button"
             className={
               changes[index]?.after === ''
@@ -163,20 +166,23 @@ function Marks({ file, content }: Pick<ReaderDocument, 'file' | 'content'>) {
   )
 }
 
+function wordChanges(before: string, after: string, locale: string) {
+  // Words of languages without spaces are only found by the segmenter.
+  const intlSegmenter = new Intl.Segmenter(locale, { granularity: 'word' })
+  let end = 0
+  return diffWordsWithSpace(before, after, { intlSegmenter }).map((part) => {
+    end += part.value.length
+    return { ...part, end }
+  })
+}
+
 function Compared({ before, after }: DocumentChange): React.JSX.Element {
   const locale = useIntlLocale()
-  const parts = useMemo(
-    // Words of languages without spaces are only found by the segmenter.
-    () =>
-      diffWordsWithSpace(before, after, {
-        intlSegmenter: new Intl.Segmenter(locale, { granularity: 'word' })
-      }),
-    [before, after, locale]
-  )
+  const parts = useMemo(() => wordChanges(before, after, locale), [before, after, locale])
   return (
     <div className="markdown-reader-compared scrollbar-editor">
-      {parts.map(({ value, added, removed }, index) =>
-        removed ? <del key={index}>{value}</del> : added ? <ins key={index}>{value}</ins> : value
+      {parts.map(({ value, added, removed, end }) =>
+        removed ? <del key={end}>{value}</del> : added ? <ins key={end}>{value}</ins> : value
       )}
     </div>
   )

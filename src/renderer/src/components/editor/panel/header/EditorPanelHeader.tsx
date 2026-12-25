@@ -26,7 +26,6 @@ import { useClearNotesConfirm } from '../../review-note-delivery/notes-copy-clea
 import { EditorPanelActionsMenu } from './EditorPanelActionsMenu'
 import { EditorFileLocationMenuItems } from './EditorFileLocationMenuItems'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { EditorPanelHeaderPath } from './EditorPanelHeaderPath'
 import { useDiffNavigation } from '../../diff/review/diff-navigation-context'
 import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
@@ -156,26 +155,28 @@ export function EditorPanelHeader({
     !isDiffSurface &&
     effectiveToggleValue !== 'changes'
   const editorViewToggle = (
-    <EditorViewToggle
-      value={effectiveToggleValue}
-      modes={availableEditorToggleModes}
-      onChange={onEditorToggleChange}
-      metadataOverride={
-        isCsv
-          ? CSV_VIEW_MODE_METADATA
-          : isNotebook
-            ? NOTEBOOK_VIEW_MODE_METADATA
-            : isSvg
-              ? SVG_VIEW_MODE_METADATA
-              : Object.keys(customEditorTitles).length > 0
-                ? CUSTOM_EDITOR_SOURCE_METADATA
-                : canSetMarkdownDefaultView
-                  ? MARKDOWN_VIEW_MODE_METADATA
-                  : undefined
-      }
-      customEditorTitles={customEditorTitles}
-      showLabels={hasReader}
-    />
+    <div className={hasReader ? 'markdown-reader-pill markdown-reader-views' : 'contents'}>
+      <EditorViewToggle
+        value={effectiveToggleValue}
+        modes={availableEditorToggleModes}
+        onChange={onEditorToggleChange}
+        metadataOverride={
+          isCsv
+            ? CSV_VIEW_MODE_METADATA
+            : isNotebook
+              ? NOTEBOOK_VIEW_MODE_METADATA
+              : isSvg
+                ? SVG_VIEW_MODE_METADATA
+                : Object.keys(customEditorTitles).length > 0
+                  ? CUSTOM_EDITOR_SOURCE_METADATA
+                  : canSetMarkdownDefaultView
+                    ? MARKDOWN_VIEW_MODE_METADATA
+                    : undefined
+        }
+        customEditorTitles={customEditorTitles}
+        showLabels={hasReader}
+      />
+    </div>
   )
 
   return (
@@ -371,10 +372,9 @@ export function EditorPanelHeader({
         </TooltipProvider>
       )}
       {!isDiffSurface && createArtifactRequest ? (
-        <EditorFileLanShareButton
-          file={activeFile}
-          className={cn('size-6 [&_svg]:size-3.5!', hasReader && 'markdown-reader-share')}
-        />
+        <div className={hasReader ? 'markdown-reader-share' : 'contents'}>
+          <EditorFileLanShareButton file={activeFile} className="size-6 [&_svg]:size-3.5!" />
+        </div>
       ) : null}
       <EditorPanelActionsMenu
         fileLocationActions={

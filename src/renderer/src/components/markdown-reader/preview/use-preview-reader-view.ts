@@ -1,3 +1,4 @@
+import { isMarkdownComment } from '@/lib/source-control/review/comments/diff-comment-compat'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
@@ -100,7 +101,7 @@ export function usePreviewReaderView({
             worktreeId: commentOwner.worktreeId,
             filePath,
             content,
-            notes: markdownComments,
+            notes: markdownComments.filter(isMarkdownComment),
             states: new Map(Array.from(positions, ([id, { state }]) => [id, state])),
             orderOf: (note) => {
               const rect = rectOf(note)

@@ -1,3 +1,4 @@
+import { isMarkdownComment } from '@/lib/source-control/review/comments/diff-comment-compat'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Editor } from '@tiptap/react'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
@@ -138,7 +139,7 @@ export function useRichReaderView({
             worktreeId: owner.worktreeId,
             filePath,
             content,
-            notes: comments,
+            notes: comments.filter(isMarkdownComment),
             states,
             orderOf: (note) => [
               locate(note).ranges[0]?.from ?? view.state.doc.content.size + note.lineNumber
