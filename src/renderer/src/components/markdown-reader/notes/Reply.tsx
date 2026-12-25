@@ -34,26 +34,6 @@ export function Reply({
   const [isBusy, setIsBusy] = useState(false)
   return (
     <div className="markdown-reader-reply">
-      <div className="markdown-reader-note-meta">
-        <strong>
-          {reply.fromReader
-            ? t('markdownReader.notes.reader', 'Reader')
-            : (reply.author ?? t('markdownReader.notes.you', 'You'))}
-        </strong>
-        <When at={reply.createdAt} />
-        {isActive && canWrite && text === null && !reply.author ? (
-          <span className="ml-auto flex">
-            {reply.fromReader ? null : (
-              <Button variant="ghost" size="xs" onClick={() => setText(reply.body)}>
-                {t('markdownReader.notes.edit', 'Edit')}
-              </Button>
-            )}
-            <Button variant="ghost" size="xs" onClick={onRemove}>
-              {t('markdownReader.notes.delete', 'Delete')}
-            </Button>
-          </span>
-        ) : null}
-      </div>
       {text === null ? (
         <p className="markdown-reader-note-body">{reply.body}</p>
       ) : (
@@ -75,6 +55,22 @@ export function Reply({
           }}
         />
       )}
+      <div className="markdown-reader-note-meta">
+        {reply.author ? <strong>{reply.author}</strong> : null}
+        <When at={reply.createdAt} />
+        {isActive && canWrite && text === null && !reply.author ? (
+          <span className="ml-auto flex">
+            {reply.fromReader ? null : (
+              <Button variant="ghost" size="xs" onClick={() => setText(reply.body)}>
+                {t('markdownReader.notes.edit', 'Edit')}
+              </Button>
+            )}
+            <Button variant="ghost" size="xs" onClick={onRemove}>
+              {t('markdownReader.notes.delete', 'Delete')}
+            </Button>
+          </span>
+        ) : null}
+      </div>
     </div>
   )
 }

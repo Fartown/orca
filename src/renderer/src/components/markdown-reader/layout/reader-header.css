@@ -24,6 +24,45 @@
   height: 24px;
 }
 
+/* Before the path, which gets shorter for it. */
+.markdown-reader-title {
+  order: -1;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 45%;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:empty {
+    display: none;
+  }
+
+  &:not(:empty) {
+    margin-right: 8px;
+    animation: markdown-reader-title 200ms;
+  }
+}
+
+@keyframes markdown-reader-title {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+.markdown-reader-label {
+  font-weight: 500;
+}
+
+@container markdown-reader-header (width < 860px) {
+  .markdown-reader-label {
+    display: none;
+  }
+}
+
 /* What is left out here is in the menu. */
 @container markdown-reader-header (width < 680px) {
   .markdown-reader-widths {

@@ -51,7 +51,8 @@ export async function markSeen(file: OpenFile, content: string): Promise<void> {
     readAt: Date.now(),
     modifiedAt: null,
     isWhole,
-    blocks: textsOf(content, isWhole)
+    blocks: textsOf(content, isWhole),
+    ...(isWhole ? { source: content } : {})
   }
   setVersion(key, version)
   const modifiedAt = await readModifiedAt(file, file.filePath)
@@ -69,8 +70,12 @@ const isSame = (version: SeenVersion, content: string): boolean => {
   )
 }
 
-export type SeenChanges = { changes: DocumentChange[]; isWhole: boolean }
-const NONE: SeenChanges = { changes: [], isWhole: true }
+export type SeenChanges = {
+  changes: DocumentChange[]
+  /** What was read, to show in the text what is different; null for a document that is too long. */
+  before: string | null
+}
+const NONE: SeenChanges = { changes: [], before: null }
 
 export function useSeenChanges(file: OpenFile, content: string): SeenChanges {
   const key = seenKey(file)
@@ -80,9 +85,10 @@ export function useSeenChanges(file: OpenFile, content: string): SeenChanges {
       return NONE
     }
     const now = sourceBlocks(content)
-    const { isWhole, blocks } = version
+    const { isWhole, blocks, source } = version
     return {
-      isWhole,
+      // Of one that was read with an earlier Orca, only the blocks are there.
+      before: isWhole ? (source ?? blocks.join('\n\n')) : null,
       changes: documentChanges(
         blocks,
         isWhole ? now : now.map((block) => ({ ...block, text: digest(block.text) }))
@@ -120,7 +126,11 @@ export function KeepSeenVersion({ file, content }: { file: OpenFile; content: st
     if (!file.isDirty || before === null || !known || !isSame(known, before)) {
       return
     }
-    setVersion(key, { ...known, blocks: textsOf(content, known.isWhole) })
+    setVersion(key, {
+      ...known,
+      blocks: textsOf(content, known.isWhole),
+      ...(known.isWhole ? { source: content } : {})
+    })
     const timer = setTimeout(() => void markSeen(file, content), SAVE_AFTER_MS)
     return () => clearTimeout(timer)
   }, [key, file, content])

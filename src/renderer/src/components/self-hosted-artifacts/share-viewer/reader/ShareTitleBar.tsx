@@ -60,7 +60,7 @@ export function ShareTitleBar({
         <div className="share-tools">
           <button type="button" className="share-tool" onClick={onFind}>
             <Search aria-hidden />
-            {t('markdownReader.page.search', 'Search')}
+            {t('markdownReader.search', 'Search')}
             <kbd>{shareShortcut('F')}</kbd>
           </button>
           <button

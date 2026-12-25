@@ -1,8 +1,9 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import './compare-bar.css'
 
 /** Above the text while what changed is shown in it. */
-export function ShareCompareBar({
+export function CompareBar({
   at,
   changes,
   added,
@@ -23,24 +24,23 @@ export function ShareCompareBar({
   return (
     <div
       role="toolbar"
-      className="share-compare"
+      className="markdown-reader-compare"
       aria-label={t('markdownReader.changes.title', 'What changed')}
       data-orca-export-hide="true"
       data-share-comment-chrome=""
     >
-      <strong>{t('markdownReader.page.comparing', 'Compared with what you read last')}</strong>
+      <strong>{t('markdownReader.changes.comparing', 'Compared with what you read last')}</strong>
       {added > 0 ? (
         <span className="is-added">
-          {t('markdownReader.page.added', '{{count}} added', { count: added })}
+          {t('markdownReader.changes.added', '{{count}} added', { count: added })}
         </span>
       ) : null}
       {removed > 0 ? (
-        <span>{t('markdownReader.page.removed', '{{count}} removed', { count: removed })}</span>
+        <span>{t('markdownReader.changes.removed', '{{count}} removed', { count: removed })}</span>
       ) : null}
       <div>
         <button
           type="button"
-          className="share-icon-button"
           aria-label={t('markdownReader.changes.previous', 'Previous change')}
           title={t('markdownReader.changes.previous', 'Previous change')}
           onClick={() => onStep((at - 1 + changes) % changes)}
@@ -52,7 +52,6 @@ export function ShareCompareBar({
         </small>
         <button
           type="button"
-          className="share-icon-button"
           aria-label={t('markdownReader.changes.next', 'Next change')}
           title={t('markdownReader.changes.next', 'Next change')}
           onClick={() => onStep((at + 1) % changes)}
@@ -60,11 +59,11 @@ export function ShareCompareBar({
           <ChevronDown aria-hidden />
         </button>
       </div>
-      <button type="button" className="share-button" onClick={onMarkRead}>
+      <button type="button" onClick={onMarkRead}>
         {t('markdownReader.changes.markRead', 'Mark as read')}
       </button>
-      <button type="button" className="share-button is-filled" onClick={onClose}>
-        {t('markdownReader.page.stopComparing', 'Stop comparing')}
+      <button type="button" className="is-close" onClick={onClose}>
+        {t('markdownReader.changes.stop', 'Stop comparing')}
       </button>
     </div>
   )

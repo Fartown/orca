@@ -4,6 +4,7 @@ import {
   clearMarkdownPreviewSearchHighlights,
   setActiveMarkdownPreviewSearchMatch
 } from '@/components/editor/markdown-preview/search/markdown-preview-search'
+import { isOfMatchPads } from '@/components/markdown-reader/find/match-pads'
 
 const INSTANCE = {}
 
@@ -43,7 +44,7 @@ export function useShareFind(bodyRef: RefObject<HTMLElement | null>): ShareFind 
       }
       const before = matches.current.ranges[matches.current.at]
       const ranges = applyMarkdownPreviewSearchHighlights(INSTANCE, body, text, {
-        documentOnly: true
+        isSharedPage: true
       })
       const next = ranges.findIndex((range) =>
         before?.startContainer.isConnected
@@ -63,7 +64,11 @@ export function useShareFind(bodyRef: RefObject<HTMLElement | null>): ShareFind 
     }
     // Drawings come later, and a comparison writes other words into the text.
     let frame = 0
-    const observer = new MutationObserver(() => {
+    const observer = new MutationObserver((records) => {
+      // The boxes under what is found are no other text.
+      if (records.every(isOfMatchPads)) {
+        return
+      }
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => locate(query, false))
     })

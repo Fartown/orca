@@ -1,0 +1,73 @@
+.markdown-reader-compare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px 0 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 12%, var(--background));
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+
+  & > strong {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  & > span {
+    padding: 0 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    font-size: 12px;
+    line-height: 22px;
+
+    &.is-added {
+      background: var(--diff-added-background);
+      color: var(--diff-added);
+    }
+  }
+
+  & > div {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+
+    & > small {
+      min-width: 36px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+  }
+
+  & button {
+    display: flex;
+    height: 28px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    border-radius: 999px;
+    color: color-mix(in srgb, var(--foreground) 75%, transparent);
+    font-size: 12px;
+    font-weight: 500;
+
+    &:is(:hover, .is-close) {
+      background: color-mix(in srgb, var(--foreground) 8%, transparent);
+      color: var(--foreground);
+    }
+  }
+
+  & > div > button {
+    width: 28px;
+    padding: 0;
+
+    & > svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}

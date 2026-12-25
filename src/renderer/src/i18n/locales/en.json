@@ -36048,7 +36048,12 @@
       "previous": "Previous change",
       "show": "Show what changed here",
       "title": "What changed",
-      "tooLong": "This document is too long to keep what was there before."
+      "tooLong": "This document is too long to keep what was there before.",
+      "added": "{{count}} added",
+      "comparing": "Compared with what you read last",
+      "comparingNow": "Comparing",
+      "removed": "{{count}} removed",
+      "stop": "Stop comparing"
     },
     "closeNav": "Hide contents",
     "collapse": "Collapse {{name}}",
@@ -36233,7 +36238,10 @@
       "retry": "Try again",
       "search": "Search",
       "stopComparing": "Stop comparing"
-    }
+    },
+    "closePanel": "Close {{name}}",
+    "openPanel": "Open {{name}}",
+    "search": "Search"
   },
   "markdownReviewAnchorRecovery": {
     "editDeleted": "This comment was deleted. Copy your draft before canceling.",

@@ -1,0 +1,70 @@
+:is(.markdown-reader, .share-reader) {
+  --reader-match: color-mix(in srgb, var(--markdown-search-match) 50%, var(--background));
+  --reader-match-active: color-mix(
+    in srgb,
+    var(--markdown-search-match-active) 85%,
+    var(--background)
+  );
+  --reader-match-ink: var(--foreground);
+}
+
+/* The boxes are under the text, and above the ground of the page. */
+.markdown-reader .markdown-body {
+  position: relative;
+  isolation: isolate;
+}
+
+/* The title of a shared page is above its bar: they have to stay in one stack. */
+.share-reader > .share-scroller {
+  isolation: isolate;
+}
+
+.dark :is(.markdown-reader, .share-reader) {
+  --reader-match-ink: var(--background);
+}
+
+.markdown-reader-matches {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  user-select: none;
+
+  & > span {
+    position: absolute;
+    box-sizing: content-box;
+    margin: -1px -2px;
+    padding: 1px 2px;
+    border-radius: 4px;
+    background: var(--reader-match);
+
+    &.is-active {
+      margin: -2px -3px;
+      padding: 2px 3px;
+      border-radius: 5px;
+      background: var(--reader-match-active);
+    }
+  }
+}
+
+:where(html.native-shell)
+  :is(.markdown-reader, .share-reader)
+  .markdown-preview::highlight(markdown-preview-search-match),
+:where(html.web-shell)
+  :is(.markdown-reader, .share-reader)
+  .markdown-preview
+  ::highlight(markdown-preview-search-match) {
+  background-color: var(--reader-match);
+}
+
+:where(html.native-shell)
+  :is(.markdown-reader, .share-reader)
+  .markdown-preview::highlight(markdown-preview-search-active-match),
+:where(html.web-shell)
+  :is(.markdown-reader, .share-reader)
+  .markdown-preview
+  ::highlight(markdown-preview-search-active-match) {
+  background-color: var(--reader-match-active);
+  color: var(--reader-match-ink);
+}

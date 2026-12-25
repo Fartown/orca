@@ -1,7 +1,8 @@
 import { useTranslate } from '@/i18n/use-translate'
-import { useReaderDocument } from '../reader-document'
-import { useReaderSession } from '../reader-session'
-import { markSeen, useSeenChanges } from './seen-versions'
+import { useReaderDocument, type ReaderDocument } from '../reader-document'
+import { useReaderSession, useReaderSnapshot } from '../reader-session'
+import { markSeen } from './seen-versions'
+import { useDocumentChanges } from './use-document-changes'
 
 /** In the line below the title: how much changed since the document was read here. */
 export function ChangesSummary(): React.JSX.Element | null {
@@ -9,27 +10,36 @@ export function ChangesSummary(): React.JSX.Element | null {
   return reader ? <Summary {...reader} /> : null
 }
 
-function Summary({
-  file,
-  content
-}: Pick<NonNullable<ReturnType<typeof useReaderDocument>>, 'file' | 'content'>) {
+function Summary({ file, content }: Pick<ReaderDocument, 'file' | 'content'>) {
   const t = useTranslate()
   const session = useReaderSession()
-  const { changes } = useSeenChanges(file, content)
-  if (changes.length === 0) {
+  const { changes, isInText } = useDocumentChanges({ file, content })
+  const compared = useReaderSnapshot((snapshot) => snapshot.compared)
+  const isShown = useReaderSnapshot(({ shownChange }) => shownChange !== null)
+  const count = isInText ? (compared?.changes ?? 0) : changes.length
+  if (count === 0) {
     return null
   }
   return (
     <>
-      <button type="button" onClick={() => session?.update({ shownChange: 0 })}>
-        {t('markdownReader.changes.count', '{{count}} changes', {
-          count: changes.length,
-          defaultValue_one: '{{count}} change'
-        })}
+      <button
+        type="button"
+        className="markdown-reader-info-changes"
+        aria-pressed={isShown}
+        onClick={() => session?.update({ shownChange: isShown ? null : 0 })}
+      >
+        {isShown && isInText
+          ? t('markdownReader.changes.comparingNow', 'Comparing')
+          : t('markdownReader.changes.count', '{{count}} changes', {
+              count,
+              defaultValue_one: '{{count}} change'
+            })}
       </button>
-      <button type="button" onClick={() => void markSeen(file, content)}>
-        {t('markdownReader.changes.markRead', 'Mark as read')}
-      </button>
+      {isInText ? null : (
+        <button type="button" onClick={() => void markSeen(file, content)}>
+          {t('markdownReader.changes.markRead', 'Mark as read')}
+        </button>
+      )}
     </>
   )
 }

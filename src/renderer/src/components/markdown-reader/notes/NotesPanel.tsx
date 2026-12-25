@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, Ellipsis, PanelRightClose } from 'lucide-react'
+import { ChevronDown, ChevronUp, Ellipsis } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -47,22 +47,20 @@ function useNoteGroups(notes: ReaderNotes): Record<NoteGroup, MarkdownReviewNote
 
 export function NotesPanel({
   notes,
-  isOver,
-  onClose
+  isOver
 }: {
   notes: ReaderNotes
   /** On top of the text rather than beside it. */
   isOver: boolean
-  onClose: () => void
 }): React.JSX.Element {
   return (
     <MarkdownReviewDrafts owner={notes.owner} filePath={notes.filePath}>
-      <NotesList notes={notes} isOver={isOver} onClose={onClose} />
+      <NotesList notes={notes} isOver={isOver} />
     </MarkdownReviewDrafts>
   )
 }
 
-function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0]) {
+function NotesList({ notes, isOver }: Parameters<typeof NotesPanel>[0]) {
   const t = useTranslate()
   const session = useReaderSession()
   const activeId = useReaderSnapshot(({ activeNoteId }) => activeNoteId)
@@ -237,15 +235,6 @@ function NotesList({ notes, isOver, onClose }: Parameters<typeof NotesPanel>[0])
               </DropdownMenuContent>
             </DropdownMenu>
           ) : null}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t('markdownReader.notes.close', 'Hide comments')}
-            title={t('markdownReader.notes.close', 'Hide comments')}
-            onClick={onClose}
-          >
-            <PanelRightClose />
-          </Button>
         </span>
       </div>
       <div className="markdown-reader-tabs is-row">

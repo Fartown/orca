@@ -2,8 +2,8 @@ import type { ReactNode, RefObject } from 'react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { MarkdownPreviewBody } from '@/components/editor/markdown-preview/render-tree/MarkdownPreviewBody'
 import type { ComparedDocument } from '@/components/markdown-reader/changes/compare-documents'
+import { ComparedText } from '@/components/markdown-reader/changes/ComparedText'
 import { useTranslate } from '@/i18n/use-translate'
-import { KeptTree } from '@/markdown-embed-blocks/KeptMarkdown'
 import { ShareCommentHighlights } from '../ShareCommentHighlights'
 import { ShareAnchorContext, ShareTitleContext } from '../share-document-context'
 import { useShareComments } from '../share-viewer-comments-state'
@@ -91,7 +91,7 @@ export function ShareText({
                 {t('editor.markdownPreview.preparing', 'Preparing preview…')}
               </p>
             ) : compared ? (
-              <KeptTree tree={compared.tree} components={SHARE_MARKDOWN_COMPONENTS} />
+              <ComparedText tree={compared.tree} components={SHARE_MARKDOWN_COMPONENTS} />
             ) : (
               <MarkdownPreviewBody
                 content={shared.markdown}

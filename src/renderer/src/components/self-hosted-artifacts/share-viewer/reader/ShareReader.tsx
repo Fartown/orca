@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { List } from 'lucide-react'
 import { buildMarkdownTableOfContents } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
+import { CompareBar } from '@/components/markdown-reader/changes/CompareBar'
+import { SideToggle } from '@/components/markdown-reader/layout/SideToggle'
 import { flatHeadings } from '@/components/markdown-reader/contents/flat-headings'
 import { titleLine as findTitleLine } from '@/components/markdown-reader/document-info/title-line'
 import { JumpDialog } from '@/components/markdown-reader/jump/JumpDialog'
@@ -11,9 +13,8 @@ import type { MarkdownDocument } from '../../../../../../shared/file-listing/fil
 import { ShareCommentPlacementsProvider } from '../ShareCommentPlacements'
 import { useShareComments } from '../share-viewer-comments-state'
 import type { ShareDocument } from '../viewer-document'
-import { ShareCommentCount } from './ShareCommentCount'
+import { CommentCount } from '@/components/markdown-reader/notes/CommentCount'
 import { ShareCommentPanel } from './ShareCommentPanel'
-import { ShareCompareBar } from './ShareCompareBar'
 import { ShareDocumentHead } from './ShareDocumentHead'
 import { ShareFindBar } from './ShareFindBar'
 import { ShareMoreMenu } from './ShareMoreMenu'
@@ -21,7 +22,6 @@ import { ShareMoveHint } from './ShareDraftCard'
 import { ShareNavPanel } from './ShareNavPanel'
 import { SharePhoneBar } from './SharePhoneBar'
 import { ShareResume } from './ShareResume'
-import { ShareSideToggle } from './ShareSideToggle'
 import { ShareSiblings } from './ShareSiblings'
 import { ShareText } from './ShareText'
 import { ShareTitleBar } from './ShareTitleBar'
@@ -155,7 +155,7 @@ function Reader({
   const total = list.groups.open.length + list.groups.resolved.length + list.groups.outdated.length
   const compareBar =
     steps.isComparing && changes.compared ? (
-      <ShareCompareBar
+      <CompareBar
         at={steps.at}
         changes={changes.compared.changes}
         added={changes.compared.added}
@@ -321,7 +321,7 @@ function Reader({
         </nav>
       ) : null}
       {hasNav && !isPhone ? (
-        <ShareSideToggle
+        <SideToggle
           side="left"
           label={
             headings.length > 1
@@ -332,7 +332,7 @@ function Reader({
           onToggle={panels.toggleNav}
         >
           <List aria-hidden />
-        </ShareSideToggle>
+        </SideToggle>
       ) : null}
       {isCommentsPresent ? (
         <section
@@ -345,14 +345,14 @@ function Reader({
         </section>
       ) : null}
       {isPhone ? null : (
-        <ShareSideToggle
+        <SideToggle
           side="right"
           label={t('markdownReader.notes.title', 'Comments')}
           isOpen={panels.isCommentsShown}
           onToggle={panels.toggleComments}
         >
-          <ShareCommentCount count={list.groups.open.length} />
-        </ShareSideToggle>
+          <CommentCount count={list.groups.open.length} />
+        </SideToggle>
       )}
       {place.lastRead && !steps.isComparing && !moving ? (
         <ShareResume lastRead={place.lastRead} />

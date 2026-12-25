@@ -22,6 +22,7 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
     : t('markdownReader.hidePanels', 'Hide side panels')
   return (
     <>
+      <span className="markdown-reader-title" />
       <div className="markdown-reader-pill markdown-reader-widths">
         <ToggleGroup
           type="single"
@@ -46,7 +47,7 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
       </div>
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="xs"
         disabled={disabled}
         aria-label={t('markdownReader.find', 'Find in this document')}
         title={t('markdownReader.find', 'Find in this document')}
@@ -58,18 +59,20 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
         }
       >
         <Search />
+        <span className="markdown-reader-label">{t('markdownReader.search', 'Search')}</span>
       </Button>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="xs"
             disabled={disabled}
             aria-label={panels}
             aria-pressed={!isFocused}
             onClick={() => updateReaderPreferences({ isFocused: !isFocused })}
           >
             <Columns3 />
+            <span className="markdown-reader-label">{panels}</span>
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={4}>

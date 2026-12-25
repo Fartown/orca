@@ -8,7 +8,8 @@ import { onReading } from '../contents/use-active-heading'
 import { useReaderDocument, type ReaderDocument } from '../reader-document'
 import { useReaderSession, useReaderSnapshot } from '../reader-session'
 import type { DocumentChange } from './document-blocks'
-import { markSeen, useSeenChanges } from './seen-versions'
+import { markSeen } from './seen-versions'
+import { useDocumentChanges } from './use-document-changes'
 
 type Bar = { key: string; top: number; height: number } | null
 
@@ -22,22 +23,35 @@ function blocksOn(body: HTMLElement, { startLine, endLine }: DocumentChange): HT
   return blocks.filter((block) => !blocks.some((other) => other !== block && block.contains(other)))
 }
 
-/** On the left of the text: a line along what changed since it was read, and what it was before. */
+/** On the left of a text that is too long to show changes in it: a line along them, and what was there before. */
 export function ChangeMarks(): React.JSX.Element | null {
   const reader = useReaderDocument()
-  return reader ? <Marks {...reader} /> : null
+  return reader ? <Beside {...reader} /> : null
 }
 
-function Marks({ file, content }: Pick<ReaderDocument, 'file' | 'content'>) {
+type Document = Pick<ReaderDocument, 'file' | 'content'>
+
+function Beside({ file, content }: Document) {
+  const { changes, before, isInText } = useDocumentChanges({ file, content })
+  return isInText || changes.length === 0 ? null : (
+    <Marks file={file} content={content} changes={changes} isWhole={before !== null} />
+  )
+}
+
+function Marks({
+  file,
+  content,
+  changes,
+  isWhole
+}: Document & { changes: DocumentChange[]; isWhole: boolean }) {
   const t = useTranslate()
   const session = useReaderSession()
   const view = useReaderSnapshot((snapshot) => snapshot.view)
   const shown = useReaderSnapshot((snapshot) => snapshot.shownChange)
-  const { changes, isWhole } = useSeenChanges(file, content)
   const [bars, setBars] = useState<Bar[]>([])
   const scrolled = useRef<string | null>(null)
   useEffect(() => {
-    if (!view || changes.length === 0) {
+    if (!view) {
       return
     }
     return onReading(view, () => {
@@ -76,9 +90,6 @@ function Marks({ file, content }: Pick<ReaderDocument, 'file' | 'content'>) {
       })
     }
   }, [view, bar, step])
-  if (changes.length === 0) {
-    return null
-  }
   const show = (next: number | null): void => session?.update({ shownChange: next })
   return (
     <div className="markdown-reader-changes" data-orca-export-hide="true">

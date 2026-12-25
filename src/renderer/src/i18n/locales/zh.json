@@ -35841,7 +35841,12 @@
       "previous": "上一处改动",
       "show": "看这里改了什么",
       "title": "改动内容",
-      "tooLong": "文档太长，没有保留改动前的内容。"
+      "tooLong": "文档太长，没有保留改动前的内容。",
+      "added": "新增 {{count}} 处",
+      "comparing": "对比上次看过的版本",
+      "comparingNow": "对比中",
+      "removed": "删除 {{count}} 处",
+      "stop": "退出对比"
     },
     "closeNav": "收起目录",
     "collapse": "收起 {{name}}",
@@ -36026,7 +36031,10 @@
       "retry": "重试",
       "search": "搜索",
       "stopComparing": "退出对比"
-    }
+    },
+    "closePanel": "收起{{name}}",
+    "openPanel": "打开{{name}}",
+    "search": "搜索"
   },
   "markdownReviewAnchorRecovery": {
     "editDeleted": "这条评论已删除。请先复制草稿，再取消编辑。",

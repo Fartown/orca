@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useIsInReader } from '../reader-session'
 
-const WIDTH = 360
+const WIDEST = 720
 const BELOW = 8
 
 /** Puts the box a note is written in right below the selected words, over the text and moving with it. */
@@ -17,9 +17,15 @@ function placeBelow(host: HTMLElement, block: HTMLElement, scroller: HTMLElement
   const place = (): void => {
     const from = scroller.getBoundingClientRect()
     const now = block.getBoundingClientRect()
+    const text = (block.closest('.markdown-body') ?? block).getBoundingClientRect()
+    const { paddingLeft, paddingRight } = getComputedStyle(block.closest('.markdown-body') ?? block)
+    const textStart = text.left + Number.parseFloat(paddingLeft) - from.left
+    const textSize = text.width - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight)
+    const width = Math.min(WIDEST, textSize)
+    host.style.width = `${width}px`
     host.style.top = `${now.top + below - from.top + scroller.scrollTop + BELOW}px`
     const left = now.left + start - from.left
-    host.style.left = `${Math.max(12, Math.min(left, scroller.clientWidth - WIDTH - 24))}px`
+    host.style.left = `${Math.max(textStart, Math.min(left, textStart + textSize - width))}px`
   }
   scroller.append(host)
   place()

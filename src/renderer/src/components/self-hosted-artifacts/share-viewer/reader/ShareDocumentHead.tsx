@@ -69,7 +69,7 @@ export function ShareDocumentHead({
             onClick={onCompare}
           >
             {isComparing
-              ? t('markdownReader.page.comparingNow', 'Comparing')
+              ? t('markdownReader.changes.comparingNow', 'Comparing')
               : t('markdownReader.changes.count', '{{count}} changes', {
                   count: changes,
                   defaultValue_one: '{{count}} change'

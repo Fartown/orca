@@ -3,6 +3,7 @@ import type { MarkdownReviewNote } from '@/lib/editor/markdown/review-notes/mark
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import type { MarkdownTocItem } from '../editor/markdown/navigation/markdown-table-of-contents'
+import type { ComparedDocument } from './changes/compare-documents'
 import type { MarkdownPositionState } from '../markdown-review-anchor-recovery/review-anchor-position'
 
 /** The notes on a document, and where they are in the view that shows it. */
@@ -29,6 +30,7 @@ export type ReaderNotes = {
 
 /** The header asks the reader below it to find something. */
 export const READER_FIND_EVENT = 'markdown-reader-find'
+export const READER_JUMP_EVENT = 'markdown-reader-jump'
 
 /** What a view of a document, read or edited, gives to the panels around it. */
 export type ReaderView = {
@@ -51,7 +53,9 @@ export type ReaderSnapshot = {
   activeNoteId: string | null
   /** The panels need the headings of the document, which take a pass over all of it. */
   needsContents: boolean
-  /** Which of the changes since the last reading is compared. */
+  /** The document with what changed in it since the last reading; null when that is nothing, or too long to tell. */
+  compared: ComparedDocument | null
+  /** Which of those changes is shown. */
   shownChange: number | null
 }
 
@@ -59,6 +63,7 @@ const EMPTY: ReaderSnapshot = {
   view: null,
   activeNoteId: null,
   needsContents: false,
+  compared: null,
   shownChange: null
 }
 
@@ -80,6 +85,7 @@ export class ReaderSession {
       next.view === this.snapshot.view &&
       next.activeNoteId === this.snapshot.activeNoteId &&
       next.needsContents === this.snapshot.needsContents &&
+      next.compared === this.snapshot.compared &&
       next.shownChange === this.snapshot.shownChange
     ) {
       return

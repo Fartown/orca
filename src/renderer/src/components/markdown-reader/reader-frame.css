@@ -2,6 +2,7 @@
   --reader-left: 56px;
   --reader-size: calc(100% - 120px);
   --reader-edge: 12px;
+  --reader-side: 36px;
   --reader-panel: var(--editor-surface);
   --reader-raised: var(--editor-surface);
 
@@ -17,7 +18,9 @@
 }
 
 .markdown-reader-text {
+  box-sizing: border-box;
   height: 100%;
+  container: markdown-reader-pane / inline-size;
   min-height: 0;
 }
 
@@ -43,10 +46,34 @@
 }
 
 .markdown-reader .markdown-preview-search {
-  top: 8px;
+  /* Counted from the padding of the scroller. */
+  top: -20px;
   height: 36px;
-  margin: -20px calc(100% - var(--reader-left) - var(--reader-size)) -16px auto;
+  margin: -20px calc(100% - var(--reader-left) - var(--reader-size)) 20px auto;
   padding: 0 6px;
+
+  /* A strip of its own, so that it covers no text; short of the scrollbar, which it would else make scroll. */
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: -8px calc(var(--reader-left) + var(--reader-size) + 16px - 100cqw) -8px -100cqw;
+    background: var(--editor-surface);
+    content: '';
+  }
+
+  &::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    content: '';
+  }
+}
+
+/* The search of the editor is over its text: the title goes below it. */
+.markdown-reader .rich-markdown-editor-shell:has(.rich-markdown-search) .rich-markdown-editor {
+  padding-top: 60px;
 }
 
 .markdown-reader .rich-markdown-search {
@@ -94,24 +121,36 @@
 .markdown-reader .rich-markdown-editor-shell > .orca-diff-comment-popover {
   right: auto;
   left: var(--reader-left);
-  width: min(360px, var(--reader-size));
+  width: min(720px, var(--reader-size));
+  padding: 16px;
+  border-radius: 20px;
 }
 
 .markdown-reader-composer {
   position: absolute;
   z-index: 25;
-  width: 360px;
-  max-width: calc(100% - 24px);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .markdown-reader-composer .markdown-annotation-composer {
   margin: 0;
+  padding: 16px;
   border-color: var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: 20px;
   background: var(--popover);
   box-shadow: var(--shadow-floating);
+}
+
+.markdown-reader :is(.markdown-reader-composer, .orca-diff-comment-popover) textarea {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 14px;
+  line-height: 22px;
+  outline: none;
 }
 
 .markdown-reader .orca-diff-comment-quote {
@@ -155,18 +194,20 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: 16px;
   background: var(--reader-panel);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent),
+    0 4px 24px color-mix(in srgb, black 6%, transparent);
   color: var(--foreground);
   font-size: 13px;
 
   &.is-nav {
-    left: var(--reader-edge);
+    left: var(--reader-side);
   }
 
   &.is-notes {
-    right: var(--reader-edge);
+    right: var(--reader-side);
     width: 280px;
   }
 
@@ -178,15 +219,16 @@
 
 .markdown-reader-panel-header {
   display: flex;
-  min-height: 40px;
+  min-height: 44px;
   flex-shrink: 0;
   align-items: center;
   gap: 4px;
-  padding: 8px 8px 4px 10px;
+  padding: 10px 10px 4px;
 }
 
 .markdown-reader-panel-title {
-  padding-left: 2px;
+  padding-left: 6px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -196,30 +238,6 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
-}
-
-.markdown-reader-jump {
-  display: flex;
-  height: 28px;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 10px 6px;
-  padding: 0 8px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--foreground) 5%, transparent);
-  color: var(--muted-foreground);
-  font-size: 12px;
-
-  & > span:first-of-type {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &:hover {
-    color: var(--foreground);
-  }
 }
 
 .markdown-reader-resize {
@@ -241,11 +259,11 @@
 .markdown-reader-row {
   display: flex;
   width: 100%;
-  height: 28px;
+  height: 30px;
   align-items: center;
   gap: 4px;
   padding-right: 8px;
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   color: color-mix(in srgb, var(--foreground) 78%, transparent);
   text-align: left;
 
@@ -366,26 +384,6 @@
   text-align: center;
 }
 
-.markdown-reader-edge {
-  position: absolute;
-  top: var(--reader-edge);
-
-  &.is-nav {
-    left: var(--reader-edge);
-  }
-
-  &.is-notes {
-    right: var(--reader-edge);
-
-    & > button {
-      width: auto;
-      min-width: 32px;
-      gap: 4px;
-      padding: 0 8px;
-    }
-  }
-}
-
 /* Notes. */
 .markdown-reader-step {
   color: var(--muted-foreground);
@@ -401,7 +399,7 @@
   }
 
   & button {
-    height: 24px;
+    height: 26px;
     flex: 1;
     padding: 0 4px;
   }
@@ -424,27 +422,28 @@
 
 .markdown-reader-note {
   flex-shrink: 0;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  padding: 12px 12px 6px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
   cursor: pointer;
-  line-height: 1.55;
+  line-height: 21px;
 
   &:hover {
-    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
   }
 
   &.is-active {
-    border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
     background: var(--reader-raised);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--foreground) 8%, transparent),
+      0 2px 12px color-mix(in srgb, black 7%, transparent);
     cursor: default;
   }
 }
 
 .markdown-reader-note-meta {
   display: flex;
-  min-height: 20px;
+  min-height: 32px;
   align-items: center;
   gap: 6px;
   color: var(--muted-foreground);
@@ -463,31 +462,59 @@
   }
 }
 
-.markdown-reader-sent {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
 .markdown-reader-note-quote {
-  display: -webkit-box;
-  overflow: hidden;
+  display: flex;
   width: 100%;
-  margin: 4px 0;
-  padding-left: 8px;
-  border-left: 2px solid color-mix(in srgb, var(--foreground) 25%, transparent);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
   color: var(--muted-foreground);
   font-size: 12px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  line-height: 18px;
   text-align: left;
+
+  &::before {
+    width: 2px;
+    height: 12px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 20%, transparent);
+    content: '';
+  }
+
+  .is-active > &::before {
+    background: var(--foreground);
+  }
+
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    color: var(--foreground);
+  }
 }
 
 .markdown-reader-note-lost {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
   color: var(--status-warning-text);
   font-size: 12px;
+
+  & > button {
+    flex-shrink: 0;
+    color: color-mix(in srgb, var(--foreground) 70%, transparent);
+
+    &:hover {
+      color: var(--foreground);
+    }
+  }
 }
 
 .markdown-reader-note-body {
@@ -519,33 +546,28 @@
 
 .markdown-reader-note-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
-  margin: 8px -4px -4px;
+  margin: 0 -6px 0 auto;
 }
 
 .markdown-reader-note-box {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 8px;
+  margin: 8px 0 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
 
   & textarea {
     width: 100%;
-    min-height: 52px;
-    padding: 6px 8px;
-    border: 1px solid var(--input);
-    border-radius: var(--radius-md);
-    background: var(--reader-panel);
+    min-height: 44px;
+    background: none;
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 21px;
     outline: none;
     resize: none;
-  }
-
-  & textarea:focus {
-    border-color: var(--ring);
   }
 }
 
@@ -554,7 +576,6 @@
   flex-shrink: 0;
   justify-content: center;
   padding: 10px;
-  border-top: 1px solid var(--border);
 }
 
 /* Drawn over the text, moving with it. */
@@ -657,6 +678,37 @@
   }
 }
 
+/* The title of a document, in the middle of its text. */
+.markdown-reader
+  :is(.markdown-body, .rich-markdown-editor)
+  :is(
+    h1:has(+ .markdown-reader-info),
+    h1:has(+ div > .markdown-reader-info),
+    .markdown-annotation-block:has(+ .markdown-reader-info) > h1
+  ) {
+  margin: 0 0 12px;
+  font-size: 34px;
+  line-height: 44px;
+  text-align: center;
+
+  @container markdown-reader-pane (width < 1000px) {
+    font-size: 26px;
+    line-height: 36px;
+  }
+}
+
+.markdown-reader .markdown-reader-compare {
+  position: absolute;
+  top: 8px;
+  left: var(--reader-left);
+  width: var(--reader-size);
+}
+
+/* It has its own place above the text, and covers none of it. */
+.markdown-reader:has(.markdown-reader-compare) .markdown-reader-text {
+  padding-top: 60px;
+}
+
 /* The line about a document, and its properties. */
 .markdown-reader-info {
   margin: 0 0 20px;
@@ -688,34 +740,59 @@
   }
 }
 
-.markdown-reader-info .markdown-reader-properties {
-  margin: 8px 0 0;
-  padding: 8px 14px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--foreground) 4%, transparent);
-  font-size: 13px;
-  line-height: 24px;
-  user-select: text;
-}
+.markdown-reader-properties {
+  margin-top: 14px;
 
-dl.markdown-reader-properties {
-  display: grid;
-  grid-template-columns: fit-content(40%) 1fr;
-  column-gap: 24px;
+  & > summary {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    list-style: none;
 
-  & > div {
-    display: contents;
+    &:hover {
+      color: var(--foreground);
+    }
+
+    & > svg {
+      transition: rotate 150ms;
+    }
   }
 
-  & dt {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  &[open] > summary > svg {
+    rotate: 90deg;
   }
 
-  & dd {
-    margin: 0;
-    color: var(--foreground);
-    overflow-wrap: anywhere;
+  & > :is(dl, pre) {
+    margin: 8px 0 0;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--foreground) 4%, transparent);
+    font-size: 13px;
+    line-height: 24px;
+    user-select: text;
+  }
+
+  & > dl {
+    display: grid;
+    grid-template-columns: fit-content(40%) 1fr;
+    column-gap: 24px;
+
+    & > div {
+      display: contents;
+    }
+
+    & dt {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    & dd {
+      margin: 0;
+      color: var(--foreground);
+      overflow-wrap: anywhere;
+    }
   }
 }
 

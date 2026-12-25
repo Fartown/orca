@@ -78,13 +78,21 @@
     margin: 4px 0;
   }
 
-  & li > :is(ul, ol),
-  & li > .markdown-annotation-list-block :is(ul, ol) {
+  & li :is(ul, ol) {
     margin: 0;
+  }
+
+  & ul:not(.contains-task-list, [data-type='taskList']) {
+    list-style-type: disc;
   }
 
   & li::marker {
     color: var(--muted-foreground);
+    font-size: 0.8em;
+  }
+
+  & :not(li) > ul.contains-task-list {
+    padding-left: 0;
   }
 
   & a {
@@ -145,10 +153,10 @@
   }
 
   & code {
-    padding: 2px 5px;
+    padding: 2px 6px;
     border-radius: 4px;
     background: color-mix(in srgb, var(--foreground) 7%, transparent);
-    font-size: 0.8667em;
+    font-size: 0.8em;
   }
 
   /* One ground for the block, none for each of its lines. */
@@ -173,7 +181,8 @@
   & mark {
     padding: 1px 3px;
     border-radius: 3px;
-    background: color-mix(in srgb, var(--annotation-highlight) 32%, transparent);
+    /* Not the yellow and orange of what is found. */
+    background: color-mix(in srgb, var(--callout-note) 20%, transparent);
     color: inherit;
   }
 
@@ -184,7 +193,8 @@
     border-radius: 5px;
     background: var(--background);
     font-family: inherit;
-    font-size: 0.8em;
+    font-size: 0.8733em;
+    font-weight: 500;
   }
 
   & abbr[title] {

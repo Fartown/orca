@@ -1,6 +1,5 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { cn } from '@/lib/class-names'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -24,7 +23,6 @@ function Info({ reader: { file, content, kind } }: { reader: ReaderDocument }): 
   const now = useNow(60_000)
   const session = useReaderSession()
   const notes = useReaderSnapshot(({ view }) => view?.notes ?? null)
-  const [isOpen, setIsOpen] = useState(false)
   // Counting a long document waits until the typing does not need the time.
   const settled = useDeferredValue(content)
   const { words, minutes } = useMemo(() => readingStats(settled), [settled])
@@ -59,28 +57,28 @@ function Info({ reader: { file, content, kind } }: { reader: ReaderDocument }): 
           </button>
         ) : null}
         {kind === 'preview' ? <ChangesSummary /> : null}
-        {properties ? (
-          <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-            <ChevronRight className={cn('size-3', isOpen && 'rotate-90')} aria-hidden />
+      </div>
+      {properties ? (
+        <details className="markdown-reader-properties">
+          <summary>
+            <ChevronRight className="size-3" aria-hidden />
             {count === undefined
               ? t('markdownReader.info.properties', 'Properties')
               : t('markdownReader.info.propertiesCount', 'Properties ({{count}})', { count })}
-          </button>
-        ) : null}
-      </div>
-      {properties && isOpen ? (
-        properties.entries ? (
-          <dl className="markdown-reader-properties">
-            {properties.entries.map(([name, value]) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <pre className="markdown-reader-properties scrollbar-editor">{properties.source}</pre>
-        )
+          </summary>
+          {properties.entries ? (
+            <dl>
+              {properties.entries.map(([name, value]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <pre className="scrollbar-editor">{properties.source}</pre>
+          )}
+        </details>
       ) : null}
     </div>
   )

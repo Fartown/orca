@@ -13,8 +13,9 @@ export const READING_CHARACTERS: Record<ReadingWidth, number> = {
 }
 const TEXT_SIZE_PX: Record<TextSize, number> = { small: 14, medium: 15, large: 17 }
 
-const MIN_TEXT = 560
-const EDGE = 12
+const MIN_TEXT = 536
+/** As wide as the button that opens and closes a panel. */
+const EDGE = 36
 export const NOTES_PANEL_WIDTH = 280
 const NAV_GAP = 24
 /** The column between the text and the notes, where the bubbles are. */

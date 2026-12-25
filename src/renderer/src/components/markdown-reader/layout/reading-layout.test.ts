@@ -16,10 +16,10 @@ const layout = (over: Partial<Parameters<typeof readingLayout>[0]>) =>
   })
 
 describe('readingLayout', () => {
-  it('has both panels beside the text from 1160px, and only the left one from 900px', () => {
-    expect(layout({ pane: 1160 })).toMatchObject({ navDocked: true, notesDocked: true, size: 560 })
-    expect(layout({ pane: 1159 })).toMatchObject({ navDocked: true, notesDocked: false })
-    expect(layout({ pane: 900 })).toMatchObject({ navDocked: true, notesDocked: false, size: 560 })
+  it('has both panels beside the text from 1184px, and only the left one from 900px', () => {
+    expect(layout({ pane: 1184 })).toMatchObject({ navDocked: true, notesDocked: true, size: 536 })
+    expect(layout({ pane: 1183 })).toMatchObject({ navDocked: true, notesDocked: false })
+    expect(layout({ pane: 900 })).toMatchObject({ navDocked: true, notesDocked: false, size: 536 })
     expect(layout({ pane: 899 })).toMatchObject({ navDocked: false, navFits: false })
   })
 
@@ -27,8 +27,8 @@ describe('readingLayout', () => {
     for (let pane = 300; pane < 2400; pane += 7) {
       for (const width of ['narrow', 'medium', 'wide'] as const) {
         const { left, size, navDocked, notesDocked } = layout({ pane, width })
-        expect(left).toBeGreaterThanOrEqual(navDocked ? 276 : 56)
-        expect(left + size).toBeLessThanOrEqual(pane - (notesDocked ? 324 : 64) + 0.001)
+        expect(left).toBeGreaterThanOrEqual(navDocked ? 300 : 56)
+        expect(left + size).toBeLessThanOrEqual(pane - (notesDocked ? 348 : 64) + 0.001)
       }
     }
   })

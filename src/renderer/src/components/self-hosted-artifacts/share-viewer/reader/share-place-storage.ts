@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { shareKey } from './share-key'
 
 /** A place in a document: so many pixels below a heading, or from the start of it. */
 const SavedPlace = z.object({
@@ -9,7 +10,8 @@ const SavedPlace = z.object({
 })
 export type SavedPlace = z.infer<typeof SavedPlace>
 
-const storageKey = (relativePath: string): string => `orca.shareViewer.place:${relativePath}`
+const storageKey = (relativePath: string): string =>
+  `orca.shareViewer.place:${shareKey(relativePath)}`
 
 /** That of this tab is for a reload and "back"; that of the browser is what to go on from. */
 export function readSharePlace(storage: Storage, relativePath: string): SavedPlace | null {

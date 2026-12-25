@@ -1,11 +1,7 @@
-import { PanelLeftClose, Search } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { appStoreActions } from '@/store/actions'
 import {
   MARKDOWN_TOC_PANEL_MIN_WIDTH,
@@ -26,9 +22,7 @@ export function NavPanel({
   width,
   pane,
   isOver,
-  onHeading,
-  onJump,
-  onClose
+  onHeading
 }: {
   view: ReaderView | null
   documentKey: string
@@ -40,13 +34,10 @@ export function NavPanel({
   /** On top of the text rather than beside it. */
   isOver: boolean
   onHeading: (id: string) => void
-  onJump: () => void
-  onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const reader = useReaderDocument()
   const { navTab } = useReaderPreferences()
-  const shortcut = useShortcutKeyDetails('editor.markdownGoTo')
   const { containerRef, onResizeStart } = useSidebarResize<HTMLElement>({
     isOpen: true,
     width,
@@ -92,29 +83,7 @@ export function NavPanel({
             {t('markdownReader.contents.title', 'Contents')}
           </span>
         )}
-        <Button
-          variant="ghost-muted"
-          size="icon-xs"
-          className="ml-auto"
-          aria-label={t('markdownReader.closeNav', 'Hide contents')}
-          title={t('markdownReader.closeNav', 'Hide contents')}
-          onClick={onClose}
-        >
-          <PanelLeftClose />
-        </Button>
       </div>
-      <button type="button" className="markdown-reader-jump" onClick={onJump}>
-        <Search className="size-3.5" aria-hidden />
-        <span>{t('markdownReader.jump.open', 'Go to…')}</span>
-        {shortcut.keys.length > 0 ? (
-          <ShortcutKeyCombo
-            keys={shortcut.keys}
-            doubleTap={shortcut.doubleTap}
-            size="compact"
-            className="ml-auto"
-          />
-        ) : null}
-      </button>
       <div className="markdown-reader-panel-body">
         {tab === 'files' ? (
           <FilesPanel workspaceName={workspaceName} openNotes={openNotes} changed={changed} />

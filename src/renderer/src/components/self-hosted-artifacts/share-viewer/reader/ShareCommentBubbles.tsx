@@ -10,7 +10,7 @@ import {
   type ShareCommentPlacements
 } from '../ShareCommentPlacements'
 import { useShareComments } from '../share-viewer-comments-state'
-import { ShareCommentCount } from './ShareCommentCount'
+import { CommentCount } from '@/components/markdown-reader/notes/CommentCount'
 
 const SIZE = 28
 /** Two that are nearer than this are one. */
@@ -143,11 +143,7 @@ export function ShareCommentBubbles({
           })}
           onClick={() => onOpen(here)}
         >
-          {here.length > 1 ? (
-            <ShareCommentCount count={here.length} />
-          ) : (
-            <MessageCircle aria-hidden />
-          )}
+          {here.length > 1 ? <CommentCount count={here.length} /> : <MessageCircle aria-hidden />}
         </button>
       ))}
       {pointed && !draft && pointed.block.isConnected ? (

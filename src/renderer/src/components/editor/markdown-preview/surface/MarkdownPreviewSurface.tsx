@@ -35,7 +35,7 @@ import type { Components } from 'react-markdown'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownTocItem } from '../../markdown/navigation/markdown-table-of-contents'
 import { MarkdownTableOfContentsPanel } from '../../markdown/navigation/MarkdownTableOfContentsPanel'
-import { MarkdownPreviewBody } from '../render-tree/MarkdownPreviewBody'
+import { ReaderPreviewBody } from '../../../markdown-reader/preview/ReaderPreviewBody'
 import { MarkdownPreviewReviewToolbar } from '../review/MarkdownPreviewReviewToolbar'
 import { MarkdownPreviewSearchBar } from '../search/MarkdownPreviewSearchBar'
 import type { MarkdownPreviewFoundation } from './use-markdown-preview-foundation'
@@ -274,7 +274,7 @@ export function MarkdownPreviewSurface({
               )}
             </>
           ) : (
-            <MarkdownPreviewBody content={renderedContent} components={components} />
+            <ReaderPreviewBody content={renderedContent} components={components} />
           )}
           {isInReader ? <SiblingDocuments /> : null}
         </div>

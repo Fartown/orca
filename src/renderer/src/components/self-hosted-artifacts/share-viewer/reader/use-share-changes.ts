@@ -8,6 +8,7 @@ import {
   type SeenMark
 } from '@/components/markdown-reader/changes/seen-version-storage'
 import { SHARE_COMMENT_CHROME_ATTRIBUTE } from '../share-comment-blocks'
+import { shareKey } from './share-key'
 import type { ShareDocumentGroup } from './use-share-documents'
 
 /** A longer one is not kept, so nothing can be compared with it. */
@@ -15,7 +16,7 @@ const KEPT_UP_TO = 600_000
 /** What was taken out is not text that a comment can be on. */
 const REMOVED = { [SHARE_COMMENT_CHROME_ATTRIBUTE]: '' }
 
-const keyOf = (relativePath: string): string => `share:${relativePath}`
+const keyOf = (relativePath: string): string => `share:${shareKey(relativePath)}`
 
 async function remember(
   relativePath: string,
@@ -115,6 +116,14 @@ export function useShareChanges({
     const result = compareMarkdown(before, markdown, { titleLine, removedProperties: REMOVED })
     return result.changes > 0 ? result : null
   }, [before, markdown, titleLine, isReady])
+
+  // Only something that is not shown is different, such as the space between two blocks.
+  const isSameToRead = before !== null && isReady && compared === null
+  useEffect(() => {
+    if (isSameToRead) {
+      void remember(relativePath, markdown, modifiedAt)
+    }
+  }, [isSameToRead, relativePath, markdown, modifiedAt])
 
   return {
     compared,

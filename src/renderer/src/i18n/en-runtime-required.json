@@ -3449,6 +3449,7 @@
       "count_one": "{{count}} change",
       "count_other": "{{count}} changes"
     },
+    "closeNav": "Hide contents",
     "find": "Find in this document",
     "info": {
       "notes_one": "{{count}} comment",
@@ -3460,14 +3461,26 @@
       "clearResolvedTitle_one": "Delete {{count}} resolved comment?",
       "clearResolvedTitle_other": "Delete {{count}} resolved comments?",
       "noneHere": "Nothing here",
+      "open": "Comments",
+      "reader": "Reader",
       "resolvedAll_one": "{{count}} comment resolved",
-      "resolvedAll_other": "{{count}} comments resolved"
+      "resolvedAll_other": "{{count}} comments resolved",
+      "you": "You"
     },
+    "openNav": "Contents",
     "openNotes_one": "{{count}} open comment",
     "openNotes_other": "{{count}} open comments",
     "page": {
+      "added": "{{count}} added",
+      "closePanel": "Close {{name}}",
+      "comparing": "Compared with what you read last",
+      "comparingNow": "Comparing",
       "documents_one": "{{count}} document",
-      "documents_other": "{{count}} documents"
+      "documents_other": "{{count}} documents",
+      "openPanel": "Open {{name}}",
+      "removed": "{{count}} removed",
+      "search": "Search",
+      "stopComparing": "Stop comparing"
     }
   },
   "menu": {

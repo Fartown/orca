@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Ellipsis, RotateCcw, Send } from 'lucide-react'
+import { Check, CornerUpLeft, Ellipsis, RotateCcw, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -117,31 +117,21 @@ export function NoteCard({
         }
       }}
     >
-      <div className="markdown-reader-note-meta">
-        <strong>
-          {shared
-            ? (shared.reader ?? t('markdownReader.notes.reader', 'Reader'))
-            : t('markdownReader.notes.you', 'You')}
-        </strong>
-        <When at={note.createdAt} />
-        {note.sentAt ? (
-          <span
-            className="markdown-reader-sent"
-            title={new Date(note.sentAt).toLocaleString(locale)}
-          >
-            <Send className="size-3" aria-hidden />
-            {note.sentTo
-              ? t('markdownReader.notes.sentTo', 'Sent to {{name}}', { name: note.sentTo })
-              : t('markdownReader.notes.sent', 'Sent')}
-          </span>
-        ) : null}
-      </div>
+      {lost ? (
+        <p className="markdown-reader-note-lost">
+          <span>{lost}</span>
+          {isActive && group === 'outdated' ? (
+            <button type="button" disabled={notes.isMoving} onClick={() => notes.startMove(note)}>
+              {t('markdownReader.notes.relocate', 'Choose its text again')}
+            </button>
+          ) : null}
+        </p>
+      ) : null}
       {note.selectedText ? (
         <button type="button" className="markdown-reader-note-quote" onClick={onPick}>
-          {note.selectedText}
+          <span>{note.selectedText}</span>
         </button>
       ) : null}
-      {lost ? <p className="markdown-reader-note-lost">{lost}</p> : null}
       {edit ? (
         <NoteTextBox
           value={edit.text}
@@ -195,6 +185,17 @@ export function NoteCard({
           <When at={note.resolved.at} />
         </p>
       ) : null}
+      {note.sentAt ? (
+        <p
+          className="markdown-reader-note-resolved"
+          title={new Date(note.sentAt).toLocaleString(locale)}
+        >
+          <Send className="size-3" aria-hidden />
+          {note.sentTo
+            ? t('markdownReader.notes.sentTo', 'Sent to {{name}}', { name: note.sentTo })
+            : t('markdownReader.notes.sent', 'Sent')}
+        </p>
+      ) : null}
       {reply !== null && isActive ? (
         <NoteTextBox
           value={reply}
@@ -209,57 +210,49 @@ export function NoteCard({
           onCancel={() => writeReply(null)}
         />
       ) : null}
-      {isActive && !edit && reply === null ? (
-        <div className="markdown-reader-note-actions">
-          {group === 'outdated' ? (
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={notes.isMoving}
-              onClick={() => notes.startMove(note)}
-            >
-              {t('markdownReader.notes.relocate', 'Choose its text again')}
-            </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            size="xs"
-            disabled={isOld}
-            title={oldHost}
-            onClick={() => setReply('')}
-          >
-            {t('markdownReader.notes.reply', 'Reply')}
-          </Button>
-          {note.resolved ? (
+      <div className="markdown-reader-note-meta">
+        <When at={note.createdAt} />
+        {isActive && !edit && reply === null ? (
+          <span className="markdown-reader-note-actions">
             <Button
               variant="ghost"
               size="xs"
               disabled={isOld}
               title={oldHost}
-              onClick={() => void change(owner, { type: 'reopen', ids: [note.id] })}
+              onClick={() => setReply('')}
             >
-              <RotateCcw />
-              {t('markdownReader.notes.reopen', 'Reopen')}
+              <CornerUpLeft />
+              {t('markdownReader.notes.reply', 'Reply')}
             </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="xs"
-              disabled={isOld}
-              title={oldHost}
-              onClick={() =>
-                void change(owner, {
-                  type: 'resolve',
-                  ids: [note.id],
-                  resolution: { at: Date.now() }
-                })
-              }
-            >
-              <Check />
-              {t('markdownReader.notes.resolve', 'Resolve')}
-            </Button>
-          )}
-          <span className="ml-auto flex items-center">
+            {note.resolved ? (
+              <Button
+                variant="ghost"
+                size="xs"
+                disabled={isOld}
+                title={oldHost}
+                onClick={() => void change(owner, { type: 'reopen', ids: [note.id] })}
+              >
+                <RotateCcw />
+                {t('markdownReader.notes.reopen', 'Reopen')}
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="xs"
+                disabled={isOld}
+                title={oldHost}
+                onClick={() =>
+                  void change(owner, {
+                    type: 'resolve',
+                    ids: [note.id],
+                    resolution: { at: Date.now() }
+                  })
+                }
+              >
+                <Check />
+                {t('markdownReader.notes.resolve', 'Resolve')}
+              </Button>
+            )}
             {isUnsentNote(note) ? (
               <NotesSendMenu
                 owner={owner}
@@ -337,8 +330,8 @@ export function NoteCard({
               </DropdownMenuContent>
             </DropdownMenu>
           </span>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </article>
   )
 }

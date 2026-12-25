@@ -8,8 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode
 } from 'react'
-import { ListTree, MessageSquare } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { List } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
@@ -23,7 +22,9 @@ import { isOpenNote } from '../../../../shared/markdown-reader/note-thread'
 import { useDiffCommentView } from '../diff-comments/use-diff-comment-owner'
 import { selectMarkdownDocumentWorktreePath } from '../editor/markdown/documents/markdown-document-worktree-path-selector'
 import { flatHeadings } from './contents/flat-headings'
+import { Comparison } from './changes/Comparison'
 import { useChangedDocuments } from './changes/use-changed-documents'
+import { TitleInHeader } from './document-info/TitleInHeader'
 import { openReaderDocument } from './documents/open-reader-document'
 import { useDocumentGroup } from './documents/use-document-group'
 import { JumpDialog } from './jump/JumpDialog'
@@ -31,6 +32,7 @@ import { CarryPlace, useCarriedPlace } from './layout/carry-place'
 import { holdReadingPlace } from './layout/hold-reading-place'
 import { NavPanel } from './layout/NavPanel'
 import { ReadingProgress } from './layout/ReadingProgress'
+import { SideToggle } from './layout/SideToggle'
 import { readerFontSize, readingLayout } from './layout/reading-layout'
 import { useKeysAreFor } from './layout/use-keys-are-for'
 import {
@@ -38,12 +40,14 @@ import {
   updateReaderPreferences,
   useReaderPreferences
 } from './layout/reader-preferences'
+import { CommentCount } from './notes/CommentCount'
 import { NotesPanel } from './notes/NotesPanel'
 import { ResumeReading } from './resume/ResumeReading'
 import { stepNote } from './notes/notes-in-order'
 import { ReaderDocumentContext, type ReaderDocument } from './reader-document'
 import {
   READER_FIND_EVENT,
+  READER_JUMP_EVENT,
   ReaderSession,
   ReaderSessionContext,
   type ReaderView
@@ -69,7 +73,12 @@ function useFrameBox(
     const measure = (): void => {
       const pane = scroller?.clientWidth ?? element.clientWidth
       const top = scroller
-        ? Math.round(scroller.getBoundingClientRect().top - element.getBoundingClientRect().top)
+        ? Math.round(
+            scroller.getBoundingClientRect().top -
+              element.getBoundingClientRect().top -
+              // What the comparison takes above the text is not above the panels.
+              Number.parseFloat(getComputedStyle(element.firstElementChild ?? element).paddingTop)
+          )
         : 0
       // A hidden tab has no size, and keeps the one it had.
       if (pane > 0) {
@@ -259,8 +268,13 @@ export function MarkdownReaderFrame({
   useEffect(() => {
     const element = frame.current
     const find = (): void => session.getSnapshot().view?.openFind()
+    const jump = (): void => setIsJumping(true)
     element?.addEventListener(READER_FIND_EVENT, find)
-    return () => element?.removeEventListener(READER_FIND_EVENT, find)
+    element?.addEventListener(READER_JUMP_EVENT, jump)
+    return () => {
+      element?.removeEventListener(READER_FIND_EVENT, find)
+      element?.removeEventListener(READER_JUMP_EVENT, jump)
+    }
   }, [session])
 
   const goToHeading = (id: string): void => {
@@ -284,6 +298,15 @@ export function MarkdownReaderFrame({
           </div>
           <div className="markdown-reader-sides" style={{ top }} data-orca-export-hide="true">
             {view ? <ReadingProgress view={view} /> : null}
+            {view && kind === 'preview' ? (
+              <Comparison
+                key={`compare:${documentKey}`}
+                session={session}
+                view={view}
+                document={reader}
+              />
+            ) : null}
+            {view ? <TitleInHeader key={`title:${documentKey}`} view={view} /> : null}
             {view ? <ResumeReading key={documentKey} view={view} file={file} /> : null}
             {isNavShown ? (
               <NavPanel
@@ -296,42 +319,28 @@ export function MarkdownReaderFrame({
                 pane={pane}
                 isOver={!layout.navDocked}
                 onHeading={goToHeading}
-                onJump={() => setIsJumping(true)}
-                onClose={() => hide('nav')}
               />
-            ) : (
-              <div className="markdown-reader-edge is-nav">
-                <Button
-                  variant="ghost-muted"
-                  size="icon-sm"
-                  aria-label={t('markdownReader.openNav', 'Contents')}
-                  title={t('markdownReader.openNav', 'Contents')}
-                  onClick={() => show('nav', layout.navFits)}
-                >
-                  <ListTree />
-                </Button>
-              </div>
-            )}
+            ) : null}
+            <SideToggle
+              side="left"
+              label={t('markdownReader.contents.title', 'Contents')}
+              isOpen={isNavShown}
+              onToggle={() => (isNavShown ? hide('nav') : show('nav', layout.navFits))}
+            >
+              <List aria-hidden />
+            </SideToggle>
             {areNotesShown ? (
-              <NotesPanel
-                key={documentKey}
-                notes={notes}
-                isOver={!notesDocked}
-                onClose={() => hide('notes')}
-              />
-            ) : notes ? (
-              <div className="markdown-reader-edge is-notes">
-                <Button
-                  variant="ghost-muted"
-                  size="icon-sm"
-                  aria-label={t('markdownReader.notes.open', 'Comments')}
-                  title={t('markdownReader.notes.open', 'Comments')}
-                  onClick={() => show('notes', notesFit)}
-                >
-                  <MessageSquare />
-                  {waiting > 0 ? <span className="markdown-reader-count">{waiting}</span> : null}
-                </Button>
-              </div>
+              <NotesPanel key={documentKey} notes={notes} isOver={!notesDocked} />
+            ) : null}
+            {notes ? (
+              <SideToggle
+                side="right"
+                label={t('markdownReader.notes.title', 'Comments')}
+                isOpen={areNotesShown}
+                onToggle={() => (areNotesShown ? hide('notes') : show('notes', notesFit))}
+              >
+                <CommentCount count={waiting} />
+              </SideToggle>
             ) : null}
           </div>
           {isJumping ? (

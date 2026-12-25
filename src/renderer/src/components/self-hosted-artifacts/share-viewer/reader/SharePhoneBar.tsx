@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import { List, Search } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import { ShareCommentCount } from './ShareCommentCount'
+import { CommentCount } from '@/components/markdown-reader/notes/CommentCount'
 
 /** On a phone: the section that is read, and three buttons. It is away while the text is read down. */
 export function SharePhoneBar({
@@ -74,7 +74,7 @@ export function SharePhoneBar({
               aria-expanded={areCommentsOpen}
               onClick={onComments}
             >
-              <ShareCommentCount count={openComments} />
+              <CommentCount count={openComments} />
             </button>
             {menu}
           </div>
