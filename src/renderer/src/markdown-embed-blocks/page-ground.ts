@@ -55,5 +55,7 @@ function standOnGrounds(event: Event): void {
   }
 }
 
-window.addEventListener('beforeprint', standOnGrounds)
-window.addEventListener('afterprint', standOnGrounds)
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeprint', standOnGrounds)
+  window.addEventListener('afterprint', standOnGrounds)
+}

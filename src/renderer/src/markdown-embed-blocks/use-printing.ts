@@ -14,8 +14,11 @@ export function setPrinting(next: boolean): void {
   }
 }
 
-window.addEventListener('beforeprint', () => setPrinting(true))
-window.addEventListener('afterprint', () => setPrinting(false))
+// What only reads the text of a document loads this without a window.
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeprint', () => setPrinting(true))
+  window.addEventListener('afterprint', () => setPrinting(false))
+}
 
 export function watchPrinting(listener: () => void): () => void {
   listeners.add(listener)

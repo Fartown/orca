@@ -3968,6 +3968,7 @@
         "src/renderer/src/markdown-embed-blocks/layout-block-notes.css",
         "src/renderer/src/markdown-embed-blocks/layout-blocks.css",
         "src/renderer/src/markdown-embed-blocks/use-pointed-block.ts",
+        "src/renderer/src/markdown-embed-blocks/use-printing.ts",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-result.ts",
