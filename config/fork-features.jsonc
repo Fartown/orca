@@ -9268,6 +9268,11 @@
           "why": "names of the shortcuts"
         },
         {
+          "file": "src/renderer/src/lib/editor/markdown/review-notes/markdown-review-note-copy.ts",
+          "mustContain": "formatMarkdownReviewNotes(notes, content, { linesOf })",
+          "why": "copied comments say which lines they are on now"
+        },
+        {
           "file": "src/renderer/src/lib/editor/markdown/review-notes/markdown-review-notes.ts",
           "mustContain": "`Comment ID: ${note.id}`,",
           "why": "an agent can answer the comment it was sent"
