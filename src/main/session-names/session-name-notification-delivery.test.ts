@@ -28,6 +28,7 @@ it.each([true, false])(
     notificationIsSupportedMock.mockReturnValue(supported)
     const dispatchMobileNotification = vi.fn()
     registerNotificationHandlers(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only the notification settings.
       {
         getSettings: () => ({
           notifications: {
@@ -38,6 +39,7 @@ it.each([true, false])(
           }
         })
       } as never,
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler calls only these runtime members.
       {
         dispatchMobileNotification,
         resolveWorkspaceIdentity: () => null,

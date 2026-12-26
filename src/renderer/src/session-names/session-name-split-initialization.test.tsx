@@ -46,6 +46,7 @@ function mountBinding(selectedLeaf = SIBLING, selectedPaneId = 2) {
     })
   )
   const actions = createTerminalLayoutActions(store.setState, store.getState)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the bindings hook reads only these members.
   const groups = {
     tabSurface: { tabId: 'tab' },
     paneHost: {
