@@ -7,7 +7,7 @@ import type { BoardMemory } from '../../../shared/markdown-embed-blocks/board/bo
 import { EmbedGuard } from './EmbedGuard'
 import { boardSources } from './paper-boards'
 import { useBoardModule } from './use-board-module'
-import { usePrinting } from './use-printing'
+import { usePrinting } from '@/markdown-embed-blocks/use-printing'
 import { useWholeMoves } from './use-whole-moves'
 import { useWithinReach } from './use-within-reach'
 

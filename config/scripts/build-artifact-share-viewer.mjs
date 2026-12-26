@@ -118,7 +118,8 @@ const LENT_MODULES = [
   '@/components/ui/tooltip',
   '@/i18n/use-translate',
   '@/lib/class-names',
-  '@/markdown-embed-blocks/embed-surface'
+  '@/markdown-embed-blocks/embed-surface',
+  '@/markdown-embed-blocks/use-printing'
 ]
 const LENT_MODULES_GLOBAL = '__orcaShareViewerModules'
 

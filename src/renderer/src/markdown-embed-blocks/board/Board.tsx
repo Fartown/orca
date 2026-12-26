@@ -92,6 +92,10 @@ export function Board({
       return
     }
     markMissingPictures(root)
+    // Paper is narrower than the window, and only a drawing that has one shrinks with its place.
+    if (!root.hasAttribute('viewBox')) {
+      root.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`)
+    }
     drawInto(layer, root)
     // Where a diagram finds the theme's colours.
     layer.classList.toggle('pele', mermaid === true)
@@ -313,6 +317,7 @@ export function Board({
               >
                 <div
                   ref={layerRef}
+                  data-board-layer=""
                   className="absolute top-0 left-0 block origin-top-left"
                   style={size}
                 />

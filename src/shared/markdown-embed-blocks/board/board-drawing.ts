@@ -28,7 +28,7 @@ export function readBoardDrawing(markup: string): SVGSVGElement | null {
 }
 
 // Precise text is laid out once, whatever the scale. Chromium misplaces any other when the scale changes before its first paint.
-export const DRAWING_STYLE = `:host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}text,text *{text-rendering:geometricPrecision!important}a{cursor:pointer}${SECTION_TITLE_STYLE}`
+export const DRAWING_STYLE = `:host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}@media print{:host([data-board-layer])>svg{width:100%!important;height:100%!important;max-width:none!important}}text,text *{text-rendering:geometricPrecision!important}a{cursor:pointer}${SECTION_TITLE_STYLE}`
 
 /** The styles and ids of a drawing stay its own: it is drawn in a shadow tree. */
 export function drawInto(layer: HTMLElement, root: SVGSVGElement): void {

@@ -2571,6 +2571,9 @@
         padding: 0;
         color: #000;
         font-size: 14px;
+        /* Browsers leave grounds out unless told: callouts, cells and code would lose theirs. */
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
     }
 
@@ -2588,7 +2591,7 @@
       break-after: avoid;
     }
 
-    & .markdown-body :is(tr, img, figure, [data-callout], [data-board-block]) {
+    & .markdown-body :is(tr, img, figure, [data-callout], [data-board-block], [data-page-block]) {
       break-inside: avoid;
     }
 
@@ -2602,6 +2605,27 @@
 
       & .mermaid-block > svg {
         max-height: 220mm !important;
+      }
+    }
+
+    /* Laid out in pixels of the window, which is wider than paper. */
+    & .markdown-body [data-board-layer] {
+      width: 100% !important;
+      height: 100% !important;
+      transform: none !important;
+    }
+
+    & .markdown-body [data-page-block][data-html-box='shown'] > :last-child {
+      container-type: inline-size;
+      height: auto !important;
+      aspect-ratio: var(--page-width) / var(--page-height);
+
+      & iframe {
+        width: calc(var(--page-width) * 1px);
+        height: calc(var(--page-height) * 1px);
+        max-width: none;
+        transform: scale(tan(atan2(100cqw, calc(var(--page-width) * 1px))));
+        transform-origin: 0 0;
       }
     }
 

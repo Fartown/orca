@@ -18,6 +18,7 @@ import { useHtmlBoxRun } from './use-html-box-run'
 import { usePointedBlock } from './use-pointed-block'
 import { useSettled } from './use-settled'
 import { useWholeMoves } from './use-whole-moves'
+import { usePrinting } from '@/markdown-embed-blocks/use-printing'
 import { useWithinReach } from './use-within-reach'
 
 /** Started this far ahead of the reader. */
@@ -44,6 +45,7 @@ export function HtmlBoxEmbedBlock({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null)
   const slotRef = useRef<HTMLDivElement>(null)
   const expandRef = useRef<HTMLButtonElement>(null)
+  const printing = usePrinting()
   const reached = useWithinReach(boxRef, AHEAD, GONE)
   const near = useWithinReach(boxRef, NEAR, FAR)
   const [pointed, onPointer] = usePointedBlock(boxRef)
@@ -59,7 +61,7 @@ export function HtmlBoxEmbedBlock({
   const { run, state, restart } = useHtmlBoxRun({
     slotRef,
     source: reread ? source : typed,
-    reached,
+    reached: reached || printing,
     near,
     filling,
     theme,
@@ -165,8 +167,16 @@ export function HtmlBoxEmbedBlock({
                 <div className="sticky inset-y-0 m-auto flex h-[min(100%,40vh)] items-center gap-2">
                   {phase === 'loading' ? (
                     <>
-                      <LoadingSpinner className="size-4" />
-                      {t('common.loading', 'Loading…')}
+                      <span className="flex items-center gap-2 print:hidden">
+                        <LoadingSpinner className="size-4" />
+                        {t('common.loading', 'Loading…')}
+                      </span>
+                      <span className="hidden print:inline">
+                        {t(
+                          'markdownEmbedBlocks.pageNotExported',
+                          'A web page here could not be put into this document.'
+                        )}
+                      </span>
                     </>
                   ) : (
                     <>

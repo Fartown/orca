@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { installSharePrint } from './reader/share-print'
 import { installShareTheme } from './reader/share-theme'
 import { ShareViewerPage } from './ShareViewerPage'
 import { installShareViewerClipboard } from './share-viewer-clipboard'
@@ -14,6 +15,7 @@ if (shared && root) {
   window.document.documentElement.lang = getShareViewerLanguage()
   // Before the first render, which draws the diagrams.
   installShareTheme()
+  installSharePrint()
   if (!shared.html) {
     window.document.documentElement.classList.add('is-share-page')
     // The page goes back to the section that was read, which the browser does not know.

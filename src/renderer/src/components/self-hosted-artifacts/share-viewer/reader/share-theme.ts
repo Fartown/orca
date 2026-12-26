@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { flushSync } from 'react-dom'
+import { isPrinting, watchPrinting } from '@/markdown-embed-blocks/use-printing'
 import { ARTIFACT_SHARE_THEME_KEY } from '../../../../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
-import { toastWhile } from '../share-toast'
 
 const system = window.matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set<() => void>()
@@ -17,9 +16,8 @@ function stored(): boolean | null {
 
 /** What the reader chose; null follows the system. */
 let chosen = stored()
-let isPrinting = false
 
-export const isShareThemeDark = (): boolean => !isPrinting && (chosen ?? system.matches)
+export const isShareThemeDark = (): boolean => !isPrinting() && (chosen ?? system.matches)
 
 export function applyShareTheme(): void {
   const isDark = isShareThemeDark()
@@ -59,12 +57,7 @@ export function toggleShareTheme(): void {
 export function installShareTheme(): void {
   applyShareTheme()
   system.addEventListener('change', applyShareTheme)
-  const print = (next: boolean) => (): void => {
-    isPrinting = next
-    applyShareTheme()
-  }
-  window.addEventListener('beforeprint', print(true))
-  window.addEventListener('afterprint', print(false))
+  watchPrinting(applyShareTheme)
 }
 
 export function useShareThemeIsDark(): boolean {
@@ -72,16 +65,4 @@ export function useShareThemeIsDark(): boolean {
     listeners.add(listener)
     return () => listeners.delete(listener)
   }, isShareThemeDark)
-}
-
-const DRAWINGS_MS = 600
-
-/** On paper it is light, and the drawings need a moment to be so too. */
-export async function printSharePage(preparing: string): Promise<void> {
-  if (isShareThemeDark()) {
-    isPrinting = true
-    flushSync(applyShareTheme)
-    await toastWhile(preparing, new Promise((resolve) => setTimeout(resolve, DRAWINGS_MS)))
-  }
-  window.print()
 }
