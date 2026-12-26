@@ -107,6 +107,7 @@ function Reader({
   const isTitleInBar = !isPhone && viewport >= 1024 && fitsTitleBar(title, layout.titleRoom)
   const changes = useShareChanges({ relativePath, markdown, titleLine, isReady, group })
   const [isCompareAsked, setIsCompareAsked] = useState(false)
+  const [arePropertiesOpen, setArePropertiesOpen] = useState(false)
   const isComparing = isCompareAsked && changes.compared !== null
   const place = useSharePlace({
     scroller,
@@ -203,6 +204,8 @@ function Reader({
       changes={changes.compared?.changes ?? 0}
       isComparing={isComparing}
       compareBar={compareBar}
+      arePropertiesOpen={arePropertiesOpen}
+      onPropertiesToggle={setArePropertiesOpen}
       onComments={panels.openComments}
       onCompare={() => setIsCompareAsked(!isComparing)}
     />

@@ -14,6 +14,8 @@ export function ShareDocumentHead({
   changes,
   isComparing,
   compareBar,
+  arePropertiesOpen,
+  onPropertiesToggle,
   onComments,
   onCompare
 }: {
@@ -25,6 +27,9 @@ export function ShareDocumentHead({
   changes: number
   isComparing: boolean
   compareBar: React.ReactNode
+  /** Kept outside: once the text is there, this moves into it and is made anew. */
+  arePropertiesOpen: boolean
+  onPropertiesToggle: (isOpen: boolean) => void
   onComments: () => void
   onCompare: () => void
 }): React.JSX.Element {
@@ -84,6 +89,8 @@ export function ShareDocumentHead({
           className="share-properties"
           data-orca-export-hide="true"
           data-share-comment-chrome=""
+          open={arePropertiesOpen}
+          onToggle={(event) => onPropertiesToggle(event.currentTarget.open)}
         >
           <summary>
             {count === undefined
