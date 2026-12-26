@@ -1282,38 +1282,59 @@
   }
 }
 
-.markdown-reader-properties {
-  margin-top: 14px;
+.markdown-reader .markdown-reader-properties.markdown-reader-properties {
+  margin: 14px 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 24px;
 
   & > summary {
     display: flex;
-    width: fit-content;
     align-items: center;
-    gap: 4px;
+    width: fit-content;
+    margin-left: 0;
     cursor: pointer;
+    font-size: 12px;
     list-style: none;
 
     &:hover {
       color: var(--foreground);
     }
 
-    & > svg {
-      transition: rotate 150ms;
+    &::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      margin: 0 10px 0 1px;
+      border: solid;
+      border-width: 0 1.5px 1.5px 0;
+      opacity: 0.6;
+      rotate: -45deg;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: rotate 200ms;
+      }
     }
   }
 
-  &[open] > summary > svg {
-    rotate: 90deg;
+  &[open] > summary::before {
+    rotate: 45deg;
   }
 
   & > :is(dl, pre) {
     margin: 8px 0 0;
-    padding: 8px 14px;
-    border-radius: 12px;
+    padding: 10px 16px;
+    border-radius: 14px;
     background: color-mix(in srgb, var(--foreground) 4%, transparent);
+    color: var(--foreground);
     font-size: 13px;
     line-height: 24px;
     user-select: text;
+  }
+
+  & > pre {
+    overflow-x: auto;
+    white-space: pre-wrap;
   }
 
   & > dl {
@@ -1324,23 +1345,24 @@
     & > div {
       display: contents;
     }
-
-    & dt {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    & dd {
-      margin: 0;
-      color: var(--foreground);
-      overflow-wrap: anywhere;
-    }
   }
-}
 
-pre.markdown-reader-properties {
-  overflow-x: auto;
-  white-space: pre-wrap;
+  & dt {
+    margin: 0;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+  }
+
+  & dd {
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
 }
 
 /* At the end of a document. */

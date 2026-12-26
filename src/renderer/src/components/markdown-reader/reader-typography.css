@@ -16,10 +16,12 @@
 /* What waits for the reader: comments, changes, and what to do about them. Not for decoration. */
 :root {
   --reader-mark: #006a78;
+  --reader-text: color-mix(in srgb, var(--foreground) 88%, transparent);
 }
 
 .dark {
   --reader-mark: #00cae0;
+  --reader-text: color-mix(in srgb, var(--foreground) 74%, transparent);
 }
 
 .rich-markdown-editor-shell .rich-markdown-editor {
@@ -27,6 +29,16 @@
 }
 
 :is(.markdown-preview .markdown-body, .rich-markdown-editor-shell .rich-markdown-editor) {
+  color: var(--reader-text);
+
+  & blockquote td {
+    color: var(--reader-text);
+  }
+
+  & :is(h1, h2, h3, h4, th, :is(strong, code):not(:is(a, blockquote) *)) {
+    color: var(--foreground);
+  }
+
   & p {
     margin: 0 0 14px;
   }
@@ -206,7 +218,7 @@
     & > :first-child {
       margin-bottom: 4px;
       font-size: 14px;
-      line-height: 26px;
+      line-height: inherit;
     }
   }
 

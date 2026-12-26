@@ -150,16 +150,8 @@
   scroll-margin-top: 72px;
 }
 
-.dark .share-reader > .share-page > .markdown-body {
-  color: color-mix(in srgb, var(--foreground) 74%, transparent);
-}
-
-.dark .share-reader.is-phone > .share-page > .markdown-body {
-  color: color-mix(in srgb, var(--foreground) 88%, transparent);
-}
-
-.share-reader .markdown-body :is(h1, h2, h3, h4, th, :is(strong, code):not(:is(a, blockquote) *)) {
-  color: var(--foreground);
+.dark .share-reader.is-phone {
+  --reader-text: color-mix(in srgb, var(--foreground) 88%, transparent);
 }
 
 /* A press on small buttons may miss by a little on a phone. */

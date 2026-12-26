@@ -1,5 +1,4 @@
 import { useDeferredValue, useMemo } from 'react'
-import { ChevronRight } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isOpenNote } from '../../../../../shared/markdown-reader/note-thread'
@@ -67,7 +66,6 @@ function Info({ reader: { file, content, kind } }: { reader: ReaderDocument }): 
       {properties ? (
         <details className="markdown-reader-properties">
           <summary>
-            <ChevronRight className="size-3" aria-hidden />
             {count === undefined
               ? t('markdownReader.info.properties', 'Properties')
               : t('markdownReader.info.propertiesCount', 'Properties ({{count}})', { count })}
