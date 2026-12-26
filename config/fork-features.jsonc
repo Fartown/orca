@@ -1551,6 +1551,11 @@
       ],
       "seams": [
         {
+          "file": "src/renderer/src/store/terminals/hydration/workspace-terminal-placeholders.test.ts",
+          "mustContain": "Fork (workspace-session-recovery)",
+          "why": "Only a workspace with content is rebuilt, so the open one in this scenario has a tab"
+        },
+        {
           "file": "src/renderer/src/store/terminals/hydration/workspace-terminal-hydration.ts",
           "mustContain": "restorableRuntimeSessionOwners",
           "why": "Integrate recovery content checks and host-scoped catalog settlement."

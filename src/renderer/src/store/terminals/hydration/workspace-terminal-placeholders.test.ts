@@ -108,7 +108,11 @@ describe('session hydration while a paired server is offline', () => {
         activeRepoId: null,
         activeWorktreeId: null,
         activeTabId: null,
-        tabsByWorktree: { [REMOVED]: [makeTab({ id: 'tab-1', worktreeId: REMOVED })] },
+        // Fork (workspace-session-recovery): only a workspace with something to restore is rebuilt.
+        tabsByWorktree: {
+          [REMOVED]: [makeTab({ id: 'tab-1', worktreeId: REMOVED })],
+          [OPEN]: [makeTab({ id: 'tab-2', worktreeId: OPEN })]
+        },
         activeTabTypeByWorktree: { [REMOVED]: 'terminal', [OPEN]: 'terminal' },
         terminalLayoutsByTabId: {}
       },
