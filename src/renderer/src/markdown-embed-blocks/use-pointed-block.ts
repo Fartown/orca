@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
+/** Bubbles from a page block the pointer is over, as `pointermove` would if the document saw it. */
+export const BLOCK_POINTED_EVENT = 'orca-block-pointed'
+
+declare global {
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- merges with the DOM's own
+  interface HTMLElementEventMap {
+    [BLOCK_POINTED_EVENT]: PointerEvent
+  }
+}
+
 /** Long enough for the pointer to cross from the page to the controls above it. */
 const LEAVE_MS = 200
 
@@ -12,14 +22,18 @@ export function usePointedBlock(
 ): [pointed: boolean, onPointer: (over: boolean) => void] {
   const [pointed, setPointed] = useState(false)
   const leaving = useRef<number | undefined>(undefined)
-  const onPointer = useCallback((over: boolean) => {
-    window.clearTimeout(leaving.current)
-    if (over) {
-      setPointed(true)
-    } else {
-      leaving.current = window.setTimeout(() => setPointed(false), LEAVE_MS)
-    }
-  }, [])
+  const onPointer = useCallback(
+    (over: boolean) => {
+      window.clearTimeout(leaving.current)
+      if (over) {
+        setPointed(true)
+        ref.current?.dispatchEvent(new PointerEvent(BLOCK_POINTED_EVENT, { bubbles: true }))
+      } else {
+        leaving.current = window.setTimeout(() => setPointed(false), LEAVE_MS)
+      }
+    },
+    [ref]
+  )
   useEffect(() => () => window.clearTimeout(leaving.current), [])
   useEffect(() => {
     if (!pointed) {

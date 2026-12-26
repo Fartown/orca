@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { BLOCK_POINTED_EVENT } from '@/markdown-embed-blocks/use-pointed-block'
 import { onReading } from '../contents/use-active-heading'
 import { useReaderSession, useReaderSnapshot } from '../reader-session'
 import { CommentCount } from './CommentCount'
@@ -103,9 +104,11 @@ export function NoteBubbles({
     }
     const onLeave = (): void => setPointed(null)
     scroller.addEventListener('pointermove', onMove, { passive: true })
+    scroller.addEventListener(BLOCK_POINTED_EVENT, onMove)
     scroller.addEventListener('pointerleave', onLeave)
     return () => {
       scroller.removeEventListener('pointermove', onMove)
+      scroller.removeEventListener(BLOCK_POINTED_EVENT, onMove)
       scroller.removeEventListener('pointerleave', onLeave)
     }
   }, [view, canAdd])

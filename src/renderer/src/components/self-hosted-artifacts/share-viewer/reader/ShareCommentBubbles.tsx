@@ -13,6 +13,7 @@ import {
   type ShareCommentPlacements
 } from '../ShareCommentPlacements'
 import { useShareComments } from '../share-viewer-comments-state'
+import { BLOCK_POINTED_EVENT } from '@/markdown-embed-blocks/use-pointed-block'
 import { CommentCount } from '@/components/markdown-reader/notes/CommentCount'
 
 const SIZE = 28
@@ -102,7 +103,9 @@ export function ShareCommentBubbles({
         return
       }
       const found = target.closest<HTMLElement>(SHARE_COMMENT_BLOCK_SELECTOR)
-      const block = found && (!isPhone || !found.innerText.trim()) ? found : null
+      const isSelectable =
+        found && !found.querySelector('[data-page-block]') && found.innerText.trim() !== ''
+      const block = isPhone && isSelectable ? null : found
       setPointed((prior) => {
         if (!block) {
           const rect = prior?.block.getBoundingClientRect()
@@ -116,9 +119,14 @@ export function ShareCommentBubbles({
     const leave = (): void => setPointed(null)
     const kind = isPhone ? 'pointerup' : 'pointermove'
     scroller.addEventListener(kind, point, { passive: true })
-    scroller.addEventListener('pointerleave', leave)
+    scroller.addEventListener(BLOCK_POINTED_EVENT, point)
+    // A finger that lifts has left as well.
+    if (!isPhone) {
+      scroller.addEventListener('pointerleave', leave)
+    }
     return () => {
       scroller.removeEventListener(kind, point)
+      scroller.removeEventListener(BLOCK_POINTED_EVENT, point)
       scroller.removeEventListener('pointerleave', leave)
     }
   }, [available, bodyRef, isPhone])
