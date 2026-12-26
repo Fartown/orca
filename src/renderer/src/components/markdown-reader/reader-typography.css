@@ -762,7 +762,7 @@
     background: var(--md-fill);
 
     /* With cells that are several in one, only lines tell what belongs together. */
-    &:has(:is([rowspan], [colspan]):not([rowspan='1'], [colspan='1'])) {
+    &:has([rowspan]:not([rowspan='1']), [colspan]:not([colspan='1'])) {
       --table-edge: hidden;
       --cell-line: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
       --cell-align: top;
