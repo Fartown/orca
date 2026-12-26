@@ -3,7 +3,7 @@ title: 工作区恢复占位收敛
 document_type: journal
 status: testing
 created: 2026-10-30
-updated: 2026-12-18
+updated: 2026-12-27
 external_ids: ['Fartown/orca#239']
 ---
 
@@ -34,6 +34,15 @@ external_ids: ['Fartown/orca#239']
 - 机器归属：客户端只读写自身会话和恢复容器；执行主机继续拥有项目目录、工作区文件及进程。无新端口、环境变量、配置、服务或协议；沿用连接层可达结论和既有 RPC。
 
 ## 3. 开发记录
+
+### 2026-12-27 同步上游到 c032b848d75
+
+- 本轮目标：确认恢复占位行为没有新的变化
+- 完成内容：配对主机删除项目后，客户端侧栏整个项目消失、未保存草稿一起清掉。和 12-18 同步后一样，不是这次引入
+- 代码或文档变更：无
+- 验证证据：tests/e2e/workspace-session-recovery.spec.ts 在英文界面下仍停在同一处断言，记录见 .docs/upstream-sync-ui-validation/2026-12-26/README.md
+- 未解决问题：接受主机删除即权威删除，还是在主机侧保留未保存草稿，仍待用户决定
+- 下一步：用户决定后改用例和需求，或在主机侧补保留
 
 ### 2026-12-18 上游同步到 2a1cb763a8（testing）
 
