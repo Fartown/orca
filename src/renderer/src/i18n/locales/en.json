@@ -36260,6 +36260,16 @@
     "footnotes": "Footnotes",
     "time": {
       "now": "just now"
+    },
+    "commentText": {
+      "answering": "An agent can reply with `{{reply}}`, and mark it as resolved with `{{resolve}}`.",
+      "anyId": "ID",
+      "file": "File: {{file}}",
+      "id": "Comment ID: {{id}}",
+      "line": "line {{line}}",
+      "lines": "lines {{start}}–{{end}}",
+      "moved": "{{lines}} when the comment was written; that text has changed since",
+      "place": "{{file}}, {{lines}}"
     }
   },
   "markdownReviewAnchorRecovery": {

@@ -258,14 +258,10 @@ function Reader({
   const comments = (
     <ShareCommentPanel
       title={title}
-      groups={list.groups}
-      placements={list.placements}
-      tab={list.tab}
-      currentId={list.current?.id}
+      file={relativePath}
+      markdown={markdown}
+      list={list}
       isPhone={isPhone}
-      onTab={list.setTab}
-      onSelect={list.select}
-      onChoose={list.choose}
       onMove={(comment) => {
         panels.closeOverlay()
         list.move(comment)

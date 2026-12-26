@@ -8,15 +8,17 @@ import type { CommandHandler } from '../dispatch/dispatch'
 import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
+import { workspaceComment } from './workspace-comment'
 import {
   callerAgentName,
   changeWorkspaceNote,
   findWorkspaceNote,
-  readCurrentWorkspace,
-  workspaceComment
+  readCurrentWorkspace
 } from './workspace-notes'
 
-function noteCommand(op: 'reply' | 'resolve'): CommandHandler {
+const DONE = { reply: 'Replied to', resolve: 'Resolved', reopen: 'Reopened' }
+
+function noteCommand(op: 'reply' | 'resolve' | 'reopen'): CommandHandler {
   return async (ctx) => {
     rejectRemoteSelectionFlags(ctx.flags, 'comment commands; run them in the workspace itself.')
     const text = (name: string): string | undefined => {
@@ -28,7 +30,7 @@ function noteCommand(op: 'reply' | 'resolve'): CommandHandler {
     if (!id) {
       throw new RuntimeClientError(
         'invalid_argument',
-        `Missing the comment ID: orca file comments ${op} <comment-id>. \`orca file comments <file> --json\` lists the IDs.`
+        `Missing the comment ID: orca file comments ${op} <comment-id>. \`orca file comments --json\` lists the IDs.`
       )
     }
     if (!body && (op === 'reply' || ctx.flags.has('body'))) {
@@ -56,7 +58,8 @@ function noteCommand(op: 'reply' | 'resolve'): CommandHandler {
         : []),
       ...(op === 'resolve'
         ? [{ type: 'resolve' as const, ids: [note.id], resolution: { at, by: author } }]
-        : [])
+        : []),
+      ...(op === 'reopen' ? [{ type: 'reopen' as const, ids: [note.id] }] : [])
     ]
     const response = await changeWorkspaceNote(ctx, workspace.selector, note.id, changes)
     const saved = response.result
@@ -68,15 +71,17 @@ function noteCommand(op: 'reply' | 'resolve'): CommandHandler {
           : `Comment ${id} was deleted before this could be saved.`
       )
     }
-    printResult({ ...response, result: { comment: workspaceComment(saved) } }, ctx.json, () =>
-      op === 'reply'
-        ? `Replied to comment ${note.id}.`
-        : `Resolved comment ${note.id}${body ? ' with a reply' : ''}.`
+    printResult(
+      { ...response, result: { comment: workspaceComment(saved) } },
+      ctx.json,
+      () => `${DONE[op]} comment ${note.id}${op !== 'reply' && body ? ' with a reply' : ''}.`
     )
   }
 }
 
 export const MARKDOWN_NOTE_HANDLERS: Record<string, CommandHandler> = {
   'file comments reply': noteCommand('reply'),
-  'file comments resolve': noteCommand('resolve')
+  'file comments resolve': noteCommand('resolve'),
+  'file comments reopen': noteCommand('reopen'),
+  'file comments': async (ctx) => (await import('./list-comments.js')).listComments(ctx)
 }

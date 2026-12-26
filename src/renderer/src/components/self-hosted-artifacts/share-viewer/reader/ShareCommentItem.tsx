@@ -21,7 +21,6 @@ import { copyShareText } from './copy-share-text'
 import { ShareCommentForm } from './ShareCommentForm'
 import { ShareConfirm } from './ShareConfirm'
 import { ShareMenu } from './ShareMenu'
-import { shareCommentText } from './share-comment-export'
 
 function newReplyId(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -151,6 +150,7 @@ export function ShareCommentItem({
   reason,
   onSelect,
   onMove,
+  onCopy,
   onDone
 }: {
   comment: ArtifactShareComment
@@ -159,6 +159,7 @@ export function ShareCommentItem({
   reason: string | null
   onSelect: () => void
   onMove: () => void
+  onCopy: () => void
   /** It leaves this list: resolved, opened again or deleted. */
   onDone: () => void
 }): React.JSX.Element {
@@ -315,12 +316,7 @@ export function ShareCommentItem({
                     {
                       icon: Copy,
                       label: t('markdownReader.notes.copy', 'Copy'),
-                      onSelect: () =>
-                        void copyShareText(
-                          shareCommentText(comment, t),
-                          t('markdownReader.page.copiedComment', 'Comment copied'),
-                          t
-                        )
+                      onSelect: onCopy
                     }
                   ],
                   [

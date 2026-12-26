@@ -66,7 +66,7 @@ describe('artifact share viewer build', () => {
     // By file, a name only its own code holds.
     const markers = {
       board: 'data-board-outline',
-      'html-box': 'data-html-box',
+      'html-box': 'orca.htmlBox/',
       math: 'KaTeX parse error',
       'html-lines': 'content-visibility'
     }

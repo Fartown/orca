@@ -1,32 +1,42 @@
+import type { WrittenComment } from '@/components/markdown-reader/notes/comments-text'
+import { noteLinesIn, type SourceLines } from '../../../../../../shared/markdown-reader/note-lines'
 import type { ArtifactShareComment } from '../../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
-import type { Translate } from '@/i18n/use-translate'
+import { readShareCommentBlockRange, SHARE_COMMENT_BLOCK_SELECTOR } from '../share-comment-blocks'
+import type { ShareCommentPlacements } from '../ShareCommentPlacements'
 
-export const shareCommentText = (
-  { quote, body, replies }: ArtifactShareComment,
-  t: Translate
-): string =>
-  [
-    ...(quote ? [`> ${quote.replaceAll('\n', '\n> ')}\n`] : []),
-    body,
-    ...(replies ?? []).map(
-      (reply) => `- ${t('markdownReader.page.replyLine', 'Reply: {{text}}', { text: reply.body })}`
-    )
-  ].join('\n')
+type Placement = NonNullable<ReturnType<ShareCommentPlacements['get']>>
 
-export function shareCommentsText(
-  title: string,
-  groups: readonly { label: string; comments: readonly ArtifactShareComment[] }[],
-  t: Translate
-): string {
-  return [
-    `# ${t('markdownReader.page.commentsOn', 'Comments on “{{title}}”', { title })}`,
-    ...groups
-      .filter(({ comments }) => comments.length > 0)
-      .flatMap(({ label, comments }) => [
-        `## ${t('markdownReader.page.exportGroup', '{{label}} ({{count}})', { label, count: comments.length })}`,
-        ...comments.map((comment) => shareCommentText(comment, t))
-      ])
-  ].join('\n\n')
+/** The lines of the blocks that a comment is drawn on. */
+function drawnLines(placement: Placement | undefined): SourceLines | null {
+  if (!placement || placement.kind === 'unresolved') {
+    return null
+  }
+  const end = placement.kind === 'text' ? placement.ranges.at(-1)?.endContainer.parentElement : null
+  const last = end?.closest<HTMLElement>(SHARE_COMMENT_BLOCK_SELECTOR) ?? placement.block
+  return {
+    startLine: readShareCommentBlockRange(placement.block).startLine,
+    endLine: readShareCommentBlockRange(last).endLine
+  }
+}
+
+/** Comments as they are copied, with the lines of `markdown` that each is on now. */
+export function writtenComments(
+  markdown: string,
+  placements: ShareCommentPlacements
+): (comment: ArtifactShareComment) => WrittenComment {
+  const linesOf = noteLinesIn(markdown)
+  return ({ id, quote, body, replies, startLine, endLine, anchorContext }) => {
+    const { markdown: evidence, prefix, suffix, heading } = anchorContext ?? {}
+    const anchor = evidence && { ...evidence, prefix, suffix, heading }
+    const drawn = drawnLines(placements.get(id))
+    return {
+      id,
+      quote,
+      body,
+      replies,
+      lines: linesOf({ startLine, endLine, quote, anchor }, drawn)
+    }
+  }
 }
 
 export function downloadText(name: string, text: string): void {

@@ -36053,6 +36053,16 @@
     "footnotes": "脚注",
     "time": {
       "now": "刚刚"
+    },
+    "commentText": {
+      "answering": "智能体可以用 `{{reply}}` 回复，用 `{{resolve}}` 标为已解决。",
+      "anyId": "评论编号",
+      "file": "文件：{{file}}",
+      "id": "评论编号：{{id}}",
+      "line": "第 {{line}} 行",
+      "lines": "第 {{start}}–{{end}} 行",
+      "moved": "写评论时在{{lines}}，后来那里的文字改了",
+      "place": "{{file}} {{lines}}"
     }
   },
   "markdownReviewAnchorRecovery": {

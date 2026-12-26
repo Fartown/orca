@@ -10,6 +10,7 @@ import type {
   ArtifactSharedWorkspace
 } from '../../shared/self-hosted-artifacts/artifact-share-contract'
 import type {
+  ArtifactShareCommentsRequest,
   ArtifactShareCommentsResult,
   ArtifactShareDeleteCommentsResult,
   ArtifactShareOwnerDeleteCommentsRequest
@@ -18,6 +19,7 @@ import {
   ARTIFACT_SHARE_ERROR_CODES,
   ArtifactShareError
 } from '../../shared/self-hosted-artifacts/artifact-share-errors'
+import { noteLinesInFile } from './note-lines-in-file'
 import {
   deleteArtifactShareFileComments,
   listArtifactShareFileComments,
@@ -45,7 +47,9 @@ export type ArtifactShareOwnerService = {
   share: (request: ArtifactShareOwnerFileRequest) => Promise<ArtifactShareShareResult>
   stopWorkspace: (token: string) => Promise<{ stopped: boolean }>
   list: () => Promise<ArtifactShareHostListing>
-  comments: (request: ArtifactShareOwnerFileRequest) => Promise<ArtifactShareCommentsResult>
+  comments: (
+    request: Omit<ArtifactShareCommentsRequest, 'executionHostId'>
+  ) => Promise<ArtifactShareCommentsResult>
   deleteComments: (
     request: ArtifactShareOwnerDeleteCommentsRequest
   ) => Promise<ArtifactShareDeleteCommentsResult>
@@ -210,7 +214,10 @@ export function createArtifactShareOwnerService(deps: {
     },
     comments: async (request) => ({
       host: deps.host,
-      comments: await listArtifactShareFileComments(deps.home, request.sourcePath)
+      comments: await listArtifactShareFileComments(deps.home, request.sourcePath),
+      ...(request.places && {
+        noteLines: await noteLinesInFile(request.sourcePath, request.places)
+      })
     }),
     deleteComments: async (request) => ({
       host: deps.host,

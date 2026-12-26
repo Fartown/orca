@@ -8,10 +8,10 @@ import type {
   ArtifactShareShareResult,
   ArtifactShareStatusResult
 } from '../../shared/self-hosted-artifacts/artifact-share-contract'
+import type { NotePlace } from '../../shared/markdown-reader/note-lines'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { getRepeatedStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
-import { formatWorkspaceComments, readWorkspaceComments } from '../markdown-reader/workspace-notes'
 import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'
 import { RuntimeClientError } from '../runtime/connection/types'
 import {
@@ -53,27 +53,13 @@ async function readComments(ctx: HandlerContext): Promise<void> {
   printResult(response, ctx.json, (result) => formatArtifactShareComments(result, markdown))
 }
 
-async function readFileComments(ctx: HandlerContext): Promise<void> {
-  const { response, markdown, target } = await readReaderComments(ctx)
-  const workspaceComments = await readWorkspaceComments(ctx, target.sourcePath)
-  const result = { ...response.result, ...(workspaceComments && { workspaceComments }) }
-  printResult({ ...response, result }, ctx.json, () =>
-    [
-      ...(result.comments.length || !workspaceComments?.length
-        ? [formatArtifactShareComments(result, markdown)]
-        : []),
-      ...(workspaceComments?.length ? [formatWorkspaceComments(workspaceComments)] : [])
-    ].join('\n\n')
-  )
-}
-
-async function readReaderComments(ctx: HandlerContext) {
+export async function readReaderComments(ctx: HandlerContext, places?: NotePlace[]) {
   reject(ctx)
   const target = fileTarget(ctx)
-  const response = await ctx.client.call<ArtifactShareCommentsResult>(
-    'artifactShare.comments',
-    target
-  )
+  const response = await ctx.client.call<ArtifactShareCommentsResult>('artifactShare.comments', {
+    ...target,
+    ...(places?.length && { places })
+  })
   // Older hosts return only saved lines. Keep both JSON and text explicit about that.
   const markdown = /\.(md|markdown)$/i.test(target.sourcePath)
   if (markdown || /\.html?$/i.test(target.sourcePath)) {
@@ -158,7 +144,6 @@ export const ARTIFACT_SHARE_CLI_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult({ ...response, result: { stopped: true } }, ctx.json, () => 'Sharing stopped.')
   },
-  'file comments': readFileComments,
   'artifacts comments list': readComments,
   'artifacts comments delete': async (ctx) => {
     reject(ctx)

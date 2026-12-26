@@ -1297,7 +1297,10 @@ import {
   WorktreeTeardownMissingTerminalsParams
 } from './workspaces/worktree-params'
 import { WorktreeAdoptProvisionedRoot } from './workspaces/worktree-provisioned-root-params'
-import { ArtifactShareDeleteCommentsRequest } from '../self-hosted-artifacts/artifact-share-comments-contract'
+import {
+  ArtifactShareCommentsRequest,
+  ArtifactShareDeleteCommentsRequest
+} from '../self-hosted-artifacts/artifact-share-comments-contract'
 import {
   ArtifactShareConfigureLocalRequest,
   ArtifactShareFileRequest,
@@ -1508,7 +1511,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'aiVault.searchSessions': AiVaultSearchRequestSchema,
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
   'aiVault.setSearchEnabled': AiVaultSetSearchEnabledParamsSchema,
-  'artifactShare.comments': ArtifactShareFileRequest,
+  'artifactShare.comments': ArtifactShareCommentsRequest,
   'artifactShare.configureLocal': ArtifactShareConfigureLocalRequest,
   'artifactShare.deleteComments': ArtifactShareDeleteCommentsRequest,
   'artifactShare.hostStatus': ArtifactShareHostRef,

@@ -216,7 +216,8 @@ describe('share comment multi-tier anchor placement', () => {
     const { body, page } = mount(block(1, 1, '<p><img src="./arch.png" alt="arch"></p>'))
     const imageBlock = body.querySelector<HTMLElement>('[data-source-line="1"]')!
     const draft = captureShareCommentBlock(imageBlock)
-    expect(draft.quote).toBeUndefined()
+    // Orca finds a picture again by its name.
+    expect(draft.quote).toBe('arch')
     expect(placeShareComment(page(), draft)).toEqual({
       kind: 'block',
       block: imageBlock

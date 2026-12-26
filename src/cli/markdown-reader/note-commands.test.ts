@@ -99,11 +99,13 @@ it('replies, resolves with a reply, and lists both with the readers’ comments'
   expect(result.workspaceComments).toEqual([
     {
       id: 'n1',
+      file: 'docs/plan.md',
       source: 'orca',
-      status: 'open',
+      status: 'unresolved',
       body: 'Comment n1',
       startLine: 3,
       endLine: 3,
+      lines: 'not-checked',
       replies: [
         expect.objectContaining({ author: 'Codex', body: 'Shortened it.', id: expect.any(String) })
       ]
@@ -118,7 +120,58 @@ it('replies, resolves with a reply, and lists both with the readers’ comments'
   ])
 })
 
+it('lists by status, on one file or all, with the lines the host finds', async () => {
+  await run('resolve', 'n1')
+  callMock.mockImplementation(async (method: string, params: { places?: unknown[] }) =>
+    method === 'artifactShare.comments'
+      ? okFixture('comments', {
+          host: { executionHostId: 'local', label: 'here' },
+          comments: [
+            { id: 'Qx3vR0pL8sTy2KmA', body: 'a', startLine: 3, endLine: 3, createdAt: '' },
+            {
+              id: 'Zz9vR0pL8sTy2KmB',
+              body: 'b',
+              startLine: 4,
+              endLine: 4,
+              createdAt: '',
+              resolvedAt: 'x'
+            }
+          ],
+          noteLines: params.places?.map(() => ({ startLine: 8, endLine: 9, isFound: true }))
+        })
+      : host(method, params)
+  )
+  const listed = async (...argv: string[]): Promise<Record<string, Record<string, unknown>[]>> => {
+    output.mockClear()
+    await run(...argv, '--json')
+    return JSON.parse(output.mock.calls[0][0]).result
+  }
+  const unresolved = await listed('--status', 'unresolved')
+  expect(unresolved.workspaceComments.map(({ id, file }) => [id, file])).toEqual([
+    ['share-comment-Qx3vR0pL8sTy2KmA', 'docs/plan.md'],
+    ['n3', 'other.md']
+  ])
+  expect(unresolved.workspaceComments[0]).toMatchObject({
+    startLine: 8,
+    endLine: 9,
+    lines: 'current'
+  })
+  const resolved = await listed('docs/plan.md', '--status', 'resolved')
+  expect(resolved.workspaceComments.map(({ id }) => id)).toEqual(['n1'])
+  expect(resolved.comments.map(({ id }) => id)).toEqual(['Zz9vR0pL8sTy2KmB'])
+  const all = await listed('docs/plan.md')
+  expect(all.comments.map(({ workspaceCommentId }) => workspaceCommentId)).toEqual([
+    'share-comment-Qx3vR0pL8sTy2KmA',
+    undefined
+  ])
+
+  await run('reopen', 'n1', '--body', 'Not yet.')
+  expect(notes[0]).toMatchObject({ id: 'n1', replies: [{ body: 'Not yet.' }] })
+  expect(notes[0].resolved).toBeUndefined()
+})
+
 it.each([
+  [['--status', 'done'], 'Unknown status done'],
   [['reply'], 'Missing the comment ID'],
   [['resolve', '--json'], 'Missing the comment ID'],
   [['reply', 'n1'], 'Missing the reply text'],

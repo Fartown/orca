@@ -56,10 +56,6 @@ export const ARTIFACT_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['id']
   },
   readerComments(
-    ['file', 'comments'],
-    'Read comments on a file: from readers of its shared page, and from this workspace'
-  ),
-  readerComments(
     ['artifacts', 'comments', 'list'],
     'Read comments left on a shared Markdown page, with source lines and quoted text'
   ),

@@ -65,7 +65,7 @@ export function NoteCard({
   const t = useTranslate()
   const locale = useIntlLocale()
   const confirm = useConfirmationDialog()
-  const { owner, content } = notes
+  const { owner, content, linesOf } = notes
   const [edit, setEdit] = useReviewNoteEdit(note)
   const [reply, setReply] = useState(() => replyDrafts.get(note.id) ?? null)
   const [isReplying, setIsReplying] = useState(false)
@@ -325,7 +325,7 @@ export function NoteCard({
                       label: t('auto.components.editor.MarkdownPreview.f37b98999e', 'This note'),
                       notes: [note],
                       formatPrompt: (sent) =>
-                        formatMarkdownReviewNotes(sent, content, { canReply: !isOld })
+                        formatMarkdownReviewNotes(sent, content, { canReply: !isOld, linesOf })
                     }
                   ]}
                   targetModeLabel={t('auto.components.editor.NotesSendMenu.thisNote', 'This note')}
@@ -365,6 +365,7 @@ export function NoteCard({
                       void copyMarkdownReviewNotesForAgent({
                         notes: [note],
                         content,
+                        linesOf,
                         writeClipboardText: window.api.ui.writeClipboardText
                       })
                     }

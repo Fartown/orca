@@ -114,6 +114,10 @@ export function usePreviewReaderView({
             content,
             notes: markdownComments.filter(isMarkdownComment),
             states: new Map(Array.from(positions, ([id, { state }]) => [id, state])),
+            linesOf: (note) => {
+              const placed = positions.get(note.id)
+              return placed?.state === 'exact' ? placed.range : undefined
+            },
             orderOf: (note) => {
               const rect = rectOf(note)
               return [lineOf(note), rect?.top ?? 0, rect?.left ?? 0]

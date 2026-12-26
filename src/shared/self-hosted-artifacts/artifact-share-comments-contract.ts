@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MarkdownNoteAnchorSchema } from '../markdown-review-anchor-recovery/markdown-note'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { MarkdownEvidence } from './markdown-anchor'
 import { HtmlAnchorEvidence } from './html-anchor'
@@ -132,10 +133,32 @@ export type ArtifactShareComment = z.infer<typeof ArtifactShareComment>
 export const ArtifactShareCommentList = z.object({ comments: z.array(ArtifactShareComment) })
 export type ArtifactShareCommentList = z.infer<typeof ArtifactShareCommentList>
 
+/** `places` are comments kept elsewhere: the computer that holds the file says on which lines they are now. */
+export const ArtifactShareCommentsRequest = lazyZodSchema(() =>
+  ArtifactShareFileRequest.extend({
+    places: z
+      .array(
+        z.object({
+          startLine: SourceLine,
+          endLine: SourceLine,
+          quote: z.string().max(100_000).optional(),
+          anchor: MarkdownNoteAnchorSchema.optional()
+        })
+      )
+      .max(5_000)
+      .optional()
+  })
+)
+export type ArtifactShareCommentsRequest = z.infer<typeof ArtifactShareCommentsRequest>
+
 /** Comments on one file, read on the computer that holds it, oldest first. */
 export const ArtifactShareCommentsResult = z.object({
   host: ArtifactShareHostLabel,
-  comments: z.array(ArtifactShareComment)
+  comments: z.array(ArtifactShareComment),
+  /** One for each of `places`; none from a host that does not know of them, or cannot read the file. */
+  noteLines: z
+    .array(z.object({ startLine: SourceLine, endLine: SourceLine, isFound: z.boolean() }))
+    .optional()
 })
 export type ArtifactShareCommentsResult = z.infer<typeof ArtifactShareCommentsResult>
 

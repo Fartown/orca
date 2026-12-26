@@ -34,7 +34,7 @@ import { useNoteThreadSupport } from '../note-threads/use-note-thread-support'
 import { useReaderDocument } from '../reader-document'
 import { useReaderSession, useReaderSnapshot, type ReaderNotes } from '../reader-session'
 import { deliverNotes } from './deliver-notes'
-import { notesText } from './export-notes'
+import { commentsText, writtenNotes } from './comments-text'
 import { NoteCard } from './NoteCard'
 import { noteGroup, notesInOrder, type NoteGroup } from './notes-in-order'
 import { CommentIcon } from './CommentIcon'
@@ -178,7 +178,7 @@ function NotesList({
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
   }, [isLeaving])
-  const { owner, content, worktreeId, filePath } = notes
+  const { owner, content, worktreeId, filePath, linesOf } = notes
   const unsent = useMemo(() => groups.open.filter(isUnsentNote), [groups])
   const scopes = useMemo(
     () => [
@@ -187,10 +187,10 @@ function NotesList({
         label: t('markdownReader.notes.unsent', 'Comments that were not sent yet'),
         notes: unsent,
         formatPrompt: (sent: readonly MarkdownReviewNote[]) =>
-          formatMarkdownReviewNotes(sent, content, { canReply: support !== 'unsupported' })
+          formatMarkdownReviewNotes(sent, content, { canReply: support !== 'unsupported', linesOf })
       }
     ],
-    [t, unsent, content, support]
+    [t, unsent, content, support, linesOf]
   )
   const resolveAll = async (): Promise<void> => {
     const ids = groups.open.map(({ id }) => id)
@@ -214,10 +214,14 @@ function NotesList({
   const exportAll = (): void => {
     const name = filePath.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '')
     const title = (reader && documentTitle(reader.content)) ?? name
-    const listed = GROUPS.map((group) => ({ label: names[group], notes: groups[group] }))
+    const write = writtenNotes(notes)
+    const listed = GROUPS.map((group) => ({
+      label: names[group],
+      comments: groups[group].map(write)
+    }))
     downloadFile(
       `${title}-${t('markdownReader.notes.title', 'Comments')}.md`,
-      new Blob([notesText(title, listed, t)], { type: 'text/markdown' })
+      new Blob([commentsText(filePath, title, listed, t)], { type: 'text/markdown' })
     )
   }
   const deleteResolved = async (): Promise<void> => {
@@ -303,6 +307,7 @@ function NotesList({
                     void copyMarkdownReviewNotesForAgent({
                       notes: shown,
                       content,
+                      linesOf,
                       writeClipboardText: window.api.ui.writeClipboardText
                     })
                   }
