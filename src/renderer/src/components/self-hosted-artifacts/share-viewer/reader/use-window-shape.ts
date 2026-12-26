@@ -8,9 +8,10 @@ export function useWindowWidth(): number {
   const [width, setWidth] = useState(() => document.documentElement.clientWidth)
   useEffect(() => {
     const read = (): void => setWidth(document.documentElement.clientWidth)
-    window.addEventListener('resize', read)
-    read()
-    return () => window.removeEventListener('resize', read)
+    // Not on `resize`: in Safari the scroll bar comes with the text, and takes its width then.
+    const observer = new ResizeObserver(read)
+    observer.observe(document.documentElement)
+    return () => observer.disconnect()
   }, [])
   return width
 }

@@ -105,7 +105,8 @@
 .share-reader > .share-page {
   height: auto;
   overflow: visible;
-  padding: 0;
+  /* Above the bar until the page is scrolled; then the bar is at the edge. */
+  padding: 12px 0 0;
   background: var(--background);
 
   & > .markdown-body {
@@ -388,13 +389,14 @@
   text-overflow: ellipsis;
   translate: 0 6px;
   white-space: nowrap;
-  transition:
-    opacity 200ms,
-    translate 200ms;
 
+  /* It fades in, but is gone at once when the large title is back in its place. */
   [data-scrolled] > & {
     opacity: 1;
     translate: 0 0;
+    transition:
+      opacity 200ms,
+      translate 200ms;
   }
 }
 
@@ -481,49 +483,42 @@
   }
 }
 
-/* The large title: in the bar where it fits, else below it. */
 .share-reader .markdown-body .share-title {
-  position: relative;
-  z-index: 26;
   margin-bottom: 4px;
-  pointer-events: none;
 
   & h1 {
-    max-width: 800px;
-    margin: 0 auto;
-    font-size: 34px;
+    margin: 0;
     font-weight: 700;
-    line-height: 44px;
     letter-spacing: -0.02em;
-    text-align: center;
     text-wrap: balance;
-    pointer-events: auto;
-  }
-
-  &.is-in-bar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--share-window);
-    height: 56px;
-    margin: -68px 0 12px calc(-1 * var(--share-left));
-
-    & h1 {
-      width: fit-content;
-      max-width: none;
-      white-space: nowrap;
-    }
-
-    [data-title-yields] & {
-      visibility: hidden;
-    }
   }
 }
 
-@media (width < 64rem) {
-  .share-reader:not(.is-phone) .markdown-body .share-title h1 {
-    font-size: 26px;
-    line-height: 36px;
+/* The large title is in the bar until it is scrolled away. */
+.share-reader:not(.is-phone) .markdown-body .share-title {
+  position: relative;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--share-window);
+  height: 56px;
+  margin: -68px 0 12px calc(-1 * var(--share-left));
+  pointer-events: none;
+
+  & h1 {
+    width: fit-content;
+    max-width: var(--share-title-room);
+    overflow: hidden;
+    font-size: var(--share-title-size);
+    line-height: 44px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+
+  [data-title-yields] & {
+    visibility: hidden;
   }
 }
 
@@ -1488,7 +1483,7 @@
 .share-selection {
   position: absolute;
   inset-inline: 0;
-  z-index: 20;
+  z-index: 24;
   display: flex;
   pointer-events: none;
 }
@@ -2247,6 +2242,8 @@
 
 .share-reader.is-phone {
   & > .share-page {
+    padding: 0;
+
     & > .markdown-body {
       width: auto;
       margin: 0 6px 16px;
@@ -2570,6 +2567,7 @@
     }
 
     & > .share-page {
+      padding: 0;
       background: none;
 
       & > .markdown-body {
@@ -2584,9 +2582,17 @@
       }
     }
 
-    & .markdown-body .share-title.is-in-bar {
+    &:not(.is-phone) .markdown-body .share-title {
       width: auto;
-      margin: 0;
+      height: auto;
+      margin: 0 0 4px;
+
+      & h1 {
+        max-width: none;
+        overflow: visible;
+        text-align: center;
+        white-space: normal;
+      }
     }
 
     & .markdown-body .orca-added {

@@ -16,6 +16,7 @@ export function ShareTitleBar({
   isTitleAway,
   place,
   computer,
+  isFolded,
   arePanelsShown,
   width,
   menu,
@@ -29,7 +30,10 @@ export function ShareTitleBar({
   isTitleAway: boolean
   /** The folder of the documents that are read together. */
   place: string
-  computer: string
+  /** Undefined when there is no room to tell. */
+  computer: string | undefined
+  /** Most buttons are in the menu. */
+  isFolded: boolean
   arePanelsShown: boolean
   width: ReadingWidth
   menu: ReactNode
@@ -43,7 +47,8 @@ export function ShareTitleBar({
   const t = useTranslate()
   const names = useReadingWidthNames()
   const isDark = useShareThemeIsDark()
-  const from = t('markdownReader.page.from', 'shared from {{computer}}', { computer })
+  const from = computer && t('markdownReader.page.from', 'shared from {{computer}}', { computer })
+  const origin = from && (place ? `${place} · ${from}` : from)
   const theme = isDark
     ? t('markdownReader.page.light', 'Light')
     : t('markdownReader.page.dark', 'Dark')
@@ -52,8 +57,8 @@ export function ShareTitleBar({
     : t('markdownReader.showPanels', 'Show side panels')
   return (
     <header className="share-title-bar" data-scrolled={isTitleAway || undefined}>
-      <p className="share-origin" title={place ? `${place} · ${from}` : from}>
-        {place ? `${place} · ${from}` : from}
+      <p className="share-origin" title={origin}>
+        {origin}
       </p>
       <div className="share-small-title" aria-hidden>
         {title}
@@ -66,7 +71,7 @@ export function ShareTitleBar({
             keys={shareShortcut('F')}
             onPress={onFind}
           />
-          {onWidth ? (
+          {onWidth && !isFolded ? (
             <ShareMenu
               label={t('markdownReader.width.label', 'Text width')}
               className="share-tool"
@@ -86,14 +91,18 @@ export function ShareTitleBar({
               ]}
             />
           ) : null}
-          <ShareTool
-            icon={Columns3}
-            label={panels}
-            keys={shareShortcut('\\')}
-            onPress={onTogglePanels}
-            isPanelToggle
-          />
-          <ShareTool icon={isDark ? Sun : Moon} label={theme} onPress={toggleShareTheme} />
+          {isFolded ? null : (
+            <>
+              <ShareTool
+                icon={Columns3}
+                label={panels}
+                keys={shareShortcut('\\')}
+                onPress={onTogglePanels}
+                isPanelToggle
+              />
+              <ShareTool icon={isDark ? Sun : Moon} label={theme} onPress={toggleShareTheme} />
+            </>
+          )}
           {menu}
         </div>
       )}

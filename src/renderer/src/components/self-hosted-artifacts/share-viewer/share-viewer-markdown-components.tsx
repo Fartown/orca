@@ -146,7 +146,7 @@ const ShareH1: NonNullable<Components['h1']> = function ShareH1({ node, children
   const isTitle = title !== null && node?.position?.start.line === title.line
   const heading = (
     <ShareCommentBlock node={node}>
-      <h1 {...props}>
+      <h1 {...props} title={isTitle ? title.tip : undefined}>
         {children}
         {isTitle ? null : <SectionLink id={props.id} />}
       </h1>
@@ -154,7 +154,7 @@ const ShareH1: NonNullable<Components['h1']> = function ShareH1({ node, children
   )
   return isTitle ? (
     <>
-      <div className={title.isInBar ? 'share-title is-in-bar' : 'share-title'}>{heading}</div>
+      <div className="share-title">{heading}</div>
       {title.below}
     </>
   ) : (

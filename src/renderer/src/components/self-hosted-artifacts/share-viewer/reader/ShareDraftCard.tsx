@@ -14,6 +14,7 @@ import {
 } from '../ShareCommentPlacements'
 import { useShareComments, type ShareCommentDraft } from '../share-viewer-comments-state'
 import { ShareCommentForm } from './ShareCommentForm'
+import { BELOW_BAR } from './share-reading-layout'
 
 /** Wider than this, a line is too long to write in. */
 const WIDEST = 720
@@ -102,7 +103,7 @@ export function ShareDraftCard({
     setPlaced({
       draft,
       style: {
-        top: last.bottom - from.top + 12,
+        top: Math.max(last.bottom - from.top + 12, BELOW_BAR),
         left: Math.max(0, Math.min(end - width / 2, from.width - width)),
         width
       }

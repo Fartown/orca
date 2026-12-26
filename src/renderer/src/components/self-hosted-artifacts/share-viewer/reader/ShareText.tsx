@@ -42,7 +42,7 @@ export function ShareText({
   bar,
   titleLine,
   title,
-  isTitleInBar,
+  titleTip,
   head,
   tree,
   end,
@@ -60,7 +60,8 @@ export function ShareText({
   /** Null for a document that does not start with a title: the name of the file is it. */
   titleLine: number | null
   title: string
-  isTitleInBar: boolean
+  /** All of a title that is cut off. */
+  titleTip: string | undefined
   /** Below the title. */
   head: ReactNode
   /** With what changed in it; else the document itself is drawn. */
@@ -90,16 +91,14 @@ export function ShareText({
       <div ref={body} className="markdown-body orca-share-body" translate="no">
         {titleLine === null ? (
           <>
-            <div className={isTitleInBar ? 'share-title is-in-bar' : 'share-title'}>
-              <h1>{title}</h1>
+            <div className="share-title">
+              <h1 title={titleTip}>{title}</h1>
             </div>
             {head}
           </>
         ) : null}
         <ShareTitleContext
-          value={
-            titleLine === null ? null : { line: titleLine, isInBar: isTitleInBar, below: head }
-          }
+          value={titleLine === null ? null : { line: titleLine, tip: titleTip, below: head }}
         >
           <ShareAnchorContext value={onAnchor}>
             {!isReady ? (

@@ -7,6 +7,7 @@ import { useShareCommentPlacements } from '../ShareCommentPlacements'
 import { useShareComments, type ShareCommentDraft } from '../share-viewer-comments-state'
 import { copyShareText } from './copy-share-text'
 import { ShareMoveHint } from './ShareDraftCard'
+import { BELOW_BAR } from './share-reading-layout'
 
 /** What the bar needs below the last selected line. */
 const ROOM = 68
@@ -40,7 +41,7 @@ function placeBelow(body: HTMLElement, range: Range): { top: number; end: number
       ? (lines.findLast(({ bottom }) => bottom < window.innerHeight - ROOM) ?? last)
       : last
   const from = body.getBoundingClientRect()
-  return { top: end.bottom - from.top + 8, end: end.right - from.left }
+  return { top: Math.max(end.bottom - from.top + 8, BELOW_BAR), end: end.right - from.left }
 }
 
 /** A comment on more than this is about no text in particular. */

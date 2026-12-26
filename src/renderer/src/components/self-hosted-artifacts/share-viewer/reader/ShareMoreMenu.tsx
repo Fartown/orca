@@ -1,19 +1,44 @@
-import { Compass, Copy, Download, Ellipsis, FileCode, Moon, Printer, Sun } from 'lucide-react'
-import { TEXT_SIZES, type TextSize } from '@/components/markdown-reader/layout/reading-layout'
+import {
+  Columns3,
+  Compass,
+  Copy,
+  Download,
+  Ellipsis,
+  FileCode,
+  Moon,
+  Printer,
+  Sun
+} from 'lucide-react'
+import {
+  READING_WIDTHS,
+  TEXT_SIZES,
+  type ReadingWidth,
+  type TextSize
+} from '@/components/markdown-reader/layout/reading-layout'
+import { useReadingWidthNames } from '@/components/markdown-reader/layout/reading-width-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { copyShareText } from './copy-share-text'
 import { toggleShareTheme, useShareThemeIsDark } from './share-theme'
 import { downloadText } from './share-comment-export'
 import { openAppHttpLink } from '../viewer-app-link-shim'
-import { ShareMenu } from './ShareMenu'
+import { ShareMenu, type ShareMenuItem } from './ShareMenu'
 import { ShareSegmented } from './ShareSegmented'
 import { shareShortcut } from './share-shortcut'
+
+/** The buttons a wide window has in its bar, when the title needs their room. */
+export type FoldedTools = {
+  arePanelsShown: boolean
+  onTogglePanels: () => void
+  width: ReadingWidth
+  onWidth: ((width: ReadingWidth) => void) | undefined
+}
 
 export function ShareMoreMenu({
   title,
   fileName,
   markdown,
   isPhone,
+  folded,
   textSize,
   onTextSize,
   onJump,
@@ -24,6 +49,7 @@ export function ShareMoreMenu({
   markdown: string
   /** Its bar has no room for what is in the bar of a wide window. */
   isPhone: boolean
+  folded: FoldedTools | undefined
   textSize: TextSize
   onTextSize: (size: TextSize) => void
   onJump: (() => void) | undefined
@@ -37,6 +63,15 @@ export function ShareMoreMenu({
     large: t('markdownReader.textSize.large', 'Large')
   }
   const label = t('markdownReader.textSize.label', 'Text size')
+  const widthNames = useReadingWidthNames()
+  const widthLabel = t('markdownReader.width.label', 'Text width')
+  const theme: ShareMenuItem = {
+    icon: isDark ? Sun : Moon,
+    label: isDark
+      ? t('markdownReader.page.toLight', 'Switch to light')
+      : t('markdownReader.page.toDark', 'Switch to dark'),
+    onSelect: toggleShareTheme
+  }
   return (
     <ShareMenu
       label={t('markdownReader.more', 'More')}
@@ -54,15 +89,21 @@ export function ShareMoreMenu({
                     }
                   ]
                 : []),
-              {
-                icon: isDark ? Sun : Moon,
-                label: isDark
-                  ? t('markdownReader.page.toLight', 'Switch to light')
-                  : t('markdownReader.page.toDark', 'Switch to dark'),
-                onSelect: toggleShareTheme
-              }
+              theme
             ]
-          : [],
+          : folded
+            ? [
+                {
+                  icon: Columns3,
+                  label: folded.arePanelsShown
+                    ? t('markdownReader.hidePanels', 'Hide side panels')
+                    : t('markdownReader.showPanels', 'Show side panels'),
+                  keys: shareShortcut('\\'),
+                  onSelect: folded.onTogglePanels
+                },
+                theme
+              ]
+            : [],
         [
           {
             icon: Copy,
@@ -105,6 +146,17 @@ export function ShareMoreMenu({
           onChange={onTextSize}
         />
       </div>
+      {folded?.onWidth ? (
+        <div className="share-menu-setting">
+          {widthLabel}
+          <ShareSegmented
+            label={widthLabel}
+            value={folded.width}
+            options={READING_WIDTHS.map((value) => ({ value, label: widthNames[value][0] }))}
+            onChange={folded.onWidth}
+          />
+        </div>
+      ) : null}
     </ShareMenu>
   )
 }

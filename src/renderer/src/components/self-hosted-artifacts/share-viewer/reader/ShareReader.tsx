@@ -28,8 +28,7 @@ import { ShareResume } from './ShareResume'
 import { ShareSiblings } from './ShareSiblings'
 import { ShareText } from './ShareText'
 import { ShareTitleBar } from './ShareTitleBar'
-import { besideTitle, LEAST_FIND_WIDTH } from './share-reading-layout'
-import { largeTitleWidth } from './title-width'
+import { shareBarLayout } from './share-reading-layout'
 import { useReadyToDraw } from './use-ready-to-draw'
 import { useHideOnScroll } from './use-hide-on-scroll'
 import { printSharePage } from './share-print'
@@ -105,9 +104,6 @@ function Reader({
 
   const panels = useSharePanels({ viewport, isPhone, hasNav, scroller, body })
   const { layout } = panels
-  const titleWidth = largeTitleWidth(title)
-  const isTitleInBar = !isPhone && viewport >= 1024 && titleWidth <= layout.titleRoom
-  const titleSide = besideTitle(viewport, titleWidth)
   const changes = useShareChanges({ relativePath, markdown, titleLine, isReady, group })
   const [isCompareAsked, setIsCompareAsked] = useState(false)
   const [arePropertiesOpen, setArePropertiesOpen] = useState(false)
@@ -177,7 +173,7 @@ function Reader({
     !isPhone || find.isOpen || isComparing,
     panels.overlay !== null
   )
-  const isTitleAway = useTitleAway(isTitleInBar ? 16 : 56, isPhone, `${isReady}:${isComparing}`)
+  const isTitleAway = useTitleAway(isPhone, `${isReady}:${isComparing}`)
   const isNavPresent = usePresence(panels.isNavShown)
   const isCommentsPresent = usePresence(panels.isCommentsShown)
 
@@ -213,7 +209,9 @@ function Reader({
       onCompare={() => setIsCompareAsked(!isComparing)}
     />
   )
-  const isTitleYielding = isTitleInBar && find.isOpen && titleSide < LEAST_FIND_WIDTH
+  const barLayout = shareBarLayout(layout, { viewport, title, isFinding: find.isOpen })
+  const arePanelsShown = panels.isNavShown || panels.isCommentsShown
+  const onWidth = layout.isAdjustable ? panels.setWidth : undefined
   const findBar = find.isOpen ? <ShareFindBar find={find} inputRef={findInput} /> : null
   const menu = (
     <ShareMoreMenu
@@ -221,6 +219,11 @@ function Reader({
       fileName={fileName}
       markdown={markdown}
       isPhone={isPhone}
+      folded={
+        !isPhone && barLayout.areToolsFolded
+          ? { arePanelsShown, onTogglePanels: panels.toggleBoth, width: panels.width, onWidth }
+          : undefined
+      }
       textSize={panels.textSize}
       onTextSize={panels.setTextSize}
       onJump={hasNav ? () => setIsJumping('all') : undefined}
@@ -273,7 +276,7 @@ function Reader({
     '--share-left': `${isPhone ? 0 : layout.left}px`,
     '--share-size': isPhone ? 'auto' : `${layout.size}px`,
     '--share-window': `${viewport}px`,
-    '--share-bar-side': isTitleInBar && !isTitleYielding ? `${titleSide}px` : '100%',
+    ...barLayout.style,
     '--share-text': `${characterSize(panels.textSize) + (isPhone ? 1 : 0)}px`
   }
   const activeAt = headings.findIndex(({ id }) => id === place.activeId)
@@ -282,7 +285,7 @@ function Reader({
   return (
     <div
       data-settled={isSettled || undefined}
-      data-title-yields={isTitleYielding || undefined}
+      data-title-yields={barLayout.isTitleYielding || undefined}
       className={isPhone ? 'share-reader is-phone' : 'share-reader'}
       style={style}
     >
@@ -292,7 +295,7 @@ function Reader({
         body={body}
         titleLine={hasTitle ? titleLine : null}
         title={title}
-        isTitleInBar={isTitleInBar}
+        titleTip={!isPhone && barLayout.isTitleCut ? title : undefined}
         head={head}
         tree={isComparing ? changes.compared?.tree : changes.compared?.marked}
         isPhone={isPhone}
@@ -323,14 +326,15 @@ function Reader({
               title={title}
               isTitleAway={isTitleAway}
               place={group?.name ?? ''}
-              computer={shared.computer}
-              arePanelsShown={panels.isNavShown || panels.isCommentsShown}
+              computer={barLayout.hasOrigin ? shared.computer : undefined}
+              isFolded={barLayout.areToolsFolded}
+              arePanelsShown={arePanelsShown}
               width={panels.width}
               menu={menu}
               findBar={findBar}
               onFind={openFind}
               onTogglePanels={panels.toggleBoth}
-              onWidth={layout.isAdjustable ? panels.setWidth : undefined}
+              onWidth={onWidth}
             />
           )
         }

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 
-/** Whether the large title went out at the top, `below` pixels down from it. */
+/** What is left of the large title when the small one comes, which is lower in the bar. */
+const LEFT = 16
+
+/** Whether the large title went out at the top. A phone has no small one. */
 export function useTitleAway(
-  below: number,
   isPhone: boolean,
   /** Another one when the text, and the title in it, was drawn anew. */
   drawing: string
@@ -15,10 +17,10 @@ export function useTitleAway(
     }
     const observer = new IntersectionObserver(
       ([entry]) => setIsAway(entry !== undefined && !entry.isIntersecting),
-      { rootMargin: `-${below}px 0px 0px` }
+      { rootMargin: `-${LEFT}px 0px 0px` }
     )
     observer.observe(title)
     return () => observer.disconnect()
-  }, [below, isPhone, drawing])
+  }, [isPhone, drawing])
   return isAway
 }

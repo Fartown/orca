@@ -7,6 +7,8 @@ import {
   type TextSize
 } from '@/components/markdown-reader/layout/reading-layout'
 
+import { largeTitleWidth } from './title-width'
+
 /** The panels and the title bar keep this far from the window; what opens a panel is in that margin. */
 const EDGE = 40
 const NAV_SIDE = EDGE + 240 + 32
@@ -14,12 +16,18 @@ const NAV_SIDE = EDGE + 240 + 32
 const COMMENTS_SIDE = EDGE + 280 + 36
 const CLOSED_START = 56
 const CLOSED_END = 80
-/** The large title in the bar keeps this far from what stands beside it. */
+/** The title in the bar keeps this far from what stands beside it. */
 const TITLE_GAP = 24
-/** The buttons on the right of the bar; the title is centered, so the left gives up as much. */
-const BAR_SIDE = EDGE + 230 + TITLE_GAP
-/** With less than this beside the large title, it makes way for the search. */
-export const LEAST_FIND_WIDTH = 320
+/** The buttons on the right of the bar, all of them and the two that always stay. */
+const TOOLS = 176
+const WIDTHS = 54
+const FOLDED_TOOLS = 64
+/** With less than this beside the title, it makes way for the search. */
+const LEAST_FIND_WIDTH = 320
+/** With less than this beside the title, who shares the document is not told. */
+const LEAST_ORIGIN_WIDTH = 110
+/** What opens below the title, which is in the bar, is this far down: clear of the shade of the bar. */
+export const BELOW_BAR = 12
 /** A width that is less than this much wider than the one before does not look like another. */
 const STEP = 1.2
 
@@ -34,12 +42,44 @@ export type ShareReadingLayout = {
   bothFit: boolean
   /** Whether the widths differ in a window this small. */
   isAdjustable: boolean
-  titleRoom: number
 }
 
-/** What a large title in the bar leaves on each side of it. */
-export const besideTitle = (viewport: number, title: number): number =>
-  Math.floor((viewport - title) / 2) - EDGE - TITLE_GAP
+export type ShareBarLayout = {
+  /** For `share-reader.css`. The end of the title is cut off when it is wider than its room. */
+  style: Record<`--${string}`, string>
+  isTitleCut: boolean
+  /** Most buttons are in the menu, to leave the title more room. */
+  areToolsFolded: boolean
+  hasOrigin: boolean
+  /** Not shown while something is looked for, which takes its room. */
+  isTitleYielding: boolean
+}
+
+/** The title is in the middle of the window, so the left gives up as much as the buttons take. */
+export function shareBarLayout(
+  { isAdjustable }: ShareReadingLayout,
+  { viewport, title, isFinding }: { viewport: number; title: string; isFinding: boolean }
+): ShareBarLayout {
+  const titleSize = viewport < 1024 ? 26 : 34
+  const titleWidth = largeTitleWidth(title, titleSize)
+  const tools = isAdjustable ? TOOLS + WIDTHS : TOOLS
+  const roomBeside = (taken: number): number => viewport - 2 * (EDGE + taken + TITLE_GAP)
+  const areToolsFolded = titleWidth > roomBeside(tools)
+  const titleRoom = roomBeside(areToolsFolded ? FOLDED_TOOLS : tools)
+  const side = Math.floor((viewport - Math.min(titleWidth, titleRoom)) / 2) - EDGE - TITLE_GAP
+  const isTitleYielding = isFinding && side < LEAST_FIND_WIDTH
+  return {
+    style: {
+      '--share-title-size': `${titleSize}px`,
+      '--share-title-room': `${titleRoom}px`,
+      '--share-bar-side': isTitleYielding ? '100%' : `${side}px`
+    },
+    isTitleCut: titleWidth > titleRoom,
+    areToolsFolded,
+    hasOrigin: side >= LEAST_ORIGIN_WIDTH,
+    isTitleYielding
+  }
+}
 
 /** The page is the whole window, so it has other margins than a reader in a pane of Orca. */
 export function shareReadingLayout({
@@ -113,7 +153,6 @@ export function shareReadingLayout({
     navFits,
     commentsFit,
     bothFit: level === 0 || roomFor(true, true) >= least,
-    isAdjustable: widest > least,
-    titleRoom: viewport - 2 * BAR_SIDE
+    isAdjustable: widest > least
   }
 }

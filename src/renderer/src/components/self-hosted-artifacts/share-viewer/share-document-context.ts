@@ -1,7 +1,7 @@
 import { createContext, type ReactNode } from 'react'
 
 /** The heading that is the title of the document, and what goes below it. */
-export type ShareTitle = { line: number; isInBar: boolean; below: ReactNode }
+export type ShareTitle = { line: number; tip: string | undefined; below: ReactNode }
 export const ShareTitleContext = createContext<ShareTitle | null>(null)
 
 /** How large the images are, by what the document calls them, before they are there. */

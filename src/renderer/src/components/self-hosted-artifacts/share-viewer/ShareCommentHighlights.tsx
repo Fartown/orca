@@ -64,7 +64,7 @@ function textLineRects(range: Range): { rect: DOMRect; code: boolean }[] {
 function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
   const start = ranges[0]?.startContainer.parentElement
   const isInTitle = start?.closest('.share-title') != null
-  const box = start?.closest('.tableWrapper, pre')?.getBoundingClientRect()
+  const box = start?.closest('.tableWrapper, pre, .share-title h1')?.getBoundingClientRect()
   const lines: {
     top: number
     bottom: number
