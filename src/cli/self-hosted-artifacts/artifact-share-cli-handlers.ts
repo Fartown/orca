@@ -8,7 +8,7 @@ import type {
   ArtifactShareShareResult,
   ArtifactShareStatusResult
 } from '../../shared/self-hosted-artifacts/artifact-share-contract'
-import type { NotePlace } from '../../shared/markdown-reader/note-lines'
+import type { NotePlace } from '../../shared/markdown-reader/note-place'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { getRepeatedStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'

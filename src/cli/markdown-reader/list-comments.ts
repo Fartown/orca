@@ -1,7 +1,7 @@
 import type { ArtifactShareCommentsResult } from '../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { REMOTE_ARTIFACT_INPUT_ENV } from '../../shared/artifacts/artifact-cli-bridge'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
-import { placeOfNote, type NotePlace } from '../../shared/markdown-reader/note-lines'
+import { placeOfNote, type NotePlace } from '../../shared/markdown-reader/note-place'
 import { SHARE_NOTE_ID_PREFIX } from '../../shared/markdown-reader/share-note'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'

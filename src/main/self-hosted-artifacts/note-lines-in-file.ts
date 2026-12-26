@@ -1,5 +1,5 @@
 import { open } from 'node:fs/promises'
-import type { NoteLines, NotePlace } from '../../shared/markdown-reader/note-lines'
+import type { NoteLines, NotePlace } from '../../shared/markdown-reader/note-place'
 
 /** A longer text is not searched: it would hold up everything else this process does. */
 const LARGEST = 1024 * 1024

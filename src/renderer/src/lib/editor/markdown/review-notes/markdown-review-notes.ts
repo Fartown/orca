@@ -1,12 +1,12 @@
 import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
 import { quoteMarkdownNoteExcerpt } from '../../../../../../shared/file-review/diff-comments-format'
 import { ORCA_CLI_SHELL_LAUNCHER } from '../../../../../../shared/cli/orca-cli-display-command'
+import { noteLinesIn } from '../../../../../../shared/markdown-reader/note-lines'
 import {
-  noteLinesIn,
   placeOfNote,
   type NoteLines,
   type SourceLines
-} from '../../../../../../shared/markdown-reader/note-lines'
+} from '../../../../../../shared/markdown-reader/note-place'
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
 import { getDiffCommentLineLabel } from '../../../source-control/review/comments/diff-comment-compat'
 

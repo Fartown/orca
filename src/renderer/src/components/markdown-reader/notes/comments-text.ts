@@ -1,10 +1,7 @@
 import type { Translate } from '@/i18n/use-translate'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
-import {
-  noteLinesIn,
-  placeOfNote,
-  type NoteLines
-} from '../../../../../shared/markdown-reader/note-lines'
+import { noteLinesIn } from '../../../../../shared/markdown-reader/note-lines'
+import { placeOfNote, type NoteLines } from '../../../../../shared/markdown-reader/note-place'
 import { readShareNote } from '../../../../../shared/markdown-reader/share-note'
 import type { ReaderNotes } from '../reader-session'
 

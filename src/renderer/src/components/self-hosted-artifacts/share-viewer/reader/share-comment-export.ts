@@ -1,5 +1,6 @@
 import type { WrittenComment } from '@/components/markdown-reader/notes/comments-text'
-import { noteLinesIn, type SourceLines } from '../../../../../../shared/markdown-reader/note-lines'
+import { noteLinesIn } from '../../../../../../shared/markdown-reader/note-lines'
+import type { SourceLines } from '../../../../../../shared/markdown-reader/note-place'
 import type { ArtifactShareComment } from '../../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { readShareCommentBlockRange, SHARE_COMMENT_BLOCK_SELECTOR } from '../share-comment-blocks'
 import type { ShareCommentPlacements } from '../ShareCommentPlacements'

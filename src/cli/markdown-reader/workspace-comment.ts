@@ -1,5 +1,5 @@
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
-import type { NoteLines } from '../../shared/markdown-reader/note-lines'
+import type { NoteLines } from '../../shared/markdown-reader/note-place'
 import { readShareNote, SHARE_NOTE_ID_PREFIX } from '../../shared/markdown-reader/share-note'
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
 

@@ -1,7 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { MarkdownReviewNote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
-import type { SourceLines } from '../../../../shared/markdown-reader/note-lines'
+import type { SourceLines } from '../../../../shared/markdown-reader/note-place'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import type { MarkdownTocItem } from '../editor/markdown/navigation/markdown-table-of-contents'
 import type { ComparedDocument } from './changes/compare-documents'

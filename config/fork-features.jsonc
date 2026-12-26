@@ -4014,6 +4014,7 @@
         "src/shared/file-preview/raster-image-dimensions.ts",
         "src/shared/markdown-reader/title-line.ts",
         "src/shared/markdown-reader/note-lines.ts",
+        "src/shared/markdown-reader/note-place.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/list-item-lines.ts",
         "src/renderer/src/components/markdown-reader/notes/comments-text.ts",
         "src/shared/markdown-review-anchor-recovery/markdown-note.ts"

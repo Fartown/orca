@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { markdownTextDigest } from '../markdown-review-anchor-recovery/markdown-span'
-import { noteLinesIn, type NotePlace } from './note-lines'
+import { noteLinesIn } from './note-lines'
+import type { NotePlace } from './note-place'
 
 const TEXT = `# Plan
 
