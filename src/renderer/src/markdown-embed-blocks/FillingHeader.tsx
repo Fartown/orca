@@ -9,12 +9,15 @@ import { useWindowButtons } from './use-filling-window'
 export function FillingHeader({
   title,
   onExit,
-  isCard = false
+  isCard = false,
+  children
 }: {
   title: string | undefined
   onExit: () => void
   /** Away from the window's own buttons, unless the window is narrow. */
   isCard?: boolean
+  /** What can be done with it, beside the way back. */
+  children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const windowButtons = useWindowButtons()
@@ -29,7 +32,8 @@ export function FillingHeader({
       ) : null}
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {/* The box is for the size: a finger needs more than a pointer. */}
-      <div className="flex shrink-0 [&>button]:size-8 [&>button]:rounded-full pointer-coarse:[&>button]:size-10">
+      <div className="flex shrink-0 items-center [&>button]:h-8 [&>button]:min-w-8 [&>button]:rounded-full pointer-coarse:[&>button]:h-10 pointer-coarse:[&>button]:min-w-10">
+        {children}
         <Button
           type="button"
           variant="ghost"

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { CircleAlert, RotateCw } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { EmbedIconButton } from './EmbedBlockToolbar'
+import { EmbedIconButton } from './EmbedIconButton'
 
 const FEEDBACK_MS = 2_500
 

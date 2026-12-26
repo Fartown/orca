@@ -1440,6 +1440,10 @@
   &.is-inside {
     left: auto;
     right: 32px;
+
+    &:has(> .is-in-frame) {
+      right: 0;
+    }
   }
 }
 
@@ -1470,6 +1474,13 @@
   &.is-add {
     background: var(--share-raised);
     box-shadow: var(--share-panel-shadow);
+  }
+
+  /* One more of the buttons that are there. */
+  &.is-in-frame {
+    width: 44px;
+    height: 44px;
+    color: inherit;
   }
 
   & > .is-counting {
@@ -2136,7 +2147,7 @@
       &.is-counting {
         width: 25px;
         height: 25px;
-        color: var(--reader-mark);
+        fill: none;
       }
     }
   }
@@ -2595,13 +2606,22 @@
       break-inside: avoid;
     }
 
-    /* Its tools are not printed, so it needs no room for them; one a little too tall is made to fit. */
-    & .markdown-body [data-board-block][data-diagram] {
-      padding-top: 16px;
+    /* Their tools are not printed, so they need no room for them. Below a border, what is taller
+       than a page starts on the next one. */
+    & .markdown-body :is([data-board-block], [data-page-block]):not([data-diagram]) {
+      padding-top: 0;
+      border: 0;
+    }
 
-      & > [data-board-tools] {
+    & .markdown-body :is([data-board-block], [data-page-block]) {
+      & [data-embed-toolbar] {
         display: none;
       }
+    }
+
+    /* One a little too tall is made to fit. */
+    & .markdown-body [data-board-block][data-diagram] {
+      padding-top: 16px;
 
       & .mermaid-block > svg {
         max-height: 220mm !important;

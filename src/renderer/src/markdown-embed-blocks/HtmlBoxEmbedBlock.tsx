@@ -1,15 +1,17 @@
 import type React from 'react'
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Code, Maximize2 } from 'lucide-react'
+import { Code } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { PortalContainerContext } from '@/components/ui/portal-container-context'
 import { useWebviewDragPassthroughActive } from '@/components/browser-pane/host-guest/drag/use-webview-drag-passthrough-active'
 import { bumpMermaidViewEpoch } from '@/components/editor/diagrams/mermaid-view-epoch'
 import { useNativeChatVisualTheme } from '@/components/native-chat/media/visuals/use-native-chat-visual-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { EmbedSurfaceContext } from '@/markdown-embed-blocks/embed-surface'
-import { CopySourceButton, EmbedBlockToolbar, EmbedIconButton } from './EmbedBlockToolbar'
+import { CopySourceButton, EmbedBlockToolbar } from './EmbedBlockToolbar'
+import { EmbedIconButton } from './EmbedIconButton'
 import { FillingHeader } from './FillingHeader'
 import { useFillingWindow } from './use-filling-window'
 import { usePageText } from './page-blocks'
@@ -113,16 +115,11 @@ export function HtmlBoxEmbedBlock({
       data-pointed={pointed || isAnswer || undefined}
       className="group/embed relative my-3"
     >
-      <EmbedBlockToolbar>
-        <Button ref={expandRef} type="button" variant="ghost" size="xs" onClick={fill}>
-          <Maximize2 className="size-3.5" />
-          {t('markdownEmbedBlocks.fullScreen', 'Full screen')}
-        </Button>
-        <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-        <ReloadPageButton reload={reload} />
+      <EmbedBlockToolbar fillRef={expandRef} onFill={fill} reload={reload}>
         <CopySourceButton source={source} />
         {sourceView ? (
           <EmbedIconButton
+            data-on-touch=""
             label={t('markdownEmbedBlocks.source', 'Source')}
             aria-pressed={sourceView.isShown}
             variant={sourceView.isShown ? 'secondary' : 'ghost'}
@@ -154,7 +151,14 @@ export function HtmlBoxEmbedBlock({
               : 'static! block! size-full overflow-clip rounded-md bg-transparent'
           )}
         >
-          {filling ? <FillingHeader title={title} onExit={() => setFilling(false)} /> : null}
+          {filling ? (
+            <PortalContainerContext value={surface}>
+              <FillingHeader title={title} onExit={() => setFilling(false)}>
+                <ReloadPageButton reload={reload} />
+                <CopySourceButton source={source} />
+              </FillingHeader>
+            </PortalContainerContext>
+          ) : null}
           <div className={cn('relative', filling ? 'min-h-0 flex-1' : 'size-full')}>
             {/* The page's frame is put here by hand: it can move elsewhere without starting over. */}
             <div

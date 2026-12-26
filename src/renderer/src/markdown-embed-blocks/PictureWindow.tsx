@@ -18,7 +18,7 @@ import {
 import { FillingZoomControls } from './board/BoardTools'
 import { followBoardWheel } from './board/board-wheel'
 import { useBoardKeys } from './board/use-board-keys'
-import { EmbedIconButton } from './EmbedBlockToolbar'
+import { EmbedIconButton } from './EmbedIconButton'
 import { FILLING_SURFACE, FillingCard, keepFocusInside } from './FillingCard'
 import { sectionOf } from './section-of'
 import { startAsInText, toggleDetail } from './start-as-in-text'

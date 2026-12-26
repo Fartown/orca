@@ -32,7 +32,7 @@ export function EmbedFileBlock({
   const shown =
     file.state === 'reading' ? (
       isPage ? (
-        <HtmlBoxPlaceholder page={async () => files?.read(path) ?? null} />
+        <HtmlBoxPlaceholder page={async () => files?.read(path) ?? null} reload={file.reread} />
       ) : (
         <div className="mermaid-block" data-picture-coming={path} />
       )
@@ -59,7 +59,7 @@ export function EmbedFileBlock({
           : t('markdownEmbedBlocks.fileEmpty', 'This file is empty')}
       </EmbedNote>
     ) : language === 'svg' ? (
-      <SvgBoard markup={file.text} file={path} />
+      <SvgBoard markup={file.text} file={path} reload={file.reread} />
     ) : (
       <EmbedSourceBlock language={language} source={file.text} reread={file.reread} {...place} />
     )

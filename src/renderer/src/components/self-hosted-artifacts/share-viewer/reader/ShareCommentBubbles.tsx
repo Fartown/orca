@@ -22,6 +22,24 @@ const GAP = 24
 
 type Bubble = { top: number; comments: ArtifactShareComment[] }
 
+type Pointed = {
+  block: HTMLElement
+  top: number
+  /** On a phone: how far from the right of the text, beside the buttons in the frame of the block. */
+  beside?: number
+}
+
+/** Where a block has its own buttons, which "+" would cover on a phone. */
+function besideButtons(block: HTMLElement, body: DOMRect): Pick<Pointed, 'top' | 'beside'> | null {
+  const buttons = [...block.querySelectorAll('[data-embed-toolbar] button')]
+    .map((button) => button.getBoundingClientRect())
+    .filter(({ width }) => width > 0)
+  const last = buttons.toSorted((a, b) => a.left - b.left)[0]
+  return last
+    ? { top: last.top - body.top + last.height / 2, beside: body.right - last.left }
+    : null
+}
+
 function topsIn(body: HTMLElement, placements: ShareCommentPlacements): Map<string, number> {
   const from = body.getBoundingClientRect().top
   const tops = new Map<string, number>()
@@ -77,7 +95,7 @@ export function ShareCommentBubbles({
   const { available, draft, moving, startDraft } = useShareComments()
   const placements = useShareCommentPlacements()
   const [tops, setTops] = useState<ReadonlyMap<string, number>>(new Map())
-  const [pointed, setPointed] = useState<{ block: HTMLElement; top: number } | null>(null)
+  const [pointed, setPointed] = useState<Pointed | null>(null)
   const layer = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -112,8 +130,10 @@ export function ShareCommentBubbles({
           // Still level with it, on the way to its button.
           return !isPhone && rect && clientY >= rect.top && clientY <= rect.bottom ? prior : null
         }
-        const top = block.getBoundingClientRect().top - body.getBoundingClientRect().top + SIZE / 2
-        return prior?.block === block && prior.top === top ? prior : { block, top }
+        const text = body.getBoundingClientRect()
+        const top = block.getBoundingClientRect().top - text.top + SIZE / 2
+        const place = (isPhone && besideButtons(block, text)) || { top }
+        return prior?.block === block && prior.top === place.top ? prior : { block, ...place }
       })
     }
     const leave = (): void => setPointed(null)
@@ -163,8 +183,10 @@ export function ShareCommentBubbles({
       {pointed && !draft && pointed.block.isConnected ? (
         <button
           type="button"
-          className="share-bubble is-add"
-          style={{ top: pointed.top + (isTaken ? SIZE : 0) }}
+          className={
+            pointed.beside === undefined ? 'share-bubble is-add' : 'share-bubble is-in-frame'
+          }
+          style={{ top: pointed.top + (isTaken ? SIZE : 0), right: pointed.beside }}
           aria-label={add}
           title={add}
           onClick={() => {

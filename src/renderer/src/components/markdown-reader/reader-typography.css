@@ -574,81 +574,131 @@
   }
 }
 
-/* A diagram: in a frame of its own, with its tools in the row above it. */
-.markdown-preview .markdown-body [data-board-block][data-diagram] {
+/* Drawings and pages: each in the same frame, with its tools in the row at the top of it. */
+:is(.markdown-preview .markdown-body, .rich-markdown-editor-shell .rich-markdown-editor)
+  :is([data-board-block], [data-page-block]) {
   position: relative;
   margin: 24px 0;
-  padding: 48px 16px 16px;
+  padding: 44px 0 0;
   border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
   border-radius: 12px;
   background: var(--background);
 
-  & > [data-board-tools] {
-    position: absolute;
-    top: 8px;
-    right: 8px;
+  /* It has no ground of its own up to its edges. */
+  &[data-diagram] {
+    padding: 48px 16px 16px;
   }
 
-  & [data-board-toolbar] {
-    display: contents;
+  /* The frame is what tells it from the text, so nothing is drawn around it on hover. */
+  & [data-board]:not(:popover-open),
+  & > :last-child,
+  & > :last-child > [popover]:not(:popover-open) {
+    border-radius: 0 0 11px 11px;
+    box-shadow: none;
+  }
 
+  & > [data-board-tools] {
+    position: static;
+  }
+
+  & [data-embed-toolbar] {
+    position: absolute;
+    inset: 0 6px auto;
+    z-index: 20;
+    display: block;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    opacity: 1;
+    pointer-events: none;
+    translate: none;
+
+    /* What does not fit in the row is on a second one, which is not seen. */
     & > div {
-      position: static;
-      padding: 0;
-      opacity: 1;
-      pointer-events: auto;
-      transform: none;
-      translate: none;
+      flex-flow: row-reverse wrap;
+      gap: 8px 2px;
+      height: 44px;
+      padding: 6px 2px;
+      overflow: clip;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      pointer-events: none;
 
-      & > div {
-        flex-direction: row-reverse;
-        padding: 0;
-        border: 0;
-        background: none;
-        box-shadow: none;
+      & > [data-tool-divider] {
+        display: none;
+      }
 
-        /* The rest of them comes with the pointer. */
-        & > [data-board-tools] {
-          opacity: 0;
-          transition: opacity 150ms;
-        }
+      & > [data-embed-more] {
+        transition: opacity 150ms;
+      }
 
-        & > button {
-          width: 32px;
-          height: 32px;
-          border-radius: 9999px;
+      & button {
+        min-width: 32px;
+        height: 32px;
+        pointer-events: auto;
+        border-radius: 9999px;
 
-          & > span {
-            display: none;
-          }
-
-          & > svg {
-            width: 16px;
-            height: 16px;
-          }
+        & > svg:first-child {
+          width: 16px;
+          height: 16px;
         }
       }
     }
   }
 
-  &:hover [data-board-tools],
-  &:focus-within [data-board-tools],
-  &:has(:popover-open) [data-board-tools] {
-    opacity: 1;
+  & [data-board-toolbar] {
+    display: contents;
   }
 
+  &:not(:hover, [data-pointed], :has(:focus-visible), :has(:popover-open)) [data-embed-more] {
+    opacity: 0;
+  }
+
+  /* A finger opens it to do the rest. */
+  @media (pointer: coarse) {
+    & [data-embed-toolbar] > div {
+      gap: 0;
+      padding: 0;
+
+      & > [data-embed-more] > :not([data-on-touch]) {
+        display: none;
+      }
+
+      & button {
+        min-width: 44px;
+        height: 44px;
+      }
+    }
+
+    & [data-embed-toolbar] {
+      inset-inline: 2px;
+    }
+  }
+}
+
+/* A drawing under its source, which has a frame around both. */
+.rich-markdown-editor-shell
+  .rich-markdown-editor
+  .mermaid-preview
+  :is([data-board-block], [data-page-block]) {
+  margin: 0;
+  padding: 44px 0 0;
+  border: 0;
+  background: none;
+}
+
+/* Diagrams are as wide as the text has room for. */
+.markdown-preview .markdown-body [data-board-block][data-diagram] {
   & > [data-board-scroll] {
     container-type: inline-size;
     overflow-x: auto;
     overscroll-behavior-x: contain;
   }
 
-  & svg {
-    margin-inline: auto;
-  }
-
   /* One that is as tall as it needs is easier to read than all of it at once. */
   & .mermaid-block > svg {
+    margin-inline: auto;
     width: auto !important;
     max-height: none !important;
     aspect-ratio: auto !important;
@@ -662,33 +712,17 @@
       min-width: min(calc(var(--board-width) * 0.65), max(0px, calc(var(--too-wide) * 9999)));
     }
   }
-
-  @media (pointer: coarse) {
-    & > [data-board-tools] {
-      top: 2px;
-      right: 2px;
-    }
-
-    & [data-board-toolbar] > div > div {
-      & > div {
-        display: none;
-      }
-
-      & > button {
-        width: 44px;
-        height: 44px;
-      }
-    }
-  }
 }
 
 /* Right below its heading. */
-.markdown-preview
-  .markdown-body
-  :is(.markdown-annotation-block, [data-share-comment-block]):has(> :is(h2, h3, h4))
-  + *
-  > [data-board-block][data-diagram] {
-  margin-top: 0;
+.markdown-preview .markdown-body {
+  & :is(.markdown-annotation-block, [data-share-comment-block]):has(> :is(h2, h3, h4)) + * {
+    & > [data-board-block],
+    & > [data-page-block],
+    & > [data-page-file] > [data-page-block] {
+      margin-top: 0;
+    }
+  }
 }
 
 .markdown-preview .markdown-body .mermaid-block:has(> .mermaid-error) {

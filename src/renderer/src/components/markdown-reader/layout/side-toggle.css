@@ -52,7 +52,7 @@
 
     &.is-counting {
       width: 23px;
-      color: var(--reader-mark);
+      fill: none;
     }
   }
 

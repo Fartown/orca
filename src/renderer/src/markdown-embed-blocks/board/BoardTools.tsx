@@ -5,7 +5,8 @@ import { IMAGE_VIEWER_ZOOM_STEP } from '@/components/editor/viewer-viewport/imag
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
-import { EmbedIconButton } from '../EmbedBlockToolbar'
+import { ToolDivider } from '../EmbedBlockToolbar'
+import { EmbedIconButton } from '../EmbedIconButton'
 import { surfaceColor } from '../surface-color'
 import type { BoardScene } from '../../../../shared/markdown-embed-blocks/board/board-picks'
 import type { BoardView } from '../../../../shared/markdown-embed-blocks/board/board-view'
@@ -30,10 +31,6 @@ export const boardBackground = ({ root, paper }: DrawnBoard): string | null => {
 
 export const boardFileName = (title: string, extension: string): string =>
   `${title.replace(/[\\/:*?"<>|\s]+/g, ' ').trim() || 'board'}.${extension}`
-
-export function ToolDivider(): React.JSX.Element {
-  return <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-}
 
 /** The same in what fills the window, with a button of its own for all of it. */
 export function FillingZoomControls({ view }: { view: BoardView }): React.JSX.Element {

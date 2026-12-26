@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { EmbedIconButton } from '../EmbedBlockToolbar'
+import { EmbedIconButton } from '../EmbedIconButton'
 import { readBoardTexts, textsWith, type BoardText } from './board-search'
 import type { DrawnBoard } from './BoardTools'
 import { useBoardKeys } from './use-board-keys'

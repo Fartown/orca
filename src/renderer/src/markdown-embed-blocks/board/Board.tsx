@@ -1,14 +1,14 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Maximize2, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/components/editor/viewer-viewport/image-viewer-zoom'
-import { Button } from '@/components/ui/button'
 import { PortalContainerContext } from '@/components/ui/portal-container-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
-import { EmbedBlockToolbar, EmbedIconButton } from '../EmbedBlockToolbar'
+import { EmbedBlockToolbar, ToolDivider } from '../EmbedBlockToolbar'
+import { EmbedIconButton } from '../EmbedIconButton'
 import { FILLING_SURFACE, FillingCard, keepFocusInside } from '../FillingCard'
 import { sectionOf } from '../section-of'
 import { startAsInText, toggleDetail } from '../start-as-in-text'
@@ -34,7 +34,7 @@ import {
 import { BoardDownloads } from './BoardDownloads'
 import { BoardSearch } from './BoardSearch'
 import { BoardSelection } from './BoardSelection'
-import { BoardZoomControls, FillingZoomControls, ToolDivider } from './BoardTools'
+import { BoardZoomControls, FillingZoomControls } from './BoardTools'
 import { followBoardWheel } from './board-wheel'
 import { matchMermaidToPage } from './mermaid-page-colors'
 import { useBoardClicks } from './use-board-clicks'
@@ -51,6 +51,8 @@ export type BoardProps = {
   memory: BoardMemory
   /** The place of its tools in the document, beside what may scroll. */
   tools: HTMLElement
+  /** Reads the file it is from again, if it is from one; false when that fails. */
+  reload?: () => Promise<boolean>
   /** Handles a modified click in the document; true when it did, so the board does not open. */
   onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
 }
@@ -69,6 +71,7 @@ export function Board({
   mermaid,
   memory,
   tools,
+  reload,
   onModifierClick
 }: BoardProps): React.JSX.Element {
   const t = useTranslate()
@@ -214,25 +217,13 @@ export function Board({
       {/* A finger opens the board to work on it; only a pointer that hovers gets tools in the page. */}
       {createPortal(
         <div data-board-toolbar="" className="hidden can-hover:contents">
-          <EmbedBlockToolbar>
-            <Button
-              ref={expandRef}
-              type="button"
-              variant="ghost"
-              size="xs"
-              aria-label={t('markdownEmbedBlocks.fullScreen', 'Full screen')}
-              onClick={() => fill(true)}
-            >
-              <Maximize2 className="size-3.5" />
-              <span>{t('markdownEmbedBlocks.fullScreen', 'Full screen')}</span>
-            </Button>
+          <EmbedBlockToolbar fillRef={expandRef} onFill={() => fill(true)} reload={reload}>
             {board ? (
-              <div data-board-tools="" className="flex items-center gap-0.5">
-                <ToolDivider />
+              <>
                 <BoardDownloads board={board} />
                 <ToolDivider />
                 <BoardZoomControls view={board.view} />
-              </div>
+              </>
             ) : null}
           </EmbedBlockToolbar>
         </div>,
