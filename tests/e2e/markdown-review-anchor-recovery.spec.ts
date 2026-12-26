@@ -119,7 +119,7 @@ async function deleteUnresolvedNote(page: Page, id: string) {
   await chooseFromMenu(page, id, /^(Delete|删除)$/)
   await page
     .getByRole('dialog')
-    .getByRole('button', { name: /^(Delete|删除)$/ })
+    .getByRole('button', { name: /^(Delete|确认删除)$/ })
     .click()
   await expect(noteCard(page, id)).toHaveCount(0)
   await expect(noteGroup(page, OUTDATED)).not.toContainText('1')

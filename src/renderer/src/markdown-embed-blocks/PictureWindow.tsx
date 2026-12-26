@@ -140,7 +140,8 @@ export function PictureWindow({
     reset: () => view?.fit()
   }
   useFillingWindow(surface, true, { close, zoom: (direction) => zoom[direction]() })
-  useBoardKeys(true, (event) => {
+  // Along with the window, which keeps every key that is not asked for before it.
+  useBoardKeys(surface !== null, (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return undefined
     }
