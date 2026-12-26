@@ -30,9 +30,11 @@ export function routeAdmittedHook(
   session: AgentProviderSessionMetadata | null,
   options: SessionHookOptions
 ): AgentHookEventPayload | null | undefined {
-  const { paneKey, record, hookPayloadRecord } = envelope
+  const { paneKey, record, eventName, hookPayloadRecord } = envelope
+  // Only the owner's own `/clear` starts a session this way; a background call's start says `startup`.
+  const isClearStart = eventName === 'SessionStart' && hookPayloadRecord.source === 'clear'
   if (
-    !admitSessionHook(state, source, paneKey, session, record, options) ||
+    !admitSessionHook(state, source, paneKey, session, record, options, isClearStart) ||
     rejectTitleHook(state, source, paneKey, session, extractPromptText(hookPayloadRecord).text)
   ) {
     return null
@@ -46,7 +48,8 @@ export function admitSessionHook(
   paneKey: string,
   session: AgentProviderSessionMetadata | null,
   envelope: Record<string, unknown>,
-  options: { claudeSessionOwnerState?: HookListenerState }
+  options: { claudeSessionOwnerState?: HookListenerState },
+  isClearStart: boolean
 ): boolean {
   if (
     isCodexFamilyAgent(source) &&
@@ -56,6 +59,7 @@ export function admitSessionHook(
   }
   if (source === 'claude') {
     if (
+      !isClearStart &&
       shouldRejectClaudeSessionReplacement(
         options.claudeSessionOwnerState ?? state,
         paneKey,

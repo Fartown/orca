@@ -3082,6 +3082,11 @@
       ],
       "seams": [
         {
+          "file": "src/main/agent-hooks/server/testing/presence/server-processless-owner-continuation.test.ts",
+          "mustContain": "Fork (session-names)",
+          "why": "A background Claude's start is refused, so the owner's row outlasts a nested agent"
+        },
+        {
           "file": "src/main/agent-hooks/server/ingest/status-ingest-parts.ts",
           "mustContain": "    exits,\n    presence\n",
           "why": "the hook normalizer needs pane aliases, exits and presence to judge another process's hook"

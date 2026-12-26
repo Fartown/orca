@@ -1914,7 +1914,8 @@
             "src/main/agent-hooks/server/ingest/status-ingest-parts.ts",
             "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-early-continue-telemetry.test.ts",
             "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-unnamed-early-try.test.ts",
-            "src/renderer/src/components/right-sidebar/source-control/panel/task-folder-repo-source-control.tsx"
+            "src/renderer/src/components/right-sidebar/source-control/panel/task-folder-repo-source-control.tsx",
+            "src/main/agent-hooks/server/testing/presence/server-processless-owner-continuation.test.ts"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -2898,7 +2899,8 @@
             "src/main/agent-hooks/server/ingest/agent-status-applier.ts",
             "src/main/agent-hooks/server/rows/status-row-timing.ts",
             "src/main/agent-hooks/server/ingest/local-hook-normalizer.ts",
-            "src/main/agent-hooks/server/ingest/status-ingest-parts.ts"
+            "src/main/agent-hooks/server/ingest/status-ingest-parts.ts",
+            "src/main/agent-hooks/server/testing/presence/server-processless-owner-continuation.test.ts"
           ],
           "message": "Change is outside the public naming implementation and its consumer adapters."
         }

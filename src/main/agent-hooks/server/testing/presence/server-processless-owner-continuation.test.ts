@@ -58,10 +58,11 @@ describe('a process-less Claude pane owner continuing across sessions', () => {
       session_id: 'codex-1',
       prompt: 'nested codex'
     })
+    // Fork (session-names): the refused start leaves S1 working, so a nested agent cannot take its row.
     expect(row()).toMatchObject({
-      agentType: 'codex',
+      agentType: 'claude',
       state: 'working',
-      providerSession: { id: 'codex-1' }
+      providerSession: { id: 'S1' }
     })
 
     await postClaude({
@@ -70,9 +71,9 @@ describe('a process-less Claude pane owner continuing across sessions', () => {
       prompt: 'nested claude'
     })
     expect(row()).toMatchObject({
-      agentType: 'codex',
+      agentType: 'claude',
       state: 'working',
-      providerSession: { id: 'codex-1' }
+      providerSession: { id: 'S1' }
     })
 
     // PreToolUse avoids claudePromptTurnsByPaneKey retiring S1 for prompt/turn-end hooks after SessionStart(startup).

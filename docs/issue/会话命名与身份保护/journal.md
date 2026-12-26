@@ -3,7 +3,7 @@ title: 会话命名与身份保护
 slug: 会话命名与身份保护
 status: implementing
 created: 2026-09-08
-updated: 2026-12-19
+updated: 2026-12-27
 external_ids:
   [
     'Fartown/orca#158',
@@ -132,6 +132,15 @@ external_ids:
 - 影响范围：REQ-028、Codex managed脚本的local/posix模板与feature-owned小模块及测试；同时清理local/daemon/relay新PTY继承的外层CODEX_THREAD_ID，避免由Codex启动Orca时误拦正常新pane。未知旧版本无标识、外部手工污染环境等仍需披露。既有失败记录保持原样。
 
 ## 3. 开发记录
+
+### 2026-12-27 同步上游后：/clear 立即换会话
+
+- 本轮目标：上游新增 /clear 续接规则后，主会话清空对话不再被后台调用保护误拦
+- 完成内容：SessionStart 带 source=clear 时直接放行；后台 Claude 的 startup 仍被拒，正在干活的主会话不会被顶成已完成
+- 代码或文档变更：会话准入规则；上游无进程标识归属用例按本功能调整并登记接缝
+- 验证证据：agent-hooks、会话归属、会话命名相关测试通过；与纯上游跑同一段事件对照：上游会让后台启动顶掉主会话，本分叉不会
+- 未解决问题：旧版远程 relay 不发进程标识，主会话 /clear 后仍要等 30 秒内的保护过去
+- 下一步：随 2026-12-26 上游同步合入
 
 ### 2026-12-19 没有原生名的 Antigravity 历史会话改用提示词派生名（implementing）
 
