@@ -151,6 +151,13 @@
   padding-top: 60px;
 }
 
+/* With its second row, for what to replace it with. */
+.markdown-reader
+  .rich-markdown-editor-shell:has(.rich-markdown-search-row + .rich-markdown-search-row)
+  .rich-markdown-editor {
+  padding-top: 94px;
+}
+
 .markdown-reader .rich-markdown-search {
   right: calc(100% - var(--reader-left) - var(--reader-size));
   padding: 4px 6px;

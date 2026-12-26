@@ -87,6 +87,22 @@
   color: var(--reader-match-ink);
 }
 
+/* The editor marks its own words: the same colours, and no wider than the words are. */
+.markdown-reader .rich-markdown-search-match {
+  border-radius: 3px;
+  background: var(--reader-match);
+  color: var(--foreground);
+
+  &[data-active='true'] {
+    margin: 0 -3px;
+    padding: 2px 3px;
+    border-radius: 5px;
+    background: var(--reader-match-active);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+    color: var(--reader-match-ink);
+  }
+}
+
 @media print {
   .markdown-reader-matches {
     display: none;
