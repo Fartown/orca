@@ -1,7 +1,6 @@
 // The account holds' side of early room. Each step makes the holds' own relaunch-rule call first,
 // unchanged, then early room's, so the holds file (at its line budget) keeps one call per step.
 import { accountSwitchRoom } from '../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-cache'
-import { switchFreeIdentity } from '../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-chain'
 import { UsageLimitEarlyRoom } from './usage-limit-early-room'
 
 type SwitchRoomArgs = Parameters<typeof accountSwitchRoom>
@@ -22,7 +21,7 @@ export class UsageLimitAccountEarlyRoom {
     demands?: SwitchRoomArgs[6]
   ): void {
     accountSwitchRoom(id, cut, providers, scopes, this.relaunched, now, demands)
-    const relaunched = this.relaunched.at(id, switchFreeIdentity(cut)) !== undefined
+    const relaunched = this.relaunched.at(id, this.room.identity(id, cut)) !== undefined
     this.room.ask(id, cut, providers.get(id), scopes.get(id), now, relaunched)
   }
 

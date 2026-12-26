@@ -26,9 +26,28 @@ type WaitingCut = {
   room?: { at: number; account: string }
 }
 
+type CutFields = Pick<NativeChatUsageLimitCut, 'turnItemId' | 'resetsAt'> & SwitchReset
+
 export class UsageLimitEarlyRoom {
   private readonly waiting = new Map<string, WaitingCut>()
+  private readonly identities = new Map<string, { of: CutFields; identity: string }>()
   private readonly reads = new Map<string, number>()
+
+  /** `switchFreeIdentity`, encoded once per cut: every pass asks for it several times per chat. */
+  identity(id: string, { turnItemId, resetsAt, resetFromSwitch }: CutFields): string {
+    const known = this.identities.get(id)
+    if (
+      known?.of.turnItemId === turnItemId &&
+      known.of.resetsAt === resetsAt &&
+      known.of.resetFromSwitch === resetFromSwitch
+    ) {
+      return known.identity
+    }
+    const of = { turnItemId, resetsAt, resetFromSwitch }
+    const identity = switchFreeIdentity(of)
+    this.identities.set(id, { of, identity })
+    return identity
+  }
 
   /** Asks the shared rate-limit service for a reading, at most once per interval per account scope,
    *  while the cut's own reset is still ahead and no reading in hand already releases it. */
@@ -45,7 +64,7 @@ export class UsageLimitEarlyRoom {
       this.waiting.delete(id)
       return
     }
-    const cut = switchFreeIdentity(limited)
+    const cut = this.identity(id, limited)
     // A cut read without its chain is never taken as a first one.
     const first = limited.chain === 0
     if (this.waiting.get(id)?.cut !== cut) {
@@ -91,8 +110,8 @@ export class UsageLimitEarlyRoom {
     const waiting = this.waiting.get(id)
     const { turnEndedAt } = limited
     if (
-      waiting?.cut !== switchFreeIdentity(limited) ||
-      !waiting.first ||
+      !waiting?.first ||
+      waiting.cut !== this.identity(id, limited) ||
       // Queued mail and the published state ask with a later chain: neither may release early.
       (limited.chain ?? 0) > 0 ||
       account === undefined ||
@@ -126,10 +145,16 @@ export class UsageLimitEarlyRoom {
         this.waiting.delete(id)
       }
     }
+    for (const id of this.identities.keys()) {
+      if (!shown.has(id)) {
+        this.identities.delete(id)
+      }
+    }
   }
 
   clear(): void {
     this.waiting.clear()
+    this.identities.clear()
     this.reads.clear()
   }
 }
