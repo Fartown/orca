@@ -760,21 +760,45 @@
     overscroll-behavior-x: contain;
     border-radius: 12px;
     background: var(--md-fill);
+
+    /* With cells that are several in one, only lines tell what belongs together. */
+    &:has(:is([rowspan], [colspan]):not([rowspan='1'], [colspan='1'])) {
+      --table-edge: hidden;
+      --cell-line: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+      --cell-align: top;
+    }
+
+    /* Its columns are as wide as they were made, down to two letters. */
+    &:has(col[width]) {
+      --cell-least: 3.5rem;
+    }
   }
 
   & .tableWrapper > table {
     margin: 0;
+    border: 1px var(--table-edge, none) transparent;
+    border-collapse: collapse;
     font-size: 0.8667em;
     line-height: 1.7;
     overflow-wrap: break-word;
   }
 
   & .tableWrapper > table > * > tr > :is(th, td) {
-    min-width: 5rem;
+    min-width: var(--cell-least, 5rem);
     padding: 9px 14px;
-    border: 0;
+    border: var(--cell-line, 0);
     background: none;
-    vertical-align: baseline;
+    vertical-align: var(--cell-align, baseline);
+
+    /* A list is level with the words beside it. */
+    & > :is(ul, ol) {
+      margin-block: 0;
+      padding-left: 1.4em;
+
+      & > li:first-child {
+        margin-top: 0;
+      }
+    }
   }
 
   & .tableWrapper code {
