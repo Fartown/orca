@@ -11,22 +11,28 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
 import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
-import { READER_FIND_EVENT } from '../reader-session'
+import { READER_FIND_EVENT, READER_SIDES_EVENT } from '../reader-session'
 import { READING_WIDTHS } from './reading-layout'
-import { updateReaderPreferences, useReaderPreferences } from './reader-preferences'
+import { useReaderPreferences } from './reader-preferences'
 import { setReadingWidth, useReadingWidthNames } from './reading-width-names'
 import './reader-header.css'
+
+/** The reader is below the header, in the same part of the window. */
+const tellReader = (button: Element, event: string): void => {
+  button
+    .closest('.editor-header')
+    ?.parentElement?.querySelector('.markdown-reader')
+    ?.dispatchEvent(new Event(event))
+}
 
 /** How wide the text is, and the panels beside it. They stay where they are in a view that has neither. */
 export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React.JSX.Element {
   const t = useTranslate()
-  const { width, isFocused } = useReaderPreferences()
+  const { width } = useReaderPreferences()
   const sides = useShortcutKeyDetails('editor.markdownSidePanels')
   const find = useShortcutKeyDetails('editor.find')
   const widths = useReadingWidthNames()
-  const panels = isFocused
-    ? t('markdownReader.showPanels', 'Show side panels')
-    : t('markdownReader.hidePanels', 'Hide side panels')
+  const panels = t('markdownReader.shortcuts.sidePanels', 'Toggle Markdown side panels')
   return (
     <>
       <span className="markdown-reader-title" />
@@ -37,12 +43,7 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
             size="icon-xs"
             disabled={disabled}
             aria-label={t('markdownReader.find', 'Find in this document')}
-            onClick={(event) =>
-              event.currentTarget
-                .closest('.editor-header')
-                ?.parentElement?.querySelector('.markdown-reader')
-                ?.dispatchEvent(new Event(READER_FIND_EVENT))
-            }
+            onClick={(event) => tellReader(event.currentTarget, READER_FIND_EVENT)}
           >
             <Search />
           </Button>
@@ -91,8 +92,7 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
             size="icon-xs"
             disabled={disabled}
             aria-label={panels}
-            aria-pressed={!isFocused}
-            onClick={() => updateReaderPreferences({ isFocused: !isFocused })}
+            onClick={(event) => tellReader(event.currentTarget, READER_SIDES_EVENT)}
           >
             <Columns3 />
           </Button>

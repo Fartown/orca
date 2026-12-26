@@ -32,6 +32,7 @@ export type ReaderNotes = {
 
 /** The header asks the reader below it to find something. */
 export const READER_FIND_EVENT = 'markdown-reader-find'
+export const READER_SIDES_EVENT = 'markdown-reader-sides'
 export const READER_JUMP_EVENT = 'markdown-reader-jump'
 
 /** What a view of a document, read or edited, gives to the panels around it. */

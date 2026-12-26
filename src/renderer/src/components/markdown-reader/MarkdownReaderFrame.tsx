@@ -51,6 +51,7 @@ import { ReaderDocumentContext, type ReaderDocument } from './reader-document'
 import {
   READER_FIND_EVENT,
   READER_JUMP_EVENT,
+  READER_SIDES_EVENT,
   ReaderSession,
   ReaderSessionContext,
   type ReaderView
@@ -171,22 +172,20 @@ export function MarkdownReaderFrame({
   const reading = headings.some(({ id }) => id === activeId) ? activeId : headings[0]?.id
   const hasFiles = group.inOrder.length > 1 || group.folder !== group.ownFolder
   const hasContents = contents === null || headings.length > 1
-  const chosen = {
-    nav: preferences.isFocused ? 'closed' : preferences.nav,
-    notes: preferences.isFocused ? 'closed' : preferences.notes
-  } as const
   const fontSize = readerFontSize(preferences.textSize, zoomLevel)
-  const layout = readingLayout({
+  const room = {
     pane,
     width: preferences.width,
     fontSize,
     navWidth,
     hasNav: hasFiles || hasContents,
     hasNotes: notes !== null,
-    hasOpenNotes: waiting > 0,
-    nav: chosen.nav,
-    notes: chosen.notes
-  })
+    hasOpenNotes: waiting > 0
+  }
+  const chosen = readingLayout({ ...room, nav: preferences.nav, notes: preferences.notes })
+  const layout = preferences.isFocused
+    ? readingLayout({ ...room, nav: 'closed', notes: 'closed' })
+    : chosen
   const { navDocked, notesDocked, navFits, notesFit, bothFit } = layout
   const isNavShown = navDocked || (over === 'nav' && (hasFiles || hasContents))
   const areNotesShown = notes !== null && (notesDocked || over === 'notes')
@@ -246,6 +245,19 @@ export function MarkdownReaderFrame({
       updateReaderPreferences({ [side]: 'closed' })
     }
   }
+  /** Whatever the room, one press puts away what is there, and the next brings something back. */
+  const toggleSides = useEffectEvent((): void => {
+    if (isNavShown || areNotesShown) {
+      setOver(null)
+      if (navDocked || notesDocked) {
+        updateReaderPreferences({ isFocused: true })
+      }
+    } else if (preferences.isFocused && (chosen.navDocked || chosen.notesDocked)) {
+      updateReaderPreferences({ isFocused: false })
+    } else {
+      show(room.hasNav ? 'nav' : 'notes')
+    }
+  })
   const areKeysForThis = useKeysAreFor(frame)
   const onShowNote = useEffectEvent(() => (notesDocked ? undefined : show('notes')))
   useEffect(() => session.onShowNote(() => onShowNote()), [session])
@@ -266,10 +278,7 @@ export function MarkdownReaderFrame({
       if (isFor('editor.markdownGoTo')) {
         run(() => setJump('all'))
       } else if (isFor('editor.markdownSidePanels')) {
-        run(() => {
-          setOver(null)
-          updateReaderPreferences({ isFocused: !getReaderPreferences().isFocused })
-        })
+        run(toggleSides)
       } else if (event.key === 'Escape' && over && !target.closest(EDITABLE)) {
         run(() => setOver(null))
       }
@@ -283,10 +292,13 @@ export function MarkdownReaderFrame({
     const find = (): void => session.getSnapshot().view?.openFind()
     const openJump = (): void => setJump('all')
     element?.addEventListener(READER_FIND_EVENT, find)
+    const toggle = (): void => toggleSides()
     element?.addEventListener(READER_JUMP_EVENT, openJump)
+    element?.addEventListener(READER_SIDES_EVENT, toggle)
     return () => {
       element?.removeEventListener(READER_FIND_EVENT, find)
       element?.removeEventListener(READER_JUMP_EVENT, openJump)
+      element?.removeEventListener(READER_SIDES_EVENT, toggle)
     }
   }, [session])
 
