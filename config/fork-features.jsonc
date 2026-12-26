@@ -5931,6 +5931,16 @@
       "requiredFiles": ["src/main/usage-limit-early-continue/usage-limit-early-room.ts"],
       "seams": [
         {
+          "file": "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-early-continue-telemetry.test.ts",
+          "mustContain": "UsageLimitEarlyRoom.prototype",
+          "why": "upstream's early-try rule is tested alone; the fork also releases on any room"
+        },
+        {
+          "file": "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-unnamed-early-try.test.ts",
+          "mustContain": "UsageLimitEarlyRoom.prototype",
+          "why": "upstream's early-try rule is tested alone; the fork also releases on any room"
+        },
+        {
           "file": "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-hold.ts",
           "mustContain": "this.earlyRoom.roomAt(",
           "why": "A reading that shows room after the cut releases a cut that is still waiting for the reset its limit line named."

@@ -1,4 +1,4 @@
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi, beforeEach } from 'vitest'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { agentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
@@ -26,6 +26,12 @@ import {
   reading,
   relaunchedChat
 } from './structured-agent-session-usage-limit-relaunched-chat.test-fixture'
+import { UsageLimitEarlyRoom } from '../../../../usage-limit-early-continue/usage-limit-early-room'
+
+// Upstream's rule alone: the fork also releases on any room, which its own test covers.
+beforeEach(() => {
+  vi.spyOn(UsageLimitEarlyRoom.prototype, 'roomAt').mockReturnValue(undefined)
+})
 
 const tracked = vi.hoisted((): { event: string; props: Record<string, unknown> }[] => [])
 vi.mock('../../../../telemetry/client', async (orig) => ({

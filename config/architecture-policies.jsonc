@@ -1909,7 +1909,9 @@
             "mobile/src/components/markdown/parsing/mobile-markdown-forming-tail.ts",
             "src/shared/settings/settings-file/portable-settings.ts",
             "src/renderer/src/lib/editor/view-state/markdown-view-modes.ts",
-            "src/main/agent-hooks/server/ingest/status-ingest-parts.ts"
+            "src/main/agent-hooks/server/ingest/status-ingest-parts.ts",
+            "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-early-continue-telemetry.test.ts",
+            "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-unnamed-early-try.test.ts"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -3128,7 +3130,9 @@
             "config/fork-features.jsonc",
             "config/architecture-policies.jsonc",
             "docs/issue/README.md",
-            ".gitignore"
+            ".gitignore",
+            "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-early-continue-telemetry.test.ts",
+            "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-unnamed-early-try.test.ts"
           ],
           "message": "Change is outside early continue after a usage limit."
         }
