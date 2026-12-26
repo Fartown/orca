@@ -29,6 +29,7 @@ import { rehypePierreHighlight } from '@/lib/markdown/markdown-code-highlight'
 import { MARKDOWN_MATH_KATEX_SETTINGS } from '../../../../../../shared/markdown/markdown-math-rules'
 import { remarkSingleDollarMath } from '../../../../../../shared/markdown/chat-markdown-math'
 import { splitLongLayoutBlocks } from '@/markdown-embed-blocks/long-layout-blocks'
+import { rehypeCellRoom } from '@/components/markdown-reader/tables/cell-room'
 import { rehypeTextColors } from '@/markdown-embed-blocks/text-colors'
 import {
   escapeLiteralPercent,
@@ -198,6 +199,7 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [
   [rehypeSanitize, markdownPreviewSanitizeSchema],
   rehypeTextColors,
+  rehypeCellRoom,
   splitLongLayoutBlocks,
   rehypeSlug
 ]

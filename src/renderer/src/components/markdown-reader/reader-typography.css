@@ -814,15 +814,22 @@
     border-collapse: collapse;
     font-size: 0.8667em;
     line-height: 1.7;
-    overflow-wrap: break-word;
+  }
+
+  /* As much room as its text asks for: see cell-room.ts. A phone shows two columns that can be read. */
+  @media (max-width: 767px) {
+    & .tableWrapper {
+      --cell-most: 16em;
+    }
   }
 
   & .tableWrapper > table > * > tr > :is(th, td) {
-    min-width: var(--cell-least, 5rem);
+    min-width: var(--cell-least, calc(min(var(--cell-room, 3em), var(--cell-most, 10em)) + 30px));
     padding: 9px 14px;
     border: var(--cell-line, 0);
     background: none;
     vertical-align: var(--cell-align, baseline);
+    overflow-wrap: anywhere;
 
     /* A list is level with the words beside it. */
     & > :is(ul, ol) {
@@ -846,11 +853,11 @@
     letter-spacing: normal;
     text-transform: none;
     vertical-align: bottom;
-    white-space: nowrap;
   }
 }
 
-.markdown-preview .markdown-body.markdown-body tr:nth-child(n) > td {
+/* Not the stripes of the app, wherever its sheet comes in the order. */
+.markdown-preview .markdown-body.markdown-body.markdown-body tr:nth-child(n) > td {
   background: none;
 }
 

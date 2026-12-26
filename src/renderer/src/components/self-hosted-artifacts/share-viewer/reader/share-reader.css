@@ -2672,6 +2672,12 @@
       & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 12) ~ :is(th, td) {
         min-width: calc(2em + 17px);
       }
+
+      /* Of a few, each keeps a date or a name on one line. */
+      & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 6),
+      & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 6) ~ :is(th, td) {
+        min-width: calc(min(var(--cell-room, 2em), 6em) + 17px);
+      }
     }
   }
 }

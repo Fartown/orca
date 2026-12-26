@@ -9054,9 +9054,14 @@
           "why": "abbreviations keep their explanation"
         },
         {
+          "file": "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts",
+          "mustContain": "  rehypeCellRoom,",
+          "why": "the columns of a table are as wide as their text needs, in the preview and on the share page"
+        },
+        {
           "file": "src/renderer/src/components/editor/markdown-preview/render-tree/use-markdown-preview-components.tsx",
           "mustContain": "<TitleInfo",
-          "why": "length and reading time are under the title"
+          "why": "the length is under the title"
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewAnnotationComposer.tsx",
@@ -9197,6 +9202,11 @@
           "file": "src/renderer/src/components/editor/rich-markdown/search/useRichMarkdownSearch.ts",
           "mustContain": "openSearch,",
           "why": "the find button of the header"
+        },
+        {
+          "file": "src/renderer/src/components/editor/rich-markdown/schema/rich-markdown-extensions.ts",
+          "mustContain": "...RICH_TABLE_PARTS",
+          "why": "the columns of a table are as wide while editing as while reading"
         },
         {
           "file": "src/renderer/src/components/editor/rich-markdown/viewport/rich-markdown-toc-heading-target.ts",
