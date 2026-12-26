@@ -28,7 +28,8 @@ type Result =
 type Block = { start: number; end: number; heading: string; digest?: string }
 type Run = { start: number; line: number; block: number }
 
-const parser = unified()
+/** As the pages that show the text read it. */
+export const markdownSourceParser = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkCjkFriendly)
@@ -123,7 +124,7 @@ function indexMarkdown(source: string, deadline: number) {
       space = true
     }
   }
-  visit(parser.parse(source), 0)
+  visit(markdownSourceParser.parse(source), 0)
   return { text, runs, blocks }
 }
 
@@ -179,6 +180,7 @@ export function createMarkdownSourceVerifier(
     const before = normalize(prefix)
     const after = normalize(suffix)
     let found: Result | undefined
+    let nearly: Result | 'several' | undefined
     let candidates = 0
     let complete = 0
     for (let at = text.indexOf(quote); at !== -1; at = text.indexOf(quote, at + 1)) {
@@ -271,6 +273,11 @@ export function createMarkdownSourceVerifier(
           (!before && at !== 0) ||
           (!after && end !== text.length)
         ) {
+          // An excerpt reaches past the next block, where a change says nothing about this one.
+          const isBetweenTheSame = sameNeighbors && markdown.before && markdown.after
+          if (isBetweenTheSame && ((before && left) || (after && right))) {
+            nearly = nearly ? 'several' : { startLine: first.line, endLine: last.line }
+          }
           continue
         }
       }
@@ -281,6 +288,9 @@ export function createMarkdownSourceVerifier(
     }
     if (found) {
       return found
+    }
+    if (nearly && nearly !== 'several') {
+      return nearly
     }
     return {
       reason:

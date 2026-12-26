@@ -19611,7 +19611,6 @@
           "expandSection": "Développer {{name}}"
         },
         "EditorContent": {
-          "56dba34e1a": "(modifier en mode source)",
           "e4b074749d": "Front Matter",
           "9640d1d3db": "Aperçu de la version modifiée de ce diff. Passez en mode source pour examiner les modifications.",
           "78541e254e": "Fichier binaire modifié",
@@ -19748,7 +19747,6 @@
         },
         "MarkdownPreview": {
           "e4683f70c4": "Annuler",
-          "d737791433": "Ajouter une note pour l'IA",
           "b1bfc04034": "Texte sélectionné",
           "f37b98999e": "Cette note",
           "2b2b31382c": "Front Matter",
@@ -19757,8 +19755,6 @@
           "12052c639c": "Fermer la recherche",
           "b42c41bd0d": "Correspondance suivante",
           "1febd97f5c": "Correspondance précédente",
-          "ec77985138": "Rechercher dans l'aperçu Markdown",
-          "517aea303b": "Rechercher dans l'aperçu",
           "f961e94057": "Copier la note pour l'agent",
           "94b520a96a": "Note copiée",
           "13f94d760c": "Ajouter une note",

@@ -17,6 +17,7 @@ import {
   type ArtifactShareListResult
 } from '../../../../shared/self-hosted-artifacts/artifact-share-contract'
 import {
+  ArtifactShareCommentsRequest,
   ArtifactShareCommentsResult,
   ArtifactShareDeleteCommentsRequest,
   ArtifactShareDeleteCommentsResult
@@ -214,7 +215,7 @@ export const ARTIFACT_SHARE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     name: 'artifactShare.comments',
-    params: ArtifactShareFileRequest,
+    params: ArtifactShareCommentsRequest,
     handler: ({ executionHostId, ...request }, context) =>
       route(
         executionHostId,

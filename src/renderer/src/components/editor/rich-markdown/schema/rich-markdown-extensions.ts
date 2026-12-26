@@ -13,7 +13,7 @@ import Image from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 import { RichMarkdownTaskItem } from '../lists/rich-markdown-task-item'
 import { createRichMarkdownTable } from '../tables/rich-markdown-table'
-import { TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { RICH_TABLE_PARTS } from '@/components/markdown-reader/tables/rich-cell-room'
 import { BlockMath } from '@tiptap/extension-mathematics'
 import { MARKDOWN_MATH_KATEX_SETTINGS } from '../../../../../../shared/markdown/markdown-math-rules'
 import { createRichMarkdownExtension } from './rich-markdown-extension'
@@ -271,9 +271,7 @@ export function createRichMarkdownExtensions({
     RichMarkdownTaskItem.configure({ nested: true }),
     ...createOrcaDetailsExtensions(),
     createRichMarkdownTable(htmlSuperscriptLinks),
-    TableRow,
-    TableHeader,
-    TableCell,
+    ...RICH_TABLE_PARTS,
     RichMarkdownInlineMath,
     BlockMath.extend({
       markdownTokenizer:

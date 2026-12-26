@@ -187,3 +187,26 @@ it('does not confuse a repeated selection within one paragraph with a surviving 
   const copied = target([block, block], '通过')
   expect(resolveMarkdownPosition(doc(block, '文末'), copied).kind).toBe('ambiguous')
 })
+
+it('keeps a repeated passage whose neighbors are the same when text beyond them changes', () => {
+  const orders = ['# Orders', 'Retry three times', 'Timeout 30 s Out of stock 30 s']
+  const refunds = ['# Refunds', 'Retry three times', 'Timeout 30 s Out of money 30 s']
+  const note = target([...orders, ...refunds, '# Flow', 'Not at night.'], '30 s')
+  const at = (blockIndex: number) => ({
+    kind: 'exact',
+    segments: [{ blockIndex, start: 26, end: 30 }]
+  })
+  expect(resolveMarkdownPosition(doc(...orders, ...refunds, '# Flow', 'Later.'), note)).toEqual(
+    at(5)
+  )
+  expect(
+    resolveMarkdownPosition(doc('# New', ...orders, ...refunds, '# Flow', 'Not at night.'), note)
+  ).toEqual(at(6))
+  // The section is gone, or both sides of the excerpt changed: it could be either.
+  expect(resolveMarkdownPosition(doc(...orders, '# Flow', 'Not at night.'), note).kind).toBe(
+    'ambiguous'
+  )
+  expect(
+    resolveMarkdownPosition(doc('# Other', ...refunds.slice(1), '# Flow', 'Later.'), note).kind
+  ).toBe('ambiguous')
+})

@@ -8,8 +8,9 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { SHARE_COMMENT_CHROME_ATTRIBUTE } from './share-comment-blocks'
 import type { ShareCommentPostError } from './share-viewer-comments-client'
 
-type ComposerError = ShareCommentPostError | 'local' | 'target-changed'
-function postErrorMessage(error: ComposerError, t: Translate): string {
+export type ComposerError = ShareCommentPostError | 'local' | 'target-changed'
+
+export function postErrorMessage(error: ComposerError, t: Translate): string {
   switch (error) {
     case 'document-changed':
       return t(

@@ -1,13 +1,17 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Maximize2, Search } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Search } from 'lucide-react'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/components/editor/viewer-viewport/image-viewer-zoom'
-import { Button } from '@/components/ui/button'
 import { PortalContainerContext } from '@/components/ui/portal-container-context'
 import { useTranslate } from '@/i18n/use-translate'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
-import { EmbedBlockToolbar, EmbedIconButton } from '../EmbedBlockToolbar'
-import { FillingHeader } from '../FillingHeader'
+import { EmbedBlockToolbar, ToolDivider } from '../EmbedBlockToolbar'
+import { EmbedIconButton } from '../EmbedIconButton'
+import { FILLING_SURFACE, FillingCard, keepFocusInside } from '../FillingCard'
+import { sectionOf } from '../section-of'
+import { startAsInText, toggleDetail } from '../start-as-in-text'
 import { useDocumentDarkMode } from '../use-document-dark-mode'
 import { useFillingWindow } from '../use-filling-window'
 import {
@@ -30,7 +34,7 @@ import {
 import { BoardDownloads } from './BoardDownloads'
 import { BoardSearch } from './BoardSearch'
 import { BoardSelection } from './BoardSelection'
-import { BoardZoomControls, ToolDivider } from './BoardTools'
+import { BoardZoomControls, FillingZoomControls } from './BoardTools'
 import { followBoardWheel } from './board-wheel'
 import { matchMermaidToPage } from './mermaid-page-colors'
 import { useBoardClicks } from './use-board-clicks'
@@ -45,11 +49,18 @@ export type BoardProps = {
   /** Mermaid diagrams take their colours from the page. */
   mermaid: boolean
   memory: BoardMemory
+  /** The place of its tools in the document, beside what may scroll. */
+  tools: HTMLElement
+  /** Reads the file it is from again, if it is from one; false when that fails. */
+  reload?: () => Promise<boolean>
   /** Handles a modified click in the document; true when it did, so the board does not open. */
   onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
 }
 
 type Drawn = BoardScene & { view: BoardView }
+
+/** A diagram is looked at, as a picture is; on a board one works. */
+const DIAGRAM_IN_WINDOW = { upscale: 3, keepsEdges: true }
 
 /** A drawing the reader can zoom and move in the document, and open to pick things from. */
 export function Board({
@@ -59,6 +70,8 @@ export function Board({
   source,
   mermaid,
   memory,
+  tools,
+  reload,
   onModifierClick
 }: BoardProps): React.JSX.Element {
   const t = useTranslate()
@@ -82,10 +95,20 @@ export function Board({
       return
     }
     markMissingPictures(root)
+    // Paper is narrower than the window, and only a drawing that has one shrinks with its place.
+    if (!root.hasAttribute('viewBox')) {
+      root.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`)
+    }
     drawInto(layer, root)
     // Where a diagram finds the theme's colours.
     layer.classList.toggle('pele', mermaid === true)
-    const view = createBoardView(canvas, layer, size, memory)
+    const view = createBoardView(
+      canvas,
+      layer,
+      size,
+      memory,
+      mermaid ? DIAGRAM_IN_WINDOW : undefined
+    )
     const stopTitles = followSectionTitles(root, view)
     setDrawn({ root, view, nodes: lazyBoardNodes(markup) })
     return () => {
@@ -122,13 +145,18 @@ export function Board({
     }
   }, [filling, surface])
   // After the canvas has its new size.
-  useLayoutEffect(() => drawn?.view.setFilling(filling), [drawn, filling])
+  useLayoutEffect(() => {
+    drawn?.view.setFilling(filling)
+    if (drawn && filling && mermaid && canvasRef.current) {
+      startAsInText(drawn.view, canvasRef.current, size, tools.parentElement!.querySelector('svg')!)
+    }
+  }, [drawn, filling, mermaid, size, tools])
   useEffect(
     () =>
       filling && drawn && canvasRef.current
-        ? followBoardWheel(canvasRef.current, drawn.view)
+        ? followBoardWheel(canvasRef.current, drawn.view, mermaid)
         : undefined,
-    [drawn, filling]
+    [drawn, filling, mermaid]
   )
 
   const fill = (fills: boolean): void => {
@@ -174,9 +202,12 @@ export function Board({
     picked,
     onPick: setPicked,
     onOpen: () => fill(true),
+    onBlank: () => fill(false),
+    isDiagram: mermaid,
     onModifierClick
   })
 
+  const section = filling && mermaid ? sectionOf(tools) : ''
   const board = useMemo(
     () => drawn && { ...drawn, markup, size, title, source, paper, mermaid },
     [drawn, markup, mermaid, paper, size, source, title]
@@ -184,28 +215,20 @@ export function Board({
   return (
     <>
       {/* A finger opens the board to work on it; only a pointer that hovers gets tools in the page. */}
-      <div className="hidden can-hover:contents">
-        <EmbedBlockToolbar>
-          <Button
-            ref={expandRef}
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => fill(true)}
-          >
-            <Maximize2 className="size-3.5" />
-            {t('markdownEmbedBlocks.fullScreen', 'Full screen')}
-          </Button>
-          {board ? (
-            <>
-              <ToolDivider />
-              <BoardDownloads board={board} />
-              <ToolDivider />
-              <BoardZoomControls view={board.view} />
-            </>
-          ) : null}
-        </EmbedBlockToolbar>
-      </div>
+      {createPortal(
+        <div data-board-toolbar="" className="hidden can-hover:contents">
+          <EmbedBlockToolbar fillRef={expandRef} onFill={() => fill(true)} reload={reload}>
+            {board ? (
+              <>
+                <BoardDownloads board={board} />
+                <ToolDivider />
+                <BoardZoomControls view={board.view} />
+              </>
+            ) : null}
+          </EmbedBlockToolbar>
+        </div>,
+        tools
+      )}
       <div
         ref={setSurface}
         popover="manual"
@@ -214,19 +237,46 @@ export function Board({
         {...(filling
           ? { role: 'dialog', 'aria-modal': true, 'aria-label': title, 'data-state': 'open' }
           : {})}
+        onKeyDown={filling ? keepFocusInside : undefined}
+        onClick={(event) => {
+          if (filling && event.target === event.currentTarget) {
+            fill(false)
+          }
+        }}
         className={cn(
-          'm-0 border-0 p-0 text-inherit outline-none',
+          'm-0 border-0 text-inherit outline-none',
+          !filling && 'p-0',
           filling
-            ? 'fixed inset-0 flex h-dvh max-h-none w-dvw max-w-none flex-col overflow-hidden bg-background [-webkit-app-region:no-drag]'
+            ? FILLING_SURFACE
             : 'absolute! inset-0! block! size-auto max-h-none max-w-none overflow-hidden rounded-md bg-transparent ring-1 ring-transparent transition-shadow group-hover/embed:ring-ring group-data-[pointed]/embed:ring-ring'
         )}
       >
         <PortalContainerContext value={surface}>
-          {filling ? (
-            <FillingHeader title={title} onExit={() => fill(false)}>
-              {board ? (
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <BoardDownloads board={board} />
+          <FillingCard
+            isOpen={filling}
+            title={[
+              title,
+              section && t('markdownReader.pictureFrom', 'in “{{section}}”', { section })
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            hint={
+              mermaid
+                ? t(
+                    'markdownEmbedBlocks.pictureHint',
+                    'Double-click to enlarge · Scroll to zoom · Drag to move · Esc to close'
+                  )
+                : t(
+                    'markdownEmbedBlocks.boardHint',
+                    'Click to select · Scroll or drag to move · Pinch or {{key}}+scroll to zoom · Esc to close',
+                    { key: getShortcutPlatform() === 'darwin' ? '⌘' : 'Ctrl' }
+                  )
+            }
+            onExit={() => fill(false)}
+            tools={
+              board ? (
+                <>
+                  <FillingZoomControls view={board.view} />
                   <ToolDivider />
                   <EmbedIconButton
                     label={t('common.search', 'Search')}
@@ -236,40 +286,46 @@ export function Board({
                   >
                     <Search className="size-3.5" />
                   </EmbedIconButton>
-                  <ToolDivider />
-                  <BoardZoomControls view={board.view} />
-                </div>
-              ) : null}
-            </FillingHeader>
-          ) : null}
-          <div className={cn('relative', filling ? 'min-h-0 flex-1' : 'size-full')}>
-            <div
-              ref={canvasRef}
-              style={{ backgroundColor: paper ?? undefined }}
-              className={cn(
-                'absolute inset-0 overflow-hidden select-none data-dragging:cursor-grabbing',
-                !filling && 'cursor-zoom-in data-zoomed:cursor-grab'
-              )}
-              {...clicks}
-            >
+                  <BoardDownloads board={board} />
+                </>
+              ) : null
+            }
+          >
+            <div className={cn('relative', filling ? 'min-h-0 flex-1' : 'size-full')}>
               <div
-                ref={layerRef}
-                className="absolute top-0 left-0 block origin-top-left"
-                style={size}
-              />
-            </div>
-            {board && picked && filling ? <BoardSelection board={board} pick={picked} /> : null}
-            {board && searching > 0 ? (
-              <BoardSearch
-                board={board}
-                asked={searching}
-                onClose={() => {
-                  setSearching(0)
-                  surface?.focus({ preventScroll: true })
+                ref={canvasRef}
+                style={{ backgroundColor: paper ?? undefined }}
+                className={cn(
+                  'absolute inset-0 overflow-hidden select-none data-dragging:cursor-grabbing',
+                  filling ? mermaid && 'cursor-grab' : 'cursor-zoom-in data-zoomed:cursor-grab'
+                )}
+                {...clicks}
+                onDoubleClick={(event) => {
+                  if (filling && mermaid && drawn && canvasRef.current) {
+                    toggleDetail(drawn.view, true, event)
+                  }
                 }}
-              />
-            ) : null}
-          </div>
+              >
+                <div
+                  ref={layerRef}
+                  data-board-layer=""
+                  className="absolute top-0 left-0 block origin-top-left"
+                  style={size}
+                />
+              </div>
+              {board && picked && filling ? <BoardSelection board={board} pick={picked} /> : null}
+              {board && searching > 0 ? (
+                <BoardSearch
+                  board={board}
+                  asked={searching}
+                  onClose={() => {
+                    setSearching(0)
+                    surface?.focus({ preventScroll: true })
+                  }}
+                />
+              ) : null}
+            </div>
+          </FillingCard>
         </PortalContainerContext>
       </div>
     </>

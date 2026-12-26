@@ -24,7 +24,7 @@ import {
 import type { StateWriteOptions } from '../loading-store/profile-writing/write-scheduling'
 import { findFolderWorkspace } from './folder-workspace-index'
 import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
-import { mergeWorkspaceReviewNotes } from '../../../shared/self-hosted-artifacts/cleared-share-notes'
+import { mergeWorkspaceReviewNotes } from '../../self-hosted-artifacts/workspace-review-notes'
 
 export type FolderWorkspaceMutationOperations = {
   state: PersistedState
@@ -247,7 +247,11 @@ export class FolderWorkspacePersistenceOperations {
     if (updates.lastTerminalUseAt !== undefined && Number.isFinite(updates.lastTerminalUseAt)) {
       workspace.lastTerminalUseAt = updates.lastTerminalUseAt
     }
-    if (updates.diffComments !== undefined || updates.deliveredDiffCommentSnapshots !== undefined) {
+    if (
+      updates.diffComments ??
+      updates.deliveredDiffCommentSnapshots ??
+      updates.noteThreadChanges
+    ) {
       Object.assign(workspace, mergeWorkspaceReviewNotes(workspace, updates))
     }
     if ('botOwner' in updates) {

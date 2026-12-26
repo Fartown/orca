@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
+import { SHARE_NOTE_ID_PREFIX } from '../../shared/markdown-reader/share-note'
 import { canonicalJson } from '../../shared/self-hosted-artifacts/html-fingerprint'
 import type { ArtifactShareComment } from '../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import type { ArtifactShareCommentImportRecord } from './store/artifact-share-comment-import-ledger'
 
 export function artifactShareReviewNoteId(commentId: string): string {
-  return `share-comment-${commentId}`
+  return `${SHARE_NOTE_ID_PREFIX}${commentId}`
 }
 
 export function toReviewNote(
@@ -60,9 +61,17 @@ export function needsSync(
   return record.noteBody !== null && record.version !== commentVersion(comment)
 }
 
-// A delivery flag may change without changing what the reader wrote or where they put it.
+// Sending, answering or resolving a note does not change what the reader wrote or where they put it.
 function fingerprint(note: DiffComment, version: string, anchor?: unknown): string {
-  const { sentAt: _sentAt, htmlImport: _import, markdownImport: _markdown, ...content } = note
+  const {
+    sentAt: _sentAt,
+    sentTo: _sentTo,
+    replies: _replies,
+    resolved: _resolved,
+    htmlImport: _import,
+    markdownImport: _markdown,
+    ...content
+  } = note
   return createHash('sha256').update(canonicalJson({ version, content, anchor })).digest('hex')
 }
 

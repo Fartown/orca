@@ -36,7 +36,7 @@ export type QuickLaunchAgentMenuItemsProps = {
   launchSource?: LaunchSource
   canSendPrompt?: () => boolean
   /** Called after a prompt is queued into the agent, or immediately for argv prompt launches. */
-  onPromptDelivered?: () => void
+  onPromptDelivered?: (agent: TuiAgent) => void
   /** Given the launch's own delivery result while the prompt is still on its way. */
   onPromptHandedOff?: (delivered: Promise<unknown>) => void
   /** Nothing to send: e.g. every note is already on its way, so no agent is started. */
@@ -110,7 +110,9 @@ export function useTabAgentMenuLaunch({
         ...(prompt !== undefined ? { prompt } : draft?.prompt ? { prompt: draft.prompt } : {}),
         ...(promptDelivery !== undefined ? { promptDelivery } : {}),
         ...(launchSource !== undefined ? { launchSource } : {}),
-        ...(onPromptDelivered !== undefined ? { onPromptDelivered } : {}),
+        ...(onPromptDelivered !== undefined
+          ? { onPromptDelivered: () => onPromptDelivered(agent) }
+          : {}),
         // Notes keep their text until it goes out, so the new chat's composer never gets a copy.
         ...(onPromptHandedOff ? { promptKeptByCaller: true as const } : {})
       })

@@ -10,6 +10,7 @@ import {
   DiffCommentDeliverySnapshotSchema,
   DiffCommentSchema
 } from '../../file-review/diff-comment-schema'
+import { NoteThreadChangesSchema } from '../../markdown-reader/note-thread-change-schema'
 import { sleepingAgentLaunchConfigSchema } from '../../workspace-session/workspace-session-sleeping-agents'
 import { AgentArgs, LaunchPreferences } from '../terminal/agent-session-params'
 import { LaunchSourceParam } from '../agent-launch/launch-source-param'
@@ -111,7 +112,8 @@ export const FolderWorkspaceUpdate = lazyZodSchema(() =>
         lastActivityAt: OptionalFiniteNumber,
         diffComments: z.array(DiffCommentSchema).optional(),
         diffCommentsBase: z.array(DiffCommentSchema).optional(),
-        deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional()
+        deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional(),
+        noteThreadChanges: NoteThreadChangesSchema.optional()
       })
       .superRefine(assertLinkedTaskSourceContextMatch)
   })

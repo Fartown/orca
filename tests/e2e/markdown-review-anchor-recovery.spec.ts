@@ -61,45 +61,68 @@ async function seedNotes(page: Page, worktreeId: string) {
   }, worktreeId)
 }
 
+const noteCard = (page: Page, id: string) => page.locator(`[data-markdown-reader-note="${id}"]`)
+
+const noteList = (page: Page) => page.getByRole('complementary', { name: /^(Comments|评论)$/ })
+
+const noteGroup = (page: Page, name: RegExp) => noteList(page).getByRole('radio', { name })
+
+const OPEN = /^(Open|待处理)/
+const OUTDATED = /^(Outdated|已过期)/
+
+async function chooseFromMenu(page: Page, id: string, item: RegExp) {
+  await noteCard(page, id).click()
+  await noteCard(page, id)
+    .getByRole('button', { name: /^(More for this comment|这条评论的更多操作)$/ })
+    .click()
+  await page.getByRole('menuitem', { name: item }).click()
+}
+
 async function exerciseNotes(
   page: Page,
   notes: Awaited<ReturnType<typeof seedNotes>>,
   testInfo: TestInfo
 ) {
-  const toggle = page.locator('.rich-markdown-review-rail-toggle')
-  await expect(toggle).toHaveText('3')
-  await toggle.click()
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.locator('[data-rich-markdown-review-note-id]')).toHaveCount(3)
-  const missing = page.locator(`[data-rich-markdown-review-note-id="${notes.missing.id}"]`)
-  const moved = page.locator(`[data-rich-markdown-review-note-id="${notes.moved.id}"]`)
-  await expect(missing).toContainText(/Original text not found|未找到原文/)
-  await expect(moved).not.toContainText(/Original text not found|未找到原文/)
-  await expect(moved).toContainText('Moved review body')
-  await expect
-    .poll(
-      () =>
-        page.locator('[data-rich-markdown-review-note-id]').evaluateAll((cards) => {
-          const bounds = cards
-            .map((card) => card.getBoundingClientRect())
-            .sort((a, b) => a.top - b.top)
-          return bounds.every((rect, index) => index === 0 || rect.top >= bounds[index - 1]!.bottom)
-        }),
-      { timeout: 3000 }
-    )
-    .toBe(true)
+  const list = noteList(page)
+  const toggle = page.locator('.markdown-reader-side-toggle.is-right')
+  await expect(toggle).toBeAttached()
+  if (!(await list.isVisible())) {
+    await toggle.click()
+  }
+  await expect(noteGroup(page, OPEN)).toContainText('2')
+  await expect(noteGroup(page, OUTDATED)).toContainText('1')
+  await noteGroup(page, OPEN).click()
+  await expect(noteCard(page, notes.moved.id)).toContainText('Moved review body')
+  await expect(noteCard(page, notes.normal.id)).toBeVisible()
+  await expect(list).not.toContainText(/Original text not found|未找到原文/)
+  await noteGroup(page, OUTDATED).click()
+  await expect(noteCard(page, notes.missing.id)).toContainText(/Original text not found|未找到原文/)
   await page.screenshot({
     path: testInfo.outputPath('recovered-review-notes.png'),
     animations: 'disabled'
   })
-  await missing.getByRole('button', { name: /^(Edit note|编辑备注)$/, exact: true }).click()
-  await missing.locator('textarea').fill('Edited unresolved review')
-  await missing.getByRole('button', { name: /^(Save|保存)$/, exact: true }).click()
-  await expect(missing.locator('.orca-diff-comment-body')).toHaveText('Edited unresolved review')
+  await chooseFromMenu(page, notes.missing.id, /^(Edit|编辑)$/)
+  await noteCard(page, notes.missing.id).locator('textarea').fill('Edited unresolved review')
+  await noteCard(page, notes.missing.id)
+    .getByRole('button', { name: /^(Save|保存)$/ })
+    .click()
+  await expect(noteCard(page, notes.missing.id).locator('.markdown-reader-note-body')).toHaveText(
+    'Edited unresolved review'
+  )
   await page.screenshot({
     path: testInfo.outputPath('edited-unresolved-review.png'),
     animations: 'disabled'
   })
+}
+
+async function deleteUnresolvedNote(page: Page, id: string) {
+  await chooseFromMenu(page, id, /^(Delete|删除)$/)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^(Delete|确认删除)$/ })
+    .click()
+  await expect(noteCard(page, id)).toHaveCount(0)
+  await expect(noteGroup(page, OUTDATED)).not.toContainText('1')
 }
 
 test('local Markdown notes remain accessible after source anchors change', async ({
@@ -113,10 +136,7 @@ test('local Markdown notes remain accessible after source anchors change', async
     const notes = await seedNotes(orcaPage, context.worktreeId)
     await openMarkdownFixture(orcaPage, context, file)
     await exerciseNotes(orcaPage, notes, testInfo)
-    const missing = orcaPage.locator(`[data-rich-markdown-review-note-id="${notes.missing.id}"]`)
-    await missing.getByRole('button', { name: /^(Delete note|删除注释)$/, exact: true }).click()
-    await expect(orcaPage.locator('[data-rich-markdown-review-note-id]')).toHaveCount(2)
-    await expect(orcaPage.locator('.rich-markdown-review-rail-toggle')).toHaveText('2')
+    await deleteUnresolvedNote(orcaPage, notes.missing.id)
     expect(readFileSync(file, 'utf8')).toBe(SOURCE)
     expect(
       await electronApp.evaluate(({ BrowserWindow }) =>
@@ -240,7 +260,9 @@ test('remote Markdown notes persist edits and deletion on their execution host',
         window.__store!.getState().setActiveWorktree(id, `runtime:${environmentId}`),
       { id: worktree.id, environmentId: client.environmentId }
     )
-    await expect(client.page.getByRole('textbox', { name: 'Terminal input' })).toBeVisible()
+    await expect(
+      client.page.getByRole('textbox', { name: /^(Terminal input|终端输入)$/ })
+    ).toBeVisible()
     await client.page.getByRole('button', { name: 'anchor-review.md', exact: true }).dblclick()
     await exerciseNotes(client.page, notes, testInfo)
     const updated = await host.client.call<{ worktree: Worktree }>('worktree.show', {
@@ -252,11 +274,48 @@ test('remote Markdown notes persist edits and deletion on their execution host',
     expect(
       updated.result.worktree.diffComments?.find((note) => note.id === notes.moved.id)
     ).toMatchObject(notes.moved)
-    await client.page
-      .locator(`[data-rich-markdown-review-note-id="${notes.missing.id}"]`)
-      .getByRole('button', { name: /^(Delete note|删除注释)$/, exact: true })
+    await noteGroup(client.page, OPEN).click()
+    const moved = noteCard(client.page, notes.moved.id)
+    await moved.click()
+    await moved.getByRole('button', { name: /^(Reply|回复)$/ }).click()
+    await moved.locator('textarea').fill('Reply from the client')
+    await moved
+      .getByRole('button', { name: /^(Reply|回复)$/ })
+      .last()
       .click()
-    await expect(client.page.locator('[data-rich-markdown-review-note-id]')).toHaveCount(2)
+    await expect(moved.locator('.markdown-reader-reply')).toContainText('Reply from the client')
+    await chooseFromMenu(client.page, notes.moved.id, /^(Edit|编辑)$/)
+    await moved.locator('textarea').fill('Edited after its reply')
+    await moved.getByRole('button', { name: /^(Save|保存)$/ }).click()
+    await noteCard(client.page, notes.normal.id).click()
+    await noteCard(client.page, notes.normal.id)
+      .getByRole('button', { name: /^(Resolve|解决)$/ })
+      .click()
+    await expect(noteCard(client.page, notes.normal.id)).toHaveCount(0)
+    await expect
+      .poll(async () => {
+        const shown = await host.client.call<{ worktree: Worktree }>('worktree.show', {
+          worktree: `id:${worktree.id}`
+        })
+        const kept = shown.result.worktree.diffComments ?? []
+        const threaded = kept.find((note) => note.id === notes.moved.id)
+        return {
+          body: threaded?.body,
+          replies: threaded?.replies?.map((reply) => reply.body),
+          resolved: Boolean(kept.find((note) => note.id === notes.normal.id)?.resolved)
+        }
+      })
+      .toEqual({
+        body: 'Edited after its reply',
+        replies: ['Reply from the client'],
+        resolved: true
+      })
+    await client.page.screenshot({
+      path: testInfo.outputPath('remote-note-thread.png'),
+      animations: 'disabled'
+    })
+    await noteGroup(client.page, OUTDATED).click()
+    await deleteUnresolvedNote(client.page, notes.missing.id)
     await expect
       .poll(async () => {
         const readback = await host.client.call<{ worktree: Worktree }>('worktree.show', {

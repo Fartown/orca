@@ -3,15 +3,16 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join } from 'node:path'
 import { currentMarkdownRevision } from './artifact-share-markdown-revision'
 import { verifyHtmlSourceFile } from '../html-source-verification'
-import type { z } from 'zod'
+import { z } from 'zod'
 import {
-  ARTIFACT_SHARE_COMMENT_LIMITS,
   ArtifactShareCommentEdit,
-  ArtifactShareCommentInput
+  ArtifactShareCommentInput,
+  ArtifactShareThreadChange
 } from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { readArtifactShareWorkspaces } from '../store/artifact-share-records'
 import {
   addArtifactShareComment,
+  changeArtifactShareThread,
   ArtifactShareCommentsFullError,
   ArtifactShareConflict,
   deleteArtifactShareComments,
@@ -19,6 +20,7 @@ import {
   readArtifactShareComments,
   type ArtifactShareCommentTarget
 } from '../store/artifact-share-comments'
+import { readJsonBody } from './artifact-share-request-body'
 import { resolveArtifactShareRequestFile } from './artifact-share-request-path'
 
 export const ARTIFACT_SHARE_MARKDOWN_EXTENSIONS = new Set(['.md', '.markdown'])
@@ -51,25 +53,6 @@ function isSameOriginWrite(request: IncomingMessage): boolean {
   }
   const origin = request.headers.origin
   return origin === undefined || origin === `http://${request.headers.host ?? ''}`
-}
-
-function readLimitedBody(request: IncomingMessage, limit: number): Promise<string | null> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = []
-    let size = 0
-    request.on('data', (chunk: Buffer) => {
-      size += chunk.length
-      if (size > limit) {
-        request.removeAllListeners('data')
-        request.resume()
-        resolve(null)
-        return
-      }
-      chunks.push(chunk)
-    })
-    request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
-    request.on('error', reject)
-  })
 }
 
 async function resolveCommentTarget(
@@ -219,24 +202,6 @@ async function savedLines(
   return { startLine: range?.startLine ?? 0, endLine: range?.endLine ?? 0 }
 }
 
-async function readJsonBody<T>(
-  request: IncomingMessage,
-  schema: z.ZodType<T>
-): Promise<{ data: T } | { status: number; error: string }> {
-  const raw = await readLimitedBody(request, ARTIFACT_SHARE_COMMENT_LIMITS.requestBytes)
-  if (raw === null) {
-    return { status: 413, error: 'too-large' }
-  }
-  let json: unknown
-  try {
-    json = JSON.parse(raw)
-  } catch {
-    return { status: 400, error: 'invalid-json' }
-  }
-  const parsed = schema.safeParse(json)
-  return parsed.success ? { data: parsed.data } : { status: 400, error: 'invalid-comment' }
-}
-
 /** PATCH edits and DELETE removes `?id=`; any reader with the link may, as no comment has an owner. */
 async function changeComment(input: {
   html: boolean
@@ -248,7 +213,8 @@ async function changeComment(input: {
   now: Date
 }): Promise<CommentsOutcome> {
   const { request, response } = input
-  const id = new URL(request.url ?? '/', 'http://artifact-share.invalid').searchParams.get('id')
+  const ids = new URL(request.url ?? '/', 'http://artifact-share.invalid').searchParams.getAll('id')
+  const [id] = ids
   if (!id) {
     return sendJson(request, response, 400, { error: 'comment-id-required' })
   }
@@ -270,9 +236,22 @@ async function changeComment(input: {
       ? sendJson(request, response, 200, { deleted: id })
       : sendJson(request, response, 404, { error: 'not-found' })
   }
-  const parsed = await readJsonBody(request, ArtifactShareCommentEdit)
+  const parsed = await readJsonBody(
+    request,
+    z.union([z.object({ thread: ArtifactShareThreadChange }), ArtifactShareCommentEdit])
+  )
   if ('status' in parsed) {
     return sendJson(request, response, parsed.status, { error: parsed.error })
+  }
+  if ('thread' in parsed.data) {
+    const comments = await changeArtifactShareThread(input.home, target, {
+      ids,
+      change: parsed.data.thread,
+      now: input.now
+    })
+    return comments.length > 0
+      ? sendJson(request, response, 200, { comments })
+      : sendJson(request, response, 404, { error: 'not-found' })
   }
   const { position } = parsed.data
   if (

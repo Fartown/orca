@@ -70,7 +70,7 @@
 1 src/shared/rpc-contract/preflight/preflight-params.ts
 1 src/shared/rpc-contract/session-tabs/session-terminal-scrollback-params.ts
 2 src/shared/rpc-contract/structured-agent-session/structured-agent-session-create-tab-params.ts
-11 src/shared/self-hosted-artifacts/artifact-share-comments-contract.ts
+10 src/shared/self-hosted-artifacts/artifact-share-comments-contract.ts
 16 src/shared/self-hosted-artifacts/artifact-share-contract.ts
 1 src/shared/self-hosted-artifacts/artifact-share-errors.ts
 5 src/shared/session-names/session-name-slot-schema.ts

@@ -221,7 +221,7 @@ export function MarkdownPositionEditor({
       <div className="text-muted-foreground">
         {t(
           'markdownReviewAnchorRecovery.private',
-          'Only the workspace note changes. The shared page stays unchanged.'
+          'Only the comment in this workspace changes. The shared page stays unchanged.'
         )}
       </div>
       <div className="line-clamp-3 break-words border-l-2 border-border pl-2">
@@ -246,7 +246,7 @@ export function MarkdownPositionEditor({
         <div role="alert" className="text-destructive">
           {t(
             'markdownReviewAnchorRecovery.failed',
-            'Position not saved. Check the note and select the text again.'
+            'Position not saved. Check the comment and select the text again.'
           )}
         </div>
       ) : null}

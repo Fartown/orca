@@ -16,7 +16,7 @@ async function picturePng(
   return renderImagePngDataUrl(svgMarkupDataUri(drawingMarkup(drawing)), size, background, true)
 }
 
-function downloadFile(name: string, content: Blob | string): void {
+export function downloadFile(name: string, content: Blob | string): void {
   const url = typeof content === 'string' ? content : URL.createObjectURL(content)
   const anchor = document.createElement('a')
   anchor.href = url

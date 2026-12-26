@@ -7,6 +7,7 @@ import {
   type RichMarkdownAnnotationHighlightRange
 } from './rich-markdown-annotation-highlight'
 import { getRichMarkdownCommentBlocks } from './rich-markdown-comment-blocks'
+import { useReaderSession } from '../../../markdown-reader/reader-session'
 import { observeMarkdownVisibility } from '../../../markdown-review-anchor-recovery/markdown-visibility'
 import {
   clearRichMarkdownNotePositions,
@@ -116,8 +117,12 @@ export function useRichMarkdownReviewRailController({
     })
   }, [])
 
+  const reader = useReaderSession()
   const scrollRichMarkdownReviewNoteCardIntoView = useCallback(
     (commentId: string): void => {
+      if (reader) {
+        return reader.showNote(commentId)
+      }
       setReviewRailOpen(true)
       setActiveReviewCommentId(commentId)
       pulseRichMarkdownReviewNote(commentId)
@@ -137,7 +142,7 @@ export function useRichMarkdownReviewRailController({
         })
       })
     },
-    [pulseRichMarkdownReviewNote, scrollContainerRef]
+    [reader, pulseRichMarkdownReviewNote, scrollContainerRef]
   )
 
   const pulseRichMarkdownSourceRange = useCallback(

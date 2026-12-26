@@ -270,7 +270,7 @@ export function useMobileSessionDiffComments(scope: MobileSessionDocumentReaders
     async (delivered: readonly DiffComment[]): Promise<void> => {
       const previous = diffCommentsRef.current
       const next = removeDeliveredMobileDiffComments(previous, delivered)
-      if (next.length === previous.length) {
+      if (next.every((comment, index) => comment === previous[index])) {
         return
       }
       setDiffCommentBusy(true)

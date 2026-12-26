@@ -13,6 +13,7 @@ import { WORKTREE_HANDLER_GROUPS } from '../workspaces/worktree-handler-groups'
 
 import { FEISHU_HANDLER_GROUP } from '../feishu/feishu-handler-group'
 import { GOAL_HANDLER_GROUP } from '../goals/goal-handler-group'
+import { MARKDOWN_NOTE_HANDLER_GROUP } from '../markdown-reader/note-commands'
 import { ARTIFACT_SHARE_HANDLER_GROUP } from '../self-hosted-artifacts/artifact-share-handler-group'
 import { PROJECT_SESSIONS_HANDLER_GROUP } from '../cross-host-project-sessions/project-sessions-handler-group'
 import { SESSION_NOTE_HANDLER_GROUP } from '../session-notes/note-commands'
@@ -276,6 +277,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       (await import('../windows/tab-window-move-command.js')).TAB_WINDOW_MOVE_HANDLERS
   },
   SESSION_NOTE_HANDLER_GROUP,
+  MARKDOWN_NOTE_HANDLER_GROUP,
   SESSION_STATUS_BOT_WAKE_HANDLER_GROUP,
   GOAL_HANDLER_GROUP,
   FEISHU_HANDLER_GROUP

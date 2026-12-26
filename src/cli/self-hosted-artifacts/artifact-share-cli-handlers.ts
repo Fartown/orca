@@ -8,6 +8,7 @@ import type {
   ArtifactShareShareResult,
   ArtifactShareStatusResult
 } from '../../shared/self-hosted-artifacts/artifact-share-contract'
+import type { NotePlace } from '../../shared/markdown-reader/note-place'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { getRepeatedStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
@@ -48,12 +49,17 @@ function fileTarget(ctx: HandlerContext) {
 }
 
 async function readComments(ctx: HandlerContext): Promise<void> {
+  const { response, markdown } = await readReaderComments(ctx)
+  printResult(response, ctx.json, (result) => formatArtifactShareComments(result, markdown))
+}
+
+export async function readReaderComments(ctx: HandlerContext, places?: NotePlace[]) {
   reject(ctx)
   const target = fileTarget(ctx)
-  const response = await ctx.client.call<ArtifactShareCommentsResult>(
-    'artifactShare.comments',
-    target
-  )
+  const response = await ctx.client.call<ArtifactShareCommentsResult>('artifactShare.comments', {
+    ...target,
+    ...(places?.length && { places })
+  })
   // Older hosts return only saved lines. Keep both JSON and text explicit about that.
   const markdown = /\.(md|markdown)$/i.test(target.sourcePath)
   if (markdown || /\.html?$/i.test(target.sourcePath)) {
@@ -64,7 +70,7 @@ async function readComments(ctx: HandlerContext): Promise<void> {
       }
     }
   }
-  printResult(response, ctx.json, (result) => formatArtifactShareComments(result, markdown))
+  return { response, markdown, target }
 }
 
 export const ARTIFACT_SHARE_CLI_HANDLERS: Record<string, CommandHandler> = {
@@ -138,7 +144,6 @@ export const ARTIFACT_SHARE_CLI_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult({ ...response, result: { stopped: true } }, ctx.json, () => 'Sharing stopped.')
   },
-  'file comments': readComments,
   'artifacts comments list': readComments,
   'artifacts comments delete': async (ctx) => {
     reject(ctx)

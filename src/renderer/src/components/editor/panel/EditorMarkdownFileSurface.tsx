@@ -3,26 +3,38 @@ import { TriangleAlert } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
 import { Button } from '@/components/ui/button'
-import { Collapse } from '@/components/ui/collapse'
 import { RICH_MARKDOWN_MAX_SIZE_BYTES } from '../../../../../shared/editor/markdown/rich-markdown-size-limit'
 import { formatBytes } from '../../../../../shared/text/format-bytes'
 import { MarkdownPreview, RichMarkdownEditor } from '../editor-lazy-views'
 import { extractFrontMatter } from '../../../../../shared/markdown/markdown-front-matter'
 import {
   byteOrderMarkRichEditing,
-  frontMatterRichEditing,
-  markdownFrontMatterInner
+  frontMatterRichEditing
 } from '../markdown/source-scanning/markdown-frontmatter'
 import { exceedsMarkdownRenderOverrideSizeLimit } from '../markdown/render-mode/markdown-rich-size-limit'
 import type { MarkdownRenderState } from '../markdown/render-mode/markdown-render-mode'
 import { RichMarkdownErrorBoundary } from '../rich-markdown/instance/RichMarkdownErrorBoundary'
 import { usePendingMarkdownAnchor } from '../markdown/navigation/usePendingMarkdownAnchor'
 import type { useMarkdownDocuments } from '../markdown/documents/useMarkdownDocuments'
+import { KeepSeenVersion } from '../../markdown-reader/changes/seen-versions'
+import { MarkdownReaderFrame } from '../../markdown-reader/MarkdownReaderFrame'
 import { appStoreActions } from '@/store/actions'
 
 type MarkdownDocumentsController = ReturnType<typeof useMarkdownDocuments>
 
-export function EditorMarkdownFileSurface({
+/** A Markdown file as it is read, edited, or written; the first two have a reader around them. */
+export function EditorMarkdownFileSurface(
+  props: Parameters<typeof MarkdownFileView>[0]
+): React.JSX.Element {
+  return (
+    <>
+      <KeepSeenVersion file={props.activeFile} content={props.currentContent} />
+      <MarkdownFileView {...props} />
+    </>
+  )
+}
+
+function MarkdownFileView({
   activeFile,
   viewStateScopeId,
   editorViewStateKey,
@@ -30,7 +42,6 @@ export function EditorMarkdownFileSurface({
   mdViewMode,
   inlineMarkdownRenderState,
   showMarkdownTableOfContents,
-  showMarkdownFrontmatter,
   onCloseMarkdownTableOfContents,
   markdownAnnotationsEnabled,
   markdownDocuments,
@@ -46,7 +57,6 @@ export function EditorMarkdownFileSurface({
   mdViewMode: MarkdownViewMode
   inlineMarkdownRenderState: MarkdownRenderState | null
   showMarkdownTableOfContents: boolean
-  showMarkdownFrontmatter: boolean
   onCloseMarkdownTableOfContents: () => void
   markdownAnnotationsEnabled: boolean
   markdownDocuments: MarkdownDocumentsController
@@ -124,8 +134,14 @@ export function EditorMarkdownFileSurface({
       : markdownDocuments.mdSave
 
     return (
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="min-h-0 flex-1">
+      <MarkdownReaderFrame
+        file={activeFile}
+        content={currentContent}
+        kind="rich"
+        documents={markdownDocuments.markdownDocuments}
+        viewKey={editorViewStateKey}
+      >
+        <div className="h-full min-h-0">
           {/* Remount per pane and contain TipTap render failures to this editor. */}
           <RichMarkdownErrorBoundary key={viewStateScopeId} fileId={activeFile.id}>
             <RichMarkdownEditor
@@ -153,57 +169,52 @@ export function EditorMarkdownFileSurface({
               markdownReviewContent={currentContent}
               pendingAnchor={pendingAnchor}
               onPendingAnchorSettled={settlePendingAnchor}
-              // Place frontmatter below the toolbar to keep formatting controls at the top.
-              headerSlot={
-                <>
-                  {richModeUnsupportedOverrideActive ? <RichModeOverrideBanner /> : null}
-                  <Collapse
-                    open={Boolean(frontMatter && showMarkdownFrontmatter)}
-                    className="shrink-0"
-                  >
-                    {frontMatter ? (
-                      <FrontMatterBanner inner={markdownFrontMatterInner(frontMatter)} />
-                    ) : null}
-                  </Collapse>
-                </>
-              }
+              headerSlot={richModeUnsupportedOverrideActive ? <RichModeOverrideBanner /> : null}
             />
           </RichMarkdownErrorBoundary>
         </div>
-      </div>
+      </MarkdownReaderFrame>
     )
   }
   if (renderMode === 'preview') {
     const shouldExplainRichFallback = mdViewMode === 'rich' && richModeUnsupportedMessage
     return (
-      <div className="flex h-full min-h-0 flex-col">
-        {shouldExplainRichFallback ? (
-          <div className="flex items-center gap-3 border-b border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            <span className="min-w-0 flex-1">{richModeUnsupportedMessage}</span>
-            {/* Why: unsupported syntax now falls back to preview; lifting it stays the user's call. */}
-            <OpenRichAnywayButton onClick={() => setSizeOverride(activeFile.id, true)} />
+      <MarkdownReaderFrame
+        file={activeFile}
+        content={currentContent}
+        kind="preview"
+        documents={markdownDocuments.markdownDocuments}
+        viewKey={editorViewStateKey}
+      >
+        <div className="flex h-full min-h-0 flex-col">
+          {shouldExplainRichFallback ? (
+            <div className="flex items-center gap-3 border-b border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              <span className="min-w-0 flex-1">{richModeUnsupportedMessage}</span>
+              {/* Why: unsupported syntax now falls back to preview; lifting it stays the user's call. */}
+              <OpenRichAnywayButton onClick={() => setSizeOverride(activeFile.id, true)} />
+            </div>
+          ) : null}
+          {/* Use preview when TipTap cannot safely own the document. */}
+          <div className="min-h-0 flex-1">
+            <MarkdownPreview
+              key={`${viewStateScopeId}:${editorViewStateKey}`}
+              content={currentContent}
+              filePath={activeFile.filePath}
+              sourceFileId={activeFile.id}
+              sourceWorktreeId={activeFile.worktreeId}
+              sourceRelativePath={activeFile.relativePath}
+              sourceRuntimeEnvironmentId={activeFile.runtimeEnvironmentId}
+              scrollCacheKey={`${editorViewStateKey}:preview`}
+              initialAnchor={pendingAnchor?.anchor ?? null}
+              onInitialAnchorSettled={settlePendingAnchor}
+              showTableOfContents={showMarkdownTableOfContents}
+              onCloseTableOfContents={onCloseMarkdownTableOfContents}
+              markdownAnnotationsEnabled={markdownAnnotationsEnabled}
+              {...markdownDocuments.previewProps}
+            />
           </div>
-        ) : null}
-        {/* Use preview when TipTap cannot safely own the document. */}
-        <div className="min-h-0 flex-1">
-          <MarkdownPreview
-            key={`${viewStateScopeId}:${editorViewStateKey}`}
-            content={currentContent}
-            filePath={activeFile.filePath}
-            sourceFileId={activeFile.id}
-            sourceWorktreeId={activeFile.worktreeId}
-            sourceRelativePath={activeFile.relativePath}
-            sourceRuntimeEnvironmentId={activeFile.runtimeEnvironmentId}
-            scrollCacheKey={`${editorViewStateKey}:preview`}
-            initialAnchor={pendingAnchor?.anchor ?? null}
-            onInitialAnchorSettled={settlePendingAnchor}
-            showTableOfContents={showMarkdownTableOfContents}
-            onCloseTableOfContents={onCloseMarkdownTableOfContents}
-            markdownAnnotationsEnabled={markdownAnnotationsEnabled}
-            {...markdownDocuments.previewProps}
-          />
         </div>
-      </div>
+      </MarkdownReaderFrame>
     )
   }
   return <div className="h-full min-h-0">{monacoEditor}</div>
@@ -229,24 +240,6 @@ function RichModeOverrideBanner(): React.JSX.Element {
           'Rich editing was turned on for a file it cannot round-trip. Saving from here can rewrite or drop the HTML, reference-style links, or footnotes it contains.'
         )}
       </span>
-    </div>
-  )
-}
-
-function FrontMatterBanner({ inner }: { inner: string }): React.JSX.Element {
-  const t = useTranslate()
-
-  return (
-    <div className="border-b border-border/60 bg-muted/40 px-3 py-2">
-      <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-        {t('auto.components.editor.EditorContent.e4b074749d', 'Front Matter')}
-        <span className="ml-2 font-normal normal-case tracking-normal opacity-70">
-          {t('auto.components.editor.EditorContent.56dba34e1a', '(edit in source mode)')}
-        </span>
-      </div>
-      <pre className="max-h-32 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground font-mono scrollbar-editor">
-        {inner}
-      </pre>
     </div>
   )
 }

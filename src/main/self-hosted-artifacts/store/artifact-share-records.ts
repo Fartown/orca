@@ -4,7 +4,8 @@ import { writeDurableSecureJsonFile } from '../../../shared/secure-storage/secur
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
 import {
   ARTIFACT_SHARE_FILE_VERSION,
-  readVersionedArtifactShareFile
+  readVersionedArtifactShareFile,
+  readVersionedArtifactShareFileAsync
 } from './artifact-share-json-file'
 import { artifactShareRecordsPath } from './artifact-share-store-layout'
 import {
@@ -47,6 +48,15 @@ export function readArtifactShareWorkspaces(home: string): StoredArtifactShareWo
   return (
     readVersionedArtifactShareFile(artifactShareRecordsPath(home), StoredRecords) ?? emptyRecords()
   ).workspaces
+}
+
+export async function findArtifactShareWorkspace(
+  home: string,
+  token: string
+): Promise<StoredArtifactShareWorkspace | undefined> {
+  const path = artifactShareRecordsPath(home)
+  const records = await readVersionedArtifactShareFileAsync(path, StoredRecords)
+  return records?.workspaces.find((workspace) => workspace.token === token)
 }
 
 /** Every change goes through one cross-process lock so the app and a relay never lose each other's writes. */

@@ -9,6 +9,8 @@ const ShareDocument = z.object({
   html: z.literal(true).optional(),
   sourceVersion: z.string().optional(),
   markdown: z.string().default(''),
+  /** By what the document calls them. */
+  imageSizes: z.record(z.string(), z.tuple([z.number(), z.number()])).default({}),
   computer: z.string()
 })
 export type ShareDocument = z.infer<typeof ShareDocument>

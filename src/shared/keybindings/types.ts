@@ -108,6 +108,8 @@ export type KeybindingActionId =
   | 'editor.navigateForward'
   | 'editor.goToSymbolInWorkspace'
   | 'editor.addReviewNote'
+  | 'editor.markdownGoTo'
+  | 'editor.markdownSidePanels'
   | 'sourceControl.sendReviewNotes'
   | 'fileExplorer.undo'
   | 'fileExplorer.redo'

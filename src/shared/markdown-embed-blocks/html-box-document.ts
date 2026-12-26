@@ -87,7 +87,8 @@ export function buildHtmlBoxDocument(args: {
     element(
       page,
       'style',
-      ':where(html){font-family:system-ui,sans-serif}iframe[data-orca-waiting]{visibility:hidden!important}'
+      // Without its ground a dark page would be light letters on white paper.
+      ':where(html){font-family:system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}iframe[data-orca-waiting]{visibility:hidden!important}'
     ),
     element(page, 'style', theme.css, 'orca-html-box-theme'),
     // Written last, so a page's text cannot be taken for the placeholder it replaces.

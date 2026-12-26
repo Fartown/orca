@@ -28,6 +28,7 @@ export function SvgBoard({
   file,
   source,
   outdated,
+  reload,
   onModifierClick
 }: {
   markup: string
@@ -39,6 +40,8 @@ export function SvgBoard({
   source?: string
   /** Its source has changed since: an export waits for the next drawing. */
   outdated?: boolean
+  /** Reads the file it is from again; false when that fails. */
+  reload?: () => Promise<boolean>
   /** Handles a modified click on it; true when it did, so the board does not open. */
   onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
 }): React.JSX.Element {
@@ -49,7 +52,7 @@ export function SvgBoard({
     return (
       <div className="mermaid-block" data-picture-coming={outdated ? board : undefined}>
         <div className="mermaid-error">
-          {t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')}{' '}
+          <span>{t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')} </span>
           {t('markdownEmbedBlocks.invalidSvg', 'Not a valid SVG image')}
         </div>
         <pre>
@@ -65,6 +68,7 @@ export function SvgBoard({
       title={title || titleIn(image.markup) || (file && nameOfFile(file)) || board}
       source={source}
       outdated={outdated}
+      reload={reload}
       onModifierClick={onModifierClick}
     />
   )

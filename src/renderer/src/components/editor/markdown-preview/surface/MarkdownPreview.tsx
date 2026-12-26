@@ -15,6 +15,7 @@ import { useMarkdownPreviewDocumentSearch } from '../search/use-markdown-preview
 import type { VirtualMarkdownPreviewNavigation } from '../viewport/use-markdown-preview-navigation'
 import { useMarkdownPreviewViewport } from '../viewport/use-markdown-preview-viewport'
 import { readMarkdownPreviewChatSelection } from '../review/markdown-preview-chat-selection'
+import { usePreviewSelectionActions } from '../../../markdown-reader/preview/use-preview-selection-actions'
 import { SelectionAddToChatPopover } from '../../../native-chat/selection-quotes/SelectionAddToChatPopover'
 import { openAddToChatMenuAt } from '../../../native-chat/selection-quotes/add-to-chat-point-menu'
 import { formatNativeChatQuote } from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
@@ -92,6 +93,11 @@ export default function MarkdownPreview({
     onOpenDocument
   })
 
+  const selectionActions = usePreviewSelectionActions(
+    foundation.rootRef,
+    annotationRenderers.canAnnotate && !reviewActions.move.note
+  )
+
   // The open file's own workspace and path, so folder workspaces get the action too.
   const chatWorktreeId = sourceWorktreeId
   const chatRelativePath = sourceRelativePath
@@ -119,6 +125,7 @@ export default function MarkdownPreview({
         />
       </PreviewDocumentEmbeds>
       <SelectionAddToChatPopover
+        {...selectionActions}
         rootRef={foundation.rootRef}
         enabled={chatWorktreeId !== null && chatRelativePath !== null}
         readQuotable={(root) =>

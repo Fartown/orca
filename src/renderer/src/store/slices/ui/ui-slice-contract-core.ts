@@ -1,3 +1,4 @@
+import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import type {
   AgentSubjectRead,
   AgentSubjectReadIntent
@@ -60,7 +61,7 @@ export type AgentSendPopoverTargetMode = {
   status: 'open' | 'sending' | 'error'
   sendingPaneKey?: string
   error?: string
-  onPromptDelivered?: () => void
+  onPromptDelivered?: (agentType?: AgentType | null) => void
   canSendPrompt?: () => boolean
   /** Told the send's own result the moment the prompt is handed to an agent. */
   onPromptHandedOff?: (delivered: Promise<unknown>) => void
@@ -73,7 +74,7 @@ export type OpenAgentSendPopoverTargetModeArgs = {
   prompt: string
   label: string
   launchSource: LaunchSource
-  onPromptDelivered?: () => void
+  onPromptDelivered?: (agentType?: AgentType | null) => void
   canSendPrompt?: () => boolean
   onPromptHandedOff?: (delivered: Promise<unknown>) => void
 }

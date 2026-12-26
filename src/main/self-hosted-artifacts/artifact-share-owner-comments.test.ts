@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
-import { mergeDiffCommentMutation } from '../../shared/file-review/diff-comment-mutation'
+import type { ArtifactShareCommentImportRuntime } from './artifact-share-note-workspace'
+import { applyDiffCommentWrite } from '../../shared/file-review/diff-comment-mutation'
 import {
   importArtifactShareComments,
-  removeArtifactShareReviewNotes,
-  type ArtifactShareCommentImportRuntime
+  removeArtifactShareReviewNotes
 } from './artifact-share-comment-import'
 import { createArtifactShareOwnerService } from './artifact-share-owner-service'
 import {
@@ -45,11 +45,7 @@ function ownerWithNotes() {
     updateFolderWorkspace: async () => null,
     showManagedWorktree: async () => worktree(),
     updateManagedWorktreeMeta: async (_selector, updates) => {
-      state.notes = mergeDiffCommentMutation(
-        updates.diffCommentsBase,
-        state.notes,
-        updates.diffComments
-      )
+      state.notes = applyDiffCommentWrite(state.notes, updates) ?? []
     }
   }
   const owner = createArtifactShareOwnerService({

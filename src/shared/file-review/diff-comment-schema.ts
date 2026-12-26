@@ -1,3 +1,8 @@
+import {
+  AgentNameSchema,
+  NoteRepliesSchema,
+  NoteResolutionSchema
+} from '../markdown-reader/note-thread-schema'
 import { MarkdownNoteAnchorSchema } from '../markdown-review-anchor-recovery/markdown-note'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
@@ -59,7 +64,10 @@ export const DiffCommentSchema = lazyZodSchema(() =>
     oldPath: z.string().optional(),
     diffIdentity: z.string().optional(),
     side: z.literal('modified'),
-    markdownAnchor: MarkdownNoteAnchorSchema.optional()
+    markdownAnchor: MarkdownNoteAnchorSchema.optional(),
+    replies: NoteRepliesSchema.optional(),
+    resolved: NoteResolutionSchema.optional(),
+    sentTo: AgentNameSchema.optional()
   })
 )
 

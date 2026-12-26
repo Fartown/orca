@@ -10,6 +10,7 @@ import { EmbedNote } from './EmbedNote'
 import { EmbedSourceBlock, HtmlBoxPlaceholder, type EmbedPlace } from './EmbedSourceBlock'
 import { SvgBoard } from './SvgBoard'
 import { useNearViewport } from './use-near-viewport'
+import { usePrinting } from '@/markdown-embed-blocks/use-printing'
 
 /** A block whose content is in a file beside the document. */
 export function EmbedFileBlock({
@@ -26,11 +27,12 @@ export function EmbedFileBlock({
   const isPage = language === HTML_BOX_LANGUAGE
   // A page keeps its place until it is reached; a drawing is as tall as its file says.
   const near = useNearViewport(placeRef)
-  const file = useEmbedFile(files, path, near || !isPage)
+  const printing = usePrinting()
+  const file = useEmbedFile(files, path, near || printing || !isPage)
   const shown =
     file.state === 'reading' ? (
       isPage ? (
-        <HtmlBoxPlaceholder page={async () => files?.read(path) ?? null} />
+        <HtmlBoxPlaceholder page={async () => files?.read(path) ?? null} reload={file.reread} />
       ) : (
         <div className="mermaid-block" data-picture-coming={path} />
       )
@@ -57,7 +59,7 @@ export function EmbedFileBlock({
           : t('markdownEmbedBlocks.fileEmpty', 'This file is empty')}
       </EmbedNote>
     ) : language === 'svg' ? (
-      <SvgBoard markup={file.text} file={path} />
+      <SvgBoard markup={file.text} file={path} reload={file.reread} />
     ) : (
       <EmbedSourceBlock language={language} source={file.text} reread={file.reread} {...place} />
     )

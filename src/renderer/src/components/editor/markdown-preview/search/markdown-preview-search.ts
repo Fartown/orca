@@ -1,4 +1,5 @@
 import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
+import { revealMarkdownNavigationDetails } from '../../markdown/navigation/markdown-navigation-details'
 import type { KeybindingOverrides } from '../../../../../../shared/keybindings/types'
 import {
   createDomTextSearchHighlights,
@@ -6,6 +7,12 @@ import {
   type DomTextSearchInstance,
   type DomTextSearchScope
 } from '../../../../lib/text-search/dom-text-search-highlights'
+import {
+  clearMatchPads,
+  isMatchInView,
+  padActiveMatch,
+  padMatches
+} from '../../../markdown-reader/find/match-pads'
 
 export function isMarkdownPreviewFindShortcut(
   event: Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>,
@@ -32,6 +39,22 @@ const previewHighlights = createDomTextSearchHighlights({
 /** Per-preview identity for the highlight maps; only compared by reference. */
 export type MarkdownPreviewSearchInstance = DomTextSearchInstance
 
+/** Each is a line of its own; the last two are the words of drawings. */
+const LINES =
+  'p,li,h1,h2,h3,h4,h5,h6,td,th,dt,dd,pre,summary,figcaption,blockquote,div,details,text,foreignObject'
+/** Not to be read, such as the formula that is there again for a screen reader. */
+const UNSEEN = 'style,script,title,desc,.katex-mathml,.orca-removed'
+
+/** What a reader writes around the text, like its length, is not in the document. */
+const PREVIEW_SCOPE: DomTextSearchScope = {
+  rejectElement: (element) =>
+    element.closest(UNSEEN) !== null ||
+    (element.closest('.markdown-reader [data-orca-export-hide]') !== null &&
+      element.closest('.markdown-reader-properties') === null),
+  blockSelector: LINES,
+  withDrawings: true
+}
+
 const DOCUMENT_ONLY_SCOPE: DomTextSearchScope = {
   rejectElement: (element) =>
     element.closest(
@@ -40,24 +63,40 @@ const DOCUMENT_ONLY_SCOPE: DomTextSearchScope = {
   joinedTextSelector: 'code'
 }
 
+/** A shared page also finds what is in the properties of the document. */
+const SHARED_PAGE_SCOPE: DomTextSearchScope = {
+  rejectElement: (element) =>
+    element.closest(UNSEEN) !== null ||
+    (element.closest('.share-properties') === null &&
+      element.closest('[data-orca-export-hide],[data-share-comment-chrome]') !== null),
+  blockSelector: LINES,
+  withDrawings: true
+}
+
 export function clearMarkdownPreviewSearchHighlights(
   instanceId: MarkdownPreviewSearchInstance
 ): void {
   previewHighlights.clear(instanceId)
+  clearMatchPads(instanceId)
 }
 
 export function applyMarkdownPreviewSearchHighlights(
   instanceId: MarkdownPreviewSearchInstance,
   root: HTMLElement,
   query: string,
-  options: { documentOnly?: boolean } = {}
+  options: { documentOnly?: boolean; isSharedPage?: boolean } = {}
 ): Range[] {
   const ranges = findDomTextSearchRanges(
     root,
     query,
-    options.documentOnly ? DOCUMENT_ONLY_SCOPE : {}
+    options.isSharedPage
+      ? SHARED_PAGE_SCOPE
+      : options.documentOnly
+        ? DOCUMENT_ONLY_SCOPE
+        : PREVIEW_SCOPE
   )
   previewHighlights.setMatches(instanceId, ranges)
+  padMatches(instanceId, root, ranges)
   return ranges
 }
 
@@ -68,9 +107,13 @@ export function setActiveMarkdownPreviewSearchMatch(
   options: { scrollIntoView?: boolean } = {}
 ): void {
   const active = activeIndex >= 0 ? matches[activeIndex] : undefined
+  if (active?.startContainer.parentElement) {
+    revealMarkdownNavigationDetails(active.startContainer.parentElement)
+  }
   previewHighlights.setActive(instanceId, active)
+  padActiveMatch(instanceId, active)
 
-  if (active && options.scrollIntoView !== false) {
+  if (active && options.scrollIntoView !== false && !isMatchInView(active)) {
     active.startContainer.parentElement?.scrollIntoView({ block: 'center', inline: 'nearest' })
   }
 }

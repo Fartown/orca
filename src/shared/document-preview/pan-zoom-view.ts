@@ -129,6 +129,7 @@ export function zoomViewAt({
   fitScale,
   content,
   contain = false,
+  isBounded = true,
   insets
 }: {
   view: PanZoomView
@@ -140,9 +141,11 @@ export function zoomViewAt({
   fitScale: number
   content: PanZoomSize
   contain?: boolean
+  /** False for a caller with limits of its own. */
+  isBounded?: boolean
   insets?: PanZoomInsets
 }): PanZoomView {
-  const zoom = clampPanZoom(nextZoom, fitScale)
+  const zoom = isBounded ? clampPanZoom(nextZoom, fitScale) : nextZoom
   const from = { x: anchor.x - viewport.width / 2, y: anchor.y - viewport.height / 2 }
   const to = { x: target.x - viewport.width / 2, y: target.y - viewport.height / 2 }
   const scale = fitScale * view.zoom

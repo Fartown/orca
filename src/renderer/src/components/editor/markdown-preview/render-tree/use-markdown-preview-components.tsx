@@ -1,7 +1,7 @@
 import React, { useContext, useMemo } from 'react'
 import type { Components } from 'react-markdown'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
-import CodeBlockCopyButton from './CodeBlockCopyButton'
+import { ReaderCodeBlock } from '@/components/markdown-reader/code-block/ReaderCodeBlock'
 import {
   MarkdownPreviewImage,
   MarkdownPreviewImageContext,
@@ -14,11 +14,7 @@ import {
   parseMarkdownDocLinkHref,
   resolveMarkdownDocLink
 } from '../../markdown/documents/markdown-doc-links'
-import {
-  getMarkdownPreviewAnnotationQuote,
-  getMarkdownPreviewBlockRange,
-  hasMarkdownPreviewNestedBlock
-} from '../review/markdown-preview-block-model'
+import { getMarkdownPreviewAnnotationQuote } from '../review/markdown-preview-block-model'
 import { cn } from '@/lib/class-names'
 import { preventMiddleButtonDefault } from '@/components/tab-bar/strip/middle-button-default-guard'
 import {
@@ -45,6 +41,8 @@ import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
 import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
 import { LayoutDiv } from '@/markdown-embed-blocks/NotesBeside'
+import { listItemOwnRange } from '@/components/markdown-review-anchor-recovery/list-item-lines'
+import { TitleInfo } from '@/components/markdown-reader/document-info/TitleInfo'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
 function hasMermaidCodeClass(value: unknown): boolean {
@@ -68,12 +66,16 @@ function annotatedHeading(
 ): NonNullable<Components['h1']> {
   return function MarkdownPreviewHeading({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
-    return wrapAnnotatedBlock(
-      Heading,
-      node as MarkdownPreviewPositionNode,
+    const heading = (
       <Heading {...props} tabIndex={-1}>
         {children}
       </Heading>
+    )
+    return (
+      <>
+        {wrapAnnotatedBlock(Heading, node as MarkdownPreviewPositionNode, heading)}
+        {Heading === 'h1' ? <TitleInfo line={node?.position?.start.line} /> : null}
+      </>
     )
   }
 }
@@ -108,7 +110,7 @@ const annotatedBlockComponents = {
       ) : classes.some(hasMermaidCodeClass) ? (
         children
       ) : (
-        <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
+        <ReaderCodeBlock {...props}>{children}</ReaderCodeBlock>
       ),
       embedQuote(node)
     )
@@ -152,7 +154,9 @@ const annotatedBlockComponents = {
     return wrapAnnotatedBlock(
       'table',
       node as MarkdownPreviewPositionNode,
-      <table {...props}>{children}</table>
+      <div className="tableWrapper scrollbar-editor">
+        <table {...props}>{children}</table>
+      </div>
     )
   },
   li: function MarkdownPreviewListItem({ node, children, ...props }) {
@@ -163,9 +167,7 @@ const annotatedBlockComponents = {
       renderAnnotationControls
     } = useMarkdownPreviewAnnotations()
     const positionNode = node as MarkdownPreviewPositionNode
-    const range = hasMarkdownPreviewNestedBlock(positionNode)
-      ? null
-      : getMarkdownPreviewBlockRange(positionNode)
+    const range = listItemOwnRange(positionNode)
     if (!range) {
       return <li {...props}>{children}</li>
     }

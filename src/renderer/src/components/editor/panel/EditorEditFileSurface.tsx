@@ -67,7 +67,6 @@ export function EditorEditFileSurface({
   isChangesMode,
   sideBySide,
   showMarkdownTableOfContents,
-  showMarkdownFrontmatter,
   onCloseMarkdownTableOfContents,
   markdownAnnotationsEnabled,
   pendingEditorReveal,
@@ -101,7 +100,6 @@ export function EditorEditFileSurface({
   isChangesMode: boolean
   sideBySide: boolean
   showMarkdownTableOfContents: boolean
-  showMarkdownFrontmatter: boolean
   onCloseMarkdownTableOfContents: () => void
   markdownAnnotationsEnabled: boolean
   pendingEditorReveal: PendingEditorReveal | null
@@ -325,7 +323,6 @@ export function EditorEditFileSurface({
       mdViewMode={mdViewMode}
       inlineMarkdownRenderState={inlineMarkdownRenderState}
       showMarkdownTableOfContents={showMarkdownTableOfContents}
-      showMarkdownFrontmatter={showMarkdownFrontmatter}
       onCloseMarkdownTableOfContents={onCloseMarkdownTableOfContents}
       markdownAnnotationsEnabled={markdownAnnotationsEnabled}
       markdownDocuments={markdownDocuments}

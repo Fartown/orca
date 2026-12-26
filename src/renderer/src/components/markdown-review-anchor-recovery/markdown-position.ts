@@ -10,6 +10,7 @@ import {
   type MarkdownAnchorDocumentIndex,
   type MarkdownAnchorSegment
 } from './markdown-review-anchor-document'
+import { passagesLike, type Interval } from './passages-like'
 
 export type MarkdownPositionEvidence = {
   prefix?: string
@@ -37,8 +38,6 @@ export type MarkdownPositionResult =
   | { kind: 'ambiguous' | 'deleted' | 'missing' }
 
 type Doc = MarkdownAnchorDocumentIndex
-type Interval = { start: number; end: number }
-const limit = 512
 
 export function captureMarkdownPosition(
   doc: Doc,
@@ -144,39 +143,6 @@ function resolveGap(
   return undefined
 }
 
-function matches(doc: Doc, quote: string, evidence: MarkdownPositionEvidence): Interval[] | null {
-  const long = evidence.length !== undefined && evidence.length > quote.length
-  const needle = quote
-  const length = evidence.length ?? quote.length
-  if (
-    !needle ||
-    length < quote.length ||
-    length > doc.fullText.length ||
-    (long && !evidence.digest)
-  ) {
-    return []
-  }
-  const result: Interval[] = []
-  let scanned = 0
-  for (
-    let start = doc.fullText.indexOf(needle);
-    start !== -1;
-    start = doc.fullText.indexOf(needle, start + 1)
-  ) {
-    if (++scanned > limit || scanned * length > 16_000_000) {
-      return null
-    }
-    const end = start + length
-    if (end > doc.fullText.length) {
-      break
-    }
-    if (!long || hash(doc.fullText.slice(start, end)) === evidence.digest) {
-      result.push({ start, end })
-    }
-  }
-  return result
-}
-
 function classify(
   doc: Doc,
   candidate: Interval,
@@ -215,7 +181,8 @@ function classify(
     if (!block || (evidence.heading && !heading)) {
       return 0
     }
-    if (current.before !== evidence.before || current.after !== evidence.after) {
+    const isBetweenTheSame = current.before === evidence.before && current.after === evidence.after
+    if (!isBetweenTheSame) {
       if (evidence.before || evidence.after || !heading) {
         return 0
       }
@@ -229,7 +196,11 @@ function classify(
     }
     const left = evidence.prefix ? prefix : !current.prefix
     const right = evidence.suffix ? suffix : !current.suffix
-    return left && right ? 4 : 0
+    if (left && right) {
+      return 4
+    }
+    // An excerpt reaches past the next block, where a change says nothing about this one.
+    return isBetweenTheSame && before && after && (prefix || suffix) ? 3 : 0
   }
   if (prefix && suffix) {
     return 3
@@ -265,7 +236,7 @@ export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPosit
   if (!quote || (evidence.digest && length === quote.length && hash(quote) !== evidence.digest)) {
     return { kind: 'missing' }
   }
-  const candidates = matches(doc, quote, evidence)
+  const candidates = passagesLike(doc, quote, evidence)
   if (!candidates) {
     return { kind: 'ambiguous' }
   }

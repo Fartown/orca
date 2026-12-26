@@ -4,6 +4,7 @@ import { NodeViewWrapper, type Editor, type NodeViewProps } from '@tiptap/react'
 import Markdown, { type Components, type ExtraProps, type Options } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
+import { rehypeCellRoom } from '@/components/markdown-reader/tables/cell-room'
 import { cn } from '@/lib/class-names'
 import { remarkEmbedTagsInHtml } from '../../../../shared/markdown-embed-blocks/remark-embed-tags'
 import { commentMarkdownSanitizeSchema } from '../../../../shared/markdown/comment-markdown-sanitize-schema'
@@ -14,7 +15,12 @@ import { RichDocumentImage } from './RichHtmlImage'
 
 const HTML_OPTIONS: Options = {
   remarkPlugins: [remarkEmbedTagsInHtml],
-  rehypePlugins: [rehypeRaw, [rehypeSanitize, commentMarkdownSanitizeSchema], rehypeTextColors],
+  rehypePlugins: [
+    rehypeRaw,
+    [rehypeSanitize, commentMarkdownSanitizeSchema],
+    rehypeTextColors,
+    rehypeCellRoom
+  ],
   urlTransform: (url) => url
 }
 
@@ -29,6 +35,12 @@ function CellCode({ node, children }: React.PropsWithChildren<ExtraProps>): Reac
 }
 
 const cellComponents = (editor: Editor): Components => ({
+  // The frame every table of the document has, which scrolls a wide one.
+  table: ({ node: _node, ...table }) => (
+    <span className="tableWrapper scrollbar-editor block">
+      <table {...table} />
+    </span>
+  ),
   img: ({ src, alt, width, height }) => (
     <RichDocumentImage editor={editor} src={src} alt={alt} width={width} height={height} />
   ),

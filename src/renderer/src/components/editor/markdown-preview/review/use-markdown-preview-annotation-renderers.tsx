@@ -4,6 +4,7 @@ import { getMarkdownReviewAnchorLabel } from '../../../markdown-review-anchor-re
 import { captureCopy } from '../../../markdown-review-anchor-recovery/preview-positions'
 import {
   isOnItsText,
+  linesOverBlocks,
   sayPositionIsNotSaved,
   startNoteDraft,
   type NoteDraft
@@ -15,6 +16,10 @@ import { toast } from 'sonner'
 import { Check, Copy, Plus } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'
+import { ComposerPlace } from '../../../markdown-reader/preview/ComposerPlace'
+import { deliverNotes } from '../../../markdown-reader/notes/deliver-notes'
+import { useIsInReader } from '../../../markdown-reader/reader-session'
+import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
 import '@/components/markdown-preview-narrow-spacing/markdown-preview-narrow-spacing.css'
 import {
   formatMarkdownReviewCardQuote,
@@ -40,6 +45,9 @@ import type { MarkdownPreviewFoundation } from '../surface/use-markdown-preview-
 import type { MarkdownPreviewReviewActions } from './use-markdown-preview-review-actions'
 
 type PlacedNode = MarkdownPreviewPositionNode & { position?: { start?: { column?: number } } }
+
+/** A reader lists the notes on its side. */
+const LISTED_ELSEWHERE: DiffComment[] = []
 
 /** What has blocks in it that have notes of their own. */
 const AROUND_BLOCKS = new Set(['table', 'blockquote'])
@@ -69,17 +77,18 @@ export function useMarkdownPreviewAnnotationRenderers({
     activeReviewCommentId,
     attentionReviewCommentId,
     addDiffComment,
-    clearDeliveredDiffComments,
     copiedReviewNoteId,
     deleteDiffComment,
     renderedContent,
     updateDiffComment
   } = foundation
-  const {
-    getMarkdownCommentsForRange,
-    handleAnnotatedMarkdownBlockClick,
-    handleCopyMarkdownReviewNote
-  } = reviewActions
+  const isInReader = useIsInReader()
+  const { handleAnnotatedMarkdownBlockClick, handleCopyMarkdownReviewNote } = reviewActions
+  const placedComments = reviewActions.getMarkdownCommentsForRange
+  const getMarkdownCommentsForRange = useCallback<typeof placedComments>(
+    (range, key) => (isInReader ? LISTED_ELSEWHERE : placedComments(range, key)),
+    [isInReader, placedComments]
+  )
 
   const draft = useRef<NoteDraft | null>(null)
   const { rootRef } = foundation
@@ -91,10 +100,7 @@ export function useMarkdownPreviewAnnotationRenderers({
       blockKey: string,
       annotationQuote?: string
     ): React.ReactNode => {
-      if (!commentOwner || sourceRelativePath === null) {
-        return null
-      }
-      if (!markdownAnnotationsEnabled) {
+      if (!commentOwner || sourceRelativePath === null || !markdownAnnotationsEnabled) {
         return null
       }
       const commentsForBlock = getMarkdownCommentsForRange(range, blockKey)
@@ -139,6 +145,7 @@ export function useMarkdownPreviewAnnotationRenderers({
             markdownAnchor,
             startLine,
             lineNumber: range.endLine,
+            ...linesOverBlocks(started, placeNow()),
             ...(selectedText ? { selectedText } : {}),
             body,
             side: 'modified'
@@ -195,21 +202,22 @@ export function useMarkdownPreviewAnnotationRenderers({
             </button>
           ) : null}
           {open ? (
-            <MarkdownPreviewAnnotationComposer
-              key={draftKey}
-              written={open.written}
-              lineNumber={range.endLine}
-              startLine={startLine}
-              quote={
-                formatMarkdownReviewCardQuote(activeSelectedText ?? annotationQuote) ??
-                getMarkdownReviewCardQuote(content, { startLine, lineNumber: range.endLine })
-              }
-              onCancel={() => {
-                draft.current = null
-                setActiveAnnotationBlockKey(null)
-              }}
-              onSubmit={handleSubmit}
-            />
+            <ComposerPlace key={draftKey}>
+              <MarkdownPreviewAnnotationComposer
+                written={open.written}
+                lineNumber={range.endLine}
+                startLine={startLine}
+                quote={
+                  formatMarkdownReviewCardQuote(activeSelectedText ?? annotationQuote) ??
+                  getMarkdownReviewCardQuote(content, { startLine, lineNumber: range.endLine })
+                }
+                onCancel={() => {
+                  draft.current = null
+                  setActiveAnnotationBlockKey(null)
+                }}
+                onSubmit={handleSubmit}
+              />
+            </ComposerPlace>
           ) : null}
           <div className="markdown-annotation-note-stack">
             {commentsForBlock.map((comment) => (
@@ -286,9 +294,7 @@ export function useMarkdownPreviewAnnotationRenderers({
                         content={renderedContent}
                         note={comment as MarkdownReviewNote}
                         modeSlot="preview-inline"
-                        onDelivered={(notes) =>
-                          void (commentOwner && clearDeliveredDiffComments(commentOwner, notes))
-                        }
+                        onDelivered={(notes, to) => deliverNotes(commentOwner, notes, to)}
                       />
                     </>
                   }
@@ -314,7 +320,6 @@ export function useMarkdownPreviewAnnotationRenderers({
       addDiffComment,
       annotationSelection,
       setAnnotationSelection,
-      clearDeliveredDiffComments,
       copiedReviewNoteId,
       deleteDiffComment,
       filePath,

@@ -20,13 +20,21 @@ export type QuotableSelection = {
   noteSource?: { only: boolean; save: () => void }
 }
 
+/** An action of the surface beside "Add to chat". */
+export type SelectionAction = { label: string; icon: React.ReactNode; onSelect: () => void }
+
+const NO_ACTIONS: readonly SelectionAction[] = []
+
 /** Offers "Add to chat" beside a settled selection inside `rootRef` that `readQuotable` accepts. */
 export function SelectionAddToChatPopover({
   rootRef,
   enabled,
   readQuotable,
   onSelectionSettled,
-  onAdd
+  onAdd,
+  side = 'top',
+  before = NO_ACTIONS,
+  after = NO_ACTIONS
 }: {
   rootRef: RefObject<HTMLElement | null>
   enabled: boolean
@@ -35,6 +43,9 @@ export function SelectionAddToChatPopover({
   onSelectionSettled?: (root: HTMLElement) => void
   /** `button` is where the offer was clicked, for a surface that opens a menu from it. */
   onAdd: (text: string, button: DOMRect) => void
+  side?: 'top' | 'bottom'
+  before?: readonly SelectionAction[]
+  after?: readonly SelectionAction[]
 }): React.JSX.Element {
   const t = useTranslate()
   const [request, setRequest] = useState<QuoteRequest | null>(null)
@@ -148,6 +159,21 @@ export function SelectionAddToChatPopover({
     }
   }, [enabled, rootRef])
 
+  const actionButton = ({ label, icon, onSelect }: SelectionAction): React.JSX.Element => (
+    <Button
+      key={label}
+      variant="ghost"
+      size="xs"
+      onClick={() => {
+        setRequest(null)
+        onSelect()
+      }}
+    >
+      {icon}
+      {label}
+    </Button>
+  )
+
   return (
     <Popover open={request !== null} onOpenChange={(open) => !open && setRequest(null)}>
       <PopoverAnchor virtualRef={virtualRef} />
@@ -155,7 +181,7 @@ export function SelectionAddToChatPopover({
         <PopoverContent
           ref={contentRef}
           align="start"
-          side="top"
+          side={side}
           sideOffset={6}
           collisionPadding={8}
           hideWhenDetached
@@ -167,6 +193,7 @@ export function SelectionAddToChatPopover({
           data-focus-behavior="page"
         >
           <div className="flex p-0.5">
+            {before.map(actionButton)}
             {!request.noteSource?.only && (
               <Button
                 variant="ghost"
@@ -194,6 +221,7 @@ export function SelectionAddToChatPopover({
                 {t('sessionNotes.addSelection', 'Add to notes')}
               </Button>
             )}
+            {after.map(actionButton)}
           </div>
         </PopoverContent>
       ) : null}

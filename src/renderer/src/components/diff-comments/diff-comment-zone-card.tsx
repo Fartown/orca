@@ -13,6 +13,8 @@ import {
   type NotesSendMenuScope
 } from '../editor/review-note-delivery/NotesSendMenu'
 import { translate } from '@/i18n/i18n'
+import { appStoreActions } from '@/store/actions'
+import { isUnsentNote } from '../../../../shared/markdown-reader/note-thread'
 import { TranslationScopeProvider } from '@/i18n/translation-scope-provider'
 
 export function getRenderSignature(
@@ -22,6 +24,7 @@ export function getRenderSignature(
   return JSON.stringify({
     body: comment.body,
     sentAt: comment.sentAt ?? null,
+    resolved: Boolean(comment.resolved),
     author: comment.author ?? null,
     authorAvatarUrl: comment.authorAvatarUrl ?? null,
     createdAtLabel: comment.createdAtLabel ?? null,
@@ -43,7 +46,7 @@ function getSingleCommentSendScopes(
         'auto.components.diff.comments.useDiffCommentDecorator.995fa28b50',
         'This note'
       ),
-      notes: comment.sentAt ? [] : [comment],
+      notes: isUnsentNote(comment) ? [comment] : [],
       formatPrompt: () =>
         formatCommentPrompt ? formatCommentPrompt(comment) : formatDiffComments([comment])
     }
@@ -126,7 +129,14 @@ export function renderDiffCommentZoneCard(
                   'auto.components.diff.comments.diffCommentZoneCard.noteAlreadySent',
                   'Note already sent'
                 )}
-                onDelivered={(notes) => void (owner && clearDeliveredDiffComments(owner, notes))}
+                onDelivered={(notes, to) =>
+                  void (
+                    owner &&
+                    (comment.source === 'markdown'
+                      ? appStoreActions.markMarkdownNotesSent(owner, notes, to)
+                      : clearDeliveredDiffComments(owner, notes))
+                  )
+                }
               />
             ) : null
           }

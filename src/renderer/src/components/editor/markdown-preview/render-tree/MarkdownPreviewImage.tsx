@@ -39,6 +39,7 @@ export function MarkdownPreviewImage({
       data-picture-missing={status === 'failed' ? src : undefined}
       src={resolvedSrc}
       alt={alt ?? ''}
+      source={src}
       onModifierClick={(event) => onModifierClick?.(event, src) ?? false}
     />
   )

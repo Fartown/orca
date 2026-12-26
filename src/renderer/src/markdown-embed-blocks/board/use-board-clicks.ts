@@ -33,6 +33,8 @@ export function useBoardClicks({
   picked,
   onPick,
   onOpen,
+  onBlank,
+  isDiagram,
   onModifierClick
 }: {
   drawn: (BoardScene & { view: BoardView }) | null
@@ -40,6 +42,10 @@ export function useBoardClicks({
   picked: BoardPick | null
   onPick: (pick: BoardPick | null) => void
   onOpen: () => void
+  /** A press beside all that is drawn, with nothing picked. */
+  onBlank: () => void
+  /** There a double click enlarges it. */
+  isDiagram: boolean
   /** Handles a modified click in the document; true when it did, so the board stays where it is. */
   onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
 }): Pick<React.DOMAttributes<HTMLDivElement>, 'onClick' | 'onContextMenu'> {
@@ -62,7 +68,7 @@ export function useBoardClicks({
         if (!onModifierClick?.(event)) {
           onOpen()
         }
-      } else if (event.detail > 1 && picked) {
+      } else if (event.detail > 1 && picked && !isDiagram) {
         // Another double click goes on outwards from where the last one got.
         const before = pickedBefore.current ?? []
         const goesOn = pickedThings(before, drawn.root).some((thing) => thing.contains(picked[0]))
@@ -70,7 +76,12 @@ export function useBoardClicks({
         const wider = pickAround(from, drawn) ?? from
         pick(wider, wider)
       } else {
-        pick(pickAt(target, drawn), picked)
+        const next = pickAt(target, drawn)
+        if (next || picked) {
+          pick(next, picked)
+        } else if (target === event.currentTarget) {
+          onBlank()
+        }
       }
     },
     onContextMenu: (event) => {

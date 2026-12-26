@@ -3,25 +3,28 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
-import {
-  applyDiffCommentWrite,
-  mergeDiffCommentMutation
-} from '../../shared/file-review/diff-comment-mutation'
+import type { ArtifactShareCommentImportRuntime } from './artifact-share-note-workspace'
+import { applyDiffCommentWrite } from '../../shared/file-review/diff-comment-mutation'
+import type { NoteThreadChange } from '../../shared/markdown-reader/note-thread'
+import { applyNoteThreadChanges } from '../../shared/markdown-reader/note-thread-changes'
+import type { ArtifactShareThreadChange } from '../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import {
   DiffCommentDeliverySnapshotSchema,
   DiffCommentSchema
 } from '../../shared/file-review/diff-comment-schema'
+import { readShareNote } from '../../shared/markdown-reader/share-note'
 import { mergeWorktreeMetaForWrite } from '../persistence/loading-store/worktree-metadata/worktree-meta-write-normalization'
 import { deleteArtifactShareFileComments } from './artifact-share-owner-comments'
 import {
   importArtifactShareComments,
-  removeArtifactShareReviewNotes,
-  type ArtifactShareCommentImportRuntime
+  removeArtifactShareReviewNotes
 } from './artifact-share-comment-import'
 import {
   addArtifactShareComment,
+  changeArtifactShareThread,
   deleteArtifactShareComments,
-  editArtifactShareComment
+  editArtifactShareComment,
+  readArtifactShareComments
 } from './store/artifact-share-comments'
 
 let root: string
@@ -61,20 +64,12 @@ function workspaceOwner(
       if (!input.folder) {
         return null
       }
-      state.notes = mergeDiffCommentMutation(
-        updates.diffCommentsBase,
-        state.notes,
-        updates.diffComments
-      )
+      state.notes = applyDiffCommentWrite(state.notes, updates) ?? []
       return worktree()
     },
     showManagedWorktree: async () => worktree(),
     updateManagedWorktreeMeta: async (_selector, updates) => {
-      state.notes = mergeDiffCommentMutation(
-        updates.diffCommentsBase,
-        state.notes,
-        updates.diffComments
-      )
+      state.notes = applyDiffCommentWrite(state.notes, updates) ?? []
     }
   }
   return { state, runtime }
@@ -206,6 +201,110 @@ describe('reader comments becoming review notes', () => {
     await expect(
       importArtifactShareComments({ home, ledgerPath, runtime: owner.runtime })
     ).resolves.toBe(0)
+  })
+
+  it('keeps the replies and resolution of a note through a reader’s edit and delete', async () => {
+    const { runtime, state } = workspaceOwner()
+    const target = { rootPath: workspace, relativePath: 'docs/plan.md' }
+    const created = await comment('第一处')
+    await importArtifactShareComments({ home, ledgerPath, runtime })
+    expect(readShareNote(state.notes[0]!)).toMatchObject({ reader: '张三', text: '第一处' })
+    const thread = {
+      replies: [{ id: 'r1', body: 'Done.', author: 'Claude', createdAt: 5 }],
+      resolved: { at: 6, by: 'Claude' }
+    }
+    state.notes = [{ ...state.notes[0]!, ...thread, sentAt: 4, sentTo: 'Claude' }]
+    const now = new Date('2026-11-05T09:00:00Z')
+    await editArtifactShareComment(home, target, { id: created.id, body: '读者改了', now })
+    expect(await importArtifactShareComments({ home, ledgerPath, runtime })).toBe(1)
+    expect(state.notes).toEqual([
+      expect.objectContaining({ ...thread, body: '张三 via share link: 读者改了' })
+    ])
+    expect(state.notes[0]).not.toHaveProperty('sentAt')
+    expect(state.notes[0]).not.toHaveProperty('sentTo')
+
+    await deleteArtifactShareComments(home, target, 'all')
+    expect(await importArtifactShareComments({ home, ledgerPath, runtime })).toBe(0)
+    expect(state.notes[0]).toMatchObject(thread)
+  })
+
+  it('brings answers and the state to the other side, whichever side they were made on', async () => {
+    const { runtime, state } = workspaceOwner()
+    const target = { rootPath: workspace, relativePath: 'docs/plan.md' }
+    const { id } = await comment('第一处')
+    const sync = () =>
+      importArtifactShareComments({ home, ledgerPath, runtime, changedNotes: 'all' })
+    const inOrca = (change: NoteThreadChange) => {
+      state.notes = applyNoteThreadChanges(state.notes, [change])
+    }
+    const onPage = (change: ArtifactShareThreadChange, at = '2026-11-05T09:00:00Z') =>
+      changeArtifactShareThread(home, target, { ids: [id], change, now: new Date(at) })
+    const page = async () => (await readArtifactShareComments(home, target))[0]!
+    const orca = () => state.notes[0]!
+    const mine = 'a'.repeat(32)
+    await sync()
+
+    // Both at once: neither is lost, and the page learns no names.
+    await onPage({ type: 'reply', replyId: mine, body: '读者说' })
+    inOrca({
+      type: 'reply',
+      id: orca().id,
+      reply: {
+        id: 'r1',
+        body: 'Done.',
+        author: 'Claude',
+        createdAt: Date.parse('2026-11-05T10:00Z')
+      }
+    })
+    await sync()
+    expect(orca().replies).toEqual([
+      expect.objectContaining({ id: 'r1', author: 'Claude' }),
+      expect.objectContaining({ id: mine, body: '读者说', fromReader: true })
+    ])
+    expect((await page()).replies).toEqual([
+      { id: mine, body: '读者说', createdAt: '2026-11-05T09:00:00.000Z', fromReader: true },
+      { id: 'r1', body: 'Done.', createdAt: '2026-11-05T10:00:00.000Z' }
+    ])
+
+    // A reader changes only what readers wrote.
+    expect(await onPage({ type: 'edit-reply', replyId: 'r1', body: 'x' })).toEqual([])
+    expect(await onPage({ type: 'remove-reply', replyId: 'r1' })).toEqual([])
+    await onPage({ type: 'edit-reply', replyId: mine, body: '改了' })
+    await onPage({ type: 'resolve' })
+    await sync()
+    expect(orca().replies?.find((reply) => reply.id === mine)?.body).toBe('改了')
+    expect(orca().resolved).toMatchObject({ fromReader: true })
+
+    // The side that moved the state wins, also when the other still has the old one.
+    inOrca({ type: 'reopen', ids: [orca().id] })
+    await sync()
+    expect((await page()).resolvedAt).toBeUndefined()
+    await sync()
+    expect(orca().resolved).toBeUndefined()
+
+    inOrca({ type: 'remove-reply', id: orca().id, replyId: mine })
+    await sync()
+    expect((await page()).replies?.map((reply) => reply.id)).toEqual(['r1'])
+    const settled = [state.notes, await page()]
+    await sync()
+    expect([state.notes, await page()]).toEqual(settled)
+  })
+
+  it('removes a note that only readers answered once its comment is deleted', async () => {
+    const { runtime, state } = workspaceOwner()
+    const target = { rootPath: workspace, relativePath: 'docs/plan.md' }
+    const { id } = await comment('第一处')
+    const change = { type: 'reply', replyId: 'b'.repeat(32), body: '补充' } as const
+    await changeArtifactShareThread(home, target, {
+      ids: [id],
+      change,
+      now: new Date('2026-12-25T08:00:00.000Z')
+    })
+    await importArtifactShareComments({ home, ledgerPath, runtime })
+    expect(state.notes[0]?.replies).toHaveLength(1)
+    await deleteArtifactShareComments(home, target, 'all')
+    await importArtifactShareComments({ home, ledgerPath, runtime })
+    expect(state.notes).toEqual([])
   })
 })
 

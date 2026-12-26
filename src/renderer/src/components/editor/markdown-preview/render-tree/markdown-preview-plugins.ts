@@ -29,6 +29,7 @@ import { rehypePierreHighlight } from '@/lib/markdown/markdown-code-highlight'
 import { MARKDOWN_MATH_KATEX_SETTINGS } from '../../../../../../shared/markdown/markdown-math-rules'
 import { remarkSingleDollarMath } from '../../../../../../shared/markdown/chat-markdown-math'
 import { splitLongLayoutBlocks } from '@/markdown-embed-blocks/long-layout-blocks'
+import { rehypeCellRoom } from '@/components/markdown-reader/tables/cell-room'
 import { rehypeTextColors } from '@/markdown-embed-blocks/text-colors'
 import {
   escapeLiteralPercent,
@@ -119,19 +120,25 @@ const markdownPreviewSanitizeSchema = {
     'sup',
     'ins',
     'u',
+    'mark',
+    'abbr',
+    'figure',
+    'figcaption',
     ...COLUMN_TAGS
   ],
   protocols: {
     ...defaultSchema.protocols,
     // Why: keep file:// through sanitize so the click handler can open the target.
-    href: [...(defaultSchema.protocols?.href ?? []), 'file'],
+    href: [...(defaultSchema.protocols?.href ?? []), 'file', 'tel'],
     // attachment: is inert in a browser; notebook cells map it to the cell's own image data.
-    src: [...(defaultSchema.protocols?.src ?? []), 'file', 'attachment']
+    // A picture inside the document (data:) runs nothing: only `img` keeps its src.
+    src: [...(defaultSchema.protocols?.src ?? []), 'file', 'attachment', 'data']
   },
   attributes: {
     ...defaultSchema.attributes,
     '*': [...(defaultSchema.attributes?.['*'] ?? []), 'id'],
     a: [...(defaultSchema.attributes?.a ?? []), 'href', 'title'],
+    abbr: ['title'],
     blockquote: [
       ...(defaultSchema.attributes?.blockquote ?? []),
       GITHUB_CALLOUT_SANITIZE_ATTRIBUTE
@@ -192,6 +199,7 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [
   [rehypeSanitize, markdownPreviewSanitizeSchema],
   rehypeTextColors,
+  rehypeCellRoom,
   splitLongLayoutBlocks,
   rehypeSlug
 ]

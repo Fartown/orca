@@ -1,4 +1,5 @@
 import type { DiffComment } from '../../../../../src/shared/file-review/diff-comment-types'
+import { isUnsentNote } from '../../../../../src/shared/markdown-reader/note-thread'
 
 export type UpdateMobileDiffCommentInput = {
   id: string
@@ -41,12 +42,13 @@ export function markMobileDiffCommentsSent(
   return comments.map((comment) => (ids.has(comment.id) ? { ...comment, sentAt } : comment))
 }
 
+/** Leaves a document's sent comments: this screen does not list them. */
 export function clearSentMobileDiffComments(comments: readonly DiffComment[]): DiffComment[] {
-  return comments.filter((comment) => comment.sentAt === undefined)
+  return comments.filter((comment) => comment.sentAt === undefined || comment.source === 'markdown')
 }
 
 export function getUnsentMobileDiffComments(comments: readonly DiffComment[]): DiffComment[] {
-  return comments.filter((comment) => comment.sentAt === undefined)
+  return comments.filter(isUnsentNote)
 }
 
 export function countUnsentMobileDiffComments(comments: readonly DiffComment[]): number {

@@ -40,6 +40,7 @@ import { createRuntimeEnvironmentSshSlice } from './slices/ssh/runtime-environme
 import { createWslHostsSlice } from './slices/wsl/wsl-hosts'
 import { createAgentStatusSlice } from './slices/agent-status/agent-status'
 import { createPaneForegroundAgentSlice } from './slices/agent-status/pane-authority/pane-foreground-agent'
+import { createNoteThreadsSlice } from '@/components/markdown-reader/note-threads/note-threads-slice'
 import { createDiffCommentsSlice } from './slices/diff-comments/create-diff-comments-slice'
 import { createDetectedAgentsSlice } from './slices/agent-inventory/create-detected-agents-slice'
 import { createRuntimeDetectedAgentsSlice } from './slices/agent-inventory/runtime-detected-agents'
@@ -144,6 +145,7 @@ export const useAppStore = createChunkedStore<AppState>()(
               ...createAgentStatusSlice(...a),
               ...createPaneForegroundAgentSlice(...a),
               ...createDiffCommentsSlice(...a),
+              ...createNoteThreadsSlice(...a),
               ...createDetectedAgentsSlice(...a),
               ...createRuntimeDetectedAgentsSlice(...a),
               ...createWorktreeNavHistorySlice(...a),

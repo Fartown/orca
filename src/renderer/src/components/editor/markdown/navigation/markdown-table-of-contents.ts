@@ -9,7 +9,7 @@ import { normalizeMarkdownTocTitle, stripInlineMarkdownForToc } from './markdown
 
 export { normalizeMarkdownTocTitle, stripInlineMarkdownForToc }
 
-export type MarkdownTocLevel = 1 | 2 | 3 | 4 | 5
+export type MarkdownTocLevel = 1 | 2 | 3 | 4 | 5 | 6
 
 export type MarkdownTocItem = {
   children: MarkdownTocItem[]
@@ -19,7 +19,7 @@ export type MarkdownTocItem = {
 }
 
 export function isMarkdownTocLevel(value: number): value is MarkdownTocLevel {
-  return value >= 1 && value <= 5
+  return value >= 1 && value <= 6
 }
 
 function nearestParent(stack: MarkdownTocItem[], level: MarkdownTocLevel): MarkdownTocItem {

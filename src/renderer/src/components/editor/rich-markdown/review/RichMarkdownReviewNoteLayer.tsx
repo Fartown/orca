@@ -1,4 +1,4 @@
-import { MarkdownPositionActions } from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
+import { isUnsentNote } from '../../../../../../shared/markdown-reader/note-thread'
 import {
   diffCommentOwnerKey,
   type DiffCommentOwner
@@ -25,7 +25,6 @@ function isRichMarkdownReviewNoteNavigationClick(target: EventTarget | null): bo
 
 type RichMarkdownReviewNoteLayerProps = {
   positions: RichMarkdownReviewNotePosition[]
-  moveNote?: (comment: DiffComment) => void
   activeCommentId: string | null
   attentionCommentId: string | null
   copiedCommentId: string | null
@@ -38,12 +37,11 @@ type RichMarkdownReviewNoteLayerProps = {
   onDeleteComment: (comment: DiffComment) => void
   onSubmitEdit: (comment: DiffComment, body: string) => Promise<boolean>
   onContentResize: () => void
-  onDelivered: (notes: readonly MarkdownReviewNote[]) => void
+  onDelivered: (notes: readonly MarkdownReviewNote[], agentName?: string) => void
 }
 
 export function RichMarkdownReviewNoteLayer({
   positions,
-  moveNote,
   activeCommentId,
   attentionCommentId,
   copiedCommentId,
@@ -152,7 +150,7 @@ export function RichMarkdownReviewNoteLayer({
                         'auto.components.editor.RichMarkdownReviewNoteLayer.f3ef92952b',
                         'This note'
                       ),
-                      notes: comment.sentAt ? [] : [comment as MarkdownReviewNote],
+                      notes: isUnsentNote(comment) ? [comment as MarkdownReviewNote] : [],
                       formatPrompt: (notes) =>
                         formatMarkdownReviewNotes(notes, markdownReviewContent)
                     }
@@ -168,9 +166,6 @@ export function RichMarkdownReviewNoteLayer({
               </>
             }
           />
-          {owner && moveNote ? (
-            <MarkdownPositionActions comment={comment} start={moveNote} disabled={false} />
-          ) : null}
         </div>
       ))}
     </div>

@@ -1,4 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
+import { isMatchInView, isOfMatchPads } from '../../../markdown-reader/find/match-pads'
+import { revealSideways, upperPlaceOf } from '../../../markdown-reader/headings-on-screen'
 import type { MarkdownPreviewFoundation } from '../surface/use-markdown-preview-foundation'
 import {
   applyMarkdownPreviewSearchHighlights,
@@ -6,11 +8,15 @@ import {
   setActiveMarkdownPreviewSearchMatch
 } from './markdown-preview-search'
 
+/** From here on a match is not under the find bar. */
+const BELOW_BAR = 80
+
 export function useMarkdownPreviewDomSearch(
   foundation: MarkdownPreviewFoundation,
   disabled: boolean
 ): void {
   const {
+    rootRef,
     bodyRef,
     searchInstanceRef,
     isSearchOpen,
@@ -24,6 +30,20 @@ export function useMarkdownPreviewDomSearch(
     matchCount,
     searchRevision
   } = foundation
+  /** The text changed, not what the reader looks for: it stays where they scrolled it to. */
+  const isRefresh = useRef(false)
+  /** Goes on from the match it was at; else from what is on the screen. */
+  const matchToStartAt = useEffectEvent((matches: readonly Range[]): number => {
+    const before = matchesRef.current[activeMatchIndex]
+    const top = rootRef.current?.getBoundingClientRect().top ?? 0
+    const next = matches.findIndex((match) =>
+      before?.startContainer.isConnected
+        ? match.compareBoundaryPoints(Range.START_TO_START, before) >= 0
+        : match.getBoundingClientRect().top >= top + BELOW_BAR
+    )
+    return matches.length === 0 ? -1 : Math.max(0, next)
+  })
+
   useEffect(() => {
     const body = bodyRef.current
     if (disabled || !body) {
@@ -39,15 +59,33 @@ export function useMarkdownPreviewDomSearch(
       return
     }
 
-    const matches = applyMarkdownPreviewSearchHighlights(instanceId, body, query)
-    matchesRef.current = matches
-    setMatchCount(matches.length)
-    setSearchRevision((value) => value + 1)
-    setActiveMatchIndex((cur) =>
-      matches.length === 0 ? -1 : cur >= 0 && cur < matches.length ? cur : 0
-    )
+    const search = (): void => {
+      const matches = applyMarkdownPreviewSearchHighlights(instanceId, body, query)
+      const next = matchToStartAt(matches)
+      matchesRef.current = matches
+      setMatchCount(matches.length)
+      setSearchRevision((value) => value + 1)
+      setActiveMatchIndex(next)
+    }
+    search()
+    // Drawings come later, and a comparison writes other words into the text.
+    let frame = 0
+    const mutations = new MutationObserver((records) => {
+      if (!records.every(isOfMatchPads)) {
+        cancelAnimationFrame(frame)
+        frame = requestAnimationFrame(() => {
+          isRefresh.current = true
+          search()
+        })
+      }
+    })
+    mutations.observe(body, { childList: true, characterData: true, subtree: true })
 
-    return () => clearMarkdownPreviewSearchHighlights(instanceId)
+    return () => {
+      cancelAnimationFrame(frame)
+      mutations.disconnect()
+      clearMarkdownPreviewSearchHighlights(instanceId)
+    }
   }, [
     bodyRef,
     disabled,
@@ -68,7 +106,26 @@ export function useMarkdownPreviewDomSearch(
     setActiveMarkdownPreviewSearchMatch(
       searchInstanceRef.current,
       matchesRef.current,
-      activeMatchIndex
+      activeMatchIndex,
+      { scrollIntoView: false }
     )
-  }, [activeMatchIndex, disabled, matchCount, matchesRef, searchInstanceRef, searchRevision])
+    const match = matchesRef.current[activeMatchIndex]
+    const container = rootRef.current
+    const isAskedFor = !isRefresh.current
+    isRefresh.current = false
+    if (match && container && isAskedFor) {
+      revealSideways(match.startContainer.parentElement, match.getBoundingClientRect())
+      if (!isMatchInView(match)) {
+        container.scrollTo({ top: upperPlaceOf(container, match.getBoundingClientRect()) })
+      }
+    }
+  }, [
+    activeMatchIndex,
+    disabled,
+    matchCount,
+    matchesRef,
+    rootRef,
+    searchInstanceRef,
+    searchRevision
+  ])
 }

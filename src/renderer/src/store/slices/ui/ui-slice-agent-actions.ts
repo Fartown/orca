@@ -1,4 +1,5 @@
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
+import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
 import { agentKindForAgentType } from '../../../lib/agent-status/aggregation/worktree-agent-status'
 import {
@@ -124,7 +125,9 @@ export function createUiAgentActions(
           : comments
       if (
         !owner ||
-        !visible?.some((note) => !note.sentAt && !isNoteInFlight(diffCommentSendKey(owner, note)))
+        !visible?.some(
+          (note) => isUnsentNote(note) && !isNoteInFlight(diffCommentSendKey(owner, note))
+        )
       ) {
         return false
       }
@@ -244,7 +247,7 @@ export function createUiAgentActions(
         })
         .then((sendResult) => {
           if (sendResult.status === 'sent') {
-            mode.onPromptDelivered?.()
+            mode.onPromptDelivered?.(agentType)
           }
           return sendResult
         })

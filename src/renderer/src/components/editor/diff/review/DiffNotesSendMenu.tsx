@@ -1,3 +1,5 @@
+import { isUnsentNote } from '../../../../../../shared/markdown-reader/note-thread'
+import { deliverNotes } from '../../../markdown-reader/notes/deliver-notes'
 import { pathSpellingMatcher } from '../../../../../../shared/git/status/git-path-decoration'
 import { lazyWorktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import { useAppStore } from '@/store'
@@ -65,7 +67,7 @@ export function DiffNotesSendMenu({
       ),
     [openRequest]
   )
-  const unsentNotes = useMemo(() => comments.filter((comment) => !comment.sentAt), [comments])
+  const unsentNotes = useMemo(() => comments.filter(isUnsentNote), [comments])
   const fileNotes = useMemo(() => {
     if (!filePath) {
       return []
@@ -76,7 +78,7 @@ export function DiffNotesSendMenu({
     )
     return comments.filter((comment) => matchesPath(comment.filePath))
   }, [comments, filePath, worktreeId])
-  const unsentFileNotes = useMemo(() => fileNotes.filter((comment) => !comment.sentAt), [fileNotes])
+  const unsentFileNotes = useMemo(() => fileNotes.filter(isUnsentNote), [fileNotes])
   const canSendFileScope = showFileScope && Boolean(filePath)
   const scopes = useMemo<NotesSendMenuScope<DiffComment>[]>(() => {
     const allNotesScope = {
@@ -138,9 +140,7 @@ export function DiffNotesSendMenu({
         openRequestNonce={openRequest?.nonce}
         openRequestExpiresAt={openRequest ? openRequest.issuedAt + OPEN_REQUEST_TTL_MS : null}
         onClaimOpenRequest={claimOpenRequest}
-        onDelivered={(notes) =>
-          void (owner && useAppStore.getState().clearDeliveredDiffComments(owner, notes))
-        }
+        onDelivered={(notes, to) => deliverNotes(owner, notes, to)}
       />
       {batch && !requestClear ? clearConfirm.dialog : null}
     </>

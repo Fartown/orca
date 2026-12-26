@@ -29,6 +29,7 @@ import {
   type DocPreviewFileFailure
 } from '../../../../../shared/document-preview/doc-preview-scheme'
 import { relativePathInsideRoot } from '../../../../../shared/file-access/cross-platform-path'
+import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
 import { formatDiffComments } from '../../../../../shared/file-review/diff-comments-format'
 import { pathSpellingMatcher } from '../../../../../shared/git/status/git-path-decoration'
 import { hostWorktreeTarget } from '../../../../../shared/worktree/host-qualified-identity'
@@ -293,7 +294,7 @@ function HtmlPreviewComments({
               {
                 id: 'all',
                 label: t('auto.components.editor.MarkdownPreview.ddf087d12e', 'All unsent notes'),
-                notes: notes.filter((note) => !note.sentAt),
+                notes: notes.filter(isUnsentNote),
                 formatPrompt: formatDiffComments
               }
             ]}

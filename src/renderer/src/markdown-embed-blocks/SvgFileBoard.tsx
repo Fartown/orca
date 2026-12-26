@@ -55,6 +55,7 @@ export function SvgFileBoard({
       markup={markup}
       title={alt}
       file={path}
+      reload={file.reread}
       onModifierClick={(event) => onModifierClick?.(event, path) ?? false}
     />
   ) : (

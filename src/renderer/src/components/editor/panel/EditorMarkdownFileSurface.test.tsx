@@ -38,7 +38,6 @@ function renderSurface(mode: 'source' | 'preview' | 'rich-editor'): void {
         mdViewMode={viewMode}
         inlineMarkdownRenderState={{ renderMode: mode, richModeUnsupportedMessage: null }}
         showMarkdownTableOfContents={false}
-        showMarkdownFrontmatter={false}
         onCloseMarkdownTableOfContents={() => {}}
         markdownAnnotationsEnabled={false}
         markdownDocuments={{

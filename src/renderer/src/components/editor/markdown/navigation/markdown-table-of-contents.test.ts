@@ -12,7 +12,7 @@ it.each([
     '## Build status\n\n## Build  status',
     ['build-status', 'build--status']
   ],
-  ['counts h6 headings toward duplicate suffixes', '## A\n\n###### A\n\n## A', ['a', 'a-2']],
+  ['lists h6 headings', '## A\n\n###### A\n\n## A', ['a', 'a-1', 'a-2']],
   ['turns code span newlines into spaces', 'x `a\nb` y\n===', ['x-a-b-y']]
 ])('%s', (_behavior, markdown, expectedIds) => {
   expect(tocIds(buildMarkdownTableOfContents(markdown))).toEqual(expectedIds)
