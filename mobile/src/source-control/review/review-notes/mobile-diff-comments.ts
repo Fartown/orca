@@ -3,6 +3,7 @@ import type {
   DiffReviewScope
 } from '../../../../../src/shared/file-review/diff-comment-types'
 import { DiffCommentSchema } from '../../../../../src/shared/file-review/diff-comment-schema'
+import { isUnsentNote } from '../../../../../src/shared/markdown-reader/note-thread'
 import { matchesDeliveredDiffComment } from '../../../../../src/shared/file-review/diff-comment-mutation'
 import {
   mobileDiffReviewCommentMatchesItem,
@@ -63,6 +64,9 @@ export function normalizeMobileDiffComments(value: unknown, worktreeId: string):
       createdAt,
       updatedAt: typeof candidate.updatedAt === 'number' ? candidate.updatedAt : undefined,
       sentAt: typeof candidate.sentAt === 'number' ? candidate.sentAt : undefined,
+      replies: candidate.replies,
+      resolved: candidate.resolved,
+      sentTo: candidate.sentTo,
       scope: normalizeScope(candidate.scope),
       oldPath: typeof candidate.oldPath === 'string' ? candidate.oldPath : undefined,
       diffIdentity: typeof candidate.diffIdentity === 'string' ? candidate.diffIdentity : undefined,
@@ -140,9 +144,14 @@ export function removeDeliveredMobileDiffComments(
     return [...comments]
   }
   const deliveredById = new Map(delivered.map((comment) => [comment.id, comment]))
-  return comments.filter((comment) => {
+  const sentAt = Date.now()
+  return comments.flatMap((comment) => {
     const snapshot = deliveredById.get(comment.id)
-    return !snapshot || !matchesDeliveredDiffComment(comment, snapshot)
+    if (!snapshot || !matchesDeliveredDiffComment(comment, snapshot)) {
+      return [comment]
+    }
+    // A document keeps its comments, with their replies, once they are sent.
+    return comment.source === 'markdown' ? [{ ...comment, sentAt }] : []
   })
 }
 
@@ -150,7 +159,7 @@ export function sendableMobileDiffComments(
   comments: readonly DiffComment[],
   sendingIds: ReadonlySet<string>
 ): DiffComment[] {
-  return comments.filter((comment) => !comment.sentAt && !sendingIds.has(comment.id))
+  return comments.filter((comment) => isUnsentNote(comment) && !sendingIds.has(comment.id))
 }
 
 /** The open file's notes by line, and which were written against an older version of its diff. */

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { EmbedIconButton } from '../EmbedBlockToolbar'
+import { EmbedIconButton } from '../EmbedIconButton'
 import { readBoardTexts, textsWith, type BoardText } from './board-search'
 import type { DrawnBoard } from './BoardTools'
 import { useBoardKeys } from './use-board-keys'
@@ -65,7 +65,7 @@ export function BoardSearch({
       setFound({ ...found, at: next })
       const { x, y, width, height } = text.box(scale)
       const middle = { x: x + width / 2, y: y + height / 2 }
-      view.centerOn(middle, text.fontSize === null ? scale : READABLE / text.fontSize)
+      view.centerOn(middle, READABLE / text.fontSize)
     }
   }
   useBoardKeys(true, (event) => {
@@ -108,7 +108,7 @@ export function BoardSearch({
       <div
         role="search"
         data-board-search=""
-        className="absolute top-2 right-2 flex items-center gap-0.5 rounded-md border border-border bg-background p-1 shadow-xs"
+        className="absolute top-2 right-2 flex items-center gap-0.5 rounded-md border border-border bg-background p-1 shadow-xs max-md:pointer-coarse:left-2 pointer-coarse:[&_button]:size-10 pointer-coarse:[&_input]:h-10 pointer-coarse:[&_input]:text-base"
       >
         <Input
           ref={inputRef}
@@ -118,7 +118,7 @@ export function BoardSearch({
           focusFeedback="border"
           aria-label={label}
           placeholder={label}
-          className="w-48"
+          className="w-48 max-md:pointer-coarse:w-auto max-md:pointer-coarse:min-w-0 max-md:pointer-coarse:flex-1"
         />
         <span
           role="status"

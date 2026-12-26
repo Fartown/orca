@@ -1,3 +1,4 @@
+import { isUnsentNote } from '../../../../../../shared/markdown-reader/note-thread'
 import { pathSpellingMatcher } from '../../../../../../shared/git/status/git-path-decoration'
 import { lazyWorktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import { useMemo } from 'react'
@@ -68,7 +69,7 @@ export function useRichMarkdownReviewData({
     [markdownComments]
   )
   const unsentMarkdownReviewScope = useMemo<NotesSendMenuScope<MarkdownReviewNote>[]>(() => {
-    const unsentNotes = markdownReviewNotes.filter((note) => !note.sentAt)
+    const unsentNotes = markdownReviewNotes.filter(isUnsentNote)
     return [
       {
         id: 'all',

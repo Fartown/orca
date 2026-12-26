@@ -15,15 +15,25 @@ import {
 import type { AppState } from '@/store/types'
 import { sameReviewNoteRevision } from '../../../../shared/file-review/diff-comment-mutation'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
+import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
 import { REVIEW_NOTE_POSITIONS_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 
-async function positionWriter(state: AppState, owner: DiffCommentOwner) {
-  const environmentId =
-    owner.kind === 'folder'
-      ? owner.runtimeEnvironmentId
-      : owner.authority.endpoint.kind === 'environment'
-        ? owner.authority.endpoint.environmentId
-        : null
+/** The server that keeps a copy's notes; null when this computer does. */
+export function noteHostEnvironmentId(owner: DiffCommentOwner): string | null {
+  return owner.kind === 'folder'
+    ? owner.runtimeEnvironmentId
+    : owner.authority.endpoint.kind === 'environment'
+      ? owner.authority.endpoint.environmentId
+      : null
+}
+
+/** The host to write to if it can keep these fields; null while it is out of contact. */
+export async function noteHostWriter(
+  state: AppState,
+  owner: DiffCommentOwner,
+  capability: RuntimeCapability
+) {
+  const environmentId = noteHostEnvironmentId(owner)
   if (environmentId && !getReachableRuntimeEnvironmentIds(state).includes(environmentId)) {
     return null
   }
@@ -37,7 +47,7 @@ async function positionWriter(state: AppState, owner: DiffCommentOwner) {
   if (capabilities === null) {
     return null
   }
-  return capabilities?.includes(REVIEW_NOTE_POSITIONS_RUNTIME_CAPABILITY)
+  return capabilities?.includes(capability)
     ? { runtimeId: status?.runtimeId }
     : ('unsupported' as const)
 }
@@ -50,7 +60,7 @@ export function reportNoteWriteFailure(notify: boolean, unsupported = false): fa
     toast.error(
       translate(
         'markdownReviewAnchorRecovery.hostUpdate',
-        'Update Orca on the workspace host to save note positions.'
+        'Update Orca on the workspace host to save comment positions.'
       )
     )
   } else {
@@ -96,7 +106,7 @@ export async function writePositionedNotes(
   let receipt: DiffComment[] | null = null
   try {
     await enqueueDiffCommentHostWrite(owner, async () => {
-      const writer = await positionWriter(get(), owner)
+      const writer = await noteHostWriter(get(), owner, REVIEW_NOTE_POSITIONS_RUNTIME_CAPABILITY)
       if (writer === 'unsupported') {
         unsupported = true
         return

@@ -8,7 +8,10 @@ export function markdownPreviewUrlTransform(value: string, key: string): string 
   ) {
     return value
   }
-  if (key === 'src' && value.toLowerCase().startsWith('attachment:')) {
+  if (key === 'src' && /^(?:attachment:|data:image\/)/i.test(value)) {
+    return value
+  }
+  if (key === 'href' && /^tel:/i.test(value)) {
     return value
   }
 

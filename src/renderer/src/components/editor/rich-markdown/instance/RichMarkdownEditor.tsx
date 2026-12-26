@@ -32,6 +32,8 @@ import {
   formatSelectedHtmlSuperscriptLinkStatus,
   getSelectedHtmlSuperscriptLinkStatus
 } from '../links/rich-markdown-selected-link-actions'
+import { deliverNotes } from '../../../markdown-reader/notes/deliver-notes'
+import { useNeedsContents } from '../../../markdown-reader/reader-session'
 import type { RichMarkdownEditorProps } from './rich-markdown-editor-props'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
@@ -76,8 +78,7 @@ export default function RichMarkdownEditor({
     worktreeId,
     noteSource
   )
-  const { addDiffComment, deleteDiffComment, updateDiffComment, clearDeliveredDiffComments } =
-    appStoreActions
+  const { addDiffComment, deleteDiffComment, updateDiffComment } = appStoreActions
   const { codec, htmlSuperscriptLinkContext, worktreeRoot } = useRichMarkdownSuperscriptLinkSetup({
     filePath,
     runtimeEnvironmentId,
@@ -127,7 +128,7 @@ export default function RichMarkdownEditor({
   })
   const openAnnotationPopoverRef = useRef(review.openAnnotationPopover)
   const { tableOfContentsItems, navigateToTableOfContentsItem } = useRichMarkdownTableOfContents(
-    showTableOfContents,
+    useNeedsContents(showTableOfContents),
     content,
     scrollContainerRef
   )
@@ -363,6 +364,7 @@ export default function RichMarkdownEditor({
       selectedDocLinkIndex={menu.selectedDocLinkIndex}
       annotationTarget={review.annotationTarget}
       annotationPopover={review.annotationPopover}
+      canAnnotate={review.canAnnotateRichMarkdown}
       markdownSourceLineOffset={markdownSourceLineOffset}
       tableOfContentsItems={tableOfContentsItems}
       showTableOfContents={showTableOfContents}
@@ -403,9 +405,7 @@ export default function RichMarkdownEditor({
       onCopyReviewNotes={() => void review.handleCopyMarkdownReviewNotes()}
       onCopyReviewNote={(note) => void review.handleCopyMarkdownReviewNote(note)}
       onToggleReviewRail={() => review.setReviewRailOpen((open) => !open)}
-      onReviewNotesDelivered={(notes) =>
-        void (commentOwner && clearDeliveredDiffComments(commentOwner, notes))
-      }
+      onReviewNotesDelivered={(notes, to) => deliverNotes(commentOwner, notes, to)}
       onReviewNoteSourceClick={review.scrollRichMarkdownReviewNoteSourceIntoView}
       onDeleteReviewComment={(note) =>
         void (commentOwner && deleteDiffComment(commentOwner, note.id, note))

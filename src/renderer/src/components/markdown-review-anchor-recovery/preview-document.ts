@@ -5,7 +5,7 @@ import {
   normalizeMarkdownAnchorText,
   type MarkdownAnchorSegment
 } from './markdown-review-anchor-document'
-import { captureMarkdownPosition } from './markdown-position'
+import { captureMarkdownPosition, resolveMarkdownPosition } from './markdown-position'
 import type { MarkdownTarget } from './move-markdown-note'
 
 const selector = '[data-annotation-block-key]'
@@ -71,7 +71,12 @@ export function previewRange(view: Preview, segment: MarkdownAnchorSegment) {
   return range
 }
 
-type PreviewTarget = MarkdownTarget & { offsets?: { start: number; end: number } }
+type PreviewTarget = MarkdownTarget & {
+  /** In the block, for a target in one. */
+  offsets?: { start: number; end: number }
+  /** Of the last block that has words of the selection. */
+  lastKey?: string
+}
 
 export function matchesPreviewDraft(
   root: HTMLElement | null,
@@ -94,6 +99,26 @@ export function matchesPreviewDraft(
   )
 }
 
+/** The lines that a target over several blocks is on now, or null when they say something else. */
+export function linesAcross(
+  root: HTMLElement | null,
+  { selectedText, markdownAnchor }: MarkdownTarget
+): { startLine: number; lineNumber: number } | null {
+  const view = root && previewDocument(root)
+  if (!view || view.incomplete) {
+    return null
+  }
+  const placed = resolveMarkdownPosition(view.index, {
+    quote: selectedText,
+    anchorContext: markdownAnchor
+  })
+  const segments = placed.kind === 'exact' ? placed.segments : []
+  const [first, last] = [segments[0], segments.at(-1)].map(
+    (segment) => segment && view.blocks[segment.blockIndex]
+  )
+  return first && last ? { startLine: first.startLine, lineNumber: last.endLine } : null
+}
+
 export function readMarkdownPreviewSelection(
   root: HTMLElement | null,
   blockKey?: string,
@@ -112,7 +137,8 @@ export function readMarkdownPreviewSelection(
   let from = -1,
     to = -1,
     startLine = 0,
-    lineNumber = 0
+    lineNumber = 0,
+    lastKey: string | undefined
   if (range && root.contains(range.commonAncestorContainer)) {
     for (const span of index.spans) {
       const block = blocks[span.blockIndex]!
@@ -133,7 +159,18 @@ export function readMarkdownPreviewSelection(
       }
       to = span.from + end + 1
       lineNumber = block.endLine
+      lastKey = block.key
     }
+  }
+  // Chosen before, and no longer selected.
+  const chosen = !blockKey && from < 0 ? normalizeMarkdownAnchorText(quote ?? '') : ''
+  const at = chosen ? index.fullText.indexOf(chosen) : -1
+  if (at !== -1 && !index.fullText.includes(chosen, at + 1)) {
+    from = at
+    to = at + chosen.length
+    const touched = index.spans.filter((span) => span.to > from && span.from < to)
+    startLine = blocks[touched[0]!.blockIndex]!.startLine
+    lineNumber = blocks[touched.at(-1)!.blockIndex]!.endLine
   }
   if (blockKey && from < 0) {
     const span = index.spans.find(
@@ -163,9 +200,14 @@ export function readMarkdownPreviewSelection(
   }
   return {
     ...(blockKey && { offsets: { start: from - blockStart, end: to - blockStart } }),
+    lastKey,
     selectedText,
     startLine: startLine === lineNumber ? undefined : startLine,
     lineNumber,
     markdownAnchor: captureMarkdownPosition(index, from, to)
   }
 }
+
+/** All of the selected text, when it is on more blocks than one. */
+export const selectionOverBlocks = (block: Element): string | undefined =>
+  readMarkdownPreviewSelection(block.closest<HTMLElement>('.markdown-preview'))?.selectedText

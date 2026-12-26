@@ -1,3 +1,4 @@
+import { useIsInReader } from '@/components/markdown-reader/reader-session'
 import type React from 'react'
 import { createContext, useCallback, useContext, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -50,7 +51,9 @@ export function BlockNotes({
   hasNotes: boolean
   children: [button: React.ReactNode, draft: React.ReactNode, notes: React.ReactNode]
 }): React.JSX.Element {
-  const hasBlocksBeside = useContext(HasBlocksBesideContext)
+  // A reader has its notes in a list of its own.
+  const isInReader = useIsInReader()
+  const hasBlocksBeside = useContext(HasBlocksBesideContext) && !isInReader
   const written = (
     <>
       {draft}

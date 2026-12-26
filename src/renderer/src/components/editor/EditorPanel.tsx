@@ -22,6 +22,7 @@ import { useFolderGitMarkerPresent } from './view-mode/folder-git-marker'
 import { getEditorPanelRenderModel } from './panel/editor-panel-render-model'
 import { useEditorCmdSaveRequest } from './save/commands/useEditorCmdSaveRequest'
 import { useEditorPanelContentState } from './loading/useEditorPanelContentState'
+import { toggleReading } from '../markdown-reader/layout/toggle-reading'
 import { useMarkdownPreviewShortcut } from './view-mode/useMarkdownPreviewShortcut'
 import { useUntitledFileRename } from './panel/untitled-rename/useUntitledFileRename'
 import { extractFrontMatter } from '../../../../shared/markdown/markdown-front-matter'
@@ -90,7 +91,6 @@ function EditorPanelInner({
     useAppStoreEntry('markdownRichModeSizeOverride', activeFileId) ?? false
   const editorViewMode = useAppStoreKey('editorViewMode')
   const setEditorViewMode = appStoreActions.setEditorViewMode
-  const openMarkdownPreview = appStoreActions.openMarkdownPreview
   const isMarkdownFrontmatterVisible =
     useAppStoreEntry('markdownFrontmatterVisible', markdownDocumentStateFileId || null) ?? true
   const isMarkdownTableOfContentsVisible =
@@ -156,7 +156,7 @@ function EditorPanelInner({
       )?.kind !== 'local'
   )
 
-  useMarkdownPreviewShortcut({ activeFile, activeViewStateId, panelRef, openMarkdownPreview })
+  useMarkdownPreviewShortcut({ activeFile, panelRef, onToggle: toggleReading })
 
   const handleContentChangeForFile = useEditorContentChangeHandler({ fileContents, diffContents })
 

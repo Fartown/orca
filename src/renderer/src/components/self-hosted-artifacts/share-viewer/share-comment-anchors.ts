@@ -2,6 +2,7 @@ import {
   captureMarkdownPosition,
   resolveMarkdownPosition
 } from '@/components/markdown-review-anchor-recovery/markdown-position'
+import { formatMarkdownReviewCardQuote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import { fingerprintPayload } from '../../../../../shared/self-hosted-artifacts/html-fingerprint'
 import { getRichMarkdownLineRangeFromBlocks } from '@/components/editor/rich-markdown/review/rich-markdown-range-bounds'
 import {
@@ -146,12 +147,24 @@ function excerpt(text: string): string {
     .trimEnd()
 }
 
-function mediaDigest(block: HTMLElement): string | undefined {
-  const images = [...block.querySelectorAll('img')].filter(
+const picturesOf = (block: HTMLElement): HTMLImageElement[] =>
+  [...block.querySelectorAll('img')].filter(
     (img) =>
       img.closest(SHARE_COMMENT_BLOCK_SELECTOR) === block &&
       !img.closest('[data-share-comment-chrome]')
   )
+
+/** What a comment on pictures quotes in Orca, where it is found again by it. */
+function pictureNames(block: HTMLElement): string {
+  const pictures = picturesOf(block)
+  return (
+    formatMarkdownReviewCardQuote(pictures.map(({ alt }) => alt).join(' ')) ??
+    pictures.map((img) => `![](${img.getAttribute('src')})`).join(' ')
+  )
+}
+
+function mediaDigest(block: HTMLElement): string | undefined {
+  const images = picturesOf(block)
   if (images.length) {
     return fingerprintPayload(
       images.map((img) => [img.getAttribute('src'), img.getAttribute('alt')])
@@ -195,7 +208,8 @@ export function captureShareCommentSelection(
   }
 
   const range = lineRangeOf(blocks)
-  const quote = normalizeMarkdownAnchorText(texts.join(' '))
+  // Its blocks stay apart for who reads it; to be found again, all space is the same.
+  const quote = texts.map(normalizeMarkdownAnchorText).filter(Boolean).join('\n')
   if (!range || !quote) {
     return null
   }
@@ -211,7 +225,7 @@ export function captureShareCommentSelection(
 export function captureShareCommentBlock(block: HTMLElement): ShareCommentDraft {
   const words = normalizeMarkdownAnchorText(buildShareCommentTextMap(block).text)
   const image = words ? undefined : mediaDigest(block)
-  const quote = words || block.getAttribute(SHARE_COMMENT_QUOTE_ATTRIBUTE)
+  const quote = words || block.getAttribute(SHARE_COMMENT_QUOTE_ATTRIBUTE) || pictureNames(block)
   const container = block.closest<HTMLElement>('.orca-share-body') ?? block.parentElement
   let anchorContext: ArtifactShareCommentAnchorContext | undefined = image ? { image } : undefined
   if (container) {

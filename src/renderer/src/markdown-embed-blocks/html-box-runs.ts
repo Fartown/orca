@@ -4,6 +4,7 @@ import type { EmbedDocument } from './embed-surface'
 import { startHtmlBoxRun, type HtmlBoxHolder, type HtmlBoxRun } from './html-box-run'
 import { placeOfPage } from './page-blocks'
 import { holdPageGrounds } from './page-ground'
+import { isPrinting, watchPrinting } from '@/markdown-embed-blocks/use-printing'
 import { distanceFromWindow } from './window-distance'
 
 /** Pages kept going at once; past it the one farthest from the reader starts over when it is needed. */
@@ -92,13 +93,17 @@ function isStarting(run: HtmlBoxRun): boolean {
   return run.state().phase === 'loading' && performance.now() - startedAt < STARTS_WITHIN_MS
 }
 
-export const isAnyStarting = (): boolean => Array.from(live.keys()).some(isStarting)
+export const startingRuns = (): number => Array.from(live.keys()).filter(isStarting).length
+export const isAnyStarting = (): boolean => startingRuns() > 0
 
 /** Whether a page this far from the reader can start without costing one that is nearer. */
 export const hasRoomFor = (away: number): boolean =>
   live.size < LIVE_LIMIT || (spareRuns()[0]?.away ?? 0) > away + WORTH_PX
 
 function makeRoom(): void {
+  if (isPrinting()) {
+    return
+  }
   for (const { run } of spareRuns()) {
     if (live.size < LIVE_LIMIT) {
       return
@@ -106,6 +111,9 @@ function makeRoom(): void {
     drop(run)
   }
 }
+
+// What ran for paper alone is given up again.
+watchPrinting(makeRoom)
 
 /** The page of `source`, shown in `slot`: the one waiting for this document, or a new run of it. */
 export function showHtmlBox(

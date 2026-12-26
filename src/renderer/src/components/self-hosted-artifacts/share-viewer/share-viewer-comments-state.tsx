@@ -4,9 +4,11 @@ import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   ArtifactShareComment,
-  ArtifactShareCommentAnchorContext
+  ArtifactShareCommentAnchorContext,
+  ArtifactShareThreadChange
 } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import {
+  changeShareThread,
   deleteShareComment,
   editShareComment,
   fetchShareComments,
@@ -35,12 +37,8 @@ export type ShareCommentsState = {
   editor?: ReturnType<typeof createCommentEditor>
   startDraft: (draft: ShareCommentDraft) => void
   cancelDraft: () => void
-  /** The comment whose card and text are emphasized, from a hover, focus or click on its text. */
-  activeCommentId: string | null
-  setActiveCommentId: (id: string | null) => void
-  /** Briefly flashed card and text, so the eye finds which pair a click connected. */
-  attentionCommentId: string | null
-  flashComment: (id: string) => void
+  /** Drops where the comment would go, and lets the reader choose again. */
+  chooseAgain: () => void
   submit: (
     body: string,
     target?: ShareCommentDraft,
@@ -54,12 +52,13 @@ export type ShareCommentsState = {
     position?: ShareCommentDraft
   ) => Promise<boolean>
   deleteComment: (id: string, version: string) => Promise<boolean>
+  changeThread: (ids: readonly string[], change: ArtifactShareThreadChange) => Promise<boolean>
+  /** Whether the comments were asked for and did not come. */
+  hasFailed: boolean
+  reload: () => void
 }
 
 const ShareCommentsContext = React.createContext<ShareCommentsState | null>(null)
-
-// Matches the app's review-note attention animation.
-const ATTENTION_MS = 900
 
 async function trackWrite<T>(
   epoch: React.RefObject<number>,
@@ -79,14 +78,19 @@ async function trackWrite<T>(
 export function ShareCommentsProvider({
   children,
   sourceVersion,
+  changedAt,
   html = false
 }: {
   sourceVersion?: string
+  /** Another one when someone wrote, answered or resolved a comment. */
+  changedAt?: number
   html?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const [available, setAvailable] = useState(false)
+  const [hasFailed, setHasFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [comments, setComments] = useState<ArtifactShareComment[]>([])
   const [moving, moveComment] = useState<ArtifactShareComment | null>(null)
   const [composition, setComposition] = useState<{
@@ -94,17 +98,6 @@ export function ShareCommentsProvider({
     editor: ReturnType<typeof createCommentEditor>
   } | null>(null)
   const draft = composition?.target ?? null
-  const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
-  const [attentionCommentId, setAttentionCommentId] = useState<string | null>(null)
-  const attentionTimer = useRef(0)
-  const flashComment = useCallback((id: string) => {
-    window.clearTimeout(attentionTimer.current)
-    // Why null first: flashing the same comment twice must restart its animation.
-    setAttentionCommentId(null)
-    requestAnimationFrame(() => setAttentionCommentId(id))
-    attentionTimer.current = window.setTimeout(() => setAttentionCommentId(null), ATTENTION_MS)
-  }, [])
-  useEffect(() => () => window.clearTimeout(attentionTimer.current), [])
 
   const epoch = useRef(0)
   const pending = useRef(0)
@@ -113,7 +106,7 @@ export function ShareCommentsProvider({
     []
   )
 
-  // Why on return to the tab: other readers comment meanwhile; the page never polls on its own.
+  // Why also on return to the tab: other readers comment meanwhile, and an older Orca does not say when.
   useEffect(() => {
     let cancelled = false
     const load = (): void => {
@@ -122,7 +115,14 @@ export function ShareCommentsProvider({
       }
       const generation = ++epoch.current
       void fetchShareComments(html).then((loaded) => {
-        if (!cancelled && generation === epoch.current && loaded) {
+        if (cancelled || generation !== epoch.current) {
+          return
+        }
+        setHasFailed(loaded === null || loaded === 'failed')
+        if (loaded === 'failed') {
+          // One can still be written, and is sent once the computer answers.
+          setAvailable(true)
+        } else if (loaded) {
           // A remote deletion must not unmount an edit in progress.
           const editing = new Set(
             [
@@ -158,8 +158,9 @@ export function ShareCommentsProvider({
       cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [html])
+  }, [html, attempt, changedAt])
 
+  const chooseAgain = useCallback(() => setComposition(null), [])
   const cancelDraft = useCallback(() => {
     setComposition(null)
     moveComment(null)
@@ -207,7 +208,6 @@ export function ShareCommentsProvider({
           ? current
           : [...current, result.comment]
       )
-      setActiveCommentId(result.comment.id)
       setComposition(null)
       return result.comment
     },
@@ -279,35 +279,71 @@ export function ShareCommentsProvider({
     [html, write, t]
   )
 
+  const changeThread = useCallback(
+    async (ids: readonly string[], change: ArtifactShareThreadChange) => {
+      const changed = await write(() => changeShareThread(ids, change))
+      if (!changed?.length) {
+        toast.error(
+          changed
+            ? t(
+                'markdownReader.page.commentGone',
+                'Someone deleted this comment. Refresh the page.'
+              )
+            : t(
+                'auto.components.selfHostedArtifacts.shareViewer.commentEditFailed',
+                "Couldn't save the change. Check that the link still opens, then try again."
+              )
+        )
+        return false
+      }
+      const byId = new Map(changed.map((comment) => [comment.id, comment]))
+      setComments((current) => current.map((comment) => byId.get(comment.id) ?? comment))
+      return true
+    },
+    [write, t]
+  )
+  // Someone else deleted the one that is being moved.
+  const isMovedGone = moving !== null && !comments.some(({ id }) => id === moving.id)
+  useEffect(() => {
+    if (isMovedGone) {
+      cancelDraft()
+      toast.error(
+        t('markdownReader.page.commentGone', 'Someone deleted this comment. Refresh the page.')
+      )
+    }
+  }, [isMovedGone, cancelDraft, t])
+  const reload = useCallback(() => setAttempt((count) => count + 1), [])
+
   const value = useMemo<ShareCommentsState>(
     () => ({
       available,
+      hasFailed,
+      reload,
+      changeThread,
       comments,
       draft,
       editor: composition?.editor,
       startDraft,
       moving,
       moveComment,
+      chooseAgain,
       cancelDraft,
-      activeCommentId,
-      setActiveCommentId,
-      attentionCommentId,
-      flashComment,
       submit,
       editComment,
       deleteComment
     }),
     [
       available,
+      hasFailed,
+      reload,
+      changeThread,
       comments,
       draft,
       composition,
       moving,
       startDraft,
       cancelDraft,
-      activeCommentId,
-      attentionCommentId,
-      flashComment,
+      chooseAgain,
       submit,
       editComment,
       deleteComment

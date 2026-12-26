@@ -29,8 +29,8 @@ type MarkdownTableOfContentsPanelProps = {
   onNavigate: (id: string) => void
 }
 
-const TOC_LEVELS: MarkdownTocLevel[] = [1, 2, 3, 4, 5]
-const TOC_EXPAND_ALL_LEVEL: MarkdownTocLevel = 5
+const TOC_LEVELS: MarkdownTocLevel[] = [1, 2, 3, 4, 6]
+const TOC_EXPAND_ALL_LEVEL: MarkdownTocLevel = 6
 
 export function MarkdownTableOfContentsPanel({
   virtualized = false,

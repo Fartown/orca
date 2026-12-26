@@ -2,7 +2,8 @@ import { pathSpellingMatcher } from '../../../../../../shared/git/status/git-pat
 import { lazyWorktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import { useDiffCommentView } from '../../../diff-comments/use-diff-comment-owner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { computeEditorFontSize } from '../../../../../../shared/editor/editor-font-zoom'
+import { readerFontSize } from '../../../markdown-reader/layout/reading-layout'
+import { useReaderPreferences } from '../../../markdown-reader/layout/reader-preferences'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import { isMarkdownComment } from '@/lib/source-control/review/comments/diff-comment-compat'
 import { useDocumentImageRuntimeContext } from './use-document-image-runtime-context'
@@ -75,7 +76,6 @@ export function useMarkdownPreviewSourceFoundation({
   const addDiffComment = appStoreActions.addDiffComment
   const deleteDiffComment = appStoreActions.deleteDiffComment
   const updateDiffComment = appStoreActions.updateDiffComment
-  const clearDeliveredDiffComments = appStoreActions.clearDeliveredDiffComments
   const keybindings = useAppStoreKey('keybindings')
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const sourceOpenFile = useAppStoreKey('openFiles', (openFiles) =>
@@ -197,7 +197,7 @@ export function useMarkdownPreviewSourceFoundation({
     )
   }, [allDiffComments, sourceRelativePath, sourceRoutingWorktreeId])
   const editorFontZoomLevel = useAppStoreKey('editorFontZoomLevel')
-  const editorFontSize = computeEditorFontSize(14, editorFontZoomLevel)
+  const editorFontSize = readerFontSize(useReaderPreferences().textSize, editorFontZoomLevel)
   const isDark = useDocumentDarkTheme()
 
   const { renderedContent, readingPositionRef } = usePreserveSectionDuringExternalEdit(
@@ -243,7 +243,6 @@ export function useMarkdownPreviewSourceFoundation({
     addDiffComment,
     deleteDiffComment,
     updateDiffComment,
-    clearDeliveredDiffComments,
     keybindings,
     worktreesByRepo,
     commentOwner,

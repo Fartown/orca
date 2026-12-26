@@ -209,12 +209,11 @@ export function useMarkdownPreviewReviewActions({
     ]
   )
 
-  const { positions, commentsForRange: getMarkdownCommentsForRange } = usePreviewPositions(
-    rootRef,
-    markdownComments,
-    renderedContent,
-    foundation.canShowReviewTools
-  )
+  const {
+    positions,
+    spotOf,
+    commentsForRange: getMarkdownCommentsForRange
+  } = usePreviewPositions(rootRef, markdownComments, renderedContent, foundation.canShowReviewTools)
   const move = useMarkdownPositionChange(
     foundation.commentOwner,
     foundation.sourceRelativePath ?? '',
@@ -250,6 +249,7 @@ export function useMarkdownPreviewReviewActions({
 
   return {
     positions,
+    spotOf,
     move,
     owner: foundation.commentOwner,
     comments: markdownComments,

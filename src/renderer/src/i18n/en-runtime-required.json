@@ -3444,6 +3444,36 @@
     "liveTerminals_one": "{{count}} live terminal will reconnect after restart.",
     "liveTerminals_other": "{{count}} live terminals will reconnect after restart."
   },
+  "markdownReader": {
+    "changes": {
+      "count_one": "{{count}} change",
+      "count_other": "{{count}} changes",
+      "removedHere_one": "{{count}} paragraph was removed here",
+      "removedHere_other": "{{count}} paragraphs were removed here"
+    },
+    "info": {
+      "notes_one": "{{count}} comment",
+      "notes_other": "{{count}} comments",
+      "words_one": "{{formatted}} word",
+      "words_other": "{{formatted}} words"
+    },
+    "notes": {
+      "clearResolvedTitle_one": "Delete {{count}} resolved comment?",
+      "clearResolvedTitle_other": "Delete {{count}} resolved comments?",
+      "resolvedAll_one": "{{count}} comment resolved",
+      "resolvedAll_other": "{{count}} comments resolved"
+    },
+    "openNotes_one": "{{count}} open comment",
+    "openNotes_other": "{{count}} open comments",
+    "page": {
+      "copiedComments_one": "{{count}} comment copied",
+      "copiedComments_other": "{{count}} comments copied",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
+      "updated_one": "The document was updated: {{count}} change",
+      "updated_other": "The document was updated: {{count}} changes"
+    }
+  },
   "menu": {
     "about": "About Orca",
     "bringAllToFront": "Bring All to Front",

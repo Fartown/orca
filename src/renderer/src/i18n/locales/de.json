@@ -19755,7 +19755,6 @@
           "expandSection": "{{name}} ausklappen"
         },
         "EditorContent": {
-          "56dba34e1a": "(im Quelltextmodus bearbeiten)",
           "e4b074749d": "Metadaten",
           "9640d1d3db": "Die geänderte Version dieses Diffs wird als Vorschau angezeigt. Zum Prüfen der Änderungen in den Quelltextmodus wechseln.",
           "78541e254e": "Binärdatei geändert",
@@ -19893,7 +19892,6 @@
         },
         "MarkdownPreview": {
           "e4683f70c4": "Abbrechen",
-          "d737791433": "Notiz für die KI hinzufügen",
           "b1bfc04034": "Ausgewählter Text",
           "f37b98999e": "Diese Notiz",
           "2b2b31382c": "Metadaten",
@@ -19902,8 +19900,6 @@
           "12052c639c": "Suche schließen",
           "b42c41bd0d": "Nächsten Treffer anzeigen",
           "1febd97f5c": "Vorherigen Treffer anzeigen",
-          "ec77985138": "In Markdown-Vorschau suchen",
-          "517aea303b": "In Vorschau suchen",
           "f961e94057": "Notiz für Agenten kopieren",
           "94b520a96a": "Notiz kopiert",
           "13f94d760c": "Notiz hinzufügen",

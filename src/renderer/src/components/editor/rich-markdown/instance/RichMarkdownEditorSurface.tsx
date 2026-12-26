@@ -2,14 +2,13 @@ import {
   DeletedMarkdownDrafts,
   MarkdownReviewDrafts
 } from '../../../markdown-review-anchor-recovery/MarkdownReviewDrafts'
-import {
-  MarkdownPositionEditor,
-  useMarkdownPositionChange
-} from '../../../markdown-review-anchor-recovery/MarkdownPositionEditor'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import type React from 'react'
 import 'katex/dist/katex.min.css'
 import '@/assets/rich-markdown-editor.css'
+import { useIsInReader } from '../../../markdown-reader/reader-session'
+import { RichReaderParts } from '../../../markdown-reader/rich/RichReaderParts'
+import '../../../markdown-reader/reader-typography.css'
 import { EditorContent } from '@tiptap/react'
 import type { Editor } from '@tiptap/react'
 import { RichMarkdownTableOfContentsCollapse } from '../viewport/RichMarkdownTableOfContentsCollapse'
@@ -89,6 +88,7 @@ type RichMarkdownEditorSurfaceProps = {
   selectedDocLinkIndex: number
   annotationTarget: RichMarkdownAnnotationTarget | null
   annotationPopover: RichMarkdownAnnotationTarget | null
+  canAnnotate: boolean
   markdownSourceLineOffset: number
   tableOfContentsItems: MarkdownTocItem[]
   showTableOfContents: boolean
@@ -105,6 +105,7 @@ type RichMarkdownEditorSurfaceProps = {
     wholeWord: boolean
   }
   searchActions: {
+    openSearch: () => void
     closeSearch: () => void
     moveToMatch: (direction: 1 | -1) => void
     replaceAllMatches: () => void
@@ -139,7 +140,7 @@ type RichMarkdownEditorSurfaceProps = {
   onCopyReviewNotes: () => void
   onCopyReviewNote: (note: MarkdownReviewNote) => void
   onToggleReviewRail: () => void
-  onReviewNotesDelivered: (notes: readonly MarkdownReviewNote[]) => void
+  onReviewNotesDelivered: (notes: readonly MarkdownReviewNote[], agentName?: string) => void
   onReviewNoteSourceClick: (comment: DiffComment) => void
   onDeleteReviewComment: (comment: DiffComment) => void
   onSubmitReviewCommentEdit: (comment: DiffComment, body: string) => Promise<boolean>
@@ -183,6 +184,7 @@ export function RichMarkdownEditorSurface({
   selectedDocLinkIndex,
   annotationTarget,
   annotationPopover,
+  canAnnotate,
   markdownSourceLineOffset,
   tableOfContentsItems,
   showTableOfContents,
@@ -212,11 +214,11 @@ export function RichMarkdownEditorSurface({
   onCloseTableOfContents
 }: RichMarkdownEditorSurfaceProps): React.JSX.Element {
   const wrapCode = useRichMarkdownCodeWrap(editor)
-  const move = useMarkdownPositionChange(commentOwner, filePath, markdownComments)
+  const isInReader = useIsInReader()
   const surface = (
     <div className="rich-markdown-editor-layout" data-wrap-code={wrapCode}>
       <RichMarkdownTableOfContentsCollapse
-        open={showTableOfContents}
+        open={showTableOfContents && !isInReader}
         editor={editor}
         scrollContainerRef={scrollContainerRef}
       >
@@ -232,7 +234,7 @@ export function RichMarkdownEditorSurface({
         rootRef={rootRef}
         onFocusLeave={onFocusLeave}
         scrollContainerRef={scrollContainerRef}
-        reviewRailExpanded={reviewRailExpanded}
+        reviewRailExpanded={reviewRailExpanded && !isInReader}
         annotationPopoverFrom={annotationPopover?.from}
       >
         <DeletedMarkdownDrafts notes={markdownComments} />
@@ -260,12 +262,27 @@ export function RichMarkdownEditorSurface({
             <RichDocumentEmbeds editor={editor} fileId={fileId}>
               <EditorContent editor={editor} />
             </RichDocumentEmbeds>
+            {isInReader && editor ? (
+              <RichReaderParts
+                canAnnotate={canAnnotate}
+                onFind={searchActions.openSearch}
+                editor={editor}
+                scrollContainerRef={scrollContainerRef}
+                contents={tableOfContentsItems}
+                owner={commentOwner}
+                comments={markdownComments}
+                content={markdownReviewContent}
+                lineOffset={markdownSourceLineOffset}
+                isWriting={annotationPopover !== null}
+                onNavigate={onNavigateTableOfContentsItem}
+                onComment={onOpenAnnotationPopover}
+              />
+            ) : null}
             <RichMarkdownTableControls editor={editor} scrollContainerRef={scrollContainerRef} />
-            {reviewRailVisible && notePositions.length > 0 ? (
+            {reviewRailVisible && !isInReader && notePositions.length > 0 ? (
               <RichMarkdownReviewNoteLayer
                 owner={commentOwner}
                 positions={notePositions}
-                moveNote={annotationPopover || move.note ? undefined : move.start}
                 activeCommentId={activeReviewCommentId}
                 attentionCommentId={attentionReviewCommentId}
                 copiedCommentId={copiedReviewNoteId}
@@ -353,36 +370,27 @@ export function RichMarkdownEditorSurface({
             onClose={onCloseDocLinkMenu}
           />
         ) : null}
-        {move.note && commentOwner && editor && reviewRailVisible && !annotationPopover ? (
-          <MarkdownPositionEditor
-            key={move.note.id}
-            owner={commentOwner}
-            comment={move.note}
-            notes={markdownComments}
-            editor={editor}
-            offset={markdownSourceLineOffset}
-            onCancel={move.cancel}
-          />
-        ) : null}
         <RichMarkdownAnnotationOverlay
-          target={move.note ? null : annotationTarget}
+          target={isInReader ? null : annotationTarget}
           popover={annotationPopover}
           markdownSourceLineOffset={markdownSourceLineOffset}
           onOpenPopover={onOpenAnnotationPopover}
           onCancelPopover={onCancelAnnotationPopover}
           onSubmit={onSubmitAnnotation}
         />
-        <RichMarkdownReviewRailActions
-          owner={commentOwner}
-          worktreeId={worktreeId}
-          filePath={filePath}
-          notes={markdownComments}
-          railOpen={reviewRailOpen}
-          unsentScope={unsentMarkdownReviewScope}
-          onToggleRail={onToggleReviewRail}
-          onCopyNotes={onCopyReviewNotes}
-          onDelivered={onReviewNotesDelivered}
-        />
+        {isInReader ? null : (
+          <RichMarkdownReviewRailActions
+            owner={commentOwner}
+            worktreeId={worktreeId}
+            filePath={filePath}
+            notes={markdownComments}
+            railOpen={reviewRailOpen}
+            unsentScope={unsentMarkdownReviewScope}
+            onToggleRail={onToggleReviewRail}
+            onCopyNotes={onCopyReviewNotes}
+            onDelivered={onReviewNotesDelivered}
+          />
+        )}
       </RichMarkdownEditorShell>
     </div>
   )

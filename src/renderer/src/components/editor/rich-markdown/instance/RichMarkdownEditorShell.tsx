@@ -1,5 +1,7 @@
 import type React from 'react'
 import type { Editor } from '@tiptap/react'
+import { readerFontSize } from '../../../markdown-reader/layout/reading-layout'
+import { useReaderPreferences } from '../../../markdown-reader/layout/reader-preferences'
 import { useRichMarkdownWidthToggle } from '../viewport/use-rich-markdown-width-toggle'
 
 /** Owns the review rail's lagged width state, so applying it re-renders only this shell. */
@@ -29,8 +31,10 @@ export function RichMarkdownEditorShell({
     scrollContainerRef,
     annotationPopoverFrom
   )
-  const style: React.CSSProperties & { '--editor-font-zoom-level': number } = {
-    '--editor-font-zoom-level': editorFontZoomLevel
+  const { textSize } = useReaderPreferences()
+  const style: React.CSSProperties & Record<`--${string}`, number | string> = {
+    '--editor-font-zoom-level': editorFontZoomLevel,
+    '--rich-md-font-size': `${readerFontSize(textSize, editorFontZoomLevel)}px`
   }
   return (
     <div

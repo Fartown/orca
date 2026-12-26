@@ -1,19 +1,17 @@
-import React, { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
-import { MessageSquarePlus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
-import { captureShareCommentSelection, ShareCommentPage } from './share-comment-anchors'
-import { SHARE_COMMENT_ID_ATTRIBUTE } from './share-comment-blocks'
+import { useEffect, useEffectEvent, useLayoutEffect, useState, type RefObject } from 'react'
+import type { ArtifactShareComment } from '../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import {
   SHARE_DRAFT_PLACEMENT_ID,
   shareCommentFoldedSummary,
   useShareCommentPlacements,
   type ShareCommentPlacements
 } from './ShareCommentPlacements'
-import { useShareComments, type ShareCommentDraft } from './share-viewer-comments-state'
+import { useShareComments } from './share-viewer-comments-state'
 
-// Space between a line's text and its underline.
-const UNDERLINE_GAP_PX = 2
+// Space between a line's text and its underline, which is the lower edge of the mark.
+const UNDERLINE_GAP_PX = 3
+/** What does something of its own when it is pressed. */
+const CONTROL = 'a, button, summary, input, textarea'
 
 type Mark = {
   key: string
@@ -21,8 +19,11 @@ type Mark = {
   left: number
   top: number
   width: number
-  /** Of a block without words, which is marked as a whole. */
-  height?: number
+  height: number
+  /** Else it is around a block without words. */
+  isLine: boolean
+  /** The large title is over the bar, and so is the line below it. */
+  isInTitle: boolean
 }
 
 /** Each piece of a range's text; inline code is flagged, its smaller font must not set the line. */
@@ -61,6 +62,9 @@ function textLineRects(range: Range): { rect: DOMRect; code: boolean }[] {
 
 /** One underline per visual line, just below its prose (code chips have their own padding). */
 function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
+  const start = ranges[0]?.startContainer.parentElement
+  const isInTitle = start?.closest('.share-title') != null
+  const box = start?.closest('.tableWrapper, pre')?.getBoundingClientRect()
   const lines: {
     top: number
     bottom: number
@@ -69,7 +73,19 @@ function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
     textBottom: number | null
     codeBottom: number
   }[] = []
-  for (const { rect, code } of ranges.flatMap(textLineRects)) {
+  for (const { rect: whole, code } of ranges.flatMap(textLineRects)) {
+    // What a table or a line of code has scrolled out of its box has no line under it.
+    const rect = box
+      ? new DOMRect(
+          Math.max(whole.left, box.left),
+          whole.top,
+          Math.min(whole.right, box.right) - Math.max(whole.left, box.left),
+          whole.height
+        )
+      : whole
+    if (rect.width <= 0) {
+      continue
+    }
     const middle = (rect.top + rect.bottom) / 2
     const line = lines.find((candidate) => middle > candidate.top && middle < candidate.bottom)
     if (line) {
@@ -95,16 +111,26 @@ function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
     key: `${id}:${index}`,
     id,
     left: line.left - origin.left,
-    top: (line.textBottom ?? line.codeBottom) - origin.top + UNDERLINE_GAP_PX,
-    width: line.right - line.left
+    top: line.top - origin.top,
+    width: line.right - line.left,
+    height: (line.textBottom ?? line.codeBottom) - line.top + UNDERLINE_GAP_PX,
+    isLine: true,
+    isInTitle
   }))
 }
 
 function blockMark(id: string, block: HTMLElement, origin: DOMRect): Mark {
-  // What is after the first one is the button and, on a narrow page, the comments.
   const rect = (block.firstElementChild ?? block).getBoundingClientRect()
-  const { width, height } = rect
-  return { key: id, id, left: rect.left - origin.left, top: rect.top - origin.top, width, height }
+  return {
+    key: id,
+    id,
+    left: rect.left - origin.left,
+    top: rect.top - origin.top,
+    width: rect.width,
+    height: rect.height,
+    isLine: false,
+    isInTitle: false
+  }
 }
 
 /** Text in a folded section has no box. */
@@ -129,10 +155,16 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   return range ? { node: range.startContainer, offset: range.startOffset } : null
 }
 
-/** Comments under a click: text comments whose text holds the caret, else whole-block ones. */
-function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): string[] {
-  const caret = caretAt(event.clientX, event.clientY)
-  const onText: string[] = []
+const isOnRange = (range: Range, x: number, y: number): boolean =>
+  [...range.getClientRects()].some(
+    ({ left, right, top, bottom }) => x >= left && x <= right && y >= top && y <= bottom
+  )
+
+/** Comments under a press: those on the words that are pressed, the shortest first, else those on the block. */
+export function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): string[] {
+  const { clientX, clientY } = event
+  const caret = caretAt(clientX, clientY)
+  const onText: { id: string; length: number }[] = []
   const onBlock: string[] = []
   for (const [id, placement] of placements) {
     if (id === SHARE_DRAFT_PLACEMENT_ID) {
@@ -141,9 +173,12 @@ function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): stri
     if (
       placement.kind === 'text' &&
       caret &&
-      placement.ranges.some((range) => range.isPointInRange(caret.node, caret.offset))
+      placement.ranges.some(
+        (range) =>
+          range.isPointInRange(caret.node, caret.offset) && isOnRange(range, clientX, clientY)
+      )
     ) {
-      onText.push(id)
+      onText.push({ id, length: placement.ranges.join('').length })
     } else if (
       placement.kind === 'block' &&
       event.target instanceof Node &&
@@ -152,176 +187,113 @@ function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): stri
       onBlock.push(id)
     }
   }
-  return onText.length > 0 ? onText : onBlock
+  return onText.length > 0
+    ? onText.sort((a, b) => a.length - b.length).map(({ id }) => id)
+    : onBlock
 }
 
 /**
- * Marks what each comment is about with a dashed line under its selected text, or around a drawing or a page while its card is pointed at. Clicking marked text brings its card forward, cycling through comments that overlap.
+ * Marks what each comment is about with a line under its text, or around a drawing or a page while
+ * it is the chosen one. A press on marked text chooses its comment, and the next one that it has.
  */
 export function ShareCommentHighlights({
-  bodyRef
+  bodyRef,
+  comments,
+  currentId,
+  onChoose
 }: {
   bodyRef: RefObject<HTMLDivElement | null>
+  comments: readonly ArtifactShareComment[]
+  /** The one that is chosen in the list, while the list is open. */
+  currentId: string | undefined
+  onChoose: (comment: ArtifactShareComment) => void
 }): React.JSX.Element | null {
-  const { draft, activeCommentId, setActiveCommentId, attentionCommentId, flashComment } =
-    useShareComments()
+  const { draft } = useShareComments()
   const placements = useShareCommentPlacements()
   const [marks, setMarks] = useState<Mark[]>([])
 
   useLayoutEffect(() => {
     const body = bodyRef.current
-    setMarks(body ? marksFor(placements, body.getBoundingClientRect()) : [])
+    if (!body) {
+      setMarks([])
+      return
+    }
+    const draw = (): void => setMarks(marksFor(placements, body.getBoundingClientRect()))
+    draw()
+    // A table or a line of code that scrolls takes its words along.
+    let frame = 0
+    const onScroll = (): void => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(draw)
+    }
+    body.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      body.removeEventListener('scroll', onScroll, true)
+    }
   }, [bodyRef, placements])
 
+  const choose = useEffectEvent((event: MouseEvent): void => {
+    if (
+      window.getSelection()?.isCollapsed === false ||
+      (event.target instanceof Element && event.target.closest(CONTROL))
+    ) {
+      return
+    }
+    const ids = commentsAt(placements, event)
+    const id = ids[(currentId ? ids.indexOf(currentId) + 1 : 0) % ids.length]
+    const comment = comments.find((one) => one.id === id)
+    if (comment) {
+      onChoose(comment)
+    }
+  })
   useEffect(() => {
     const body = bodyRef.current
     if (!body) {
       return
     }
-    const onClick = (event: MouseEvent): void => {
-      if (window.getSelection()?.isCollapsed === false) {
-        return
+    // Only the element that is pointed at: a class around the text would restyle all of it.
+    let pointed: HTMLElement | null = null
+    const onMove = (event: PointerEvent): void => {
+      if (pointed !== event.target) {
+        pointed?.style.removeProperty('cursor')
+        pointed = event.target instanceof HTMLElement ? event.target : null
       }
-      const ids = commentsAt(placements, event)
-      if (ids.length === 0) {
-        return
+      if (pointed && !pointed.closest(CONTROL)) {
+        pointed.style.cursor = commentsAt(placements, event).length > 0 ? 'pointer' : ''
       }
-      const current = activeCommentId ? ids.indexOf(activeCommentId) : -1
-      const id = ids[(current + 1) % ids.length] ?? ids[0]
-      if (!id) {
-        return
-      }
-      setActiveCommentId(id)
-      flashComment(id)
-      body
-        .querySelector(`[${SHARE_COMMENT_ID_ATTRIBUTE}="${id}"]`)
-        // As the app's rail centers a note's card when its text is clicked.
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     }
-    body.addEventListener('click', onClick)
-    return () => body.removeEventListener('click', onClick)
-  }, [activeCommentId, bodyRef, flashComment, placements, setActiveCommentId])
+    body.addEventListener('click', choose)
+    body.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      pointed?.style.removeProperty('cursor')
+      body.removeEventListener('click', choose)
+      body.removeEventListener('pointermove', onMove)
+    }
+  }, [bodyRef, placements])
 
   if (marks.length === 0) {
     return null
   }
-  const active = draft ? SHARE_DRAFT_PLACEMENT_ID : activeCommentId
-  // Why sorted: the emphasized comment paints last, over any comment sharing its text.
-  const ordered = [...marks].sort(
-    (left, right) => Number(left.id === active) - Number(right.id === active)
-  )
+  const active = draft ? SHARE_DRAFT_PLACEMENT_ID : currentId
+  const resolved = new Set(comments.flatMap(({ id, resolvedAt }) => (resolvedAt ? [id] : [])))
   return (
     <div className="orca-share-comment-marks" aria-hidden="true">
-      {ordered.map((mark) => (
+      {marks.map((mark) => (
         <span
           key={mark.key}
           className={[
-            mark.height === undefined ? 'is-line' : 'is-block',
+            mark.isLine ? 'is-line' : 'is-block',
             mark.id === active ? 'is-active' : '',
-            mark.id === attentionCommentId ? 'is-attention' : ''
+            mark.id === SHARE_DRAFT_PLACEMENT_ID ? 'is-draft' : '',
+            resolved.has(mark.id) ? 'is-resolved' : '',
+            mark.isInTitle ? 'is-in-title' : ''
           ]
             .filter(Boolean)
             .join(' ')}
           style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}
         />
       ))}
-    </div>
-  )
-}
-
-type SelectionTarget = { draft: ShareCommentDraft; top: number; left: number }
-
-/** The selection's text, its offsets in the blocks it covers and its exact source lines. */
-function readSelection(body: HTMLElement): SelectionTarget | null {
-  const selection = window.getSelection()
-  if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
-    return null
-  }
-  const range = selection.getRangeAt(0)
-  if (!range.intersectsNode(body)) {
-    return null
-  }
-  const draft = captureShareCommentSelection(new ShareCommentPage(body), range)
-  if (!draft) {
-    return null
-  }
-  const rects = range.getClientRects()
-  const anchor = [...rects].at(-1) ?? range.getBoundingClientRect()
-  return {
-    draft,
-    top: anchor.bottom + 42 < window.innerHeight ? anchor.bottom + 6 : Math.max(8, anchor.top - 38),
-    left: Math.max(8, Math.min(anchor.right - 40, window.innerWidth - 120))
-  }
-}
-
-/** A floating "Comment" button under any text the reader selects in the document. */
-export function ShareSelectionCommentButton({
-  bodyRef,
-  scrollRef
-}: {
-  bodyRef: RefObject<HTMLDivElement | null>
-  scrollRef: RefObject<HTMLDivElement | null>
-}): React.JSX.Element | null {
-  const { available, draft, moving, startDraft } = useShareComments()
-  const [target, setTarget] = useState<SelectionTarget | null>(null)
-  const t = useTranslate()
-  const label = moving
-    ? t('auto.components.selfHostedArtifacts.shareViewer.reselect', 'Change position')
-    : t('auto.components.selfHostedArtifacts.shareViewer.commentSelection', 'Comment')
-
-  useEffect(() => {
-    if (!available) {
-      return
-    }
-    let frame = 0
-    const update = (): void => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const body = bodyRef.current
-        setTarget(body ? readSelection(body) : null)
-      })
-    }
-    // Why follow the scroll: the selection stays, so its button must stay under it.
-    const scroller = scrollRef.current
-    document.addEventListener('selectionchange', update)
-    scroller?.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    return () => {
-      cancelAnimationFrame(frame)
-      document.removeEventListener('selectionchange', update)
-      scroller?.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-    }
-  }, [available, bodyRef, scrollRef])
-
-  if (!target || draft) {
-    return null
-  }
-  return (
-    <div
-      className="fixed z-40 rounded-md shadow-floating"
-      style={{ top: target.top, left: target.left }}
-    >
-      <Button
-        size="sm"
-        onClick={(event) => {
-          if (event.detail === 0) {
-            startDraft(target.draft)
-            window.getSelection()?.removeAllRanges()
-            setTarget(null)
-          }
-        }}
-        // Why pointerdown: by click time a tap has collapsed the selection and removed this button.
-        onPointerDown={(event) => {
-          event.preventDefault()
-          startDraft(target.draft)
-          window.getSelection()?.removeAllRanges()
-          setTarget(null)
-        }}
-      >
-        <MessageSquarePlus />
-        {label}
-      </Button>
     </div>
   )
 }

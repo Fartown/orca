@@ -12,6 +12,7 @@ type RichMarkdownAnnotationHighlightState = {
 export type RichMarkdownAnnotationHighlightRange = {
   from: number
   to: number
+  isResolved?: boolean
 }
 
 type RichMarkdownAnnotationHighlightMeta = {
@@ -39,7 +40,7 @@ function createAnnotationDecorations(
         : Decoration.inline(from, to, {
             class: range.active
               ? 'rich-markdown-annotation-selection rich-markdown-annotation-selection-active'
-              : 'rich-markdown-annotation-selection'
+              : `rich-markdown-annotation-selection${range.range.isResolved ? ' is-resolved' : ''}`
           })
     })
     .filter((decoration): decoration is Decoration => decoration !== null)
@@ -55,7 +56,7 @@ function mapAnnotationRange(
   }
   const from = transaction.mapping.map(Math.min(range.from, range.to), 1)
   const to = transaction.mapping.map(Math.max(range.from, range.to), -1)
-  return from < to ? { from, to } : null
+  return from < to ? { ...range, from, to } : null
 }
 
 function createRichMarkdownAnnotationHighlightPlugin(): Plugin<RichMarkdownAnnotationHighlightState> {

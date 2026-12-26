@@ -13,23 +13,24 @@ export type ShareCommentPlacements = ReadonlyMap<string, ShareCommentPlacement>
 const ShareCommentPlacementsContext = React.createContext<ShareCommentPlacements>(new Map())
 
 /**
- * Places every comment and the draft once per layout, so underlines, the rail, inline cards and
- * the earlier-version list never disagree about where a comment is.
+ * Places every comment and the draft once per layout, so underlines, bubbles and the list
+ * never disagree about where a comment is.
  */
 export function ShareCommentPlacementsProvider({
   bodyRef,
-  markdown,
+  revision,
   children
 }: {
   bodyRef: RefObject<HTMLDivElement | null>
-  markdown: string
+  /** Another one when the text was drawn anew. */
+  revision: number
   children: React.ReactNode
 }): React.JSX.Element {
   const { available, comments, draft } = useShareComments()
   const [placements, setPlacements] = useState<ShareCommentPlacements>(() => new Map())
   const [layoutRevision, setLayoutRevision] = useState(0)
 
-  // Why: images, fonts, diagrams, the TOC and folded sections move text after first paint.
+  // Why: images, fonts, diagrams, the panels and folded sections move text after first paint.
   useEffect(() => {
     const body = bodyRef.current
     if (!body) {
@@ -57,6 +58,10 @@ export function ShareCommentPlacementsProvider({
       setPlacements(new Map())
       return
     }
+    // Before the text is there nothing can be said about where a comment is.
+    if (body.querySelector('.share-preparing')) {
+      return
+    }
     const page = new ShareCommentPage(body)
     const next = new Map<string, ShareCommentPlacement>()
     for (const comment of comments) {
@@ -73,7 +78,7 @@ export function ShareCommentPlacementsProvider({
       next.set(SHARE_DRAFT_PLACEMENT_ID, placeShareComment(page, draft))
     }
     setPlacements(next)
-  }, [available, bodyRef, comments, draft, markdown, layoutRevision])
+  }, [available, bodyRef, comments, draft, revision, layoutRevision])
 
   return (
     <ShareCommentPlacementsContext.Provider value={placements}>
@@ -113,26 +118,37 @@ export function shareCommentFoldedSummary(element: Element | null): HTMLElement 
   return folded?.querySelector<HTMLElement>(':scope > summary') ?? null
 }
 
-/** Viewport top of what a placed comment is about (including fuzzy/nearby unresolved anchors). */
-export function shareCommentPlacementTop(
-  placement: ShareCommentPlacement | undefined
-): number | null {
-  const element = shareCommentPlacementElement(placement)
-  const folded = shareCommentFoldedSummary(element)
-  if (folded) {
-    return folded.getBoundingClientRect().top
-  }
-  const firstRange =
+/** Where what a comment is about starts, to sort by and to find its heading; null when it is gone. */
+export function shareCommentStart(placement: ShareCommentPlacement | undefined): Node | null {
+  const node = shareCommentPlacementElement(placement)
+  const range =
     placement?.kind === 'text'
       ? placement.ranges[0]
       : placement?.kind === 'unresolved'
         ? placement.anchorRanges?.[0]
         : undefined
-  if (firstRange) {
-    const rangeTop = (firstRange.getClientRects()[0] ?? firstRange.getBoundingClientRect())?.top
-    if (rangeTop !== undefined) {
-      return rangeTop
-    }
+  const start = range?.startContainer ?? node
+  return start?.isConnected ? start : null
+}
+
+/** The lines on the screen that a comment is about, or its block. */
+export function shareCommentRects(placement: ShareCommentPlacement | undefined): DOMRect[] {
+  const element = shareCommentPlacementElement(placement)
+  if (!placement || !element?.isConnected) {
+    return []
   }
-  return element ? element.getBoundingClientRect().top : null
+  const folded = shareCommentFoldedSummary(element)
+  if (folded) {
+    return [folded.getBoundingClientRect()]
+  }
+  const ranges =
+    placement.kind === 'text'
+      ? placement.ranges
+      : placement.kind === 'unresolved'
+        ? placement.anchorRanges
+        : undefined
+  const lines = (ranges ?? [])
+    .flatMap((range) => [...range.getClientRects()])
+    .filter(({ width }) => width > 0)
+  return lines.length > 0 ? lines : [element.getBoundingClientRect()]
 }

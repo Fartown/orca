@@ -1,0 +1,123 @@
+export const READING_WIDTHS = ['narrow', 'medium', 'wide'] as const
+export type ReadingWidth = (typeof READING_WIDTHS)[number]
+export const TEXT_SIZES = ['small', 'medium', 'large'] as const
+export type TextSize = (typeof TEXT_SIZES)[number]
+/** `auto`: beside the text when there is room for it. The other two are what the reader chose. */
+export type PanelChoice = 'auto' | 'open' | 'closed'
+
+/** One CJK character is as wide as the font size, so a width is a number of characters. */
+export const READING_CHARACTERS: Record<ReadingWidth, number> = {
+  narrow: 48,
+  medium: 64,
+  wide: Infinity
+}
+const TEXT_SIZE_PX: Record<TextSize, number> = { small: 14, medium: 15, large: 17 }
+
+/** Panels keep this far from the pane; what opens them is in that margin. */
+const EDGE = 40
+export const NOTES_PANEL_WIDTH = 280
+const NAV_GAP = 32
+/** The column between the text and the notes, where the bubbles are. */
+const NOTES_GAP = 36
+const COLLAPSED_START = 56
+const COLLAPSED_END = 80
+/** A width that is less than this much wider than the one before does not look like another. */
+const STEP = 1.2
+
+export const characterSize = (textSize: TextSize): number => TEXT_SIZE_PX[textSize]
+
+export function readerFontSize(textSize: TextSize, zoomLevel: number): number {
+  return Math.max(8, TEXT_SIZE_PX[textSize] + zoomLevel)
+}
+
+export type ReadingLayout = {
+  /** Where the text starts, and how wide it is. */
+  left: number
+  size: number
+  navDocked: boolean
+  notesDocked: boolean
+  /** Whether opening that side alone puts it beside the text rather than over it. */
+  navFits: boolean
+  notesFit: boolean
+  bothFit: boolean
+}
+
+export function readingLayout({
+  pane,
+  width,
+  fontSize,
+  navWidth,
+  hasNav,
+  hasNotes,
+  hasOpenNotes,
+  nav,
+  notes
+}: {
+  pane: number
+  width: ReadingWidth
+  fontSize: number
+  navWidth: number
+  hasNav: boolean
+  hasNotes: boolean
+  /** Without any the panel only opens when it is asked for. */
+  hasOpenNotes: boolean
+  nav: PanelChoice
+  notes: PanelChoice
+}): ReadingLayout {
+  const level = READING_WIDTHS.indexOf(width)
+  const opensNotes = notes === 'auto' && hasOpenNotes
+  const ideal = READING_CHARACTERS[width] * fontSize
+  const least = READING_CHARACTERS.narrow * fontSize
+  const navSide = EDGE + navWidth + NAV_GAP
+  const notesSide = NOTES_GAP + NOTES_PANEL_WIDTH + EDGE
+  const startOf = (docked: boolean): number => (docked ? navSide : COLLAPSED_START)
+  const endOf = (docked: boolean): number =>
+    docked ? notesSide : hasNotes ? COLLAPSED_END : COLLAPSED_START
+  const roomFor = (navDocked: boolean, notesDocked: boolean): number =>
+    Math.max(0, pane - startOf(navDocked) - endOf(notesDocked))
+
+  const placed = (): Omit<ReadingLayout, 'left' | 'bothFit'> => {
+    if (level === 0) {
+      // The narrow text stays in the middle, whatever is opened beside it.
+      const size = Math.min(ideal, roomFor(false, false))
+      const side = Math.floor((pane - size) / 2)
+      const navFits = hasNav && side >= navSide
+      const notesFit = hasNotes && side >= notesSide
+      return {
+        size,
+        navFits,
+        notesFit,
+        navDocked: navFits && nav !== 'closed',
+        notesDocked: notesFit && (notes === 'open' || opensNotes)
+      }
+    }
+    const enough = READING_CHARACTERS[READING_WIDTHS[level - 1]!] * fontSize * STEP
+    const navFits = hasNav && roomFor(true, false) >= least
+    const notesFit = hasNotes && roomFor(false, true) >= least
+    const isNavChosen = navFits && nav === 'open'
+    const areNotesChosen = notesFit && notes === 'open' && roomFor(isNavChosen, true) >= least
+    const navDocked =
+      isNavChosen || (hasNav && nav === 'auto' && roomFor(true, areNotesChosen) >= enough)
+    // Not by itself once the other side is closed: a button moves only its own side.
+    const notesDocked =
+      areNotesChosen || (hasNotes && opensNotes && roomFor(hasNav, true) >= enough)
+    return {
+      navFits,
+      notesFit,
+      navDocked,
+      notesDocked,
+      size: Math.min(ideal, roomFor(navDocked, notesDocked))
+    }
+  }
+
+  const layout = placed()
+  const { size, navDocked, notesDocked } = layout
+  const start = startOf(navDocked)
+  const end = pane - endOf(notesDocked) - size
+  return {
+    ...layout,
+    // In the middle of the pane, unless a panel is in the way.
+    left: Math.max(start, Math.min(Math.floor((pane - size) / 2), end)),
+    bothFit: level === 0 || roomFor(true, true) >= least
+  }
+}

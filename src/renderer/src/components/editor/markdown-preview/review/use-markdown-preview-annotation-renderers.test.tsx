@@ -108,10 +108,10 @@ describe('useMarkdownPreviewAnnotationRenderers composer quote', () => {
       'Second sentence.'
     )
 
-    fireEvent.change(screen.getByPlaceholderText('Add note for the AI'), {
+    fireEvent.change(screen.getByPlaceholderText('Write a comment'), {
       target: { value: 'Tighten phrasing' }
     })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add note' })[1]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Comment' }))
 
     await waitFor(() => {
       expect(addDiffComment).toHaveBeenCalledWith(

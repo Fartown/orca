@@ -44,3 +44,18 @@ export function holdPageGrounds(moved: Element): void {
     held.set(frame, window.setTimeout(release, HELD_MS))
   }
 }
+
+/** On paper a browser leaves out what the page in a frame stands on. */
+function standOnGrounds(event: Event): void {
+  for (const frame of document.querySelectorAll('iframe')) {
+    const ground = grounds.get(frame)
+    if (ground !== undefined) {
+      frame.style.background = event.type === 'beforeprint' ? ground : ''
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeprint', standOnGrounds)
+  window.addEventListener('afterprint', standOnGrounds)
+}

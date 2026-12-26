@@ -14,6 +14,10 @@ import EditorViewToggle, {
   SVG_VIEW_MODE_METADATA
 } from '../../view-mode/EditorViewToggle'
 import type { CustomEditorToggleValue, EditorToggleValue } from '../../view-mode/EditorViewToggle'
+import { isUnsentNote } from '../../../../../../shared/markdown-reader/note-thread'
+import { ReaderHeaderControls } from '../../../markdown-reader/layout/ReaderHeaderControls'
+import { ReaderMenuItems } from '../../../markdown-reader/layout/ReaderMenuItems'
+import { MARKDOWN_VIEW_MODE_METADATA } from '../../../markdown-reader/layout/reader-view-modes'
 import { MarkdownDefaultViewContextMenu } from '../../view-mode/MarkdownDefaultViewContextMenu'
 import type { EditorHeaderOpenFileState } from './editor-header'
 import { DiffNotesSendMenu } from '../../diff/review/DiffNotesSendMenu'
@@ -125,7 +129,7 @@ export function EditorPanelHeader({
       activeFile.relativePath,
       lazyWorktreeHostFoldsUnicodeSpellings(activeFile.worktreeId)
     )
-    return diffComments.some((comment) => !comment.sentAt && matchesPath(comment.filePath))
+    return diffComments.some((comment) => isUnsentNote(comment) && matchesPath(comment.filePath))
   }, [activeFile.relativePath, activeFile.worktreeId, diffComments])
   const diffWordWrap = useAppStoreKey('settings', (settings) => settings?.diffWordWrap === true)
   const diffShowWhitespace = useAppStoreKey(
@@ -143,24 +147,36 @@ export function EditorPanelHeader({
 
   // Why: Markdown edit tabs expose the default view on right-click; other files keep a plain switcher.
   const canSetMarkdownDefaultView = isMarkdown && activeFile.mode === 'edit'
+  const hasReader = canShowMarkdownTableOfContents && activeFile.mode !== 'diff'
+  // A reader has its own contents and front matter.
+  const isReader =
+    hasReader &&
+    !isMarkdownTableOfContentsDisabled &&
+    !isDiffSurface &&
+    effectiveToggleValue !== 'changes'
   const editorViewToggle = (
-    <EditorViewToggle
-      value={effectiveToggleValue}
-      modes={availableEditorToggleModes}
-      onChange={onEditorToggleChange}
-      metadataOverride={
-        isCsv
-          ? CSV_VIEW_MODE_METADATA
-          : isNotebook
-            ? NOTEBOOK_VIEW_MODE_METADATA
-            : isSvg
-              ? SVG_VIEW_MODE_METADATA
-              : Object.keys(customEditorTitles).length > 0
-                ? CUSTOM_EDITOR_SOURCE_METADATA
-                : undefined
-      }
-      customEditorTitles={customEditorTitles}
-    />
+    <div className={hasReader ? 'markdown-reader-pill markdown-reader-views' : 'contents'}>
+      <EditorViewToggle
+        value={effectiveToggleValue}
+        modes={availableEditorToggleModes}
+        onChange={onEditorToggleChange}
+        metadataOverride={
+          isCsv
+            ? CSV_VIEW_MODE_METADATA
+            : isNotebook
+              ? NOTEBOOK_VIEW_MODE_METADATA
+              : isSvg
+                ? SVG_VIEW_MODE_METADATA
+                : Object.keys(customEditorTitles).length > 0
+                  ? CUSTOM_EDITOR_SOURCE_METADATA
+                  : canSetMarkdownDefaultView
+                    ? MARKDOWN_VIEW_MODE_METADATA
+                    : undefined
+        }
+        customEditorTitles={customEditorTitles}
+        showLabels={hasReader}
+      />
+    </div>
   )
 
   return (
@@ -321,7 +337,8 @@ export function EditorPanelHeader({
         ) : (
           editorViewToggle
         ))}
-      {canShowMarkdownTableOfContents && (
+      {hasReader ? <ReaderHeaderControls disabled={!isReader} /> : null}
+      {canShowMarkdownTableOfContents && activeFile.mode === 'diff' && (
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -355,7 +372,9 @@ export function EditorPanelHeader({
         </TooltipProvider>
       )}
       {!isDiffSurface && createArtifactRequest ? (
-        <EditorFileLanShareButton file={activeFile} className="size-6 [&_svg]:size-3.5!" />
+        <div className={hasReader ? 'markdown-reader-share' : 'contents'}>
+          <EditorFileLanShareButton file={activeFile} className="size-6 [&_svg]:size-3.5!" />
+        </div>
       ) : null}
       <EditorPanelActionsMenu
         fileLocationActions={
@@ -366,13 +385,14 @@ export function EditorPanelHeader({
           ) : undefined
         }
         reloadAction={reloadControls.menuItem}
+        readerItems={isReader ? <ReaderMenuItems /> : undefined}
         isDiffSurface={isDiffSurface}
         diffWordWrap={diffWordWrap}
         diffShowWhitespace={diffShowWhitespace}
         editorWordWrap={editorWordWrap}
         shouldShowMarkdownExportAction={shouldShowMarkdownExportAction}
         canExportMarkdownToPdf={canExportMarkdownToPdf}
-        canShowMarkdownFrontmatterToggle={canShowMarkdownFrontmatterToggle}
+        canShowMarkdownFrontmatterToggle={canShowMarkdownFrontmatterToggle && !isReader}
         markdownFrontmatterVisible={markdownFrontmatterVisible}
         onToggleDiffWordWrap={() => void updateSettings({ diffWordWrap: !diffWordWrap })}
         onToggleDiffWhitespace={() =>

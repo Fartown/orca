@@ -24,8 +24,8 @@ describe('artifact share viewer build', () => {
     const { directory, manifest } = await buildInto({ portable: false })
     const css = readFileSync(join(directory, manifest.style), 'utf8')
 
-    // The TOC panel and callouts are app components; their utilities exist only if the graph was scanned.
-    expect(css).toContain('.markdown-toc-panel')
+    // Callouts are an app component; their utilities exist only if the graph was scanned.
+    expect(css).toContain('.share-panel')
     expect(css).toContain('.border-callout-note')
     expect(css).toContain('--editor-surface')
     expect(readdirSync(directory).some((name) => /^Geist-Variable\..+\.woff2$/.test(name))).toBe(
@@ -37,9 +37,13 @@ describe('artifact share viewer build', () => {
     const { directory } = await buildInto({ portable: true })
     const files = [
       'board.orcad.js',
+      'diagrams.orcad.js',
+      'highlights.orcad.wasm',
       'html-box-frame.orcad.html',
       'html-box.orcad.js',
+      'html-lines.orcad.js',
       'manifest.json',
+      'math.orcad.js',
       'viewer.orcad.css',
       'viewer.orcad.js'
     ]
@@ -62,7 +66,9 @@ describe('artifact share viewer build', () => {
     // By file, a name only its own code holds.
     const markers = {
       board: 'data-board-outline',
-      'html-box': 'data-html-box'
+      'html-box': 'orca.htmlBox/',
+      math: 'KaTeX parse error',
+      'html-lines': 'content-visibility'
     }
     for (const portable of [false, true]) {
       const { directory, manifest } = await buildInto({ portable })

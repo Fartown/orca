@@ -1,56 +1,55 @@
-import React, { useCallback, useContext, useMemo, useState } from 'react'
-import { PanZoomImageDialog } from '@/components/editor/document-images/PanZoomImageDialog'
-import { translate } from '@/i18n/i18n'
+import React, { useContext, useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import { useReadableSvgImage } from '@/markdown-embed-blocks/use-readable-svg-image'
+import { ZoomablePreviewImage } from '@/markdown-embed-blocks/ZoomablePreviewImage'
+import { SHARE_COMMENT_CHROME_ATTRIBUTE } from './share-comment-blocks'
+import { ShareImageSizesContext } from './share-document-context'
 
-type ShareImageViewerState = { open: (src: string, title: string) => void }
+const lengthOf = (value: number | string | undefined): number | string | undefined =>
+  typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
 
-const ShareImageViewerContext = React.createContext<ShareImageViewerState>({ open: () => {} })
-
-/** One pan and zoom viewer for the page's images: the same dialog Orca opens for an image file. */
-export function ShareImageViewerProvider({
-  children
-}: {
-  children: React.ReactNode
-}): React.JSX.Element {
-  const [image, setImage] = useState<{ src: string; title: string } | null>(null)
-  const open = useCallback((src: string, title: string) => setImage({ src, title }), [])
-  const value = useMemo(() => ({ open }), [open])
-  return (
-    <ShareImageViewerContext.Provider value={value}>
-      {children}
-      {image ? (
-        <PanZoomImageDialog
-          open
-          onOpenChange={(next) => !next && setImage(null)}
-          src={image.src}
-          title={image.title}
-          showTitle
-        />
-      ) : null}
-    </ShareImageViewerContext.Provider>
-  )
-}
-
-export function ShareImage({ src, alt, ...props }: React.ComponentProps<'img'>): React.JSX.Element {
-  const viewer = useContext(ShareImageViewerContext)
+/** An image of a shared page, which opens as it does in Orca, or says that it did not load. */
+export function ShareImage({
+  src,
+  alt,
+  width,
+  height,
+  style,
+  ...props
+}: React.ComponentProps<'img'>): React.JSX.Element {
+  const t = useTranslate()
   const shownSrc = useReadableSvgImage(src)
-  const title =
-    alt || translate('auto.components.selfHostedArtifacts.shareViewer.imageTitle', 'Image')
+  const sizes = useContext(ShareImageSizesContext)
+  const [fileWidth, fileHeight] = (src && sizes[src]) || []
+  const [failedSrc, setFailedSrc] = useState<string>()
+  if (shownSrc && failedSrc === shownSrc) {
+    return (
+      <span className="share-image-missing" {...{ [SHARE_COMMENT_CHROME_ATTRIBUTE]: '' }}>
+        {t('markdownReader.page.imageFailed', 'Image not loaded: {{name}}', { name: alt || src })}
+      </span>
+    )
+  }
   return (
-    <img
+    <ZoomablePreviewImage
       {...props}
+      loading="lazy"
+      // Its place is kept until it comes; the size that the document gives goes by its width.
+      width={fileWidth ?? width}
+      height={fileHeight ?? height}
+      style={
+        fileWidth && (width || height)
+          ? {
+              ...style,
+              ...(width ? { width: lengthOf(width) } : { width: 'auto', height: lengthOf(height) })
+            }
+          : style
+      }
       src={shownSrc}
       alt={alt ?? ''}
-      className={`${props.className ?? ''} cursor-zoom-in`.trim()}
-      onClick={(event) => {
-        // Why: an image inside a link keeps the link; elsewhere a click opens the viewer.
-        if (!src || event.currentTarget.closest('a')) {
-          return
-        }
-        event.preventDefault()
-        viewer.open(event.currentTarget.currentSrc || src, title)
-      }}
+      source={src}
+      // A page on the local network has no https, and browsers then take no pictures.
+      canCopy={window.isSecureContext}
+      onError={() => setFailedSrc(shownSrc)}
     />
   )
 }

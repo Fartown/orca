@@ -13,6 +13,7 @@ import { readFolderFromHost } from '../../folder-workspaces/folder-workspace-hos
 type HostDiffCommentWrite =
   | { diffComments: DiffComment[]; diffCommentsBase: DiffComment[] }
   | Required<Pick<DiffCommentBaseMutation, 'deliveredDiffCommentSnapshots'>>
+  | Required<Pick<DiffCommentBaseMutation, 'noteThreadChanges'>>
 
 /** Persist a review-note change on its owning host and return the authoritative notes. */
 export async function writeDiffCommentsToHost(

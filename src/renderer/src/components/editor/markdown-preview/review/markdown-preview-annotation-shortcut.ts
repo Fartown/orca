@@ -1,4 +1,7 @@
-import { previewSelectionQuote } from '../../../markdown-review-anchor-recovery/preview-document'
+import {
+  previewSelectionQuote,
+  selectionOverBlocks
+} from '../../../markdown-review-anchor-recovery/preview-document'
 import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
 import type { KeybindingOverrides } from '../../../../../../shared/keybindings/types'
 
@@ -16,7 +19,7 @@ function closestAnnotationBlock(node: Node | null, root: HTMLElement): Element |
   return block && root.contains(block) ? block : null
 }
 
-/** The selected text when the selection lies wholly in `block`'s document text, so a note quotes it, not the whole block. */
+/** The selected text when `block` has some of it, so a note quotes it, not the whole block. */
 export function getMarkdownAnnotationSelectedText(
   block: Element,
   selection: Selection | null
@@ -26,7 +29,7 @@ export function getMarkdownAnnotationSelectedText(
   }
   const range = selection.getRangeAt(0)
   if (!block.contains(range.startContainer) || !block.contains(range.endContainer)) {
-    return undefined
+    return range.intersectsNode(block) ? selectionOverBlocks(block) : undefined
   }
   // Note cards render inside blocks, including nested ones; their text must never become a quote.
   for (const controls of block.querySelectorAll('.markdown-annotation-controls')) {

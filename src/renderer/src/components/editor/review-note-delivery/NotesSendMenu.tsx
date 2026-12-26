@@ -1,3 +1,6 @@
+import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
+import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
+import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
 import { useAppStore } from '@/store/index'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import {
@@ -20,7 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
-import { SendNotesButton, type SendNotesButtonSize } from './SendNotesButton'
+import { SendNotesButton, type SendNotesButtonSize, type SendNotesNoun } from './SendNotesButton'
 
 const ReviewNotesSendMenuContent = lazy(() =>
   import('./ReviewNotesSendMenuContent').then((module) => ({
@@ -38,7 +41,10 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { recomputeOn } from '@/lib/recompute-on'
 
-function enabledSendTooltip(t: Translate = translate): string {
+function enabledSendTooltip(t: Translate = translate, noun?: SendNotesNoun): string {
+  if (noun === 'comments') {
+    return t('markdownReader.notes.sendToAgent', 'Send to an agent')
+  }
   return t('auto.components.editor.NotesSendMenu.sendNotesToAgent', 'Send notes to an agent')
 }
 
@@ -75,7 +81,9 @@ export type NotesSendMenuProps<TNote> = {
    * The shared "Send N notes" trigger. Count, Sending… and the opened send all come from the
    * requested scope (defaultScopeId); it is hidden when that scope has nothing to send.
    */
-  batchTrigger?: { size?: SendNotesButtonSize; flush?: boolean }
+  batchTrigger?: { size?: SendNotesButtonSize; flush?: boolean; side?: 'top' | 'bottom' }
+  /** What the menu says it sends. */
+  noun?: SendNotesNoun
   /** Rendered at the bottom of the menu, e.g. Copy and Clear. */
   menuFooter?: React.ReactNode
   // Drive exactly one mounted instance with each keyboard-open nonce.
@@ -83,7 +91,7 @@ export type NotesSendMenuProps<TNote> = {
   // Check expiry on the opening commit; render clocks can lag or freeze.
   openRequestExpiresAt?: number | null
   onClaimOpenRequest?: () => boolean
-  onDelivered: (notes: readonly TNote[]) => void
+  onDelivered: (notes: readonly TNote[], agentName?: string) => void
 }
 
 export function buildNotesSendTargetModeId(modeIdParts: readonly string[]): string {
@@ -105,6 +113,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
   iconClassName = 'size-3.5',
   align = 'end',
   batchTrigger,
+  noun,
   menuFooter,
   openRequestNonce = null,
   openRequestExpiresAt = null,
@@ -159,8 +168,8 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
         t('auto.components.editor.NotesSendMenu.allNotesSent', 'All notes sent'))
 
   const markDelivered = useCallback(
-    (notes: readonly TNote[]) => {
-      onDelivered(notes)
+    (notes: readonly TNote[], agentType?: AgentType | null) => {
+      onDelivered(notes, agentType ? formatAgentTypeLabel(agentType) : undefined)
     },
     [onDelivered]
   )
@@ -181,7 +190,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
       }
       const current = readOwnedDiffComments(useAppStore.getState(), owner)
       const pendingKeys = new Set(
-        current?.filter((note) => !note.sentAt).map((note) => diffCommentSendKey(owner, note))
+        current?.filter(isUnsentNote).map((note) => diffCommentSendKey(owner, note))
       )
       return notes.every((note) => {
         const key = diffCommentSendKey(owner, note)
@@ -204,7 +213,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
         label: targetModeLabel ?? scope.label,
         launchSource: 'notes_send',
         canSendPrompt: canSendNotes(scope.notes),
-        onPromptDelivered: () => markDelivered(scope.notes),
+        onPromptDelivered: (agentType) => markDelivered(scope.notes, agentType),
         onPromptHandedOff: holdInFlight(scope.notes)
       })
     },
@@ -293,6 +302,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
         sending={!hasDeliverableNotes}
         size={batchTrigger.size}
         flush={batchTrigger.flush}
+        noun={noun}
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
       />
@@ -309,7 +319,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
             )}
             disabled={!hasDeliverableNotes}
             aria-description={hasDeliverableNotes ? undefined : disabledReason}
-            aria-label={enabledSendTooltip(t)}
+            aria-label={enabledSendTooltip(t, noun)}
             onMouseDown={(event) => event.stopPropagation()}
             onClick={(event) => event.stopPropagation()}
           >
@@ -319,7 +329,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
       </TooltipTrigger>
       {hasDeliverableNotes || disabledReason ? (
         <TooltipContent side="bottom" sideOffset={6}>
-          {hasDeliverableNotes ? enabledSendTooltip(t) : disabledReason}
+          {hasDeliverableNotes ? enabledSendTooltip(t, noun) : disabledReason}
         </TooltipContent>
       ) : null}
     </Tooltip>
@@ -331,6 +341,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
       {sendMenuMounted ? (
         <DropdownMenuContent
           align={align}
+          side={batchTrigger?.side}
           className="min-w-[220px]"
           onInteractOutside={preventAgentSendTargetOutsideDismiss}
           onPointerDownOutside={preventAgentSendTargetOutsideDismiss}
@@ -359,7 +370,7 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
                         promptDelivery="submit-after-ready"
                         launchSource="notes_send"
                         canSendPrompt={canSendNotes(scope.notes)}
-                        onPromptDelivered={() => markDelivered(scope.notes)}
+                        onPromptDelivered={(agentType) => markDelivered(scope.notes, agentType)}
                         onPromptHandedOff={holdInFlight(scope.notes)}
                       />
                     </Suspense>
@@ -368,17 +379,19 @@ export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
               ))}
             </>
           ) : (
-            <Suspense fallback={null}>
+            // As high as the menu, or it opens where only the empty one has room.
+            <Suspense fallback={<div className="h-64" />}>
               <ReviewNotesSendMenuContent
                 worktreeId={worktreeId}
                 groupId={groupId}
+                noun={noun}
                 prompt={(defaultScope && openPrompts?.get(defaultScope.id)) ?? ''}
                 promptDelivery="submit-after-ready"
                 launchSource="notes_send"
                 canSendPrompt={canSendNotes(defaultScope?.notes ?? [])}
-                onPromptDelivered={() => {
+                onPromptDelivered={(agentType) => {
                   if (defaultScope) {
-                    markDelivered(defaultScope.notes)
+                    markDelivered(defaultScope.notes, agentType)
                   }
                 }}
                 onPromptHandedOff={holdInFlight(defaultScope?.notes ?? [])}

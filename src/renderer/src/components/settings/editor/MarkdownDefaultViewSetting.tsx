@@ -48,6 +48,7 @@ export function MarkdownDefaultViewSetting({
         value={normalizeMarkdownDefaultViewMode(settings.markdownDefaultViewMode)}
         onChange={(mode) => setMarkdownDefaultViewMode(mode)}
         options={[
+          { value: 'preview', label: t('markdownReader.view.read', 'Read') },
           {
             value: 'source',
             label: t('auto.components.editor.EditorViewToggle.4d6ccb7ba6', 'Source')

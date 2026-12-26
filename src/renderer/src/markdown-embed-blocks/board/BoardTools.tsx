@@ -1,10 +1,12 @@
 import type React from 'react'
 import { useSyncExternalStore } from 'react'
-import { ZoomIn, ZoomOut } from 'lucide-react'
+import { Minus, Plus, ZoomIn, ZoomOut } from 'lucide-react'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/components/editor/viewer-viewport/image-viewer-zoom'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
-import { EmbedIconButton } from '../EmbedBlockToolbar'
+import { ToolDivider } from '../EmbedBlockToolbar'
+import { EmbedIconButton } from '../EmbedIconButton'
 import { surfaceColor } from '../surface-color'
 import type { BoardScene } from '../../../../shared/markdown-embed-blocks/board/board-picks'
 import type { BoardView } from '../../../../shared/markdown-embed-blocks/board/board-view'
@@ -30,8 +32,35 @@ export const boardBackground = ({ root, paper }: DrawnBoard): string | null => {
 export const boardFileName = (title: string, extension: string): string =>
   `${title.replace(/[\\/:*?"<>|\s]+/g, ' ').trim() || 'board'}.${extension}`
 
-export function ToolDivider(): React.JSX.Element {
-  return <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
+/** The same in what fills the window, with a button of its own for all of it. */
+export function FillingZoomControls({ view }: { view: BoardView }): React.JSX.Element {
+  const t = useTranslate()
+  const percent = useSyncExternalStore(view.subscribe, view.percent)
+  const canZoomIn = useSyncExternalStore(view.subscribe, view.canZoomIn)
+  const canZoomOut = useSyncExternalStore(view.subscribe, view.canZoomOut)
+  return (
+    <>
+      <EmbedIconButton
+        label={t('auto.components.editor.PanZoomImageDialog.zoomOut', 'Zoom out')}
+        disabled={!canZoomOut}
+        onClick={() => view.zoomBy(1 / IMAGE_VIEWER_ZOOM_STEP)}
+      >
+        <Minus className="size-4" />
+      </EmbedIconButton>
+      <span className="w-10 text-center text-xs font-medium tabular-nums">{percent}%</span>
+      <EmbedIconButton
+        label={t('auto.components.editor.PanZoomImageDialog.zoomIn', 'Zoom in')}
+        disabled={!canZoomIn}
+        onClick={() => view.zoomBy(IMAGE_VIEWER_ZOOM_STEP)}
+      >
+        <Plus className="size-4" />
+      </EmbedIconButton>
+      <ToolDivider />
+      <Button type="button" variant="ghost" size="xs" onClick={view.fit}>
+        {t('markdownEmbedBlocks.fitWindow', 'Fit window')}
+      </Button>
+    </>
+  )
 }
 
 export function BoardZoomControls({ view }: { view: BoardView }): React.JSX.Element {

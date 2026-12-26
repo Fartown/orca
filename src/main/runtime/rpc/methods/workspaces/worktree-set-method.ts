@@ -78,6 +78,9 @@ export const WORKTREE_SET_METHOD = defineMethod({
           ...(params.deliveredDiffCommentSnapshots !== undefined
             ? { deliveredDiffCommentSnapshots: params.deliveredDiffCommentSnapshots }
             : {}),
+          ...(params.noteThreadChanges !== undefined
+            ? { noteThreadChanges: params.noteThreadChanges }
+            : {}),
           mobileDiffReview: params.mobileDiffReview,
           ...(handedOverBotOwner ? { handedOverBotOwner } : {}),
           lineage:

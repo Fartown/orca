@@ -19,7 +19,7 @@ type RichMarkdownReviewRailActionsProps = {
   unsentScope: NotesSendMenuScope<MarkdownReviewNote>[]
   onToggleRail: () => void
   onCopyNotes: () => void
-  onDelivered: (notes: readonly MarkdownReviewNote[]) => void
+  onDelivered: (notes: readonly MarkdownReviewNote[], agentName?: string) => void
 }
 
 export function RichMarkdownReviewRailActions({

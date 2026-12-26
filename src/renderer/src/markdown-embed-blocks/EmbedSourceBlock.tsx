@@ -1,11 +1,13 @@
 import type React from 'react'
 import { useContext, useRef, useState } from 'react'
 import { Globe } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { markdownDiagramEmbedLanguage } from '../../../shared/markdown-embed-blocks/diagram-embed-language'
 import { HTML_BOX_LANGUAGE } from '../../../shared/markdown-embed-blocks/embed-language'
 import { EmbedSurfaceContext } from './embed-surface'
+import { EmbedBlockToolbar } from './EmbedBlockToolbar'
 import { EmbedGuard } from './EmbedGuard'
 import { EmbedNote } from './EmbedNote'
 import { lazyModule } from './lazy-module'
@@ -13,19 +15,24 @@ import { loadHtmlBox } from './load-html-box'
 import { usePageText, type PageText } from './page-blocks'
 import { SvgFenceBoard } from './SvgBoard'
 
-const useHtmlBoxModule = lazyModule(loadHtmlBox)
+const htmlBoxModule = lazyModule(loadHtmlBox)
 
 /** Where a page will be, as tall as pages start out. */
-export function HtmlBoxPlaceholder({ page }: { page: PageText }): React.JSX.Element {
+export function HtmlBoxPlaceholder({
+  page,
+  reload
+}: {
+  page: PageText
+  reload?: () => Promise<boolean>
+}): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   usePageText(ref, page)
   return (
-    <div
-      ref={ref}
-      data-page-block=""
-      className="my-3 flex aspect-video w-full items-center justify-center text-muted-foreground"
-    >
-      <LoadingSpinner className="size-4" />
+    <div ref={ref} data-page-block="" className="group/embed relative my-3">
+      <EmbedBlockToolbar reload={reload} />
+      <div className="flex aspect-video w-full items-center justify-center text-muted-foreground">
+        <LoadingSpinner className="size-4" />
+      </div>
     </div>
   )
 }
@@ -44,7 +51,7 @@ const asCode = (source: string): React.JSX.Element => (
 
 function HtmlBox(page: HtmlBoxPage): React.JSX.Element {
   const t = useTranslate()
-  const module = useHtmlBoxModule()
+  const module = htmlBoxModule.useModule()
   const [broken, setBroken] = useState<string | null>(null)
   if (broken === page.source) {
     return asCode(page.source)
@@ -57,7 +64,20 @@ function HtmlBox(page: HtmlBoxPage): React.JSX.Element {
     )
   }
   return module === null ? (
-    <EmbedNote icon={<Globe />}>
+    <EmbedNote
+      icon={<Globe />}
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          data-orca-export-hide=""
+          onClick={() => void htmlBoxModule.retry()}
+        >
+          {t('common.retry', 'Retry')}
+        </Button>
+      }
+    >
       {t('markdownEmbedBlocks.notLoaded', 'This page could not be loaded')}
     </EmbedNote>
   ) : (

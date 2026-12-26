@@ -1,3 +1,4 @@
+import { deliverNotes } from '../../../markdown-reader/notes/deliver-notes'
 import { MessageSquare } from 'lucide-react'
 import { SendNotesSlot } from '../../review-note-delivery/SendNotesButton'
 import { useTranslate } from '@/i18n/use-translate'
@@ -20,13 +21,7 @@ export function MarkdownPreviewReviewToolbar({
   filePath: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const {
-    markdownReviewNotes,
-    commentOwner,
-    notesKnown,
-    unsentMarkdownReviewScope,
-    clearDeliveredDiffComments
-  } = foundation
+  const { markdownReviewNotes, commentOwner, notesKnown, unsentMarkdownReviewScope } = foundation
   const { scrollToReviewNote, handleCopyMarkdownReviewNotes } = reviewActions
   const clearConfirm = useClearNotesConfirm()
 
@@ -73,9 +68,7 @@ export function MarkdownPreviewReviewToolbar({
                 />
               ) : null
             }
-            onDelivered={(notes) =>
-              void (commentOwner && clearDeliveredDiffComments(commentOwner, notes))
-            }
+            onDelivered={(notes, to) => deliverNotes(commentOwner, notes, to)}
           />
         </SendNotesSlot>
       ) : null}

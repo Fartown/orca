@@ -12,15 +12,14 @@ const LIVE = 'data-live-titles'
 export const SECTION_TITLE_STYLE = `svg[${LIVE}]{overflow:visible}svg[${LIVE}] ${SECTION}>g:not([id],[${LIVE}]){display:none}`
 
 /** Feishu's own measures, in pixels of the screen from the section's corner. */
-const ABOVE = { fontSize: 14, left: 0, top: -30, height: 22, baseline: 17.33 }
-const INSIDE = { fontSize: 12, left: 4, top: 4, height: 20, baseline: 15.43 }
-const INSIDE_UP_TO = 0.3
+const TITLE = { fontSize: 14, top: -30, height: 22, baseline: 17.33 }
 const PADDING = 4
 const NARROWEST = 40
 const THINNEST_FRAME = 0.7
 const FONTS = "'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
-type ShownTitle = Box & { words: string; fontSize: number; baseline: number }
+/** Measured as large as Feishu makes it. */
+type ShownTitle = { words: string; width: number }
 /** A title with how wide its letters are at a font size of 1, which zooming asks for in every frame. */
 type MeasuredTitle = { words: string; letters: readonly number[]; width: number }
 
@@ -43,22 +42,65 @@ function cutTo({ words, letters, width }: MeasuredTitle, room: number): string {
   return `${Array.from(words).slice(0, end).join('')}${CUT}`
 }
 
-/** How the title of a section is shown that is `width` pixels wide on screen; null where it is not. */
-function sectionTitleAt(title: MeasuredTitle, width: number, scale: number): ShownTitle | null {
+/** How the title of a section `width` pixels wide on screen is shown; null where it is not. */
+function sectionTitleAt(title: MeasuredTitle, width: number, size: number): ShownTitle | null {
   if (width < NARROWEST) {
     return null
   }
-  const { fontSize, left, top, height, baseline } = scale > INSIDE_UP_TO ? ABOVE : INSIDE
-  const room = width - 2 * left - 2 * PADDING
+  const room = width / size - 2 * PADDING
   // One that is cut takes all the room there is.
-  const wide = Math.min(title.width * fontSize, room) + 2 * PADDING
-  const words = cutTo(title, room / fontSize)
-  return { words, fontSize, baseline, x: left, y: top, width: wide, height }
+  const wide = Math.min(title.width * TITLE.fontSize, room) + 2 * PADDING
+  return { words: cutTo(title, room / TITLE.fontSize), width: wide }
 }
 
 function frameOf(section: Element): SVGRectElement | null {
   const frame = section.querySelector(':scope > rect')
   return frame instanceof SVGRectElement ? frame : null
+}
+
+/** The things on a drawing, in its own pixels. */
+function boxesOf(root: SVGSVGElement): Map<Element, DOMRect> {
+  const boxes = new Map<Element, DOMRect>()
+  for (const element of root.querySelectorAll<SVGGraphicsElement>('g[id]')) {
+    // The title in the file is not part of what a section takes.
+    const drawn = element.matches(SECTION) ? frameOf(element) : element
+    const matrix = drawn?.getCTM()
+    if (drawn && matrix) {
+      const { x, y, width, height } = drawn.getBBox()
+      const corners = [
+        [x, y],
+        [x + width, y],
+        [x, y + height],
+        [x + width, y + height]
+      ].map(([x, y]) => new DOMPoint(x, y).matrixTransform(matrix))
+      const lefts = corners.map((corner) => corner.x)
+      const tops = corners.map((corner) => corner.y)
+      const from = { x: Math.min(...lefts), y: Math.min(...tops) }
+      boxes.set(
+        element,
+        new DOMRect(from.x, from.y, Math.max(...lefts) - from.x, Math.max(...tops) - from.y)
+      )
+    }
+  }
+  return boxes
+}
+
+/**
+ * What is free above a section. What crosses its top without holding it, such as a line, does not
+ * count.
+ */
+function roomAbove(section: Element, boxes: ReadonlyMap<Element, DOMRect>): number {
+  const own = boxes.get(section)
+  let room = Infinity
+  for (const [element, { left, right, top, bottom }] of own ? boxes : []) {
+    if (own && element !== section && right > own.left && left < own.right) {
+      const holdsIt = top <= own.top && bottom >= own.bottom
+      if (holdsIt || bottom <= own.top + 1) {
+        room = Math.min(room, Math.max(0, own.top - (holdsIt ? top : bottom)))
+      }
+    }
+  }
+  return room
 }
 
 /** The section whose title shown here an element is part of. The title itself is not in the file. */
@@ -84,7 +126,8 @@ function draw(
   return drawn
 }
 
-function drawTitle(group: Element, { words, fontSize, baseline, height }: ShownTitle): Element {
+function drawTitle(group: Element, words: string): Element {
+  const { fontSize, baseline, height } = TITLE
   group.replaceChildren()
   // The line of its frame lies within it.
   const frame = { x: 0.5, y: 0.5, height: height - 1, rx: 2.5 }
@@ -102,46 +145,53 @@ function drawTitle(group: Element, { words, fontSize, baseline, height }: ShownT
   return box
 }
 
-function createTitle(section: Element, frame: SVGRectElement) {
+function createTitle(
+  section: Element,
+  frame: SVGRectElement,
+  boxes: ReadonlyMap<Element, DOMRect>
+) {
   const title = measured(section.getAttribute(SECTION_TITLE) ?? '')
   const line = Number.parseFloat(frame.getAttribute('stroke-width') ?? '') || 0
   // The line of a section lies within it, so its frame starts half a line further in.
   const width = frame.width.baseVal.value + 2 * frame.x.baseVal.value
   const { a: unit, e: left, f: top } = frame.getCTM() ?? new DOMMatrix()
   const group = draw(section, 'g', { [LIVE]: '' })
-  let looks = ''
+  let drawnWords = ''
   let box: Element | null = null
-  const at = (scale: number): ShownTitle | null =>
-    sectionTitleAt(title, width * unit * scale, scale)
+  let size = 1
+  const at = (scale: number): ShownTitle | null => sectionTitleAt(title, width * unit * scale, size)
   return {
     words: title.words,
+    unit,
+    /** What is free above it, in the drawing's own pixels; in the document that ends at its edge. */
+    room: { inText: Math.min(roomAbove(section, boxes), top), filling: roomAbove(section, boxes) },
     /** Where it is, in the drawing's own pixels; a section too small for a title is marked itself. */
     place(scale: number): Box {
       const shown = at(scale)
+      const pixels = size / scale
       return shown
         ? {
-            x: left + shown.x / scale,
-            y: top + shown.y / scale,
-            width: shown.width / scale,
-            height: shown.height / scale
+            x: left,
+            y: top + TITLE.top * pixels,
+            width: shown.width * pixels,
+            height: TITLE.height * pixels
           }
         : { x: left, y: top, width: width * unit, height: frame.height.baseVal.value * unit }
     },
-    show(scale: number, isCut: boolean): void {
+    show(scale: number, newSize: number): void {
+      size = newSize
       const shown = at(scale)
       const pixel = 1 / (scale * unit)
       frame.style.strokeWidth = line < THINNEST_FRAME * pixel ? `${THINNEST_FRAME * pixel}` : ''
       if (!shown) {
         group.replaceChildren()
-        looks = ''
+        drawnWords = ''
         return
       }
-      // In the document a drawing ends at its edge, and with it what stands above its first section.
-      const y = isCut ? Math.max(shown.y, -top * scale) : shown.y
-      group.setAttribute('transform', `scale(${pixel}) translate(${shown.x} ${y})`)
-      if (looks !== `${shown.fontSize} ${shown.words}`) {
-        looks = `${shown.fontSize} ${shown.words}`
-        box = drawTitle(group, shown)
+      group.setAttribute('transform', `scale(${pixel * size}) translate(0 ${TITLE.top})`)
+      if (drawnWords !== shown.words) {
+        drawnWords = shown.words
+        box = drawTitle(group, shown.words)
       }
       box?.setAttribute('width', `${shown.width - 1}`)
     },
@@ -152,6 +202,20 @@ function createTitle(section: Element, frame: SVGRectElement) {
     }
   }
 }
+
+/**
+ * How much of the size Feishu makes them the titles of a board gain with its scale, up to all of it:
+ * what the tightest gap above one takes, and never less than in the file.
+ */
+function growthOf(titles: LiveTitles['titles'], isFilling: boolean): number {
+  const room = Math.min(...titles.map((title) => title.room[isFilling ? 'filling' : 'inText']))
+  const inFile = Math.min(...titles.map((title) => title.unit))
+  return Math.max(inFile, room / -TITLE.top)
+}
+
+/** How large the letters of its titles are in the drawing's own pixels, while they grow with it. */
+export const titleFontSize = (titles: LiveTitles['titles'], isFilling: boolean): number =>
+  TITLE.fontSize * growthOf(titles, isFilling)
 
 type LiveTitles = {
   titles: readonly ReturnType<typeof createTitle>[]
@@ -177,12 +241,15 @@ export function asWritten<Result>(root: SVGSVGElement, read: () => Result): Resu
 
 /**
  * Shows the titles of a whiteboard's sections as large on screen as Feishu does, however small the
- * board is shown. Files from before sections carried their titles keep the ones drawn in them.
+ * board is shown, as long as they cover nothing of it. Files from before sections carried their
+ * titles keep the ones drawn in them.
  */
 export function followSectionTitles(root: SVGSVGElement, view: BoardView): () => void {
-  const titles = Array.from(root.querySelectorAll(SECTION)).flatMap((section) => {
+  const sections = Array.from(root.querySelectorAll(SECTION))
+  const boxes = sections.length > 0 ? boxesOf(root) : new Map<Element, DOMRect>()
+  const titles = sections.flatMap((section) => {
     const frame = frameOf(section)
-    return frame ? createTitle(section, frame) : []
+    return frame ? createTitle(section, frame, boxes) : []
   })
   if (titles.length === 0) {
     return () => undefined
@@ -190,10 +257,11 @@ export function followSectionTitles(root: SVGSVGElement, view: BoardView): () =>
   let shown = ''
   const follow = (): void => {
     const { scale } = view.placement()
-    const isCut = !view.isFilling()
-    if (scale > 0 && shown !== `${scale} ${isCut}`) {
-      shown = `${scale} ${isCut}`
-      titles.forEach((title) => title.show(scale, isCut))
+    const isFilling = view.isFilling()
+    if (scale > 0 && shown !== `${scale} ${isFilling}`) {
+      shown = `${scale} ${isFilling}`
+      const size = Math.min(1, scale * growthOf(titles, isFilling))
+      titles.forEach((title) => title.show(scale, size))
     }
   }
   const put = (): void => {

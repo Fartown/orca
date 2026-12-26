@@ -1,0 +1,2683 @@
+/*
+ * The page of a shared Markdown document: the bar, the panels at both sides, comments, and the
+ * layout of a phone. How the text itself looks is in reader-typography.css.
+ */
+.is-share-page > body {
+  --share-hover: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --share-fill: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --share-chosen: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --share-soft: color-mix(in srgb, var(--foreground) 75%, transparent);
+  --share-raised: var(--editor-surface);
+  --share-pill: var(--background);
+  --share-panel-shadow:
+    0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent), 0 4px 24px rgb(0 0 0 / 0.06);
+  --share-float-shadow:
+    0 0 0 1px color-mix(in srgb, var(--foreground) 7%, transparent), 0 2px 6px rgb(0 0 0 / 0.05),
+    0 12px 40px rgb(0 0 0 / 0.14);
+}
+
+.dark.is-share-page > body {
+  --share-pill: color-mix(in srgb, var(--foreground) 13%, transparent);
+  --share-panel-shadow:
+    0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent), 0 4px 24px rgb(0 0 0 / 0.4);
+  --share-float-shadow:
+    0 0 0 1px color-mix(in srgb, var(--foreground) 9%, transparent), 0 2px 6px rgb(0 0 0 / 0.25),
+    0 12px 40px rgb(0 0 0 / 0.5);
+}
+
+/* The window scrolls, so keys, wheels over the panels and the bars of a phone's browser do what they do anywhere. */
+.is-share-page {
+  background: var(--background);
+  /* No style of it may change later: an old phone browser would lay out the whole page again. */
+  scrollbar-gutter: stable;
+  touch-action: manipulation;
+
+  & > body {
+    height: auto;
+    overflow: visible;
+    letter-spacing: 0;
+
+    /* The space of the scroll bar is kept already. */
+    &[data-scroll-locked] {
+      margin-right: 0 !important;
+    }
+  }
+}
+
+.share-reader {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+
+  & :is(button, a, input, textarea, summary):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  & button:disabled {
+    pointer-events: none;
+  }
+
+  & :is(input, textarea):focus-visible {
+    outline: none;
+  }
+
+  & :not(.markdown-body *) > kbd,
+  & .markdown-body :is(.share-draft, .share-comment-form) kbd {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 12px;
+  }
+
+  & .share-page ::selection {
+    background: color-mix(in srgb, var(--foreground) 16%, transparent);
+  }
+
+  & .markdown-reader-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 35;
+    height: 2px;
+    pointer-events: none;
+
+    & > div {
+      height: 100%;
+      background: var(--reader-mark);
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+  }
+}
+
+:where(.share-reader, .share-menu, .share-toast) :where(.lucide, .markdown-reader-comment-count) {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+
+/* The bar stays at the top of the window, the text is put where the panels leave room. */
+.share-reader > .share-page {
+  height: auto;
+  overflow: visible;
+  padding: 0;
+  background: var(--background);
+
+  & > .markdown-body {
+    position: relative;
+    box-sizing: border-box;
+    width: var(--share-size);
+    max-width: none;
+    margin: 0 0 0 var(--share-left);
+    padding: 12px 0 96px;
+    color: color-mix(in srgb, var(--foreground) 88%, transparent);
+    font-size: var(--share-text);
+  }
+}
+
+/* A thin pale bar without a groove, darker under the pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .is-share-page {
+    &::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      min-height: 56px;
+      border: solid transparent;
+      border-width: 2px 2px 2px 0;
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--foreground) 16%, transparent) content-box;
+    }
+
+    &::-webkit-scrollbar-thumb:is(:hover, :active) {
+      background-color: color-mix(in srgb, var(--foreground) 36%, transparent);
+    }
+  }
+}
+
+/* What is gone to stops below the bar at the top. */
+.share-page .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 72px;
+}
+
+.dark .share-reader.is-phone {
+  --reader-text: color-mix(in srgb, var(--foreground) 88%, transparent);
+}
+
+/* A press on small buttons may miss by a little on a phone. */
+.is-phone
+  :is(
+    .share-icon-button,
+    .share-stepper button,
+    .share-comment-action,
+    .share-capsule button,
+    button.share-capsule
+  ) {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+}
+
+.share-link-outside {
+  color: var(--muted-foreground);
+
+  & > small {
+    font-size: 0.8667em;
+  }
+}
+
+.share-image-missing {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* Buttons */
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  color: var(--share-soft);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 150ms,
+    color 150ms,
+    scale 150ms;
+
+  &:hover {
+    background: var(--share-hover);
+    color: var(--foreground);
+  }
+
+  &:active {
+    scale: 0.97;
+  }
+
+  &:disabled {
+    color: color-mix(in srgb, var(--foreground) 30%, transparent);
+  }
+
+  &.is-danger {
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+
+    &:hover {
+      background: color-mix(in srgb, var(--destructive) 90%, transparent);
+    }
+  }
+
+  &.is-filled {
+    background: var(--share-chosen);
+    color: var(--foreground);
+  }
+
+  &.is-main {
+    color: var(--reader-mark);
+  }
+
+  &.is-solid {
+    background: var(--foreground);
+    color: var(--background);
+
+    &:hover {
+      background: color-mix(in srgb, var(--foreground) 88%, transparent);
+    }
+
+    &:disabled {
+      background: var(--share-chosen);
+      color: color-mix(in srgb, var(--foreground) 30%, transparent);
+    }
+  }
+}
+
+.share-icon-button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
+  transition:
+    background-color 150ms,
+    color 150ms,
+    scale 150ms;
+
+  &:is(:hover, [aria-expanded='true']) {
+    background: var(--share-hover);
+    color: var(--foreground);
+  }
+
+  &:active {
+    scale: 0.95;
+  }
+
+  &:disabled {
+    color: color-mix(in srgb, var(--foreground) 22%, transparent);
+  }
+}
+
+.share-segmented {
+  display: flex;
+  padding: 2px;
+  border-radius: 9999px;
+  background: var(--share-fill);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+
+  & > button {
+    flex: 1;
+    min-width: 44px;
+    height: 24px;
+    padding: 0 8px;
+    overflow: hidden;
+    border-radius: 9999px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 150ms;
+
+    & > span {
+      margin-left: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &.is-tall > button {
+    height: 28px;
+  }
+
+  & > button:hover {
+    color: var(--foreground);
+  }
+
+  & > :is([aria-pressed='true'], [aria-selected='true']) {
+    background: var(--share-pill);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+    color: var(--foreground);
+  }
+}
+
+/* The bar of a wide window. The title is in the middle of the window, not of what is left of it. */
+.share-title-bar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, max-content) 1fr;
+  align-items: center;
+  gap: 24px;
+  height: 56px;
+  padding: 0 40px;
+  background: var(--background);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+    transition: opacity 200ms;
+  }
+
+  &::before {
+    top: 100%;
+    height: 12px;
+    background: linear-gradient(var(--background), transparent);
+  }
+
+  &::after {
+    bottom: 0;
+    height: 1px;
+    background: var(--share-chosen);
+    opacity: 0;
+  }
+
+  &[data-scrolled]::before {
+    opacity: 0;
+  }
+
+  &[data-scrolled]::after {
+    opacity: 1;
+  }
+
+  & > .share-find {
+    justify-self: end;
+    width: 440px;
+    max-width: min(100%, var(--share-bar-side));
+    height: 40px;
+  }
+}
+
+.share-origin {
+  max-width: var(--share-bar-side);
+  overflow: hidden;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-small-title {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0;
+  text-overflow: ellipsis;
+  translate: 0 6px;
+  white-space: nowrap;
+  transition:
+    opacity 200ms,
+    translate 200ms;
+
+  [data-scrolled] > & {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.share-tools {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 2px;
+  margin-right: -10px;
+}
+
+.share-tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  color: var(--share-soft);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 150ms,
+    color 150ms;
+
+  &:is(:hover, :has(+ .share-menu:popover-open)) {
+    background: var(--share-fill);
+    color: var(--foreground);
+  }
+
+  & > .lucide-chevron-down {
+    width: 14px;
+    height: 14px;
+    margin-right: -3px;
+    color: var(--muted-foreground);
+  }
+
+  &::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 50%;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% 0;
+    visibility: hidden;
+    white-space: pre;
+    transition: opacity 120ms;
+  }
+
+  /* No room to the right of the last ones. */
+  &:nth-last-of-type(-n + 2)::after {
+    right: 0;
+    left: auto;
+    translate: none;
+  }
+
+  &:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  &:has(+ .share-menu:popover-open)::after {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .share-tool:hover::after {
+    opacity: 1;
+    transition-delay: 300ms;
+    visibility: visible;
+  }
+}
+
+/* The large title: in the bar where it fits, else below it. */
+.share-reader .markdown-body .share-title {
+  position: relative;
+  z-index: 26;
+  margin-bottom: 4px;
+  pointer-events: none;
+
+  & h1 {
+    max-width: 800px;
+    margin: 0 auto;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 44px;
+    letter-spacing: -0.02em;
+    text-align: center;
+    text-wrap: balance;
+    pointer-events: auto;
+  }
+
+  &.is-in-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--share-window);
+    height: 56px;
+    margin: -68px 0 12px calc(-1 * var(--share-left));
+
+    & h1 {
+      width: fit-content;
+      max-width: none;
+      white-space: nowrap;
+    }
+
+    [data-title-yields] & {
+      visibility: hidden;
+    }
+  }
+}
+
+@media (width < 64rem) {
+  .share-reader:not(.is-phone) .markdown-body .share-title h1 {
+    font-size: 26px;
+    line-height: 36px;
+  }
+}
+
+.share-meta {
+  position: relative;
+  z-index: 21;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  min-width: 0;
+  margin: 4px 0 24px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 24px;
+
+  & > * {
+    display: flex;
+    align-items: center;
+  }
+
+  & > :not(:first-child, .share-changes)::before {
+    content: '·';
+    margin: 0 8px;
+    color: color-mix(in srgb, var(--foreground) 35%, transparent);
+  }
+
+  & > button:hover {
+    color: var(--foreground);
+  }
+}
+
+.share-changes {
+  height: 24px;
+  margin-left: 10px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--reader-mark) 12%, transparent);
+  color: var(--reader-mark);
+  font-weight: 500;
+
+  &:hover {
+    background: color-mix(in srgb, var(--reader-mark) 20%, transparent);
+  }
+}
+
+.share-page .markdown-body > .share-properties {
+  margin: 0 0 20px;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 24px;
+
+  & > summary {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    margin-left: 0;
+    cursor: pointer;
+    font-size: 12px;
+    list-style: none;
+
+    &:hover {
+      color: var(--foreground);
+    }
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      margin: 0 10px 0 1px;
+      border: solid;
+      border-width: 0 1.5px 1.5px 0;
+      opacity: 0.6;
+      rotate: -45deg;
+      transition: rotate 200ms;
+    }
+  }
+
+  &[open] > summary::before {
+    rotate: 45deg;
+  }
+
+  & > :is(dl, code) {
+    display: grid;
+    grid-template-columns: fit-content(40%) 1fr;
+    column-gap: 24px;
+    margin: 8px 0 0;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: var(--md-fill);
+    color: var(--foreground);
+  }
+
+  & > code {
+    display: block;
+    font-size: 12px;
+    white-space: pre-wrap;
+  }
+
+  & dl > div {
+    display: contents;
+  }
+
+  & dt {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+  }
+
+  & dd {
+    margin: 0;
+    padding: 0;
+    white-space: pre-wrap;
+  }
+}
+
+.share-preparing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.share-reader .markdown-body .share-section-link {
+  margin-left: 0.4em;
+  color: var(--muted-foreground);
+  font-weight: 400;
+  opacity: 0;
+  text-decoration: none;
+  transition: opacity 150ms;
+  user-select: none;
+
+  :is(h2, h3, h4, h5, h6):hover > &,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .share-reader .markdown-body .share-section-link {
+    display: none;
+  }
+}
+
+.share-reader .share-siblings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 56px;
+  font-size: 13px;
+  line-height: 20px;
+
+  & > a {
+    min-width: 0;
+    padding: 12px 16px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--share-chosen);
+    color: color-mix(in srgb, var(--foreground) 80%, transparent);
+    transition: background-color 150ms;
+
+    &:hover {
+      background: var(--share-fill);
+      text-decoration: none;
+    }
+
+    &.is-next {
+      grid-column: 2;
+      text-align: right;
+    }
+  }
+
+  & span {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  & strong {
+    display: block;
+    margin-top: 4px;
+    overflow: hidden;
+    font-weight: 500;
+    line-height: 1.6;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The panels */
+.share-reader > .markdown-reader-side-toggle {
+  position: fixed;
+}
+
+.share-panel {
+  position: fixed;
+  top: 76px;
+  bottom: 28px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--share-raised) 92%, transparent);
+  box-shadow: var(--share-panel-shadow);
+
+  &.is-left {
+    --share-away: -32px 0;
+
+    left: 40px;
+    width: 240px;
+  }
+
+  &.is-right {
+    --share-away: 32px 0;
+
+    right: 40px;
+    width: 280px;
+  }
+
+  &.is-over {
+    background: var(--share-raised);
+    box-shadow: var(--share-float-shadow);
+  }
+}
+
+:is(.share-panel, .share-drop, .share-sheet, .share-scrim) {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 200ms,
+      translate 240ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  &[inert] {
+    opacity: 0;
+    translate: var(--share-away, none);
+  }
+}
+
+@starting-style {
+  :is(
+    .share-panel.is-over,
+    [data-settled] > .share-panel,
+    .share-drop,
+    .share-sheet,
+    .share-scrim
+  ) {
+    opacity: 0;
+    translate: var(--share-away, none);
+  }
+}
+
+.markdown-reader-comment-count {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  &.is-counting {
+    fill: color-mix(in srgb, currentColor 14%, transparent);
+    stroke-width: 1.4;
+  }
+
+  & > text {
+    fill: currentColor;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    stroke: none;
+  }
+}
+
+/* Contents and files */
+.share-nav-tabs {
+  flex-shrink: 0;
+  padding: 10px 10px 0;
+}
+
+.share-nav-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 20px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+
+  & > h2 {
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.share-nav-list {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 10px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(transparent, #000 10px calc(100% - 28px), transparent);
+  scrollbar-width: none;
+}
+
+.share-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.share-contents-row {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  border-radius: 10px;
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+  scroll-margin: 32px;
+  transition:
+    background-color 150ms,
+    color 150ms;
+
+  &.is-nested {
+    color: var(--muted-foreground);
+  }
+
+  &.is-open {
+    color: var(--foreground);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    color: var(--foreground);
+  }
+
+  &.is-active {
+    background: var(--share-chosen);
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  & > a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    padding-right: 8px;
+
+    & > span:first-child {
+      margin-right: auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+.share-fold {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: 20px;
+  height: 100%;
+  color: var(--muted-foreground);
+
+  & > svg {
+    width: 13px;
+    height: 13px;
+    transition: rotate 150ms;
+  }
+
+  &[aria-expanded='true'] > svg {
+    rotate: 90deg;
+  }
+}
+
+.share-row-comments {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+
+  & > svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.share-file-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: var(--share-fill);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--foreground);
+  }
+
+  & > svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  & > kbd {
+    margin-left: auto;
+    font-size: 12px;
+  }
+}
+
+.share-file-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 8px 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+
+  & > span {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+}
+
+.share-file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding-right: 10px;
+  border-radius: 10px;
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+  cursor: pointer;
+  list-style: none;
+  transition:
+    background-color 150ms,
+    color 150ms;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    color: var(--foreground);
+  }
+
+  &[aria-current='page'] {
+    background: var(--share-chosen);
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  & > svg {
+    width: 16px;
+    height: 16px;
+    color: var(--muted-foreground);
+  }
+
+  & > .lucide-chevron-right {
+    width: 14px;
+    height: 14px;
+  }
+
+  details[open] > & > svg:first-child {
+    rotate: 90deg;
+  }
+}
+
+.share-file-indent {
+  flex-shrink: 0;
+  width: 14px;
+}
+
+.share-file-name {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-file-total {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.share-file-changed {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--reader-mark);
+}
+
+/* Comments */
+.share-comments-header {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding: 0 10px 0 20px;
+
+  & > h2 {
+    margin-right: auto;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.share-stepper {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  border-radius: 9999px;
+  background: var(--share-fill);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+
+  & > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 100%;
+    border-radius: 9999px;
+    color: color-mix(in srgb, var(--foreground) 70%, transparent);
+
+    &:hover {
+      background: var(--share-hover);
+      color: var(--foreground);
+    }
+
+    &:disabled {
+      color: color-mix(in srgb, var(--foreground) 20%, transparent);
+    }
+
+    & > svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+
+.share-comments-tabs {
+  flex-shrink: 0;
+  padding: 0 10px 6px;
+
+  /* Those that wait are the first of the three. */
+  & [role='tab']:first-child[aria-selected='true'] > span {
+    color: var(--reader-mark);
+  }
+}
+
+.share-comments-none {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 32px 48px;
+  color: var(--muted-foreground);
+  line-height: 20px;
+  text-align: center;
+
+  & > svg {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 12px;
+    color: color-mix(in srgb, var(--foreground) 30%, transparent);
+    stroke-width: 1;
+  }
+
+  & > strong {
+    color: color-mix(in srgb, var(--foreground) 80%, transparent);
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+.share-comment-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 4px 10px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+  scroll-padding-bottom: 32px;
+  scrollbar-width: none;
+}
+
+.share-comment {
+  flex-shrink: 0;
+  padding: 12px 12px 6px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  scroll-margin: 8px 0;
+  transition: background-color 150ms;
+
+  &:not([aria-current]) {
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    }
+  }
+
+  &[aria-current] {
+    background: var(--share-raised);
+    box-shadow:
+      0 0 0 1px var(--share-chosen),
+      0 2px 12px rgb(0 0 0 / 0.07);
+  }
+
+  & p {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+.dark .share-comment[aria-current] {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  box-shadow: 0 0 0 1px var(--share-fill);
+}
+
+.share-comment-reason {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  margin-bottom: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+
+  &.is-lost > span {
+    color: var(--destructive);
+  }
+
+  & > button {
+    color: color-mix(in srgb, var(--foreground) 70%, transparent);
+
+    &:hover {
+      color: var(--foreground);
+    }
+  }
+}
+
+:is(.share-comment-quote, .share-draft-quote) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+
+  &::before {
+    content: '';
+    flex-shrink: 0;
+    width: 2px;
+    height: 12px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--foreground) 20%, transparent);
+  }
+
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.share-comment-quote:hover {
+  color: var(--foreground);
+}
+
+:is(.share-comment[aria-current] .share-comment-quote, .share-draft-quote)::before {
+  background: var(--reader-mark);
+}
+
+.share-comment .share-comment-original {
+  padding-left: 10px;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-comment-body {
+  margin-top: 6px;
+  line-height: 21px;
+
+  &.is-resolved {
+    color: var(--muted-foreground);
+  }
+}
+
+.share-comment-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+
+  & p {
+    color: var(--share-soft);
+    line-height: 20px;
+  }
+
+  & .share-comment-footer {
+    height: 24px;
+  }
+}
+
+.share-comment-footer {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  margin-right: -6px;
+}
+
+.share-comment-time {
+  margin-right: auto;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.share-comment-footer > .share-comment-resolved {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  color: var(--muted-foreground);
+}
+
+.share-comment-action {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  color: color-mix(in srgb, var(--foreground) 70%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+
+  &:hover {
+    background: var(--share-hover);
+    color: var(--foreground);
+  }
+
+  &.is-main {
+    color: var(--reader-mark);
+  }
+
+  & > svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+:is(.share-comment-body, .share-comment-replies) + .share-comment-box {
+  margin-top: 8px;
+}
+
+.share-comment-box {
+  margin: 6px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.share-comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  & > textarea {
+    width: 100%;
+    max-height: 240px;
+    min-height: 22px;
+    background: none;
+    field-sizing: content;
+    font-size: 13px;
+    line-height: 22px;
+    caret-color: var(--reader-mark);
+    outline: none;
+    resize: none;
+
+    &.is-tall {
+      min-height: 72px;
+    }
+
+    &.is-middle {
+      min-height: 66px;
+    }
+
+    &::placeholder {
+      color: var(--muted-foreground);
+    }
+  }
+}
+
+.share-comment-error {
+  color: var(--destructive);
+  font-size: 12px;
+}
+
+:is(.share-comment-form, .share-draft form) > footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+
+  & > kbd {
+    margin-right: auto;
+    color: var(--muted-foreground);
+    font-size: 12px;
+
+    @media (pointer: coarse) {
+      visibility: hidden;
+    }
+  }
+}
+
+/* What comments put into the text */
+.orca-share-comment-block {
+  position: relative;
+}
+
+.orca-share-comment-marks {
+  position: absolute;
+  inset: 0;
+  color: color-mix(in srgb, var(--reader-mark) 60%, transparent);
+  pointer-events: none;
+
+  & > span {
+    position: absolute;
+    box-sizing: border-box;
+
+    &.is-line {
+      border-bottom: 2px solid;
+    }
+
+    &.is-line.is-resolved {
+      border-bottom: 1.5px dashed color-mix(in srgb, var(--foreground) 35%, transparent);
+    }
+
+    &.is-active {
+      color: var(--reader-mark);
+    }
+
+    &.is-line.is-active {
+      background: var(--share-chosen);
+    }
+
+    &.is-line.is-draft {
+      border-color: transparent;
+      background: color-mix(in srgb, var(--foreground) 16%, transparent);
+    }
+
+    &.is-block.is-active {
+      outline: 1px dashed;
+      outline-offset: 3px;
+    }
+
+    &.is-in-title {
+      z-index: 27;
+    }
+  }
+}
+
+.share-bubbles {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 4px);
+  z-index: 10;
+
+  &.is-inside {
+    left: auto;
+    right: 32px;
+  }
+}
+
+.share-bubble {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: var(--muted-foreground);
+  translate: 0 -50%;
+  transition:
+    background-color 150ms,
+    color 150ms;
+
+  &:hover {
+    background: var(--share-chosen);
+    color: var(--foreground);
+  }
+
+  &.is-current {
+    background: color-mix(in srgb, var(--reader-mark) 14%, transparent);
+    color: var(--reader-mark);
+  }
+
+  &.is-add {
+    background: var(--share-raised);
+    box-shadow: var(--share-panel-shadow);
+  }
+
+  /* One more of the buttons that are there. */
+  &.is-in-frame {
+    width: 44px;
+    height: 44px;
+    color: inherit;
+  }
+
+  & > .is-counting {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.share-selection {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 20;
+  display: flex;
+  pointer-events: none;
+}
+
+.share-selection-bar {
+  display: flex;
+  flex-shrink: 0;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--share-raised);
+  box-shadow: var(--share-float-shadow);
+  pointer-events: auto;
+  scroll-margin-bottom: 12px;
+
+  & > .share-button {
+    color: var(--foreground);
+
+    & > svg {
+      color: var(--reader-mark);
+    }
+
+    & > .lucide-copy {
+      color: var(--muted-foreground);
+    }
+  }
+
+  & > .share-button + .share-button {
+    position: relative;
+    margin-left: 5px;
+  }
+
+  & > .share-button + .share-button::before {
+    content: '';
+    position: absolute;
+    left: -3px;
+    width: 1px;
+    height: 16px;
+    background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  }
+}
+
+.share-draft {
+  position: absolute;
+  z-index: 24;
+  padding: 14px 12px 12px 16px;
+  border-radius: 20px;
+  background: var(--share-raised);
+  box-shadow: var(--share-float-shadow);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 20px;
+  scroll-margin: 80px 0 24px;
+
+  .markdown-body & > .share-draft-quote {
+    margin: 0 0 8px;
+  }
+
+  /* So that the page is long enough for it at the end of the text. */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    width: 1px;
+    height: 24px;
+  }
+
+  & footer {
+    margin-top: 12px;
+  }
+
+  & .share-comment-form > footer {
+    margin-top: 0;
+  }
+}
+
+.share-reader .markdown-body .share-draft .share-move {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  line-height: 20px;
+
+  & > dt {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  & > dd {
+    display: -webkit-box;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+
+    &.is-from {
+      color: var(--muted-foreground);
+      -webkit-line-clamp: 1;
+    }
+  }
+}
+
+.share-hint {
+  position: fixed;
+  inset: auto 0 24px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 4px 4px 4px 16px;
+  border-radius: 9999px;
+  background: var(--share-raised);
+  box-shadow: var(--share-float-shadow);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 200ms,
+      translate 200ms;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  & > .share-icon-button > svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  & > svg {
+    margin-right: 6px;
+    color: var(--reader-mark);
+  }
+
+  & > span {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & > .share-button {
+    margin-left: 6px;
+
+    & > svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+
+/* Find, in the place of the buttons */
+.share-find {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 6px 0 16px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 7%, var(--background));
+
+  & > label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    align-self: stretch;
+    gap: 8px;
+    min-width: 0;
+    color: var(--muted-foreground);
+    cursor: text;
+  }
+
+  & input {
+    flex: 1;
+    align-self: stretch;
+    min-width: 0;
+    background: none;
+    caret-color: var(--reader-mark);
+    color: var(--foreground);
+    font-size: 15px;
+    outline: none;
+
+    &::placeholder {
+      color: var(--muted-foreground);
+    }
+  }
+
+  & [role='status'] {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  & > i {
+    width: 1px;
+    height: 16px;
+    margin: 0 4px 0 12px;
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+
+  & > label > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  & > .share-icon-button {
+    width: 32px;
+    height: 32px;
+    color: color-mix(in srgb, var(--foreground) 80%, transparent);
+
+    &:disabled {
+      color: color-mix(in srgb, var(--foreground) 25%, transparent);
+    }
+
+    &:last-child {
+      color: color-mix(in srgb, var(--foreground) 60%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 150ms,
+      translate 150ms;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+}
+
+/* What changed, in the text */
+.share-reader .markdown-reader-compare {
+  position: sticky;
+  top: 64px;
+  z-index: 22;
+  margin: -22px 0 28px;
+
+  /* No text between it and the bar. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: 12px;
+    background: var(--background);
+  }
+}
+
+/* A line that says what happened. Dark on both grounds, so that it is seen to be over the text. */
+.share-toaster {
+  position: fixed;
+  inset: auto 0 80px;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+
+  /* The lower half of a phone often has the comments. */
+  @media (max-width: 767px) {
+    inset: 60px 0 auto;
+  }
+}
+
+.share-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: #292929;
+  box-shadow: var(--share-float-shadow);
+  color: rgb(255 255 255 / 0.9);
+  font-size: 13px;
+  line-height: 22px;
+
+  & > svg {
+    width: 14px;
+    height: 14px;
+    color: #00cae0;
+  }
+
+  &.is-failed > svg {
+    color: #ff6b6b;
+  }
+
+  &.is-busy > svg {
+    color: inherit;
+    animation: share-turn 1s linear infinite;
+  }
+
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & > button {
+    flex-shrink: 0;
+    height: 28px;
+    margin: -2px -6px -2px 0;
+    padding: 0 12px;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.12);
+    font-size: 12px;
+    pointer-events: auto;
+
+    &:hover {
+      background: rgb(255 255 255 / 0.2);
+    }
+
+    @media (max-width: 767px) {
+      height: 36px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 300ms,
+      translate 300ms;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+
+    @media (max-width: 767px) {
+      @starting-style {
+        translate: 0 -8px;
+      }
+    }
+  }
+}
+
+@keyframes share-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* A question before something goes for good, and the box to go somewhere. */
+.is-share-page :is([data-slot='dialog-content'], [data-slot='command-dialog-content']) {
+  top: 32vh;
+  width: min(400px, calc(100vw - 32px));
+  max-width: none;
+  gap: 0;
+  padding: 24px 24px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: var(--share-raised);
+  box-shadow: var(--share-float-shadow);
+  translate: -50% 0;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate 200ms;
+
+    @starting-style {
+      translate: -50% -8px;
+    }
+  }
+}
+
+.is-share-page [data-slot='dialog-overlay'] {
+  background: rgb(0 0 0 / 0.4);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 200ms;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+.is-share-page [data-slot='dialog-content'] {
+  & [data-slot='dialog-header'] {
+    gap: 10px;
+    text-align: left;
+  }
+
+  & [data-slot='dialog-title'] {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+  }
+
+  & [data-slot='dialog-description'] {
+    color: color-mix(in srgb, var(--foreground) 80%, transparent);
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  & [data-slot='dialog-footer'] {
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  & .share-button {
+    height: 36px;
+
+    @media (max-width: 767px) {
+      height: 40px;
+      padding: 0 16px;
+      font-size: 14px;
+
+      &.is-danger {
+        padding: 0 14px;
+      }
+    }
+  }
+}
+
+.is-share-page [data-slot='command-dialog-content'] {
+  top: 12vh;
+  width: min(560px, calc(100vw - 24px));
+  padding: 0;
+
+  & [cmdk-root] {
+    background: none;
+  }
+
+  & [data-cmdk-input-wrapper] {
+    height: 52px;
+    padding: 0 16px;
+    border-color: var(--share-chosen);
+
+    & > svg {
+      width: 16px;
+      height: 16px;
+      margin-right: 12px;
+      opacity: 0.6;
+    }
+  }
+
+  & [cmdk-input] {
+    height: 52px;
+    padding: 0;
+    font-size: 15px;
+  }
+
+  & [cmdk-list] {
+    max-height: min(420px, 56vh);
+    padding: 8px;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  & [cmdk-group] {
+    padding: 0;
+  }
+
+  /* The signs before them say enough. */
+  & [cmdk-group-heading] {
+    display: none;
+  }
+
+  & [cmdk-item] {
+    gap: 10px;
+    height: 40px;
+    padding-block: 0;
+    padding-right: 10px;
+    padding-left: 10px;
+    border-radius: 10px;
+    color: color-mix(in srgb, var(--foreground) 80%, transparent);
+    font-size: 13px;
+
+    &[aria-selected='true'] {
+      background: var(--share-chosen);
+      color: var(--foreground);
+    }
+
+    & > svg {
+      width: 14px;
+      height: 14px;
+      color: color-mix(in srgb, var(--foreground) 40%, transparent);
+    }
+  }
+
+  & [cmdk-empty] {
+    padding: 40px 0;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 767px) {
+    & [cmdk-input] {
+      font-size: 16px;
+    }
+
+    & [cmdk-item] {
+      height: 44px;
+      font-size: 15px;
+    }
+  }
+}
+
+/* The menu */
+.share-menu {
+  inset: auto;
+  min-width: 176px;
+  max-height: calc(100dvh - 12px);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 16px;
+  background: var(--share-raised);
+  box-shadow: var(--share-float-shadow);
+  color: var(--foreground);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 150ms,
+      translate 150ms,
+      scale 150ms;
+
+    @starting-style {
+      &:popover-open {
+        opacity: 0;
+        scale: 0.98;
+        translate: 0 -6px;
+      }
+    }
+  }
+
+  & > hr {
+    margin: 6px 10px;
+    border: 0;
+    border-top: 1px solid var(--share-hover);
+  }
+}
+
+.share-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: color-mix(in srgb, var(--foreground) 85%, transparent);
+  font-size: 13px;
+  white-space: nowrap;
+
+  &:is(:hover, :focus-visible) {
+    background: var(--share-hover);
+    color: var(--foreground);
+    outline: none;
+  }
+
+  &[aria-pressed='false'] > .lucide-check {
+    visibility: hidden;
+  }
+
+  & > small {
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  & > svg {
+    color: var(--muted-foreground);
+  }
+
+  & > kbd {
+    margin-left: auto;
+    padding-left: 24px;
+    color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: 12px;
+  }
+
+  &.is-danger,
+  &.is-danger > svg {
+    color: var(--destructive);
+  }
+}
+
+.share-menu-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 256px;
+  height: 40px;
+  padding: 0 4px 0 10px;
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+  font-size: 13px;
+}
+
+/* A phone */
+.share-phone-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 8px;
+  background: var(--background);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 240ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 180ms;
+  }
+
+  &[data-away] {
+    opacity: 0;
+    translate: 0 -64px;
+  }
+
+  & > .share-find {
+    flex: 1;
+    height: 36px;
+    padding: 0 0 0 14px;
+  }
+
+  & > div.share-capsule {
+    margin-left: auto;
+  }
+}
+
+.share-capsule {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 36px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 7%, var(--background));
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+
+  & > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+
+    & > svg {
+      width: 19px;
+      height: 19px;
+
+      &.is-counting {
+        width: 25px;
+        height: 25px;
+        fill: none;
+      }
+    }
+  }
+
+  &.share-section {
+    flex-shrink: 1;
+    gap: 8px;
+    min-width: 0;
+    padding: 0 14px;
+
+    & > svg {
+      flex-shrink: 0;
+      width: 19px;
+      height: 19px;
+      color: var(--muted-foreground);
+    }
+
+    & > span {
+      overflow: hidden;
+      color: var(--foreground);
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & > small {
+      flex-shrink: 0;
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.share-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.dark .share-scrim {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.share-drop {
+  --share-away: 0 -12px;
+
+  position: fixed;
+  inset: 52px 6px auto;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 64px);
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--share-raised);
+  box-shadow: var(--share-float-shadow);
+}
+
+.share-sheet {
+  --share-away: 0 100%;
+
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  height: 60dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 24px 24px 0 0;
+  background: var(--share-raised);
+  box-shadow: var(--share-float-shadow);
+
+  /* The keyboard is open: all that is left is for it. */
+  @media (height < 500px) {
+    height: calc(100dvh - 52px);
+  }
+
+  & > .share-comments-header {
+    height: 60px;
+    padding-top: 12px;
+    touch-action: none;
+
+    & > h2 {
+      font-size: 16px;
+    }
+  }
+}
+
+.share-sheet-handle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
+  translate: -50% 0;
+}
+
+.share-reader.is-phone {
+  & > .share-page {
+    & > .markdown-body {
+      width: auto;
+      margin: 0 6px 16px;
+      padding: 20px 12px;
+      border-radius: 16px;
+      background: var(--editor-surface);
+      line-height: 1.75;
+    }
+  }
+
+  & .markdown-body .share-title h1 {
+    font-size: 20px;
+    line-height: 30px;
+    text-align: left;
+  }
+
+  & .share-file-search > kbd {
+    display: none;
+  }
+
+  & .share-meta {
+    margin: 4px 0 16px;
+
+    & > .is-comments {
+      display: none;
+    }
+
+    & > .is-file {
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  & .share-page .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+    scroll-margin-top: 64px;
+  }
+
+  & .share-page .markdown-body.markdown-body {
+    & > .orca-share-comment-block > .markdown-reader-code > pre,
+    & > .orca-change > .orca-share-comment-block > .markdown-reader-code > pre {
+      margin: 16px 0;
+    }
+
+    & .markdown-reader-code > pre {
+      line-height: 1.7;
+    }
+
+    & > .orca-share-comment-block > p {
+      margin-bottom: 12px;
+    }
+
+    & :is(h3, h4, h5, h6) {
+      margin-top: 24px;
+    }
+  }
+
+  & .share-changes {
+    height: 32px;
+  }
+
+  & .share-meta + .orca-share-comment-block > :is(h2, h3, h4) {
+    margin-top: 16px;
+  }
+
+  & .share-properties {
+    margin: -14px 0 12px;
+  }
+
+  /* A finger has to hit it. */
+  & .share-page .markdown-body summary {
+    padding-block: 8px;
+  }
+
+  & .share-siblings {
+    grid-template-columns: 1fr;
+    margin-top: 40px;
+
+    & > .is-next {
+      grid-column: 1;
+    }
+  }
+
+  & .share-segmented.is-tall > button {
+    height: 36px;
+    font-size: 14px;
+  }
+
+  & :is(.share-contents-row, .share-file-row) {
+    height: 44px;
+    font-size: 15px;
+  }
+
+  & .share-nav-header {
+    display: none;
+  }
+
+  & .share-fold {
+    width: 28px;
+  }
+
+  & .share-file-search {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  & .share-icon-button {
+    width: 36px;
+    height: 36px;
+
+    & > .lucide {
+      width: 19px;
+      height: 19px;
+    }
+  }
+
+  & .share-find {
+    & > label > svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    & > .share-icon-button {
+      width: 40px;
+      height: 36px;
+    }
+  }
+
+  & .share-hint {
+    font-size: 14px;
+
+    & > .share-button {
+      height: 40px;
+    }
+  }
+
+  & .share-stepper {
+    height: 32px;
+    font-size: 13px;
+
+    & > button {
+      width: 36px;
+
+      & > svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+
+  & .share-comment-body {
+    font-size: 15px;
+    line-height: 24px;
+  }
+
+  & .share-comment-replies p {
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  & .share-comments-none {
+    font-size: 14px;
+
+    & > strong {
+      font-size: 15px;
+    }
+  }
+
+  & .share-comment-footer {
+    height: 36px;
+    margin-top: 2px;
+  }
+
+  & .share-comment-action {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  & .share-button {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  & .share-selection-bar > .share-button {
+    padding: 0 14px;
+  }
+
+  & .share-hint > .share-icon-button > .lucide {
+    width: 14px;
+    height: 14px;
+  }
+
+  & .share-comment-form .share-button {
+    height: 36px;
+  }
+
+  /* Smaller, and an iPhone zooms the whole page into the box. */
+  & :is(textarea, input) {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  & .markdown-reader-compare {
+    top: 54px;
+    height: 48px;
+    margin: -14px 0 20px;
+    padding: 0 6px;
+
+    &::before {
+      height: 6px;
+      background: var(--editor-surface);
+    }
+
+    & > :is(strong, span) {
+      display: none;
+    }
+
+    & > div {
+      margin: 0 auto 0 0;
+
+      & > button {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    & > button {
+      height: 40px;
+      font-size: 13px;
+
+      &.is-close {
+        height: 36px;
+        padding: 0 16px;
+      }
+    }
+  }
+
+  /* The changed places are close to the edge of the page. */
+  & > .share-page > .markdown-body .orca-change::before {
+    left: -8px;
+  }
+}
+
+@media (max-width: 767px) {
+  .share-menu-item {
+    gap: 12px;
+    height: 44px;
+    font-size: 15px;
+
+    & > svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .share-menu-setting {
+    height: 48px;
+    font-size: 15px;
+
+    & .share-segmented > button {
+      height: 32px;
+    }
+  }
+}
+
+.share-drawing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 200px;
+  margin: 24px 0;
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+
+  & > svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media print {
+  .is-share-page {
+    background: none;
+  }
+
+  .orca-share-loading,
+  .share-toaster {
+    display: none;
+  }
+
+  .share-reader {
+    background: none;
+
+    & > :not(.share-page),
+    & .share-title-bar,
+    & .share-phone-bar,
+    & .share-meta,
+    & .share-properties,
+    & .markdown-reader-compare,
+    & .orca-removed,
+    & .orca-change::before,
+    & .orca-change-note,
+    &
+      :is(
+        .share-bubbles,
+        .share-siblings,
+        .share-section-link,
+        .share-selection,
+        .share-draft,
+        .orca-share-comment-marks
+      ) {
+      display: none;
+    }
+
+    & > .share-page {
+      background: none;
+
+      & > .markdown-body {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        color: #000;
+        font-size: 14px;
+        /* Browsers leave grounds out unless told: callouts, cells and code would lose theirs. */
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    & .markdown-body .share-title.is-in-bar {
+      width: auto;
+      margin: 0;
+    }
+
+    & .markdown-body .orca-added {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    & .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+      break-after: avoid;
+    }
+
+    & .markdown-body :is(tr, img, figure, [data-callout], [data-board-block], [data-page-block]) {
+      break-inside: avoid;
+    }
+
+    /* Their tools are not printed, so they need no room for them. Below a border, what is taller
+       than a page starts on the next one. */
+    & .markdown-body :is([data-board-block], [data-page-block]):not([data-diagram]) {
+      padding: 0;
+      border: 0;
+    }
+
+    & .markdown-body :is([data-board-block], [data-page-block]) {
+      & [data-embed-toolbar] {
+        display: none;
+      }
+    }
+
+    /* One a little too tall is made to fit. */
+    & .markdown-body [data-board-block][data-diagram] {
+      padding-top: 16px;
+
+      & .mermaid-block > svg {
+        max-height: 220mm !important;
+      }
+    }
+
+    /* Laid out in pixels of the window, which is wider than paper. */
+    & .markdown-body [data-board-layer] {
+      width: 100% !important;
+      height: 100% !important;
+      transform: none !important;
+    }
+
+    & .markdown-body [data-page-block][data-html-box='shown'] > :last-child {
+      container-type: inline-size;
+      height: auto !important;
+      aspect-ratio: var(--page-width) / var(--page-height);
+
+      & iframe {
+        width: calc(var(--page-width) * 1px);
+        height: calc(var(--page-height) * 1px);
+        max-width: none;
+        transform: scale(tan(atan2(100cqw, calc(var(--page-width) * 1px))));
+        transform-origin: 0 0;
+      }
+    }
+
+    & .markdown-body pre {
+      overflow: visible;
+      orphans: 6;
+      widows: 6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    & .markdown-body .tableWrapper {
+      overflow: visible;
+
+      & > table {
+        width: 100%;
+      }
+
+      & > table > * > tr > :is(th, td) {
+        min-width: 0;
+        padding: 6px 8px;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      /* Of not too many columns, each has room for two characters. */
+      & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 12),
+      & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 12) ~ :is(th, td) {
+        min-width: calc(2em + 17px);
+      }
+
+      /* Of a few, each keeps a date or a name on one line. */
+      & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 6),
+      & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 6) ~ :is(th, td) {
+        min-width: calc(min(var(--cell-room, 2em), 6em) + 17px);
+      }
+    }
+  }
+}

@@ -1,9 +1,14 @@
+import { hasReviewPosition } from '../markdown-review-anchor-recovery/markdown-note'
+import { matchesDeliveredDiffComment } from '../markdown-reader/delivered-note'
+import type { NoteThreadChange } from '../markdown-reader/note-thread'
 import {
-  hasReviewPosition,
-  sameMarkdownPosition
-} from '../markdown-review-anchor-recovery/markdown-note'
+  applyNoteThreadChanges,
+  hasNoteThread,
+  keepNoteThread
+} from '../markdown-reader/note-thread-changes'
 import type { DiffComment } from './diff-comment-types'
-import { canonicalJson } from '../self-hosted-artifacts/html-fingerprint'
+
+export { matchesDeliveredDiffComment }
 
 export type DiffCommentDeliverySnapshot = Pick<
   DiffComment,
@@ -25,29 +30,7 @@ export type DiffCommentDeliverySnapshot = Pick<
 export type DiffCommentBaseMutation = {
   diffCommentsBase?: DiffComment[]
   deliveredDiffCommentSnapshots?: readonly DiffCommentDeliverySnapshot[]
-}
-
-export function matchesDeliveredDiffComment(
-  comment: DiffCommentDeliverySnapshot,
-  snapshot: DiffCommentDeliverySnapshot
-): boolean {
-  return (
-    sameMarkdownPosition(comment.markdownAnchor, snapshot.markdownAnchor) &&
-    comment.id === snapshot.id &&
-    comment.body === snapshot.body &&
-    comment.filePath === snapshot.filePath &&
-    comment.lineNumber === snapshot.lineNumber &&
-    comment.startLine === snapshot.startLine &&
-    comment.selectedText === snapshot.selectedText &&
-    comment.source === snapshot.source &&
-    (comment.markdownImport === snapshot.markdownImport ||
-      canonicalJson(comment.markdownImport) === canonicalJson(snapshot.markdownImport)) &&
-    comment.htmlImport?.version === snapshot.htmlImport?.version &&
-    comment.htmlImport?.fingerprint === snapshot.htmlImport?.fingerprint &&
-    (comment.htmlAnchor === snapshot.htmlAnchor ||
-      canonicalJson(comment.htmlAnchor) === canonicalJson(snapshot.htmlAnchor)) &&
-    comment.updatedAt === snapshot.updatedAt
-  )
+  noteThreadChanges?: readonly NoteThreadChange[]
 }
 
 export function sameReviewNoteRevision(a: DiffComment, b: DiffComment): boolean {
@@ -151,7 +134,9 @@ export function mergeDiffCommentMutation(
       imported.version === after.markdownImport?.version &&
       (imported.detached || !matchesDeliveredDiffComment(comment, after))
     ) {
-      return [{ ...after, markdownImport: { ...imported, detached: true } }]
+      return [
+        keepNoteThread(comment, { ...after, markdownImport: { ...imported, detached: true } })
+      ]
     }
     // Restoring the old wording is still a private edit, even if its digest matches again.
     if (
@@ -160,9 +145,16 @@ export function mergeDiffCommentMutation(
       comment.htmlImport.version === after.htmlImport.version &&
       (comment.htmlImport.detached || !matchesDeliveredDiffComment(comment, after))
     ) {
-      return [{ ...after, htmlImport: { ...comment.htmlImport, detached: true } }]
+      return [
+        keepNoteThread(comment, {
+          ...after,
+          htmlImport: { ...comment.htmlImport, detached: true }
+        })
+      ]
     }
-    return [JSON.stringify(before) === JSON.stringify(after) ? comment : after]
+    return [
+      JSON.stringify(before) === JSON.stringify(after) ? comment : keepNoteThread(comment, after)
+    ]
   })
   const currentIds = new Set(current.map((comment) => comment.id))
   const added = requested.filter(
@@ -177,28 +169,33 @@ export function applyDiffCommentWrite(
   {
     diffComments,
     diffCommentsBase,
-    deliveredDiffCommentSnapshots
+    deliveredDiffCommentSnapshots,
+    noteThreadChanges
   }: { diffComments?: DiffComment[] } & DiffCommentBaseMutation
 ): DiffComment[] | undefined {
-  const merged = diffComments
+  let notes = diffComments
     ? diffCommentsBase
       ? mergeDiffCommentMutation(diffCommentsBase, current ?? [], diffComments)
       : preservePositionedNotes(current ?? [], diffComments)
     : undefined
   if (deliveredDiffCommentSnapshots) {
     const expected = new Map(deliveredDiffCommentSnapshots.map((note) => [note.id, note]))
-    return (merged ?? current)?.filter((note) => {
+    notes = (notes ?? current)?.filter((note) => {
       const snapshot = expected.get(note.id)
-      return !snapshot || !matchesDeliveredDiffComment(note, snapshot)
+      // Only older clients remove a Markdown note they sent; one that was answered since is kept.
+      return !snapshot || hasNoteThread(note) || !matchesDeliveredDiffComment(note, snapshot)
     })
   }
-  return merged
+  if (noteThreadChanges) {
+    notes = applyNoteThreadChanges(notes ?? current ?? [], noteThreadChanges)
+  }
+  return notes
 }
 
 /** A full list without a base cannot prove a positioned note was intentionally changed. */
 function preservePositionedNotes(
   current: readonly DiffComment[],
-  requested: DiffComment[]
+  written: DiffComment[]
 ): DiffComment[] {
   const imported = (note: DiffComment): boolean =>
     Boolean(
@@ -206,7 +203,15 @@ function preservePositionedNotes(
       note.htmlImport ||
       (note.htmlAnchor && note.id.startsWith('share-comment-'))
     )
-  const protectedNotes = current.filter(hasReviewPosition)
+  const heldById = new Map(current.map((note) => [note.id, note]))
+  const requested = written.map((note) => {
+    const held = heldById.get(note.id)
+    return held ? keepNoteThread(held, note) : note
+  })
+  const requestedIds = new Set(requested.map((note) => note.id))
+  const protectedNotes = current.filter(
+    (note) => hasReviewPosition(note) || (hasNoteThread(note) && !requestedIds.has(note.id))
+  )
   if (!protectedNotes.length && !requested.some(imported)) {
     return requested
   }

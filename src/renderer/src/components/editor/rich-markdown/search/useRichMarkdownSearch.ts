@@ -313,6 +313,7 @@ export function useRichMarkdownSearch({
       wholeWord
     },
     searchActions: {
+      openSearch,
       closeSearch,
       moveToMatch,
       replaceAllMatches,

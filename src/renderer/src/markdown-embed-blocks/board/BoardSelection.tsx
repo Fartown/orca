@@ -102,7 +102,7 @@ export function BoardSelection({
       <div
         ref={barRef}
         data-board-actions=""
-        className="absolute top-0 left-0 flex w-max items-center gap-0.5 rounded-md border border-border bg-background p-0.5 shadow-xs"
+        className="absolute top-0 left-0 flex w-max items-center gap-0.5 rounded-md border border-border bg-background p-0.5 shadow-xs pointer-coarse:[&_button]:h-10 pointer-coarse:[&_button]:px-3"
       >
         {text ? (
           <Button type="button" variant="ghost" size="xs" onClick={copyText}>

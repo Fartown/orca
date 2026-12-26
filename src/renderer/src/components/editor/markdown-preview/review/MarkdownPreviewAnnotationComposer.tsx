@@ -1,3 +1,5 @@
+import { isUnsentNote } from '../../../../../../shared/markdown-reader/note-thread'
+import { useNoteThreadSupport } from '../../../markdown-reader/note-threads/use-note-thread-support'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { useEffect, useRef, useState } from 'react'
@@ -34,9 +36,10 @@ export function MarkdownPreviewSingleNoteSendMenu({
   content: string
   note: MarkdownReviewNote
   modeSlot: string
-  onDelivered: (notes: readonly MarkdownReviewNote[]) => void
+  onDelivered: (notes: readonly MarkdownReviewNote[], agentName?: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const canReply = useNoteThreadSupport(owner) !== 'unsupported'
   return (
     <NotesSendMenu
       owner={owner}
@@ -47,8 +50,8 @@ export function MarkdownPreviewSingleNoteSendMenu({
         {
           id: 'note',
           label: t('auto.components.editor.MarkdownPreview.f37b98999e', 'This note'),
-          notes: note.sentAt ? [] : [note],
-          formatPrompt: (notes) => formatMarkdownReviewNotes(notes, content)
+          notes: isUnsentNote(note) ? [note] : [],
+          formatPrompt: (notes) => formatMarkdownReviewNotes(notes, content, { canReply })
         }
       ]}
       targetModeLabel={t('auto.components.editor.NotesSendMenu.thisNote', 'This note')}
@@ -122,7 +125,7 @@ export function MarkdownPreviewAnnotationComposer({
       <ImeTextarea
         ref={textareaRef}
         className="orca-diff-comment-popover-textarea"
-        placeholder={t('auto.components.editor.MarkdownPreview.d737791433', 'Add note for the AI')}
+        placeholder={t('markdownReader.notes.placeholder', 'Write a comment')}
         value={body}
         onChange={(event) => onWrite(event.currentTarget)}
         onKeyDown={(event) => {
@@ -150,7 +153,7 @@ export function MarkdownPreviewAnnotationComposer({
         <Button size="sm" onClick={() => void submit()} disabled={submitting || !trimmed}>
           {submitting
             ? t('auto.components.editor.MarkdownPreview.d652c87c91', 'Saving…')
-            : t('auto.components.editor.MarkdownPreview.13f94d760c', 'Add note')}
+            : t('markdownReader.notes.write', 'Comment')}
           {!submitting && <CornerDownLeft className="ml-1 size-3 opacity-70" />}
         </Button>
       </div>

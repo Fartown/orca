@@ -1,3 +1,4 @@
+import type { NoteThread } from '../markdown-reader/note-thread'
 import type { MarkdownImport } from '../self-hosted-artifacts/markdown-anchor'
 import type { HtmlAnchorEvidence } from '../self-hosted-artifacts/html-anchor'
 
@@ -24,7 +25,7 @@ export type MobileDiffReviewState = {
   files: Record<string, MobileDiffReviewFileState>
 }
 
-export type DiffComment = {
+export type DiffComment = NoteThread & {
   id: string
   worktreeId: string
   filePath: string
