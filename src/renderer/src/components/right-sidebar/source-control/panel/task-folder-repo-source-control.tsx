@@ -41,6 +41,7 @@ import { attachedWorktreeOwnerKey } from '../../folder-workspaces/folder-workspa
 import { selectRightSidebarPanelsShown } from '@/store/slices/right-sidebar/right-sidebar-visibility'
 import { useWorktreeGitStatusObservation } from '../sync/use-worktree-git-status-observation'
 import { SourceControlScopeProvider, type SourceControlScope } from './worktree-scope'
+import { withMemberComparisonBase } from '@/components/nested-repo-source-control/member-comparison-base'
 
 // Keeps each task's picked repo across sidebar remounts.
 const selectedRepoByTask = new BoundedMap<string, string>({ maxEntries: 128 })
@@ -197,7 +198,10 @@ function TaskFolderCompanion({
         ? row.runtimeOwnerEnvironmentId === taskRuntimeEnvId && row.hostId === taskHostId
         : worktreeMatchesHost(row, taskHostId, options))
     // Companions are usually hidden from the sidebar.
-    const companionWorktree = visible?.find(matches) ?? detected?.find(matches)
+    const companionWorktree = withMemberComparisonBase(
+      visible?.find(matches) ?? detected?.find(matches),
+      selected
+    )
     if (!companionWorktree || isWorktreeRetiredByRemoval(companionWorktree)) {
       return null
     }
@@ -230,7 +234,7 @@ function TaskFolderCompanion({
     visible,
     detected,
     targetRepo,
-    selected.checkoutPath,
+    selected,
     platform,
     repos,
     activeWorktree.id,

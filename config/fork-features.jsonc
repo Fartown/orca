@@ -467,6 +467,7 @@
       "goal": "在现有「多仓库项目」上补齐本机与配对主机：Git 根目录下的子仓库发现、成员仓库分支比较、submodule 显示、发现不完整提示、记住选中的仓库",
       "journal": "docs/issue/项目内多仓库变更查看/journal.md",
       "dependsOn": [
+        "src/shared/worktree/types.ts",
         "src/shared/github/pull-requests/pull-request-types.ts",
         "src/shared/source-control/hosted-review/hosted-review-contracts.ts",
         "src/renderer/src/lib/browser/navigation/http-link-routing.ts",
@@ -533,6 +534,11 @@
         "docs/issue/项目内多仓库变更查看/requirements/项目内多仓库变更查看.md"
       ],
       "seams": [
+        {
+          "file": "src/renderer/src/components/right-sidebar/source-control/panel/task-folder-repo-source-control.tsx",
+          "mustContain": "withMemberComparisonBase(",
+          "why": "A project member's branch comparison starts from the ref its branch was made from"
+        },
         {
           "file": "src/renderer/src/i18n/locales/zh.json",
           "mustContain": "\"incompleteDepth\":",
