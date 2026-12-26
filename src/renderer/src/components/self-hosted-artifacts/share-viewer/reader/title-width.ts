@@ -1,11 +1,11 @@
 let context: CanvasRenderingContext2D | null | undefined
 
-/** Whether the large title fits between the two ends of the bar in one line. */
-export function fitsTitleBar(title: string, room: number): boolean {
+/** How wide the large title is in one line. */
+export function largeTitleWidth(title: string): number {
   context ??= document.createElement('canvas').getContext('2d')
   if (!context) {
-    return false
+    return Infinity
   }
   context.font = `700 34px ${getComputedStyle(document.body).fontFamily}`
-  return context.measureText(title).width <= room
+  return context.measureText(title).width
 }

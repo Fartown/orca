@@ -28,8 +28,7 @@ export type SharePanels = {
   toggleComments: () => void
   openComments: () => void
   closeOverlay: () => void
-  /** Undefined in a window with no room for either side. */
-  toggleBoth: (() => void) | undefined
+  toggleBoth: () => void
   setWidth: (width: ReadingWidth) => void
   setTextSize: (size: TextSize) => void
 }
@@ -105,10 +104,20 @@ export function useSharePanels({
       openComments()
     }
   }
-  const toggleBoth = (): void =>
+  const toggleBoth = (): void => {
+    const isAnyDocked = isNavDocked || isCommentsDocked
+    if (!isAnyDocked && (isNavOver || isCommentsOver)) {
+      closeOverlay()
+      return
+    }
+    // Without room for either side one opens over the text, as from the edge of the window.
+    if (!(hasNav && layout.navFits) && !layout.commentsFit) {
+      setOverlay(hasNav ? 'nav' : 'comments')
+      return
+    }
     slide(() => {
       setOverlay(null)
-      if (isNavDocked || isCommentsDocked) {
+      if (isAnyDocked) {
         setShownBefore({ nav: isNavDocked, comments: isCommentsDocked })
         updateReaderPreferences({ nav: 'closed', notes: 'closed' })
         return
@@ -119,6 +128,7 @@ export function useSharePanels({
         notes: !withNav || (shownBefore.comments && layout.bothFit) ? 'open' : 'closed'
       })
     })
+  }
   return {
     layout,
     width,
@@ -132,7 +142,7 @@ export function useSharePanels({
     toggleComments,
     openComments,
     closeOverlay,
-    toggleBoth: (hasNav && layout.navFits) || layout.commentsFit ? toggleBoth : undefined,
+    toggleBoth,
     // The text gets its width first; what the reader opened is arranged again around it.
     setWidth: (next) =>
       slide(() =>

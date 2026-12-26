@@ -36,8 +36,7 @@ export function ShareTitleBar({
   /** In the place of the buttons while something is looked for. */
   findBar: ReactNode
   onFind: () => void
-  /** Undefined when neither side has room. */
-  onTogglePanels: (() => void) | undefined
+  onTogglePanels: () => void
   /** Undefined when all widths are the same here. */
   onWidth: ((width: ReadingWidth) => void) | undefined
 }): React.JSX.Element {
@@ -61,6 +60,12 @@ export function ShareTitleBar({
       </div>
       {findBar ?? (
         <div className="share-tools">
+          <ShareTool
+            icon={Search}
+            label={t('markdownReader.search', 'Search')}
+            keys={shareShortcut('F')}
+            onPress={onFind}
+          />
           {onWidth ? (
             <ShareMenu
               label={t('markdownReader.width.label', 'Text width')}
@@ -82,20 +87,11 @@ export function ShareTitleBar({
             />
           ) : null}
           <ShareTool
-            icon={Search}
-            label={t('markdownReader.search', 'Search')}
-            keys={shareShortcut('F')}
-            onPress={onFind}
-          />
-          <ShareTool
             icon={Columns3}
-            label={
-              onTogglePanels
-                ? panels
-                : t('markdownReader.page.noRoom', 'The window has no room beside the text')
-            }
-            keys={onTogglePanels ? shareShortcut('\\') : undefined}
+            label={panels}
+            keys={shareShortcut('\\')}
             onPress={onTogglePanels}
+            isPanelToggle
           />
           <ShareTool icon={isDark ? Sun : Moon} label={theme} onPress={toggleShareTheme} />
           {menu}
@@ -105,24 +101,27 @@ export function ShareTitleBar({
   )
 }
 
-/** Its name is in a tip. Without `onPress` it says why it does nothing. */
+/** Its name is in a tip. */
 function ShareTool({
   icon: Icon,
   label,
   keys,
-  onPress
+  onPress,
+  isPanelToggle
 }: {
   icon: LucideIcon
   label: string
   keys?: string
-  onPress: (() => void) | undefined
+  onPress: () => void
+  /** Pressed while a panel is over the text, it closes the panel by itself. */
+  isPanelToggle?: boolean
 }): React.JSX.Element {
   return (
     <button
       type="button"
       className="share-tool"
+      data-share-panel-toggle={isPanelToggle}
       aria-label={label}
-      aria-disabled={!onPress}
       data-tip={keys ? `${label}  ${keys}` : label}
       onClick={onPress}
     >

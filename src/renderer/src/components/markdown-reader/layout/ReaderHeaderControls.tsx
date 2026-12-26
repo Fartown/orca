@@ -30,6 +30,28 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
   return (
     <>
       <span className="markdown-reader-title" />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            disabled={disabled}
+            aria-label={t('markdownReader.find', 'Find in this document')}
+            onClick={(event) =>
+              event.currentTarget
+                .closest('.editor-header')
+                ?.parentElement?.querySelector('.markdown-reader')
+                ?.dispatchEvent(new Event(READER_FIND_EVENT))
+            }
+          >
+            <Search />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={4}>
+          {t('markdownReader.find', 'Find in this document')}
+          <Keys shortcut={find} />
+        </TooltipContent>
+      </Tooltip>
       <div className="markdown-reader-width">
         <DropdownMenu>
           <Tooltip>
@@ -62,28 +84,6 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            disabled={disabled}
-            aria-label={t('markdownReader.find', 'Find in this document')}
-            onClick={(event) =>
-              event.currentTarget
-                .closest('.editor-header')
-                ?.parentElement?.querySelector('.markdown-reader')
-                ?.dispatchEvent(new Event(READER_FIND_EVENT))
-            }
-          >
-            <Search />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={4}>
-          {t('markdownReader.find', 'Find in this document')}
-          <Keys shortcut={find} />
-        </TooltipContent>
-      </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

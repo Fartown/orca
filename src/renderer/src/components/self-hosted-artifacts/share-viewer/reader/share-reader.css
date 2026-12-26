@@ -367,12 +367,13 @@
   & > .share-find {
     justify-self: end;
     width: 440px;
-    max-width: 100%;
+    max-width: min(100%, var(--share-bar-side));
     height: 40px;
   }
 }
 
 .share-origin {
+  max-width: var(--share-bar-side);
   overflow: hidden;
   color: var(--muted-foreground);
   text-overflow: ellipsis;
@@ -426,12 +427,6 @@
   &:is(:hover, :has(+ .share-menu:popover-open)) {
     background: var(--share-fill);
     color: var(--foreground);
-  }
-
-  &[aria-disabled='true'] {
-    background: none;
-    color: color-mix(in srgb, var(--foreground) 30%, transparent);
-    cursor: default;
   }
 
   & > .lucide-chevron-down {
@@ -515,7 +510,12 @@
 
     & h1 {
       width: fit-content;
+      max-width: none;
       white-space: nowrap;
+    }
+
+    [data-title-yields] & {
+      visibility: hidden;
     }
   }
 }

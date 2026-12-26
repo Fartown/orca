@@ -28,7 +28,8 @@ import { ShareResume } from './ShareResume'
 import { ShareSiblings } from './ShareSiblings'
 import { ShareText } from './ShareText'
 import { ShareTitleBar } from './ShareTitleBar'
-import { fitsTitleBar } from './title-width'
+import { besideTitle, LEAST_FIND_WIDTH } from './share-reading-layout'
+import { largeTitleWidth } from './title-width'
 import { useReadyToDraw } from './use-ready-to-draw'
 import { useHideOnScroll } from './use-hide-on-scroll'
 import { printSharePage } from './share-print'
@@ -104,7 +105,9 @@ function Reader({
 
   const panels = useSharePanels({ viewport, isPhone, hasNav, scroller, body })
   const { layout } = panels
-  const isTitleInBar = !isPhone && viewport >= 1024 && fitsTitleBar(title, layout.titleRoom)
+  const titleWidth = largeTitleWidth(title)
+  const isTitleInBar = !isPhone && viewport >= 1024 && titleWidth <= layout.titleRoom
+  const titleSide = besideTitle(viewport, titleWidth)
   const changes = useShareChanges({ relativePath, markdown, titleLine, isReady, group })
   const [isCompareAsked, setIsCompareAsked] = useState(false)
   const [arePropertiesOpen, setArePropertiesOpen] = useState(false)
@@ -210,6 +213,7 @@ function Reader({
       onCompare={() => setIsCompareAsked(!isComparing)}
     />
   )
+  const isTitleYielding = isTitleInBar && find.isOpen && titleSide < LEAST_FIND_WIDTH
   const findBar = find.isOpen ? <ShareFindBar find={find} inputRef={findInput} /> : null
   const menu = (
     <ShareMoreMenu
@@ -273,6 +277,7 @@ function Reader({
     '--share-left': `${isPhone ? 0 : layout.left}px`,
     '--share-size': isPhone ? 'auto' : `${layout.size}px`,
     '--share-window': `${viewport}px`,
+    '--share-bar-side': isTitleInBar && !isTitleYielding ? `${titleSide}px` : '100%',
     '--share-text': `${characterSize(panels.textSize) + (isPhone ? 1 : 0)}px`
   }
   const activeAt = headings.findIndex(({ id }) => id === place.activeId)
@@ -281,6 +286,7 @@ function Reader({
   return (
     <div
       data-settled={isSettled || undefined}
+      data-title-yields={isTitleYielding || undefined}
       className={isPhone ? 'share-reader is-phone' : 'share-reader'}
       style={style}
     >
@@ -322,7 +328,7 @@ function Reader({
               isTitleAway={isTitleAway}
               place={group?.name ?? ''}
               computer={shared.computer}
-              arePanelsShown={panels.isNavDocked || panels.isCommentsDocked}
+              arePanelsShown={panels.isNavShown || panels.isCommentsShown}
               width={panels.width}
               menu={menu}
               findBar={findBar}

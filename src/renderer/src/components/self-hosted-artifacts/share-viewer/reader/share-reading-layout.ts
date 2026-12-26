@@ -14,8 +14,12 @@ const NAV_SIDE = EDGE + 240 + 32
 const COMMENTS_SIDE = EDGE + 280 + 36
 const CLOSED_START = 56
 const CLOSED_END = 80
-/** What is on the right of the title bar; the title is centered, so the left gives up as much. */
-const TOOLS_SIDE = EDGE + 460 + 24
+/** The large title in the bar keeps this far from what stands beside it. */
+const TITLE_GAP = 24
+/** The buttons on the right of the bar; the title is centered, so the left gives up as much. */
+const BAR_SIDE = EDGE + 230 + TITLE_GAP
+/** With less than this beside the large title, it makes way for the search. */
+export const LEAST_FIND_WIDTH = 320
 /** A width that is less than this much wider than the one before does not look like another. */
 const STEP = 1.2
 
@@ -32,6 +36,10 @@ export type ShareReadingLayout = {
   isAdjustable: boolean
   titleRoom: number
 }
+
+/** What a large title in the bar leaves on each side of it. */
+export const besideTitle = (viewport: number, title: number): number =>
+  Math.floor((viewport - title) / 2) - EDGE - TITLE_GAP
 
 /** The page is the whole window, so it has other margins than a reader in a pane of Orca. */
 export function shareReadingLayout({
@@ -106,6 +114,6 @@ export function shareReadingLayout({
     commentsFit,
     bothFit: level === 0 || roomFor(true, true) >= least,
     isAdjustable: widest > least,
-    titleRoom: viewport - 2 * TOOLS_SIDE
+    titleRoom: viewport - 2 * BAR_SIDE
   }
 }
