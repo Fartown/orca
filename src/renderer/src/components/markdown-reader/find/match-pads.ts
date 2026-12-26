@@ -1,15 +1,17 @@
+import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import './match-pads.css'
 
 const READER = '.markdown-reader, .share-reader'
-/** These scroll sideways, and cut off what is outside. */
-const CUTS_OFF = 'pre, .tableWrapper, .katex-display'
-/** With more than this, drawing each is slow; the words still have their flat color. */
+/** These have a ground of their own, and some scroll sideways: the boxes are in them, the others in the text. */
+const HOSTS =
+  'pre, .tableWrapper, .katex-display, [data-callout], .share-properties > dl, .markdown-body'
+/** With more than this, only the active one has a box: the words still have their flat color. */
 const MOST = 500
 /** What is over the text at its top, while something is looked for. */
 const BAR = 60
 
 type Pads = {
-  layer: HTMLElement
+  layers: Map<Element, HTMLElement>
   ranges: readonly Range[]
   active: Range | undefined
   place: () => void
@@ -28,76 +30,101 @@ export const isOfMatchPads = ({ target, addedNodes, removedNodes }: MutationReco
 /** One box for each line that the words are on, also when a link or bold text takes them apart. */
 function linesOf(range: Range): DOMRect[] {
   const lines: DOMRect[] = []
-  const box = range.startContainer.parentElement?.closest(CUTS_OFF)?.getBoundingClientRect()
   for (const rect of range.getClientRects()) {
-    const left = Math.max(rect.left, box?.left ?? -Infinity)
-    const right = Math.min(rect.right, box?.right ?? Infinity)
-    if (right <= left) {
+    if (rect.width === 0) {
       continue
     }
     const last = lines.at(-1)
     const shared = last ? Math.min(rect.bottom, last.bottom) - Math.max(rect.top, last.top) : 0
     if (last && shared > Math.min(rect.height, last.height) / 2) {
-      const from = Math.min(left, last.left)
+      const from = Math.min(rect.left, last.left)
       const top = Math.min(rect.top, last.top)
       lines[lines.length - 1] = new DOMRect(
         from,
         top,
-        Math.max(right, last.right) - from,
+        Math.max(rect.right, last.right) - from,
         Math.max(rect.bottom, last.bottom) - top
       )
     } else {
-      lines.push(new DOMRect(left, rect.top, right - left, rect.height))
+      lines.push(rect)
     }
   }
   return lines
 }
 
-function placeIn(pads: Pads): void {
-  const { layer, ranges, active } = pads
-  // All is measured before anything moves: in turns, each would lay the text out again.
-  const origin = layer.getBoundingClientRect()
-  const boxes = [
-    ...ranges.filter((range) => range !== active).map((range) => ({ range, isActive: false })),
-    ...(active ? [{ range: active, isActive: true }] : [])
-  ].flatMap(({ range, isActive }) =>
-    // Text in a drawing is too small for it.
-    range.startContainer.parentElement?.closest('svg')
-      ? []
-      : linesOf(range).map((line) => ({ line, isActive }))
-  )
-  while (layer.childElementCount > boxes.length) {
-    layer.lastElementChild?.remove()
+/** The layer that the box of `range` is in; none for the words of a drawing, too small to see it. */
+function layerFor({ layers }: Pads, range: Range): HTMLElement | null {
+  const host = range.startContainer.parentElement?.closest(`svg, ${HOSTS}`)
+  if (!host || host.localName === 'svg') {
+    return null
   }
-  boxes.forEach(({ line, isActive }, index) => {
-    const known = layer.children[index]
-    const pad = known instanceof HTMLElement ? known : document.createElement('span')
-    pad.classList.toggle('is-active', isActive)
-    pad.style.left = `${line.left - origin.left}px`
-    pad.style.top = `${line.top - origin.top}px`
-    pad.style.width = `${line.width}px`
-    pad.style.height = `${line.height}px`
-    if (!known) {
-      layer.append(pad)
+  const known = layers.get(host)
+  if (known) {
+    return known
+  }
+  const layer = document.createElement('div')
+  layer.className = 'markdown-reader-matches'
+  layer.ariaHidden = 'true'
+  layer.dataset.orcaExportHide = 'true'
+  // First, as the last element of a box has no space below it.
+  host.prepend(layer)
+  layers.set(host, layer)
+  return layer
+}
+
+function placeIn(pads: Pads): void {
+  const { ranges, active } = pads
+  const boxes = new Map<HTMLElement, { range: Range; isActive: boolean }[]>()
+  const add = (range: Range, isActive: boolean): void => {
+    const layer = layerFor(pads, range)
+    if (layer) {
+      const known = boxes.get(layer) ?? []
+      known.push({ range, isActive })
+      boxes.set(layer, known)
     }
-  })
+  }
+  ranges.forEach((range) => range !== active && add(range, false))
+  if (active) {
+    add(active, true)
+  }
+  // All is measured before anything moves: in turns, each would lay the text out again.
+  const measured = [...pads.layers.values()].map((layer) => ({
+    layer,
+    origin: layer.getBoundingClientRect(),
+    lines: (boxes.get(layer) ?? []).flatMap(({ range, isActive }) =>
+      linesOf(range).map((line) => ({ line, isActive }))
+    )
+  }))
+  for (const { layer, origin, lines } of measured) {
+    while (layer.childElementCount > lines.length) {
+      layer.lastElementChild?.remove()
+    }
+    lines.forEach(({ line, isActive }, index) => {
+      const known = layer.children[index]
+      const pad = known instanceof HTMLElement ? known : document.createElement('span')
+      pad.classList.toggle('is-active', isActive)
+      pad.style.left = `${line.left - origin.left}px`
+      pad.style.top = `${line.top - origin.top}px`
+      pad.style.width = `${line.width}px`
+      pad.style.height = `${line.height}px`
+      if (!known) {
+        layer.append(pad)
+      }
+    })
+  }
 }
 
 /** `::highlight()` has square corners only: a rounded box under each match, a little larger, hides them. */
 export function padMatches(owner: object, root: HTMLElement, ranges: readonly Range[]): void {
   clearMatchPads(owner)
   const body = root.closest<HTMLElement>('.markdown-body') ?? root
-  if (ranges.length === 0 || ranges.length > MOST || !body.closest(READER)) {
+  if (ranges.length === 0 || !body.closest(READER)) {
     return
   }
-  const layer = document.createElement('div')
-  layer.className = 'markdown-reader-matches'
-  layer.ariaHidden = 'true'
-  layer.dataset.orcaExportHide = 'true'
   let frame = 0
   const pads: Pads = {
-    layer,
-    ranges,
+    layers: new Map(),
+    ranges: ranges.length > MOST ? [] : ranges,
     active: undefined,
     place: () => {
       frame ||= requestAnimationFrame(() => {
@@ -108,31 +135,36 @@ export function padMatches(owner: object, root: HTMLElement, ranges: readonly Ra
     stop: () => {
       cancelAnimationFrame(frame)
       sizes.disconnect()
-      body.removeEventListener('scroll', pads.place, true)
-      layer.remove()
+      pads.layers.forEach((layer) => layer.remove())
     }
   }
   const sizes = new ResizeObserver(pads.place)
-  body.append(layer)
   sizes.observe(body)
-  body.addEventListener('scroll', pads.place, { capture: true, passive: true })
   padsOf.set(owner, pads)
   placeIn(pads)
 }
 
 export function padActiveMatch(owner: object, active: Range | undefined): void {
   const pads = padsOf.get(owner)
-  if (pads) {
-    pads.active = active
-    placeIn(pads)
+  if (!pads) {
+    return
+  }
+  const isStep = pads.active !== undefined && pads.active !== active
+  pads.active = active
+  placeIn(pads)
+  // The eye has to find where it went.
+  if (isStep && !readPrefersReducedMotion()) {
+    for (const layer of pads.layers.values()) {
+      for (const pad of layer.querySelectorAll('.is-active')) {
+        pad.animate({ opacity: [0, 1], scale: ['1.5', '1'] }, { duration: 200, easing: 'ease-out' })
+      }
+    }
   }
 }
 
 /** In a reader the text stays where it is while the next match is on the screen already. */
 export function isMatchInView(match: Range): boolean {
-  const scroller = match.startContainer.parentElement?.closest(
-    ':is(.markdown-reader, .share-reader) .markdown-preview'
-  )
+  const scroller = match.startContainer.parentElement?.closest('.markdown-reader .markdown-preview')
   const rect = match.getBoundingClientRect()
   if (!scroller || rect.height === 0) {
     return false

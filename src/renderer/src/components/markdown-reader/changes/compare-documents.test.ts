@@ -25,7 +25,11 @@ function shown(nodes: Root['children'] | ElementContent[]): string {
 }
 
 const compare = (before: string, after: string) => {
-  const { tree, ...counts } = compareMarkdown(before, after, {
+  const {
+    tree,
+    marked: _marked,
+    ...counts
+  } = compareMarkdown(before, after, {
     titleLine: 1,
     removedProperties: {}
   })
@@ -71,4 +75,17 @@ it('does not write into code or half of a formula', () => {
     removed: 1
   })
   expect(compare('面积是 $$x^2$$ 吗', '面积是 $$x^3$$ 吗')).toMatchObject({ added: 1, removed: 1 })
+})
+
+it('marks the same places in the text as it is, without what went', () => {
+  const { tree, marked } = compareMarkdown(
+    '# 标题\n\n甲甲甲\n\n丁丁丁\n\n乙乙乙\n\n丙丙丙\n\n```ts\nlet a = 1\n```\n\n末尾',
+    '# 标题\n\n甲甲甲改\n\n丁丁丁\n\n丙丙丙\n\n```ts\nlet a = 2\n```\n\n末尾',
+    { titleLine: 1, removedProperties: {}, noteOnRemoved: (count) => `(${count})` }
+  )
+  expect(shown(marked.children)).toBe('标题|甲甲甲改丁丁丁|(1)丙丙丙|let a = 2\n末尾')
+  const numbers = (nodes: Root['children']): unknown[] =>
+    nodes.flatMap((node) => (node.type === 'element' ? (node.properties.dataOrcaChange ?? []) : []))
+  expect(numbers(marked.children)).toEqual(['0', '1', '2'])
+  expect(numbers(tree.children)).toEqual(['0', '1', '2'])
 })

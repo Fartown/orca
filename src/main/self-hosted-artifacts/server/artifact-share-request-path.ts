@@ -5,7 +5,10 @@ import {
   ARTIFACT_SHARE_COMMENTS_SEGMENT,
   ARTIFACT_SHARE_HTML_COMMENTS_SEGMENT
 } from '../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
-import { ARTIFACT_SHARE_DOCUMENTS_SEGMENT } from '../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
+import {
+  ARTIFACT_SHARE_DOCUMENTS_SEGMENT,
+  ARTIFACT_SHARE_REVISION_SEGMENT
+} from '../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
 import { isDeniedArtifactSharePath } from '../../../shared/self-hosted-artifacts/artifact-share-denied-paths'
 import { isUnsafeArtifactSharePathSegment } from '../../../shared/self-hosted-artifacts/artifact-share-url'
 import { isDeniedArtifactFile, relativePathInsideRoot } from '../artifact-share-owner-paths'
@@ -16,6 +19,7 @@ export type ArtifactShareRequestTarget =
   | { kind: 'file'; token: string; segments: string[]; raw: boolean }
   | { kind: 'comments'; token: string; segments: string[]; html: boolean }
   | { kind: 'documents'; token: string; segments: string[] }
+  | { kind: 'revision'; token: string; segments: string[] }
   | { kind: 'bad-request' }
   | { kind: 'not-found' }
 
@@ -50,6 +54,10 @@ export function parseArtifactShareRequest(rawUrl: string | undefined): ArtifactS
     if (segments[1] === ARTIFACT_SHARE_DOCUMENTS_SEGMENT) {
       const target = parseTokenPath(segments.slice(2))
       return target ? { kind: 'documents', ...target } : NOT_FOUND
+    }
+    if (segments[1] === ARTIFACT_SHARE_REVISION_SEGMENT) {
+      const target = parseTokenPath(segments.slice(2))
+      return target ? { kind: 'revision', ...target } : NOT_FOUND
     }
     return NOT_FOUND
   }

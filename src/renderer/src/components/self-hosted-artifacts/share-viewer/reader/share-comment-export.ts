@@ -23,7 +23,7 @@ export function shareCommentsText(
     ...groups
       .filter(({ comments }) => comments.length > 0)
       .flatMap(({ label, comments }) => [
-        `## ${label} (${comments.length})`,
+        `## ${t('markdownReader.page.exportGroup', '{{label}} ({{count}})', { label, count: comments.length })}`,
         ...comments.map((comment) => shareCommentText(comment, t))
       ])
   ].join('\n\n')

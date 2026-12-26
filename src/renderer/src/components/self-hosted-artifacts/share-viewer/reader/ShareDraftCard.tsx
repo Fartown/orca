@@ -28,12 +28,8 @@ function MovePreview({
   onMoved: (comment: ArtifactShareComment) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { editComment, cancelDraft, moveComment } = useShareComments()
+  const { editComment, cancelDraft, chooseAgain: again } = useShareComments()
   const [isSaving, setIsSaving] = useState(false)
-  const again = (): void => {
-    cancelDraft()
-    moveComment(moving)
-  }
   return (
     <form
       onSubmit={async (event) => {

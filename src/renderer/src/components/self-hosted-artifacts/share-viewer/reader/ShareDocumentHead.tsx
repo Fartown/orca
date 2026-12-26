@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { documentProperties } from '@/components/markdown-reader/document-info/document-properties'
 import { readingStats } from '@/components/markdown-reader/document-info/reading-stats'
-import { formatUiRelativeTime } from '@/i18n/relative-time-format'
+import { readerTime } from '@/components/markdown-reader/relative-time'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 
@@ -49,7 +49,7 @@ export function ShareDocumentHead({
         {modifiedAt === null ? null : (
           <span title={new Date(modifiedAt).toLocaleString(locale)}>
             {t('markdownReader.info.updated', 'updated {{when}}', {
-              when: formatUiRelativeTime(modifiedAt - Math.max(now, modifiedAt), locale)
+              when: readerTime(modifiedAt, now, locale, t)
             })}
           </span>
         )}
@@ -66,6 +66,7 @@ export function ShareDocumentHead({
             type="button"
             className="share-changes"
             aria-pressed={isComparing}
+            title={t('markdownReader.changes.show', 'Show what changed since you read it')}
             onClick={onCompare}
           >
             {isComparing

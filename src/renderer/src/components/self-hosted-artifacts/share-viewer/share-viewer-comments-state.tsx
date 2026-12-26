@@ -37,6 +37,8 @@ export type ShareCommentsState = {
   editor?: ReturnType<typeof createCommentEditor>
   startDraft: (draft: ShareCommentDraft) => void
   cancelDraft: () => void
+  /** Drops where the comment would go, and lets the reader choose again. */
+  chooseAgain: () => void
   submit: (
     body: string,
     target?: ShareCommentDraft,
@@ -76,9 +78,12 @@ async function trackWrite<T>(
 export function ShareCommentsProvider({
   children,
   sourceVersion,
+  changedAt,
   html = false
 }: {
   sourceVersion?: string
+  /** Another one when someone wrote, answered or resolved a comment. */
+  changedAt?: number
   html?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
@@ -101,7 +106,7 @@ export function ShareCommentsProvider({
     []
   )
 
-  // Why on return to the tab: other readers comment meanwhile; the page never polls on its own.
+  // Why also on return to the tab: other readers comment meanwhile, and an older Orca does not say when.
   useEffect(() => {
     let cancelled = false
     const load = (): void => {
@@ -149,8 +154,9 @@ export function ShareCommentsProvider({
       cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [html, attempt])
+  }, [html, attempt, changedAt])
 
+  const chooseAgain = useCallback(() => setComposition(null), [])
   const cancelDraft = useCallback(() => {
     setComposition(null)
     moveComment(null)
@@ -292,6 +298,16 @@ export function ShareCommentsProvider({
     },
     [write, t]
   )
+  // Someone else deleted the one that is being moved.
+  const isMovedGone = moving !== null && !comments.some(({ id }) => id === moving.id)
+  useEffect(() => {
+    if (isMovedGone) {
+      cancelDraft()
+      toast.error(
+        t('markdownReader.page.commentGone', 'Someone deleted this comment. Refresh the page.')
+      )
+    }
+  }, [isMovedGone, cancelDraft, t])
   const reload = useCallback(() => setAttempt((count) => count + 1), [])
 
   const value = useMemo<ShareCommentsState>(
@@ -306,6 +322,7 @@ export function ShareCommentsProvider({
       startDraft,
       moving,
       moveComment,
+      chooseAgain,
       cancelDraft,
       submit,
       editComment,
@@ -322,6 +339,7 @@ export function ShareCommentsProvider({
       moving,
       startDraft,
       cancelDraft,
+      chooseAgain,
       submit,
       editComment,
       deleteComment

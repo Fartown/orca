@@ -3,6 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
 import { isSvgFilePath, readSvgIntrinsicSize } from '../../../shared/file-preview/svg-document'
+import { imageFileName } from '@/components/markdown-reader/image/image-file-name'
 import { PictureWindow } from './PictureWindow'
 
 type Viewer = {
@@ -25,6 +26,10 @@ async function readVectorSize(src: string): Promise<PanZoomSize | null> {
     return null
   }
 }
+
+/** The name of the file, for a picture that the document says nothing of. */
+const nameOf = (source: string | undefined): string | undefined =>
+  source && !/^(?:data|blob):/i.test(source) ? imageFileName(source, undefined, '') : undefined
 
 type ZoomablePreviewImageProps = React.ComponentProps<'img'> & {
   /** What the document says the image is, for the name of a download. */
@@ -53,6 +58,14 @@ export function ZoomablePreviewImage({
         alt={alt ?? ''}
         // A linked image keeps the link's pointer: its click opens the link, not the viewer.
         className={cn(className, 'cursor-zoom-in [a_&]:cursor-pointer')}
+        tabIndex={0}
+        aria-haspopup="dialog"
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.target === event.currentTarget) {
+            event.preventDefault()
+            event.currentTarget.click()
+          }
+        }}
         onClick={(event) => {
           const image = event.currentTarget
           if (onModifierClick?.(event) || image.closest('a') || image.naturalWidth === 0) {
@@ -75,7 +88,11 @@ export function ZoomablePreviewImage({
       {viewer ? (
         <PictureWindow
           {...viewer}
-          title={alt?.trim() || t('auto.components.sidebar.MarkdownImageLightbox.image', 'Image')}
+          title={
+            alt?.trim() ||
+            nameOf(source) ||
+            t('auto.components.sidebar.MarkdownImageLightbox.image', 'Image')
+          }
           source={source}
           canCopy={canCopy}
           onClose={() => setViewer(null)}

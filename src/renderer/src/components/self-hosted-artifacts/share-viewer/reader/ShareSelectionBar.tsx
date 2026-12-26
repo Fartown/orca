@@ -5,6 +5,7 @@ import { captureShareCommentSelection, ShareCommentPage } from '../share-comment
 import { useShareCommentPlacements } from '../ShareCommentPlacements'
 import { useShareComments, type ShareCommentDraft } from '../share-viewer-comments-state'
 import { copyShareText } from './copy-share-text'
+import { ShareMoveHint } from './ShareDraftCard'
 
 /** What the bar needs below the last selected line. */
 const ROOM = 68
@@ -40,6 +41,9 @@ function placeBelow(body: HTMLElement, range: Range): { top: number; end: number
   const from = body.getBoundingClientRect()
   return { top: end.bottom - from.top + 8, end: end.right - from.left }
 }
+
+/** A comment on more than this is about no text in particular. */
+const LONGEST = 10_000
 
 /** Below text that was selected: write a comment on it, or copy it. */
 export function ShareSelectionBar({
@@ -110,10 +114,12 @@ export function ShareSelectionBar({
     }
   }, [place])
 
-  if (!selected || !place || draft) {
-    return null
+  const isTooLong = selected !== null && selected.text.length > LONGEST
+  const target = isTooLong ? null : (selected?.draft ?? null)
+  if (!selected || !place || draft || (moving && !target && !isTooLong)) {
+    // Once there is a new text for it, this is out of the way.
+    return <ShareMoveHint />
   }
-  const target = selected.draft
   return (
     <div className="share-selection" style={{ top: place.top }} data-share-comment-chrome="">
       {/* Gives way first, so that the bar never leaves the text on the right. */}
@@ -123,6 +129,11 @@ export function ShareSelectionBar({
         className="share-selection-bar"
         onMouseDown={(event) => event.preventDefault()}
       >
+        {available && isTooLong ? (
+          <span className="share-selection-note">
+            {t('markdownReader.page.tooLong', 'Too much text to comment on')}
+          </span>
+        ) : null}
         {available && target ? (
           <button
             type="button"
@@ -145,7 +156,11 @@ export function ShareSelectionBar({
             type="button"
             className="share-button"
             onClick={() => {
-              void copyShareText(selected.text, t)
+              void copyShareText(
+                selected.text,
+                t('markdownReader.page.copiedSelection', 'Copied'),
+                t
+              )
               window.getSelection()?.removeAllRanges()
               setSelected(null)
             }}

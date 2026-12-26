@@ -14,6 +14,7 @@ import { isMarkdownPreviewFindShortcut } from '../search/markdown-preview-search
 import { useMarkdownPreviewDomSearch } from '../search/use-markdown-preview-dom-search'
 import type { MarkdownPreviewFoundation } from '../surface/use-markdown-preview-foundation'
 import { useMarkdownPreviewScrollViewport } from './use-markdown-preview-scroll-viewport'
+import { stepsWithKey, useFindText } from '../../../markdown-reader/preview/use-find-text'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 
@@ -46,6 +47,7 @@ export function useMarkdownPreviewViewport({
     lastAppliedInitialAnchorRef,
     isSearchOpen,
     setIsSearchOpen,
+    query,
     setQuery,
     matchCount,
     setActiveMatchIndex,
@@ -84,6 +86,8 @@ export function useMarkdownPreviewViewport({
     },
     [largeNavigationRef, largePreview, matchCount, matchesRef, setActiveMatchIndex]
   )
+
+  const { stepSearch, ...findText } = useFindText({ query, setQuery, moveToMatch })
 
   const openSearch = useCallback(() => {
     if (isSearchOpen) {
@@ -279,6 +283,10 @@ export function useMarkdownPreviewViewport({
         return
       }
 
+      if (targetInsidePreview && stepsWithKey(event, stepSearch)) {
+        return
+      }
+
       if (
         event.key === 'Escape' &&
         !isImeOwnedKeyboardEvent(event) &&
@@ -303,11 +311,13 @@ export function useMarkdownPreviewViewport({
     markdownAnnotationsEnabled,
     openSearch,
     rootRef,
-    setActiveAnnotationBlockKey
+    setActiveAnnotationBlockKey,
+    stepSearch
   ])
 
   return {
-    moveToMatch,
+    ...findText,
+    stepSearch,
     openSearch,
     closeSearch,
     clearReviewNotesCopiedResetTimer,

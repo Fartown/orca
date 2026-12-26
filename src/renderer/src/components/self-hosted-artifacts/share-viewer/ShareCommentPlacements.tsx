@@ -58,6 +58,10 @@ export function ShareCommentPlacementsProvider({
       setPlacements(new Map())
       return
     }
+    // Before the text is there nothing can be said about where a comment is.
+    if (body.querySelector('.share-preparing')) {
+      return
+    }
     const page = new ShareCommentPage(body)
     const next = new Map<string, ShareCommentPlacement>()
     for (const comment of comments) {

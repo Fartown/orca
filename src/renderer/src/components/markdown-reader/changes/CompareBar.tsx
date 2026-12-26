@@ -59,7 +59,14 @@ export function CompareBar({
           <ChevronDown aria-hidden />
         </button>
       </div>
-      <button type="button" onClick={onMarkRead}>
+      <button
+        type="button"
+        title={t(
+          'markdownReader.changes.markReadHint',
+          'Take the document as it is now, and mark these changes no more'
+        )}
+        onClick={onMarkRead}
+      >
         {t('markdownReader.changes.markRead', 'Mark as read')}
       </button>
       <button type="button" className="is-close" onClick={onClose}>

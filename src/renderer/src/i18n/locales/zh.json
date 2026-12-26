@@ -2,7 +2,7 @@
   "markdownEmbedBlocks": {
     "invalidSvg": "不是有效的 SVG 图片",
     "fullScreen": "全屏",
-    "exitFullScreen": "退出",
+    "exitFullScreen": "关闭",
     "reload": "重新加载",
     "copySource": "复制源码",
     "source": "源码",
@@ -29,7 +29,10 @@
     "pageNotExported": "这里有一个网页没能放进这份文档。",
     "pictureNotExported": "这里有一张图没能放进这份文档：{{name}}",
     "fileUnreadable": "读不到这个文件",
-    "fileEmpty": "这个文件是空的"
+    "fileEmpty": "这个文件是空的",
+    "fitWindow": "适应窗口",
+    "pictureHint": "双击放大 · 滚轮缩放 · 拖拽平移 · Esc 关闭",
+    "boardHint": "点一下选中 · 滚轮或拖拽平移 · 双指或 {{key}} 加滚轮缩放 · Esc 关闭"
   },
   "sessionNotes": {
     "title": "笔记",
@@ -25623,11 +25626,11 @@
       "assignToMe": "分配给我（{{name}}）"
     },
     "markdown-callout": {
-      "note": "备注",
+      "note": "说明",
       "tip": "提示",
       "important": "重要",
       "warning": "警告",
-      "caution": "注意"
+      "caution": "危险"
     },
     "automations": {
       "openIn": "打开方式",
@@ -35839,14 +35842,17 @@
       "next": "下一处改动",
       "position": "第 {{at}} 处，共 {{count}} 处",
       "previous": "上一处改动",
-      "show": "看这里改了什么",
+      "show": "看看上次读过之后改了哪里",
       "title": "改动内容",
       "tooLong": "文档太长，没有保留改动前的内容。",
       "added": "新增 {{count}} 处",
       "comparing": "对比上次看过的版本",
       "comparingNow": "对比中",
       "removed": "删除 {{count}} 处",
-      "stop": "退出对比"
+      "stop": "退出对比",
+      "removedHere": "这里删掉了 {{count}} 段内容",
+      "markReadHint": "以现在的内容为准，不再标出这些改动",
+      "back": "回到正常阅读"
     },
     "collapse": "收起 {{name}}",
     "contents": {
@@ -35887,11 +35893,14 @@
       "description": "先列这篇文档的标题，再列工作区里的文档",
       "group": "同组文档",
       "headings": "本文",
-      "none": "没有找到",
       "open": "跳到…",
       "others": "工作区里的其他文档",
-      "placeholder": "跳到标题或文档…",
-      "title": "跳到标题或文档"
+      "placeholder": "跳到章节，或打开另一篇文档",
+      "title": "跳到标题或文档",
+      "placeholderDocuments": "打开文档",
+      "placeholderHeadings": "跳到章节",
+      "noneFor": "没有找到「{{query}}」",
+      "empty": "这里没有别的章节和文档"
     },
     "more": "更多",
     "nav": "目录和文件",
@@ -35912,7 +35921,7 @@
       "nextHint": "下一条评论（J）",
       "none": "还没有评论",
       "noneHere": "这里没有评论",
-      "noneHint": "选中一段文字就能写",
+      "noneHint": "选中文字，就可以写评论",
       "oldHost": "更新这台主机上的 Orca 后可用",
       "previous": "上一条评论",
       "previousHint": "上一条评论（K）",
@@ -35937,7 +35946,10 @@
       "clearFailed": "评论没有删掉，再试一次。",
       "clearResolvedDescription": "下面的回复会一起删掉。",
       "clearResolvedTitle_one": "删除 {{count}} 条已解决的评论？",
-      "clearResolvedTitle_other": "删除 {{count}} 条已解决的评论？"
+      "clearResolvedTitle_other": "删除 {{count}} 条已解决的评论？",
+      "resolvedAll": "{{count}} 条评论已标为已解决",
+      "deleteHint": "下面的回复会一起删掉，删掉后不能恢复。",
+      "deleteReplyHint": "删掉后不能恢复。"
     },
     "openNotes_one": "{{count}} 条待处理的评论",
     "openNotes_other": "{{count}} 条待处理的评论",
@@ -35979,13 +35991,13 @@
       "closeFind": "关闭查找",
       "commentGone": "这条评论已经被删掉了，刷新页面再看。",
       "commentPlaceholder": "写下你的意见…",
-      "commentsFailed": "评论没有加载出来",
+      "commentsFailed": "评论加载失败",
       "commentsOn": "《{{title}}》的评论",
       "confirmMove": "确认改到这里",
       "continue": "接着读",
       "copied": "已复制",
       "copyAll": "复制全文",
-      "copyFailed": "浏览器不允许复制",
+      "copyFailed": "浏览器不允许复制，请手动选中",
       "dark": "深色",
       "deleteComment": "删除这条评论？",
       "deleteCommentHint": "下面的回复会一起删掉，所有人都会看不到，不能恢复。",
@@ -36021,11 +36033,33 @@
       "replyPlaceholder": "写下你的回复…",
       "retry": "重试",
       "find": "在正文里查找",
-      "noComments": "这里没有评论"
+      "outsideLink": "这个文件不在分享范围内",
+      "toDark": "切换到深色",
+      "toLight": "切换到浅色",
+      "preparingPrint": "正在准备打印…",
+      "updated": "文档更新了，共 {{count}} 处改动",
+      "view": "查看",
+      "copiedAll": "全文已复制",
+      "copiedLink": "这一节的链接已复制",
+      "copiedComment": "评论已复制",
+      "copiedComments": "已复制 {{count}} 条评论",
+      "copiedSelection": "已复制片段",
+      "noOpen": "没有待处理的评论",
+      "noResolved": "没有已解决的评论",
+      "noOutdated": "没有已过期的评论",
+      "copiedReply": "回复已复制",
+      "tooLong": "选得太长，不能评论",
+      "exportGroup": "{{label}}（{{count}} 条）",
+      "drawing": "图表渲染中…"
     },
     "closePanel": "收起{{name}}",
     "openPanel": "打开{{name}}",
-    "search": "搜索"
+    "search": "搜索",
+    "copyFailed": "这里不允许复制，请手动选中",
+    "footnotes": "脚注",
+    "time": {
+      "now": "刚刚"
+    }
   },
   "markdownReviewAnchorRecovery": {
     "editDeleted": "这条评论已删除。请先复制草稿，再取消编辑。",

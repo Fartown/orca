@@ -8,14 +8,18 @@
   --reader-match-ink: var(--foreground);
 }
 
-/* The boxes are under the text, and above the ground of the page. */
-.markdown-reader .markdown-body {
+/* The boxes are under the text, and above the ground of what they are in. */
+.markdown-reader .markdown-body,
+.share-reader.is-phone .markdown-body,
+:is(.markdown-reader, .share-reader)
+  .markdown-body
+  :is(pre, .tableWrapper, .katex-display, [data-callout], .share-properties > dl) {
   position: relative;
   isolation: isolate;
 }
 
 /* The title of a shared page is above its bar: they have to stay in one stack. */
-.share-reader > .share-scroller {
+.share-reader > .share-page {
   isolation: isolate;
 }
 
@@ -44,27 +48,38 @@
       padding: 2px 3px;
       border-radius: 5px;
       background: var(--reader-match-active);
+      box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
     }
   }
 }
 
+/* A shared page has neither class of the app. */
 :where(html.native-shell)
-  :is(.markdown-reader, .share-reader)
+  .markdown-reader
   .markdown-preview::highlight(markdown-preview-search-match),
 :where(html.web-shell)
-  :is(.markdown-reader, .share-reader)
+  .markdown-reader
   .markdown-preview
-  ::highlight(markdown-preview-search-match) {
+  ::highlight(markdown-preview-search-match),
+.share-reader .markdown-preview ::highlight(markdown-preview-search-match) {
   background-color: var(--reader-match);
+  color: var(--foreground);
 }
 
 :where(html.native-shell)
-  :is(.markdown-reader, .share-reader)
+  .markdown-reader
   .markdown-preview::highlight(markdown-preview-search-active-match),
 :where(html.web-shell)
-  :is(.markdown-reader, .share-reader)
+  .markdown-reader
   .markdown-preview
-  ::highlight(markdown-preview-search-active-match) {
+  ::highlight(markdown-preview-search-active-match),
+.share-reader .markdown-preview ::highlight(markdown-preview-search-active-match) {
   background-color: var(--reader-match-active);
   color: var(--reader-match-ink);
+}
+
+@media print {
+  .markdown-reader-matches {
+    display: none;
+  }
 }

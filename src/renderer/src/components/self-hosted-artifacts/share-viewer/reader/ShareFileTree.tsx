@@ -36,7 +36,7 @@ export function ShareFileTree({
   const indent = (depth: number): React.CSSProperties => ({ paddingLeft: 6 + depth * 16 })
 
   const documentRow = (document: MarkdownDocument, depth: number): React.JSX.Element => {
-    const { relativePath, name } = document
+    const { relativePath, basename } = document
     const isCurrent = relativePath === current
     return (
       <li key={relativePath}>
@@ -45,20 +45,18 @@ export function ShareFileTree({
           href={shareDocumentHref(relativePath)}
           className="share-file-row"
           style={indent(depth)}
-          title={relativePath}
+          title={group.byPath.get(relativePath)?.title ?? relativePath}
           aria-current={isCurrent ? 'page' : undefined}
           onClick={(event) => {
             if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
               event.preventDefault()
-              if (!isCurrent) {
-                onOpen(document)
-              }
+              onOpen(document)
             }
           }}
         >
           {hasFolders ? <span className="share-file-indent" aria-hidden /> : null}
           <FileText aria-hidden />
-          <span className="share-file-name">{name}</span>
+          <span className="share-file-name">{basename}</span>
           {!isCurrent && changed.has(relativePath) ? (
             <span
               className="share-file-changed"
@@ -74,7 +72,6 @@ export function ShareFileTree({
   }
   const rows = ({ documents, folders }: DocumentFolder, depth: number): React.JSX.Element => (
     <ul className="share-rows">
-      {documents.map((document) => documentRow(document, depth))}
       {folders.map((folder) => (
         <li key={folder.path}>
           <details open={group.tree.total <= SHOW_ALL || current.startsWith(`${folder.path}/`)}>
@@ -88,6 +85,7 @@ export function ShareFileTree({
           </details>
         </li>
       ))}
+      {documents.map((document) => documentRow(document, depth))}
     </ul>
   )
   return (

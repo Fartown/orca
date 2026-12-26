@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react'
 import { revealMarkdownNavigationDetails } from '@/components/editor/markdown/navigation/markdown-navigation-details'
 import type { MarkdownTocItem } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
+import { flash } from '@/components/markdown-reader/layout/flash'
 import type { NoteGroup } from '@/components/markdown-reader/notes/notes-in-order'
 import type { ArtifactShareComment } from '../../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import {
@@ -16,7 +17,11 @@ import {
   shareCommentGroup,
   type ShareCommentGroups
 } from './share-comment-groups'
+import { isInSight, revealSideways, topToReveal } from './reveal-text'
 import type { SharePlace } from './use-share-place'
+
+/** How much of the window is above the sheet of a phone. */
+const SHEET_LEAVES = 0.4
 
 export type ShareCommentList = {
   groups: ShareCommentGroups
@@ -29,6 +34,8 @@ export type ShareCommentList = {
   current: ArtifactShareComment | undefined
   /** Chooses it and goes to its text. */
   select: (comment: ArtifactShareComment) => void
+  /** Chooses it where it is now, and leaves the page as it is. */
+  choose: (comment: ArtifactShareComment) => void
   /** Chooses it from the text, and opens the list at it. */
   show: (comment: ArtifactShareComment) => void
   /** The next one after `current` when the j key is pressed, or the one before. */
@@ -68,23 +75,26 @@ export function useShareCommentList({
   const shown = groups[tab]
   const current = shown.find(({ id }) => id === currentId) ?? shown[0]
   const goToText = ({ id }: ArtifactShareComment, isSheetOpen: boolean): void => {
-    const element = shareCommentPlacementElement(placements.get(id))
+    const placement = placements.get(id)
+    const element = shareCommentPlacementElement(placement)
     if (element instanceof HTMLElement) {
       revealMarkdownNavigationDetails(element)
     }
-    goTo(() => {
-      const view = scroller.current
-      const rects = shareCommentRects(placements.get(id))
-      const first = rects[0]
-      const last = rects.at(-1)
-      if (!view || !first || !last) {
-        return null
-      }
-      // The sheet of a phone covers the lower part of the text.
-      const height = view.clientHeight * (isSheetOpen ? 0.4 : 1)
-      const middle = (first.top + last.bottom) / 2 - view.getBoundingClientRect().top
-      return view.scrollTop + middle - height / 2
-    })
+    const [line] = shareCommentRects(placement)
+    if (line) {
+      revealSideways(element, line)
+    }
+    // The sheet of a phone covers the lower part of the text.
+    if (!isInSight(shareCommentRects(placement), isSheetOpen ? SHEET_LEAVES : 1)) {
+      goTo(() => {
+        const [first] = shareCommentRects(placements.get(id))
+        return scroller.current && first ? topToReveal(scroller.current, first) : null
+      })
+    }
+    // Its words were changed, so no line shows where it is now.
+    if (placement?.kind === 'unresolved' && placement.anchorRanges?.length) {
+      flash(element)
+    }
   }
   const select = (comment: ArtifactShareComment): void => {
     setCurrentId(comment.id)
@@ -98,6 +108,10 @@ export function useShareCommentList({
     setTab,
     current,
     select,
+    choose: (comment) => {
+      setTab(comment.resolvedAt ? 'resolved' : 'open')
+      setCurrentId(comment.id)
+    },
     show: (comment) => {
       setTab(shareCommentGroup(comment, placements.get(comment.id)))
       setCurrentId(comment.id)

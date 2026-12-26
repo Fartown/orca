@@ -1,7 +1,10 @@
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
 import { extname, join } from 'node:path'
-import type { ArtifactShareDocuments } from '../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
+import type {
+  ArtifactShareDocuments,
+  ArtifactShareRevision
+} from '../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
 import { ARTIFACT_SHARE_OPEN_HELP_PATH } from '../../../shared/self-hosted-artifacts/artifact-share-url'
 import { docPreviewContentType } from '../../document-preview-size/document-preview-content-type'
 import { readArtifactShareWorkspaces } from '../store/artifact-share-records'
@@ -19,6 +22,8 @@ import {
   ARTIFACT_SHARE_MARKDOWN_PAGE_CSP,
   buildArtifactShareDocumentPage
 } from './artifact-share-markdown-page'
+import { readSharedRevision } from './artifact-share-revision'
+import { readSharedImageSizes } from './artifact-share-image-sizes'
 import {
   parseArtifactShareRequest,
   resolveArtifactShareRequestFile
@@ -107,16 +112,18 @@ async function handle(
     )
     return { category: 'identity', status: 200 }
   }
-  if (target.kind === 'documents') {
-    const documents = await readSharedDocumentGroup(options.home, target)
-    if (documents) {
+  if (target.kind === 'documents' || target.kind === 'revision') {
+    const answer = await (target.kind === 'documents'
+      ? readSharedDocumentGroup(options.home, target)
+      : readSharedRevision(options.home, target))
+    if (answer) {
       response.setHeader('Cache-Control', 'no-store')
       response.setHeader('Content-Security-Policy', "default-src 'none'")
       sendBody(
         request,
         response,
         'application/json; charset=utf-8',
-        JSON.stringify(documents satisfies ArtifactShareDocuments)
+        JSON.stringify(answer satisfies ArtifactShareDocuments | ArtifactShareRevision)
       )
       return { category: 'documents', status: 200 }
     }
@@ -180,6 +187,10 @@ async function handle(
       buildArtifactShareDocumentPage({
         relativePath: file.relativePath,
         markdown,
+        imageSizes:
+          markdown === undefined || !workspace
+            ? undefined
+            : await readSharedImageSizes(workspace.rootPath, file.relativePath, markdown),
         computerLabel: options.computerLabel,
         viewer: options.viewer
       })

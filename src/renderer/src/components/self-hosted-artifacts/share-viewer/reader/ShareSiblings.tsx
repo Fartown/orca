@@ -37,7 +37,7 @@ export function ShareSiblings({
         }}
       >
         <span>{label}</span>
-        <strong>{document.name}</strong>
+        <strong>{group?.byPath.get(document.relativePath)?.title ?? document.name}</strong>
       </a>
     ) : null
   return (

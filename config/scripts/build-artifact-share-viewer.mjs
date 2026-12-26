@@ -110,6 +110,7 @@ const LENT_MODULES = [
   'react',
   'react/jsx-runtime',
   'react-dom',
+  'sonner',
   '@/components/self-hosted-artifacts/share-viewer/reader/share-history',
   '@/components/ui/button',
   '@/components/ui/LoadingSpinner',
@@ -358,6 +359,10 @@ function viewerResolvePlugin(appStyles) {
     setup(pluginBuild) {
       pluginBuild.onResolve({ filter: /^@\/i18n\/i18n$/ }, () => ({
         path: join(VIEWER_DIR, 'viewer-i18n-shim.ts')
+      }))
+      // The page says things in one line of its own look, clear of its sheet and its panels.
+      pluginBuild.onResolve({ filter: /^sonner$/ }, () => ({
+        path: join(VIEWER_DIR, 'share-toast.tsx')
       }))
       // Why: these reach for the app's window or its bundler chunks, and the page has neither.
       pluginBuild.onResolve({ filter: /^\.\.?\/[\w-]+$/ }, (args) => {

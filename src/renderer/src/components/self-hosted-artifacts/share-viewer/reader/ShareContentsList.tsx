@@ -21,22 +21,22 @@ const totalOf = (item: MarkdownTocItem, counts: ReadonlyMap<string, number>): nu
 
 function rowsOf(
   items: readonly MarkdownTocItem[],
+  topLevel: number,
   folded: ReadonlySet<string>,
   activeId: string | undefined,
-  counts: ReadonlyMap<string, number>,
-  depth = 0
+  counts: ReadonlyMap<string, number>
 ): Row[] {
   return items.flatMap((item) => {
     const isFolded = item.children.length > 0 ? folded.has(item.id) : undefined
     return [
       {
         item,
-        depth,
+        depth: item.level - topLevel,
         isFolded,
         isActive: isFolded ? holds(item, activeId) : item.id === activeId,
         comments: isFolded ? totalOf(item, counts) : (counts.get(item.id) ?? 0)
       },
-      ...(isFolded ? [] : rowsOf(item.children, folded, activeId, counts, depth + 1))
+      ...(isFolded ? [] : rowsOf(item.children, topLevel, folded, activeId, counts))
     ]
   })
 }
@@ -139,7 +139,8 @@ export function ShareContentsList({
 }): React.JSX.Element {
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const rows = useMemo(
-    () => rowsOf(contents, folded, activeId, counts),
+    () =>
+      rowsOf(contents, Math.min(...contents.map(({ level }) => level)), folded, activeId, counts),
     [contents, folded, activeId, counts]
   )
   const [onFold] = useState(() => (id: string): void => {

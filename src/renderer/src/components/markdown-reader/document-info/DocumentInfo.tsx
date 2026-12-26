@@ -1,12 +1,13 @@
 import { useDeferredValue, useMemo } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isOpenNote } from '../../../../../shared/markdown-reader/note-thread'
 import { ChangesSummary } from '../changes/ChangesSummary'
+import { ComparisonBar } from '../changes/Comparison'
 import { useReaderDocument, type ReaderDocument } from '../reader-document'
 import { useReaderSession, useReaderSnapshot } from '../reader-session'
+import { readerTime } from '../relative-time'
 import { documentProperties } from './document-properties'
 import { readingStats } from './reading-stats'
 import { useModifiedAt } from './use-modified-at'
@@ -14,7 +15,12 @@ import { useModifiedAt } from './use-modified-at'
 /** The line below the title of a document, in a reader. */
 export function DocumentInfo(): React.JSX.Element | null {
   const reader = useReaderDocument()
-  return reader ? <Info reader={reader} /> : null
+  return reader ? (
+    <>
+      <Info reader={reader} />
+      {reader.kind === 'preview' ? <ComparisonBar /> : null}
+    </>
+  ) : null
 }
 
 function Info({ reader: { file, content, kind } }: { reader: ReaderDocument }): React.JSX.Element {
@@ -44,7 +50,7 @@ function Info({ reader: { file, content, kind } }: { reader: ReaderDocument }): 
         {modifiedAt === null ? null : (
           <span title={new Date(modifiedAt).toLocaleString(locale)}>
             {t('markdownReader.info.updated', 'updated {{when}}', {
-              when: formatUiRelativeTime(modifiedAt - Math.max(now, modifiedAt), locale)
+              when: readerTime(modifiedAt, now, locale, t)
             })}
           </span>
         )}

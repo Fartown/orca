@@ -2,7 +2,7 @@
   "markdownEmbedBlocks": {
     "invalidSvg": "Not a valid SVG image",
     "fullScreen": "Full screen",
-    "exitFullScreen": "Exit",
+    "exitFullScreen": "Close",
     "reload": "Reload",
     "copySource": "Copy source",
     "source": "Source",
@@ -29,7 +29,10 @@
     "pageNotExported": "A web page here could not be put into this document.",
     "pictureNotExported": "A picture here could not be put into this document: {{name}}",
     "fileUnreadable": "This file could not be read",
-    "fileEmpty": "This file is empty"
+    "fileEmpty": "This file is empty",
+    "fitWindow": "Fit window",
+    "pictureHint": "Double-click to enlarge · Scroll to zoom · Drag to move · Esc to close",
+    "boardHint": "Click to select · Scroll or drag to move · Pinch or {{key}}+scroll to zoom · Esc to close"
   },
   "sessionNotes": {
     "title": "Notes",
@@ -36046,14 +36049,18 @@
       "next": "Next change",
       "position": "Change {{at}} of {{count}}",
       "previous": "Previous change",
-      "show": "Show what changed here",
+      "show": "Show what changed since you read it",
       "title": "What changed",
       "tooLong": "This document is too long to keep what was there before.",
       "added": "{{count}} added",
       "comparing": "Compared with what you read last",
       "comparingNow": "Comparing",
       "removed": "{{count}} removed",
-      "stop": "Stop comparing"
+      "stop": "Stop comparing",
+      "removedHere": "{{count}} paragraphs were removed here",
+      "removedHere_one": "{{count}} paragraph was removed here",
+      "markReadHint": "Take the document as it is now, and mark these changes no more",
+      "back": "Back to reading"
     },
     "collapse": "Collapse {{name}}",
     "contents": {
@@ -36094,11 +36101,14 @@
       "description": "Headings of this document, then documents of the workspace",
       "group": "Read together",
       "headings": "In this document",
-      "none": "Nothing found",
       "open": "Go to…",
       "others": "Elsewhere in the workspace",
       "placeholder": "Go to a heading or a document…",
-      "title": "Go to a heading or a document"
+      "title": "Go to a heading or a document",
+      "placeholderDocuments": "Open a document",
+      "placeholderHeadings": "Go to a heading",
+      "noneFor": "Nothing found for “{{query}}”",
+      "empty": "There are no other headings or documents here"
     },
     "more": "More",
     "nav": "Contents and files",
@@ -36144,7 +36154,9 @@
       "clearFailed": "The comments weren't deleted. Try again.",
       "clearResolvedDescription": "Their replies are deleted too.",
       "clearResolvedTitle_one": "Delete {{count}} resolved comment?",
-      "clearResolvedTitle_other": "Delete {{count}} resolved comments?"
+      "clearResolvedTitle_other": "Delete {{count}} resolved comments?",
+      "deleteHint": "The replies below it go with it, and it cannot be brought back.",
+      "deleteReplyHint": "It cannot be brought back."
     },
     "openNotes_one": "{{count}} open comment",
     "openNotes_other": "{{count}} open comments",
@@ -36192,7 +36204,7 @@
       "continue": "Continue",
       "copied": "Copied",
       "copyAll": "Copy all of it",
-      "copyFailed": "The browser did not allow copying",
+      "copyFailed": "The browser did not allow copying. Select the text instead.",
       "dark": "Dark",
       "deleteComment": "Delete this comment?",
       "deleteCommentHint": "It goes for everyone, with the replies below it, and cannot be brought back.",
@@ -36228,11 +36240,35 @@
       "replyPlaceholder": "Write a reply…",
       "retry": "Try again",
       "find": "Find in the document",
-      "noComments": "No comments here"
+      "outsideLink": "Not part of what is shared",
+      "toDark": "Switch to dark",
+      "toLight": "Switch to light",
+      "preparingPrint": "Preparing to print…",
+      "updated": "The document was updated: {{count}} changes",
+      "updated_one": "The document was updated: {{count}} change",
+      "view": "Show",
+      "copiedAll": "The whole text is copied",
+      "copiedLink": "The link to this section is copied",
+      "copiedComment": "Comment copied",
+      "copiedComments": "{{count}} comments copied",
+      "copiedSelection": "Copied",
+      "noOpen": "No open comments",
+      "noResolved": "No resolved comments",
+      "noOutdated": "No outdated comments",
+      "copiedReply": "Reply copied",
+      "tooLong": "Too much text to comment on",
+      "exportGroup": "{{label}} ({{count}})",
+      "copiedComments_one": "{{count}} comment copied",
+      "drawing": "Drawing the diagram…"
     },
     "closePanel": "Close {{name}}",
     "openPanel": "Open {{name}}",
-    "search": "Search"
+    "search": "Search",
+    "copyFailed": "Copying is not allowed here. Select the text instead.",
+    "footnotes": "Footnotes",
+    "time": {
+      "now": "just now"
+    }
   },
   "markdownReviewAnchorRecovery": {
     "editDeleted": "This comment was deleted. Copy your draft before canceling.",

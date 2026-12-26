@@ -45,7 +45,6 @@
 
   & button {
     display: flex;
-    height: 28px;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
@@ -55,6 +54,13 @@
     font-size: 12px;
     font-weight: 500;
 
+    height: 32px;
+
+    &.is-close {
+      height: 28px;
+      padding: 0 14px;
+    }
+
     &:is(:hover, .is-close) {
       background: color-mix(in srgb, var(--foreground) 8%, transparent);
       color: var(--foreground);
@@ -63,6 +69,7 @@
 
   & > div > button {
     width: 28px;
+    height: 28px;
     padding: 0;
 
     & > svg {

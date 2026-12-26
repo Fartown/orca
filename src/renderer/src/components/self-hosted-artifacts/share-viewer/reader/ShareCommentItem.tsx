@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, CircleCheck, Copy, CornerUpLeft, Pencil, TextCursor, Trash2 } from 'lucide-react'
-import { formatUiRelativeTime } from '@/i18n/relative-time-format'
+import { readerTime } from '@/components/markdown-reader/relative-time'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import {
@@ -33,7 +33,7 @@ function Written({
   return (
     <span className="share-comment-time">
       <time dateTime={createdAt} title={new Date(at).toLocaleString(locale)}>
-        {formatUiRelativeTime(at - Math.max(now, at), locale)}
+        {readerTime(at, now, locale, t)}
       </time>
       {updatedAt ? ` · ${t('markdownReader.page.edited', 'edited')}` : null}
     </span>
@@ -96,7 +96,12 @@ function Reply({
                 {
                   icon: Copy,
                   label: t('markdownReader.notes.copy', 'Copy'),
-                  onSelect: () => void copyShareText(reply.body, t)
+                  onSelect: () =>
+                    void copyShareText(
+                      reply.body,
+                      t('markdownReader.page.copiedReply', 'Reply copied'),
+                      t
+                    )
                 }
               ],
               reply.fromReader
@@ -193,7 +198,13 @@ export function ShareCommentItem({
         </div>
       ) : null}
       {quote ? (
-        <button type="button" className="share-comment-quote" title={quote} onClick={onSelect}>
+        <button
+          type="button"
+          className="share-comment-quote"
+          title={quote}
+          disabled={isLost}
+          onClick={onSelect}
+        >
           <span>{quote}</span>
         </button>
       ) : null}
@@ -292,7 +303,12 @@ export function ShareCommentItem({
                     {
                       icon: Copy,
                       label: t('markdownReader.notes.copy', 'Copy'),
-                      onSelect: () => void copyShareText(shareCommentText(comment, t), t)
+                      onSelect: () =>
+                        void copyShareText(
+                          shareCommentText(comment, t),
+                          t('markdownReader.page.copiedComment', 'Comment copied'),
+                          t
+                        )
                     }
                   ],
                   [

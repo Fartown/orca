@@ -4,6 +4,8 @@ import {
   clearMarkdownPreviewSearchHighlights,
   setActiveMarkdownPreviewSearchMatch
 } from '@/components/editor/markdown-preview/search/markdown-preview-search'
+import { isInSight, revealSideways, topToReveal } from './reveal-text'
+import type { SharePlace } from './use-share-place'
 import { isOfMatchPads } from '@/components/markdown-reader/find/match-pads'
 
 const INSTANCE = {}
@@ -21,21 +23,47 @@ export type ShareFind = {
 }
 
 /** Finds words in the text, like the browser does, but also in closed sections. */
-export function useShareFind(bodyRef: RefObject<HTMLElement | null>): ShareFind {
+export function useShareFind(
+  bodyRef: RefObject<HTMLElement | null>,
+  scrollerRef: RefObject<HTMLElement | null>,
+  { goTo, release }: Pick<SharePlace, 'goTo' | 'release'>
+): ShareFind {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<ShareFind['found']>(null)
   const matches = useRef<{ ranges: Range[]; at: number }>({ ranges: [], at: -1 })
+  /** Not before the reader asked for words that were kept. */
+  const hasLooked = useRef(false)
 
-  const show = useCallback((at: number, scrollIntoView: boolean): void => {
-    const { ranges } = matches.current
-    matches.current.at = at
-    setActiveMarkdownPreviewSearchMatch(INSTANCE, ranges, at, { scrollIntoView })
-    setFound({ at: at + 1, count: ranges.length })
-  }, [])
+  const show = useCallback(
+    (at: number, scrollIntoView: boolean): void => {
+      const { ranges } = matches.current
+      matches.current.at = at
+      setActiveMarkdownPreviewSearchMatch(INSTANCE, ranges, at, { scrollIntoView: false })
+      setFound({ at: at + 1, count: ranges.length })
+      const range = ranges[at]
+      if (!range || !scrollIntoView) {
+        return
+      }
+      revealSideways(range.startContainer.parentElement, range.getBoundingClientRect())
+      if (isInSight([range.getBoundingClientRect()])) {
+        release()
+        return
+      }
+      goTo(
+        () =>
+          scrollerRef.current && range.startContainer.isConnected
+            ? topToReveal(scrollerRef.current, range.getBoundingClientRect())
+            : null,
+        'instant'
+      )
+    },
+    [goTo, release, scrollerRef]
+  )
   const locate = useCallback(
     (text: string, scrollIntoView: boolean): void => {
       const body = bodyRef.current
+      hasLooked.current = true
       if (!body || !text.trim()) {
         matches.current = { ranges: [], at: -1 }
         clearMarkdownPreviewSearchHighlights(INSTANCE)
@@ -70,7 +98,11 @@ export function useShareFind(bodyRef: RefObject<HTMLElement | null>): ShareFind 
         return
       }
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => locate(query, false))
+      frame = requestAnimationFrame(() => {
+        if (hasLooked.current) {
+          locate(query, false)
+        }
+      })
     })
     observer.observe(body, { childList: true, characterData: true, subtree: true })
     return () => {
@@ -83,15 +115,12 @@ export function useShareFind(bodyRef: RefObject<HTMLElement | null>): ShareFind 
     isOpen,
     query,
     found,
-    open: () => {
-      setIsOpen(true)
-      if (!isOpen) {
-        locate(query, false)
-      }
-    },
+    // The words of the last time are there, and are looked for when the reader asks.
+    open: () => setIsOpen(true),
     close: () => {
       setIsOpen(false)
       setFound(null)
+      hasLooked.current = false
       matches.current = { ranges: [], at: -1 }
       clearMarkdownPreviewSearchHighlights(INSTANCE)
     },
@@ -101,7 +130,9 @@ export function useShareFind(bodyRef: RefObject<HTMLElement | null>): ShareFind 
     },
     step: (by) => {
       const { ranges, at } = matches.current
-      if (ranges.length > 0) {
+      if (!found) {
+        locate(query, true)
+      } else if (ranges.length > 0) {
         show((at + by + ranges.length) % ranges.length, true)
       }
     }

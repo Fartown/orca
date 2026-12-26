@@ -7,7 +7,8 @@ import {
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import {
   ARTIFACT_SHARE_DOCUMENTS_SEGMENT,
-  ArtifactShareDocuments
+  ArtifactShareDocuments,
+  type ArtifactShareRevision
 } from '../../../../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
 
 export type SharedDocument = ArtifactShareDocuments['documents'][number]
@@ -48,7 +49,10 @@ function toMarkdownDocument({ relativePath }: SharedDocument): MarkdownDocument 
 }
 
 /** Null until it is known, and for a computer whose Orca does not list them. */
-export function useShareDocuments(relativePath: string): ShareDocumentGroup | null {
+export function useShareDocuments(
+  relativePath: string,
+  revision: ArtifactShareRevision | null
+): ShareDocumentGroup | null {
   const [answer, setAnswer] = useState<ArtifactShareDocuments | null>(null)
   useEffect(() => {
     let isCurrent = true
@@ -62,13 +66,13 @@ export function useShareDocuments(relativePath: string): ShareDocumentGroup | nu
       }
     }
     load()
-    // As the comments: read again on the way back to the page, never on a timer.
+    // Read again on the way back to the page, as for the comments.
     document.addEventListener('visibilitychange', load)
     return () => {
       isCurrent = false
       document.removeEventListener('visibilitychange', load)
     }
-  }, [relativePath])
+  }, [relativePath, revision])
   return useMemo(() => {
     if (!answer) {
       return null

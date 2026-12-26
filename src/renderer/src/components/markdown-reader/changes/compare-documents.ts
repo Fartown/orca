@@ -13,6 +13,8 @@ type Mark = keyof typeof MARKS
 export type ComparedDocument = {
   /** The text as it is now, with what was taken out of it at its place. */
   tree: Root
+  /** The text as it is now, with only the places marked; they have the same numbers. */
+  marked: Root
   /** Blocks in which something is different; each is in a `data-orca-change`. */
   changes: number
   added: number
@@ -43,7 +45,12 @@ const isWhole = (node: Element): boolean =>
   (Array.isArray(node.properties.className) &&
     node.properties.className.some((name) => String(name).startsWith('language-')))
 
-export function createDocumentComparison(removedProperties: Element['properties']) {
+export function createDocumentComparison(
+  removedProperties: Element['properties'],
+  noteOnRemoved?: (count: number) => string
+) {
+  /** What a block of the merged text is in the document as it is now. */
+  const current = new WeakMap<Element, Element>()
   const added = (children: ElementContent[]): Element =>
     element('ins', { className: [MARKS.added] }, children)
   const removed = (value: string): Element =>
@@ -155,6 +162,11 @@ export function createDocumentComparison(removedProperties: Element['properties'
     return [{ ...after, children }]
   }
 
+  const as = (node: Element, now: Element): Element => {
+    current.set(node, now)
+    return node
+  }
+
   const mergeRewritten = (before: readonly Element[], after: readonly Element[]): Element[] => {
     const merged: Element[] = []
     let oldNext = 0
@@ -162,12 +174,14 @@ export function createDocumentComparison(removedProperties: Element['properties'
     const skipTo = (oldEnd: number, end: number): void => {
       merged.push(
         ...before.slice(oldNext, oldEnd).map((node) => mark(node, 'removed')),
-        ...after.slice(next, end).map((node) => mark(node, 'added'))
+        ...after.slice(next, end).map((node) => as(mark(node, 'added'), node))
       )
     }
     for (const [oldIndex, index] of pairUp(before, after)) {
       skipTo(oldIndex, index)
-      merged.push(...mergeNode(before[oldIndex]!, after[index]!))
+      const nodes = mergeNode(before[oldIndex]!, after[index]!)
+      as(nodes.at(-1)!, after[index]!)
+      merged.push(...nodes)
       oldNext = oldIndex + 1
       next = index + 1
     }
@@ -228,11 +242,13 @@ export function createDocumentComparison(removedProperties: Element['properties'
   /** `isTitle` tells the block that must stay directly in the document. */
   return (before: Root, after: Root, isTitle: (node: Element) => boolean): ComparedDocument => {
     let changes = 0
+    const marked: Element[] = []
     const olds = elementsOf(before)
       .map(forget)
       .filter((node) => node.type === 'element')
     const children = hunksOf(olds, elementsOf(after)).flatMap((hunk): Element[] => {
       if ('same' in hunk) {
+        marked.push(...hunk.same)
         return hunk.same
       }
       // One for each block, so that they can be gone through; what went belongs to what follows it.
@@ -255,10 +271,26 @@ export function createDocumentComparison(removedProperties: Element['properties'
       return groups.flatMap((nodes) => {
         const change = { className: ['orca-change'], dataOrcaChange: String(changes) }
         changes += 1
-        const [only] = nodes
-        return only && nodes.length === 1 && isTitle(only)
-          ? [withClass(only, 'orca-change', { dataOrcaChange: change.dataOrcaChange })]
-          : [element('div', change, nodes)]
+        const inChange = (inside: Element[]): Element => {
+          const [only] = inside
+          return only && inside.length === 1 && isTitle(only)
+            ? withClass(only, 'orca-change', { dataOrcaChange: change.dataOrcaChange })
+            : element('div', change, inside)
+        }
+        const now = nodes.flatMap((node) => current.get(node) ?? [])
+        const note = now.length === 0 && noteOnRemoved?.(nodes.length)
+        marked.push(
+          inChange(
+            note
+              ? [
+                  element('p', { ...removedProperties, className: ['orca-change-note'] }, [
+                    { type: 'text', value: note }
+                  ])
+                ]
+              : now
+          )
+        )
+        return [inChange(nodes)]
       })
     })
     const count = (nodes: readonly ElementContent[], name: string): number =>
@@ -271,6 +303,7 @@ export function createDocumentComparison(removedProperties: Element['properties'
       )
     return {
       tree: { type: 'root', children },
+      marked: { type: 'root', children: marked },
       changes,
       added: count(children, MARKS.added),
       removed: count(children, MARKS.removed)

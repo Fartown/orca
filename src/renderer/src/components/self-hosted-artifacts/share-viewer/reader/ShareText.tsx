@@ -1,11 +1,17 @@
-import type { ReactNode, RefObject } from 'react'
+import { memo, useMemo, type ReactNode, type RefObject } from 'react'
+import type { Root } from 'hast'
+import 'katex/dist/katex.min.css'
+import '@/assets/markdown-preview.css'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-import { MarkdownPreviewBody } from '@/components/editor/markdown-preview/render-tree/MarkdownPreviewBody'
-import type { ComparedDocument } from '@/components/markdown-reader/changes/compare-documents'
+import { markdownTree } from '@/components/markdown-reader/changes/compare-markdown'
 import { ComparedText } from '@/components/markdown-reader/changes/ComparedText'
 import { useTranslate } from '@/i18n/use-translate'
 import { ShareCommentHighlights } from '../ShareCommentHighlights'
-import { ShareAnchorContext, ShareTitleContext } from '../share-document-context'
+import {
+  ShareAnchorContext,
+  ShareImageSizesContext,
+  ShareTitleContext
+} from '../share-document-context'
 import { useShareComments } from '../share-viewer-comments-state'
 import { SHARE_MARKDOWN_COMPONENTS } from '../share-viewer-markdown-components'
 import type { ShareDocument } from '../viewer-document'
@@ -15,18 +21,30 @@ import { ShareSelectionBar } from './ShareSelectionBar'
 import { useShareThemeIsDark } from './share-theme'
 import type { ShareCommentList } from './use-share-comment-list'
 
-/** The document in its scroller, with the bar over it and what comments put into it. */
+/** Always drawn the same way, so that showing what changed keeps the blocks that did not. */
+const Document = memo(function Document({
+  markdown,
+  tree
+}: {
+  markdown: string
+  tree: Root | undefined
+}): React.JSX.Element {
+  const footnoteLabel = useTranslate()('markdownReader.footnotes', 'Footnotes')
+  const plain = useMemo(() => markdownTree(markdown, footnoteLabel), [markdown, footnoteLabel])
+  return <ComparedText tree={tree ?? plain} components={SHARE_MARKDOWN_COMPONENTS} />
+})
+
+/** The document, with the bar over it and what comments put into it. */
 export function ShareText({
   shared,
   isReady,
-  scroller,
   body,
   bar,
   titleLine,
   title,
   isTitleInBar,
   head,
-  compared,
+  tree,
   end,
   isPhone,
   isCommentSheetOpen,
@@ -37,7 +55,6 @@ export function ShareText({
 }: {
   shared: ShareDocument
   isReady: boolean
-  scroller: RefObject<HTMLDivElement | null>
   body: RefObject<HTMLDivElement | null>
   bar: ReactNode
   /** Null for a document that does not start with a title: the name of the file is it. */
@@ -46,7 +63,8 @@ export function ShareText({
   isTitleInBar: boolean
   /** Below the title. */
   head: ReactNode
-  compared: ComparedDocument | null
+  /** With what changed in it; else the document itself is drawn. */
+  tree: Root | undefined
   /** After the text. */
   end: ReactNode
   isPhone: boolean
@@ -59,12 +77,11 @@ export function ShareText({
   const t = useTranslate()
   const isDark = useShareThemeIsDark()
   const { comments } = useShareComments()
-  const currentId = areCommentsShown ? list.current?.id : undefined
+  const chosenId = list.current?.id
+  const currentId = areCommentsShown ? chosenId : undefined
   return (
     <div
-      ref={scroller}
-      tabIndex={0}
-      className={`markdown-preview share-scroller ${isDark ? 'markdown-dark' : 'markdown-light'}`}
+      className={`markdown-preview share-page ${isDark ? 'markdown-dark' : 'markdown-light'}`}
       // What is at the end can still be read above the sheet.
       style={isCommentSheetOpen ? { paddingBottom: '60dvh' } : undefined}
     >
@@ -90,13 +107,10 @@ export function ShareText({
                 <LoadingSpinner />
                 {t('editor.markdownPreview.preparing', 'Preparing preview…')}
               </p>
-            ) : compared ? (
-              <ComparedText tree={compared.tree} components={SHARE_MARKDOWN_COMPONENTS} />
             ) : (
-              <MarkdownPreviewBody
-                content={shared.markdown}
-                components={SHARE_MARKDOWN_COMPONENTS}
-              />
+              <ShareImageSizesContext value={shared.imageSizes}>
+                <Document markdown={shared.markdown} tree={tree} />
+              </ShareImageSizesContext>
             )}
           </ShareAnchorContext>
         </ShareTitleContext>
@@ -116,12 +130,16 @@ export function ShareText({
               isPhone={isPhone}
               onOpen={(here) => {
                 // Pressed again, the same bubble goes on to its next comment.
-                const at = here.findIndex(({ id }) => id === currentId)
+                const at = here.findIndex(({ id }) => id === chosenId)
                 list.show(here[(at + 1) % here.length]!)
               }}
             />
             <ShareSelectionBar bodyRef={body} onStart={onStartComment} />
-            <ShareDraftCard bodyRef={body} relativePath={shared.relativePath} onSaved={list.show} />
+            <ShareDraftCard
+              bodyRef={body}
+              relativePath={shared.relativePath}
+              onSaved={list.choose}
+            />
           </>
         ) : null}
       </div>

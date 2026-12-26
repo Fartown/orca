@@ -13,6 +13,7 @@ export function useShareKeys({
   findInput,
   openFind,
   onJump,
+  onPrint,
   list,
   overlay,
   isPhone,
@@ -23,6 +24,7 @@ export function useShareKeys({
   findInput: RefObject<HTMLInputElement | null>
   openFind: () => void
   onJump: () => void
+  onPrint: () => void
   list: ShareCommentList
   /** The panel that is over the text. */
   overlay: RefObject<HTMLElement | null>
@@ -50,16 +52,19 @@ export function useShareKeys({
     if (event.metaKey || event.ctrlKey) {
       // Pressed again in the box, it is the browser's own search.
       const isAgain = key === 'f' && document.activeElement === findInput.current
+      const isWriting = isIn(event.target, 'input, textarea, [contenteditable="true"]')
       const run =
-        key === 'f' && !isAgain
+        key === 'f' && !isAgain && !event.shiftKey
           ? openFind
           : key === 'g' && find.isOpen
             ? () => find.step(event.shiftKey ? -1 : 1)
-            : key === 'k'
+            : key === 'k' && !event.shiftKey
               ? onJump
-              : key === '\\' && !isPhone
-                ? panels.toggleBoth
-                : undefined
+              : key === 'p' && !event.shiftKey
+                ? onPrint
+                : key === '\\' && !isPhone && !isWriting
+                  ? panels.toggleBoth
+                  : undefined
       if (run && !event.altKey) {
         event.preventDefault()
         run()

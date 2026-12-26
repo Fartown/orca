@@ -1,5 +1,4 @@
 import {
-  clampPanZoom,
   containPanZoomView,
   getFittedPanZoomView,
   getMaxPanZoom,
@@ -8,6 +7,7 @@ import {
   getPanZoomViewOffset,
   panView,
   zoomViewAt,
+  type PanZoomInsets,
   type PanZoomPoint,
   type PanZoomSize,
   type PanZoomView
@@ -22,7 +22,9 @@ export type BoardPlacement = { scale: number; x: number; y: number }
 
 export type BoardView = ReturnType<typeof createBoardView>
 
-const WINDOW_PADDING = 32
+const WINDOW_PADDING = 24
+/** How small and how large a picture gets, whatever fits the window. */
+const PICTURE_SCALES = { smallest: 0.02, largest: 5 }
 /** On a phone a margin like that would make the drawing smaller than it is in the text. */
 const NARROW = 50
 const SETTLE_MS = 160
@@ -36,8 +38,15 @@ export function createBoardView(
   layer: HTMLElement,
   content: PanZoomSize,
   memory: BoardMemory,
-  /** How it fits when it fills the window; `upscale` lets a small one grow, so many times at most. */
-  { padding, upscale = false }: { padding?: number; upscale?: boolean | number } = {}
+  /**
+   * How it is when it fills the window: `upscale` lets a small one grow, so many times at most, and
+   * with `keepsEdges` its edges do not come away from those of the window.
+   */
+  {
+    padding,
+    upscale = false,
+    keepsEdges = false
+  }: { padding?: number; upscale?: boolean | number; keepsEdges?: boolean } = {}
 ) {
   const listeners = new Set<() => void>()
   const stopped = new AbortController()
@@ -49,25 +58,50 @@ export function createBoardView(
   let frame = 0
   let settling: number | undefined
 
+  const room = (): number => padding ?? Math.min(WINDOW_PADDING, viewport.width / NARROW)
+  const insets = (): PanZoomInsets | undefined => {
+    if (!filling) {
+      return undefined
+    }
+    const edge = room()
+    return { top: edge, right: edge, bottom: edge, left: edge }
+  }
+  const isContained = (): boolean => !filling || keepsEdges
   const fitScale = (): number => {
     if (!filling) {
       return getPanZoomFitScale(content, viewport, 0)
     }
-    const room = padding ?? Math.min(WINDOW_PADDING, viewport.width / NARROW)
-    const fit = getPanZoomFitScale(content, viewport, room, upscale !== false)
+    const fit = getPanZoomFitScale(content, viewport, room(), upscale !== false)
     return typeof upscale === 'number' ? Math.min(upscale, fit) : fit
+  }
+  /** As zooms, which are relative to what fits. */
+  const range = (): { least: number; most: number } => {
+    const fit = fitScale()
+    return keepsEdges && filling
+      ? { least: PICTURE_SCALES.smallest / fit, most: PICTURE_SCALES.largest / fit }
+      : { least: getMinPanZoom(fit), most: getMaxPanZoom(fit) }
+  }
+  const within = (zoom: number): number => {
+    const { least, most } = range()
+    return Math.min(most, Math.max(least, zoom))
   }
   const current = (): PanZoomView => {
     const from = view ?? getFittedPanZoomView(content)
-    return filling ? from : containPanZoomView(from, { content, viewport, fitScale: fitScale() })
+    return isContained()
+      ? containPanZoomView(from, { content, viewport, fitScale: fitScale(), insets: insets() })
+      : from
   }
   const isFitted = (): boolean => Math.abs((view?.zoom ?? 1) - 1) < 0.001
 
-  const place = (): void => {
-    frame = 0
+  const toPlacement = (): BoardPlacement => {
     const shown = current()
     const scale = fitScale() * shown.zoom
-    placement = { scale, ...getPanZoomViewOffset(shown, viewport, scale) }
+    return { scale, ...getPanZoomViewOffset(shown, viewport, scale) }
+  }
+  const place = (): void => {
+    frame = 0
+    placement = toPlacement()
+    const { scale } = placement
     layer.style.transform = `translate(${placement.x}px, ${placement.y}px) scale(${scale})`
     // At rest a finger on the drawing scrolls the page.
     canvas.style.touchAction = filling || !isFitted() ? 'none' : ''
@@ -86,7 +120,14 @@ export function createBoardView(
     frame ||= requestAnimationFrame(place)
   }
   const measure = (): void => {
+    const was = view && filling && keepsEdges && viewport.width > 0 ? toPlacement() : null
     viewport = { width: canvas.clientWidth, height: canvas.clientHeight }
+    if (was) {
+      // As large as the reader made it, from the same corner on.
+      const { scale, x, y } = was
+      const center = { x: (viewport.width / 2 - x) / scale, y: (viewport.height / 2 - y) / scale }
+      view = { zoom: scale / fitScale(), center }
+    }
     place()
   }
 
@@ -100,19 +141,30 @@ export function createBoardView(
     show(
       zoomViewAt({
         view: from,
-        nextZoom: from.zoom * factor,
+        nextZoom: within(from.zoom * factor),
+        isBounded: false,
         anchor,
         target,
         content,
         viewport,
         fitScale: fitScale(),
-        contain: !filling
+        contain: isContained(),
+        insets: insets()
       })
     )
   }
   const panBy = (delta: PanZoomPoint): void => {
     const from = current()
-    show(panView(from, delta, fitScale() * from.zoom, content, filling ? null : viewport))
+    show(
+      panView(
+        from,
+        delta,
+        fitScale() * from.zoom,
+        content,
+        isContained() ? viewport : null,
+        insets()
+      )
+    )
   }
 
   const pointers = followBoardPointers(canvas, stopped.signal, {
@@ -133,8 +185,12 @@ export function createBoardView(
     placement: (): BoardPlacement => placement,
     percent: (): number => Math.round(placement.scale * 100),
     isFilling: (): boolean => filling,
-    canZoomIn: (): boolean => current().zoom < getMaxPanZoom(fitScale()),
-    canZoomOut: (): boolean => current().zoom > getMinPanZoom(fitScale()),
+    canZoomIn: (): boolean => current().zoom < range().most,
+    canZoomOut: (): boolean => current().zoom > range().least,
+    /** The scale at which all of it is shown. */
+    fitScale,
+    /** The room that a drawing which fills the window leaves at its edges. */
+    margin: room,
     wasDragged: pointers.wasDragged,
     zoomBy: (factor: number): void => zoomBy(factor),
     /** Zooms around a point of the screen, which stays where it is. */
@@ -142,7 +198,7 @@ export function createBoardView(
     panBy,
     /** Brings a point of the drawing to the middle, shown at `scale` or as large as it already is. */
     centerOn: (point: PanZoomPoint, scale: number): void => {
-      const zoom = Math.max(current().zoom, clampPanZoom(scale / fitScale(), fitScale()))
+      const zoom = Math.max(current().zoom, within(scale / fitScale()))
       show({ zoom, center: point })
     },
     fit: (): void => show(null),

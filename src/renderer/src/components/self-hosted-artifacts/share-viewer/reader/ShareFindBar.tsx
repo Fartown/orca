@@ -5,6 +5,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { shareShortcut } from './share-shortcut'
 import type { ShareFind } from './use-share-find'
 
+const isTouch = window.matchMedia('(pointer: coarse)')
+
 /** Finds in the text. It takes the place of the buttons of the bar that it is in. */
 export function ShareFindBar({
   find,
@@ -16,7 +18,7 @@ export function ShareFindBar({
   const t = useTranslate()
   const { found, query } = find
   const label = t('markdownReader.page.find', 'Find in the document')
-  const isIdle = !found || found.count === 0
+  const isIdle = found ? found.count === 0 : query.trim() === ''
   return (
     <form role="search" className="share-find" onSubmit={(event) => event.preventDefault()}>
       <label>
@@ -33,9 +35,27 @@ export function ShareFindBar({
           enterKeyHint="search"
           defaultValue={query}
           onFocus={({ target }) => target.select()}
-          onChange={({ target }) => find.search(target.value)}
+          onChange={({ target, nativeEvent }) => {
+            // On a computer the letters before a Chinese word is chosen are not looked for; a phone composes all words.
+            if (
+              !(nativeEvent instanceof InputEvent && nativeEvent.isComposing) ||
+              isTouch.matches
+            ) {
+              find.search(target.value)
+            }
+          }}
+          onCompositionEnd={({ currentTarget }) => find.search(currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') {
+            if (event.key !== 'Enter') {
+              return
+            }
+            if (!found) {
+              find.step(1)
+            }
+            if (isTouch.matches) {
+              // Without the keyboard what was found can be seen.
+              event.currentTarget.blur()
+            } else if (found) {
               find.step(event.shiftKey ? -1 : 1)
             }
           }}
@@ -73,6 +93,7 @@ export function ShareFindBar({
         type="button"
         className="share-icon-button"
         aria-label={t('markdownReader.page.closeFind', 'Close find')}
+        title={`${t('markdownReader.page.closeFind', 'Close find')} (Esc)`}
         onClick={find.close}
       >
         <X aria-hidden />

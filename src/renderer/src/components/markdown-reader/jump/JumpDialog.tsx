@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileText, Hash } from 'lucide-react'
 import {
   CommandDialog,
@@ -11,24 +11,30 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownDocument } from '../../../../../shared/file-listing/file-document'
 import type { MarkdownTocItem } from '../../editor/markdown/navigation/markdown-table-of-contents'
-import { parentFolder } from '../documents/document-group'
 import { jumpTargets } from './jump-targets'
 
 export function JumpDialog({
   headings,
+  activeId,
   group,
   all,
   current,
+  titleOf,
   onHeading,
   onDocument,
   onClose
 }: {
+  /** None when only a document is looked for. */
   headings: readonly MarkdownTocItem[]
+  /** The one that is read, which is chosen to begin with. */
+  activeId?: string
   /** The documents that are read together, in their order, and all that there are. */
   group: readonly MarkdownDocument[]
   all: readonly MarkdownDocument[]
   /** The path of the one that is open. */
   current: string
+  /** What a document calls itself, where that is known. */
+  titleOf?: (document: MarkdownDocument) => string | undefined
   onHeading: (id: string) => void
   onDocument: (document: MarkdownDocument) => void
   onClose: () => void
@@ -41,10 +47,21 @@ export function JumpDialog({
         query,
         headings,
         group.filter(({ relativePath }) => relativePath !== current),
-        all.filter(({ relativePath }) => relativePath !== current)
+        all.filter(({ relativePath }) => relativePath !== current),
+        { activeId, titleOf }
       ),
-    [query, headings, group, all, current]
+    [query, headings, group, all, current, activeId, titleOf]
   )
+  const [chosen, setChosen] = useState(activeId ? `heading:${activeId}` : undefined)
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    list.current
+      ?.querySelector('[cmdk-item][aria-selected="true"]')
+      ?.scrollIntoView({ block: 'center' })
+  }, [])
+  const isSearching = query.trim() !== ''
+  const topLevel = Math.min(...headings.map(({ level }) => level))
+  const hasDocuments = group.length > 1 || all.length > 1
   const documents = (title: string, found: readonly MarkdownDocument[]): React.ReactNode =>
     found.length > 0 ? (
       <CommandGroup heading={title}>
@@ -58,9 +75,9 @@ export function JumpDialog({
             }}
           >
             <FileText className="size-4 text-muted-foreground" />
-            <span className="truncate">{document.name}</span>
-            <span className="ml-auto min-w-0 truncate pl-3 text-xs text-muted-foreground">
-              {parentFolder(document.relativePath)}
+            <span className="truncate">{titleOf?.(document) ?? document.name}</span>
+            <span className="ml-auto max-w-[45%] shrink-0 truncate pl-3 text-xs text-muted-foreground">
+              {document.relativePath}
             </span>
           </CommandItem>
         ))}
@@ -76,29 +93,45 @@ export function JumpDialog({
         'Headings of this document, then documents of the workspace'
       )}
       shouldFilter={false}
+      contentClassName="markdown-reader-jump"
+      commandProps={{ loop: true, value: chosen, onValueChange: setChosen }}
     >
       <CommandInput
         value={query}
         onValueChange={setQuery}
-        placeholder={t('markdownReader.jump.placeholder', 'Go to a heading or a document…')}
+        placeholder={
+          headings.length === 0
+            ? t('markdownReader.jump.placeholderDocuments', 'Open a document')
+            : hasDocuments
+              ? t('markdownReader.jump.placeholder', 'Go to a heading or a document…')
+              : t('markdownReader.jump.placeholderHeadings', 'Go to a heading')
+        }
       />
-      <CommandList>
-        <CommandEmpty>{t('markdownReader.jump.none', 'Nothing found')}</CommandEmpty>
+      <CommandList ref={list}>
+        <CommandEmpty>
+          {isSearching
+            ? t('markdownReader.jump.noneFor', 'Nothing found for “{{query}}”', {
+                query: query.trim()
+              })
+            : t('markdownReader.jump.empty', 'There are no other headings or documents here')}
+        </CommandEmpty>
         {targets.headings.length > 0 ? (
           <CommandGroup heading={t('markdownReader.jump.headings', 'In this document')}>
             {targets.headings.map((heading) => (
               <CommandItem
                 key={heading.id}
                 value={`heading:${heading.id}`}
+                // What is found is out of its order, where a step in says nothing.
+                style={
+                  isSearching ? undefined : { paddingLeft: 10 + (heading.level - topLevel) * 16 }
+                }
                 onSelect={() => {
                   onClose()
                   onHeading(heading.id)
                 }}
               >
                 <Hash className="size-4 text-muted-foreground" />
-                <span className="truncate" style={{ paddingLeft: (heading.level - 1) * 10 }}>
-                  {heading.title}
-                </span>
+                <span className="truncate">{heading.title}</span>
               </CommandItem>
             ))}
           </CommandGroup>

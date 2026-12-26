@@ -118,6 +118,13 @@ export function createDomTextSearchHighlights(
 export type DomTextSearchScope = {
   /** Text under an element this rejects is never searched. */
   rejectElement?: (element: HTMLElement) => boolean
+  /** Also the words of drawings; what `rejectElement` is asked for is the element that one is in. */
+  withDrawings?: boolean
+  /**
+   * Selector for elements that are a line of their own: in each, the words match as one string through
+   * links and bold text, and a line break counts as a space.
+   */
+  blockSelector?: string
   /** Selector for elements whose text matches as one string (e.g. highlighted code split into spans). */
   joinedTextSelector?: string
   matchOptions?: TextMatchOptions
@@ -129,9 +136,10 @@ function appendTextSearchRanges(
   nodes: Text[],
   query: string,
   ranges: Range[],
-  { matchOptions, reuse }: DomTextSearchScope
+  { matchOptions, reuse, blockSelector }: DomTextSearchScope
 ): void {
-  const text = nodes.map((node) => node.data).join('')
+  const joined = nodes.map((node) => node.data).join('')
+  const text = blockSelector ? joined.replace(/\s/g, ' ') : joined
   if (!text.trim()) {
     return
   }
@@ -151,6 +159,12 @@ function appendTextSearchRanges(
   }
 }
 
+/** The words in a drawing are in SVG, beside its styles and what is said of it. */
+const htmlAround = (parent: Element | null): Element | null =>
+  parent instanceof SVGElement && !parent.matches('style,title,desc')
+    ? (parent.closest('svg')?.parentElement ?? null)
+    : parent
+
 export function findDomTextSearchRanges(
   root: HTMLElement,
   query: string,
@@ -160,16 +174,19 @@ export function findDomTextSearchRanges(
   if (!query || isTextSearchQueryTooLarge(query)) {
     return ranges
   }
-  const { rejectElement, joinedTextSelector } = scope
+  const { rejectElement, joinedTextSelector, blockSelector, withDrawings } = scope
+  const words = blockSelector ? query.replace(/\s/g, ' ') : query
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       const parent = node.parentElement
-      if (!(parent instanceof HTMLElement) || rejectElement?.(parent)) {
+      const element = withDrawings ? htmlAround(parent) : parent
+      if (!(element instanceof HTMLElement) || rejectElement?.(element)) {
         return NodeFilter.FILTER_REJECT
       }
       if (
         !node.textContent?.trim() &&
-        !(joinedTextSelector && parent.closest(joinedTextSelector))
+        !blockSelector &&
+        !(joinedTextSelector && element.closest(joinedTextSelector))
       ) {
         return NodeFilter.FILTER_REJECT
       }
@@ -193,11 +210,17 @@ export function findDomTextSearchRanges(
     }
     const nodes = [currentNode]
     let next = walker.nextNode()
-    while (joined && next instanceof Text && joined.contains(next)) {
+    const block = blockSelector ? currentNode.parentElement?.closest(blockSelector) : null
+    while (
+      next instanceof Text &&
+      (blockSelector
+        ? next.parentElement?.closest(blockSelector) === block
+        : joined?.contains(next))
+    ) {
       nodes.push(next)
       next = walker.nextNode()
     }
-    appendTextSearchRanges(nodes, query, ranges, scope)
+    appendTextSearchRanges(nodes, words, ranges, scope)
     currentNode = next
   }
   return ranges

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { basename } from 'node:path'
+import { ARTIFACT_SHARE_THEME_KEY } from '../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
 import { markdownRevision } from './artifact-share-markdown-revision'
 import type { ArtifactShareViewerAssets } from './artifact-share-viewer-assets'
 
@@ -23,6 +24,17 @@ const WHEN_SCRIPT_FAILS = `addEventListener('error', ({ target, filename }) => {
   else show()
 }, true)`
 
+// Before anything is drawn: the page script would come too late and show the other colors first.
+const THEME = `(() => {
+  let chosen = null
+  try { chosen = localStorage.getItem('${ARTIFACT_SHARE_THEME_KEY}') } catch {}
+  const dark = chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  document.documentElement.classList.toggle('dark', dark)
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+})()`
+
+const GROUND_STYLE = `html{background:#fff}html.dark{background:#0a0a0a}`
+
 const FAILURE_STYLE = `#orca-share-failed{box-sizing:border-box;max-width:920px;margin:0 auto;padding:24px 32px 0;display:flex;align-items:center;gap:12px;font:14px/1.5 system-ui,sans-serif}
 #orca-share-failed button{flex:none;padding:3px 10px;border:1px solid #8886;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}`
 
@@ -32,7 +44,7 @@ const hashOf = (script: string): string =>
 export const ARTIFACT_SHARE_MARKDOWN_PAGE_CSP = [
   "default-src 'none'",
   // Why: code blocks are highlighted by a WebAssembly module, which a script-src without this refuses to compile.
-  `script-src 'self' 'wasm-unsafe-eval' ${hashOf(WHEN_SCRIPT_FAILS)}`,
+  `script-src 'self' 'wasm-unsafe-eval' ${hashOf(WHEN_SCRIPT_FAILS)} ${hashOf(THEME)}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: http: https:",
   "font-src 'self' data:",
@@ -54,14 +66,14 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
-// Why: on a slow device the page script takes a second to start; only then is there anything else to see.
+// Why: on a slow device the page script takes a second to start; the page uses this line again for the next document.
 const LOADING = `<style>
-#orca-share-loading{position:fixed;inset:0;margin:auto;width:20px;height:20px;box-sizing:border-box;border:2px solid #8884;border-top-color:#888;border-radius:50%;animation:orca-share-turn .8s linear infinite,orca-share-appear 0s .3s backwards}
-@keyframes orca-share-turn{to{transform:rotate(1turn)}}
-@keyframes orca-share-appear{from{visibility:hidden}}
+.orca-share-loading{position:fixed;inset:0 0 auto;z-index:60;height:2px;background:#006a78;transform-origin:0;animation:orca-share-load 3s .25s cubic-bezier(.1,.6,.2,1) both}
+.dark .orca-share-loading{background:#00cae0}
+@keyframes orca-share-load{from{transform:scaleX(0)}to{transform:scaleX(.9)}}
 </style>
-<div id="orca-share-loading"></div>
-<noscript><style>#orca-share-loading{display:none}</style></noscript>`
+<div id="orca-share-loading" class="orca-share-loading"></div>
+<noscript><style>.orca-share-loading{display:none}</style></noscript>`
 
 /** JSON inside a script element must not be able to close the element or break a JS parser. */
 function embedJson(value: unknown): string {
@@ -74,6 +86,7 @@ function embedJson(value: unknown): string {
 export function buildArtifactShareDocumentPage(input: {
   relativePath: string
   markdown?: string
+  imageSizes?: Record<string, [width: number, height: number]>
   computerLabel: string
   viewer: ArtifactShareViewerAssets | null
 }): string {
@@ -92,18 +105,24 @@ export function buildArtifactShareDocumentPage(input: {
     relativePath: input.relativePath,
     ...(input.markdown === undefined
       ? { html: true }
-      : { markdown: input.markdown, sourceVersion: markdownRevision(input.markdown) }),
+      : {
+          markdown: input.markdown,
+          sourceVersion: markdownRevision(input.markdown),
+          imageSizes: input.imageSizes
+        }),
     computer: input.computerLabel
   })
   return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="theme-color">
 <title>${title}</title>
+<style>${GROUND_STYLE}${FAILURE_STYLE}</style>
+<script>${THEME}</script>
 <link rel="stylesheet" href="/_share/assets/${input.viewer.style}${version}">
 <script id="${ARTIFACT_SHARE_DOCUMENT_ELEMENT_ID}" type="application/json">${documentJson}</script>
-<style>${FAILURE_STYLE}</style>
 <script>${WHEN_SCRIPT_FAILS}</script>
 <script src="/_share/assets/${input.viewer.script}${version}" defer></script>
 </head>

@@ -12,14 +12,15 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import { ShareCommentPlacementsProvider } from '../ShareCommentPlacements'
 import { useShareComments } from '../share-viewer-comments-state'
+import type { ArtifactShareRevision } from '../../../../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
 import type { ShareDocument } from '../viewer-document'
+import { useUpdateNotice } from './use-update-notice'
 import { CommentCount } from '@/components/markdown-reader/notes/CommentCount'
 import { useCloseWithBack } from './share-history'
 import { ShareCommentPanel } from './ShareCommentPanel'
 import { ShareDocumentHead } from './ShareDocumentHead'
 import { ShareFindBar } from './ShareFindBar'
 import { ShareMoreMenu } from './ShareMoreMenu'
-import { ShareMoveHint } from './ShareDraftCard'
 import { ShareNavPanel } from './ShareNavPanel'
 import { SharePhoneBar } from './SharePhoneBar'
 import { ShareResume } from './ShareResume'
@@ -29,6 +30,7 @@ import { ShareTitleBar } from './ShareTitleBar'
 import { fitsTitleBar } from './title-width'
 import { useReadyToDraw } from './use-ready-to-draw'
 import { useHideOnScroll } from './use-hide-on-scroll'
+import { printSharePage } from './share-theme'
 import { useShareChangeSteps } from './use-share-change-steps'
 import { useShareChanges } from './use-share-changes'
 import { useShareCommentList } from './use-share-comment-list'
@@ -38,26 +40,29 @@ import { useShareKeys } from './use-share-keys'
 import { useSharePanels } from './use-share-panels'
 import { useSharePlace } from './use-share-place'
 import { useTitleAway } from './use-title-away'
-import { useIsPhone, usePresence, useScrollerWidth } from './use-window-shape'
+import { useIsPhone, usePresence, useWindowWidth } from './use-window-shape'
 
 type ShareReaderProps = {
   document: ShareDocument
+  /** When it and its comments last changed, as far as that is known. */
+  revision: ArtifactShareRevision | null
   onOpen: (document: MarkdownDocument) => void
 }
 
 /** A shared document with its contents, its group and its comments around it. */
 export function ShareReader(props: ShareReaderProps): React.JSX.Element {
   const body = useRef<HTMLDivElement>(null)
-  const [revision, setRevision] = useState(0)
+  const [drawn, setDrawn] = useState(0)
   return (
-    <ShareCommentPlacementsProvider bodyRef={body} revision={revision}>
-      <Reader {...props} body={body} onDrawn={setRevision} />
+    <ShareCommentPlacementsProvider bodyRef={body} revision={drawn}>
+      <Reader {...props} body={body} onDrawn={setDrawn} />
     </ShareCommentPlacementsProvider>
   )
 }
 
 function Reader({
   document: shared,
+  revision,
   onOpen,
   body,
   onDrawn
@@ -68,11 +73,11 @@ function Reader({
 }): React.JSX.Element {
   const t = useTranslate()
   const { markdown, relativePath } = shared
-  const scroller = useRef<HTMLDivElement>(null)
+  const scroller = useRef(document.documentElement)
   const isPhone = useIsPhone()
-  const { viewport, scrollbar } = useScrollerWidth(scroller)
+  const viewport = useWindowWidth()
   const isReady = useReadyToDraw(markdown)
-  const group = useShareDocuments(relativePath)
+  const group = useShareDocuments(relativePath, revision)
   const titleLine = useMemo(() => findTitleLine(markdown), [markdown])
   const allContents = useMemo(
     () => (isReady ? buildMarkdownTableOfContents(markdown) : []),
@@ -98,14 +103,28 @@ function Reader({
   const { layout } = panels
   const isTitleInBar = !isPhone && viewport >= 1024 && fitsTitleBar(title, layout.titleRoom)
   const changes = useShareChanges({ relativePath, markdown, titleLine, isReady, group })
-  const steps = useShareChangeSteps({ body, scroller, compared: changes.compared, onDrawn })
+  const [isCompareAsked, setIsCompareAsked] = useState(false)
+  const isComparing = isCompareAsked && changes.compared !== null
   const place = useSharePlace({
     scroller,
     body,
     headings,
     relativePath,
     isReady,
-    gap: (isPhone ? 60 : 72) + (steps.isComparing ? 56 : 0)
+    gap: (isPhone ? 60 : 72) + (isComparing ? 56 : 0)
+  })
+  const steps = useShareChangeSteps({
+    body,
+    scroller,
+    compared: changes.compared,
+    isComparing,
+    goTo: place.goTo,
+    onDrawn
+  })
+  useUpdateNotice({
+    markdown,
+    changes: changes.compared?.changes ?? 0,
+    onShow: () => (isComparing ? steps.goToNearest() : setIsCompareAsked(true))
   })
   const { available, moving, cancelDraft, draft } = useShareComments()
   const list = useShareCommentList({
@@ -116,21 +135,24 @@ function Reader({
     goTo: place.goTo,
     openPanel: panels.openComments
   })
-  const find = useShareFind(body)
+  const find = useShareFind(body, scroller, place)
   const findInput = useRef<HTMLInputElement>(null)
   const openFind = (): void => {
     panels.closeOverlay()
     find.open()
     findInput.current?.focus()
   }
-  const [isJumping, setIsJumping] = useState(false)
+  const [isJumping, setIsJumping] = useState<'all' | 'files' | null>(null)
   const overlay = useRef<HTMLElement>(null)
+  const print = (): void =>
+    void printSharePage(t('markdownReader.page.preparingPrint', 'Preparing to print…'))
   useShareKeys({
     panels,
     find,
     findInput,
     openFind,
-    onJump: () => setIsJumping(true),
+    onJump: () => setIsJumping('all'),
+    onPrint: print,
     list,
     overlay,
     isPhone,
@@ -139,26 +161,22 @@ function Reader({
   // On a phone "back" closes what is open, the last one first, before it leaves the page.
   useCloseWithBack(find.isOpen, find.close)
   useCloseWithBack(draft !== null || moving !== null, cancelDraft)
-  useCloseWithBack(isJumping, () => setIsJumping(false))
+  useCloseWithBack(isJumping !== null, () => setIsJumping(null))
   const phoneBar = useRef<HTMLElement>(null)
   useHideOnScroll(
     phoneBar,
     scroller,
-    !isPhone || find.isOpen || steps.isComparing || panels.overlay !== null
+    !isPhone || find.isOpen || isComparing,
+    panels.overlay !== null
   )
-  const isTitleAway = useTitleAway(
-    scroller,
-    isTitleInBar ? 16 : 56,
-    isPhone,
-    `${isReady}:${steps.isComparing}`
-  )
+  const isTitleAway = useTitleAway(isTitleInBar ? 16 : 56, isPhone, `${isReady}:${isComparing}`)
   const isNavPresent = usePresence(panels.isNavShown)
   const isCommentsPresent = usePresence(panels.isCommentsShown)
 
   const current = group?.byPath.get(relativePath)
   const total = list.groups.open.length + list.groups.resolved.length + list.groups.outdated.length
   const compareBar =
-    steps.isComparing && changes.compared ? (
+    isComparing && changes.compared ? (
       <CompareBar
         at={steps.at}
         changes={changes.compared.changes}
@@ -166,10 +184,10 @@ function Reader({
         removed={changes.compared.removed}
         onStep={steps.goTo}
         onMarkRead={() => {
-          steps.stop()
+          setIsCompareAsked(false)
           changes.markRead()
         }}
-        onClose={steps.stop}
+        onClose={() => setIsCompareAsked(false)}
       />
     ) : null
   const head = (
@@ -179,10 +197,10 @@ function Reader({
       modifiedAt={current?.modifiedAt ?? null}
       comments={total}
       changes={changes.compared?.changes ?? 0}
-      isComparing={steps.isComparing}
+      isComparing={isComparing}
       compareBar={compareBar}
       onComments={panels.openComments}
-      onCompare={steps.isComparing ? steps.stop : steps.start}
+      onCompare={() => setIsCompareAsked(!isComparing)}
     />
   )
   const findBar = find.isOpen ? <ShareFindBar find={find} inputRef={findInput} /> : null
@@ -194,7 +212,8 @@ function Reader({
       isPhone={isPhone}
       textSize={panels.textSize}
       onTextSize={panels.setTextSize}
-      onJump={hasNav ? () => setIsJumping(true) : undefined}
+      onJump={hasNav ? () => setIsJumping('all') : undefined}
+      onPrint={print}
     />
   )
   const nav = (
@@ -221,7 +240,7 @@ function Reader({
       }}
       onJump={() => {
         panels.closeOverlay()
-        setIsJumping(true)
+        setIsJumping('files')
       }}
     />
   )
@@ -235,6 +254,7 @@ function Reader({
       isPhone={isPhone}
       onTab={list.setTab}
       onSelect={list.select}
+      onChoose={list.choose}
       onMove={(comment) => {
         panels.closeOverlay()
         list.move(comment)
@@ -246,7 +266,6 @@ function Reader({
     '--share-left': `${isPhone ? 0 : layout.left}px`,
     '--share-size': isPhone ? 'auto' : `${layout.size}px`,
     '--share-window': `${viewport}px`,
-    '--share-scrollbar': `${scrollbar}px`,
     '--share-text': `${characterSize(panels.textSize) + (isPhone ? 1 : 0)}px`
   }
   const activeAt = headings.findIndex(({ id }) => id === place.activeId)
@@ -257,13 +276,12 @@ function Reader({
       <ShareText
         shared={shared}
         isReady={isReady}
-        scroller={scroller}
         body={body}
         titleLine={hasTitle ? titleLine : null}
         title={title}
         isTitleInBar={isTitleInBar}
         head={head}
-        compared={steps.isComparing ? changes.compared : null}
+        tree={isComparing ? changes.compared?.tree : changes.compared?.marked}
         isPhone={isPhone}
         isCommentSheetOpen={isPhone && panels.overlay === 'comments'}
         areCommentsShown={panels.isCommentsShown}
@@ -358,19 +376,18 @@ function Reader({
           <CommentCount count={list.groups.open.length} />
         </SideToggle>
       )}
-      {place.lastRead && !steps.isComparing && !moving ? (
-        <ShareResume lastRead={place.lastRead} />
-      ) : null}
-      <ShareMoveHint />
+      {place.lastRead && !isComparing && !moving ? <ShareResume lastRead={place.lastRead} /> : null}
       {isJumping ? (
         <JumpDialog
-          headings={headings}
+          headings={isJumping === 'files' ? [] : headings}
+          activeId={isJumping === 'files' ? undefined : place.activeId}
+          titleOf={({ relativePath: path }) => group?.byPath.get(path)?.title}
           group={group?.inOrder ?? []}
           all={[]}
           current={relativePath}
           onHeading={place.navigate}
           onDocument={onOpen}
-          onClose={() => setIsJumping(false)}
+          onClose={() => setIsJumping(null)}
         />
       ) : null}
     </div>

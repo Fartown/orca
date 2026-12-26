@@ -3,6 +3,7 @@ import { revealMarkdownNavigationDetails } from '@/components/editor/markdown/na
 import type { MarkdownTocItem } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
 import { findMarkdownPreviewAnchorElement } from '@/components/editor/markdown-preview/viewport/markdown-preview-anchor-navigation'
 import { onReading } from '@/components/markdown-reader/contents/use-active-heading'
+import { scrollerTop } from '@/components/markdown-reader/layout/scroller-box'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { replaceShareUrl } from './share-history'
 import { readSharePlace, saveSharePlace, takeShareReturn } from './share-place-storage'
@@ -23,7 +24,9 @@ export type SharePlace = {
   /** Goes to a heading or another anchor, and puts it in the address. */
   navigate: (anchor: string) => void
   /** Goes to what `topOf` says, again when pictures above it push it on, until the reader scrolls. */
-  goTo: (topOf: () => number | null) => void
+  goTo: (topOf: () => number | null, behavior?: ScrollBehavior) => void
+  /** The reader went elsewhere: nothing is held, and the place it was left at is not offered. */
+  release: () => void
   /** The section that the document was left at. */
   lastRead: { title: string; resume: () => void; dismiss: () => void } | null
 }
@@ -65,12 +68,12 @@ export function useSharePlace({
     [align]
   )
   const start = useCallback(
-    (next: Target): void => {
+    (next: Target, behavior: ScrollBehavior = motionSafeScrollBehavior()): void => {
       setOffered(null)
       if (next.id !== null) {
         setActiveId(next.id)
       }
-      aim(next, motionSafeScrollBehavior())
+      aim(next, behavior)
     },
     [aim]
   )
@@ -89,10 +92,7 @@ export function useSharePlace({
           const scroller = scrollerRef.current
           const now = bodyRef.current && findMarkdownPreviewAnchorElement(bodyRef.current, id)
           return scroller && now
-            ? now.getBoundingClientRect().top -
-                scroller.getBoundingClientRect().top +
-                scroller.scrollTop +
-                offset
+            ? now.getBoundingClientRect().top - scrollerTop(scroller) + scroller.scrollTop + offset
             : null
         }
       }
@@ -111,9 +111,14 @@ export function useSharePlace({
     [atAnchor, gap, start]
   )
   const goTo = useCallback(
-    (topOf: () => number | null): void => start({ id: null, topOf }),
+    (topOf: () => number | null, behavior?: ScrollBehavior): void =>
+      start({ id: null, topOf }, behavior),
     [start]
   )
+  const release = useCallback((): void => {
+    target.current = null
+    setOffered(null)
+  }, [])
 
   const opened = useRef(false)
   useLayoutEffect(() => {
@@ -133,12 +138,14 @@ export function useSharePlace({
       aim(next, 'instant')
       return
     }
+    // The window is still where the document before this one was left.
+    scrollerRef.current?.scrollTo({ top: 0, behavior: 'instant' })
     const saved = readSharePlace(localStorage, relativePath)
     const at = headings.findIndex(({ id }) => id === saved?.id)
     if (saved?.id && at > 0 && saved.progress < READ) {
       setOffered({ id: saved.id, offset: saved.offset, title: headings[at]!.title })
     }
-  }, [isReady, relativePath, headings, atAnchor, gap, aim])
+  }, [isReady, relativePath, headings, atAnchor, gap, aim, scrollerRef])
 
   const isAsking = offered !== null
   useEffect(() => {
@@ -152,6 +159,9 @@ export function useSharePlace({
     let timer: ReturnType<typeof setTimeout> | undefined
     let save = (): void => {}
     const read = (): void => {
+      if (!body.isConnected) {
+        return
+      }
       if (elements.length === 0 || !elements.every((element) => element.isConnected)) {
         elements = [...body.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')].filter(({ id }) =>
           ids.has(id)
@@ -159,7 +169,7 @@ export function useSharePlace({
       }
       const { scrollTop, scrollHeight, clientHeight } = scroller
       const rest = scrollHeight - clientHeight
-      const from = scroller.getBoundingClientRect().top
+      const from = scrollerTop(scroller)
       let reached: { id: string | null; offset: number } = { id: null, offset: scrollTop }
       for (const element of elements) {
         const rect = element.getBoundingClientRect()
@@ -171,6 +181,11 @@ export function useSharePlace({
           break
         }
         reached = { id: element.id, offset: from - rect.top }
+      }
+      // Near the end, a section that was gone to cannot come up to the top.
+      const chosen = elements.find(({ id }) => id === target.current?.id)
+      if (chosen) {
+        reached = { id: chosen.id, offset: from - chosen.getBoundingClientRect().top }
       }
       const isAtEnd = scrollTop > 0 && scrollTop >= rest - 2
       const seen = (isAtEnd ? headings.at(-1)?.id : reached.id) ?? headings[0]?.id
@@ -221,6 +236,7 @@ export function useSharePlace({
     activeId,
     navigate,
     goTo,
+    release,
     lastRead: offered && {
       title: offered.title,
       resume: () => {

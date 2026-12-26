@@ -1,6 +1,6 @@
 import React from 'react'
 import type { Components } from 'react-markdown'
-import CodeBlockCopyButton from '@/components/editor/markdown-preview/render-tree/CodeBlockCopyButton'
+import { ReaderCodeBlock } from '@/components/markdown-reader/code-block/ReaderCodeBlock'
 import { MARKDOWN_DOC_LINK_PREFIX } from '@/components/editor/markdown/documents/markdown-doc-links'
 import { useTranslate } from '@/i18n/use-translate'
 import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-github-callout'
@@ -21,42 +21,79 @@ import { isShareViewerLocalHref } from './viewer-document'
 // react-markdown would remount every link and code block whenever the theme flips.
 export const ShareDarkContext = React.createContext(false)
 
+/** Another Markdown file of the same share, at a heading or not. */
+const SHARED_DOCUMENT = /^(?!https?:|\/\/)[^?#]*\.(?:md|mdx|markdown)(?:#.*)?$/i
+
+const isPlainPress = (event: React.MouseEvent): boolean =>
+  !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+
+/** An address as it is read; one that is not well formed stays as it is. */
+function readable(href: string): string {
+  try {
+    return decodeURI(href)
+  } catch {
+    return href
+  }
+}
+
+/** A path that leads above the folder that the link shares. */
+function isOutsideShare(href: string): boolean {
+  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) {
+    return false
+  }
+  const [, token] = window.location.pathname.split('/')
+  return !new URL(href, window.location.href).pathname.startsWith(`/${token}/`)
+}
+
 const ShareLink: NonNullable<Components['a']> = function ShareLink({
   node: _node,
   href,
   children,
   ...props
 }) {
+  const t = useTranslate()
   const navigateToAnchor = React.useContext(ShareAnchorContext)
   const open = React.useContext(ShareOpenContext)
   // Why: local file links and `[[document]]` links resolve only inside Orca, not on a share link.
-  if (isShareViewerLocalHref(href) || href?.startsWith(MARKDOWN_DOC_LINK_PREFIX)) {
+  // One that the sanitizer took the address from is no link either.
+  if (!href || isShareViewerLocalHref(href) || href.startsWith(MARKDOWN_DOC_LINK_PREFIX)) {
     return <span>{children}</span>
   }
-  if (href?.startsWith('#')) {
+  if (href.startsWith('#')) {
     return (
       <a
         {...props}
         href={href}
         onClick={(event) => {
-          event.preventDefault()
-          navigateToAnchor(href.slice(1))
+          if (isPlainPress(event)) {
+            event.preventDefault()
+            navigateToAnchor(href.slice(1))
+          }
         }}
       >
         {children}
       </a>
     )
   }
-  // Like the app, a web link opens outside the document; files in this share stay in the tab.
-  const external = /^https?:/i.test(href ?? '')
+  if (isOutsideShare(href)) {
+    return (
+      <span
+        className="share-link-outside"
+        title={t('markdownReader.page.outsideLink', 'Not part of what is shared')}
+      >
+        {children} <small>{readable(href)}</small>
+      </span>
+    )
+  }
+  // A document of this share opens in its place, and all else beside it.
+  const external = !SHARED_DOCUMENT.test(href) && !/^(?:mailto|tel):/i.test(href)
   return (
     <a
       {...props}
       href={href}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       onClick={(event) => {
-        const isPlain = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-        if (!external && isPlain && open(new URL(event.currentTarget.href))) {
+        if (!external && isPlainPress(event) && open(new URL(event.currentTarget.href))) {
           event.preventDefault()
         }
       }}
@@ -90,11 +127,7 @@ const SharePre: NonNullable<Components['pre']> = ({ node, children, ...props }) 
   const quote = embedQuote(node)
   return (
     <ShareCommentBlock node={node} quote={quote}>
-      {quote === undefined ? (
-        <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
-      ) : (
-        children
-      )}
+      {quote === undefined ? <ReaderCodeBlock {...props}>{children}</ReaderCodeBlock> : children}
     </ShareCommentBlock>
   )
 }
@@ -108,14 +141,18 @@ const ShareParagraph: NonNullable<Components['p']> = ({ node, ...props }) => {
     </ShareCommentBlock>
   )
 }
-const ShareH1: NonNullable<Components['h1']> = function ShareH1({ node, ...props }) {
+const ShareH1: NonNullable<Components['h1']> = function ShareH1({ node, children, ...props }) {
   const title = React.useContext(ShareTitleContext)
+  const isTitle = title !== null && node?.position?.start.line === title.line
   const heading = (
     <ShareCommentBlock node={node}>
-      <h1 {...props} />
+      <h1 {...props}>
+        {children}
+        {isTitle ? null : <SectionLink id={props.id} />}
+      </h1>
     </ShareCommentBlock>
   )
-  return title && node?.position?.start.line === title.line ? (
+  return isTitle ? (
     <>
       <div className={title.isInBar ? 'share-title is-in-bar' : 'share-title'}>{heading}</div>
       {title.below}
@@ -145,7 +182,11 @@ function SectionLink({ id }: { id: string | undefined }): React.JSX.Element | nu
       onClick={(event) => {
         event.preventDefault()
         navigate(anchor)
-        void copyShareText(new URL(`#${anchor}`, location.href).href, t)
+        void copyShareText(
+          new URL(`#${anchor}`, location.href).href,
+          t('markdownReader.page.copiedLink', 'The link to this section is copied'),
+          t
+        )
       }}
     >
       #

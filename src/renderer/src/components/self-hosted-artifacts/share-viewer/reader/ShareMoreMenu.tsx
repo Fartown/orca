@@ -2,7 +2,7 @@ import { Compass, Copy, Download, Ellipsis, FileCode, Moon, Printer, Sun } from 
 import { TEXT_SIZES, type TextSize } from '@/components/markdown-reader/layout/reading-layout'
 import { useTranslate } from '@/i18n/use-translate'
 import { copyShareText } from './copy-share-text'
-import { printSharePage, toggleShareTheme, useShareThemeIsDark } from './share-theme'
+import { toggleShareTheme, useShareThemeIsDark } from './share-theme'
 import { downloadText } from './share-comment-export'
 import { openAppHttpLink } from '../viewer-app-link-shim'
 import { ShareMenu } from './ShareMenu'
@@ -16,7 +16,8 @@ export function ShareMoreMenu({
   isPhone,
   textSize,
   onTextSize,
-  onJump
+  onJump,
+  onPrint
 }: {
   title: string
   fileName: string
@@ -26,6 +27,7 @@ export function ShareMoreMenu({
   textSize: TextSize
   onTextSize: (size: TextSize) => void
   onJump: (() => void) | undefined
+  onPrint: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const isDark = useShareThemeIsDark()
@@ -38,7 +40,7 @@ export function ShareMoreMenu({
   return (
     <ShareMenu
       label={t('markdownReader.more', 'More')}
-      className={isPhone ? undefined : 'share-tool'}
+      className={isPhone ? '' : 'share-tool'}
       trigger={isPhone ? undefined : <Ellipsis aria-hidden />}
       groups={[
         isPhone
@@ -55,8 +57,8 @@ export function ShareMoreMenu({
               {
                 icon: isDark ? Sun : Moon,
                 label: isDark
-                  ? t('markdownReader.page.light', 'Light')
-                  : t('markdownReader.page.dark', 'Dark'),
+                  ? t('markdownReader.page.toLight', 'Switch to light')
+                  : t('markdownReader.page.toDark', 'Switch to dark'),
                 onSelect: toggleShareTheme
               }
             ]
@@ -65,7 +67,12 @@ export function ShareMoreMenu({
           {
             icon: Copy,
             label: t('markdownReader.page.copyAll', 'Copy all of it'),
-            onSelect: () => void copyShareText(markdown, t)
+            onSelect: () =>
+              void copyShareText(
+                markdown,
+                t('markdownReader.page.copiedAll', 'The whole text is copied'),
+                t
+              )
           },
           {
             icon: Download,
@@ -76,7 +83,7 @@ export function ShareMoreMenu({
             icon: Printer,
             label: t('markdownReader.page.print', 'Print or save as PDF'),
             ...(isPhone ? {} : { keys: shareShortcut('P') }),
-            onSelect: printSharePage
+            onSelect: onPrint
           },
           {
             icon: FileCode,

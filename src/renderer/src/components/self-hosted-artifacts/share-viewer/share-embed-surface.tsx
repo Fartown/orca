@@ -1,3 +1,5 @@
+import { CodeXml } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
 import MermaidBlock, {
   type RenderedMermaidDiagram
 } from '@/components/editor/diagrams/MermaidBlock'
@@ -41,8 +43,18 @@ const openDiagram = ({ svg }: RenderedMermaidDiagram): void => {
   window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_MS)
 }
 
+function DrawingNow(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div role="status" className="share-drawing" data-picture-coming="Mermaid">
+      <CodeXml aria-hidden strokeWidth={1.5} />
+      {t('markdownReader.page.drawing', 'Drawing the diagram…')}
+    </div>
+  )
+}
+
 export const renderShareMermaid = (source: string): React.JSX.Element => (
-  <MermaidBlock content={source} onExpand={openDiagram} />
+  <MermaidBlock content={source} onExpand={openDiagram} pendingContent={<DrawingNow />} />
 )
 
 export const SHARE_EMBED_SURFACE: EmbedSurface = {

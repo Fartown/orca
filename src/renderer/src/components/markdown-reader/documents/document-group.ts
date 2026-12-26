@@ -56,5 +56,5 @@ export function documentTree(documents: readonly MarkdownDocument[], root: strin
 
 /** In the order they are listed, for the previous and the next one. */
 export function documentsInOrder({ documents, folders }: DocumentFolder): MarkdownDocument[] {
-  return [...documents, ...folders.flatMap(documentsInOrder)]
+  return [...folders.flatMap(documentsInOrder), ...documents]
 }

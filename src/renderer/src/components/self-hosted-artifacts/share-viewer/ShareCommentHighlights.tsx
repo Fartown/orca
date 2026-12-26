@@ -64,6 +64,7 @@ function textLineRects(range: Range): { rect: DOMRect; code: boolean }[] {
 function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
   const start = ranges[0]?.startContainer.parentElement
   const isInTitle = start?.closest('.share-title') != null
+  const box = start?.closest('.tableWrapper, pre')?.getBoundingClientRect()
   const lines: {
     top: number
     bottom: number
@@ -72,7 +73,19 @@ function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
     textBottom: number | null
     codeBottom: number
   }[] = []
-  for (const { rect, code } of ranges.flatMap(textLineRects)) {
+  for (const { rect: whole, code } of ranges.flatMap(textLineRects)) {
+    // What a table or a line of code has scrolled out of its box has no line under it.
+    const rect = box
+      ? new DOMRect(
+          Math.max(whole.left, box.left),
+          whole.top,
+          Math.min(whole.right, box.right) - Math.max(whole.left, box.left),
+          whole.height
+        )
+      : whole
+    if (rect.width <= 0) {
+      continue
+    }
     const middle = (rect.top + rect.bottom) / 2
     const line = lines.find((candidate) => middle > candidate.top && middle < candidate.bottom)
     if (line) {
@@ -142,10 +155,16 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   return range ? { node: range.startContainer, offset: range.startOffset } : null
 }
 
-/** Comments under a click: text comments whose text holds the caret, else whole-block ones. */
-function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): string[] {
-  const caret = caretAt(event.clientX, event.clientY)
-  const onText: string[] = []
+const isOnRange = (range: Range, x: number, y: number): boolean =>
+  [...range.getClientRects()].some(
+    ({ left, right, top, bottom }) => x >= left && x <= right && y >= top && y <= bottom
+  )
+
+/** Comments under a press: those on the words that are pressed, the shortest first, else those on the block. */
+export function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): string[] {
+  const { clientX, clientY } = event
+  const caret = caretAt(clientX, clientY)
+  const onText: { id: string; length: number }[] = []
   const onBlock: string[] = []
   for (const [id, placement] of placements) {
     if (id === SHARE_DRAFT_PLACEMENT_ID) {
@@ -154,9 +173,12 @@ function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): stri
     if (
       placement.kind === 'text' &&
       caret &&
-      placement.ranges.some((range) => range.isPointInRange(caret.node, caret.offset))
+      placement.ranges.some(
+        (range) =>
+          range.isPointInRange(caret.node, caret.offset) && isOnRange(range, clientX, clientY)
+      )
     ) {
-      onText.push(id)
+      onText.push({ id, length: placement.ranges.join('').length })
     } else if (
       placement.kind === 'block' &&
       event.target instanceof Node &&
@@ -165,7 +187,9 @@ function commentsAt(placements: ShareCommentPlacements, event: MouseEvent): stri
       onBlock.push(id)
     }
   }
-  return onText.length > 0 ? onText : onBlock
+  return onText.length > 0
+    ? onText.sort((a, b) => a.length - b.length).map(({ id }) => id)
+    : onBlock
 }
 
 /**
@@ -190,7 +214,23 @@ export function ShareCommentHighlights({
 
   useLayoutEffect(() => {
     const body = bodyRef.current
-    setMarks(body ? marksFor(placements, body.getBoundingClientRect()) : [])
+    if (!body) {
+      setMarks([])
+      return
+    }
+    const draw = (): void => setMarks(marksFor(placements, body.getBoundingClientRect()))
+    draw()
+    // A table or a line of code that scrolls takes its words along.
+    let frame = 0
+    const onScroll = (): void => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(draw)
+    }
+    body.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      body.removeEventListener('scroll', onScroll, true)
+    }
   }, [bodyRef, placements])
 
   const choose = useEffectEvent((event: MouseEvent): void => {

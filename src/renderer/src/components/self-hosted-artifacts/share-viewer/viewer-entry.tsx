@@ -14,5 +14,10 @@ if (shared && root) {
   window.document.documentElement.lang = getShareViewerLanguage()
   // Before the first render, which draws the diagrams.
   installShareTheme()
+  if (!shared.html) {
+    window.document.documentElement.classList.add('is-share-page')
+    // The page goes back to the section that was read, which the browser does not know.
+    window.history.scrollRestoration = 'manual'
+  }
   createRoot(root).render(<ShareViewerPage document={shared} />)
 }

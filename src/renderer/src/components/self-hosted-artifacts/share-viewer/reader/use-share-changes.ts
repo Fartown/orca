@@ -7,6 +7,7 @@ import {
   writeSeenVersion,
   type SeenMark
 } from '@/components/markdown-reader/changes/seen-version-storage'
+import { useTranslate } from '@/i18n/use-translate'
 import { SHARE_COMMENT_CHROME_ATTRIBUTE } from '../share-comment-blocks'
 import { shareKey } from './share-key'
 import type { ShareDocumentGroup } from './use-share-documents'
@@ -59,6 +60,7 @@ export function useShareChanges({
   isReady: boolean
   group: ShareDocumentGroup | null
 }): ShareChanges {
+  const t = useTranslate()
   const [before, setBefore] = useState<string | null>(null)
   const [changedDocuments, setChangedDocuments] = useState<ReadonlySet<string>>(new Set())
   const modifiedAt = group?.byPath.get(relativePath)?.modifiedAt ?? null
@@ -113,9 +115,18 @@ export function useShareChanges({
     if (before === null || !isReady) {
       return null
     }
-    const result = compareMarkdown(before, markdown, { titleLine, removedProperties: REMOVED })
+    const result = compareMarkdown(before, markdown, {
+      titleLine,
+      removedProperties: REMOVED,
+      footnoteLabel: t('markdownReader.footnotes', 'Footnotes'),
+      noteOnRemoved: (count) =>
+        t('markdownReader.changes.removedHere', '{{count}} paragraphs were removed here', {
+          count,
+          defaultValue_one: '{{count}} paragraph was removed here'
+        })
+    })
     return result.changes > 0 ? result : null
-  }, [before, markdown, titleLine, isReady])
+  }, [before, markdown, titleLine, isReady, t])
 
   // Only something that is not shown is different, such as the space between two blocks.
   const isSameToRead = before !== null && isReady && compared === null

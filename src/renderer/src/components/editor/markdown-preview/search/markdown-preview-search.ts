@@ -39,11 +39,20 @@ const previewHighlights = createDomTextSearchHighlights({
 /** Per-preview identity for the highlight maps; only compared by reference. */
 export type MarkdownPreviewSearchInstance = DomTextSearchInstance
 
+/** Each is a line of its own; the last two are the words of drawings. */
+const LINES =
+  'p,li,h1,h2,h3,h4,h5,h6,td,th,dt,dd,pre,summary,figcaption,blockquote,div,details,text,foreignObject'
+/** Not to be read, such as the formula that is there again for a screen reader. */
+const UNSEEN = 'style,script,title,desc,.katex-mathml,.orca-removed'
+
 /** What a reader writes around the text, like its length, is not in the document. */
 const PREVIEW_SCOPE: DomTextSearchScope = {
   rejectElement: (element) =>
-    element.closest('.markdown-reader [data-orca-export-hide]') !== null &&
-    element.closest('.markdown-reader-properties') === null
+    element.closest(UNSEEN) !== null ||
+    (element.closest('.markdown-reader [data-orca-export-hide]') !== null &&
+      element.closest('.markdown-reader-properties') === null),
+  blockSelector: LINES,
+  withDrawings: true
 }
 
 const DOCUMENT_ONLY_SCOPE: DomTextSearchScope = {
@@ -56,10 +65,12 @@ const DOCUMENT_ONLY_SCOPE: DomTextSearchScope = {
 
 /** A shared page also finds what is in the properties of the document. */
 const SHARED_PAGE_SCOPE: DomTextSearchScope = {
-  ...DOCUMENT_ONLY_SCOPE,
   rejectElement: (element) =>
-    element.closest('.share-properties') === null &&
-    DOCUMENT_ONLY_SCOPE.rejectElement?.(element) === true
+    element.closest(UNSEEN) !== null ||
+    (element.closest('.share-properties') === null &&
+      element.closest('[data-orca-export-hide],[data-share-comment-chrome]') !== null),
+  blockSelector: LINES,
+  withDrawings: true
 }
 
 export function clearMarkdownPreviewSearchHighlights(

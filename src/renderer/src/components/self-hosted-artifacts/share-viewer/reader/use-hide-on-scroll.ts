@@ -1,4 +1,5 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
+import { scrollSource } from '@/components/markdown-reader/layout/scroller-box'
 
 const FAR = 16
 const START = 24
@@ -7,8 +8,14 @@ const START = 24
 export function useHideOnScroll(
   bar: RefObject<HTMLElement | null>,
   scroller: RefObject<HTMLElement | null>,
-  isHeld: boolean
+  isHeld: boolean,
+  /** Something is over the text: it stays as it is, away or not. */
+  isPaused: boolean
 ): void {
+  const paused = useRef(isPaused)
+  useEffect(() => {
+    paused.current = isPaused
+  }, [isPaused])
   useEffect(() => {
     const element = bar.current
     const from = scroller.current
@@ -26,6 +33,10 @@ export function useHideOnScroll(
     }
     const onScroll = (): void => {
       const { scrollTop } = from
+      if (paused.current) {
+        extreme = scrollTop
+        return
+      }
       extreme = isAway ? Math.max(extreme, scrollTop) : Math.min(extreme, scrollTop)
       const isFar = Math.abs(scrollTop - extreme) > FAR
       if (isAway ? isFar || scrollTop < START : isFar && scrollTop > START) {
@@ -33,10 +44,11 @@ export function useHideOnScroll(
       }
     }
     const show = (): void => set(false)
-    from.addEventListener('scroll', onScroll, { passive: true })
+    const source = scrollSource(from)
+    source.addEventListener('scroll', onScroll, { passive: true })
     element.addEventListener('focusin', show)
     return () => {
-      from.removeEventListener('scroll', onScroll)
+      source.removeEventListener('scroll', onScroll)
       element.removeEventListener('focusin', show)
       element.removeAttribute('data-away')
     }

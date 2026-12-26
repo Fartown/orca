@@ -1,5 +1,6 @@
-import { readdir, stat } from 'node:fs/promises'
+import { open, readdir, stat } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import { documentTitle } from '../../../shared/markdown-reader/title-line'
 import { parentFolder, sharedDocumentGroup } from '../../../shared/markdown-reader/document-group'
 import { isDeniedArtifactSharePath } from '../../../shared/self-hosted-artifacts/artifact-share-denied-paths'
 import type { ArtifactShareDocuments } from '../../../shared/self-hosted-artifacts/artifact-share-documents-contract'
@@ -18,6 +19,29 @@ import { resolveArtifactShareRequestFile } from './artifact-share-request-path'
 // Readers opening pages one after another must not walk the workspace each time.
 const LISTING_KEPT_MS = 5_000
 const listings = new Map<string, { at: number; paths: Promise<string[]> }>()
+
+const TITLE_BYTES = 8 * 1024
+const MAX_TITLES = 2_000
+const titles = new Map<string, { modifiedAt: number; title: string | null }>()
+
+async function readTitle(path: string, modifiedAt: number): Promise<string | null> {
+  const known = titles.get(path)
+  if (known?.modifiedAt === modifiedAt) {
+    return known.title
+  }
+  const file = await open(path, 'r')
+  try {
+    const { buffer, bytesRead } = await file.read(Buffer.alloc(TITLE_BYTES), 0, TITLE_BYTES, 0)
+    const title = documentTitle(buffer.subarray(0, bytesRead).toString('utf8'))
+    if (titles.size >= MAX_TITLES) {
+      titles.clear()
+    }
+    titles.set(path, { modifiedAt, title })
+    return title
+  } finally {
+    await file.close()
+  }
+}
 
 const isShareable = (path: string): boolean =>
   ARTIFACT_SHARE_MARKDOWN_EXTENSIONS.has(extname(path).toLowerCase()) &&
@@ -96,9 +120,11 @@ export async function readSharedDocumentGroup(
         // A damaged comment file is reported when its own document is opened.
         readArtifactShareComments(home, { rootPath, relativePath }).catch(() => [])
       ])
+      const title = await readTitle(shared.absolutePath, mtimeMs).catch(() => null)
       return [
         {
           relativePath,
+          ...(title ? { title } : {}),
           modifiedAt: Math.round(mtimeMs),
           openComments: comments.filter(({ resolvedAt }) => !resolvedAt).length
         }

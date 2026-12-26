@@ -1,7 +1,6 @@
-import {
-  motionSafeScrollBehavior,
-  readPrefersReducedMotion
-} from '@/hooks/theme/usePrefersReducedMotion'
+import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
+import { flash } from '../layout/flash'
+import { scrollerTop } from '../layout/scroller-box'
 import type { ReaderView } from '../reader-session'
 
 type Text = Pick<ReaderView, 'scroller' | 'body'>
@@ -17,22 +16,25 @@ export const nextChange = ({ body }: Text, below: number): number =>
     changesIn(body).findIndex((change) => change.getBoundingClientRect().bottom > below)
   )
 
-export function showChange({ scroller, body }: Text, at: number): void {
+/** Where `scroller` has to be to show a change; null when it is not there. */
+export function changeTop({ scroller, body }: Text, at: number): number | null {
   const change = changesIn(body)[at]
-  if (!change) {
-    return
-  }
   // Of a long list, the item.
-  const target = change.querySelector('.orca-added, .orca-removed') ?? change
-  const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-  scroller.scrollTo({
-    top: Math.max(0, scroller.scrollTop + top - Math.max(scroller.clientHeight / 4, 160)),
-    behavior: motionSafeScrollBehavior()
-  })
-  if (!readPrefersReducedMotion()) {
-    change.animate(
-      { backgroundColor: ['color-mix(in srgb, currentColor 14%, transparent)', 'transparent'] },
-      { duration: 1600, easing: 'ease-in' }
-    )
+  const target = change?.querySelector('.orca-added, .orca-removed') ?? change
+  return target
+    ? scroller.scrollTop +
+        target.getBoundingClientRect().top -
+        scrollerTop(scroller) -
+        Math.max(scroller.clientHeight / 4, 160)
+    : null
+}
+
+export const flashChange = (body: HTMLElement, at: number): void => flash(changesIn(body)[at])
+
+export function showChange(view: Text, at: number): void {
+  const top = changeTop(view, at)
+  if (top !== null) {
+    view.scroller.scrollTo({ top: Math.max(0, top), behavior: motionSafeScrollBehavior() })
+    flashChange(view.body, at)
   }
 }

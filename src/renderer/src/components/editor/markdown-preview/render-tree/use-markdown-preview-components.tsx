@@ -1,7 +1,7 @@
 import React, { useContext, useMemo } from 'react'
 import type { Components } from 'react-markdown'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
-import CodeBlockCopyButton from './CodeBlockCopyButton'
+import { ReaderCodeBlock } from '@/components/markdown-reader/code-block/ReaderCodeBlock'
 import {
   MarkdownPreviewImage,
   MarkdownPreviewImageContext,
@@ -113,7 +113,7 @@ const annotatedBlockComponents = {
       ) : classes.some(hasMermaidCodeClass) ? (
         children
       ) : (
-        <CodeBlockCopyButton {...props}>{children}</CodeBlockCopyButton>
+        <ReaderCodeBlock {...props}>{children}</ReaderCodeBlock>
       ),
       embedQuote(node)
     )

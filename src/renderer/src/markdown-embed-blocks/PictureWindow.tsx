@@ -9,58 +9,55 @@ import { PortalContainerContext } from '@/components/ui/portal-container-context
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
 import {
   createBoardView,
   type BoardView
 } from '../../../shared/markdown-embed-blocks/board/board-view'
-import { BoardZoomControls, ToolDivider } from './board/BoardTools'
+import { FillingZoomControls } from './board/BoardTools'
 import { followBoardWheel } from './board/board-wheel'
 import { useBoardKeys } from './board/use-board-keys'
 import { EmbedIconButton } from './EmbedBlockToolbar'
-import { FillingHeader, FillingTools } from './FillingHeader'
+import { FILLING_SURFACE, FillingCard, keepFocusInside } from './FillingCard'
+import { sectionOf } from './section-of'
+import { startAsInText, toggleDetail } from './start-as-in-text'
 import { useFillingWindow } from './use-filling-window'
 
 /** How far a small picture grows to fill the window: photos blur, drawings do not. */
 const LARGEST = { photo: 2, drawing: 3 }
 const DOUBLE_TAP_MS = 300
 const OPENING = { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+const CLOSING = { ...OPENING, duration: 180, direction: 'reverse', fill: 'forwards' } as const
 
-/** The heading that a picture is under: the text around it is covered. */
-function sectionOf(picture: Element): string {
-  const headings = picture.closest('.markdown-body')?.querySelectorAll('h1, h2, h3, h4, h5, h6')
-  const heading = Array.from(headings ?? []).findLast(
-    (each) => each.compareDocumentPosition(picture) & Node.DOCUMENT_POSITION_FOLLOWING
-  )
-  return Array.from(heading?.childNodes ?? [])
-    .filter((part) => !(part instanceof Element && part.matches('[data-orca-export-hide]')))
-    .map((part) => part.textContent)
-    .join('')
-    .trim()
-}
-
-/** The whole picture, but one that would then be far smaller than in the text starts at its top. */
-function showFromText(view: BoardView, canvas: HTMLElement, size: PanZoomSize, width: number) {
-  const inText = width / size.width
-  if (view.placement().scale < inText * 0.75) {
-    const middle = Math.min(canvas.clientHeight / 2 / inText, size.height / 2)
-    view.centerOn({ x: size.width / 2, y: middle }, inText)
-  }
-}
-
-function growOutOf(from: DOMRect, surface: HTMLElement, canvas: HTMLElement, layer: HTMLElement) {
-  if (readPrefersReducedMotion()) {
-    return
-  }
+/** The picture grows out of the text, or goes back into it; all around it fades. */
+function playMove(
+  options: KeyframeAnimationOptions & { duration: number },
+  thumbnail: Element,
+  { surface, canvas, layer }: Record<'surface' | 'canvas' | 'layer', HTMLElement>
+): Promise<unknown> {
+  const from = thumbnail.getBoundingClientRect()
   const { left, top } = canvas.getBoundingClientRect()
   const scale = from.width / layer.offsetWidth
   const transform = `translate(${from.left - left}px, ${from.top - top}px) scale(${scale})`
-  layer.animate([{ offset: 0, transform }], OPENING)
-  surface.animate([{ offset: 0, backgroundColor: 'transparent' }], OPENING)
-  surface.firstElementChild?.animate({ opacity: [0, 1] }, OPENING)
+  const clear = { backgroundColor: 'transparent', boxShadow: 'none' }
+  // Else there would be two of it.
+  thumbnail.animate({ visibility: ['hidden', 'hidden'] }, options.duration)
+  const card = canvas.parentElement
+  for (const ground of [surface, card]) {
+    ground?.animate([{ offset: 0, ...clear }], options)
+  }
+  card?.animate({ overflow: ['visible', 'visible'] }, options.duration)
+  canvas.animate({ overflow: ['visible', 'visible'] }, options.duration)
+  for (const part of [...surface.children, ...(card?.children ?? [])]) {
+    if (part !== card && part !== canvas) {
+      part.animate({ opacity: [0, 1] }, options)
+    }
+  }
+  return layer.animate([{ offset: 0, transform }], options).finished
 }
 
-/** A picture of the document over the whole window, handled as a board is. */
+/** A picture of the document over the whole window. */
 export function PictureWindow({
   src,
   size,
@@ -88,7 +85,8 @@ export function PictureWindow({
   const layerRef = useRef<HTMLImageElement>(null)
   const [view, setView] = useState<BoardView | null>(null)
   const [section] = useState(() => sectionOf(thumbnail))
-  const press = useRef({ isTouch: false, at: Number.NEGATIVE_INFINITY })
+  const tap = useRef({ at: Number.NEGATIVE_INFINITY })
+  const isClosing = useRef(false)
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current
@@ -103,13 +101,14 @@ export function PictureWindow({
       layer,
       size,
       { view: null },
-      { upscale: isDrawing ? LARGEST.drawing : LARGEST.photo }
+      { upscale: isDrawing ? LARGEST.drawing : LARGEST.photo, keepsEdges: true }
     )
     next.setFilling(true)
-    const from = thumbnail.getBoundingClientRect()
-    showFromText(next, canvas, size, from.width)
-    growOutOf(from, surface, canvas, layer)
-    const stopWheel = followBoardWheel(canvas, next)
+    startAsInText(next, canvas, size, thumbnail)
+    if (!readPrefersReducedMotion()) {
+      void playMove(OPENING, thumbnail, { surface, canvas, layer })
+    }
+    const stopWheel = followBoardWheel(canvas, next, true)
     setView(next)
     return () => {
       stopWheel()
@@ -120,19 +119,32 @@ export function PictureWindow({
     }
   }, [isDrawing, size, surface, thumbnail])
 
+  const close = (): void => {
+    const canvas = canvasRef.current
+    const layer = layerRef.current
+    if (isClosing.current) {
+      return
+    }
+    isClosing.current = true
+    if (!surface || !canvas || !layer || !thumbnail.isConnected || readPrefersReducedMotion()) {
+      onClose()
+      return
+    }
+    // The text below it can be used already.
+    surface.style.pointerEvents = 'none'
+    void playMove(CLOSING, thumbnail, { surface, canvas, layer }).finally(onClose)
+  }
   const zoom = {
     in: () => view?.zoomBy(IMAGE_VIEWER_ZOOM_STEP),
     out: () => view?.zoomBy(1 / IMAGE_VIEWER_ZOOM_STEP),
     reset: () => view?.fit()
   }
-  useFillingWindow(surface, true, { close: onClose, zoom: (direction) => zoom[direction]() })
+  useFillingWindow(surface, true, { close, zoom: (direction) => zoom[direction]() })
   useBoardKeys(true, (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return undefined
     }
-    return { Escape: onClose, '+': zoom.in, '=': zoom.in, '-': zoom.out, '0': zoom.reset }[
-      event.key
-    ]
+    return { Escape: close, '+': zoom.in, '=': zoom.in, '-': zoom.out, '0': zoom.reset }[event.key]
   })
 
   const onClick = (event: React.MouseEvent<HTMLDivElement>): void => {
@@ -140,21 +152,14 @@ export function PictureWindow({
       return
     }
     if (event.target === event.currentTarget) {
-      onClose()
+      close()
       return
     }
-    const { isTouch, at } = press.current
-    const isSecond = event.timeStamp - at < DOUBLE_TAP_MS
-    press.current.at = isSecond ? Number.NEGATIVE_INFINITY : event.timeStamp
-    // A finger taps twice; a mouse clicks once, and a double click is not there and back.
-    if (isTouch !== isSecond) {
-      return
-    }
-    if (event.currentTarget.hasAttribute('data-zoomed')) {
-      view.fit()
-    } else {
-      const actual = 1 / view.placement().scale
-      view.zoomAt(Math.max(1.5, Math.min(actual, 4)), { x: event.clientX, y: event.clientY })
+    // Not every browser of a phone makes a double click out of two taps.
+    const isSecond = event.timeStamp - tap.current.at < DOUBLE_TAP_MS
+    tap.current.at = isSecond ? Number.NEGATIVE_INFINITY : event.timeStamp
+    if (isSecond) {
+      toggleDetail(view, isDrawing, event)
     }
   }
 
@@ -172,45 +177,56 @@ export function PictureWindow({
       data-state="open"
       data-picture-window=""
       tabIndex={-1}
-      // Not to the text that the picture is in, which acts on clicks.
-      onClick={(event) => event.stopPropagation()}
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background text-foreground outline-none [-webkit-app-region:no-drag]"
+      onKeyDown={keepFocusInside}
+      onClick={(event) => {
+        // Not to the text that the picture is in, which acts on clicks.
+        event.stopPropagation()
+        if (event.target === event.currentTarget) {
+          close()
+        }
+      }}
+      className={cn(FILLING_SURFACE, 'z-50 outline-none')}
     >
       <PortalContainerContext value={surface}>
         <TooltipProvider>
-          <FillingHeader title={about.filter(Boolean).join(' · ')} onExit={onClose}>
-            <FillingTools>
-              {canCopy ? (
-                <EmbedIconButton
-                  label={t('auto.components.editor.PanZoomImageDialog.copyPng', 'Copy as PNG')}
-                  onClick={() => void copyImageAsPng(src, size, undefined)}
-                >
-                  <Copy className="size-3.5" />
-                </EmbedIconButton>
-              ) : null}
-              <DownloadImageButton src={src} source={source} title={title} />
-              <ToolDivider />
-              {view ? <BoardZoomControls view={view} /> : null}
-            </FillingTools>
-          </FillingHeader>
+          <FillingCard
+            title={about.filter(Boolean).join(' · ')}
+            hint={t(
+              'markdownEmbedBlocks.pictureHint',
+              'Double-click to enlarge · Scroll to zoom · Drag to move · Esc to close'
+            )}
+            onExit={close}
+            tools={
+              <>
+                {view ? <FillingZoomControls view={view} /> : null}
+                {canCopy ? (
+                  <EmbedIconButton
+                    label={t('auto.components.editor.PanZoomImageDialog.copyPng', 'Copy as PNG')}
+                    onClick={() => void copyImageAsPng(src, size, undefined)}
+                  >
+                    <Copy className="size-3.5" />
+                  </EmbedIconButton>
+                ) : null}
+                <DownloadImageButton src={src} source={source} title={title} />
+              </>
+            }
+          >
+            <div
+              ref={canvasRef}
+              className="relative min-h-0 flex-1 cursor-grab overflow-hidden select-none data-dragging:cursor-grabbing"
+              onClick={onClick}
+            >
+              <img
+                ref={layerRef}
+                src={src}
+                alt={title}
+                draggable={false}
+                className="absolute top-0 left-0 max-w-none origin-top-left"
+                style={size}
+              />
+            </div>
+          </FillingCard>
         </TooltipProvider>
-        <div
-          ref={canvasRef}
-          className="relative min-h-0 flex-1 cursor-zoom-in overflow-hidden select-none data-dragging:cursor-grabbing data-zoomed:cursor-grab max-md:pointer-coarse:mb-17"
-          onPointerDown={({ pointerType }) => {
-            press.current.isTouch = pointerType === 'touch'
-          }}
-          onClick={onClick}
-        >
-          <img
-            ref={layerRef}
-            src={src}
-            alt={title}
-            draggable={false}
-            className="absolute top-0 left-0 max-w-none origin-top-left"
-            style={size}
-          />
-        </div>
       </PortalContainerContext>
     </div>,
     document.body

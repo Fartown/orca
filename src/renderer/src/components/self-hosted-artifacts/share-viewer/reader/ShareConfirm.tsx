@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -26,24 +25,25 @@ export function ShareConfirm({
   useCloseWithBack(true, onClose)
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent>
+      <DialogContent className="share-dialog" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <button type="button" className="share-button" onClick={onClose}>
             {t('auto.components.selfHostedArtifacts.shareViewer.commentCancel', 'Cancel')}
-          </Button>
-          <Button
-            variant="destructive"
+          </button>
+          <button
+            type="button"
+            className="share-button is-danger"
             onClick={() => {
               onClose()
               onConfirm()
             }}
           >
             {t('markdownReader.notes.delete', 'Delete')}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

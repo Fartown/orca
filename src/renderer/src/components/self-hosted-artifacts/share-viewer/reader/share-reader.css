@@ -2,8 +2,7 @@
  * The page of a shared Markdown document: the bar, the panels at both sides, comments, and the
  * layout of a phone. How the text itself looks is in reader-typography.css.
  */
-.share-reader,
-.share-menu {
+.is-share-page > body {
   --share-hover: color-mix(in srgb, var(--foreground) 7%, transparent);
   --share-fill: color-mix(in srgb, var(--foreground) 6%, transparent);
   --share-chosen: color-mix(in srgb, var(--foreground) 8%, transparent);
@@ -17,7 +16,7 @@
     0 12px 40px rgb(0 0 0 / 0.14);
 }
 
-.dark :is(.share-reader, .share-menu) {
+.dark.is-share-page > body {
   --share-pill: color-mix(in srgb, var(--foreground) 13%, transparent);
   --share-panel-shadow:
     0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent), 0 4px 24px rgb(0 0 0 / 0.4);
@@ -26,10 +25,28 @@
     0 12px 40px rgb(0 0 0 / 0.5);
 }
 
+/* The window scrolls, so keys, wheels over the panels and the bars of a phone's browser do what they do anywhere. */
+.is-share-page {
+  background: var(--background);
+  /* No style of it may change later: an old phone browser would lay out the whole page again. */
+  scrollbar-gutter: stable;
+  touch-action: manipulation;
+
+  & > body {
+    height: auto;
+    overflow: visible;
+    letter-spacing: 0;
+
+    /* The space of the scroll bar is kept already. */
+    &[data-scroll-locked] {
+      margin-right: 0 !important;
+    }
+  }
+}
+
 .share-reader {
-  position: relative;
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
+  overflow-x: clip;
   background: var(--background);
   color: var(--foreground);
   font-size: 13px;
@@ -54,41 +71,40 @@
     background: none;
     box-shadow: none;
     font-family: inherit;
+    font-size: 12px;
   }
 
-  & .share-scroller ::selection {
+  & .share-page ::selection {
     background: color-mix(in srgb, var(--foreground) 16%, transparent);
   }
 
   & .markdown-reader-progress {
-    position: absolute;
-    inset: 0 var(--share-scrollbar) auto 0;
+    position: fixed;
+    inset: 0 0 auto;
     z-index: 35;
     height: 2px;
     pointer-events: none;
 
     & > div {
       height: 100%;
-      background: var(--foreground);
+      background: var(--reader-mark);
       transform: scaleX(0);
       transform-origin: left;
     }
   }
 }
 
-:is(.share-reader, .share-menu) svg {
+:where(.share-reader, .share-menu, .share-toast) :where(.lucide, .markdown-reader-comment-count) {
   flex-shrink: 0;
   width: 16px;
   height: 16px;
   stroke-width: 1.75;
 }
 
-/* The scroller is the whole window: the bar stays on top of it, the text is put where the panels leave room. */
-.share-reader > .share-scroller {
-  height: 100%;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+/* The bar stays at the top of the window, the text is put where the panels leave room. */
+.share-reader > .share-page {
+  height: auto;
+  overflow: visible;
   padding: 0;
   background: var(--background);
 
@@ -106,7 +122,7 @@
 
 /* A thin pale bar without a groove, darker under the pointer. */
 @media (hover: hover) and (pointer: fine) {
-  .share-reader > .share-scroller {
+  .is-share-page {
     &::-webkit-scrollbar {
       width: 8px;
     }
@@ -129,11 +145,22 @@
   }
 }
 
-.dark .share-reader > .share-scroller > .markdown-body {
+/* What is gone to stops below the bar at the top. */
+.share-page .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 72px;
+}
+
+.dark .share-reader > .share-page > .markdown-body {
   color: color-mix(in srgb, var(--foreground) 74%, transparent);
 }
 
-.share-reader .markdown-body :is(h1, h2, h3, h4, strong, code, th) {
+.dark .share-reader.is-phone > .share-page > .markdown-body {
+  color: color-mix(in srgb, var(--foreground) 88%, transparent);
+}
+
+.share-reader
+  .markdown-body
+  :is(h1, h2, h3, h4, h5, h6, th, :not(a, blockquote) > :is(strong, code)) {
   color: var(--foreground);
 }
 
@@ -155,10 +182,12 @@
   }
 }
 
-.is-phone .code-block-copy-btn::before {
-  content: '';
-  position: absolute;
-  inset: -9px;
+.share-link-outside {
+  color: var(--muted-foreground);
+
+  & > small {
+    font-size: 0.8667em;
+  }
 }
 
 .share-image-missing {
@@ -184,15 +213,29 @@
   white-space: nowrap;
   transition:
     background-color 150ms,
-    color 150ms;
+    color 150ms,
+    scale 150ms;
 
   &:hover {
     background: var(--share-hover);
     color: var(--foreground);
   }
 
+  &:active {
+    scale: 0.97;
+  }
+
   &:disabled {
     color: color-mix(in srgb, var(--foreground) 30%, transparent);
+  }
+
+  &.is-danger {
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+
+    &:hover {
+      background: color-mix(in srgb, var(--destructive) 90%, transparent);
+    }
   }
 
   &.is-filled {
@@ -230,11 +273,16 @@
   color: color-mix(in srgb, var(--foreground) 60%, transparent);
   transition:
     background-color 150ms,
-    color 150ms;
+    color 150ms,
+    scale 150ms;
 
   &:is(:hover, [aria-expanded='true']) {
     background: var(--share-hover);
     color: var(--foreground);
+  }
+
+  &:active {
+    scale: 0.95;
   }
 
   &:disabled {
@@ -497,7 +545,7 @@
   align-items: center;
   row-gap: 4px;
   min-width: 0;
-  margin: 4px 0 28px;
+  margin: 4px 0 24px;
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 24px;
@@ -532,8 +580,8 @@
   }
 }
 
-.share-properties {
-  margin: -4px 0 14px;
+.share-page .markdown-body > .share-properties {
+  margin: 0 0 20px;
   color: var(--muted-foreground);
   font-size: 13px;
   line-height: 24px;
@@ -680,8 +728,12 @@
 }
 
 /* The panels */
+.share-reader > .markdown-reader-side-toggle {
+  position: fixed;
+}
+
 .share-panel {
-  position: absolute;
+  position: fixed;
   top: 76px;
   bottom: 28px;
   z-index: 30;
@@ -702,7 +754,7 @@
   &.is-right {
     --share-away: 32px 0;
 
-    right: calc(40px + var(--share-scrollbar));
+    right: 40px;
     width: 280px;
   }
 
@@ -1450,7 +1502,7 @@
   line-height: 20px;
   scroll-margin: 80px 0 24px;
 
-  & > .share-draft-quote {
+  .markdown-body & > .share-draft-quote {
     margin: 0 0 8px;
   }
 
@@ -1499,7 +1551,7 @@
 }
 
 .share-hint {
-  position: absolute;
+  position: fixed;
   inset: auto 0 24px;
   z-index: 40;
   display: flex;
@@ -1511,6 +1563,22 @@
   border-radius: 9999px;
   background: var(--share-raised);
   box-shadow: var(--share-float-shadow);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 200ms,
+      translate 200ms;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  & > .share-icon-button > svg {
+    width: 14px;
+    height: 14px;
+  }
 
   & > svg {
     margin-right: 6px;
@@ -1578,6 +1646,32 @@
     margin: 0 4px 0 12px;
     background: color-mix(in srgb, var(--foreground) 12%, transparent);
   }
+
+  & > label > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  & > .share-icon-button {
+    width: 32px;
+    height: 32px;
+    color: color-mix(in srgb, var(--foreground) 80%, transparent);
+
+    &:disabled {
+      color: color-mix(in srgb, var(--foreground) 25%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 150ms,
+      translate 150ms;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
 }
 
 /* What changed, in the text */
@@ -1597,6 +1691,255 @@
   }
 }
 
+/* A line that says what happened. Dark on both grounds, so that it is seen to be over the text. */
+.share-toaster {
+  position: fixed;
+  inset: auto 0 80px;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+
+  /* The lower half of a phone often has the comments. */
+  @media (max-width: 767px) {
+    inset: 60px 0 auto;
+  }
+}
+
+.share-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: #292929;
+  box-shadow: var(--share-float-shadow);
+  color: rgb(255 255 255 / 0.9);
+  font-size: 13px;
+  line-height: 22px;
+
+  & > svg {
+    width: 14px;
+    height: 14px;
+    color: #00cae0;
+  }
+
+  &.is-failed > svg {
+    color: #ff6b6b;
+  }
+
+  &.is-busy > svg {
+    color: inherit;
+    animation: share-turn 1s linear infinite;
+  }
+
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & > button {
+    flex-shrink: 0;
+    height: 28px;
+    margin: -2px -6px -2px 0;
+    padding: 0 12px;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.12);
+    font-size: 12px;
+    pointer-events: auto;
+
+    &:hover {
+      background: rgb(255 255 255 / 0.2);
+    }
+
+    @media (max-width: 767px) {
+      height: 36px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 300ms,
+      translate 300ms;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+
+    @media (max-width: 767px) {
+      @starting-style {
+        translate: 0 -8px;
+      }
+    }
+  }
+}
+
+@keyframes share-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* A question before something goes for good, and the box to go somewhere. */
+.share-dialog,
+.is-share-page .markdown-reader-jump {
+  top: 32vh;
+  width: min(400px, calc(100vw - 32px));
+  max-width: none;
+  gap: 0;
+  padding: 24px 24px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: var(--share-raised);
+  box-shadow: var(--share-float-shadow);
+  translate: -50% 0;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate 200ms;
+
+    @starting-style {
+      translate: -50% -8px;
+    }
+  }
+}
+
+.is-share-page [data-slot='dialog-overlay'] {
+  background: rgb(0 0 0 / 0.4);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 200ms;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+.share-dialog {
+  & [data-slot='dialog-header'] {
+    gap: 10px;
+    text-align: left;
+  }
+
+  & [data-slot='dialog-title'] {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+  }
+
+  & [data-slot='dialog-description'] {
+    color: color-mix(in srgb, var(--foreground) 80%, transparent);
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  & [data-slot='dialog-footer'] {
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  & .share-button {
+    height: 36px;
+
+    @media (max-width: 767px) {
+      height: 40px;
+      padding: 0 16px;
+      font-size: 14px;
+    }
+  }
+}
+
+.is-share-page .markdown-reader-jump {
+  top: 12vh;
+  width: min(560px, calc(100vw - 24px));
+  padding: 0;
+
+  & [cmdk-root] {
+    background: none;
+  }
+
+  & [data-cmdk-input-wrapper] {
+    height: 52px;
+    padding: 0 16px;
+    border-color: var(--share-chosen);
+
+    & > svg {
+      width: 16px;
+      height: 16px;
+      margin-right: 12px;
+      opacity: 0.6;
+    }
+  }
+
+  & [cmdk-input] {
+    height: 52px;
+    padding: 0;
+    font-size: 15px;
+  }
+
+  & [cmdk-list] {
+    max-height: min(420px, 56vh);
+    padding: 8px;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  & [cmdk-group] {
+    padding: 0;
+  }
+
+  /* The signs before them say enough. */
+  & [cmdk-group-heading] {
+    display: none;
+  }
+
+  & [cmdk-item] {
+    gap: 10px;
+    height: 40px;
+    padding-block: 0;
+    padding-right: 10px;
+    padding-left: 10px;
+    border-radius: 10px;
+    color: color-mix(in srgb, var(--foreground) 80%, transparent);
+    font-size: 13px;
+
+    &[aria-selected='true'] {
+      background: var(--share-chosen);
+      color: var(--foreground);
+    }
+
+    & > svg {
+      width: 14px;
+      height: 14px;
+      color: color-mix(in srgb, var(--foreground) 40%, transparent);
+    }
+  }
+
+  & [cmdk-empty] {
+    padding: 40px 0;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  @media (max-width: 767px) {
+    & [cmdk-input] {
+      font-size: 16px;
+    }
+
+    & [cmdk-item] {
+      height: 44px;
+      font-size: 15px;
+    }
+  }
+}
+
 /* The menu */
 .share-menu {
   inset: auto;
@@ -1610,6 +1953,21 @@
   background: var(--share-raised);
   box-shadow: var(--share-float-shadow);
   color: var(--foreground);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 150ms,
+      translate 150ms,
+      scale 150ms;
+
+    @starting-style {
+      &:popover-open {
+        opacity: 0;
+        scale: 0.98;
+        translate: 0 -6px;
+      }
+    }
+  }
 
   & > hr {
     margin: 6px 10px;
@@ -1742,6 +2100,13 @@
     min-width: 0;
     padding: 0 14px;
 
+    & > svg {
+      flex-shrink: 0;
+      width: 19px;
+      height: 19px;
+      color: var(--muted-foreground);
+    }
+
     & > span {
       overflow: hidden;
       color: var(--foreground);
@@ -1760,7 +2125,7 @@
 }
 
 .share-scrim {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 40;
   background: rgb(0 0 0 / 0.35);
@@ -1773,7 +2138,7 @@
 .share-drop {
   --share-away: 0 -12px;
 
-  position: absolute;
+  position: fixed;
   inset: 52px 6px auto;
   z-index: 50;
   display: flex;
@@ -1788,7 +2153,7 @@
 .share-sheet {
   --share-away: 0 100%;
 
-  position: absolute;
+  position: fixed;
   inset: auto 0 0;
   z-index: 40;
   display: flex;
@@ -1827,9 +2192,7 @@
 }
 
 .share-reader.is-phone {
-  & > .share-scroller {
-    scrollbar-gutter: auto;
-
+  & > .share-page {
     & > .markdown-body {
       width: auto;
       margin: 0 6px 16px;
@@ -1851,7 +2214,7 @@
   }
 
   & .share-meta {
-    margin: 4px 0 20px;
+    margin: 4px 0 12px;
 
     & > :is(.is-words, .is-comments) {
       display: none;
@@ -1865,8 +2228,43 @@
     }
   }
 
+  & .share-page .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+    scroll-margin-top: 64px;
+  }
+
+  & .share-page .markdown-body.markdown-body {
+    & > .orca-share-comment-block > .markdown-reader-code > pre,
+    & > .orca-change > .orca-share-comment-block > .markdown-reader-code > pre {
+      margin: 16px 0;
+    }
+
+    & .markdown-reader-code > pre {
+      line-height: 1.7;
+    }
+
+    & > .orca-share-comment-block > p {
+      margin-bottom: 12px;
+    }
+
+    & :is(h3, h4, h5, h6) {
+      margin-top: 24px;
+    }
+  }
+
   & .share-changes {
     height: 32px;
+  }
+
+  & .share-meta + .orca-share-comment-block > :is(h2, h3, h4) {
+    margin-top: 16px;
+  }
+
+  & .share-properties {
+    margin: -10px 0 12px;
+
+    & > summary {
+      padding-block: 8px;
+    }
   }
 
   & .share-siblings {
@@ -1904,6 +2302,35 @@
   & .share-icon-button {
     width: 36px;
     height: 36px;
+
+    & > .lucide {
+      width: 19px;
+      height: 19px;
+    }
+  }
+
+  & .share-find {
+    & > label > svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    & > .share-icon-button {
+      width: 40px;
+      height: 36px;
+    }
+  }
+
+  & .share-hint {
+    font-size: 14px;
+
+    & > .share-button {
+      height: 40px;
+    }
+  }
+
+  & .share-comment-form textarea:not(.is-tall) {
+    min-height: 66px;
   }
 
   & .share-stepper {
@@ -1937,6 +2364,7 @@
 
   & .share-button {
     height: 36px;
+    padding: 0 16px;
     font-size: 14px;
   }
 
@@ -1963,10 +2391,26 @@
 
     & > div {
       margin: 0 auto 0 0;
+
+      & > button {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    & > button {
+      height: 40px;
+      font-size: 13px;
+
+      &.is-close {
+        height: 36px;
+        padding: 0 16px;
+      }
     }
   }
 
-  & .markdown-body .orca-change::before {
+  /* The changed places are close to the edge of the page. */
+  & > .share-page > .markdown-body .orca-change::before {
     left: -8px;
   }
 }
@@ -1981,35 +2425,135 @@
   .share-menu-setting {
     height: 48px;
     font-size: 15px;
+
+    & .share-segmented > button {
+      height: 32px;
+    }
+  }
+}
+
+.share-drawing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 200px;
+  margin: 24px 0;
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+
+  & > svg {
+    width: 24px;
+    height: 24px;
   }
 }
 
 @media print {
-  .share-reader {
-    height: auto;
-    overflow: visible;
+  .is-share-page {
+    background: none;
+  }
 
-    & > :not(.share-scroller),
+  .orca-share-loading,
+  .share-toaster {
+    display: none;
+  }
+
+  .share-reader {
+    background: none;
+
+    & > :not(.share-page),
     & .share-title-bar,
     & .share-phone-bar,
-    & :is(.share-bubbles, .share-siblings, .share-section-link, .orca-share-comment-marks) {
+    & .share-meta,
+    & .share-properties,
+    & .markdown-reader-compare,
+    & .orca-removed,
+    & .orca-change::before,
+    & .orca-change-note,
+    &
+      :is(
+        .share-bubbles,
+        .share-siblings,
+        .share-section-link,
+        .share-selection,
+        .share-draft,
+        .orca-share-comment-marks
+      ) {
       display: none;
     }
 
-    & > .share-scroller {
-      height: auto;
-      overflow: visible;
+    & > .share-page {
+      background: none;
 
       & > .markdown-body {
         width: auto;
         margin: 0;
         padding: 0;
+        color: #000;
+        font-size: 14px;
       }
     }
 
     & .markdown-body .share-title.is-in-bar {
       width: auto;
       margin: 0;
+    }
+
+    & .markdown-body .orca-added {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    & .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+      break-after: avoid;
+    }
+
+    & .markdown-body :is(tr, img, figure, [data-callout], [data-board-block]) {
+      break-inside: avoid;
+    }
+
+    /* Its tools are not printed, so it needs no room for them; one a little too tall is made to fit. */
+    & .markdown-body [data-board-block][data-diagram] {
+      padding-top: 16px;
+
+      & > [data-board-tools] {
+        display: none;
+      }
+
+      & .mermaid-block > svg {
+        max-height: 220mm !important;
+      }
+    }
+
+    & .markdown-body pre {
+      overflow: visible;
+      orphans: 6;
+      widows: 6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    & .markdown-body .tableWrapper {
+      overflow: visible;
+
+      & > table {
+        width: 100%;
+      }
+
+      & > table > * > tr > :is(th, td) {
+        min-width: 0;
+        padding: 6px 8px;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      /* Of not too many columns, each has room for two characters. */
+      & > table:not(:has(tr > :nth-child(13))) > * > tr > :is(th, td) {
+        min-width: calc(2em + 17px);
+      }
     }
   }
 }

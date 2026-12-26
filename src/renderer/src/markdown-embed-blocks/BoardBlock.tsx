@@ -43,6 +43,7 @@ export function BoardBlock({
   fallback?: React.ReactNode
 }): React.JSX.Element {
   const boxRef = useRef<HTMLDivElement>(null)
+  const [tools, setTools] = useState<HTMLDivElement | null>(null)
   const within = useWithinReach(boxRef)
   const printing = usePrinting()
   const module = useBoardModule()
@@ -63,6 +64,9 @@ export function BoardBlock({
     return bumpMermaidViewEpoch
   }, [size])
 
+  const boxStyle: React.CSSProperties & Record<`--${string}`, string> = {
+    '--board-width': `${size.width}px`
+  }
   if (board === null && fallback !== undefined) {
     return <>{fallback}</>
   }
@@ -71,41 +75,50 @@ export function BoardBlock({
       ref={boxRef}
       data-embed-block=""
       data-board-block=""
+      data-diagram={mermaid || undefined}
       data-picture-coming={outdated ? title : undefined}
-      className="group/embed relative my-3"
+      className="group/embed my-3"
+      style={boxStyle}
     >
-      <div className="mermaid-block">
-        <svg
-          viewBox={`0 0 ${size.width} ${size.height}`}
-          width={size.width}
-          height={size.height}
-          role="img"
-          aria-label={title}
-          className="block"
-          style={
-            size.height > size.width * TALLEST
-              ? { width: '100%', aspectRatio: 1 / TALLEST, maxHeight: size.height }
-              : undefined
-          }
-        >
-          {board === null ? (
-            <image href={svgMarkupDataUri(markup)} width={size.width} height={size.height} />
+      {/* What follows can scroll sideways, and these stay. */}
+      <div ref={setTools} data-board-tools="" className="relative z-20" />
+      <div data-board-scroll="">
+        <div data-board-place="" className="relative">
+          <div className="mermaid-block">
+            <svg
+              viewBox={`0 0 ${size.width} ${size.height}`}
+              width={size.width}
+              height={size.height}
+              role="img"
+              aria-label={title}
+              className="block"
+              style={
+                size.height > size.width * TALLEST
+                  ? { width: '100%', aspectRatio: 1 / TALLEST, maxHeight: size.height }
+                  : undefined
+              }
+            >
+              {board === null ? (
+                <image href={svgMarkupDataUri(markup)} width={size.width} height={size.height} />
+              ) : null}
+            </svg>
+          </div>
+          {board && tools && (within || printing) ? (
+            <EmbedGuard onFault={() => setBroken(markup)}>
+              <board.Board
+                markup={markup}
+                size={size}
+                title={title}
+                source={source}
+                mermaid={mermaid}
+                memory={memory}
+                tools={tools}
+                onModifierClick={onModifierClick}
+              />
+            </EmbedGuard>
           ) : null}
-        </svg>
+        </div>
       </div>
-      {board && (within || printing) ? (
-        <EmbedGuard onFault={() => setBroken(markup)}>
-          <board.Board
-            markup={markup}
-            size={size}
-            title={title}
-            source={source}
-            mermaid={mermaid}
-            memory={memory}
-            onModifierClick={onModifierClick}
-          />
-        </EmbedGuard>
-      ) : null}
     </div>
   )
 }

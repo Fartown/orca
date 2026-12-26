@@ -42,7 +42,11 @@ describe('documentTree', () => {
     ])
   })
 
-  it('goes through documents first, then folders', () => {
-    expect(documentsInOrder(tree).map(({ relativePath }) => relativePath)).toEqual(LETTER)
+  it('goes through folders first, then documents, as they are listed', () => {
+    expect(documentsInOrder(tree).map(({ relativePath }) => relativePath)).toEqual([
+      'docs/issue/letters/requirements/letters.md',
+      'docs/issue/letters/tests/cases/reading.md',
+      'docs/issue/letters/journal.md'
+    ])
   })
 })

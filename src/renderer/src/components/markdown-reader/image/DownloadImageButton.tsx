@@ -14,6 +14,11 @@ async function saveImage(src: string, source: string | undefined, title: string 
     downloadFile(imageFileName(source, title, blob.type), blob)
     return true
   } catch {
+    // Another site may not let it be read, but it can be shown.
+    if (document.documentElement.classList.contains('is-share-page') && /^https?:/.test(src)) {
+      window.open(src, '_blank', 'noopener')
+      return true
+    }
     return false
   }
 }

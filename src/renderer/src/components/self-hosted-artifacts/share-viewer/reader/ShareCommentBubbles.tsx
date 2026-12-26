@@ -5,6 +5,8 @@ import type { ArtifactShareComment } from '../../../../../../shared/self-hosted-
 import { captureShareCommentBlock } from '../share-comment-anchors'
 import { SHARE_COMMENT_BLOCK_SELECTOR } from '../share-comment-blocks'
 import {
+  shareCommentFoldedSummary,
+  shareCommentPlacementElement,
   shareCommentRects,
   useShareCommentPlacements,
   type ShareCommentPlacements
@@ -23,6 +25,9 @@ function topsIn(body: HTMLElement, placements: ShareCommentPlacements): Map<stri
   const tops = new Map<string, number>()
   for (const [id, placement] of placements) {
     const [line] = shareCommentRects(placement)
+    if (shareCommentFoldedSummary(shareCommentPlacementElement(placement))) {
+      continue
+    }
     if (line && line.height > 0) {
       tops.set(id, Math.round(line.top - from + Math.min(line.height, SIZE) / 2))
     }

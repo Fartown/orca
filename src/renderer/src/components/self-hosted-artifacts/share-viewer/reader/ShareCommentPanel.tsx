@@ -44,6 +44,7 @@ export function ShareCommentPanel({
   isPhone,
   onTab,
   onSelect,
+  onChoose,
   onMove,
   onClose
 }: {
@@ -55,6 +56,8 @@ export function ShareCommentPanel({
   isPhone: boolean
   onTab: (tab: NoteGroup) => void
   onSelect: (comment: ArtifactShareComment) => void
+  /** The next one after one that is done with: the text stays where it is. */
+  onChoose: (comment: ArtifactShareComment) => void
   onMove: (comment: ArtifactShareComment) => void
   onClose: () => void
 }): React.JSX.Element {
@@ -88,7 +91,14 @@ export function ShareCommentPanel({
     icon: Copy,
     label: t('markdownReader.notes.copyGroup', 'Copy the comments listed here'),
     onSelect: () =>
-      void copyShareText(shareCommentsText(title, [{ label: names[tab], comments: shown }], t), t)
+      void copyShareText(
+        shareCommentsText(title, [{ label: names[tab], comments: shown }], t),
+        t('markdownReader.page.copiedComments', '{{count}} comments copied', {
+          count: shown.length,
+          defaultValue_one: '{{count}} comment copied'
+        }),
+        t
+      )
   }
   const menu = [
     ...(tab === 'open' && shown.length > 0
@@ -193,7 +203,15 @@ export function ShareCommentPanel({
           hint={t('markdownReader.notes.noneHint', 'Select some text to write one')}
         />
       ) : shown.length === 0 ? (
-        <Nothing title={t('markdownReader.page.noComments', 'No comments here')} />
+        <Nothing
+          title={
+            tab === 'open'
+              ? t('markdownReader.page.noOpen', 'No open comments')
+              : tab === 'resolved'
+                ? t('markdownReader.page.noResolved', 'No resolved comments')
+                : t('markdownReader.page.noOutdated', 'No outdated comments')
+          }
+        />
       ) : (
         <ul className="share-comment-list">
           {shown.map((comment, index) => {
@@ -209,7 +227,7 @@ export function ShareCommentPanel({
                 onDone={() => {
                   const next = shown[index + 1] ?? shown[index - 1]
                   if (next && comment.id === currentId) {
-                    onSelect(next)
+                    onChoose(next)
                   }
                 }}
               />
