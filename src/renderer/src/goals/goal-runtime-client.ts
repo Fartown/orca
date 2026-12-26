@@ -15,7 +15,6 @@ import {
 } from '../../../shared/execution-host/execution-host'
 import { goalDomainStore } from './goals-domain-store'
 import type { z } from 'zod'
-import type { GoalRpcParams } from '../../../shared/goals/goal-control-contract'
 import type {
   GoalAdoptLegacyParams,
   GoalAmendParams,
@@ -29,7 +28,8 @@ import type {
   GoalRebindParams,
   GoalSpecRevision,
   GoalStatus,
-  GoalSummary
+  GoalSummary,
+  GoalRpcParams
 } from '../../../shared/goals/goal-control-contract'
 import {
   GoalDetailResult,
