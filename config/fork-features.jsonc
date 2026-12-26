@@ -1680,7 +1680,7 @@
         },
         {
           "file": "src/main/runtime/workspaces/workspace-controls.ts",
-          "mustContain": "resolveWorktree: (selector) => catalog.resolveWorkspaceSelector(selector)",
+          "mustContain": "? catalog.resolveWorkspaceSelector(selector)",
           "why": "Activate independent folder workspaces on their owner without requiring a repo row."
         },
         {

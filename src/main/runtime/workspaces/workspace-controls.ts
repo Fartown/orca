@@ -52,7 +52,10 @@ function createActivation(
     {
       assertGraphReady: () => window.graphAuthority.assertReady(),
       getStore: () => host.store,
-      resolveWorktree: (selector) => catalog.resolveWorkspaceSelector(selector),
+      resolveWorktree: (selector) =>
+        catalog.workspaceSelection.resolveFolder(selector)
+          ? catalog.resolveWorkspaceSelector(selector)
+          : catalog.resolveGitWorktreeSelector(selector),
       resolveFolder: (selector) => catalog.workspaceSelection.resolveFolder(selector),
       sessionHostOf: (worktreeId) => sessions.sessionHostIdOf(worktreeId),
       wakeWorkspaceVm: (worktreeId) => actions.wakeVm(worktreeId),
