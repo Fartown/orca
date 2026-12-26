@@ -54,6 +54,7 @@ function renderEmbedFile(
             language={language}
             codeText={ctx.styles.codeText}
             textScale={ctx.textScale}
+            fadeColor={String(ctx.styles.codeFade.backgroundColor)}
           />
         )
       }
@@ -91,6 +92,7 @@ export function renderMobileFenceDrawing(
             language="html"
             codeText={ctx.styles.codeText}
             textScale={ctx.textScale}
+            fadeColor={String(ctx.styles.codeFade.backgroundColor)}
           />
         }
       />

@@ -47,6 +47,7 @@ export const SESSION_NOTE_METHODS = [
     name: 'sessionNotes.run',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: SessionNotesRequest,
     handler: async (request, { runtime }) => {
       const orcaSessionId = await resolveNoteSessionId(runtime, request)

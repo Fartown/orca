@@ -1,8 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import {
-  scrollTopCache,
-  setWithLRU
-} from '../../editor/model-lifetime/retention/editor-view-state-cache'
+import { scrollTopCache, setWithLRU } from '../../../lib/editor/view-state/editor-view-state-cache'
 import { onReading } from '../contents/use-active-heading'
 import type { ReaderView } from '../reader-session'
 

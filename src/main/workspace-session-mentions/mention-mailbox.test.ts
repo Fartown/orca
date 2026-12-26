@@ -88,9 +88,11 @@ it('binds a saved selection to its source incarnation and commits a replayable m
       'workspace_mention_request_mismatch'
     )
     expect(formatMessageBanner(first.message)).toContain('From: 开发')
-    expect(second.getUnreadMessages(target.address).map((row) => row.body)).toEqual(['检查重连'])
+    expect(second.inbox.getUnreadMessages(target.address).map((row) => row.body)).toEqual([
+      '检查重连'
+    ])
     paneKey = 'moved:2b933a05-ff21-4a10-93ba-17e17142e262'
-    expect(second.getUnreadMessages(target.address).map((row) => row.id)).toEqual([
+    expect(second.inbox.getUnreadMessages(target.address).map((row) => row.id)).toEqual([
       first.message.id
     ])
     expect(() => readSignedMention(second, ref, source, [{ ...target, paneKey }])).toThrow(
@@ -103,17 +105,17 @@ it('binds a saved selection to its source incarnation and commits a replayable m
     expect(canTakeWorkspaceMention(second, first.message.id)).toBe(false)
     paneKey = target.paneKey
     replyCredentialAvailable = false
-    expect(second.getUnreadMessages(target.address)).toEqual([])
+    expect(second.inbox.getUnreadMessages(target.address)).toEqual([])
     replyCredentialAvailable = true
     occupyingSession = 'new-session-in-the-same-pty'
-    expect(second.getUnreadMessages(target.address)).toEqual([])
-    expect(second.getUndeliveredUnreadMessages(target.address)).toEqual([])
-    expect(second.getAllMessagesForHandle(target.address)).toEqual([])
+    expect(second.inbox.getUnreadMessages(target.address)).toEqual([])
+    expect(second.inbox.getUndeliveredUnreadMessages(target.address)).toEqual([])
+    expect(second.inbox.getAllMessagesForHandle(target.address)).toEqual([])
     expect(canTakeWorkspaceMention(second, first.message.id)).toBe(false)
     occupyingSession = target.sessionId
     expect(mentionHistory(second, target).messages).toHaveLength(1)
     expect(mentionHistory(second, { ...target, sessionId: 'replacement' }).messages).toEqual([])
-    expect(second.getMessageById(first.message.id)?.read).toBe(0)
+    expect(second.inbox.getMessageById(first.message.id)?.read).toBe(0)
     storeMention(second, {
       source: target,
       target: source,

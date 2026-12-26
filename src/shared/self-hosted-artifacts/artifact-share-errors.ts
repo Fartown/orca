@@ -42,11 +42,3 @@ export const ArtifactShareRelayEnvelope = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(false), code: z.string(), message: z.string() })
 ])
 export type ArtifactShareRelayEnvelope = z.infer<typeof ArtifactShareRelayEnvelope>
-
-export function artifactShareErrorFromEnvelope(
-  envelope: Extract<ArtifactShareRelayEnvelope, { ok: false }>
-): Error {
-  return isArtifactShareErrorCode(envelope.code)
-    ? new ArtifactShareError(envelope.code, envelope.message)
-    : new Error(envelope.message)
-}

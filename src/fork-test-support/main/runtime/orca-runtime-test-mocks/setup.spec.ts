@@ -7,11 +7,6 @@ import type * as GitUsernameModule from '../../../../main/git/repositories/git-u
 import './repo-creation.spec'
 import type * as WslUncAccessGateModule from '../../../../main/wsl/filesystem/wsl-unc-access-gate'
 import type * as FilesystemPathContainmentModule from '../../../../main/filesystem/local-file-io/filesystem-path-containment'
-import { reviewHeadRemoteRefComponent } from '../../../../shared/worktree/hosted-review/review-head-tracking-ref'
-
-export const ORIGIN_REMOTE_URL = 'git@example.com:group/repo.git'
-export const ORIGIN_HEAD_COMPONENT = reviewHeadRemoteRefComponent('origin', ORIGIN_REMOTE_URL)
-import type { OrcaRuntimeService as OrcaRuntimeServiceConstructor } from '../../../../main/runtime/orca-runtime'
 import { setWorktreeWatcherRemoval } from '../../../../main/workspaces/removal/worktree-watcher-removal'
 
 type TestMock = Mock
@@ -36,13 +31,12 @@ vi.mock('../../../../main/claude/agent-view/agent-view-service', () => ({
   })
 }))
 
-export const ORIGINAL_PLATFORM = process.platform
 export const ORIGINAL_PLATFORM_DESCRIPTOR = Object.getOwnPropertyDescriptor(process, 'platform')
 const removeWorktreeLinkedPathsMock: ReturnType<typeof vi.fn> = vi.hoisted(() => vi.fn())
 const findExistingWorktreeSymlinkPathsMock: TestMock = vi.hoisted(() => vi.fn())
 const resolveLocalGitUsernameMock: TestMock = vi.hoisted(() => vi.fn(async () => ''))
 
-vi.mock('../../../../main/ipc/worktrees/linked-paths/worktree-symlinks', () => ({
+vi.mock('../../../../main/workspaces/linked-paths/worktree-symlinks', () => ({
   createWorktreeCopiedPaths: vi.fn(),
   createWorktreeLinkedPaths: vi.fn(),
   createWorktreeSharedPaths: vi.fn(),
@@ -58,26 +52,9 @@ vi.mock(
   })
 )
 
-export function setPlatform(platform: NodeJS.Platform): void {
-  Object.defineProperty(process, 'platform', {
-    configurable: true,
-    value: platform
-  })
-}
-
 export function resetPlatform(): void {
   if (ORIGINAL_PLATFORM_DESCRIPTOR) {
     Object.defineProperty(process, 'platform', ORIGINAL_PLATFORM_DESCRIPTOR)
-  }
-}
-
-export function acknowledgeAgentPromptSubmit(
-  runtime: InstanceType<typeof OrcaRuntimeServiceConstructor>,
-  ptyId: string,
-  data: string
-): void {
-  if (data === '\r') {
-    runtime.onPtyData(ptyId, '\x1b]0;Codex working\x07', Date.now())
   }
 }
 
@@ -302,7 +279,7 @@ vi.mock('../../../../shared/workspace-setup/orca-yaml', async (importOriginal) =
 }))
 
 vi.mock('../../../../main/workspace-hooks/hooks', () => ({
-  getEffectiveHooks: vi.fn().mockReturnValue(null),
+  getEffectiveHooksAsync: vi.fn().mockResolvedValue(null),
   loadHooks: vi.fn().mockReturnValue(null),
   runHook: vi.fn().mockResolvedValue({ success: true, output: '' }),
   hasHooksFile: vi.fn().mockReturnValue(false)
@@ -334,7 +311,7 @@ vi.mock('../../../../main/workspace-hooks/effective-hook-config', () => ({
   getEffectiveSetupRunPolicy: vi.fn().mockReturnValue('auto')
 }))
 
-vi.mock('../../../../main/ipc/worktrees/paths/worktree-logic', async (importOriginal) => {
+vi.mock('../../../../main/workspaces/paths/worktree-logic', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
@@ -343,18 +320,18 @@ vi.mock('../../../../main/ipc/worktrees/paths/worktree-logic', async (importOrig
   }
 })
 
-vi.mock('../../../../main/ipc/filesystem/access/filesystem-auth', () => ({
+vi.mock('../../../../main/filesystem/access/filesystem-auth', () => ({
   resolveAuthorizedPath: vi.fn(async (pathValue: string) => pathValue)
 }))
 
-vi.mock('../../../../main/ipc/worktrees/removal/registered-worktree-roots-cache', () => ({
+vi.mock('../../../../main/workspaces/authorized-roots/registered-worktree-roots-cache', () => ({
   invalidateAuthorizedRootsCache: invalidateAuthorizedRootsCacheMock,
   getRegisteredWorktreeRootsRevision: () => 0,
   registerWorktreeRootsForRepo: vi.fn()
 }))
 
 vi.mock(
-  '../../../../main/ipc/worktrees/removal/registered-worktree-roots-scoped-invalidation',
+  '../../../../main/workspaces/authorized-roots/registered-worktree-roots-scoped-invalidation',
   () => ({
     invalidateAuthorizedRootsCacheForRepo: invalidateAuthorizedRootsCacheMock
   })

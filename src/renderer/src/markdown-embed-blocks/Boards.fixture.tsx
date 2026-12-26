@@ -195,7 +195,7 @@ export const whileChatReplyStreams = defineFixture({
         content={reply}
         variant="document"
         renderMermaid={false}
-        keepMermaidSourceWhilePending
+        renderDrawnMermaidSource={() => null}
         className="text-[13px] leading-relaxed"
       />
     </Surface>

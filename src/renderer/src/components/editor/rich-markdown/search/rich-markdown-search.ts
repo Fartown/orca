@@ -1,7 +1,6 @@
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
-import '../../markdown-preview/search/markdown-preview-search'
 import {
   findTextMatchRanges,
   isTextSearchQueryTooLarge as isMarkdownPreviewSearchQueryTooLarge,
@@ -51,7 +50,7 @@ export function findRichMarkdownSearchMatches(
 
   const matches: RichMarkdownSearchMatch[] = []
   const visibleMap = textToFind(doc)
-  const ranges = findTextMatchRanges(visibleMap.text, query, options)
+  const ranges = findTextMatchRanges(visibleMap.text, query, { ...options, foldFinalSigma: true })
   let segmentIndex = 0
   for (const range of ranges) {
     while (
@@ -116,15 +115,18 @@ export function findRichMarkdownSearchMatches(
 }
 
 function mapSegmentStart(segment: RichMarkdownVisibleTextSegment, visibleFrom: number): number {
-  return segment.kind === 'text'
-    ? segment.from + Math.max(0, visibleFrom - segment.visibleFrom)
-    : segment.from
+  return segment.kind === 'text' ? mapTextSegmentOffset(segment, visibleFrom) : segment.from
 }
 
 function mapSegmentEnd(segment: RichMarkdownVisibleTextSegment, visibleTo: number): number {
-  return segment.kind === 'text'
-    ? segment.from + Math.min(segment.text.length, visibleTo - segment.visibleFrom)
-    : segment.to
+  return segment.kind === 'text' ? mapTextSegmentOffset(segment, visibleTo) : segment.to
+}
+
+// A collapsed soft-break run is shorter than its source, so its visible end maps to the run's end.
+function mapTextSegmentOffset(segment: RichMarkdownVisibleTextSegment, visible: number): number {
+  return visible >= segment.visibleTo
+    ? segment.to
+    : segment.from + Math.max(0, visible - segment.visibleFrom)
 }
 
 export function createRichMarkdownSearchPlugin(): Plugin<RichMarkdownSearchState> {

@@ -83,4 +83,6 @@ export type ExternalConversationSeamDeps = {
   watched?: () => void
   /** The same for a local sources' watch (watchLocal). */
   watchedLocal?: () => void
+  /** A Slack chat's turn end finished settling. */
+  onTurnEndSettled?: (externalId: string) => void
 }

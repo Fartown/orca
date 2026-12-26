@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import type { MultiRepoRepositoryStatus } from '../../../../shared/project/source-control/multi-repo-source-control-types'
 import type { TaskFolderSourceControlRoute } from '@/runtime/source-control/git/runtime-task-folder-client'
 import { getRepoWorkingTreeFileDiff } from '@/nested-repo-source-control/nested-repo-source-control-client'
-import { TaskFolderPrStatusBadge } from '@/components/right-sidebar/source-control/panel/TaskFolderPrStatusBadge'
+import { NestedReposPrStatusBadge } from './NestedReposPrStatusBadge'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -71,7 +71,8 @@ export function NestedRepoCard({
           diffByPath: {
             ...prev.diffByPath,
             [filePath]:
-              res.diff.trim() || t('sourceControl.multiRepo.emptyDiff', 'No textual diff available')
+              res.diff.trim() ||
+              t('sourceControl.nestedRepos.emptyDiff', 'No textual diff available')
           },
           loadingPath: null
         }))
@@ -106,7 +107,7 @@ export function NestedRepoCard({
         </div>
         {/* A discovered repository is not registered, so only this computer can look up its review. */}
         {route.target.kind === 'local' ? (
-          <TaskFolderPrStatusBadge route={route} repositories={prRepositories} members={[]} />
+          <NestedReposPrStatusBadge route={route} repositories={prRepositories} />
         ) : null}
         <span className="min-w-4 shrink-0 text-right text-2xs font-medium tabular-nums text-muted-foreground">
           {repo.changes.length}

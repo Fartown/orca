@@ -1,4 +1,3 @@
-import type { StateCreator } from 'zustand'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { noteHostWriter } from '@/components/markdown-review-anchor-recovery/positioned-note-write'
@@ -6,7 +5,7 @@ import {
   readOwnedDiffComments,
   type DiffCommentOwner
 } from '@/store/slices/diff-comments/diff-comment-owner'
-import type { AppState } from '@/store/types'
+import type { AppState, AppStoreSet } from '@/store/types'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import type { SentNote } from '../../../../../shared/markdown-reader/note-thread'
 import { isNoteAsSent } from '../../../../../shared/markdown-reader/note-thread-changes'
@@ -21,7 +20,7 @@ function sentNote(note: DiffComment): SentNote {
 
 /** Records that these notes, as they were when sent, reached an agent; what changed since stays unsent. */
 export async function markNotesSent(
-  set: Parameters<StateCreator<AppState>>[0],
+  set: AppStoreSet,
   get: () => AppState,
   owner: DiffCommentOwner,
   notes: readonly DiffComment[],

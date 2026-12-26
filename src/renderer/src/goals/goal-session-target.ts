@@ -1,7 +1,6 @@
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { GoalBinding } from '../../../shared/goals/goal-control-contract'
-import type { RuntimeTerminalResolvePane } from '../../../shared/terminal/runtime/runtime-terminal-contracts'
 import { callRuntimeRpc } from '../runtime/rpc/calls/runtime-rpc-call'
 
 export type GoalSessionCandidate = {
@@ -81,7 +80,7 @@ export async function resolveGoalBindingForPane(
   paneKey: string,
   target: RuntimeClientTarget = { kind: 'local' }
 ): Promise<GoalBindingResolution> {
-  const result = await callRuntimeRpc<{ terminal: RuntimeTerminalResolvePane | null }>(
+  const result = await callRuntimeRpc(
     target,
     'terminal.resolvePane',
     { paneKey, worktreeId },

@@ -6,6 +6,7 @@ const baseline = {
   permissionSequence: 0,
   workingSequence: 3,
   explicitWorkingStartedAt: null,
+  explicitRestedAt: null,
   outputSequence: 0,
   status: 'idle' as const
 }
@@ -18,6 +19,7 @@ function receiptFor(foregroundAgent: 'trae' | 'codex' | null, launchAgent: 'trae
     processIncarnation: 'inc-1',
     generation: 1,
     baseline,
+    reportsStatus: true,
     submit: { pastedAt: 1, renderWait: 'quiet', enteredAt: 2 }
   })
 }

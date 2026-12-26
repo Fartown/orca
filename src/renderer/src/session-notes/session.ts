@@ -1,4 +1,4 @@
-import { getReachableRuntimeEnvironmentIds } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+import { getReachableRuntimeEnvironmentIds } from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { resolvePaneAgentSessionId } from '@/lib/agent-session/identity/pane-agent-session-id'
 import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
@@ -191,7 +191,7 @@ export async function resolveNoteSession(location: NoteLocation): Promise<NoteSe
   const sessionId = paneKey
     ? parseOrcaSessionAddress(
         (
-          await callRuntimeRpc<{ orcaSessionId: string | null }>(target, 'terminal.agentId', {
+          await callRuntimeRpc(target, 'terminal.agentId', {
             worktreeId,
             paneKey: toHostSessionPaneKey(paneKey)
           })

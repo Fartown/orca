@@ -58,33 +58,33 @@ function scope(client: RpcClient) {
   const activeHandleRef: { current: string | null } = { current: 'source-terminal' }
   const pendingSelectionRef: { current: PendingSessionSelection | null } = { current: null }
   return {
-    worktreeId: 'workspace-1',
-    client,
-    hostCapabilities: LAUNCH_CAPABILITIES,
-    connState: 'connected',
-    setTerminals: vi.fn(),
-    terminalsRef: { current: [] },
-    setSessionTabs: vi.fn(),
-    sessionTabsRef: { current: [] },
-    defaultTerminalHandlesToLiveInput: vi.fn(),
-    setActiveHandle: vi.fn(),
-    activeSessionTabId: 'source-tab',
-    setActiveSessionTabId: vi.fn(),
-    setCreating: vi.fn(),
-    creatingTerminalRef,
-    creatingBrowser: false,
-    creatingMarkdown: false,
-    setCreateError: vi.fn(),
-    deviceTokenRef: { current: null },
-    initializedHandlesRef: { current: new Set<string>() },
-    activeHandleRef,
-    activeSessionTabTypeRef: { current: 'terminal' },
-    pendingSelectionRef,
-    scheduleDelayedAction: vi.fn(),
-    showToast: vi.fn(),
-    unsubscribeTerminal: vi.fn(),
-    subscribeToTerminal: vi.fn(),
-    fetchSessionTabs: vi.fn(async () => {})
+    route: { hostId: 'host-1', worktreeId: 'workspace-1' },
+    connection: { client, hostCapabilities: LAUNCH_CAPABILITIES },
+    workspace: { worktreeHostId: 'local' },
+    tabState: {
+      setSessionTabs: vi.fn(),
+      sessionTabsRef: { current: [] },
+      setActiveHandle: vi.fn(),
+      activeSessionTabId: 'source-tab',
+      setActiveSessionTabId: vi.fn()
+    },
+    terminalState: { setTerminals: vi.fn(), terminalsRef: { current: [] } },
+    creation: { setCreating: vi.fn(), creatingTerminalRef, setCreateError: vi.fn() },
+    connectionRefs: { deviceTokenRef: { current: null } },
+    panes: { visibleTerminalHandlesRef: { current: [] } },
+    streams: { explicitOpenHandlesRef: { current: new Set<string>() } },
+    selection: {
+      activeHandleRef,
+      activeSessionTabTypeRef: { current: 'terminal' },
+      pendingSelectionRef
+    },
+    feedback: { scheduleDelayedAction: vi.fn(), showToast: vi.fn() },
+    subscriptions: {
+      unsubscribeTerminal: vi.fn(),
+      awaitingInitialRouteOpenRef: { current: false }
+    },
+    terminalSubscriber: { subscribeToTerminal: vi.fn() },
+    tabReconciliation: { fetchSessionTabs: vi.fn(async () => {}) }
   }
 }
 

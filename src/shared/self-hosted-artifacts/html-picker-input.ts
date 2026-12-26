@@ -46,6 +46,7 @@ function inputParent(doc: Document): Element {
 // A separate event path also isolates listeners the reviewed page registered on window before us.
 export function createPickerInput(doc: Document, signal: AbortSignal, cancel: () => void) {
   const previous = doc.activeElement
+  // oxlint-disable-next-line react/iframe-missing-sandbox -- An empty layer of our own that loads nothing.
   const layer = doc.createElement('iframe')
   if (typeof layer.showPopover !== 'function') {
     return undefined

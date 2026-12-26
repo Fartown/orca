@@ -43,11 +43,17 @@ function createRuntime() {
     getWorktreeMeta: () => undefined,
     setWorktreeMeta: () => ({}),
     getWorkspaceSession: () => session,
-    setWorkspaceSession: (next: WorkspaceSessionState) => {
-      session = next
+    parts: {
+      sessionSnapshots: {
+        setWorkspaceSession: (next: WorkspaceSessionState) => {
+          session = next
+        }
+      },
+      sessions: {
+        readTerminalScrollbackSnapshotAsync: async () => null,
+        statTerminalScrollbackSnapshotSize: async () => null
+      }
     },
-    readTerminalScrollbackSnapshotAsync: async () => null,
-    statTerminalScrollbackSnapshotSize: async () => null,
     flushOrThrow: () => {}
   }) as never
   const runtime = new OrcaRuntimeService(store)

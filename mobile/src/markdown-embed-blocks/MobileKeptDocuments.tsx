@@ -3,9 +3,6 @@ import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-hos
 import { documentsToKeep, KeptDocumentContext } from './kept-documents'
 import { MobileKeptView } from './MobileKeptView'
 
-// Goes along with it because the file that uses both is at its line limit.
-export { MarkdownReader } from '../files/session-documents/MobileSessionMarkdownReader'
-
 type Tab = { id: string }
 
 /**
@@ -13,17 +10,19 @@ type Tab = { id: string }
  * over stay as they are while the reader looks at other tabs, and go when theirs is closed.
  */
 export function MobileKeptDocuments({
-  session: { hostId, worktreeId, sessionTabs, activeMarkdownTab },
+  session,
   children
 }: {
   session: {
-    hostId: string
-    worktreeId: string
-    sessionTabs: readonly Tab[]
-    activeMarkdownTab: Tab | null
+    route: { hostId: string; worktreeId: string }
+    tabState: { sessionTabs: readonly Tab[] }
+    bulkClose: { activeMarkdownTab: Tab | null }
   }
   children: ReactNode
 }) {
+  const { hostId, worktreeId } = session.route
+  const { sessionTabs } = session.tabState
+  const { activeMarkdownTab } = session.bulkClose
   // One screen goes from workspace to workspace, and the same tab in another is another document.
   const workspace = JSON.stringify([hostId, useWorkspaceExecutionHost(), worktreeId])
   const [mounted, setMounted] = useState<readonly string[]>([])

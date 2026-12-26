@@ -39,14 +39,17 @@ import { ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY } from '../../shared/orchestr
 import { buildRuntimeRequestEnvelope } from './connection/runtime-request-envelope'
 import type { RemoteRuntimeCompatGate } from './connection/remote-runtime-compat-gate'
 import { OrchestrationRequestEvidence } from '../orchestration/identity/orchestration-compatibility-envelope'
-import { resolveRuntimeMethodTimeoutMs } from './connection/runtime-request-timeout'
+import {
+  resolveLocalReplyTimeoutMs,
+  resolveRemoteReplyTimeoutMs,
+  resolveRuntimeMethodTimeoutMs
+} from './connection/runtime-request-timeout'
 import {
   buildOrchestrationRecoveryCommand,
   resolveOrchestrationCliExecutable
 } from '../orchestration/recovery/orchestration-recovery-command'
 import {
   loadOpenLocalOrca,
-  loadRecordRuntimeEnvironmentUsage,
   loadRemoteRuntimeCompatGate,
   loadResolveRemoteConnection,
   loadWebSocketTransport
@@ -75,7 +78,9 @@ export class RuntimeClient {
     remotePairingCode = process.env.ORCA_PAIRING_CODE ?? process.env.ORCA_REMOTE_PAIRING ?? null,
     environmentSelector = process.env.ORCA_ENVIRONMENT ?? null,
     private readonly cliExecutable = resolveOrchestrationCliExecutable(),
-    originalArgs?: readonly string[]
+    originalArgs?: readonly string[],
+    /** Off for listings, scripts' ambient servers and helpers: only a command that names its server asks. */
+    private readonly mayAskWslReconnect = false
   ) {
     this.userDataPath = userDataPath
     this.environmentSelector = environmentSelector
@@ -98,7 +103,8 @@ export class RuntimeClient {
             new CompatGate(
               this.userDataPath,
               this.relayed?.pairedEnvironmentId ?? this.environmentSelector,
-              this.relayed
+              this.relayed,
+              this.mayAskWslReconnect
             )
         )
         .catch((error: unknown) => {
@@ -181,10 +187,9 @@ export class RuntimeClient {
       compatibilityEnvelope
     )
     if (this.remoteSelected) {
-      const [transport, remoteCompat, recordRuntimeEnvironmentUsage] = await Promise.all([
+      const [transport, remoteCompat] = await Promise.all([
         loadWebSocketTransport(),
-        this.getRemoteCompat(),
-        loadRecordRuntimeEnvironmentUsage()
+        this.getRemoteCompat()
       ])
       let response
       try {
@@ -194,23 +199,18 @@ export class RuntimeClient {
           method,
           params,
           timeoutMs: effectiveTimeoutMs,
+          responseTimeoutMs: resolveRemoteReplyTimeoutMs(method, effectiveTimeoutMs, options),
           signal: options?.signal,
           skipUsageRecord: options?.skipUsageRecord,
           envelope,
           requestSelection: options?.requestSelection,
-          relayedStatusProbe: options?.relayedStatusProbe === true
+          statusProbe: options?.statusProbe === true
         })
       } catch (error) {
         throw recover(error, null)
       }
       if (response.ok === false) {
         throw recover(new RuntimeRpcFailureError(response), null)
-      }
-      // A relayed reply names the WSL host's runtime; the gate records its machine's own.
-      if (this.environmentSelector && !this.relayed && !options?.skipUsageRecord) {
-        recordRuntimeEnvironmentUsage(this.userDataPath, this.environmentSelector, {
-          runtimeId: response._meta.runtimeId
-        })
       }
       return response
     }
@@ -220,7 +220,7 @@ export class RuntimeClient {
       restartWait: this.restartWait,
       method,
       params,
-      timeoutMs: effectiveTimeoutMs,
+      timeoutMs: resolveLocalReplyTimeoutMs(method, effectiveTimeoutMs, options),
       options,
       envelope,
       recover
@@ -234,45 +234,58 @@ export class RuntimeClient {
   /** `probe`: `orca status`/`orca open` only read a relayed WSL host's status, never waking it;
    *  every other command's status read is a person's and wakes an idle host. */
   async getCliStatus(options?: { probe?: true }): Promise<RuntimeRpcSuccess<CliStatusResult>> {
-    if (!this.remoteSelected) {
-      return getCliStatus(this.userDataPath)
-    }
-    const response = await this.call<RuntimeStatus>(
-      'status.get',
-      undefined,
-      options?.probe ? { relayedStatusProbe: true } : undefined
-    )
-    const status = response.result
-    ;(await this.getRemoteCompat()).noteVerifiedStatus(status)
-    const { appVersion, remoteUpdateSupport, capabilities, degradations, graphStatus } = status
-    return {
-      id: response.id,
-      ok: true,
-      result: {
-        target: { kind: 'environment', environment: this.environmentSelector ?? 'pairing-code' },
-        app: projectRemoteAppStatus(status),
-        runtime: {
-          state: graphStatus === 'ready' ? 'ready' : 'graph_not_ready',
-          reachable: true,
-          connectionState: runtimeHostConnectionState({ hasStatusEntry: true, status }),
-          runtimeId: status.runtimeId,
-          ...(appVersion ? { appVersion } : {}),
-          ...(remoteUpdateSupport ? { remoteUpdateSupport } : {}),
-          ...(capabilities ? { capabilities } : {}),
-          ...(degradations ? { degradations } : {})
+    if (this.remoteSelected) {
+      const response = await this.call<RuntimeStatus>(
+        'status.get',
+        undefined,
+        options?.probe ? { statusProbe: true } : undefined
+      )
+      ;(await this.getRemoteCompat()).noteVerifiedStatus(response.result)
+      const graphState = response.result.graphStatus
+      return {
+        id: response.id,
+        ok: true,
+        result: {
+          target: {
+            kind: 'environment',
+            environment: this.environmentSelector ?? 'pairing-code'
+          },
+          app: projectRemoteAppStatus(response.result),
+          runtime: {
+            state: graphState === 'ready' ? 'ready' : 'graph_not_ready',
+            reachable: true,
+            connectionState: runtimeHostConnectionState({
+              hasStatusEntry: true,
+              status: response.result
+            }),
+            runtimeId: response.result.runtimeId,
+            ...(response.result.appVersion ? { appVersion: response.result.appVersion } : {}),
+            ...(response.result.remoteUpdateSupport
+              ? { remoteUpdateSupport: response.result.remoteUpdateSupport }
+              : {}),
+            ...(response.result.capabilities ? { capabilities: response.result.capabilities } : {}),
+            ...(response.result.degradations ? { degradations: response.result.degradations } : {})
+          },
+          graph: {
+            state: graphState
+          }
         },
-        graph: { state: graphStatus }
-      },
-      _meta: response._meta
+        _meta: response._meta
+      }
     }
+    return getCliStatus(this.userDataPath)
   }
 
   async getOfflineRuntimeAdmission(): Promise<OfflineRuntimeAdmission> {
-    if (!this.remoteSelected) {
-      return getOfflineRuntimeAdmission(this.userDataPath)
+    if (this.remoteSelected) {
+      const status = await this.getCliStatus()
+      return {
+        reachable: status.result.runtime.reachable,
+        legacyPidRunning: status.result.app.running,
+        pid: status.result.app.pid ?? null
+      }
     }
-    const { runtime, app } = (await this.getCliStatus()).result
-    return { reachable: runtime.reachable, legacyPidRunning: app.running, pid: app.pid ?? null }
+    return getOfflineRuntimeAdmission(this.userDataPath)
   }
 
   async ensureOrchestrationContractCompatible(ms = 15_000): Promise<OrchestrationContractProbe> {

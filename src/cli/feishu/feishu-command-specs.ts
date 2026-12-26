@@ -8,6 +8,10 @@ export const FEISHU_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['feishu', 'pull'],
     summary: 'Save a Feishu document as Markdown, with its whiteboards, web pages and images',
+    rootHelp: {
+      section: 'Feishu',
+      summary: 'Save a Feishu document as Markdown, with all it shows'
+    },
     usage: 'orca feishu pull <link> [--out <folder>] [--overwrite] [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'link', 'out', 'overwrite'],
     booleanFlags: ['overwrite'],
@@ -21,6 +25,7 @@ export const FEISHU_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['feishu', 'push'],
     summary: 'Make a new Feishu document of a Markdown file, with all it shows',
+    rootHelp: { section: 'Feishu', summary: 'Make a new Feishu document of a Markdown file' },
     usage: 'orca feishu push <file> [--title <text>] [--folder <link>] [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'file', 'title', 'folder'],
     positionalArgs: ['file'],

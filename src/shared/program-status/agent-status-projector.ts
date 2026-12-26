@@ -35,7 +35,8 @@ const APP_TO_AGENT_TYPE: Readonly<Record<string, string>> = {
   mcode: 'minimax-code',
   qodercli: 'qoder',
   qoderclicn: 'qoder-cn',
-  traecli: 'trae'
+  traecli: 'trae',
+  vibe: 'mistral-vibe'
 }
 
 function agentTypeForProgramStatusApp(app: string | undefined): string | undefined {

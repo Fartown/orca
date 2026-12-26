@@ -9,7 +9,7 @@ import {
   type BotAutomationSessions
 } from '../automations/bot-automation-launch'
 import { createAutomationLaunchGate } from '../automations/launch/automation-launch-gate'
-import { makeTestBot } from '../bots/bot.test-fixture'
+import { makeTestBot } from '../bots/core/bot.test-fixture'
 import { localRunEvent } from './local-event-checker'
 import type { AgentPaneChange } from '../agent-hooks/observations/agent-transition-detector'
 import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
@@ -35,7 +35,7 @@ import {
   restartCutTurnEnds
 } from '../external-conversations/external-conversation-restart-cuts'
 import { captureAutomationRunMessage } from '../automations/automation-run-message-capture'
-import { botMessageBody } from '../bots/bot-run-message-body'
+import { botMessageBody } from '../bots/runs/bot-run-message-body'
 import { ExternalConversationSeam } from '../external-conversations/external-conversation-seam'
 import { conversationPane } from '../external-conversations/external-conversation-types'
 
@@ -178,7 +178,7 @@ function createHarness() {
   return {
     seam,
     host,
-    store,
+    link: () => folder.externalConversations?.[0],
     local: () => heardBy((listener) => seam.local.watch(host, listener)),
     cloud: () => heardBy((listener) => seam.watch(host, listener)),
     subscriberIds: () => [...live.subscribers].map(({ id }) => id),
@@ -293,7 +293,7 @@ describe("a local source's conversation", () => {
   it('hears a turn a restart cut, which the cloud watch never takes', () => {
     const rig = (harness = createHarness())
     expect(rig.seam.adoptRun(THREAD, CHAT, 'look at this')).toBe(true)
-    const link = rig.store.getFolderWorkspace?.(FOLDER_ID)?.externalConversations?.[0]
+    const link = rig.link()
     expect(link).toBeDefined()
     const cut = {
       kind: 'turn-ended' as const,
@@ -320,7 +320,7 @@ describe("a local source's conversation", () => {
   it("ends the first turn of an event's run the restart cut, though only its opener names the event", async () => {
     const rig = (harness = createHarness())
     expect(rig.seam.adoptRun(THREAD, CHAT, 'look at this')).toBe(true)
-    const link = rig.store.getFolderWorkspace?.(FOLDER_ID)?.externalConversations?.[0]
+    const link = rig.link()
     const rule = { id: 'on-1', source: 'local' as const, event: 'event' as const }
     const event = localRunEvent(
       { rule: { ...rule, provider: 'tracker', kind: 'k' }, botId: 'bot-1' },

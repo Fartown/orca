@@ -7,11 +7,11 @@ import type { RuntimeFileListState } from '@/components/file-actions/quick-open/
 import {
   getFileExplorerOperationRoute,
   useFileListOperationOwner
-} from '@/components/right-sidebar/file-explorer/navigation/file-explorer-operation-owner'
+} from '@/lib/files/explorer/file-explorer-operation-owner'
 import {
   getReachableRuntimeEnvironmentIds,
   pickRuntimeEnvironmentSyncState
-} from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { workspaceFileRoot } from '@/lib/files/search/workspace-file-root'
 import { debounceRuntimeFileRequest } from '@/runtime/files/runtime-file-request-debounce'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'

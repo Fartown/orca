@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { getIntlLocale, translate } from '@/i18n/i18n'
+import { translate } from '@/i18n/i18n'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { activateTabAndFocusPane } from '@/lib/workspace/tabs/activate-tab-and-focus-pane'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { useAppStore } from '@/store'
@@ -30,6 +31,7 @@ import { GoalControls } from './GoalControls'
 import { GoalProgress } from './GoalProgress'
 
 export function GoalDetail({ goalId }: { goalId: string }): React.JSX.Element {
+  const t = useTranslate()
   const offline = useGoalDomainStore((s) => s.status === 'offline')
   const detail = useGoalDomainStore((s) => s.detailsById[goalId])
   const summary = useGoalDomainStore((s) => s.summaries.find((item) => item.goalId === goalId))
@@ -45,12 +47,12 @@ export function GoalDetail({ goalId }: { goalId: string }): React.JSX.Element {
       <div className="flex shrink-0 items-center gap-1 border-b border-sidebar-border px-1.5 py-1">
         <Button type="button" size="xs" variant="ghost" onClick={back}>
           <ChevronLeft />
-          {translate('goals.detail.back', 'Goals')}
+          {t('goals.detail.back', 'Goals')}
         </Button>
       </div>
       {!current ? (
         <div className="px-3 py-3 text-xs text-muted-foreground">
-          {translate('goals.detail.loading', 'Loading goal…')}
+          {t('goals.detail.loading', 'Loading goal…')}
         </div>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
@@ -65,12 +67,12 @@ export function GoalDetail({ goalId }: { goalId: string }): React.JSX.Element {
                 </Badge>
                 {current.continuation === 'paused' ? (
                   <Badge variant="outline">
-                    {translate('goals.detail.continuationPaused', 'Continuation paused')}
+                    {t('goals.detail.continuationPaused', 'Continuation paused')}
                   </Badge>
                 ) : null}
                 {current.driver.status === 'unverifiable' ? (
                   <Badge variant="outline">
-                    {translate('goals.detail.driverUnverifiable', 'Driver unverifiable')}
+                    {t('goals.detail.driverUnverifiable', 'Driver unverifiable')}
                   </Badge>
                 ) : null}
               </div>
@@ -83,7 +85,7 @@ export function GoalDetail({ goalId }: { goalId: string }): React.JSX.Element {
             </section>
             {offline ? (
               <p className="text-[11px] text-muted-foreground">
-                {translate(
+                {t(
                   'goals.detail.offlineSnapshot',
                   'Connection lost. Showing the last observed state; current processes are unverifiable.'
                 )}
@@ -94,7 +96,7 @@ export function GoalDetail({ goalId }: { goalId: string }): React.JSX.Element {
             {detail?.spec.acceptanceDocument ? (
               <section className="space-y-2">
                 <h3 className="text-xs font-semibold">
-                  {translate('goals.editor.document', 'Acceptance document')}
+                  {t('goals.editor.document', 'Acceptance document')}
                 </h3>
                 <CommentMarkdown content={detail.spec.acceptanceDocument} variant="document" />
               </section>
@@ -102,27 +104,23 @@ export function GoalDetail({ goalId }: { goalId: string }): React.JSX.Element {
             {detail ? <GoalProgress detail={detail} /> : null}
             <section className="space-y-1">
               <h3 className="text-[11px] font-semibold text-muted-foreground">
-                {translate('goals.detail.execution', 'Execution')}
+                {t('goals.detail.execution', 'Execution')}
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                {translate('goals.detail.turnsAndTime', 'Turn {{value0}} · {{value1}} active', {
+                {t('goals.detail.turnsAndTime', 'Turn {{value0}} · {{value1}} active', {
                   value0: current.turns,
                   value1: formatActiveMinutes(current.activeMs)
                 })}
                 {detail
-                  ? ` · ${translate(
-                      'goals.detail.budget',
-                      'budget {{value0}} turns / {{value1}} min',
-                      {
-                        value0: detail.budget.maxTurns || '∞',
-                        value1: detail.budget.maxMinutes || '∞'
-                      }
-                    )}`
+                  ? ` · ${t('goals.detail.budget', 'budget {{value0}} turns / {{value1}} min', {
+                      value0: detail.budget.maxTurns || '∞',
+                      value1: detail.budget.maxMinutes || '∞'
+                    })}`
                   : null}
               </p>
               {current.guardMs !== undefined ? (
                 <p className="text-[11px] text-muted-foreground">
-                  {translate('goals.detail.guardTime', 'Guard: {{value0}} of the active time', {
+                  {t('goals.detail.guardTime', 'Guard: {{value0}} of the active time', {
                     value0: formatActiveMinutes(current.guardMs)
                   })}
                 </p>
@@ -150,19 +148,18 @@ function BindingSection({
   detail: Pick<GoalDetailRecord, 'binding' | 'workspace' | 'agentStatus' | 'terminal'>
   offline: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const openSession = (): void => {
     const pane = findPaneForTerminalHandle(
       useAppStore.getState().agentStatusByPaneKey,
       detail.binding.terminal
     )
     if (!pane) {
-      toast.error(translate('goals.detail.sessionMissing', 'The bound session is no longer open.'))
+      toast.error(t('goals.detail.sessionMissing', 'The bound session is no longer open.'))
       return
     }
     if (!activateAndRevealWorktree(detail.binding.worktree)) {
-      toast.error(
-        translate('goals.detail.workspaceUnavailable', 'The workspace is no longer available.')
-      )
+      toast.error(t('goals.detail.workspaceUnavailable', 'The workspace is no longer available.'))
       return
     }
     useAppStore.getState().setActiveTabType('terminal', detail.binding.worktree)
@@ -171,7 +168,7 @@ function BindingSection({
   return (
     <section className="space-y-1">
       <h3 className="text-[11px] font-semibold text-muted-foreground">
-        {translate('goals.detail.session', 'Session')}
+        {t('goals.detail.session', 'Session')}
       </h3>
       <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <span className="min-w-0 truncate">
@@ -180,12 +177,12 @@ function BindingSection({
         <span aria-hidden="true">·</span>
         <span className="shrink-0">
           {offline
-            ? translate('goals.detail.terminalUnverifiable', 'terminal unverifiable')
+            ? t('goals.detail.terminalUnverifiable', 'terminal unverifiable')
             : terminalStatusLabel(detail)}
         </span>
         <Button type="button" size="xs" variant="ghost" className="ml-auto" onClick={openSession}>
           <ExternalLink />
-          {translate('goals.detail.openSession', 'Open session')}
+          {t('goals.detail.openSession', 'Open session')}
         </Button>
       </div>
     </section>
@@ -220,6 +217,8 @@ function VersionsSection({
   goalId: string
   specRevision: number
 }): React.JSX.Element {
+  const t = useTranslate()
+  const intlLocale = useIntlLocale()
   const [open, setOpen] = useState(false)
   const [versions, setVersions] = useState<GoalSpecRevision[] | null>(null)
   useEffect(() => {
@@ -248,7 +247,7 @@ function VersionsSection({
       <CollapsibleTrigger asChild>
         <Button type="button" size="xs" variant="ghost">
           <History />
-          {translate('goals.detail.versions', 'Definition revisions ({{value0}})', {
+          {t('goals.detail.versions', 'Definition revisions ({{value0}})', {
             value0: specRevision
           })}
         </Button>
@@ -258,14 +257,14 @@ function VersionsSection({
           {(versions ?? []).map((version) => (
             <li key={version.specRevision} className="text-[11px] text-muted-foreground">
               <span className="font-medium text-foreground">
-                {translate('goals.detail.revisionLabel', 'Revision {{value0}}', {
+                {t('goals.detail.revisionLabel', 'Revision {{value0}}', {
                   value0: version.specRevision
                 })}
               </span>
               {version.specRevision === specRevision
-                ? ` · ${translate('goals.detail.currentRevision', 'current')}`
+                ? ` · ${t('goals.detail.currentRevision', 'current')}`
                 : null}
-              {` · ${new Date(version.savedAt).toLocaleString(getIntlLocale())}`}
+              {` · ${new Date(version.savedAt).toLocaleString(intlLocale)}`}
               <p className="truncate">{version.spec.objective}</p>
               {version.spec.acceptanceDocument ? (
                 <CommentMarkdown content={version.spec.acceptanceDocument} variant="document" />

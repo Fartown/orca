@@ -105,12 +105,7 @@ import {
   getEffectiveHooksFromConfig,
   shouldRunSetupForCreate
 } from '../../../../../main/workspace-hooks/effective-hook-config'
-import {
-  getEffectiveHooks,
-  hasHooksFile,
-  loadHooks,
-  runHook
-} from '../../../../../main/workspace-hooks/hooks'
+import { hasHooksFile, loadHooks, runHook } from '../../../../../main/workspace-hooks/hooks'
 import { installFakeAppEnvironment } from '../../../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import {
   listWorktrees,
@@ -124,15 +119,9 @@ import {
 } from '../../../../../main/runtime/browser/installation/runtime-browser-commands-factory'
 import { setRuntimeDesktopSurface } from '../../../../../main/runtime/construction/runtime-desktop-surface'
 import { setRuntimeTerminalUnavailableCause } from '../../../../../main/runtime/terminal/launch/native-terminal-availability'
-import { OrcaRuntimeService as runtimeMockOrcaRuntimeService } from '../../../../../main/runtime/orca-runtime'
 
-import * as worktreeChangeInvalidators from '../../../../../main/ipc/worktrees/listing/worktree-change-invalidators'
-import { awaitBackgroundRemovalsInRuntimeTests } from '../../workspaces/removal/orca-runtime-background-removal-test-support'
-import { commitFakeSpawnsInRuntimeTests } from '../../../../../main/runtime/terminal/layout/bind-first-pane.test-fixture'
+import * as worktreeChangeInvalidators from '../../../../../main/workspaces/catalog/worktree-change-invalidators'
 import { setWorktreeRemovalRecordsDirectory } from '../../../../../main/workspaces/removal/worktree-removal-table'
-
-awaitBackgroundRemovalsInRuntimeTests(runtimeMockOrcaRuntimeService.prototype)
-commitFakeSpawnsInRuntimeTests(runtimeMockOrcaRuntimeService.prototype)
 
 function resetRuntimeTestMocks(): void {
   setWorktreeRemovalRecordsDirectory(removalRecordsDirectory)
@@ -201,7 +190,6 @@ function resetRuntimeTestMocks(): void {
   vi.mocked(forceDeleteLocalBranchMock).mockResolvedValue(undefined)
   applyAgentStatusHooksEnabledMock.mockReset().mockResolvedValue([])
   vi.mocked(createSetupRunnerScript).mockReset()
-  vi.mocked(getEffectiveHooks).mockReset()
   vi.mocked(getEffectiveHooksFromConfig).mockReset()
   vi.mocked(getDefaultTabsLaunch).mockReset()
   vi.mocked(loadHooks).mockReset()
@@ -211,9 +199,7 @@ function resetRuntimeTestMocks(): void {
   vi.mocked(runHook).mockReset()
   vi.mocked(shouldRunSetupForCreate).mockReset()
   vi.mocked(shouldRunSetupForCreate).mockImplementation((_repo, decision) => decision === 'run')
-  vi.mocked(getEffectiveHooks).mockReturnValue(null)
-  // Setup derives effective hooks from the parsed orca.yaml; tests steer it through getEffectiveHooks.
-  vi.mocked(getEffectiveHooksFromConfig).mockImplementation((repo) => getEffectiveHooks(repo))
+  vi.mocked(getEffectiveHooksFromConfig).mockReturnValue(null)
   vi.mocked(getDefaultTabsLaunch).mockReturnValue(undefined)
   vi.mocked(loadHooks).mockReturnValue(null)
   vi.mocked(resolveSetupRunnerShellAsync).mockResolvedValue(undefined)

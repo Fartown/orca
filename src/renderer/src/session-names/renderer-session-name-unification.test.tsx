@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { rowConversationName } from '@/components/dashboard/snapshot/dashboard-card-labels'
-import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
+import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import {
   forgetTerminalSessionNames,
   saveTerminalSessionName,
@@ -22,7 +22,7 @@ import { makeTabGroup, makeUnifiedTab } from '@/store/slices/tabs/tab-group.test
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { useAppStore } from '@/store'
 import { TEST_REPO } from '@/store/repos/repo.test-fixture'
-import type { BotGroup } from '../../../shared/bots/bot-group'
+import type { BotGroup } from '../../../shared/bots/groups/bot-group'
 import {
   captureStructuredNotificationSessionName,
   resolveSidebarSlotTargetSessionName

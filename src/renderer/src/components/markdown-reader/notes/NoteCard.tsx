@@ -30,7 +30,7 @@ import { sameReviewNoteRevision } from '../../../../../shared/file-review/diff-c
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
 import { markdownNoteAnchor } from '../../../../../shared/markdown-review-anchor-recovery/markdown-note'
-import { useConfirmationDialog } from '../../dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '../../../lib/confirmation/confirmation-dialog-context'
 import { NotesSendMenu } from '../../editor/review-note-delivery/NotesSendMenu'
 import { useReviewNoteEdit } from '../../markdown-review-anchor-recovery/MarkdownReviewDrafts'
 import { getMarkdownReviewAnchorLabel } from '../../markdown-review-anchor-recovery/review-anchor-position'

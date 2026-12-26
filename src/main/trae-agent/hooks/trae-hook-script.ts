@@ -32,7 +32,8 @@ export function getTraeManagedScript(target: 'local' | 'posix' = 'local'): strin
 
   return [
     '#!/bin/sh',
-    ...buildPosixHookPayloadCapture(),
+    // Outside Orca it still reads its input first, like Codex's script.
+    ...buildPosixHookPayloadCapture(undefined, undefined, { guardPane: false }),
     ...buildTraeNestedHookGuard('posix'),
     // Like Codex's script: a hook from inside tmux names the server that keeps the conversation alive.
     ...buildHookTmuxPaneCapture(),

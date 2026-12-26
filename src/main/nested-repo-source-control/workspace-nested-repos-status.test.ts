@@ -35,9 +35,11 @@ function storeWithRepos(...repoPaths: string[]): RuntimeStore {
   const store = {
     getRepos: () => repoPaths.map((repoPath, index) => ({ id: `repo-${index}`, path: repoPath })),
     getProjects: () => [],
+    getProjectGroups: () => [],
+    getFolderWorkspaces: () => [],
     getSettings: () => ({})
   }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the authorization code under test reads only getRepos, getProjects and getSettings from the store.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the authorization code under test reads only these members of the store.
   return store as unknown as RuntimeStore
 }
 

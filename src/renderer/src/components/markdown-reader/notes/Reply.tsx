@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import type { NoteReply } from '../../../../../shared/markdown-reader/note-thread'
-import { useConfirmationDialog } from '../../dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '../../../lib/confirmation/confirmation-dialog-context'
 import { NoteTextBox } from './NoteTextBox'
 import { When } from './When'
 

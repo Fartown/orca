@@ -67,7 +67,7 @@ async function resolveDocument(
   if ('markdownTabId' in params) {
     requireLocalRuntimeFileRoute(await runtime.resolveRuntimeFileTarget(params.worktree))
     // Only the host's listed tab can supply an external path. The phone pins the file it saw.
-    const tab = await runtime.readMobileMarkdownTab(params.worktree, params.markdownTabId)
+    const tab = await runtime.mobileMarkdownTabs.read(params.worktree, params.markdownTabId)
     if (
       tab.tabId !== params.markdownTabId ||
       tab.filePath !== params.expectedFilePath ||

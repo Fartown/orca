@@ -34,7 +34,7 @@ describe('terminal launch coverage contract', () => {
       'recordColdRestoreResumeOrigin'
     ],
     [
-      'src/renderer/src/hooks/ipc-events/terminal/terminal-request-ipc-bridge.ts',
+      'src/renderer/src/app-shell/ipc-events/terminal/terminal-request-ipc-bridge.ts',
       'runtime-tab-create-request'
     ],
     ['src/main/observability/index.ts', 'diagnostics-ready']

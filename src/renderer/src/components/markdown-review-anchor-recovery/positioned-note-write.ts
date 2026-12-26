@@ -1,7 +1,6 @@
-import type { StateCreator } from 'zustand'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { getReachableRuntimeEnvironmentIds } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+import { getReachableRuntimeEnvironmentIds } from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { ensureLocalRuntimeCapabilities } from '@/runtime/hosts/capabilities/local-runtime-capabilities'
 import { writeDiffCommentsToHost } from '@/store/slices/diff-comments/diff-comment-host-write'
 import {
@@ -12,7 +11,7 @@ import {
   enqueueDiffCommentHostWrite,
   reconcileDiffCommentQueueFloor
 } from '@/store/slices/diff-comments/diff-comment-persistence'
-import type { AppState } from '@/store/types'
+import type { AppState, AppStoreSet } from '@/store/types'
 import { sameReviewNoteRevision } from '../../../../shared/file-review/diff-comment-mutation'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
 import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
@@ -95,7 +94,7 @@ export function matchesExpectedNotes(
 
 /** Only send the changed ids. Never let an unrelated optimistic write become their base. */
 export async function writePositionedNotes(
-  set: Parameters<StateCreator<AppState>>[0],
+  set: AppStoreSet,
   get: () => AppState,
   owner: DiffCommentOwner,
   before: DiffComment[],

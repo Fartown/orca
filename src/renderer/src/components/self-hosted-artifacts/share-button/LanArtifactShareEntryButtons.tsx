@@ -11,7 +11,7 @@ import {
   resolveDocPreviewShareTarget
 } from './lan-artifact-share-target'
 import { LanArtifactShareButton, type LanArtifactShareControl } from './LanArtifactShareButton'
-import type { NativeChatVisualOwner } from '@/components/native-chat/media/visuals/native-chat-visual-owner'
+import type { NativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 
 /** Lets a toolbar match its neighbors, e.g. the address bar's muted field icons. */
@@ -122,7 +122,7 @@ export function NativeChatVisualLanShareButton({
   return (
     <LanArtifactShareButton
       resolveTarget={resolveTarget}
-      variant="outline"
+      variant="ghost-muted"
       size="icon-xs"
       className={className}
       {...control}

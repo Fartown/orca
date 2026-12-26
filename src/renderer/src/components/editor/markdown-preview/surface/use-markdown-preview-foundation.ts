@@ -75,8 +75,13 @@ export function useMarkdownPreviewFoundation({
   const frontmatterVisible = toggleableSourceFileId
     ? (frontmatterVisibleByFile[toggleableSourceFileId] ?? true)
     : true
-  const { openNote, activeAnnotationBlockKey, setActiveAnnotationBlockKey, keepOpenNoteOn } =
-    useOpenNote(rootRef, renderedContent)
+  const {
+    openNote,
+    activeAnnotationBlockKey,
+    setActiveAnnotationBlockKey,
+    keepOpenNoteOn,
+    closeOpenNote
+  } = useOpenNote(rootRef, renderedContent)
   const activeAnnotationBlockKeyRef = useRef(activeAnnotationBlockKey)
   // Text selected in the block when its composer opened; the note and composer quote it instead of the whole block.
   const [annotationSelection, setAnnotationSelection] = useState<{
@@ -129,6 +134,7 @@ export function useMarkdownPreviewFoundation({
     frontmatterVisible,
     openNote,
     keepOpenNoteOn,
+    closeOpenNote,
     activeAnnotationBlockKey,
     setActiveAnnotationBlockKey,
     activeAnnotationBlockKeyRef,

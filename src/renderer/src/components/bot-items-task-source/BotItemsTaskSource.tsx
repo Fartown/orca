@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { ListChecks } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { useNow } from '@/lib/window-activity/use-now'
 import { BOT_ITEM_GROUP_IDS, type BotItemFilter } from '../../../../shared/bots/bot-item-groups'
-import type { BotItem } from '../../../../shared/bots/bot-items'
-import { botItemWalkReturnRow } from '../../../../shared/bots/bot-item-walk'
+import type { BotItem } from '../../../../shared/bots/items/bot-items'
+import { botItemWalkReturnRow } from '../../../../shared/bots/items/bot-item-walk'
 import { renderBotGroupItemsAllClear } from '../bots/items/BotItemsAllClear'
-import { BotItemsFilterButton, botItemChatName } from '../bots/items/BotItemsFilter'
+import { BotItemsFilterButton } from '../bots/items/BotItemsFilter'
 import { BotItemsList } from '../bots/items/BotItemsList'
 import { BotItemsLoading } from '../bots/items/BotItemsLoading'
 import { BotItemPane } from '../bots/items/BotItemPane'
@@ -19,10 +19,16 @@ import {
 } from '../bots/items/bot-group-face-pictures'
 import { useBotItemBackFocus } from '../bots/items/use-bot-item-back-focus'
 import { useBotItemWalk } from '../bots/items/use-bot-item-walk'
-import { useBotGroupItems } from '../bots/use-bot-group-items'
+import { useBotGroupItems } from '../bots/groups/use-bot-group-items'
 
 const FOLD_KEY = 'task-page'
 const CLEARED: BotItemFilter = { chatIds: null, botIds: null, needsYou: false }
+
+function chatName(chat: BotItem['chat'], t: Translate): string {
+  return chat.kind === 'home'
+    ? t('bots.items.homeChat', 'Home Chat')
+    : (chat.title ?? t('bots.items.chatFallback', 'Chat'))
+}
 
 /**
  * Every bot's items in one list on the task page. The reads, list, filter and item pane are the
@@ -47,7 +53,8 @@ export function BotItemsTaskSource(): React.JSX.Element {
   const merged = useBotGroupItems(bots, filter, clock)
   const facePictures = useBotGroupFacePictures()
   useEffect(() => facePictures.retain(bots), [facePictures, bots])
-  const walk = useBotItemWalk(merged.list, FOLD_KEY)
+  // An item reopens after a remount, not after a restart: nothing here settles a cold restore.
+  const walk = useBotItemWalk(merged.list, FOLD_KEY, { skipColdRestore: true })
   const scroll = React.useRef<HTMLDivElement | null>(null)
   const openBot = walk.uid ? merged.botOfUid(walk.uid) : null
   useBotItemBackFocus(openBot !== null, scroll)
@@ -157,7 +164,7 @@ export function BotItemsTaskSource(): React.JSX.Element {
                   needBot: merged.needBot,
                   // Every row names its bot and chat: the page is about no one of either.
                   placeOf: (item: BotItem) =>
-                    `${merged.botOf(item).name} · ${botItemChatName(item.chat, t)}`,
+                    `${merged.botOf(item).name} · ${chatName(item.chat, t)}`,
                   placed: () => true
                 }}
                 groups={merged.list.groups}

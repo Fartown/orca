@@ -10,7 +10,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { deleteGoalEditorDraft } from '@/goals/delete-goal-editor-draft'
 import { GoalRuntimeClient } from '@/goals/goal-runtime-client'
 import { goalEditorDraftsStore } from '@/goals/goal-editor-drafts-sync'
@@ -21,6 +21,7 @@ export function GoalDraftDeleteButton({
 }: {
   item: GoalEditorDraftSummary
 }): React.JSX.Element {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [stopping, setStopping] = useState(false)
@@ -29,8 +30,8 @@ export function GoalDraftDeleteButton({
   const client = useRef<GoalRuntimeClient | null>(null)
   const label =
     item.generation?.status === 'generating'
-      ? translate('goals.drafts.stopAndDelete', 'Stop generation and delete')
-      : translate('goals.drafts.delete', 'Delete draft')
+      ? t('goals.drafts.stopAndDelete', 'Stop generation and delete')
+      : t('goals.drafts.delete', 'Delete draft')
 
   const remove = async (): Promise<void> => {
     if (lock.current || !client.current) {
@@ -86,20 +87,20 @@ export function GoalDraftDeleteButton({
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
           <DialogDescription>
-            {translate(
+            {t(
               'goals.drafts.deleteDescription',
               'Remove this draft from the list. Any generation must stop first. Generated Markdown files and existing Goals are kept.'
             )}
           </DialogDescription>
         </DialogHeader>
         <p className="truncate text-sm">
-          {item.objectivePreview || translate('goals.drafts.untitled', 'Untitled goal draft')}
+          {item.objectivePreview || t('goals.drafts.untitled', 'Untitled goal draft')}
         </p>
         {pending ? (
           <p role="status" className="text-xs text-muted-foreground">
             {stopping
-              ? translate('goals.drafts.deletingStopping', 'Stopping generation…')
-              : translate('goals.drafts.deleting', 'Deleting draft…')}
+              ? t('goals.drafts.deletingStopping', 'Stopping generation…')
+              : t('goals.drafts.deleting', 'Deleting draft…')}
           </p>
         ) : null}
         {error ? (
@@ -109,7 +110,7 @@ export function GoalDraftDeleteButton({
         ) : null}
         <DialogFooter>
           <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
-            {translate('goals.editor.cancel', 'Cancel')}
+            {t('goals.editor.cancel', 'Cancel')}
           </Button>
           <Button
             type="button"

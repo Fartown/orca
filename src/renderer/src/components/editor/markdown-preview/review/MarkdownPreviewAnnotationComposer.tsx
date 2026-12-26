@@ -127,10 +127,14 @@ export function MarkdownPreviewAnnotationComposer({
         className="orca-diff-comment-popover-textarea"
         placeholder={t('markdownReader.notes.placeholder', 'Write a comment')}
         value={body}
+        readOnly={submitting}
         onChange={(event) => onWrite(event.currentTarget)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
+            if (submitting) {
+              return
+            }
             onCancel()
             return
           }

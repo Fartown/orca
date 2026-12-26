@@ -4,7 +4,7 @@ import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-ca
 import {
   getReachableRuntimeEnvironmentIds,
   type RuntimeEnvironmentStoreSyncState
-} from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useSourceControlSectionActive } from '@/components/right-sidebar/source-control/panel/worktree-scope'
 import {

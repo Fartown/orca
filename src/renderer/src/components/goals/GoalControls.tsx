@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   GoalControlAction,
   GoalDetail,
@@ -34,6 +34,7 @@ export function GoalControls({
   detail: GoalDetail
   unavailable?: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const client = getGoalRuntimeClient()
   const pending = useGoalDomainStore((s) =>
     Object.values(s.pendingOperations).find((operation) => operation.goalId === detail.goalId)
@@ -111,7 +112,7 @@ export function GoalControls({
             onClick={() => void control('pause')}
           >
             <Pause />
-            {translate('goals.controls.pause', 'Pause continuation')}
+            {t('goals.controls.pause', 'Pause continuation')}
           </Button>
         ) : null}
         {canResume ? (
@@ -123,7 +124,7 @@ export function GoalControls({
             onClick={() => void control('resume')}
           >
             <Play />
-            {translate('goals.controls.resume', 'Resume')}
+            {t('goals.controls.resume', 'Resume')}
           </Button>
         ) : null}
         {canStop ? (
@@ -135,7 +136,7 @@ export function GoalControls({
             onClick={() => setConfirmStop(true)}
           >
             <Square />
-            {translate('goals.controls.stop', 'Stop')}
+            {t('goals.controls.stop', 'Stop')}
           </Button>
         ) : null}
         {canEdit ? (
@@ -153,7 +154,7 @@ export function GoalControls({
             }
           >
             <Pencil />
-            {translate('goals.controls.edit', 'Edit')}
+            {t('goals.controls.edit', 'Edit')}
           </Button>
         ) : null}
         {canEdit ? (
@@ -165,7 +166,7 @@ export function GoalControls({
             onClick={() => goalDomainStore.getState().openRebind(detail.goalId)}
           >
             <Repeat />
-            {translate('goals.controls.changeSession', 'Change session')}
+            {t('goals.controls.changeSession', 'Change session')}
           </Button>
         ) : null}
         {driverGone || terminal ? (
@@ -178,14 +179,14 @@ export function GoalControls({
           >
             {detail.archived ? <ArchiveRestore /> : <Archive />}
             {detail.archived
-              ? translate('goals.controls.unarchive', 'Unarchive')
-              : translate('goals.controls.archive', 'Archive')}
+              ? t('goals.controls.unarchive', 'Unarchive')
+              : t('goals.controls.archive', 'Archive')}
           </Button>
         ) : null}
       </div>
       {!canEdit && !terminal && !detail.archived ? (
         <p className="text-[11px] text-muted-foreground">
-          {translate(
+          {t(
             'goals.controls.pauseToEdit',
             'Pause continuation to edit the goal or change its session.'
           )}
@@ -193,18 +194,15 @@ export function GoalControls({
       ) : null}
       {pending ? (
         <p className="text-[11px] text-muted-foreground" role="status">
-          {translate(
-            'goals.controls.awaitingDriver',
-            'Requested; waiting for the driver to confirm.'
-          )}
+          {t('goals.controls.awaitingDriver', 'Requested; waiting for the driver to confirm.')}
         </p>
       ) : null}
       <Dialog open={confirmStop} onOpenChange={setConfirmStop}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{translate('goals.controls.stopTitle', 'Stop this goal?')}</DialogTitle>
+            <DialogTitle>{t('goals.controls.stopTitle', 'Stop this goal?')}</DialogTitle>
             <DialogDescription>
-              {translate(
+              {t(
                 'goals.controls.stopDescription',
                 'Injection stops now and the round in flight gets an interrupt. The goal only reads as stopped once the agent confirms the turn ended; the session itself stays open.'
               )}
@@ -212,7 +210,7 @@ export function GoalControls({
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setConfirmStop(false)}>
-              {translate('goals.controls.keepRunning', 'Keep running')}
+              {t('goals.controls.keepRunning', 'Keep running')}
             </Button>
             <Button
               type="button"
@@ -222,7 +220,7 @@ export function GoalControls({
                 void control('stop')
               }}
             >
-              {translate('goals.controls.stopConfirm', 'Stop goal')}
+              {t('goals.controls.stopConfirm', 'Stop goal')}
             </Button>
           </DialogFooter>
         </DialogContent>

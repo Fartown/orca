@@ -1,7 +1,7 @@
 import {
   readFileViewPreference,
   writeFileViewPreference
-} from '../../editor/view-mode/file-view-preference-storage'
+} from '../../../lib/editor/appearance/file-view-preference-storage'
 
 const STORAGE_KEY = 'orca.markdownReader.places'
 

@@ -5,6 +5,8 @@ import { RuntimeOrchestrationSenderNames } from '../runtime/orchestration/mailbo
 import { AgentGeneratedTabTitles } from '../runtime/terminal/layout/agent-generated-tab-titles'
 import { buildHeadlessMobileSessionTerminalTabs } from '../runtime/terminal/surface/mobile-session-terminal-projection'
 import type { RuntimeMobileSessionTabsResult } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { getDefaultWorkspaceSession } from '../../shared/orca-profiles/constants'
+import type { TerminalTab } from '../../shared/workspace-layout/terminal-tab-types'
 import {
   applyHeadlessMobileSessionTabTitles,
   resolveStructuredMobileNotificationTitle,
@@ -498,14 +500,25 @@ describe('host session-name unification across main/headless surfaces', () => {
     ).toBeNull()
 
     const generatedWrites: { tabId: string; title: string }[] = []
-    let currentTab: {
-      customTitle?: string | null
-      generatedTitle?: string | null
-      aiVaultTitle?: typeof persistedSlot | null
-    } = { ...persistedSingleTabs[0]! }
+    let currentTab: TerminalTab = { ...persistedSingleTabs[0]! }
+    const titlesWritten = () => new Promise((resolve) => setImmediate(resolve))
     const generatedTitles = new AgentGeneratedTabTitles({
-      enabled: () => true,
-      targetOf: () => ({ workspace: 'wt-dbox', tabId: 'tab-dbox', tab: currentTab }),
+      getStore: () => ({
+        getSettings: () => ({
+          tabAutoGenerateTitle: true,
+          workspaceDir: '',
+          nestWorkspaces: false,
+          refreshLocalBaseRefOnWorktreeCreate: false,
+          branchPrefix: 'none',
+          branchPrefixCustom: ''
+        }),
+        getWorkspaceSession: () => ({
+          ...getDefaultWorkspaceSession(),
+          tabsByWorktree: { 'wt-dbox': [currentTab] }
+        })
+      }),
+      getTerminalWorktreeIdForPaneKey: () => 'wt-dbox',
+      getWorkspaceSessionHostIdsForTab: () => ['local'],
       orchestrationForPaneKey: () => undefined,
       apply: async (command) => {
         for (const item of command.renames) {
@@ -527,7 +540,7 @@ describe('host session-name unification across main/headless surfaces', () => {
       stateStartedAt: 30,
       receivedAt: 30
     })
-    await generatedTitles.settled()
+    await titlesWritten()
     expect(generatedWrites).toEqual([])
 
     // Agent change without providerSession.id still supersedes the old Claude slot and writes the new task.
@@ -542,7 +555,7 @@ describe('host session-name unification across main/headless surfaces', () => {
       stateStartedAt: 35,
       receivedAt: 35
     })
-    await generatedTitles.settled()
+    await titlesWritten()
     expect(generatedWrites).toEqual([{ tabId: 'tab-dbox', title: '切换到 Codex 后的首轮任务' }])
 
     // Reset generatedTitle to verify a different session ID for the same agent also supersedes.
@@ -560,7 +573,7 @@ describe('host session-name unification across main/headless surfaces', () => {
       stateStartedAt: 40,
       receivedAt: 40
     })
-    await generatedTitles.settled()
+    await titlesWritten()
     expect(generatedWrites).toEqual([{ tabId: 'tab-dbox', title: '新会话首轮任务内容' }])
   })
 })

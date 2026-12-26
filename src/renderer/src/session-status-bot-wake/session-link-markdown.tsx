@@ -12,11 +12,10 @@ import {
   showLookupFailure,
   type LookupFailure
 } from '@/lib/agent-session/open/open-located-agent-message-sender'
-import { activateWorktreeAgentPane } from '@/components/sidebar/workspace-card/activity/use-worktree-agent-activation'
+import { activateWorktreeAgentPane } from '@/lib/agent-session/open/use-worktree-agent-activation'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { AgentShowResult } from '../../../shared/agent-conversations/agent-conversation-contracts'
-import type { RuntimeTerminalResolvePane } from '../../../shared/terminal/runtime/runtime-terminal-contracts'
 import {
   resolveStructuredAgentSessionOwner,
   structuredAgentSessionTargetForHost
@@ -98,7 +97,8 @@ async function openSessionOnHost(
   )
   const place = shown?.kind === 'terminal' ? shown.places[0] : undefined
   if (!place) {
-    return openOrchestrationDispatch(address, label, host)
+    await openOrchestrationDispatch(address, label, host)
+    return
   }
   // A tab this window holds opens as its sidebar row does, so the keyboard lands in the terminal.
   const tabId = host.kind === 'local' ? parsePaneKey(place.paneKey)?.tabId : undefined
@@ -109,11 +109,10 @@ async function openSessionOnHost(
   }
   const lookupFailure = (failure: LookupFailure): void => showLookupFailure(failure, label)
   try {
-    const { terminal } = await callRuntimeRpc<{ terminal: RuntimeTerminalResolvePane }>(
-      host,
-      'terminal.resolvePane',
-      { paneKey: place.paneKey, worktreeId: place.worktreeId }
-    )
+    const { terminal } = await callRuntimeRpc(host, 'terminal.resolvePane', {
+      paneKey: place.paneKey,
+      worktreeId: place.worktreeId
+    })
     await focusTerminal(terminal.handle, host.kind === 'environment' ? host.environmentId : null, {
       lookupFailure
     })

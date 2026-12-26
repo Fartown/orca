@@ -32,6 +32,9 @@ vi.mock('../../../../components/feedback/MobileStateView', () => ({
   MobileLoadErrorState: () => null,
   MobileStateView: () => null
 }))
+vi.mock('../../../../files/media/presentation/MobileImageViewer', () => ({
+  MobileImageViewer: 'MobileImageViewer'
+}))
 vi.mock('expo-clipboard', () => ({ setStringAsync: vi.fn() }))
 vi.mock('expo-haptics', () => ({ impactAsync: vi.fn(), ImpactFeedbackStyle: { Light: 'light' } }))
 
@@ -71,6 +74,10 @@ describe('MobileNativeChatTerminalAsk', () => {
         {
           question: [
             'Check ![pixel](https://tracker.example/p.png) and <img src="https://tracker.example/h.png" alt="html-pixel" />',
+            '',
+            '| Screenshot |',
+            '| --- |',
+            '| ![table-pixel](https://tracker.example/table.png) |',
             '',
             '```carousel',
             '![slide](https://tracker.example/s.png)',

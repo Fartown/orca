@@ -6,7 +6,8 @@ import type {
 import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-types'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
-import { aiVaultTitleSyncInputsChanged } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync-inputs'
+import { storedAiVaultTitlesChanged } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-freshness'
+import { createAiVaultTitleRequestTracker } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-requests'
 import { startAiVaultTabTitleSync } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync'
 import { createSessionNameStore } from './session-name-store'
 import type { AppState } from '@/store/types'
@@ -198,7 +199,8 @@ describe('session-name tab title sync', () => {
     const store = makeState({ agent: 'claude', executionHostId: 'local', worktreeId })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the title listener uses only the mounted leaf lookup.
     const manager = {
-      getLeafId: () => '11111111-1111-4111-8111-111111111111'
+      getLeafId: () => '11111111-1111-4111-8111-111111111111',
+      getNumericIdForLeaf: () => 1
     } as unknown as PaneManager
     const unregister = registerRuntimeTerminalTab({
       worktreeId,
@@ -251,7 +253,10 @@ describe('session-name tab title sync', () => {
         '22222222-2222-4222-8222-222222222222'
       ]
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the title listener only reads pane identities.
-      const manager = { getLeafId: (id: number) => leaves[id - 1] } as unknown as PaneManager
+      const manager = {
+        getLeafId: (id: number) => leaves[id - 1],
+        getNumericIdForLeaf: (leafId: string) => leaves.indexOf(leafId) + 1
+      } as unknown as PaneManager
       const unregister = registerRuntimeTerminalTab({
         worktreeId,
         tabId: 'tab-1',
@@ -308,7 +313,8 @@ describe('session-name tab title sync', () => {
     const store = makeState({ agent: 'claude', executionHostId: 'local', worktreeId })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the title listener uses only the mounted leaf lookup.
     const manager = {
-      getLeafId: () => '11111111-1111-4111-8111-111111111111'
+      getLeafId: () => '11111111-1111-4111-8111-111111111111',
+      getNumericIdForLeaf: () => 1
     } as unknown as PaneManager
     const unregister = registerRuntimeTerminalTab({
       worktreeId,
@@ -412,7 +418,8 @@ describe('session-name tab title sync', () => {
       }
     } as AppState
 
-    expect(aiVaultTitleSyncInputsChanged(current, previous)).toBe(true)
+    const { byTabId } = createAiVaultTitleRequestTracker().snapshot(previous)
+    expect(storedAiVaultTitlesChanged(current, previous, byTabId)).toBe(true)
   })
 
   it.each(['claude', 'codex'] as const)(

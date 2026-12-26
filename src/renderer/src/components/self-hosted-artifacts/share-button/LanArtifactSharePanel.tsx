@@ -1,7 +1,7 @@
 import { ArrowRight, Loader2, RotateCw, Share2 } from 'lucide-react'
 import { ArtifactPublishedLinkPanel } from '@/components/artifacts/ArtifactPublishedLinkPanel'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { lanShareBlockedMessage, lanShareHostLabel } from './lan-artifact-share-copy'
 import type { LanShareState } from './lan-artifact-share-machine'
 
@@ -22,6 +22,7 @@ export function LanArtifactSharePanel({
   onRequestStop: () => void
   onOpenSettings: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const { view, busy, actionError } = state
   const computer = lanShareHostLabel(state.host)
   const isLocal = !state.host || state.host.executionHostId === 'local'
@@ -30,7 +31,7 @@ export function LanArtifactSharePanel({
     return (
       <div className="flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground">
         <Loader2 className="size-3.5 animate-spin" />
-        {translate('auto.components.selfHostedArtifacts.shareButton.checking', 'Checking…')}
+        {t('auto.components.selfHostedArtifacts.shareButton.checking', 'Checking…')}
       </div>
     )
   }
@@ -45,7 +46,7 @@ export function LanArtifactSharePanel({
       onClick={onRequestStop}
     >
       {busy === 'stopping' ? <Loader2 className="animate-spin" /> : null}
-      {translate(
+      {t(
         'auto.components.selfHostedArtifacts.shareButton.stopWorkspace',
         'Stop sharing {{workspace}}',
         { workspace: workspaceLabel }
@@ -63,7 +64,7 @@ export function LanArtifactSharePanel({
             port: view.port,
             detail: view.message
           })
-        : translate(
+        : t(
             'auto.components.selfHostedArtifacts.shareButton.checkFailed',
             "Couldn't check sharing: {{reason}}",
             { reason: view.message }
@@ -83,7 +84,7 @@ export function LanArtifactSharePanel({
             className="w-full"
             onClick={onOpenSettings}
           >
-            {translate(
+            {t(
               'auto.components.selfHostedArtifacts.shareButton.openSettings',
               'Open Artifacts settings'
             )}
@@ -92,7 +93,7 @@ export function LanArtifactSharePanel({
         ) : (
           <Button type="button" variant="outline" size="sm" className="w-full" onClick={onRetry}>
             <RotateCw />
-            {translate('auto.components.selfHostedArtifacts.shareButton.retry', 'Try again')}
+            {t('auto.components.selfHostedArtifacts.shareButton.retry', 'Try again')}
           </Button>
         )}
         {view.kind === 'blocked' && view.workspace ? stopButton(view.workspace.label) : null}
@@ -104,7 +105,7 @@ export function LanArtifactSharePanel({
     return (
       <div className="space-y-3">
         <p className="text-xs leading-5 text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.selfHostedArtifacts.shareButton.workspaceScopeNamed',
             'Anyone with the link can open every file in {{workspace}} (except .git, .env and similar). The link always shows the saved file.',
             { workspace: view.workspaceLabel }
@@ -120,11 +121,8 @@ export function LanArtifactSharePanel({
         >
           {busy === 'sharing' ? <Loader2 className="animate-spin" /> : <Share2 />}
           {busy === 'sharing'
-            ? translate('auto.components.selfHostedArtifacts.shareButton.generating', 'Generating…')
-            : translate(
-                'auto.components.selfHostedArtifacts.shareButton.generate',
-                'Generate link'
-              )}
+            ? t('auto.components.selfHostedArtifacts.shareButton.generating', 'Generating…')
+            : t('auto.components.selfHostedArtifacts.shareButton.generate', 'Generate link')}
         </Button>
       </div>
     )
@@ -139,13 +137,13 @@ export function LanArtifactSharePanel({
         onUpdate={noop}
       />
       <p className="text-[11px] leading-4 text-muted-foreground">
-        {translate(
+        {t(
           'auto.components.selfHostedArtifacts.shareButton.sharingWorkspace',
           'Sharing all of {{workspace}}.',
           { workspace: view.workspace.label }
         )}
         {hasUnsavedChanges
-          ? ` ${translate('auto.components.selfHostedArtifacts.shareButton.saveToShow', 'Save to show your latest changes.')}`
+          ? ` ${t('auto.components.selfHostedArtifacts.shareButton.saveToShow', 'Save to show your latest changes.')}`
           : null}
       </p>
       {actionError ? <p className="text-xs leading-5 text-destructive">{actionError}</p> : null}

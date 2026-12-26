@@ -60,7 +60,7 @@ vi.mock('@/store', () => {
   return { useAppStore: { getState: () => state, subscribe: () => () => {} } }
 })
 
-vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
+vi.mock('@/lib/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => vi.fn()
 }))
 

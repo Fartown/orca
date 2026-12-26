@@ -82,6 +82,7 @@ export function ShareHtmlViewer({
     <div className="flex h-dvh flex-col">
       <ShareViewerHeader document={shared} original={raw} />
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {/* oxlint-disable-next-line react/iframe-missing-sandbox -- The shared page runs as its author wrote it, and notes need its document; the share server's CSP confines it. */}
         <iframe
           ref={frame}
           title={shared.title}

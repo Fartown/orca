@@ -40,6 +40,7 @@ function registerView(tabId = 'tab-1') {
   const view = { visible: true, terminalBacked: true }
   const instance = registerTerminalPaneRecoveryInstance(
     tabId,
+    '11111111-1111-4111-8111-111111111111',
     () => view.visible && view.terminalBacked
   )
   releases.push(instance.unregister)

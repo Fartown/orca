@@ -19,17 +19,17 @@ import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../../ipc/runti
 import { GoalStore } from '../../../goals/goal-store'
 import type { RpcContext, RpcMethod } from '../core'
 import { GOAL_METHODS, goalFeatureReadinessRegistry } from './goals'
-import { ALL_RPC_METHODS } from './rpc-method-registry'
+import { loadAllRpcMethods } from './rpc-method-registry'
 
 afterEach(() => {
   goalFeatureReadinessRegistry.setUnavailable('service-stopped')
 })
 
 describe('Goal runtime RPC manifest', () => {
-  it('registers exactly the contract methods and answers status without a service', () => {
+  it('registers exactly the contract methods and answers status without a service', async () => {
     expect(GOAL_METHODS.map((method) => method.name)).toEqual([...GOAL_METHOD_NAMES])
     expect(
-      ALL_RPC_METHODS.filter((method) =>
+      (await loadAllRpcMethods()).filter((method) =>
         (GOAL_METHOD_NAMES as readonly string[]).includes(method.name)
       )
     ).toHaveLength(GOAL_METHOD_NAMES.length)

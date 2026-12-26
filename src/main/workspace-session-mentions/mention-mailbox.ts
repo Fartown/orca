@@ -189,7 +189,7 @@ export function replyParties(
   const row = db.db
     .prepare('SELECT sender,recipient FROM workspace_mentions WHERE message_id=?')
     .get(id)
-  const original = db.getMessageById(id)
+  const original = db.inbox.getMessageById(id)
   if (!original || typeof row?.sender !== 'string' || typeof row.recipient !== 'string') {
     throw new Error('workspace_mention_unknown_message')
   }
@@ -233,7 +233,7 @@ export function existingMention(
   if (prior.action_hash !== actionHash || typeof prior.message_id !== 'string') {
     throw new Error('workspace_mention_request_mismatch')
   }
-  const stored = db.getMessageById(prior.message_id)
+  const stored = db.inbox.getMessageById(prior.message_id)
   if (!stored) {
     throw new Error('workspace_mention_store_unavailable')
   }
@@ -261,13 +261,13 @@ export function storeMention(
   ) {
     throw new Error('workspace_mention_recipient_changed')
   }
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     const prior = input.requestId && existingMention(db, source, input.requestId, input.actionHash)
     if (prior) {
       return { message: prior, inserted: false }
     }
     const id = MENTION_MESSAGE_PREFIX + randomUUID()
-    const message = db.insertMessage({
+    const message = db.messages.insertMessage({
       id,
       from: source.address,
       to: target.address,
@@ -292,7 +292,7 @@ export function storeMention(
         input.actionHash
       )
     if (original) {
-      db.markAsRead([original.id], { kind: 'reply' })
+      db.inbox.markAsRead([original.id], { kind: 'reply' })
     }
     input.onStored?.(message)
     return { message, inserted: true }

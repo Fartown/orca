@@ -75,12 +75,12 @@ export function readProjectClientMailReceipt(
   conversationId: string,
   sequence: number
 ) {
-  const row = db.getFederationRelayItem(conversationId, INBOUND_DIRECTION, sequence)
+  const row = db.relayItems.getFederationRelayItem(conversationId, INBOUND_DIRECTION, sequence)
   if (row?.kind !== PROJECT_CLIENT_MAIL_RECEIPT_KIND) {
     return undefined
   }
   const receipt = ProjectClientMailReceiptSchema.safeParse(parseJson(row.payload)).data
-  const conversation = db.getPeerMailConversation(conversationId)
+  const conversation = db.peerMail.getPeerMailConversation(conversationId)
   if (
     !receipt ||
     conversation?.role !== 'home' ||
@@ -195,7 +195,7 @@ export function confirmProjectClientMailAcknowledgments(
   pairing: ProjectClientMailPairing,
   confirmed: readonly ProjectMailAcknowledgment[]
 ): void {
-  db.commitMailboxMutation(() => {
+  db.messages.commitMessageMutation(() => {
     const mark = db.db.prepare(
       `UPDATE federation_relay_items SET acked_at = datetime('now')
        WHERE dispatch_id = ? AND direction = ? AND sequence = ?

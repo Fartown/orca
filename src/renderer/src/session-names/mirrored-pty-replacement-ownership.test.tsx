@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   markRendererOwnedAgentStatusWrite,
   registerRendererOwnedAgentStatusPane
-} from '@/components/terminal-pane/agent-status/renderer-owned-agent-status-registry'
+} from '@/lib/agent-status/ownership/renderer-owned-agent-status-registry'
 import { buildMirroredAgentStatusPatch } from '@/runtime/web-session-tabs-sync/agent-status/agent-status-patch'
 import { buildMirroredRuntimePaneTitlePatch } from '@/runtime/web-session-tabs-sync/naming/runtime-pane-title-patch'
 import { buildMirroredTerminalTabs } from '@/runtime/web-session-tabs-sync/tab-projection/terminal-build'

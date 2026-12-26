@@ -21,7 +21,7 @@ import {
 } from './skill-workbench-state'
 import { changeDraftFile, filesWithDraft, type FileDraft } from './skill-file-draft'
 import { inspectionSource, type Inspection, type InspectorProps } from './skill-inspection-types'
-export type { Inspection, InspectorTab, InspectorProps } from './skill-inspection-types'
+export type { Inspection, InspectorProps } from './skill-inspection-types'
 export function useSkillInspection({
   selection,
   locations,

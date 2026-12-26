@@ -23,7 +23,7 @@ import { appStoreActions } from '@/store/actions'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
 import { documentTitle } from '../../../../../shared/markdown-reader/title-line'
-import { useConfirmationDialog } from '../../dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '../../../lib/confirmation/confirmation-dialog-context'
 import { NotesSendMenu } from '../../editor/review-note-delivery/NotesSendMenu'
 import { SendNotesSlot } from '../../editor/review-note-delivery/SendNotesButton'
 import {

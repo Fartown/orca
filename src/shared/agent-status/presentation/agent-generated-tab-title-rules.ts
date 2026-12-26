@@ -1,4 +1,4 @@
-// Store and layout-owner main derive generated tab titles by the same rule.
+// Store and main derive generated tab titles by the same rule.
 
 import type { AiVaultSessionTitle } from '../../ai-vault/contracts/ai-vault-session-title'
 import { isEligibleSessionNamePrompt } from '../../session-names/session-name-candidate-quality'

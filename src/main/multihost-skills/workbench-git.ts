@@ -2,7 +2,7 @@ import { copyFile, mkdtemp, open, stat, realpath, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { workbenchCommitHooks } from './workbench-git-hooks'
 import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
-import { renameSkillPathWithWindowsRetry } from '../skills/filesystem/skill-windows-rename-retry'
+import { renameWithWindowsRetry } from '../filesystem/windows-rename-retry'
 import {
   git,
   optionalGit,
@@ -167,7 +167,7 @@ export async function commitWorkbenchSkills(
         // A formatter can change selected blobs after review. Publish the index for the actual commit.
         await git(cwd, ['reset', '-q', commit, '--', ...paths], lock)
         await copyFile(lock, recovery)
-        await renameSkillPathWithWindowsRetry(lock, index)
+        await renameWithWindowsRetry(lock, index)
         ownsLock = false
       } catch (error) {
         keepRecoveryIndex = true

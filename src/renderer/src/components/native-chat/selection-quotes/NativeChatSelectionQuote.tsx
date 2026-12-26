@@ -3,7 +3,7 @@ import { withNoteSelection } from '@/session-notes/selection'
 import type { NoteSource } from '@/session-notes/session'
 import { copySelectedTextFromUserInput } from '@/lib/clipboard/copy-selected-text-from-user-input'
 import { useAppStore } from '../../../store/index'
-import type { NativeChatComposerHandle } from '../composer/native-chat-composer-types'
+import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import {
   formatNativeChatQuote,
   readNativeChatQuotableSelection

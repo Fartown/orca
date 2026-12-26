@@ -31,7 +31,7 @@ import {
   sessionStopNoticeText,
   type SessionStopNotice
 } from '../../shared/session-status-bot-wake/session-stop-notice-text'
-import { runtimeBotChats } from '../bots/bot-chat-session'
+import { runtimeBotChats } from '../bots/chats/bot-chat-session'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { BotWakeDelivery } from './bot-wake-delivery'
 import { createItemSessionFollowers } from './item-session-followers'

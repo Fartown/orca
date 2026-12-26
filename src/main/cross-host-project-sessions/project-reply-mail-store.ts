@@ -40,15 +40,15 @@ export function enqueueProjectReply(
     sequence: 2,
     outcome: { kind: 'stored' }
   })
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     requireSameProjectReplyThread(readProjectReplyThread(db, thread.conversationId), thread)
-    const current = db.getMessageById(original.id)
+    const current = db.inbox.getMessageById(original.id)
     if (
       !current ||
       !originalBelongsToThread(db, thread, current) ||
       messageId === original.id ||
-      db.getMessageById(messageId) ||
-      db.getPeerMailMessage(messageId)
+      db.inbox.getMessageById(messageId) ||
+      db.peerMail.getPeerMailMessage(messageId)
     ) {
       throw new OrchestrationError(
         'request_mismatch',
@@ -88,14 +88,14 @@ export function enqueueProjectReply(
       onAccepted?.()
       return
     }
-    db.enqueueFederationRelay({
+    db.relayQueue.enqueueFederationRelay({
       dispatchId: thread.conversationId,
       direction,
       kind: thread.side === 'mini' ? PROJECT_PEER_REPLY_KIND : PROJECT_CLIENT_REPLY_KIND,
       messageId,
       payload: JSON.stringify({ mail, pairing: thread.pairing, mayHaveBeenDispatched: false })
     })
-    db.markAsRead([original.id], { kind: 'reply' })
+    db.inbox.markAsRead([original.id], { kind: 'reply' })
     onAccepted?.()
   })
 }

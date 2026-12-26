@@ -110,12 +110,12 @@ function deliverRootAndQueueMiniReply() {
       throw new Error('receipt unavailable')
     })
   ).toThrow('receipt unavailable')
-  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
-  expect(mini.getMessageById(mail.binding.rootMessageId)?.read).toBe(0)
+  expect(mini.relayAcks.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
+  expect(mini.inbox.getMessageById(mail.binding.rootMessageId)?.read).toBe(0)
 
   enqueueProjectReply(mini, thread, original, replyId, miniReply)
   enqueueProjectReply(mini, thread, original, replyId, miniReply)
-  expect(mini.getMessageById(mail.binding.rootMessageId)?.read).toBe(1)
+  expect(mini.inbox.getMessageById(mail.binding.rootMessageId)?.read).toBe(1)
   expect(takeProjectPeerReplyBatch(mini, { pairing: miniPairing, admits: () => false })).toEqual([])
   expect(
     takeProjectPeerReplyBatch(mini, {
@@ -154,11 +154,11 @@ it('replays Mini custody once and preserves one root through five bidirectional 
       messageId: 'msg_000000000000'
     })
   ).toBe(false)
-  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(1)
+  expect(mini.relayAcks.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(1)
   expect(
     acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, admitted.acknowledgment)
   ).toBe(true)
-  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
+  expect(mini.relayAcks.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
   expect(
     acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, {
       ...admitted.acknowledgment,
@@ -197,7 +197,7 @@ it('replays Mini custody once and preserves one root through five bidirectional 
   ]
   for (const [round, [outboundId, inboundId]] of rounds.entries()) {
     const dboxThread = readProjectReplyThread(dbox, conversationId)
-    const returned = dbox.getMessageById(previousReplyId)
+    const returned = dbox.inbox.getMessageById(previousReplyId)
     assert(dboxThread?.side === 'dbox' && returned)
     enqueueProjectReply(dbox, dboxThread, returned, outboundId, {
       ...mail,
@@ -274,7 +274,7 @@ it('rejects an unproven anchor without storing mail, and cannot reuse custody fo
     throw new Error('an unproven anchor cannot authorize mail')
   })
   expect(refused.acknowledgment.outcome).toEqual({ kind: 'rejected', reason: 'delivery_failed' })
-  expect(dbox.getMessageById(replyId)).toBeUndefined()
+  expect(dbox.inbox.getMessageById(replyId)).toBeUndefined()
   expect(() =>
     commitProjectPeerReplyReturn(
       dbox,
@@ -322,30 +322,34 @@ it('stores the rejection and one notice in the Mini sender inbox, including afte
   expect(
     acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, refusal.acknowledgment)
   ).toBe(true)
-  expect(mini.getInbox().filter((row) => row.reply_to === replyId)).toMatchObject([
+  expect(
+    mini.inbox
+      .getAllMessagesForHandle(mail.binding.mini.address)
+      .filter((row) => row.reply_to === replyId)
+  ).toMatchObject([
     {
       to_handle: mail.binding.mini.address,
       thread_id: mail.binding.rootMessageId,
       body: 'The sessions no longer share a project.'
     }
   ])
-  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
+  expect(mini.relayAcks.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
 })
 
 it('settles replies after losing the Mini root and only upgrades custody on a late exact ACK', () => {
   const { thread, outgoing } = deliverRootAndQueueMiniReply()
-  const original = mini.getMessageById(mail.binding.rootMessageId)
+  const original = mini.inbox.getMessageById(mail.binding.rootMessageId)
   assert(original)
   const unsentId = 'msg_111122223334'
   enqueueProjectReply(mini, thread, original, unsentId, miniReply)
-  mini.resetMessages()
+  mini.resets.resetMessages()
 
   expect(
     settleProjectPeerReplies(mini, { ...miniPairing, pairingRevision: 9 }, () => undefined)
   ).toEqual([])
   expect(
-    mini
-      .getInbox()
+    mini.inbox
+      .getAllMessagesForHandle(mail.binding.mini.address)
       .map(({ reply_to, payload }) => [reply_to, JSON.parse(payload ?? '{}').notice.reasonCode])
       .sort()
   ).toEqual([
@@ -356,7 +360,7 @@ it('settles replies after losing the Mini root and only upgrades custody on a la
   mini.close()
   mini = new OrchestrationDb(join(directory, 'mini.sqlite'))
   expect(settleProjectPeerReplies(mini, miniPairing, () => 'unauthorized')).toEqual([])
-  expect(mini.listPendingFederationRelay(conversationId, 'to_home')).toEqual([])
+  expect(mini.relayAcks.listPendingFederationRelay(conversationId, 'to_home')).toEqual([])
   const exactAck = {
     conversationId,
     messageId: replyId,
@@ -384,8 +388,8 @@ it('settles replies after losing the Mini root and only upgrades custody on a la
   expect(acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, exactAck)).toBe(true)
   expect(acknowledgeProjectPeerReply(mini, thread, miniPairing, outgoing, exactAck)).toBe(true)
   expect(
-    mini
-      .getInbox()
+    mini.inbox
+      .getAllMessagesForHandle(mail.binding.mini.address)
       .filter(
         ({ reply_to, body }) =>
           reply_to === replyId && body === 'The receiving Orca has now confirmed delivery.'
@@ -425,12 +429,12 @@ it('moves the attempted return page behind an unattempted reply even after resta
     sequence: 51,
     messageId: 'msg_000000000032'
   })
-  expect(mini.getFederationRelayItem(conversationId, 'to_home', 51)?.acked_at).toBeNull()
+  expect(mini.relayItems.getFederationRelayItem(conversationId, 'to_home', 51)?.acked_at).toBeNull()
 })
 
 it('returns exact outcomes for a reset root and a healthy reply despite other items being temporarily unverified', async () => {
   const { outgoing: lost } = deliverRootAndQueueMiniReply()
-  dbox.resetAll()
+  dbox.resets.resetAll()
   const [healthy, unverified] = ['111100000001', '111100000002'].map((id) => {
     const current = {
       ...mail,
@@ -493,9 +497,13 @@ it('returns exact outcomes for a reset root and a healthy reply despite other it
       { installationId: dboxPairing.installationId, items }
     )
   ).toEqual([])
-  expect(dbox.getFederationRelayItem(lost.conversationId, 'to_home', lost.sequence)).toBeUndefined()
-  expect(dbox.getFederationRelayItem(unverified.conversationId, 'to_home', 1)).toBeUndefined()
-  expect(dbox.getMessageById(healthy.messageId)?.body).toBe('Reviewed')
+  expect(
+    dbox.relayItems.getFederationRelayItem(lost.conversationId, 'to_home', lost.sequence)
+  ).toBeUndefined()
+  expect(
+    dbox.relayItems.getFederationRelayItem(unverified.conversationId, 'to_home', 1)
+  ).toBeUndefined()
+  expect(dbox.inbox.getMessageById(healthy.messageId)?.body).toBe('Reviewed')
 })
 
 it('preserves the exact Dbox receipt for a stored reply through a full reset without restoring mail', () => {
@@ -509,11 +517,11 @@ it('preserves the exact Dbox receipt for a stored reply through a full reset wit
     UPDATE federation_relay_items SET payload = json_remove(payload, '$.pairing')
     WHERE direction = 'to_home' AND kind = 'project_return_receipt'
   `)
-  dbox.resetAll()
+  dbox.resets.resetAll()
   dbox.close()
   dbox = new OrchestrationDb(join(directory, 'dbox.sqlite'))
-  expect(dbox.getMessageById(replyId)).toBeUndefined()
-  expect(dbox.getFederationRelayItem(conversationId, 'to_worker', 1)).toBeUndefined()
+  expect(dbox.inbox.getMessageById(replyId)).toBeUndefined()
+  expect(dbox.relayItems.getFederationRelayItem(conversationId, 'to_worker', 1)).toBeUndefined()
   const neverStore = () => {
     throw new Error('A reset erased this project thread.')
   }
@@ -536,7 +544,7 @@ it('preserves the exact Dbox receipt for a stored reply through a full reset wit
       neverStore
     )
   ).toThrow('different reply')
-  expect(dbox.getMessageById(replyId)).toBeUndefined()
+  expect(dbox.inbox.getMessageById(replyId)).toBeUndefined()
 })
 
 it('keeps one deliberate Dbox refusal per request across restart and leaves offline requests untouched', async () => {
@@ -571,7 +579,9 @@ it('keeps one deliberate Dbox refusal per request across restart and leaves offl
     )
   ).rejects.toMatchObject({ code: 'remote_runtime_unavailable' })
   expect(
-    dbox.getInbox().map(({ payload, reply_to }) => [reply_to, JSON.parse(payload ?? '{}')])
+    dbox.inbox
+      .getAllMessagesForHandle(mail.binding.dbox.address)
+      .map(({ payload, reply_to }) => [reply_to, JSON.parse(payload ?? '{}')])
   ).toEqual([
     [
       'msg_111122223333',
@@ -584,7 +594,7 @@ it('keeps one deliberate Dbox refusal per request across restart and leaves offl
 
 it('routes a returned Mini reply and async rejection notices into active Run coordinator mailboxes', () => {
   const { outgoing } = deliverRootAndQueueMiniReply()
-  const dboxRun = dbox.createRun({
+  const dboxRun = dbox.runs.createRun({
     objective: 'Coordinate on Dbox',
     coordinatorHandle: mail.binding.dbox.address,
     coordinatorPaneKey: null
@@ -621,7 +631,7 @@ it('routes a returned Mini reply and async rejection notices into active Run coo
     }
   ])
 
-  const miniRun = mini.createRun({
+  const miniRun = mini.runs.createRun({
     objective: 'Coordinate on Mini',
     coordinatorHandle: null,
     coordinatorPaneKey: null,

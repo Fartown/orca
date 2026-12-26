@@ -26,8 +26,11 @@ import { WEBHOOK_TRIGGER_OPTIONS } from '../webhooks/webhook-trigger-spec'
 import { GOOGLE_TRIGGER_OPTIONS } from '../google/google-event-trigger-spec'
 import { GOOGLE_EVENT_SOURCES } from '../../shared/automation-google-triggers'
 
+// Fork (local-event-sources): a rule names a local source's provider, so none is offered here.
+type OfferedEventSource = Exclude<AutomationEventSource, 'local'>
+
 // Offered only for a bot whose host's Orca Cloud takes webhooks.
-const ALL_SOURCES: readonly AutomationEventSource[] = [
+const ALL_SOURCES: readonly OfferedEventSource[] = [
   'slack',
   'github',
   'linear',
@@ -42,7 +45,7 @@ function isKnownSource(raw: string): raw is AutomationEventSource {
 export function offeredEventSources(
   only?: AutomationEventSource,
   bot?: BotConnectors
-): readonly AutomationEventSource[] {
+): readonly OfferedEventSource[] {
   const offered = ALL_SOURCES.filter((source) => source !== 'webhook' || bot?.webhooks === true)
   return only ? offered.filter((source) => source === only) : offered
 }

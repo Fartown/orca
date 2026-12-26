@@ -1,6 +1,6 @@
+import { generatedSessionTitle } from '../../shared/ai-vault/contracts/ai-vault-session-title'
 import type { AiVaultSession } from '../../shared/ai-vault/contracts/ai-vault-types'
 import { buildAiVaultResumeCommand } from '../../shared/ai-vault/resume/ai-vault-resume-command'
-import { generatedSessionTitle } from '../ai-vault/parsing/session-scanner-accumulator'
 import { parseCodexSessionFile } from '../ai-vault/scanners/codex/session-scanner-codex-parser'
 import { createSnapshottableCodexResumeState } from '../ai-vault/scanners/codex/session-scanner-codex-resume-restore'
 import type { FileWithMtime, ResumableSessionParseState } from '../ai-vault/session-scanner-types'

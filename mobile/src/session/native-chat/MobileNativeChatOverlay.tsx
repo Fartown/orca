@@ -163,6 +163,7 @@ export function MobileNativeChatOverlayContent({
     () => ({
       agent,
       structured: structuredComposer ?? null,
+      phoneAttachments: images.phoneAttachments,
       interactionModeSupported: controller.nativeChatSessionOptions?.controller.snapshot.some(
         (entry) => entry.id === 'interactionMode'
       ),
@@ -181,6 +182,7 @@ export function MobileNativeChatOverlayContent({
     [
       agent,
       structuredComposer,
+      images.phoneAttachments,
       controller.nativeChatSessionOptions,
       controller.nativeChatSkills,
       controller.loadNativeChatSkills,
@@ -290,6 +292,7 @@ export function MobileNativeChatOverlayContent({
                       askPending={controller.nativeChatAskPending}
                       askSendSource={controller.nativeChatAskSendSource}
                       askKey={controller.nativeChatAskKey}
+                      askStartedAt={controller.nativeChatAskStartedAt}
                       promptKey={controller.nativeChatPromptKey}
                       onDismissAsk={controller.dismissNativeChatAsk}
                       onAnswerAsk={controller.handleNativeChatAnswerAsk}

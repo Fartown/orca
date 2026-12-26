@@ -5,12 +5,12 @@ import {
   SettingsSwitchRow
 } from '@/components/settings/form-controls/SettingsFormControls'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { appStoreActions } from '@/store/actions'
 import { LanArtifactLocalServiceSettings } from './LanArtifactLocalServiceSettings'
 
-import type { SettingsHostScope } from '@/components/settings/host-scope/settings-host-scope'
+import type { SettingsHostScope } from '@/runtime/hosts/selection/settings-host-scope'
 import {
   useServerSettingValue,
   type HostSettingsReply
@@ -28,6 +28,7 @@ export function LanArtifactsSettingsPane({
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void>
 }): React.JSX.Element {
+  const t = useTranslate()
   const openArtifactsPage = appStoreActions.openArtifactsPage
   // Why: the capability lives in the host's settings store and is not remotely grantable, so a
   // web client can only mirror it.
@@ -47,17 +48,17 @@ export function LanArtifactsSettingsPane({
   return (
     <div className="divide-y divide-border">
       <SettingsSwitchRow
-        label={translate(
+        label={t(
           'auto.components.selfHostedArtifacts.settings.allowSharing',
           'Share on local network from this computer'
         )}
         description={
           !localControl
-            ? translate(
+            ? t(
                 'auto.components.selfHostedArtifacts.settings.allowSharingWeb',
                 'Desktop only. Open Settings → Artifacts on the host device to change this setting.'
               )
-            : translate(
+            : t(
                 'auto.components.selfHostedArtifacts.settings.allowSharingDescription',
                 'While Orca is open, anyone with a link can open the files in the workspace it points to. Turning this off pauses every link; sharing records are kept.'
               )
@@ -67,8 +68,8 @@ export function LanArtifactsSettingsPane({
         onChange={() => void updateSettings({ artifactSharingEnabled: !sharingEnabled })}
       />
       <SettingsSwitchRow
-        label={translate('auto.components.settings.artifacts.showButton', 'Show Artifacts Button')}
-        description={translate(
+        label={t('auto.components.settings.artifacts.showButton', 'Show Artifacts Button')}
+        description={t(
           'auto.components.settings.artifacts.showButtonDescription',
           'Show the Artifacts shortcut in the sidebar.'
         )}
@@ -81,17 +82,17 @@ export function LanArtifactsSettingsPane({
         </section>
       ) : null}
       <SettingsRow
-        label={translate(
+        label={t(
           'auto.components.selfHostedArtifacts.settings.sharedLinksLabel',
           'Shared workspaces'
         )}
-        description={translate(
+        description={t(
           'auto.components.selfHostedArtifacts.settings.openArtifactsDescription',
           'See shared workspaces on this computer and connected computers, copy links, or stop sharing.'
         )}
         control={
           <Button type="button" variant="outline" size="xs" onClick={openArtifactsPage}>
-            {translate('auto.components.settings.artifacts.openArtifacts', 'Open Artifacts')}
+            {t('auto.components.settings.artifacts.openArtifacts', 'Open Artifacts')}
             <ArrowRight />
           </Button>
         }

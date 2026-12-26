@@ -1,5 +1,5 @@
 import { NativeChatAgentMessageSenderNames } from '@/components/native-chat/messages/agent-senders/NativeChatAgentMessageSenders'
-import { useAgentMessageSenderName } from '@/components/native-chat/messages/agent-senders/native-chat-agent-message-sender-label'
+import { useAgentMessageSenderName } from '@/lib/agent-session/senders/native-chat-agent-message-sender-label'
 import { foldedMailSenderLabel } from '../../../shared/agent-session/view/messages/folded-mail-card'
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {

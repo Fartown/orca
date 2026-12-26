@@ -4,8 +4,9 @@ import {
   isSessionLinkTarget,
   parseSessionLink
 } from '../../../src/shared/session-status-bot-wake/session-link'
+import { useRouteHandoff } from '../navigation/route-handoff'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
-import type { MobileSessionController } from '../session/use-mobile-session-controller'
+import type { MobileSessionGroups } from '../session/mobile-session-groups'
 import { useOpenMobileSession } from '../session/use-open-mobile-session'
 import { openMobileSessionLink } from './open-mobile-session-link'
 import {
@@ -13,17 +14,18 @@ import {
   type OpenSessionLink
 } from './mobile-session-link-open-context'
 
-type LinkController = Pick<MobileSessionController, 'client' | 'hostId' | 'showToast'>
+type LinkController = Pick<MobileSessionGroups, 'connection' | 'route' | 'feedback'>
 
 /** This session screen's opener; a page drawn outside the screen's tree provides it again. */
 export function useMobileSessionLinkOpen({
-  client,
-  hostId,
-  showToast
+  connection: { client },
+  route: { hostId },
+  feedback: { showToast }
 }: LinkController): OpenSessionLink {
   const executionHost = useWorkspaceExecutionHost()
   const open = useOpenMobileSession()
-  const latest = { client, hostId, executionHost, open, showToast }
+  const { push: openRoom } = useRouteHandoff()
+  const latest = { client, hostId, executionHost, open, openRoom, showToast }
   const scope = useRef(latest)
   useEffect(() => {
     scope.current = latest

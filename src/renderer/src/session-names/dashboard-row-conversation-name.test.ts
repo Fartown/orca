@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppState } from '@/store/types'
 import { useAgentRowConversationName } from '../components/dashboard/rows/use-agent-row-conversation-name'
-import type { DashboardAgentRow } from '../components/dashboard/rows/dashboard-agent-row'
+import type { DashboardAgentRow } from '../lib/agent-status/presentation/dashboard-agent-row'
 
 // Fork (session-names): moved from use-agent-row-conversation-name.test.ts, which upstream #38364 removed.
 type RowTestState = {
@@ -16,18 +16,44 @@ const storeState = vi.hoisted((): { current: RowTestState } => ({
 }))
 const canonicalTitleState = vi.hoisted(() => ({ current: undefined as string | undefined }))
 
+type Slices = Record<string, Record<string, unknown> | undefined>
+const slices = vi.hoisted(() => ({
+  read: (): Slices => ({
+    terminalLayoutsByTabId: {},
+    runtimePaneTitlesByTabId: {},
+    unifiedTabsByWorktree: {},
+    ...storeState.current
+  })
+}))
+
 // Run selectors directly against declared slices so conversation-name cases need no mounted component.
-vi.mock('@/store/retained-views/app-state-view', () => ({
-  useAppStateValue: (selector: (state: AppState) => unknown) =>
-    selector({
-      terminalLayoutsByTabId: {},
-      runtimePaneTitlesByTabId: {},
-      unifiedTabsByWorktree: {},
-      ...storeState.current
-    } as unknown as AppState)
+vi.mock('@/store/use-app-store-keys', () => ({
+  useAppStoreKeyWhen: (
+    enabled: boolean,
+    key: string,
+    selector: (value: unknown) => unknown,
+    fallback: unknown
+  ) => (enabled ? selector(slices.read()[key]) : fallback),
+  useAppStoreFields: (_keys: readonly string[], selector: (state: Slices) => unknown) =>
+    selector(slices.read()),
+  useAppStoreFieldsWhen: (
+    enabled: boolean,
+    _keys: readonly string[],
+    selector: (state: Slices) => unknown,
+    fallback: unknown
+  ) => (enabled ? selector(slices.read()) : fallback),
+  useAppStoreEntry: (key: string, id: string | null, selector: (value: unknown) => unknown) =>
+    selector(id === null ? undefined : slices.read()[key]?.[id])
 }))
 vi.mock('@/store/keyed-subscriptions/use-keyed-store-hooks', () => ({
-  useLiveRuntimePaneTitles: (_tabId: string, baseline: Record<number, string>) => baseline,
+  useLivePaneTitlesValue: (
+    tabId: string | null,
+    selector: (layout: unknown, titles: unknown) => unknown
+  ) =>
+    selector(
+      tabId === null ? undefined : slices.read().terminalLayoutsByTabId?.[tabId],
+      tabId === null ? undefined : slices.read().runtimePaneTitlesByTabId?.[tabId]
+    ),
   useLiveTerminalTabTitle: (_tabId: string, title: string) => title
 }))
 vi.mock('@/lib/workspace/ownership/worktree-runtime-owner', () => ({
@@ -42,7 +68,7 @@ vi.mock('@/session-names/session-name-subscriptions', () => ({
 vi.mock('@/runtime/native-chat/naming/structured-conversation-name', () => ({
   useStructuredChatTabNaming: () => ({ name: null, forkSourceId: null })
 }))
-vi.mock('@/components/bots/bot-workspace', () => ({
+vi.mock('@/lib/bots/workspaces/bot-workspace', () => ({
   useBotForChatTab: () => null
 }))
 

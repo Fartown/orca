@@ -15,7 +15,7 @@ import {
 import type { Token } from '../components/markdown/blocks/mobile-markdown-code-nodes'
 import type { MathEnv } from '../components/markdown/math/mobile-markdown-math'
 import { mathClosed } from '../components/markdown/math/mobile-markdown-math-nodes'
-import { layoutTagLine } from './mobile-layout-tags'
+import { holdLayoutTags, layoutTagLine, releaseLayoutTags } from './mobile-layout-tags'
 
 const EMBED_TAG = 'embed_tag'
 /** The parser takes this character out of every source, so it can stand where a tag was. */
@@ -177,6 +177,9 @@ export function mobileEmbedTags(markdown: MarkdownIt): void {
   })
   markdown.inline.ruler.before('html_inline', EMBED_TAG, tagInText)
   markdown.core.ruler.after('inline', EMBED_TAG, placeTags)
+  // Around the rule for unknown tags, which goes right before `text_join`.
+  markdown.core.ruler.after(EMBED_TAG, 'hold_layout_tags', holdLayoutTags)
+  markdown.core.ruler.after('text_join', 'release_layout_tags', releaseLayoutTags)
 }
 
 /** What a tag shows as; null for any other token. */

@@ -18,10 +18,6 @@ export function localTurnPosts(): LocalTurnPosts | null {
   return current?.posts ?? null
 }
 
-export function localEventSourceStanding(provider: string) {
-  return current?.checker.standing(provider) ?? null
-}
-
 export function bindLocalEventSourcesToAutomations(
   service: Pick<AutomationService, 'onTick' | 'stop'>,
   store: Pick<Store, 'listAutomations' | 'getBots'>,

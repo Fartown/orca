@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import type { ResolvedWorktreeSnapshot } from '../runtime/workspaces/catalog/runtime-resolved-worktree-cache'
 
 type IncludeProjectMember = (hostId: string, repoId: string) => boolean
 
@@ -13,29 +14,30 @@ export function withProjectMemberScope<T>(
   return projectMemberScope.run(include, run)
 }
 
-export function projectMemberWorktrees<
-  T extends { repoId: string; hostId?: string; identity?: { executionHostId?: string } }
->(worktrees: T[]): T[] {
+/** Inside a project-member scope, drops other worktrees before their PTY evidence is read. */
+export function includeProjectMember(snapshot: ResolvedWorktreeSnapshot): ResolvedWorktreeSnapshot {
   const include = projectMemberScope.getStore()
   if (!include) {
-    return worktrees
+    return snapshot
   }
-  return worktrees.filter((worktree) => {
+  const worktrees = snapshot.worktrees.filter((worktree) => {
     const hostId = worktree.identity?.executionHostId ?? worktree.hostId
     return hostId !== undefined && include(hostId, worktree.repoId)
   })
+  return { ...snapshot, worktrees }
 }
 
-export function dropNonProjectMemberRows(
-  rows: Map<string, { hostId?: string; repoId: string }>
-): void {
+/** Folder workspaces and metadata-hosted rows never pass the worktree filter; drop them here. */
+export function projectMemberRows<T extends { hostId?: string; repoId: string }>(
+  rows: Map<string, T>
+): Map<string, T> {
   const include = projectMemberScope.getStore()
-  if (!include) {
-    return
-  }
-  for (const [key, { hostId, repoId }] of rows) {
-    if (!hostId || !include(hostId, repoId)) {
-      rows.delete(key)
+  if (include) {
+    for (const [key, { hostId, repoId }] of rows) {
+      if (!hostId || !include(hostId, repoId)) {
+        rows.delete(key)
+      }
     }
   }
+  return rows
 }

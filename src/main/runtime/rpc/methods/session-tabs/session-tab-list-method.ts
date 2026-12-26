@@ -6,7 +6,6 @@ import { budgetMobileSessionTabsReply } from './session-tabs-mobile-sender-budge
 import { projectSessionTabUnreadForClient } from './session-tab-unread-projection'
 import { prepareStructuredTabsIfSupported } from './structured-session-tab-restore'
 import { warmHeadlessMobileSessionTabTitles } from '../../../../session-names/headless-mobile-tab-session-title'
-import '../../../../../shared/remote-runtime/protocol/protocol-version'
 
 export const SESSION_TAB_LIST_METHOD = defineMethod({
   name: 'session.tabs.list',
@@ -28,7 +27,7 @@ export const SESSION_TAB_LIST_METHOD = defineMethod({
     await prepareStructuredTabsIfSupported({ runtime, clientKind, clientCapabilities })
     // A watched list (another person's) is read as it is: no device's pick, no page observation.
     const raw = params.person
-      ? (await runtime.listViewedSessionTabs(params.worktree, params.person)).frame
+      ? (await runtime.clientTabLists.readViewed(params.worktree, params.person)).frame
       : await runtime.listMobileSessionTabs(params.worktree, pairedDeviceId, {
           includeInitialSurfaceLaunch: true
         })

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 const RETRY_DELAYS_MS = [2_000, 5_000, 12_000]
 const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504])
 
@@ -27,8 +28,6 @@ type AttemptOutcome = {
   failure: string
 }
 
-const describe = (error: unknown) => (error instanceof Error ? error.message : String(error))
-
 async function runAttempt(offset: number, ports: ApkDownloadPorts): Promise<AttemptOutcome> {
   let status: number | null
   try {
@@ -39,7 +38,7 @@ async function runAttempt(offset: number, ports: ApkDownloadPorts): Promise<Atte
       done: false,
       retryable: true,
       keepPartial: true,
-      failure: `APK download failed: ${describe(error)}`
+      failure: `APK download failed: ${errorMessage(error)}`
     }
   }
   if (status === null) {

@@ -1,14 +1,19 @@
 import { generationOptionTokens, type GenerationArgument } from './generation-argument'
 import { findOptionOccurrence } from '../../../cli/command-option-occurrence'
+import { isTuiAgent } from '../../../agent-launch/catalog/tui-agent-config'
+import { withoutBlockedFullAccessWords } from '../../../agent-launch/permissions/agent-full-access-args'
 import { stripAntigravityPolicyArgs } from './antigravity-recipe-options'
 import { compactRecipeOptions, findRecipeOption } from './commit-message-generation-options'
 import { stripTraePolicyArgs } from '../../../trae-agent/trae-commit-message-spec'
 
 export function taskPolicyRecipeArgs(
   agent: string,
-  args: string[],
+  typed: string[],
   options: { toolFree?: boolean; isPrefix?: boolean; binary?: string } = {}
 ): string[] {
+  const args = isTuiAgent(agent)
+    ? withoutBlockedFullAccessWords(agent, typed, options.isPrefix ? options.binary : undefined)
+    : typed
   if (agent === 'antigravity') {
     return stripAntigravityPolicyArgs(
       args,

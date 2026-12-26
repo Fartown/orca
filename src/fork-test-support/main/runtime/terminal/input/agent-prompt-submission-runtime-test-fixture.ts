@@ -4,8 +4,6 @@ import { OrcaRuntimeService } from '../../../../../main/runtime/orca-runtime'
 import { makeStore } from '../../rpc/server/runtime-rpc-worktree-store-fixtures'
 
 export const AGENT_PROMPT_TEST_WORKTREE_PATH = '/tmp/worktree-a'
-export const AGENT_PROMPT_TEST_WORKTREE_ID = 'repo-1::/tmp/worktree-a'
-
 export async function createAgentPromptSubmissionRuntime(
   onWrite: (runtime: OrcaRuntimeService, data: string, writeIndex: number) => void,
   launchAgent: TuiAgent = 'aider',
@@ -31,6 +29,6 @@ export async function createAgentPromptSubmissionRuntime(
     launchAgent
   })
   // Model a live foreground agent confirmed by its host.
-  vi.spyOn(runtime, 'readLaunchedAgentForeground').mockResolvedValue('agent')
+  vi.spyOn(runtime.parts.agents, 'readLaunchedAgentForeground').mockResolvedValue('agent')
   return { runtime, handle: terminal.handle, writes }
 }

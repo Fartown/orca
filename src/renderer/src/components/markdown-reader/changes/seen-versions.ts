@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { buildFileViewPreferenceKey } from '../../editor/view-mode/file-view-preference-storage'
+import { buildFileViewPreferenceKey } from '../../../lib/editor/appearance/file-view-preference-storage'
 import { readModifiedAt } from '../document-info/use-modified-at'
 import { documentChanges, sourceBlocks, type DocumentChange } from './document-blocks'
 import { readSeenVersion, writeSeenVersion, type SeenVersion } from './seen-version-storage'

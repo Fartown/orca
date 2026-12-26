@@ -2,6 +2,10 @@ import { CommandManager, type Editor } from '@tiptap/core'
 import { redoDepth, undoDepth } from '@tiptap/pm/history'
 import { Fragment, type Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { getRichMarkdownSerializationDocument } from '@/components/editor/rich-markdown/schema/rich-markdown-trailing-paragraph'
+import {
+  readRichMarkdownSelection,
+  setClampedRichMarkdownSelection
+} from '@/components/editor/rich-markdown/viewport/rich-markdown-selection-restore'
 import { NEW, type DocumentBlock } from '../../../../shared/markdown-embed-blocks/block-keys'
 import { htmlBoxIn, leaveHtmlBox } from '../html-box-runs'
 import { OthersBlocks } from './others-blocks'
@@ -196,11 +200,14 @@ export function replaceChangedBlocks(editor: Editor, markdown: string): void {
   const filling = editor.view.dom.querySelector('[popover][data-state="open"]')
   const held = filling ? editor.view.posAtDOM(filling, 0) : NOWHERE
   const changes = changesBetween(before, next, 0, held)
+  const selection = readRichMarkdownSelection(editor)
   leaveMovedPages(editor, changes.flat())
   const isMade = changes.toReversed().every((group) => canMake(editor, group))
   // Never half of it: what the reader types next would be saved with that.
   if (!isMade || !getRichMarkdownSerializationDocument(editor).eq(next)) {
     const { size } = editor.view.state.doc.content
     make(editor, [{ from: 0, to: size, nodes: [...next.children], added: new Set() }])
+    // Nothing the caret was next to is left to go along with.
+    setClampedRichMarkdownSelection(editor, selection)
   }
 }

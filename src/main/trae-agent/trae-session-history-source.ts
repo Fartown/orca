@@ -1,5 +1,5 @@
 import { basename } from 'node:path'
-import type { AiVaultAgentSource } from '../ai-vault/discovery/session-scanner-agent-sources'
+import type { AiVaultAgentSource } from '../ai-vault/discovery/ai-vault-agent-source'
 import { sessionRootDirs } from '../ai-vault/discovery/session-scanner-roots'
 import { traeSessionsDir } from './trae-home-paths'
 

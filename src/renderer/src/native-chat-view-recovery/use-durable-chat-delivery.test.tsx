@@ -32,9 +32,12 @@ vi.mock('@/store', () => ({
     }
   }
 }))
-vi.mock('../hooks/ipc-events/runtime-events/runtime-environment-subscription-selection', () => ({
-  getReachableRuntimeEnvironmentIds: () => (contact.live ? ['mini'] : [])
-}))
+vi.mock(
+  '../app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection',
+  () => ({
+    getReachableRuntimeEnvironmentIds: () => (contact.live ? ['mini'] : [])
+  })
+)
 
 function record(): DurableChatSubmitRecord {
   return {

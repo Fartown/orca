@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 export function GoalAcceptanceDocument(props: {
   value: string
@@ -20,12 +20,13 @@ export function GoalAcceptanceDocument(props: {
   onGenerate: () => void
   onCancel: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const [editing, setEditing] = useState(false)
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor="goal-acceptance-document">
-          {translate('goals.editor.document', 'Acceptance document')}
+          {t('goals.editor.document', 'Acceptance document')}
         </Label>
         {props.generating ? (
           <Button
@@ -35,7 +36,7 @@ export function GoalAcceptanceDocument(props: {
             onClick={props.onCancel}
             disabled={props.stopping}
           >
-            {translate('goals.editor.stopGeneration', 'Stop generation')}
+            {t('goals.editor.stopGeneration', 'Stop generation')}
           </Button>
         ) : (
           <Button
@@ -46,18 +47,18 @@ export function GoalAcceptanceDocument(props: {
             onClick={props.onGenerate}
           >
             {props.value
-              ? translate('goals.editor.regenerate', 'Regenerate document')
-              : translate('goals.editor.generate', 'Generate acceptance document')}
+              ? t('goals.editor.regenerate', 'Regenerate document')
+              : t('goals.editor.generate', 'Generate acceptance document')}
           </Button>
         )}
       </div>
       <p className="text-xs text-muted-foreground" role="status">
         {props.generating
-          ? translate(
+          ? t(
               'goals.editor.generating',
               'The guard is reading the workspace and drafting the document. Execution has not started.'
             )
-          : translate(
+          : t(
               'goals.editor.documentHint',
               'Open the saved file in a Markdown tab to review it. Edit the document here or paste an existing one; execution and verification use the adopted text.'
             )}
@@ -68,8 +69,8 @@ export function GoalAcceptanceDocument(props: {
       {props.documentPath && props.value ? (
         <Button type="button" variant="ghost" size="xs" onClick={() => setEditing(!editing)}>
           {editing
-            ? translate('goals.editor.finishEditingDocument', 'Finish editing')
-            : translate('goals.editor.editDocument', 'Edit document')}
+            ? t('goals.editor.finishEditingDocument', 'Finish editing')
+            : t('goals.editor.editDocument', 'Edit document')}
         </Button>
       ) : null}
       {editing || !props.documentPath || !props.value ? (
@@ -89,7 +90,7 @@ export function GoalAcceptanceDocument(props: {
           data-testid="goal-draft-candidate"
         >
           <p className="text-xs text-muted-foreground">
-            {translate(
+            {t(
               'goals.drafts.candidate',
               'A new document is ready. Your edits are preserved. Review this version before adopting it.'
             )}
@@ -99,26 +100,26 @@ export function GoalAcceptanceDocument(props: {
           ) : (
             <Textarea
               readOnly
-              aria-label={translate('goals.drafts.previewCandidate', 'Review generated version')}
+              aria-label={t('goals.drafts.previewCandidate', 'Review generated version')}
               value={props.candidate}
               rows={6}
             />
           )}
           <Button type="button" size="xs" variant="outline" onClick={props.onAdopt}>
-            {translate('goals.drafts.adoptCandidate', 'Adopt generated document')}
+            {t('goals.drafts.adoptCandidate', 'Adopt generated document')}
           </Button>
         </div>
       ) : null}
       {props.stale ? (
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">
-            {translate(
+            {t(
               'goals.editor.documentStale',
               'The goal, guard or workspace changed. Review the document against the new context, or regenerate it.'
             )}
           </p>
           <Button type="button" size="xs" variant="outline" onClick={props.onReview}>
-            {translate('goals.editor.documentReviewed', 'I reviewed the updated context')}
+            {t('goals.editor.documentReviewed', 'I reviewed the updated context')}
           </Button>
         </div>
       ) : null}
@@ -127,6 +128,7 @@ export function GoalAcceptanceDocument(props: {
 }
 
 function DocumentFile(props: { path: string; onOpen: (path: string) => void }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <div className="flex min-w-0 items-start gap-2 rounded-md border border-border p-3">
       <button
@@ -137,7 +139,7 @@ function DocumentFile(props: { path: string; onOpen: (path: string) => void }): 
         {props.path}
       </button>
       <Button type="button" size="xs" variant="outline" onClick={() => props.onOpen(props.path)}>
-        {translate('goals.editor.openMarkdownTab', 'Open Markdown tab')}
+        {t('goals.editor.openMarkdownTab', 'Open Markdown tab')}
       </Button>
     </div>
   )

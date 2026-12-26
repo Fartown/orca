@@ -4,7 +4,7 @@ import { basename } from '@/lib/path'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { GoalSummary } from '../../../../shared/goals/goal-control-contract'
 import { fingerprintPayload, newClientOperationId } from '@/goals/goal-client-operation'
 import { getGoalRuntimeClient } from '@/goals/goal-runtime-client'
@@ -17,6 +17,7 @@ import {
 } from '../right-sidebar/ai-vault/session-list/AiVaultSessionListStates'
 
 export function GoalList(): React.JSX.Element {
+  const t = useTranslate()
   const summaries = useGoalDomainStore((s) => s.summaries)
   const status = useGoalDomainStore((s) => s.status)
   const observedAt = useGoalDomainStore((s) => s.listObservedAt)
@@ -27,20 +28,15 @@ export function GoalList(): React.JSX.Element {
   if (status === 'unsupported' || status === 'unavailable' || status === 'offline') {
     // Why: the header already names the reason; an empty list here would read as "no goals".
     return (
-      <EmptyState
-        title={translate('goals.list.hostUnavailable', 'Goals cannot be listed on this host')}
-      />
+      <EmptyState title={t('goals.list.hostUnavailable', 'Goals cannot be listed on this host')} />
     )
   }
   if (summaries.length === 0 && observedAt !== null) {
-    return <EmptyState title={translate('goals.list.empty', 'No goals in this scope')} />
+    return <EmptyState title={t('goals.list.empty', 'No goals in this scope')} />
   }
   return (
     <ScrollArea className="h-full">
-      <ul
-        className="divide-y divide-sidebar-border"
-        aria-label={translate('goals.list.label', 'Goals')}
-      >
+      <ul className="divide-y divide-sidebar-border" aria-label={t('goals.list.label', 'Goals')}>
         {summaries.map((summary) =>
           summary.legacy ? (
             <LegacyGoalRow key={summary.goalId} summary={summary} legacyKey={summary.legacy.key} />
@@ -54,6 +50,7 @@ export function GoalList(): React.JSX.Element {
 }
 
 function GoalRow({ summary }: { summary: GoalSummary }): React.JSX.Element {
+  const t = useTranslate()
   const needsAttention =
     summary.phase === 'waiting_user' ||
     summary.phase === 'interrupted' ||
@@ -79,7 +76,7 @@ function GoalRow({ summary }: { summary: GoalSummary }): React.JSX.Element {
           </span>
           <span aria-hidden="true">·</span>
           <span className="shrink-0">
-            {translate('goals.list.turns', '{{value0}} turns', { value0: summary.turns })}
+            {t('goals.list.turns', '{{value0}} turns', { value0: summary.turns })}
           </span>
           {needsAttention && summary.reason ? (
             <>
@@ -101,6 +98,7 @@ function LegacyGoalRow({
   summary: GoalSummary
   legacyKey: string
 }): React.JSX.Element {
+  const t = useTranslate()
   const [pending, setPending] = useState(false)
   const adopt = async (): Promise<void> => {
     const client = getGoalRuntimeClient()
@@ -136,7 +134,7 @@ function LegacyGoalRow({
           {summary.objectivePreview}
         </span>
         <Badge variant="outline" className="shrink-0 text-[10px]">
-          {translate('goals.list.legacy', 'CLI goal')}
+          {t('goals.list.legacy', 'CLI goal')}
         </Badge>
         <Badge variant={goalPhaseBadgeVariant(summary.phase)} className="shrink-0 text-[10px]">
           {goalPhaseLabel(summary.phase)}
@@ -148,7 +146,7 @@ function LegacyGoalRow({
         </span>
         <span aria-hidden="true">·</span>
         <span className="shrink-0">
-          {translate('goals.list.turns', '{{value0}} turns', { value0: summary.turns })}
+          {t('goals.list.turns', '{{value0}} turns', { value0: summary.turns })}
         </span>
         <Button
           type="button"
@@ -158,12 +156,12 @@ function LegacyGoalRow({
           disabled={pending || summary.driver.status !== 'exited'}
           onClick={() => void adopt()}
         >
-          {translate('goals.list.import', 'Import')}
+          {t('goals.list.import', 'Import')}
         </Button>
       </div>
       {summary.driver.status !== 'exited' ? (
         <p className="text-[11px] text-muted-foreground">
-          {translate(
+          {t(
             'goals.list.legacyRunning',
             'Still driven by the orca-goal CLI; stop it there before importing.'
           )}

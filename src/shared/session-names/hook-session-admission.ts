@@ -1,4 +1,3 @@
-import { readString } from '../agent-hook-listener/tool-input-preview'
 import type { HookListenerState } from '../agent-hook-listener/listener-state'
 import type { AgentHookEventPayload } from '../agent-hook-listener/listener-event'
 import type { ParsedHookEnvelope } from '../agent-hook-listener/hook-envelope'
@@ -81,26 +80,5 @@ export function rejectTitleHook(
 ): boolean {
   return (
     isCodexFamilyAgent(source) && shouldRejectCodexTitleTask(state, paneKey, session?.id, prompt)
-  )
-}
-
-const PROCESS_EXIT_REASONS = new Set([
-  'prompt_input_exit',
-  'logout',
-  'other',
-  'bypass_permissions_disabled'
-])
-
-/** /clear and /resume keep the process alive; unknown reasons need a presence probe. */
-export function isSessionProcessExit(
-  eventName: unknown,
-  payload: Record<string, unknown>
-): boolean {
-  const reason = readString(payload, 'reason')
-  return (
-    eventName === 'SessionEnd' &&
-    !readString(payload, 'agent_id') &&
-    reason !== undefined &&
-    PROCESS_EXIT_REASONS.has(reason)
   )
 }

@@ -5,7 +5,7 @@ import { subscribeToLocalImageCacheInvalidation } from '@/components/editor/docu
 import { resolveImageAbsolutePath } from '@/components/editor/markdown/link-routing/markdown-preview-links'
 import { resolveNativeChatFileLink } from '@/components/native-chat/links/actions/native-chat-file-link'
 import type { NativeChatFileLinkContext } from '@/components/native-chat/links/actions/native-chat-file-link-context'
-import { getReachableRuntimeEnvironmentIds } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+import { getReachableRuntimeEnvironmentIds } from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { documentResourceAccess } from '@/lib/files/access/local-file-access'
 import { isMissingRuntimePathError } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import type { RendererRuntimeFilePreviewResult } from '@/runtime/files/reads/runtime-paged-file-read'

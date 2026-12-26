@@ -63,6 +63,7 @@ export const DiffCommentSchema = lazyZodSchema(() =>
     scope: z.enum(['unstaged', 'staged', 'branch']).optional(),
     oldPath: z.string().optional(),
     diffIdentity: z.string().optional(),
+    unstagedDiffContentId: z.string().optional(),
     side: z.literal('modified'),
     markdownAnchor: MarkdownNoteAnchorSchema.optional(),
     replies: NoteRepliesSchema.optional(),

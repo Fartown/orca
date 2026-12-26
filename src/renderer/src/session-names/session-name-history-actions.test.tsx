@@ -12,7 +12,7 @@ import {
 } from '../lib/canonical-session-titles'
 
 const confirm = vi.hoisted(() => vi.fn())
-vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
+vi.mock('@/lib/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => confirm
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))

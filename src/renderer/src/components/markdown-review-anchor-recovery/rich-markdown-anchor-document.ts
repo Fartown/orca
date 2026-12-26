@@ -199,23 +199,6 @@ export function rangeWithoutWords(
   )
 }
 
-export function posAtNormalizedOffset(prepared: PreparedRichMarkdownBlock, offset: number): number {
-  const { charRanges, block } = prepared
-  for (let index = Math.max(0, offset); index < charRanges.length; index += 1) {
-    const range = charRanges[index]
-    if (range) {
-      return range.from
-    }
-  }
-  for (let index = Math.min(offset, charRanges.length - 1); index >= 0; index -= 1) {
-    const range = charRanges[index]
-    if (range) {
-      return range.from
-    }
-  }
-  return block.from
-}
-
 function segmentsToSourceRanges(
   items: readonly PreparedRichMarkdownBlock[],
   segments: readonly MarkdownAnchorSegment[]

@@ -4,6 +4,7 @@ import { Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { GoalListFilter } from '../../../../shared/goals/goal-control-contract'
 import { goalDomainStore, type GoalScope } from '@/goals/goals-domain-store'
@@ -17,6 +18,7 @@ import { GoalRebindDialog } from './GoalRebindDialog'
 const FILTERS: GoalListFilter[] = ['all', 'running', 'attention', 'history']
 
 export default function GoalsPanel(): React.JSX.Element {
+  const t = useTranslate()
   const status = useGoalDomainStore((s) => s.status)
   const statusReason = useGoalDomainStore((s) => s.statusReason)
   const selectedGoalId = useGoalDomainStore((s) => s.selectedGoalId)
@@ -39,14 +41,11 @@ export default function GoalsPanel(): React.JSX.Element {
         <div className="flex items-center gap-1.5">
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-semibold text-foreground">
-              {translate('goals.panel.title', 'Goals')}
+              {t('goals.panel.title', 'Goals')}
             </div>
             <div className="truncate text-[11px] text-muted-foreground">
               {statusMessage ??
-                translate(
-                  'goals.panel.subtitle',
-                  'Keep an agent session on a goal until it is verified'
-                )}
+                t('goals.panel.subtitle', 'Keep an agent session on a goal until it is verified')}
             </div>
           </div>
           {/* Why: the create entry stays visible in every state; a running goal must never hide it. */}
@@ -56,10 +55,10 @@ export default function GoalsPanel(): React.JSX.Element {
             variant="outline"
             disabled={!canCreate}
             onClick={openCreate}
-            aria-label={translate('goals.panel.newGoal', 'New goal')}
+            aria-label={t('goals.panel.newGoal', 'New goal')}
           >
             <Plus />
-            {translate('goals.panel.newGoal', 'New goal')}
+            {t('goals.panel.newGoal', 'New goal')}
           </Button>
         </div>
         {selectedGoalId ? null : (
@@ -87,8 +86,8 @@ export default function GoalsPanel(): React.JSX.Element {
                 value={query}
                 onChange={(event) => goalDomainStore.getState().setQuery(event.target.value)}
                 className="h-7 pl-6 text-xs"
-                placeholder={translate('goals.panel.searchPlaceholder', 'Search goals')}
-                aria-label={translate('goals.panel.searchGoals', 'Search goals')}
+                placeholder={t('goals.panel.searchPlaceholder', 'Search goals')}
+                aria-label={t('goals.panel.searchGoals', 'Search goals')}
               />
             </div>
           </div>
@@ -105,15 +104,16 @@ export default function GoalsPanel(): React.JSX.Element {
 }
 
 function ScopeToggle({ scope }: { scope: GoalScope }): React.JSX.Element {
+  const t = useTranslate()
   const options: { value: GoalScope; label: string }[] = [
-    { value: 'workspace', label: translate('goals.scope.workspace', 'This workspace') },
-    { value: 'all', label: translate('goals.scope.all', 'All') }
+    { value: 'workspace', label: t('goals.scope.workspace', 'This workspace') },
+    { value: 'all', label: t('goals.scope.all', 'All') }
   ]
   return (
     <div
       className="flex items-center gap-0.5"
       role="group"
-      aria-label={translate('goals.scope.label', 'Scope')}
+      aria-label={t('goals.scope.label', 'Scope')}
     >
       {options.map((option) => (
         <Button

@@ -28,8 +28,3 @@ export function trackLiveTerminalPlacement(liveSessionCount: number) {
     }
   }
 }
-
-export function canMintLiveTerminalFallback(ptyId: string): boolean {
-  // Local providers treat ordinary numeric session IDs as fresh starts after a restart.
-  return !/^\d+$/.test(ptyId)
-}

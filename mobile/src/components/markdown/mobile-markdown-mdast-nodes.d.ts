@@ -68,6 +68,8 @@ declare module 'mdast' {
   interface BlockquoteData {
     /** A GitHub alert (`> [!NOTE]`): drawn with its kind's colour, icon and title. */
     callout?: GitHubCalloutKind
+    /** Replaces the kind's own title (Note, Tip, ...). */
+    calloutTitle?: string
     /** A callout, a grid or a column of a Feishu document. */
     layout?: MobileLayout
   }

@@ -93,8 +93,8 @@ it('commits the project root and acceptance together and reuses the durable root
       throw new Error('receipt write failed')
     })
   ).toThrow('receipt write failed')
-  expect(db.getPeerMailConversation(conversationId)).toBeUndefined()
-  expect(db.listPendingFederationRelay(conversationId, 'to_worker')).toEqual([])
+  expect(db.peerMail.getPeerMailConversation(conversationId)).toBeUndefined()
+  expect(db.relayAcks.listPendingFederationRelay(conversationId, 'to_worker')).toEqual([])
 
   enqueueProjectClientFirstMail(db, mail, pairing)
   db.close()
@@ -105,7 +105,7 @@ it('commits the project root and acceptance together and reuses the durable root
     sequence: 1,
     kind: 'project_client_ask'
   })
-  expect(db.listPendingFederationRelay(conversationId, 'to_worker')).toHaveLength(1)
+  expect(db.relayAcks.listPendingFederationRelay(conversationId, 'to_worker')).toHaveLength(1)
   expect(() =>
     enqueueProjectClientFirstMail(db, { ...mail, subject: 'Different' }, pairing)
   ).toThrow('The first message ID is already bound to a different project conversation.')
@@ -114,24 +114,24 @@ it('commits the project root and acceptance together and reuses the durable root
 it('keeps the project root out of legacy Bot queues and persists dispatch evidence before returning wire content', () => {
   enqueueProjectClientFirstMail(db, mail, pairing)
   const environmentId = clientEnvironmentId(pairing.deviceId, pairing.installationId)
-  const ordinary = db.openHomePeerMailConversation({
+  const ordinary = db.peerMail.openHomePeerMailConversation({
     environmentId,
     localParty: mail.binding.dbox.address,
     localPaneKey: null,
     peerFingerprint: pairing.fingerprint
   })
-  db.enqueueFederationRelay({
+  db.relayQueue.enqueueFederationRelay({
     dispatchId: ordinary.conversation_id,
     direction: 'to_worker',
     kind: 'client_ask',
     messageId: 'msg_50ccbd45e115',
     payload: '{}'
   })
-  expect(db.listHomePeerMailEnvironments()).toEqual([])
-  expect(db.listPeerConversationIdsWithPendingReplies(pairing.fingerprint, environmentId)).toEqual([
-    ordinary.conversation_id
-  ])
-  db.acknowledgeFederationRelay({
+  expect(db.peerMail.listHomePeerMailEnvironments()).toEqual([])
+  expect(
+    db.peerMail.listPeerConversationIdsWithPendingReplies(pairing.fingerprint, environmentId)
+  ).toEqual([ordinary.conversation_id])
+  db.relayAcks.acknowledgeFederationRelay({
     dispatchId: ordinary.conversation_id,
     direction: 'to_worker',
     throughSequence: 1
@@ -197,14 +197,14 @@ it('records dispatch only for the bounded wire page and can advance to another p
 it('settles exact project rows and notices atomically across failed revoke and restart', () => {
   const sequence = 1
   enqueueProjectClientFirstMail(db, mail, pairing)
-  const bot = db.enqueueFederationRelay({
+  const bot = db.relayQueue.enqueueFederationRelay({
     dispatchId: conversationId,
     direction: 'to_worker',
     kind: 'client_reply',
     messageId: 'msg_59ccbd45e112',
     payload: '{}'
   })
-  const reply = db.enqueueFederationRelay({
+  const reply = db.relayQueue.enqueueFederationRelay({
     dispatchId: conversationId,
     direction: 'to_worker',
     kind: PROJECT_CLIENT_REPLY_KIND,
@@ -266,7 +266,9 @@ it('settles exact project rows and notices atomically across failed revoke and r
     BEGIN SELECT RAISE(ABORT, 'notice write failed'); END
   `)
   expect(() => settleRevokedProjectClientMail(db, pairing, 5)).toThrow('notice write failed')
-  expect(db.getFederationRelayItem(conversationId, 'to_worker', sequence)?.acked_at).toBeNull()
+  expect(
+    db.relayItems.getFederationRelayItem(conversationId, 'to_worker', sequence)?.acked_at
+  ).toBeNull()
   expect(db.db.prepare('SELECT id FROM messages').all()).toHaveLength(0)
   db.db.exec('DROP TRIGGER fail_project_notice')
   db.close()
@@ -278,12 +280,14 @@ it('settles exact project rows and notices atomically across failed revoke and r
     { notice: { requestId: 'msg_59ccbd45e113', reasonCode: 'unauthorized' } }
   ])
   expect(settleRevokedProjectClientMail(db, pairing, 5)).toEqual([])
-  expect(db.getFederationRelayItem(conversationId, 'to_worker', bot.sequence)?.acked_at).toBeNull()
   expect(
-    db.getFederationRelayItem(newer.dispatch_id, 'to_worker', newer.sequence)?.acked_at
+    db.relayItems.getFederationRelayItem(conversationId, 'to_worker', bot.sequence)?.acked_at
   ).toBeNull()
   expect(
-    db.getFederationRelayItem(
+    db.relayItems.getFederationRelayItem(newer.dispatch_id, 'to_worker', newer.sequence)?.acked_at
+  ).toBeNull()
+  expect(
+    db.relayItems.getFederationRelayItem(
       otherInstallation.dispatch_id,
       'to_worker',
       otherInstallation.sequence

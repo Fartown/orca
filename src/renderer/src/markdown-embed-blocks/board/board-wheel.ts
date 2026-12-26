@@ -1,4 +1,4 @@
-import { getWheelDeltaPixels } from '@/components/editor/viewer-viewport/image-viewer-zoom'
+import { getWheelDeltaPixels } from '@/lib/editor/view-state/image-viewer-zoom'
 import type { BoardView } from '../../../../shared/markdown-embed-blocks/board/board-view'
 
 /** The most one wheel event zooms, which makes a mouse wheel's notch a quarter. */

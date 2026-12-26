@@ -88,10 +88,11 @@ function matchesMailbox(db: OrchestrationDb, requested: string, actual: string):
     return false
   }
   const id = actual.slice('dispatch:'.length)
-  const owner = db.getDispatchContextById(id)
+  const owner = db.dispatches.getDispatchContextById(id)
   return (
-    (owner ? owner.assignee_handle : db.getRemoteDispatchAttachment(id)?.terminal_handle) ===
-    requested
+    (owner
+      ? owner.assignee_handle
+      : db.remoteAttachments.getRemoteDispatchAttachment(id)?.terminal_handle) === requested
   )
 }
 
@@ -101,7 +102,7 @@ export function matchTerminalMail(
   timestamp: number | null,
   resolve: (address: string) => string | null
 ): MessageRow[] | null {
-  if (notice.run && !db.getRunMailboxOwnerIdsForHandle(notice.terminal).includes(notice.run)) {
+  if (notice.run && !db.runs.getRunMailboxOwnerIdsForHandle(notice.terminal).includes(notice.run)) {
     return null
   }
   const ids = notice.ids ?? (timestamp ? historicalIds(db, notice.mailbox, timestamp) : [])

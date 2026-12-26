@@ -9,7 +9,7 @@ import {
   type MarkdownTarget
 } from '@/components/markdown-review-anchor-recovery/move-markdown-note'
 import type { StateCreator } from 'zustand'
-import type { AppState } from '../../types'
+import type { AppState, AppStoreSet } from '../../types'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import {
   createDeliveredDiffCommentMatcher,
@@ -20,7 +20,7 @@ import {
 import {
   diffCommentSendKey,
   holdNotesForSend
-} from '@/components/notes/delivery/notes-send-in-flight'
+} from '@/store/slices/diff-comments/notes-send-in-flight'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import {
   enqueueDiffCommentPersist,
@@ -79,7 +79,7 @@ export type { DiffCommentDeliverySnapshot } from '../../../../../shared/file-rev
 const cleanupsInFlight = new Set<string>()
 
 function markDeliveredDiffCommentsSent(
-  set: Parameters<StateCreator<AppState>>[0],
+  set: AppStoreSet,
   get: () => AppState,
   owner: DiffCommentOwner,
   snapshots: readonly DiffCommentDeliverySnapshot[]

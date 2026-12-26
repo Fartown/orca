@@ -44,6 +44,7 @@ export const NESTED_REPO_SOURCE_CONTROL_METHODS = [
     name: 'nestedRepos.workspaceStatus',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: WorkspaceNestedReposParams,
     handler: (params, { runtime }) => readWorkspaceNestedReposStatus(runtime.requireStore(), params)
   }),
@@ -51,6 +52,7 @@ export const NESTED_REPO_SOURCE_CONTROL_METHODS = [
     name: 'nestedRepos.repoFileDiff',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: RepoFileDiffParams,
     handler: async (params, { runtime }) =>
       readRepoWorkingTreeFileDiff(
@@ -65,6 +67,7 @@ export const NESTED_REPO_SOURCE_CONTROL_METHODS = [
     name: 'nestedRepos.repoBranchCompare',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: RepoBranchCompareParams,
     handler: async (params, { runtime }) => {
       const store = runtime.requireStore()
@@ -90,6 +93,7 @@ export const NESTED_REPO_SOURCE_CONTROL_METHODS = [
     name: 'nestedRepos.repoBranchFileDiff',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: RepoBranchFileDiffParams,
     handler: async (params, { runtime }) =>
       readRepoBranchFileDiff(await authorizeRepoRoot(runtime.requireStore(), params.repoRootPath), {

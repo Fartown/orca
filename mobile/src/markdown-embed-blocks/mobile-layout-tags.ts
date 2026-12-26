@@ -1,4 +1,5 @@
 import type StateBlock from 'markdown-it/lib/rules_block/state_block.mjs'
+import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs'
 import type { Nodes, Parent, Root, RootContent } from 'mdast'
 import {
   calloutLook,
@@ -14,6 +15,7 @@ import {
 } from '../../../src/shared/markdown-embed-blocks/layout-tag'
 import { holdsBlocks, layOutTags } from '../../../src/shared/markdown-embed-blocks/layout-tree'
 import type { Token } from '../components/markdown/blocks/mobile-markdown-code-nodes'
+import type { MathEnv } from '../components/markdown/math/mobile-markdown-math'
 import type { TableCell } from './html-blocks'
 import { keepLooks } from './html-looks'
 import { followTables, layOutTables, mentionsTable, noTables } from './html-tables'
@@ -54,6 +56,54 @@ export function layoutTagLine(
     state.line = startLine + 1
   }
   return true
+}
+
+/** Stands for the `<` and `>` of a held tag: the parser takes this character out of every source. */
+const HELD = '\0'
+
+const holdsTags = ({ env, src }: StateCore): boolean =>
+  env.chatMath === true && mentionsLayoutTag(src)
+
+const eachToken = (tokens: readonly Token[], change: (token: Token) => void): void =>
+  tokens.forEach((token) => {
+    change(token)
+    token.children?.forEach(change)
+  })
+
+/** Chat shows a tag it does not know as typed; as on desktop, that rule never sees a layout tag. */
+export function holdLayoutTags(state: StateCore): void {
+  if (!holdsTags(state)) {
+    return
+  }
+  eachToken(state.tokens, (token) => {
+    if (token.type !== 'html_block' && token.type !== 'html_inline') {
+      return
+    }
+    const { content } = token
+    let held = ''
+    let read = 0
+    for (const { start, end } of readLayoutTags(content)) {
+      held += content.slice(read, start) + HELD + content.slice(start + 1, end - 1) + HELD
+      read = end
+    }
+    token.content = held + content.slice(read)
+  })
+}
+
+const releaseTags = (text: string): string =>
+  text.includes(HELD) ? text.replace(new RegExp(`${HELD}([^${HELD}]*)${HELD}`, 'g'), '<$1>') : text
+
+export function releaseLayoutTags(state: StateCore): void {
+  if (!holdsTags(state)) {
+    return
+  }
+  const { typedTags = [] }: MathEnv = state.env
+  typedTags.forEach((tag, index) => {
+    typedTags[index] = releaseTags(tag)
+  })
+  eachToken(state.tokens, (token) => {
+    token.content = releaseTags(token.content)
+  })
 }
 
 function layoutOf({ name, attributes }: LayoutTag): MobileLayout {

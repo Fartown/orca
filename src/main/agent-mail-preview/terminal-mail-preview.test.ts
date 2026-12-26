@@ -14,7 +14,7 @@ it('never attributes identical legacy previews to the wrong terminal', () => {
     const legacy =
       '✉ 【校对】「完成」 · You have 1 orchestration message. Run `orca orchestration check --terminal term_inbox`.'
     const add = (id: string, from: string) => {
-      db.insertMessage({ id, from, to: 'term_inbox', subject: '', body: '完成' })
+      db.messages.insertMessage({ id, from, to: 'term_inbox', subject: '', body: '完成' })
       db.db.prepare("UPDATE messages SET delivered_at = '2026-12-22 00:00:00' WHERE id = ?").run(id)
     }
     add('msg_111111111111', 'term_first')
@@ -40,19 +40,19 @@ it('never attributes identical legacy previews to the wrong terminal', () => {
 it('accepts a dispatch receipt only for its assigned terminal', () => {
   const db = new OrchestrationDb(':memory:')
   try {
-    const run = db.createRun({
+    const run = db.runs.createRun({
       objective: 'review',
       coordinatorHandle: 'term_coordinator',
       coordinatorPaneKey: null
     })
-    const task = db.createTask({ spec: 'review', runId: run.id })
-    const dispatch = db.createDispatchContext({
+    const task = db.tasks.createTask({ spec: 'review', runId: run.id })
+    const dispatch = db.dispatches.createDispatchContext({
       taskId: task.id,
       assigneeHandle: 'term_worker',
       creator: { kind: 'system' },
       maxDepth: 1
     })
-    db.insertMessage({
+    db.messages.insertMessage({
       id: 'msg_444444444444',
       from: 'term_coordinator',
       to: `dispatch:${dispatch.id}`,

@@ -70,6 +70,7 @@ export function useMarkdownPreviewAnnotationRenderers({
     sourceRelativePath,
     openNote,
     keepOpenNoteOn,
+    closeOpenNote,
     activeAnnotationBlockKey,
     setActiveAnnotationBlockKey,
     annotationSelection,
@@ -153,8 +154,11 @@ export function useMarkdownPreviewAnnotationRenderers({
           ...(markdownAnchor ? [started.operationId] : [])
         )
         if (result) {
-          draft.current = null
-          setActiveAnnotationBlockKey(null)
+          // Another composer may have been opened while this one was saving.
+          if (draft.current === started) {
+            draft.current = null
+          }
+          closeOpenNote(open?.written)
           return true
         }
         // The composer keeps the draft for retry.
@@ -315,6 +319,7 @@ export function useMarkdownPreviewAnnotationRenderers({
       positions,
       rootRef,
       openNote,
+      closeOpenNote,
       activeReviewCommentId,
       attentionReviewCommentId,
       addDiffComment,

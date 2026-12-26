@@ -9,13 +9,13 @@ import {
 } from 'react'
 import { useVirtualizer, type Range } from '@tanstack/react-virtual'
 import type { Components } from 'react-markdown'
-import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
+import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { KeptTree } from '@/markdown-embed-blocks/KeptMarkdown'
 import { withPagesAround, type PreviewNotes } from '@/markdown-embed-blocks/preview-pages'
 import { useKeptRows } from '@/markdown-embed-blocks/use-kept-rows'
-import { scrollTopCache } from '@/components/editor/model-lifetime/retention/editor-view-state-cache'
+import { scrollTopCache } from '@/lib/editor/view-state/editor-view-state-cache'
 import { scrollMarkdownPreviewVirtualizer } from './markdown-preview-anchor-navigation'
 import type { MarkdownPreviewSearchInstance } from '../search/markdown-preview-search'
 import { useMarkdownPreviewSearchReveal } from '../search/use-markdown-preview-search-reveal'
@@ -73,6 +73,7 @@ export function VirtualMarkdownPreviewBody({
   activeMatchIndex,
   searchInstance,
   scrollCacheKey,
+  scrollMarks,
   activeAnnotationBlockKey
 }: {
   inert: boolean
@@ -88,6 +89,7 @@ export function VirtualMarkdownPreviewBody({
   activeMatchIndex: number
   searchInstance: MarkdownPreviewSearchInstance
   scrollCacheKey: string
+  scrollMarks: ProgrammaticScrollMarks
   activeAnnotationBlockKey: string | null
 }) {
   const t = useTranslate()
@@ -98,7 +100,6 @@ export function VirtualMarkdownPreviewBody({
     rowKeys: readonly string[]
   } | null>(null)
   const { rowKeys, names, held, available } = useKeptRows(document, rendered)
-  const [scrollMarks] = useState(createProgrammaticScrollMarks)
   const [anchor, setAnchor] = useState<PreviewReveal | null>(null)
   const virtualBodyRef = useRef<HTMLDivElement>(null)
   const activeMatch = matches[activeMatchIndex]

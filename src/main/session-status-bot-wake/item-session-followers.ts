@@ -1,11 +1,11 @@
 // The bot's open items that follow a session, read from its items store. Read only when a session
 // changes state; each item's events are read again only after the item itself changed.
-import { BOT_ITEM_OPEN_STATUSES } from '../../shared/bots/bot-items'
+import { BOT_ITEM_OPEN_STATUSES } from '../../shared/bots/items/bot-items'
 import {
   readFollowedItem,
   type FollowingItem
 } from '../../shared/session-status-bot-wake/item-session-follow-rules'
-import type { BotItemsRemote } from '../bots/bot-items-ops'
+import type { BotItemsRemote } from '../bots/items/bot-items-ops'
 
 export const FOLLOWERS_FRESH_MS = 15_000
 export const FOLLOWING_ITEMS_MAX = 200

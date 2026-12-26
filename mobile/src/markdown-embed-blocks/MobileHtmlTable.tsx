@@ -6,9 +6,13 @@ import type {
   ParagraphText
 } from '../components/markdown/blocks/mobile-markdown-blocks'
 import { TABLE_MEASURED_TEXT_SIZE } from '../components/markdown/blocks/mobile-markdown-table-columns'
-import { MobileMarkdownTable } from '../components/markdown/blocks/MobileMarkdownTable'
-import { DEFAULT_MARKDOWN_TONE } from '../components/markdown/mobile-markdown-styles'
+import {
+  MarkdownTableContext,
+  MobileMarkdownTable
+} from '../components/markdown/blocks/MobileMarkdownEdgeFadeScroll'
+import { DEFAULT_MARKDOWN_TONE, stylesSheet } from '../components/markdown/mobile-markdown-styles'
 import { spacing } from '../theme/mobile-theme'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import type { TableCell } from './html-blocks'
 import { keyOf } from './kept-blocks'
@@ -53,9 +57,11 @@ export function MobileHtmlTable({
   children: (content: Blockquote, ctx: MarkdownBlockContext, text: ParagraphText) => ReactNode
 }) {
   const dark = useMobileColorScheme() === 'dark'
+  // Merged and filled cells need the lines of a document's table, in a chat too.
+  const grid = useThemedStyles(stylesSheet)
   const { styles: sheet, textScale, lineSpacing, fontFamily } = ctx
-  const { borderColor, color, fontSize, lineHeight, paddingHorizontal, paddingVertical } =
-    sheet.tableCell
+  const { borderColor, paddingHorizontal, paddingVertical } = sheet.tableCell
+  const { color, fontSize, lineHeight } = sheet.tableCellText
   const size = { fontSize: fontSize * textScale, lineHeight: lineHeight * textScale * lineSpacing }
   const words: TextStyle = { ...size, color, ...(fontFamily && { fontFamily }) }
   const inner: MarkdownBlockContext = {
@@ -82,8 +88,8 @@ export function MobileHtmlTable({
     return { place, width: width && Math.min(widest, Math.max(narrowest, width)) }
   })
   return (
-    <MobileMarkdownTable styles={sheet}>
-      <View style={sheet.table}>
+    <MobileMarkdownTable styles={grid}>
+      <View style={grid.table}>
         <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
           <colgroup>
             {columns.map(({ place, width }) => (
@@ -121,7 +127,7 @@ export function MobileHtmlTable({
                             ? fill.dark
                             : fill.light
                           : isHead
-                            ? sheet.tableHeader.backgroundColor
+                            ? grid.tableHeader.backgroundColor
                             : undefined
                       }}
                     >
@@ -131,10 +137,13 @@ export function MobileHtmlTable({
                           minWidth: Math.max(narrowest - aroundWords, room)
                         }}
                       >
-                        {children(content, inner, {
-                          style: isHead ? [words, { fontWeight: '700' }] : words,
-                          selectable: true
-                        })}
+                        {/* Its pictures are blocks like those around the table, not thumbnails. */}
+                        <MarkdownTableContext value={false}>
+                          {children(content, inner, {
+                            style: isHead ? [words, { fontWeight: '700' }] : words,
+                            selectable: true
+                          })}
+                        </MarkdownTableContext>
                       </View>
                     </Tag>
                   )

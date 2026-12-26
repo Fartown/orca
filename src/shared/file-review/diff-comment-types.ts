@@ -25,6 +25,11 @@ export type MobileDiffReviewState = {
   files: Record<string, MobileDiffReviewFileState>
 }
 
+/** Request-only marker for a Viewed change sent with the legacy full snapshot. */
+export type MobileDiffReviewMutation = {
+  mobileDiffReviewFileKey?: string
+}
+
 export type DiffComment = NoteThread & {
   id: string
   worktreeId: string
@@ -48,6 +53,7 @@ export type DiffComment = NoteThread & {
   scope?: DiffReviewScope
   oldPath?: string
   diffIdentity?: string
+  unstagedDiffContentId?: string
   // Reserved for future "comments on the original side" — always 'modified' in v1.
   side: 'modified'
   markdownAnchor?: MarkdownNoteAnchor

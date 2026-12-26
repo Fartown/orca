@@ -16,30 +16,11 @@ import type {
 
 export const WORKTREE_ID = 'repo::/worktree'
 export const LIVE_LEAF_ID = '11111111-1111-4111-8111-111111111111'
-export const DEAD_LEAF_ID = '22222222-2222-4222-8222-222222222222'
 export const SIBLING_LEAF_ID = '33333333-3333-4333-8333-333333333333'
 export const UNOWNED: UnownedLiveTerminal = { unowned: true, recorded: null }
 
 export function listed(id: string): PtyListedSession {
   return { id, cwd: '/worktree', title: 'Codex', agentOwnership: 'present' }
-}
-
-export function sleepingRecord(
-  tabId: string,
-  leafId: string,
-  providerSessionId: string
-): SleepingAgentSessionRecord {
-  return {
-    paneKey: `${tabId}:${leafId}`,
-    tabId,
-    worktreeId: WORKTREE_ID,
-    agent: 'codex',
-    providerSession: { key: 'session_id', id: providerSessionId },
-    prompt: 'resume',
-    state: 'working',
-    capturedAt: 1,
-    updatedAt: 1
-  }
 }
 
 /** The gate's own fixtures index panes by leaf, so keep that map materialized. */

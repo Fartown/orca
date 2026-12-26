@@ -1,4 +1,4 @@
-import { BOT_ITEM_MAIL_SENDER } from '../../shared/bots/bot-item-mail-sender'
+import { BOT_ITEM_MAIL_SENDER } from '../../shared/bots/items/bot-item-mail-sender'
 import {
   ProjectMailAcknowledgmentSchema,
   type ProjectMailAcknowledgment,
@@ -84,19 +84,19 @@ export function commitProjectClientMail(
 ): ProjectClientMailAdmission {
   assertProjectClientMailIdentity(item)
   const { conversationId, messageId } = item
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     const replayed = replayProjectClientMail(db, item, pairing)
     if (replayed) {
       return { acknowledgment: replayed }
     }
 
     const first = item.kind === PROJECT_CLIENT_FIRST_MAIL_KIND
-    if (db.getPeerRunForConversation(conversationId)) {
+    if (db.peerRuns.getPeerRunForConversation(conversationId)) {
       throw requestMismatch('The incoming project conversation is already used by a Run.')
     }
     if (first) {
       if (
-        db.getPeerMailConversation(conversationId) ||
+        db.peerMail.getPeerMailConversation(conversationId) ||
         db.db
           .prepare('SELECT 1 FROM federation_relay_items WHERE dispatch_id = ? LIMIT 1')
           .get(conversationId)
@@ -116,8 +116,8 @@ export function commitProjectClientMail(
     const decision =
       mail &&
       from !== BOT_ITEM_MAIL_SENDER &&
-      !db.getPeerMailMessage(messageId) &&
-      !db.getMessageById(messageId) &&
+      !db.peerMail.getPeerMailMessage(messageId) &&
+      !db.inbox.getMessageById(messageId) &&
       (first ||
         (replyTo &&
           readProjectReplyAnchor(db, {
@@ -152,7 +152,7 @@ export function commitProjectClientMail(
     if (delivery) {
       const { mail, from, recipient } = delivery
       const mailboxTo = recipient.mailboxTo ?? recipient.to
-      const inserted = db.insertPeerMailMessage({
+      const inserted = db.peerMail.insertPeerMailMessage({
         conversationId,
         remoteParty: mail.binding.dbox.address,
         message: {

@@ -4,13 +4,14 @@ import { isRemoteRuntimeConnectionReady } from '../../ipc/runtime-environments/c
 import { getPreferredPairedRuntimeConnection } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { callRuntimeEnvironment } from '../../ipc/runtime-environments/requests/runtime-environment-transport-routing'
 import { startArtifactShareForMainProcess } from '../../self-hosted-artifacts/artifact-share-main-process'
-import { SkillCloudService } from '../../skills/cloud/skill-cloud-package-service'
 import {
   desktopWorkspaceSleepPlatform,
   installDesktopWorkspaceVmWaker
 } from '../../runtime/construction/desktop-workspace-services'
+import { forgetServersExcept } from '../../runtime/workspace-layout/remote-server-removed-servers'
 import {
   setAfterRuntimeEnvironmentRemoval,
+  setForgetRemovedRuntimeEnvironments,
   setBeforeRuntimeEnvironmentRemoval
 } from '../../ipc/runtime-environments/catalog/runtime-environment-removal-hooks'
 import { wireRecipeWorkspaceRemoval } from '../../ephemeral-vm/recipe-workspace-removal-wiring'
@@ -40,20 +41,24 @@ import { createOrchestrationEnvironmentTransport } from '../../ipc/runtime-envir
 import { createRemoteServerLayoutTransport } from '../../ipc/runtime-environments/workspace-layout/remote-server-layout-transport'
 import { trackRuntimeEnvironmentVerifiedTransitions } from '../../ipc/runtime-environments/status/runtime-environment-verified-transitions'
 import { onRuntimeEnvironmentStatusPublished } from '../../ipc/runtime-environments/status/runtime-environment-status-owner'
+import { installOrcadMigrationSettledServerDrafts } from '../../persistence/migrating-orcad-catalog/retained-source/orcad-migration-source-retention'
+import { readStayingHandOver } from '../../persistence/moving-wsl-projects/desktop-state/wsl-move-staying-hand-over'
+import { readKeptWslMoveUnsavedEdits } from '../../persistence/moving-wsl-projects/desktop-state/wsl-move-unsaved-edits'
+import { isWslMoveWindowWriteHeld } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-window-write-hold'
 import { installWslOrcadAccountShim } from '../wsl-startup/wsl-orcad-account-env-wiring'
 import { codexStructuredLaunchHomeResolvers } from '../agent-accounts/codex-launch-preparation'
 import { recordObservedAgentStatusPaneIdentity } from '../../runtime/terminal/identity/agent-status-observed-pane-identity'
 import { bindTerminalPaneStatusLifecycle } from '../../ipc/pty/pane/terminal-pane-status-lifecycle'
 import { startAgentStateRulesLiveUpdates } from '../../runtime/agent-state-rules/agent-state-rules-live-update'
 import { recordDurableCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
-import { installLegacyJournalRetirementReporting } from '../../native-chat/agent-session-journal/journal-legacy-retirement-reporting'
+import { installLegacyJournalRetirementReporting } from '../../native-chat/agent-session-journal/legacy-retirement/journal-legacy-retirement-reporting'
 import { providePairedDesktopComputerName } from '../../ipc/runtime-environments/connections/paired-desktop-account-declaration'
-import type { RuntimeDesktopHostPorts } from '../../backend/runtime-desktop-host-ports'
+import type { RuntimeDesktopHostPorts } from '../../host/runtime-desktop-host-ports'
 import { fullAppWindows, onAppWindowsChanged } from '../../window/app-window-registry'
 import {
   attachSharedRuntimeHostPorts,
   bindSharedRuntimeAgentHooks,
-  configureSharedBotShareClient,
+  configureSharedCloudServices,
   createSharedOrcaRuntime
 } from '../../backend/shared-runtime-construction'
 
@@ -160,7 +165,7 @@ export function initializeMainProcessRuntime(
   deps.registerCleanup(disposeIssueLinkTitleFill)
   bindTerminalPaneStatusLifecycle(runtime, store)
   core.runtime = runtime
-  // Wire the single ownership reader at runtime creation so desktop, serve, and no-profile paths never run unwired (N1).
+  // Wire the single ownership reader at runtime creation so desktop, serve, and no-profile paths never run unwired.
   setWindowOwnershipReader(runtime.windowOwnership)
   deps.registerCleanup(() => setWindowOwnershipReader(null))
   providePairedDesktopComputerName(() => runtime.readMachineName())
@@ -176,9 +181,17 @@ export function initializeMainProcessRuntime(
   runtime.remoteServerLayouts.partitions.initialize(getProfileUserDataPath(), {
     getLiveWindowKeys: () => fullAppWindows().map((entry) => entry.windowKey),
     readStoredSession: (hostId) => store.getWorkspaceSession(hostId),
+    listSavedSessionHostIds: () => store.getWorkspaceSessionHostIds(),
+    flushStoredSessions: () =>
+      store.flushPendingOrThrowAsync({ drainToStableGeneration: false, trackedOnly: true }),
     onHandBackToStore: (hostId, session) => {
-      store.handBackDowngradedRuntimeSession(hostId, session)
+      store.parts.sessions.handBackDowngradedRuntimeSession(hostId, session)
     },
+    readMovedDrafts: (id) => {
+      const staying = readStayingHandOver(userDataPath, id)
+      return staying ? staying.release : readKeptWslMoveUnsavedEdits(store, userDataPath, id)
+    },
+    isMoveReloadPending: isWslMoveWindowWriteHeld,
     onFreezeChanged: (environmentId, frozen) => {
       for (const entry of fullAppWindows()) {
         if (!entry.window.isDestroyed() && !entry.window.webContents.isDestroyed()) {
@@ -190,6 +203,8 @@ export function initializeMainProcessRuntime(
       }
     }
   })
+  installOrcadMigrationSettledServerDrafts(runtime.remoteServerLayouts.partitions.overlay)
+  deps.registerCleanup(() => installOrcadMigrationSettledServerDrafts(null))
   const detachWindowWatch = onAppWindowsChanged((event) => {
     if (event.type === 'unregistered' && event.entry.trust === 'full') {
       runtime.remoteServerLayouts.onWindowClosed(event.entry.windowKey)
@@ -214,6 +229,9 @@ export function initializeMainProcessRuntime(
   setBeforeRuntimeEnvironmentRemoval(async (environmentId) =>
     (await pairedServerAskRemoval()).settlePairedServerAsksOnRemoval(runtime, environmentId)
   )
+  setForgetRemovedRuntimeEnvironments((isKept) =>
+    forgetServersExcept(runtime.remoteServerLayouts, isKept)
+  )
   setAfterRuntimeEnvironmentRemoval(async (environmentId) => {
     runtime.remoteServerLayouts.forgetEnvironment(environmentId, { removeLastSeen: true })
     ;(await pairedServerAskRemoval()).settleRemovedPairedServerAsks(runtime, environmentId)
@@ -236,8 +254,6 @@ export function configureRuntimeServices(
   if (!claudeAccounts || !codexAccounts || !rateLimits) {
     throw new Error('Account services must be initialized before runtime wiring')
   }
-  // Why: this fork shares files from the computer that holds them over the local network; the
-  // cloud artifact service stays unregistered so no path can publish workspace files off-network.
   startArtifactShareForMainProcess({
     settings: store,
     userDataPath,
@@ -253,8 +269,11 @@ export function configureRuntimeServices(
       )
     }
   })
-  runtime.setSkillCloudService(new SkillCloudService(userDataPath))
-  configureSharedBotShareClient(runtime, { userDataPath, isPackaged })
+  configureSharedCloudServices(runtime, {
+    userDataPath,
+    isPackaged,
+    getSettings: () => store.getSettings()
+  })
   runtime.setAccountServices({ claudeAccounts, codexAccounts, rateLimits })
   installWslOrcadAccountShim(store)
   runtime.setCommitMessageAgentEnvironmentResolvers({

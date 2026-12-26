@@ -10,10 +10,7 @@ import {
 } from './project-logical-groups'
 import { resolveManagedHostFolding } from './project-managed-host-folding'
 import {
-  encodeHostCheckoutSelector,
   encodeHostProjectSelector,
-  encodeProjectDefaultSelector,
-  isLocalSyntheticProjectId,
   ProjectEquivalenceError,
   selectGroupByExternalSelector,
   throwAmbiguousProject,
@@ -33,10 +30,7 @@ import type {
 
 export {
   determineMatchSource,
-  encodeHostCheckoutSelector,
   encodeHostProjectSelector,
-  encodeProjectDefaultSelector,
-  isLocalSyntheticProjectId,
   ProjectEquivalenceError,
   resolveManagedHostFolding,
   type ManagedHostFoldResolution,

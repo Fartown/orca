@@ -1,7 +1,7 @@
 import type { MentionFileSearch } from '../../../../workspace-session-mentions/use-mention-file-query'
 import { confirmComposerSuggestion } from '../../../../workspace-session-mentions/mention-menu'
 import {
-  useMentionSearchPending,
+  useMentionSearch,
   useWorkspaceMentionMenu
 } from '../../../../workspace-session-mentions/use-workspace-mention-menu'
 import type { MobileMentions } from '../../../../workspace-session-mentions/use-mobile-mentions'
@@ -29,6 +29,7 @@ import {
   narrowedMenuItems,
   leadingSkillToken,
   mobileComposerSkillTokens,
+  openFileMenuEdit,
   type MobileComposerStructuredCatalog
 } from './mobile-native-chat-composer-menu'
 import {
@@ -49,6 +50,8 @@ type MenuKind = 'skill' | 'command'
 export function useMobileNativeChatComposerMenu(input: {
   workspaceMentions?: MobileMentions
   value: string
+  /** The images its `[Image #N]` name, and the draft they are in. */
+  attached?: { draft: string | null | undefined; images: readonly { id: string }[] }
   onChangeText: (text: string) => void
   agent: string | null
   /** Undefined on a terminal-backed chat. */
@@ -85,7 +88,7 @@ export function useMobileNativeChatComposerMenu(input: {
 }) {
   const { value, onChangeText, agent, structuredCatalog, filePaths, roomMentions, skillDiscovery } =
     input
-  const field = useBotMentionField(value)
+  const field = useBotMentionField(value, input.attached?.images, input.attached?.draft)
   const { cursor, place: placeCaret } = field
   const [menuKind, setMenuKind] = useState<MenuKind | null>(null)
 
@@ -126,7 +129,9 @@ export function useMobileNativeChatComposerMenu(input: {
 
   const workspaceMenu = useWorkspaceMentionMenu(input, setDraft, placeCaret)
   const botMenu = workspaceMenu.bots
+  // Triggers read only the text before the caret, so edits after it rebuild nothing.
   const beforeCaret = value.slice(0, cursor)
+  const fileOnlyActive = botMenu.isFileOnlyActive(beforeCaret)
   const autocomplete = useMemo(
     () =>
       deriveComposerAutocomplete(
@@ -139,7 +144,7 @@ export function useMobileNativeChatComposerMenu(input: {
         null,
         catalog.sessionSkills,
         commandAvailable,
-        botMenu.nameMatches,
+        fileOnlyActive ? undefined : botMenu.nameMatches,
         workspaceMenu.sessionNameMatches
       ),
     [
@@ -147,21 +152,32 @@ export function useMobileNativeChatComposerMenu(input: {
       catalog,
       commandAvailable,
       input.skillsOnly,
+      fileOnlyActive,
       botMenu.nameMatches,
       workspaceMenu.sessionNameMatches
     ]
   )
   const mention = autocomplete.mode === 'mention' ? autocomplete : null
-  const waitingForFiles = useMentionSearchPending(mention, !!roomMentions, input, botMenu)
+  const search = useMentionSearch(mention, beforeCaret, input, botMenu)
+  const { waitingForFiles, isFileOnlyMention } = search
   const rows = useMemo<ComposerMenuRow[]>(() => {
     if (autocomplete.mode === 'mention') {
-      return workspaceMenu.rows(autocomplete, waitingForFiles ? [] : filePaths, roomMentions)
+      const files = waitingForFiles ? [] : filePaths
+      return workspaceMenu.rows(autocomplete, files, isFileOnlyMention, roomMentions)
     }
     if (autocomplete.mode !== 'slash') {
       return []
     }
     return narrowedMenuItems(boundedMenuItems(autocomplete.items), menuKind)
-  }, [autocomplete, filePaths, menuKind, roomMentions, waitingForFiles, workspaceMenu.rows])
+  }, [
+    autocomplete,
+    filePaths,
+    isFileOnlyMention,
+    menuKind,
+    roomMentions,
+    waitingForFiles,
+    workspaceMenu.rows
+  ])
 
   const { onNeedSkills, onSlashMenuOpen, onSlashMenuDemand } = input
   // Scan disk skills only once a token needs them, as desktop does.
@@ -216,6 +232,7 @@ export function useMobileNativeChatComposerMenu(input: {
       return
     }
     setMenuKind(null)
+    botMenu.clearFileOnly()
     // Restore page field focus after a menu tap so typing continues at the inserted pick.
     input.focusField()
     if (isMentionBotRow(row)) {
@@ -276,10 +293,10 @@ export function useMobileNativeChatComposerMenu(input: {
   }
 
   const openFileMenu = (): void => {
-    const before = value.slice(0, cursor)
-    const lead = before.length === 0 || /\s$/.test(before) ? '@' : ' @'
-    setDraft(before + lead + value.slice(cursor))
-    placeCaret(before.length + lead.length)
+    const next = openFileMenuEdit(value, cursor)
+    botMenu.openFileOnly(next.triggerKey)
+    setDraft(next.draft)
+    placeCaret(next.caret)
     input.focusField()
   }
 

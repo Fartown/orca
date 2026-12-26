@@ -10,7 +10,7 @@ type SessionContinuationActions = (
 ) => ActionSheetAction[]
 
 type ContinuationSheetScope = Parameters<typeof useMobileSessionContinuationScope>[0] & {
-  sessionTabs: MobileSessionTab[]
+  tabState: { sessionTabs: MobileSessionTab[] }
 }
 
 const SessionContinuationActionsContext = createContext<SessionContinuationActions | undefined>(
@@ -30,7 +30,7 @@ function useMobileSessionContinuationSheet(scope: ContinuationSheetScope) {
     sessionContinuationActions: (terminalHandle: string, dismiss: () => void) =>
       getMobileSessionContinuationActions({
         terminalHandle,
-        tabs: scope.sessionTabs.filter(
+        tabs: scope.tabState.sessionTabs.filter(
           (tab): tab is Extract<MobileSessionTab, { type: 'terminal' }> => tab.type === 'terminal'
         ),
         onDismiss: dismiss,

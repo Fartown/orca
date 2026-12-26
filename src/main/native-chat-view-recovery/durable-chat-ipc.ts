@@ -36,7 +36,7 @@ const TerminalTarget = z.object({
 })
 
 export function registerTerminalChatHandlers(runtime: OrcaRuntimeService): void {
-  registerLazyNativeChatHandlers()
+  registerLazyNativeChatHandlers(ipcMain)
   registerDurableChatHandlers(runtime)
 }
 

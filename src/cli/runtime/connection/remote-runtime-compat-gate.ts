@@ -1,4 +1,8 @@
-import type { PairedRuntimeConnection } from '../../../shared/remote-runtime/pairing/paired-runtime-connection'
+import { isHostPlatform } from '../../../shared/execution-host/host-platform-label'
+import {
+  pairedRuntimeConnectionToken,
+  type PairedRuntimeConnection
+} from '../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import {
   describeRuntimeCompatBlock,
   evaluateRuntimeCompat
@@ -15,6 +19,7 @@ import type {
 import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { recordRuntimeEnvironmentUsage } from '../../../shared/remote-runtime/host-store/runtime-environment-usage-record'
 import { prepareRecipeVmEnvironmentCall } from '../pairing/recipe-vm-wake-gate'
+import { sendReconnectingWslHost } from '../pairing/wsl-host-reconnect-gate'
 import { resolveRemoteConnection } from '../pairing/runtime-remote-pairing'
 import { RuntimeClientError, RuntimeRpcFailureError } from './types'
 import { listEnvironments } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
@@ -42,7 +47,8 @@ export class RemoteRuntimeCompatGate {
     private readonly userDataPath: string,
     /** For a relayed WSL host, the paired machine it is reached through. */
     private readonly environmentSelector: string | null,
-    private readonly relayed: RelayedWslRoute | null = null
+    private readonly relayed: RelayedWslRoute | null = null,
+    private readonly mayAskWslReconnect = false
   ) {}
 
   async send<TResult>(args: {
@@ -51,12 +57,13 @@ export class RemoteRuntimeCompatGate {
     method: string
     params: unknown
     timeoutMs: number
+    responseTimeoutMs?: number
     signal?: AbortSignal
     skipUsageRecord?: boolean
     envelope?: RuntimeOrchestrationEnvelope
     requestSelection?: RuntimeRequestSelection
-    /** `orca status` on a relayed WSL host: a probe that never wakes it. */
-    relayedStatusProbe?: boolean
+    /** `orca status` on a WSL host: a probe that never wakes or reconnects it. */
+    statusProbe?: boolean
   }): Promise<RuntimeRpcResponse<TResult>> {
     // A recipe VM's server is gone while the VM sleeps; only the desktop that owns it can wake it.
     if (
@@ -78,6 +85,43 @@ export class RemoteRuntimeCompatGate {
     if (this.relayed) {
       return await this.sendRelayed(args, connection, this.relayed)
     }
+    const response = await this.sendToSavedServer<TResult>(args, connection)
+    if (response.ok) {
+      this.recordUsage(
+        args,
+        this.connectionAfterWake ?? connection,
+        response._meta.runtimeId,
+        args.method === 'status.get' ? response.result : undefined
+      )
+    }
+    return response
+  }
+
+  private async sendToSavedServer<TResult>(
+    args: Parameters<RemoteRuntimeCompatGate['send']>[0],
+    connection: PairedRuntimeConnection
+  ): Promise<RuntimeRpcResponse<TResult>> {
+    const { userDataPath, environmentSelector } = this
+    if (!environmentSelector || !this.mayAskWslReconnect || args.statusProbe) {
+      return await this.sendDirect<TResult>(args, connection)
+    }
+    return await sendReconnectingWslHost(
+      { userDataPath, environmentSelector, timeoutMs: args.timeoutMs, signal: args.signal },
+      (timeoutMs, reloaded) => {
+        if (reloaded) {
+          this.connectionAfterWake = reloaded
+          // A reconnect may have replaced the server, so check its version again.
+          this.checked = false
+        }
+        return this.sendDirect<TResult>({ ...args, timeoutMs }, reloaded ?? connection)
+      }
+    )
+  }
+
+  private async sendDirect<TResult>(
+    args: Parameters<RemoteRuntimeCompatGate['send']>[0],
+    connection: PairedRuntimeConnection
+  ): Promise<RuntimeRpcResponse<TResult>> {
     if (!args.requestSelection && (this.checked || args.method === 'status.get')) {
       return args.transport.sendWebSocketRequest<TResult>(
         connection,
@@ -85,7 +129,8 @@ export class RemoteRuntimeCompatGate {
         args.params,
         args.timeoutMs,
         args.envelope,
-        args.signal
+        args.signal,
+        args.responseTimeoutMs
       )
     }
     return args.transport.sendWebSocketRequestWithStatusPreflight<TResult>(
@@ -98,16 +143,34 @@ export class RemoteRuntimeCompatGate {
           throw new RuntimeRpcFailureError(response)
         }
         this.noteVerifiedStatus(response.result)
-        if (this.environmentSelector && !args.skipUsageRecord) {
-          recordRuntimeEnvironmentUsage(this.userDataPath, this.environmentSelector, {
-            runtimeId: response._meta.runtimeId
-          })
-        }
+        this.recordUsage(args, connection, response._meta.runtimeId, response.result)
       },
       args.envelope,
       args.requestSelection,
-      args.signal
+      args.signal,
+      args.responseTimeoutMs
     )
+  }
+
+  // A relayed reply names the WSL host. Only its machine's preflight describes the pairing.
+  private recordUsage(
+    { skipUsageRecord }: { skipUsageRecord?: boolean },
+    connection: PairedRuntimeConnection,
+    runtimeId: string,
+    status?: unknown
+  ): void {
+    if (!this.environmentSelector || skipUsageRecord) {
+      return
+    }
+    const platform =
+      status && typeof status === 'object' && 'hostPlatform' in status
+        ? status.hostPlatform
+        : undefined
+    recordRuntimeEnvironmentUsage(this.userDataPath, this.environmentSelector, {
+      runtimeId,
+      hostPlatform: isHostPlatform(platform) ? platform : undefined,
+      pairingDeviceToken: pairedRuntimeConnectionToken(connection)
+    })
   }
 
   // Every relayed call is vetted on its own socket: the machine's status that vouches for the relay
@@ -120,6 +183,12 @@ export class RemoteRuntimeCompatGate {
   ): Promise<RuntimeRpcResponse<TResult>> {
     const name = await (this.relayMachineName ??= this.readMachineName(route.pairedEnvironmentId))
     const selection = args.requestSelection
+    // The host's status and the call ride different sockets here, so neither vouches for the other.
+    if (selection?.separateSocketRefusal) {
+      throw new RuntimeClientError('invalid_argument', selection.separateSocketRefusal, {
+        requestSent: false
+      })
+    }
     const statusOnly = args.method === 'status.get' && !selection
     const call = { method: args.method, params: args.params, envelope: args.envelope }
     if (this.relayedHostStatus && !selection && !statusOnly) {
@@ -128,7 +197,7 @@ export class RemoteRuntimeCompatGate {
     const read = () => this.readRelayedHostStatus<TResult>(args, connection, route, name)
     let status = await read()
     if (isHostUnreachable(status)) {
-      if (args.relayedStatusProbe) {
+      if (args.statusProbe) {
         return relayedProbeRefusal(status, name)
       }
       // The relay judges a link by the request that opens it: a status read is a probe it lets
@@ -164,7 +233,7 @@ export class RemoteRuntimeCompatGate {
     // `orca status`/`orca open` probe: tagged so the machine's relay never wakes the host for it.
     const response = await this.sendVetted<TResult>(args, connection, route, name, {
       method: 'status.get',
-      envelope: args.relayedStatusProbe ? { idlePassive: true } : undefined
+      envelope: args.statusProbe ? { idlePassive: true } : undefined
     })
     if (response.ok) {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a status.get reply is the host's RuntimeStatus.
@@ -205,13 +274,18 @@ export class RemoteRuntimeCompatGate {
         // The machine relays every call, so it must speak this client's protocol too.
         assertRuntimeCompatible(status.result)
         machineRuntimeId = status._meta.runtimeId
-        recordRuntimeEnvironmentUsage(this.userDataPath, route.pairedEnvironmentId, {
-          runtimeId: status._meta.runtimeId
-        })
+        this.recordUsage(args, connection, machineRuntimeId, status.result)
       },
-      { ...call.envelope, executionHost: route.executionHost },
+      {
+        ...call.envelope,
+        executionHost: route.executionHost,
+        // Not a status read: it is refused first, so one command makes one reconnect attempt.
+        ...(call.method === 'status.get' ? {} : { personAsked: true as const })
+      },
       call.selection,
-      args.signal
+      args.signal,
+      // Status and wake reads reuse these args; only the call itself may wait longer.
+      call.method === args.method ? args.responseTimeoutMs : undefined
     )
     return relayedRefusalForCli(response, { name, runtimeId: machineRuntimeId })
   }

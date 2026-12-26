@@ -10,12 +10,32 @@ import { normalizeExecutionHostConnectionId } from '../../../shared/session-name
 import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-types'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import {
+  workspaceOwnerKeys,
+  type WorktreeRuntimeOwnerState
+} from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { agentPaneConversationForEntry } from '@/store/slices/agent-status/conversation/agent-pane-conversation'
 import type { AppState } from '@/store/types'
 
+// SEAM_…_FIELDS marks a list of names, so the layout-writer ratchet does not count it as writes.
+const SEAM_PANE_NAME_SESSION_FIELDS = [
+  'tabsByWorktree',
+  'agentConversationsByPaneKey',
+  'terminalLayoutsByTabId',
+  'sleepingAgentSessionsByPaneKey'
+] as const
+
+/** Every store field livePaneNameSessionId reads. */
+export const livePaneNameSessionKeys = [
+  ...workspaceOwnerKeys,
+  ...SEAM_PANE_NAME_SESSION_FIELDS
+] as const
+
 /** Only a current row can use a retained pane identity for display. */
 export function livePaneNameSessionId(
-  state: AppState | undefined,
+  state:
+    | (WorktreeRuntimeOwnerState & Pick<AppState, (typeof SEAM_PANE_NAME_SESSION_FIELDS)[number]>)
+    | undefined,
   entry: AgentStatusEntry,
   host: ExecutionHostId,
   tab: TerminalTab

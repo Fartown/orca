@@ -1,5 +1,5 @@
 import type { AgentStatusOrchestrationContext } from '../../shared/agent-status/contracts/agent-status-types'
-import type { BotWorkspacePlace } from '../../shared/bots/bot-spawned-agent-mute'
+import type { BotWorkspacePlace } from '../../shared/bots/work/bot-spawned-agent-mute'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId

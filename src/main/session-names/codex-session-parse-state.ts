@@ -17,6 +17,7 @@ export type CodexSessionParseState = {
   /** Codex's own non-user classification (spawned agent, review, compaction); rejects the parse. */
   nonUserOrigin: CodexNonUserOrigin | null
   sawSessionMeta: boolean
+  inInitialContext: boolean
   historyMode: string | null
   /** Kept for the legacy title; native evidence is retained separately. */
   titleSource: 'meta' | 'user' | null
@@ -36,6 +37,7 @@ export function createCodexParseState(
     previousTotals: null,
     nonUserOrigin: null,
     sawSessionMeta: false,
+    inInitialContext: false,
     historyMode: null,
     titleSource: null
   }

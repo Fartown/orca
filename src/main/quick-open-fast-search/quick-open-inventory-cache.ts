@@ -3,12 +3,15 @@ import {
   throwIfSignalAborted,
   waitForPromiseWithSignal
 } from '../../shared/concurrency/abort-signal-reason'
-import { compareFileNames } from '../../shared/file-listing/file-name-sort'
 import {
   prepareQuickOpenFiles,
   rankQuickOpenFilesWithTotalCount,
   type QuickOpenIndexedFile
 } from '../../shared/quick-open/quick-open-path-search'
+import {
+  finalizeResults,
+  type QuickOpenRankedResult
+} from '../../shared/quick-open/quick-open-result-heap'
 
 const CHUNK_PATHS = 20_000
 const MAX_ENTRIES = 4
@@ -240,18 +243,20 @@ async function rankInventory(
   { chunks }: Inventory,
   { query, limit, signal }: InventorySearchRequest
 ): Promise<{ paths: string[]; totalCount: number }> {
-  const best: { path: string; score: number }[] = []
+  const best: QuickOpenRankedResult[] = []
   let totalCount = 0
   for (const chunk of chunks) {
     const ranked = rankQuickOpenFilesWithTotalCount(query, chunk, limit)
-    best.push(...ranked.results)
+    for (const result of ranked.results) {
+      best.push({ ...result, inputIndex: best.length })
+    }
     totalCount += ranked.totalCount
     // A 200k-file workspace ranks for tens of milliseconds; let the host breathe in between.
     await yieldToEventLoop()
     throwIfSignalAborted(signal)
   }
-  best.sort((a, b) => a.score - b.score || compareFileNames(a.path, b.path))
-  return { paths: best.slice(0, limit).map(({ path }) => path), totalCount }
+  const paths = finalizeResults(best).slice(0, limit)
+  return { paths: paths.map(({ path }) => path), totalCount }
 }
 
 const inventories = new QuickOpenInventoryCache()

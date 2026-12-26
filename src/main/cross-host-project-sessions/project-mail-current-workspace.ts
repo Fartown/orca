@@ -76,7 +76,9 @@ export function readProjectMailTerminal(
     }
     return { kind: 'rejected', reason: 'managed_worker' } as const
   }
-  const resource = db.getWorkerTerminalResourceByProcessIncarnation(terminal.processIncarnation)
+  const resource = db.workerTerminals.getWorkerTerminalResourceByProcessIncarnation(
+    terminal.processIncarnation
+  )
   if (resource?.ownership_state === 'owned' || resource?.ownership_state === 'transferred') {
     return { kind: 'rejected', reason: 'managed_worker' } as const
   }

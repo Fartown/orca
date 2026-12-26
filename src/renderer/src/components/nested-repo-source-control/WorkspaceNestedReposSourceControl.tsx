@@ -6,9 +6,6 @@ import {
   useRememberedRepoRoot
 } from '@/nested-repo-source-control/use-remembered-repo-root'
 import { useWorkspaceNestedRepos } from '@/nested-repo-source-control/use-workspace-nested-repos'
-import { TaskFolderPrStatusBadge } from '@/components/right-sidebar/source-control/panel/TaskFolderPrStatusBadge'
-import { TaskFolderRepoFilterBar } from '@/components/right-sidebar/source-control/panel/TaskFolderRepoFilterBar'
-import { TaskFolderStatusError } from '@/components/right-sidebar/source-control/panel/TaskFolderStatusError'
 import { useWslHostReadOutage } from '@/components/wsl-host-stopped/use-stopped-wsl-host'
 import { WslHostStoppedNotice } from '@/components/wsl-host-stopped/WslHostStoppedNotice'
 import {
@@ -18,10 +15,10 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { NestedRepoCard } from './NestedRepoCard'
+import { NestedReposFilterBar, PROJECT_SELECTION } from './NestedReposFilterBar'
 import { NestedReposIncompleteNotice } from './NestedReposIncompleteNotice'
-
-/** The filter bar's "All repos" selection: the project's own panel plus the nested repositories. */
-const PROJECT_SELECTION = 'all'
+import { NestedReposOutdatedHost } from './NestedReposOutdatedHost'
+import { NestedReposPrStatusBadge } from './NestedReposPrStatusBadge'
 
 type WorkspaceNestedReposSourceControlProps = {
   hostId: ExecutionHostId | null | undefined
@@ -48,11 +45,6 @@ export function WorkspaceNestedReposSourceControl({
   const nestedRepos = useMemo(() => status?.snapshot.repositories ?? [], [status])
   const nestedTotalChanges = useMemo(
     () => nestedRepos.reduce((sum, repo) => sum + repo.changes.length, 0),
-    [nestedRepos]
-  )
-  // The filter bar shows a bare name; a relative path tells `apps/web` from `services/web`.
-  const filterBarRepos = useMemo(
-    () => nestedRepos.map((repo) => ({ ...repo, displayName: repo.relativePath })),
     [nestedRepos]
   )
   const [selectedRepoRoot, setSelectedRepoRoot] = useRememberedRepoRoot(
@@ -88,15 +80,15 @@ export function WorkspaceNestedReposSourceControl({
   const filterBar =
     nestedRepos.length > 0 ? (
       <div className="order-first">
-        <TaskFolderRepoFilterBar
-          repositories={filterBarRepos}
+        <NestedReposFilterBar
+          repositories={nestedRepos}
           totalChanges={nestedTotalChanges}
           selectedRepoRoot={selectedRepoRoot}
           onSelectRepoRoot={setSelectedRepoRoot}
           onRefresh={() => void reload()}
           rightSlot={
             target.kind === 'local' ? (
-              <TaskFolderPrStatusBadge route={route} repositories={nestedRepos} members={[]} />
+              <NestedReposPrStatusBadge route={route} repositories={nestedRepos} />
             ) : null
           }
         />
@@ -142,7 +134,7 @@ export function WorkspaceNestedReposSourceControl({
           <div className="order-first flex items-start gap-2 border-b border-border/60 px-3 py-1.5 text-2xs text-muted-foreground">
             <span className="min-w-0 flex-1">
               {failure.kind === 'outdated-host' ? (
-                <TaskFolderStatusError route={route} failure={failure} inline />
+                <NestedReposOutdatedHost route={route} />
               ) : (
                 t(
                   'sourceControl.nestedRepos.loadFailed',

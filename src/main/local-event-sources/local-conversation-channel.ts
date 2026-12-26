@@ -81,7 +81,9 @@ export class LocalConversationChannel {
       onAgentPaneChange: deps.onAgentPaneChange,
       ...chatPromptReads(host.chat),
       onChatNews: (heard) =>
-        host.chat ? watchChatNews(host.chat, heard, LOCAL_CHAT_NEWS_SUBSCRIBER) : () => {},
+        host.chat
+          ? watchChatNews(host.chat, heard, undefined, true, LOCAL_CHAT_NEWS_SUBSCRIBER)
+          : () => {},
       chatTurnOrigin: (sessionId, turnAt) => deliveries.origin(sessionId, turnAt),
       chatTurnDelivered: facts.delivered,
       runningTurnReported: facts.reported,

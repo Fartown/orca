@@ -13,7 +13,7 @@ import { useSkillInspection, type InspectorProps } from './use-skill-inspection'
 import { inspectorTabs } from './skill-inspection-types'
 import { SkillFiles } from './SkillFiles'
 import { SkillOverview } from './SkillOverview'
-export type { Inspection, InspectorTab } from './use-skill-inspection'
+export type { Inspection } from './use-skill-inspection'
 export function SkillInspector(props: InspectorProps) {
   const model = useSkillInspection(props)
   const {

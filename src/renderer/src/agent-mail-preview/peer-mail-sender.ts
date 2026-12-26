@@ -3,12 +3,12 @@ import { peerMailSenderParty } from '../../../shared/agent-mail-preview/peer-mai
 import type { AgentMessageSender } from '../../../shared/agent-session/journal/agent-session-message-source'
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { readCachedCrossHostIndex } from '@/components/native-chat/messages/agent-senders/use-cross-host-sender-bot'
-import { useNativeChatTabOwnerWorktreeId } from '@/components/native-chat/pane/ownership/use-native-chat-tab-owner'
+import { readCachedCrossHostIndex } from '@/lib/agent-session/senders/use-cross-host-sender-bot'
+import { useNativeChatTabOwnerWorktreeId } from '@/lib/agent-session/tab-identity/use-native-chat-tab-owner'
 import {
   getReachableRuntimeEnvironmentIds,
   pickRuntimeEnvironmentSyncState
-} from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
 import { subscribeSharedBotHosts } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import {

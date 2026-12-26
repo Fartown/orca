@@ -108,7 +108,7 @@ export function takeProjectClientMailPage(
   args: ProjectClientMailSelection,
   validateWorkspace: (binding: ProjectMailBinding) => boolean = () => true
 ) {
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     const items: ReturnType<typeof projectClientMailWireItem>[] = []
     let remainingBytes = PROJECT_MAIL_PULL_CONTENT_BYTES
     const candidates = selectProjectClientMailBatch(db, args)
@@ -171,7 +171,7 @@ export function acknowledgeProjectClientMail(
   pairing: ProjectMailPairing,
   acknowledgments: readonly ProjectMailAcknowledgment[]
 ): { acknowledgments: ProjectMailAcknowledgment[]; notices: MessageRow[] } {
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     const confirmed: ProjectMailAcknowledgment[] = []
     const notices: MessageRow[] = []
     for (const receipt of acknowledgments) {
@@ -223,7 +223,7 @@ function settlePendingProjectClientMail(
   verdict: (binding: ProjectMailBinding, pairing: ProjectMailPairing) => PendingReason | undefined,
   fingerprint?: string
 ): MessageRow[] {
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     const notices: MessageRow[] = []
     const candidates = Array.from(pendingProjectClientMail(db, fingerprint))
     for (const candidate of candidates) {

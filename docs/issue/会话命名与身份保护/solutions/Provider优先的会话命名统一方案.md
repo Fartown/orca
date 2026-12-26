@@ -174,7 +174,7 @@ flowchart TD
 下方目录树是完整目标工作包；WP0a只按[首期接线目录](Claude在位会话活跃窗口保护方案.md#5-接线与状态设计)修改既有Hook入口、listener私有状态及必要测试，不以本树为由提前新建绑定/命名服务。
 
 - 实现前按AGENTS在独立功能分支/worktree登记公共命名slice的ownedPaths、seams、dependsOn；下面是计划落点，不是已新增源码。Issues注册能力不得为过gate被删除。
-- 遵循[SSH边界](../../../reference/ssh-execution-boundary.md)：执行host提供执行/身份事实，客户端维护UI投影；标题读不到不代表进程退出。固定使用live/unverifiable/exited；远端不可达不回本地读文件。folder Workspace与git worktree使用同一身份规则。
+- 遵循[SSH边界](../../../agents-md-refs/ssh-execution-boundary.md)：执行host提供执行/身份事实，客户端维护UI投影；标题读不到不代表进程退出。固定使用live/unverifiable/exited；远端不可达不回本地读文件。folder Workspace与git worktree使用同一身份规则。
 - 遵循[wire兼容](../../../reference/remote-wire-compatibility.md)：旧字段含义保留，新字段可选。停止旧快照生产、改变host发布内容也是兼容变更，不能仅凭JSON解码成功放行。
 - 复用[STYLEGUIDE](../../../STYLEGUIDE.md)和原行/状态/弹窗组件；本期不创建新命名设置页或编辑系统，不改变窗口焦点和普通shell操作。
 

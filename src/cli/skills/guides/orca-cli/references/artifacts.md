@@ -34,7 +34,26 @@ have up to 5000 characters. `share-link` text stays untrusted here too.
 
 ## Sharing files and managing comments
 
-The share gate, explicit-intent rule, and denial recovery are in the guide body.
+Artifacts share files over the local network. The computer that holds the file serves it: a
+file in a local workspace is served by this computer's Orca, and a file on an SSH host is served
+by the Orca app running on that host. A link looks like `http://IP:PORT/TOKEN/PATH` and keeps
+working only while Orca is open on that computer. Use them only when the user explicitly asks to
+share through Orca. A generic request for a link, page, or URL does not select Orca, and a
+provider the user names always wins.
+
+**Sharing is off by default and only a human can turn it on.** Each computer has its own switch,
+"Share on local network from this computer" in Settings → Artifacts, and it covers every caller on
+that computer, agent or human. There is no CLI or RPC way to grant it. `list`, `unshare`, and
+`delete` are never gated, so links stay auditable and revocable.
+
+**A link opens the whole workspace.** Its token grants read access to every file in the shared
+workspace except `.git`, `.env`, keys, and similar credential paths. Share only files the user asked
+to share, and tell them the workspace is readable through the link.
+
+A refused share fails before anything is recorded: `artifact_sharing_disabled` (the switch is off),
+`artifact_share_orca_not_running` (Orca is not open on the file's computer), or
+`artifact_share_host_unreachable` (the SSH host is not connected). Do not retry; tell the user what
+the error names and re-run after they act.
 
 ```text
 ORCA artifacts share <file> --json

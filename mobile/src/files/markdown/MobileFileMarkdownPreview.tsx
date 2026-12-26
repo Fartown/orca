@@ -1,10 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { withFrontMatterAsCode } from './mobile-markdown-front-matter'
 import { MobileEmbedDocumentContext } from '../../markdown-embed-blocks/mobile-embed-document'
 import { MobileMarkdownPreviewImage } from './MobileMarkdownPreviewImage'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
 import { classifyMobileArtifact } from '../preview/mobile-artifact-kind'
-import { ScrollView, type StyleProp, type ViewStyle } from 'react-native'
+import { ScrollView, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MobileMarkdown } from '../../components/markdown/MobileMarkdown'
 import { MOBILE_MARKDOWN_DOCUMENT_SCALE } from '../../components/markdown/mobile-markdown-styles'
@@ -50,6 +50,7 @@ export function MobileFileMarkdownPreview({
 }: Props) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const insets = useSafeAreaInsets()
+  const scrollRef = useRef<ScrollViewInstance>(null)
   const embedDocument = useMemo(
     () =>
       worktreeId
@@ -64,6 +65,7 @@ export function MobileFileMarkdownPreview({
   )
   return mode === 'preview' ? (
     <ScrollView
+      ref={scrollRef}
       style={[styles.scroll, canvas]}
       contentContainerStyle={[
         styles.markdownContent,
@@ -76,12 +78,13 @@ export function MobileFileMarkdownPreview({
           content={withFrontMatterAsCode(content)}
           textScale={MOBILE_MARKDOWN_DOCUMENT_SCALE}
           onOpenFile={onOpenFile}
+          scrollView={scrollRef}
           documentImages={worktreeId !== undefined}
           renderImage={
             worktreeId
               ? (href, alt, width, layout) => {
                   if (!/^https?:\/\//i.test(href)) {
-                    const kind = classifyMobileArtifact(href.split(/[?#]/, 1)[0] ?? '')
+                    const kind = classifyMobileArtifact((href.split(/[?#]/, 1)[0] ?? '').trim())
                     if (kind !== 'image' && kind !== 'vector') {
                       return null
                     }

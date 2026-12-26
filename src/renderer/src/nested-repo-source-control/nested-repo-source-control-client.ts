@@ -19,26 +19,34 @@ export function getWorkspaceNestedRepos(
     includeRoot?: boolean
   }
 ): Promise<WorkspaceNestedReposStatus> {
-  return callRuntimeRpc(target, 'nestedRepos.workspaceStatus', args, { timeoutMs: 30_000 })
+  return callRuntimeRpc<WorkspaceNestedReposStatus>(target, 'nestedRepos.workspaceStatus', args, {
+    timeoutMs: 30_000
+  })
 }
 
 export function getRepoWorkingTreeFileDiff(
   target: RuntimeClientTarget,
   args: { repoRootPath: string; filePath: string; untracked: boolean }
 ): Promise<{ diff: string }> {
-  return callRuntimeRpc(target, 'nestedRepos.repoFileDiff', args, { timeoutMs: 30_000 })
+  return callRuntimeRpc<{ diff: string }>(target, 'nestedRepos.repoFileDiff', args, {
+    timeoutMs: 30_000
+  })
 }
 
 export function getRepoBranchCompare(
   target: RuntimeClientTarget,
   args: { repoRootPath: string; worktreeId?: string; memberId?: string }
 ): Promise<RepoBranchCompareResult> {
-  return callRuntimeRpc(target, 'nestedRepos.repoBranchCompare', args, { timeoutMs: 30_000 })
+  return callRuntimeRpc<RepoBranchCompareResult>(target, 'nestedRepos.repoBranchCompare', args, {
+    timeoutMs: 30_000
+  })
 }
 
 export function getRepoBranchFileDiff(
   target: RuntimeClientTarget,
   args: { repoRootPath: string; mergeBase: string; headOid: string; filePath: string }
 ): Promise<{ diff: string }> {
-  return callRuntimeRpc(target, 'nestedRepos.repoBranchFileDiff', args, { timeoutMs: 30_000 })
+  return callRuntimeRpc<{ diff: string }>(target, 'nestedRepos.repoBranchFileDiff', args, {
+    timeoutMs: 30_000
+  })
 }

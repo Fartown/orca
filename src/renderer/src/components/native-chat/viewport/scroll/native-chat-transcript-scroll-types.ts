@@ -11,6 +11,8 @@ export type NativeChatTranscriptScrollOptions = {
   /** Whether the list draws a row after the transcript (live activity or a wait). */
   showsTailRow: boolean
   isVisible: boolean
+  /** Changes when a settled turn opens or closes. */
+  expandedTurnIds?: ReadonlySet<string>
   alignToViewportTop: (element: HTMLElement, edge?: NativeChatAlignEdge, inset?: number) => void
   isAlignPending: () => boolean
   scrollToEnd: () => void
@@ -31,6 +33,8 @@ export type NativeChatTranscriptScroll = {
   scrollToBottom: (reason?: 'send') => void
   /** Following, or close enough to the end that Jump to latest stays hidden. */
   readerAtEnd: () => boolean
+  /** Re-pin to the end if currently following (e.g., after a windowed slot remount transiently clamps). */
+  repinIfFollowing: () => void
   scrollMessageToTop: (element: HTMLElement, edge?: NativeChatAlignEdge, inset?: number) => void
   /** A reader gesture left the end: the only thing besides a row jump that stops following. */
   readerLeavesEnd: () => void

@@ -15,11 +15,6 @@ export function fenceText(code: Element): string {
   return getMarkdownPreviewTreeText(code, false).trimEnd()
 }
 
-/** Whether a `code` element is a fence drawn as a diagram instead of shown as code. */
-export function isMarkdownDiagramEmbedCode(code: Element): boolean {
-  return markdownDiagramEmbedLanguageOfClass(code.properties.className) !== null
-}
-
 /** The diagram a fenced `code` element holds. */
 export function markdownDiagramEmbedCode(
   code: Element | undefined

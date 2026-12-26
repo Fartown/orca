@@ -3,7 +3,7 @@
 // than the item. Pure; Orca's own lines on the item are what make each state told once.
 import { isOrcaSessionId } from '../agent-session/identity/orca-session-address'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../agent-session/identity/orca-session-address-prefix'
-import type { BotItemStatus } from '../bots/bot-items'
+import type { BotItemStatus } from '../bots/items/bot-items'
 
 /** Orca's line on an item whose session went back to work. */
 export const SESSION_RESUMED_WHY = 'session-resumed'

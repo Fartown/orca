@@ -1,13 +1,14 @@
 import { isRuntimePathAbsolute } from '../../../src/shared/file-access/cross-platform-path'
 import { MOBILE_ARTIFACT_SHARE_DOCUMENT_PATTERN } from '../../../src/shared/self-hosted-artifacts/mobile-artifact-share'
-import type { MobileSessionController } from '../session/use-mobile-session-controller'
+import type { MobileSessionGroups } from '../session/mobile-session-groups'
 import { MobileArtifactShareButton } from './MobileArtifactShareButton'
 
 export function sessionArtifactShareButton(
-  controller: MobileSessionController,
+  controller: Pick<MobileSessionGroups, 'route' | 'selection' | 'documents'>,
   press: (action: () => void) => () => void
 ) {
-  const { activeSessionTab: tab, hostId, worktreeId } = controller
+  const { activeSessionTab: tab } = controller.selection
+  const { hostId, worktreeId } = controller.route
   if (
     !tab ||
     (tab.type !== 'markdown' && tab.type !== 'file') ||
@@ -19,7 +20,7 @@ export function sessionArtifactShareButton(
   ) {
     return null
   }
-  const doc = controller.markdownDocs.get(tab.id)
+  const doc = controller.documents.markdownDocs.get(tab.id)
   return (
     <MobileArtifactShareButton
       key={JSON.stringify([hostId, worktreeId, tab.id, tab.filePath, tab.relativePath])}

@@ -1,7 +1,7 @@
 import { unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { WorkbenchRequest } from '../../shared/multihost-skills/workbench-contract'
-import { renameSkillPathWithWindowsRetry as move } from '../skills/filesystem/skill-windows-rename-retry'
+import { renameWithWindowsRetry as move } from '../filesystem/windows-rename-retry'
 import {
   disabledRoot,
   parkedPath,

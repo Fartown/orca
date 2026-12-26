@@ -11,6 +11,8 @@ import type {
   WindowLayoutCommand
 } from '../runtime/terminal/layout/runtime-layout-apply'
 
+const PINNED = 'tab_pinned'
+
 type EditorRow = RuntimeMobileSessionFileTab | RuntimeMobileSessionMarkdownTab
 
 function holdsCleanEditor(
@@ -19,7 +21,7 @@ function holdsCleanEditor(
   row: EditorRow
 ): boolean {
   const tab = session.unifiedTabs?.[workspace]?.find((candidate) => candidate.id === row.id)
-  if (tab?.contentType !== 'editor' || tab.isPinned || tab.worktreeId !== workspace) {
+  if (tab?.contentType !== 'editor' || tab.worktreeId !== workspace) {
     return false
   }
   const matches = session.openFilesByWorktree?.[workspace]?.filter((file) =>
@@ -49,11 +51,15 @@ export async function recoverMissingEditorClose(
   row: EditorRow,
   error: unknown
 ): Promise<boolean> {
+  if (!(error instanceof Error) || error.message !== SESSION_TAB_NOT_FOUND_ERROR) {
+    return false
+  }
+  // Main's own fallback closes a tab the window lacks even when it is pinned, so say why it stays.
+  if (row.isPinned) {
+    throw new Error(PINNED)
+  }
   if (
-    !(error instanceof Error) ||
-    error.message !== SESSION_TAB_NOT_FOUND_ERROR ||
     row.isDirty !== false ||
-    row.isPinned ||
     row.hostRuntimeEnvironmentId ||
     (row.type === 'markdown' ? row.mode !== 'edit' || row.isUntitled : row.mode === 'diff')
   ) {
@@ -68,5 +74,8 @@ export async function recoverMissingEditorClose(
         partitions.every((session) => holdsCleanEditor(session, workspace, row))
     }
   )
+  if (reply.ok && reply.result.refused?.some(({ code }) => code === PINNED)) {
+    throw new Error(PINNED)
+  }
   return reply.ok && reply.result.closed?.includes(row.id) === true
 }

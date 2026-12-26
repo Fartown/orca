@@ -95,7 +95,7 @@ flowchart TD
 
 ## 5. 接线与状态设计
 
-遵循仓库复用/接缝规则及 [SSH执行边界](../../../reference/ssh-execution-boundary.md)、[wire兼容](../../../reference/remote-wire-compatibility.md)。静默判定只控制本次事件的身份替换资格，不发布 `exited`、不结束进程；断线不重置为“旧会话已死”，也不从客户端转去读本地数据替代远端。
+遵循仓库复用/接缝规则及 [SSH执行边界](../../../agents-md-refs/ssh-execution-boundary.md)、[wire兼容](../../../reference/remote-wire-compatibility.md)。静默判定只控制本次事件的身份替换资格，不发布 `exited`、不结束进程；断线不重置为“旧会话已死”，也不从客户端转去读本地数据替代远端。
 
 ```text
 src/shared/agent-hook-listener.ts                              [修改] 既有入口增加早期准入

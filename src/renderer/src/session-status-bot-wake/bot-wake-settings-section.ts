@@ -1,7 +1,7 @@
 import { BellRing } from 'lucide-react'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
-import { translateSearchKeyword } from '@/components/settings/search/settings-search-keywords'
+import { searchKeywords } from '@/components/settings/search/settings-search-keywords'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 
 export const SESSION_STATUS_BOT_WAKE_SECTION_ID = 'session-status-bot-wake'
@@ -21,11 +21,11 @@ const getSearchEntries = createLocalizedCatalog(() => [
   {
     title: getSessionStatusBotWakeTitle(),
     description: getSessionStatusBotWakeDescription(),
-    keywords: [
-      ...translateSearchKeyword('sessionStatusBotWake.settings.keywordBot', 'bot'),
-      ...translateSearchKeyword('sessionStatusBotWake.settings.keywordWake', 'wake'),
-      ...translateSearchKeyword('sessionStatusBotWake.settings.keywordQuietHours', 'quiet hours')
-    ]
+    keywords: searchKeywords([
+      ['sessionStatusBotWake.settings.keywordBot', 'bot'],
+      ['sessionStatusBotWake.settings.keywordWake', 'wake'],
+      ['sessionStatusBotWake.settings.keywordQuietHours', 'quiet hours']
+    ])
   }
 ])
 

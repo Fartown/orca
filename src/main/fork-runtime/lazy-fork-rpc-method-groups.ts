@@ -1,6 +1,6 @@
 import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../runtime/rpc/lazy-rpc-method-group'
 
-export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
+export const LAZY_FORK_RPC_METHOD_GROUPS = [
   prefixRpcMethodGroup(
     ['sessionNotes.'],
     async () => (await import('../runtime/rpc/methods/session-notes')).SESSION_NOTE_METHODS
@@ -64,4 +64,4 @@ export const LAZY_FORK_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       ]
     }
   )
-]
+] as const satisfies readonly LazyRpcMethodGroup[]

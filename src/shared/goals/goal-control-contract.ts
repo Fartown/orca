@@ -137,11 +137,7 @@ export type GoalBinding = z.infer<typeof GoalBindingSchema>
 export type GoalCriterion = z.infer<typeof GoalCriterionSchema>
 export type GoalSpec = z.infer<typeof GoalSpecSchema>
 export type GoalBudget = z.infer<typeof GoalBudgetSchema>
-export type GoalMutationEnvelope = z.infer<typeof GoalMutationEnvelopeSchema>
 export type GoalListFilter = z.infer<typeof GoalListFilterSchema>
-export type GoalAuthorityExecutionHostId = z.infer<
-  typeof GoalExecutionHostSchema
->['authorityExecutionHostId']
 export type GoalControlAction = z.infer<(typeof GoalRpcParams)['goals.control']>['action']
 export type GoalCreateParams = z.infer<(typeof GoalRpcParams)['goals.create']>
 export type GoalControlParams = z.infer<(typeof GoalRpcParams)['goals.control']>

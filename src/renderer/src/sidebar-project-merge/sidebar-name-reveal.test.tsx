@@ -27,10 +27,10 @@ vi.mock('@/store', () => ({
     subscribe: () => () => {}
   })
 }))
-vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
+vi.mock('@/lib/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => vi.fn()
 }))
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 
 function Host({ mode }: { mode: Parameters<typeof useSidebarRevealRequests>[0]['groupBy'] }) {
   useSidebarRevealRequests({

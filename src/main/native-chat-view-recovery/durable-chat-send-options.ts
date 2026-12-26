@@ -20,6 +20,8 @@ export const durableChatSend = {
       ? {
           chatComposer,
           composerReady: true,
+          // A second Enter could send whatever the person typed after the message.
+          skipSubmitRetry: true,
           expectedBinding: {
             ptyId: chatComposer.expectedPtyId,
             processIncarnation: chatComposer.expectedIncarnation

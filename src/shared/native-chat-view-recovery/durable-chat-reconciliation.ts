@@ -1,8 +1,8 @@
 import { normalizedNativeChatUserMessageText } from '../native-chat/transcript/images/native-chat-image-transcript-markers'
 import type { NativeChatMessage } from '../native-chat/native-chat-types'
 import {
-  matchingNativeChatUserContentCounts,
-  nativeChatPendingContentKey
+  nativeChatPendingContentKey,
+  nativeChatUserMessageContentKeyFromText
 } from '../native-chat/transcript/pending-sends/native-chat-pending-occurrence'
 import type { DurableChatSubmitRecord, DurableChatUserEvidence } from './durable-chat-submit'
 
@@ -16,19 +16,19 @@ function matchesDurableChatUser(
   if (!record.text.trim() && record.imagePaths.length > 0) {
     return !message.text.trim()
   }
+  const row: NativeChatMessage = {
+    id: message.id,
+    role: 'user',
+    source: 'transcript',
+    timestamp: null,
+    blocks: [{ type: 'text', text: message.text }]
+  }
   return (
-    (matchingNativeChatUserContentCounts(
-      [
-        {
-          id: message.id,
-          role: 'user',
-          source: 'transcript',
-          timestamp: null,
-          blocks: [{ type: 'text', text: message.text }]
-        }
-      ],
+    nativeChatUserMessageContentKeyFromText(
+      row,
+      normalizedNativeChatUserMessageText(row),
       record.imagePaths
-    ).get(nativeChatPendingContentKey(record)) ?? 0) > 0
+    ) === nativeChatPendingContentKey(record)
   )
 }
 

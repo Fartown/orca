@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../shared/identifiers/non-secure-context-uuid'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { useAppStore } from '@/store'
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { getReachableRuntimeEnvironmentIds } from '../hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+import { getReachableRuntimeEnvironmentIds } from '../app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import type { NativeChatMessage } from '../../../shared/native-chat/native-chat-types'
 import type { NativeChatDeliveryNotice } from '../components/native-chat/messages/rows/NativeChatMessageRow'
 import {
@@ -32,6 +32,7 @@ export function useDurableChatDelivery(args: {
   agent: string
   session: { messages: NativeChatMessage[]; sessionId?: string | null }
 }) {
+  const t = useTranslate()
   const [records, setRecords] = useState<DurableChatSubmitRecord[]>([])
   const [now, setNow] = useState(Date.now)
   const languageRevision = useUiLanguageRevision()
@@ -207,14 +208,14 @@ export function useDurableChatDelivery(args: {
         `pending:${record.id}`,
         record.state === 'prepared' || record.state === 'rejected'
           ? {
-              text: translate('components.native-chat.messageNotSent', 'Message not sent'),
+              text: t('components.native-chat.messageNotSent', 'Message not sent'),
               detail: record.dispatchError
             }
           : record.state === 'unconfirmed' ||
               record.sessionId !== args.session.sessionId ||
               now >= record.sentAt + 20_000
             ? {
-                text: translate(
+                text: t(
                   'components.native-chat.deliveryUnconfirmed',
                   'Delivery unconfirmed — check chat before retrying'
                 ),
@@ -225,7 +226,7 @@ export function useDurableChatDelivery(args: {
     }
     return result
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate reads current UI language.
-  }, [records, args.session.sessionId, now, languageRevision])
+  }, [records, args.session.sessionId, now, languageRevision, t])
   const pending = useMemo(
     () =>
       records

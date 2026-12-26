@@ -25,11 +25,11 @@ function identifyPeer(
     return sender
   }
   const row = rows.find((item) => item.from_handle === sender.party.address)
-  const link = row && db.getPeerMailMessage(row.id)
+  const link = row && db.peerMail.getPeerMailMessage(row.id)
   if (!link || link.sender_label !== sender.party.address) {
     return sender
   }
-  const peer = db.getPeerMailConversation(link.conversation_id)
+  const peer = db.peerMail.getPeerMailConversation(link.conversation_id)
   if (!peer) {
     return sender
   }

@@ -7,6 +7,10 @@ import type { MarkdownDocument } from '../../../../../../shared/file-listing/fil
 import { encodeRawMarkdownHtmlForRichEditor } from '../raw-source/raw-markdown-html'
 import { syncDocLinkMenu, type DocLinkMenuState } from '../doc-links/rich-markdown-commands'
 import { normalizeEmptyListItems } from '../schema/rich-markdown-normalize'
+import {
+  readRichMarkdownSelection,
+  setClampedRichMarkdownSelection
+} from '../viewport/rich-markdown-selection-restore'
 import { syncSlashMenu } from '../commands/rich-markdown-slash-commands'
 import type { SlashMenuState } from '../commands/rich-markdown-slash-command-primitives'
 import {
@@ -187,25 +191,23 @@ function applyExternalRichMarkdownContent(
 ): void {
   try {
     const hadFocus = editor.isFocused
+    const { text } = readRichMarkdownSelection(editor)
     // Exclude other views’ edits/reloads from this view’s undo so it cannot revert or resurrect their text.
     replaceChangedBlocks(
       editor,
       encodeRawMarkdownHtmlForRichEditor(content, codec, { htmlSuperscriptLinks: true })
     )
-    const { from: prevFrom, to: prevTo } = editor.state.selection
+    // The caret has moved along with the words around it; a range is kept only over the same text.
+    const selection = { ...readRichMarkdownSelection(editor), text }
     // Normalize empty lists without splitting soft-wrapped prose, matching initial editor loading.
     normalizeEmptyListItems(editor)
     lastCommittedMarkdownRef.current = content
     // Adopt external source style so later edits cannot revive the pre-reload formatting.
     originalSourceRef.current = content
     baseCanonicalRef.current = editor.getMarkdown()
+    setClampedRichMarkdownSelection(editor, selection)
     if (hadFocus) {
-      const docSize = editor.state.doc.content.size
-      editor
-        .chain()
-        .setTextSelection({ from: Math.min(prevFrom, docSize), to: Math.min(prevTo, docSize) })
-        .focus()
-        .run()
+      editor.commands.focus()
     }
   } catch (err) {
     console.error('[RichMarkdownEditor] failed to apply external content update', err)

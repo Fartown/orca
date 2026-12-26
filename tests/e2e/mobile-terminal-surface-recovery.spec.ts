@@ -18,7 +18,7 @@ import {
   getTerminalContent,
   readPaneIdentitySnapshot
 } from './terminal/layout/terminal-pane-identity'
-import { worktreeRowSurface } from './workspaces/sidebar/worktree-row-locators'
+import { worktreeRow } from './workspaces/sidebar/worktree-row-locators'
 import { dismissSetupScriptPrompts } from './workspaces/sidebar/sidebar-setup-prompt'
 import {
   attachRepoAndOpenTerminal,
@@ -225,7 +225,10 @@ for (const [kind, census] of [
         [0, 1, 2].map(() => phone.call('worktree.activate', { worktree: `id:${workspace.id}` }))
       )
       await dismissSetupScriptPrompts(orcaPage)
-      await worktreeRowSurface(orcaPage, workspace.id).click()
+      await worktreeRow(orcaPage, workspace.id)
+        .locator('[data-worktree-card-surface]')
+        .first()
+        .click()
       await orcaPage.evaluate(
         () =>
           new Promise<void>((resolve) =>
@@ -243,9 +246,15 @@ for (const [kind, census] of [
         probe.fault = false
       })
       await dismissSetupScriptPrompts(orcaPage)
-      await worktreeRowSurface(orcaPage, initialWorktreeId).click()
+      await worktreeRow(orcaPage, initialWorktreeId)
+        .locator('[data-worktree-card-surface]')
+        .first()
+        .click()
       await dismissSetupScriptPrompts(orcaPage)
-      await worktreeRowSurface(orcaPage, workspace.id).click()
+      await worktreeRow(orcaPage, workspace.id)
+        .locator('[data-worktree-card-surface]')
+        .first()
+        .click()
       await expect.poll(() => getTerminalContent(orcaPage), { timeout: 30_000 }).toContain(marker)
       const after = await orcaPage.evaluate(async (worktreeId) => {
         return (await window.api.pty.listSessions()).filter(
@@ -470,7 +479,10 @@ test.describe('local fallback provider recovery', () => {
       for (let activation = 0; activation < 3; activation += 1) {
         await phone.call('worktree.activate', { worktree: `id:${workspace.id}` })
       }
-      await worktreeRowSurface(orcaPage, workspace.id).click()
+      await worktreeRow(orcaPage, workspace.id)
+        .locator('[data-worktree-card-surface]')
+        .first()
+        .click()
       await expect
         .poll(async () => (await getWorktreeTabs(orcaPage, workspace.id)).map((t) => t.id), {
           timeout: 30_000

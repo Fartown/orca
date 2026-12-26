@@ -25,10 +25,10 @@ vi.mock('@/runtime/hosted-terminals/input/runtime-terminal-input-send', () => ({
 vi.mock('@/store', () => ({
   useAppStore: { getState: () => ({ clearNativeChatLaunchDraft: writes.clearDraft }) }
 }))
-vi.mock('@/components/native-chat/telemetry/native-chat-telemetry', () => ({
+vi.mock('@/lib/agent-session/telemetry/native-chat-telemetry', () => ({
   emitNativeChatMessageSent: vi.fn()
 }))
-vi.mock('../components/native-chat/drafts/native-chat-composer-draft-store', () => ({
+vi.mock('../store/native-chat/drafts/native-chat-composer-draft-store', () => ({
   readNativeChatComposerDraft: () => ({ document: undefined, pastedTextFiles: [] })
 }))
 

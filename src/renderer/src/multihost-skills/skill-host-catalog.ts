@@ -13,7 +13,7 @@ import { useAppStateValueWithHostStatuses } from '../store/slices/runtime-status
 import {
   pickRuntimeEnvironmentSyncState,
   getReachableRuntimeEnvironmentIds
-} from '../hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '../app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { resolveRecordOwner } from '../lib/workspace/ownership/workspace-copy-owner'
 import { resolveOwner } from '../lib/workspace/ownership/resolve-owner'
 import { getPairedWebClientEnvironmentId } from '../app-shell/platform/paired-web-client-host'

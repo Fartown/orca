@@ -1,6 +1,6 @@
 import { MessageSquare, SquareTerminal } from 'lucide-react'
 import { ContextMenuItem, ContextMenuShortcut } from '@/components/ui/context-menu'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 export function TerminalTabViewSwitch({
   isChatView,
@@ -12,6 +12,7 @@ export function TerminalTabViewSwitch({
   /** The remappable terminal.toggleNativeChat label; null when unbound. */
   shortcut: string | null
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <ContextMenuItem onSelect={onToggleViewMode}>
       {isChatView ? (
@@ -20,11 +21,11 @@ export function TerminalTabViewSwitch({
         <MessageSquare className="size-3.5 shrink-0" />
       )}
       {isChatView
-        ? translate(
+        ? t(
             'components.tab.bar.SortableTabContextMenu.switchToTerminalView',
-            'Continue in terminal'
+            'Continue in Terminal'
           )
-        : translate('terminalChatViewButton.switchToChatView', 'Switch to Chat View')}
+        : t('terminalChatViewButton.switchToChatView', 'Switch to Chat View')}
       {shortcut ? <ContextMenuShortcut>{shortcut}</ContextMenuShortcut> : null}
     </ContextMenuItem>
   )

@@ -4,7 +4,7 @@ import { startDeferredSessionReattach } from '@/components/terminal-pane/pty-con
 
 // A paired host's restored pane that cannot be reached keeps its binding; only a host-proven exit replaces it.
 
-vi.mock('@/components/terminal-pane/layout/reconciliation/terminal-lifecycle-diagnostics', () => ({
+vi.mock('@/lib/terminal/layout/terminal-lifecycle-diagnostics', () => ({
   warnTerminalLifecycleAnomaly: vi.fn()
 }))
 vi.mock(
@@ -38,8 +38,7 @@ function createSession(connect: () => Promise<unknown>) {
       generation: 1,
       callbacks: { onError: reportError }
     }),
-    beginReattachLiveDataDeferral: vi.fn(),
-    finishReattachLiveDataDeferral: vi.fn(),
+    reattachDeferral: { begin: vi.fn(), finish: vi.fn() },
     shouldDeclareHiddenAtSpawn: () => false,
     mergeStartupEnvWithPaneIdentity: (env: Record<string, string>) => env,
     handleReattachResult: vi.fn().mockResolvedValue(true),

@@ -139,6 +139,7 @@ export function workbenchRpcMethods(paramsSchema: typeof WorkbenchRpcParams) {
       name: 'skills.workbenchRead',
       permission: 'workspace',
       share: 'not-shared',
+      callers: { phone: 'refused', teammate: 'refused' },
       params: paramsSchema,
       handler: (params, context) => handleWorkbench(params, context, 'read')
     }),
@@ -146,6 +147,7 @@ export function workbenchRpcMethods(paramsSchema: typeof WorkbenchRpcParams) {
       name: 'skills.workbenchWrite',
       permission: 'skills-admin',
       share: 'not-shared',
+      callers: { phone: 'refused', teammate: 'refused' },
       params: paramsSchema,
       handler: (params, context) => handleWorkbench(params, context, 'write')
     })

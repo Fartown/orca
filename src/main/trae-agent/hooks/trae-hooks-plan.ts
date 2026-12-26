@@ -3,7 +3,7 @@ import {
   type ManagedCommandPredicate
 } from '../../agent-hooks/installation/commands/managed-hook-command-matching'
 import type { HookCommandConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
-import { isPlainObject } from '../../agent-hooks/installation/configuration/hooks-json-read'
+import { isPlainRecord } from '../../../shared/validation/plain-record'
 import { escapeTomlBasicString } from '../../codex/configuration/toml/config-toml-syntax'
 import {
   codexTrustSourcePathsEqual,
@@ -52,7 +52,7 @@ function isTraeHookEvent(eventName: string): eventName is TraeHookEvent {
 }
 
 function isManagedHook(hook: unknown, isManaged: ManagedCommandPredicate): boolean {
-  return isPlainObject(hook) && typeof hook.command === 'string' && isManaged(hook.command)
+  return isPlainRecord(hook) && typeof hook.command === 'string' && isManaged(hook.command)
 }
 
 /** Keeps the first Orca handler in place (so nothing shifts on reinstall) and drops the rest. */
@@ -71,7 +71,7 @@ function editEventDefinitions(
   const shifted: { from: Position; to: Position }[] = []
   let orcaAfter: Position | null = null
   definitions.forEach((definition, group) => {
-    if (!isPlainObject(definition) || !Array.isArray(definition.hooks)) {
+    if (!isPlainRecord(definition) || !Array.isArray(definition.hooks)) {
       next.push(definition)
       return
     }
@@ -117,7 +117,7 @@ export function planTraeHooks(
   options: { sourcePath: string; command: string; scriptFileName: string; remove?: boolean }
 ): TraeHooksPlan {
   const isManaged = createManagedCommandMatcher(options.scriptFileName)
-  const current = isPlainObject(currentHooks) ? currentHooks : {}
+  const current = isPlainRecord(currentHooks) ? currentHooks : {}
   const hooks: Record<string, unknown> = { ...current }
   const plan: TraeHooksPlan = {
     hooks,

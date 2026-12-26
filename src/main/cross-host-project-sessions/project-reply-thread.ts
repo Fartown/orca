@@ -97,7 +97,10 @@ export function readDboxProjectReplyThread(
       rejection?: ProjectMailRejectionReason
     }
   | undefined {
-  if (!isProjectMailRoute(conversationId) || db.getPeerRunForConversation(conversationId)) {
+  if (
+    !isProjectMailRoute(conversationId) ||
+    db.peerRuns.getPeerRunForConversation(conversationId)
+  ) {
     return undefined
   }
   const first = readProjectClientFirstMail(db, conversationId)
@@ -127,7 +130,10 @@ export function readProjectReplyThread(
   db: OrchestrationDb,
   conversationId: string
 ): ProjectReplyThread | undefined {
-  if (!isProjectMailRoute(conversationId) || db.getPeerRunForConversation(conversationId)) {
+  if (
+    !isProjectMailRoute(conversationId) ||
+    db.peerRuns.getPeerRunForConversation(conversationId)
+  ) {
     return undefined
   }
   const dbox = readDboxProjectReplyThread(db, conversationId)
@@ -139,10 +145,10 @@ export function readProjectReplyThread(
     return undefined
   }
   const messageId = root.acknowledgment.messageId
-  const message = db.getMessageById(messageId)
-  const route = db.getPeerMailMessage(messageId)
+  const message = db.inbox.getMessageById(messageId)
+  const route = db.peerMail.getPeerMailMessage(messageId)
   const binding = ProjectMailBindingSchema.safeParse(parsedPayload(message?.payload ?? null)).data
-  const conversation = db.getPeerMailConversation(conversationId)
+  const conversation = db.peerMail.getPeerMailConversation(conversationId)
   if (
     !message ||
     !binding ||
@@ -178,7 +184,7 @@ export function readProjectPeerReplyQueueItem(
   conversationId: string,
   sequence: number
 ) {
-  const row = db.getFederationRelayItem(conversationId, 'to_home', sequence)
+  const row = db.relayItems.getFederationRelayItem(conversationId, 'to_home', sequence)
   const queued =
     row?.kind === PROJECT_PEER_REPLY_KIND
       ? ProjectPeerReplyEntrySchema.safeParse(parsedPayload(row.payload)).data
@@ -209,18 +215,18 @@ export function projectReplyRootWasRemoved(
   { row, queued }: NonNullable<ReturnType<typeof readProjectPeerReplyQueueItem>>
 ): boolean {
   const binding = queued.mail.binding
-  if (db.getMessageById(binding.rootMessageId)) {
+  if (db.inbox.getMessageById(binding.rootMessageId)) {
     return false
   }
   const receipt = readProjectClientMailReceipt(db, row.dispatch_id, 1)
-  const route = db.getPeerMailMessage(binding.rootMessageId)
+  const route = db.peerMail.getPeerMailMessage(binding.rootMessageId)
   return (
     receipt?.acknowledgment.outcome.kind === 'stored' &&
     receipt.acknowledgment.messageId === binding.rootMessageId &&
     sameProjectClientMailPairing(receipt.receipt.pairing, queued.pairing) &&
     route?.conversation_id === row.dispatch_id &&
     route.remote_party === binding.dbox.address &&
-    db.getPeerMailConversation(row.dispatch_id)?.local_party === binding.mini.address
+    db.peerMail.getPeerMailConversation(row.dispatch_id)?.local_party === binding.mini.address
   )
 }
 
@@ -292,7 +298,7 @@ export function originalProjectMailIdentityMatches(
   thread: ProjectReplyThread,
   original: MessageRow
 ): boolean {
-  const route = db.getPeerMailMessage(original.id)
+  const route = db.peerMail.getPeerMailMessage(original.id)
   const binding = ProjectMailBindingSchema.safeParse(parsedPayload(original.payload)).data
   const ownAddress = thread.binding[thread.side].address
   const remote = thread.side === 'mini' ? thread.binding.dbox : thread.binding.mini

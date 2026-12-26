@@ -436,7 +436,7 @@ flowchart TD
 
 | 原则                                                   | 依据                                                                      |
 | ------------------------------------------------------ | ------------------------------------------------------------------------- |
-| 文件所在电脑负责一切；连不上就报错，不回退             | `docs/reference/ssh-execution-boundary.md`                                |
+| 文件所在电脑负责一切；连不上就报错，不回退             | `docs/agents-md-refs/ssh-execution-boundary.md`                           |
 | 分享服务跟着 App；只读原文件，不保存副本               | C5、C7                                                                    |
 | 随机码是唯一凭证；作废即失效；不列目录                 | C8、C9                                                                    |
 | 写入分享记录只在文件所在电脑本机发生；记录格式带版本号 | `docs/reference/remote-wire-compatibility.md`（新能力要声明、不破坏旧端） |
@@ -927,7 +927,7 @@ src/renderer/src/components/self-hosted-artifacts/        [新增]
 - 现状技术说明：[自托管产物后端技术说明](自托管产物后端技术说明.md)
 - Journal：[自托管产物后端 Journal](../journal.md)
 - 功能约束：`docs/reference/fork-maintenance.md` 日常规则第 7 条
-- 仓库参考：`docs/reference/ssh-execution-boundary.md`、`docs/reference/remote-wire-compatibility.md`、`docs/reference/orcad-operations.md`、`docs/STYLEGUIDE.md`
+- 仓库参考：`docs/agents-md-refs/ssh-execution-boundary.md`、`docs/reference/remote-wire-compatibility.md`、`docs/reference/orcad-operations.md`、`docs/STYLEGUIDE.md`
 - 排查记录（本地，不入库）：`.docs/artifact-share-failure-ui-validation/2026-09-16/README.md`
 - mbp5 llm-proxy 日志：mbp5 `~/Library/Logs/llm-proxy/proxy.log`
 - minizc 外挂服务日志：minizc `~/dev/orca-artifact-server/server.log`

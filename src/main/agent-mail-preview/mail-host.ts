@@ -1,3 +1,4 @@
+import type { RuntimeKey } from '../runtime/construction/runtime-key'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 
 export type TerminalMailHost = Pick<
@@ -7,7 +8,8 @@ export type TerminalMailHost = Pick<
   | 'orchestrationSenderNames'
   | 'getAgentRowsForProviderSession'
   | 'getTerminalHandleForPaneKey'
->
+> &
+  RuntimeKey
 
 export type MailTranscript = { agent: string; sessionId: string; transcriptPath?: string }
 

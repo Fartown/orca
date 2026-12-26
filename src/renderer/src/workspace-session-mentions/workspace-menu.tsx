@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type MutableRefObject } from 'react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { agentStateLabel } from '@/components/agent/status/AgentStateDot'
+import { agentStateLabel } from '@/lib/agent-status/presentation/agent-state-label'
 import { isAgentStatusState } from '../../../shared/agent-status/contracts/agent-status-types'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   hasLegacyRelayBridgedPane,
   onLegacyRelayBridgedPanesChanged
-} from '@/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes'
+} from '@/store/terminals/pty/legacy-relay-bridge-panes'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'

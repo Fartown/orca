@@ -17,7 +17,7 @@ export function RepoDiffBlock({
       {loading ? (
         <div className="flex items-center gap-1.5 px-2.5 py-2 text-muted-foreground">
           <LoaderCircle className="size-3 animate-spin" />
-          {t('sourceControl.multiRepo.loadingDiff', 'Loading diff...')}
+          {t('sourceControl.nestedRepos.loadingDiff', 'Loading diff...')}
         </div>
       ) : (
         <pre className="py-1.5 whitespace-pre-wrap break-all">

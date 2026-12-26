@@ -1,7 +1,12 @@
 import type { MentionBots } from '../session/native-chat/composer/menus/use-mobile-native-chat-mention-bots'
-import { rankNativeChatRoomMembers } from '../../../src/shared/native-chat/input/native-chat-room-mentions'
-import { MENU_ROWS_PER_GROUP } from '../session/native-chat/composer/menus/mobile-native-chat-composer-menu'
-import type { ComposerRoomMention } from '../session/native-chat/composer/menus/MobileNativeChatComposerMenu'
+import {
+  fileOnlyMentionRows,
+  roomMentionRows
+} from '../session/native-chat/composer/menus/mobile-native-chat-composer-menu'
+import type {
+  ComposerMenuRow,
+  ComposerRoomMention
+} from '../session/native-chat/composer/menus/MobileNativeChatComposerMenu'
 import { sessionReferenceToken } from '../../../src/shared/workspace-session-mentions/session-reference-token'
 import { useCallback, useEffect } from 'react'
 import type { ComposerAutocomplete } from '../../../src/shared/native-chat/input/composer/native-chat-composer-autocomplete'
@@ -32,24 +37,16 @@ export function useWorkspaceMentionMenu(
     (
       mention: Mention,
       filePaths: readonly string[],
+      fileOnly: boolean,
       roomMentions?: readonly ComposerRoomMention[]
-    ) => {
+    ): ComposerMenuRow[] => {
       if (mention.sessionOnly) {
         return workspaceMentionRows(mentions, mention.query, t)
       }
       if (roomMentions) {
-        const members = new Map(roomMentions.map((mention) => [mention.name, mention]))
-        return rankNativeChatRoomMembers([...members.values()], mention.query)
-          .matches.slice(0, MENU_ROWS_PER_GROUP)
-          .map(({ name }) => ({
-            kind: 'member' as const,
-            id: `member:${name}`,
-            name,
-            icon: members.get(name)?.icon
-          }))
+        return roomMentionRows(roomMentions, mention.query)
       }
-
-      return bots.listed(mention, filePaths)
+      return fileOnly ? fileOnlyMentionRows(filePaths) : bots.listed(mention, filePaths)
     },
     [bots.listed, mentions, t]
   )
@@ -73,26 +70,33 @@ export function useWorkspaceMentionMenu(
   return { bots, sessionNameMatches, rows, pick }
 }
 
-export function useMentionSearchPending(
+/** Follows the open mention: opens the lists it reads, and asks for the files of an `@` query. */
+export function useMentionSearch(
   mention: Mention | null,
-  inRoom: boolean,
+  beforeCaret: string,
   input: {
+    roomMentions?: readonly ComposerRoomMention[]
     mentionBots?: MentionBots
     workspaceMentions?: MobileMentions
     onNeedFiles?: MentionFileSearch
   },
   bots: ReturnType<typeof useMobileNativeChatMentionBotMenu>
-) {
+): { waitingForFiles: boolean; isFileOnlyMention: boolean } {
   const original = mention?.sessionOnly ? null : mention
-  bots.follow(original)
+  const { follow } = bots
+  useEffect(() => follow(original, beforeCaret), [follow, original, beforeCaret])
+  const isFileOnlyMention = bots.isFileOnlyMention(original)
+  const drillOpen = original !== null && !isFileOnlyMention && bots.isDrillOpen(original)
   const openBots = input.mentionBots?.opened
   const openSessions = input.workspaceMentions?.opened
-  const botsOpen = !!original && !inRoom
+  const inRoom = input.roomMentions !== undefined
+  const botsOpen = original !== null && !inRoom && !isFileOnlyMention && !drillOpen
   const sessionsOpen = mention?.sessionOnly === true
   useEffect(() => openBots?.(botsOpen), [openBots, botsOpen])
   useEffect(() => openSessions?.(sessionsOpen), [openSessions, sessionsOpen])
-  return useMentionFileQuery(
-    original && !inRoom ? bots.fileQuery(original) : null,
+  const waitingForFiles = useMentionFileQuery(
+    original && !inRoom ? bots.fileQuery(original, isFileOnlyMention) : null,
     input.onNeedFiles
   )
+  return { waitingForFiles, isFileOnlyMention }
 }

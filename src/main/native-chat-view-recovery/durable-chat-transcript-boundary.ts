@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { resolveObservedAgentStatusBinding } from '../ipc/agent-hooks/agent-status-ipc-boundary'
+import { resolveObservedAgentStatusBinding } from '../agent-hooks/observations/agent-status-ipc-boundary'
 import { resolveSessionFilePath } from '../native-chat/session-file-resolver'
 import {
   boundaryFingerprint,

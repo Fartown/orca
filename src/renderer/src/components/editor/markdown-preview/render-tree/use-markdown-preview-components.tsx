@@ -11,6 +11,7 @@ import MermaidBlock from '../../diagrams/MermaidBlock'
 import { useMermaidDiagramExpand } from '../../diagrams/use-mermaid-diagram-expand'
 import {
   getMarkdownDocLinkAnchor,
+  getMarkdownDocumentIndex,
   parseMarkdownDocLinkHref,
   resolveMarkdownDocLink
 } from '../../markdown/documents/markdown-doc-links'
@@ -45,8 +46,14 @@ import { listItemOwnRange } from '@/components/markdown-review-anchor-recovery/l
 import { TitleInfo } from '@/components/markdown-reader/document-info/TitleInfo'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
+// A fresh listing updates wiki links without reparsing the entire Markdown body.
+export const MarkdownPreviewDocIndexContext = React.createContext(getMarkdownDocumentIndex([]))
+
 function hasMermaidCodeClass(value: unknown): boolean {
-  return typeof value === 'string' && /language-mermaid/.test(value)
+  return (
+    typeof value === 'string' &&
+    (/language-mermaid/.test(value) || /^language-mermaid(?:\s|$)/i.test(value))
+  )
 }
 
 function mermaidLinkHref(event: React.MouseEvent): string | undefined {
@@ -107,7 +114,7 @@ const annotatedBlockComponents = {
         />
       ) : embed ? (
         <MarkdownEmbedBlock {...embed} />
-      ) : classes.some(hasMermaidCodeClass) ? (
+      ) : hasMermaidCodeClass(classes.join(' ')) ? (
         children
       ) : (
         <ReaderCodeBlock {...props}>{children}</ReaderCodeBlock>
@@ -227,7 +234,6 @@ export function useMarkdownPreviewComponents({
   ) => void | Promise<void>
 }): { components: Components; previewImageContext: MarkdownPreviewImageContextValue } {
   const {
-    markdownDocumentIndex,
     activateMarkdownLink,
     isMac,
     imageRuntimeContext,
@@ -305,10 +311,11 @@ export function useMarkdownPreviewComponents({
 
     return {
       ...annotatedBlockComponents,
-      a: ({ href, children, className, ...props }) => {
+      a: function MarkdownPreviewAnchor({ href, children, className, ...props }) {
         const docLinkTarget = parseMarkdownDocLinkHref(href)
         if (docLinkTarget !== null) {
-          const resolution = resolveMarkdownDocLink(docLinkTarget, markdownDocumentIndex)
+          const index = React.use(MarkdownPreviewDocIndexContext)
+          const resolution = resolveMarkdownDocLink(docLinkTarget, index)
           const title =
             resolution.status === 'ambiguous'
               ? t(
@@ -396,7 +403,6 @@ export function useMarkdownPreviewComponents({
     activateMarkdownLink,
     expandMermaidDiagram,
     isMac,
-    markdownDocumentIndex,
     onOpenDocument,
     openFile,
     openMarkdownPreview,

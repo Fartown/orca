@@ -56,7 +56,7 @@ external_ids: []
 
 #### 关联文档与需求点
 
-- [需求 REQ-801](requirements/远程主机绝对路径打开.md)、[docs/reference/ssh-execution-boundary.md](../../reference/ssh-execution-boundary.md)
+- [需求 REQ-801](requirements/远程主机绝对路径打开.md)、[docs/agents-md-refs/ssh-execution-boundary.md](../../agents-md-refs/ssh-execution-boundary.md)
 
 ## 3. 开发记录
 

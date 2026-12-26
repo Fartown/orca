@@ -25,7 +25,7 @@ it('retires only a clean editor when a draft arrives during the window round tri
     const runtime = new OrcaRuntimeService(store)
     runtime.attachWindow(1)
     await runtime.syncWindowGraph(1, { tabs: [], leaves: [] })
-    for (const name of ['keep.md', 'report.md']) {
+    for (const name of ['keep.md', 'pinned.md', 'report.md']) {
       const filePath = join(dir, name)
       await runtime.applyLayoutCommand({
         type: 'openEditorTab',
@@ -44,7 +44,10 @@ it('retires only a clean editor when a draft arrives during the window round tri
       besideGroupId: groups()[0]!.id,
       direction: 'right'
     })
-    expect(groups().map((group) => group.tabOrder)).toEqual([['keep.md'], ['report.md']])
+    expect(groups().map((group) => group.tabOrder)).toEqual([
+      ['keep.md', 'pinned.md'],
+      ['report.md']
+    ])
     runtime.setNotifier({
       worktreesChanged: vi.fn(),
       reposChanged: vi.fn(),
@@ -60,11 +63,22 @@ it('retires only a clean editor when a draft arrives during the window round tri
         if (id === 'keep.md') {
           const session = store.getWorkspaceSession()
           const files = session.openFilesByWorktree![workspace]!
-          store.setWorkspaceSession({
+          store.parts.sessionSnapshots.setWorkspaceSession({
             ...session,
             openFilesByWorktree: {
               [workspace]: files.map((file) =>
                 file.relativePath === id ? { ...file, dirtyDraftContent: 'unsaved' } : file
+              )
+            }
+          })
+        }
+        if (id === 'pinned.md') {
+          const session = store.getWorkspaceSession()
+          store.parts.sessionSnapshots.setWorkspaceSession({
+            ...session,
+            unifiedTabs: {
+              [workspace]: session.unifiedTabs![workspace]!.map((tab) =>
+                tab.id === id ? { ...tab, isPinned: true } : tab
               )
             }
           })
@@ -75,16 +89,20 @@ it('retires only a clean editor when a draft arrives during the window round tri
     try {
       const close = (id: string) =>
         runtime.closeMobileSessionTab(`id:${workspace}`, id, { reason: 'user', person: 'owner' })
-      await expect(close('keep.md')).rejects.toThrow('session_tab_not_found')
+      await expect(close('keep.md')).rejects.toThrow('editor_tab_has_unsaved_draft')
+      await expect(close('pinned.md')).rejects.toThrow('tab_pinned')
       await close('report.md')
     } finally {
       runtime.setNotifier(null)
     }
     const saved = (await reopenTopologyStore(store, dir)).getWorkspaceSession()
-    expect(saved.tabGroups?.[workspace]?.map((group) => group.tabOrder)).toEqual([['keep.md']])
+    expect(saved.tabGroups?.[workspace]?.map((group) => group.tabOrder)).toEqual([
+      ['keep.md', 'pinned.md']
+    ])
     expect(saved.tabGroupLayouts?.[workspace]?.type).toBe('leaf')
     expect(saved.openFilesByWorktree?.[workspace]).toMatchObject([
-      { relativePath: 'keep.md', dirtyDraftContent: 'unsaved' }
+      { relativePath: 'keep.md', dirtyDraftContent: 'unsaved' },
+      { relativePath: 'pinned.md' }
     ])
   } finally {
     await closeTrackedTopologyStores()

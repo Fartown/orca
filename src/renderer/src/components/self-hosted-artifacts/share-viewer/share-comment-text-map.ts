@@ -79,14 +79,3 @@ export function shareCommentTextRange(
   range.setEnd(last.node, last.offset + 1)
   return range
 }
-
-/** The DOM position of character `index`, for working out which source line it is on. */
-export function shareCommentTextPoint(map: ShareCommentTextMap, index: number): TextPoint | null {
-  for (let at = index; at >= 0; at -= 1) {
-    const point = map.points[at]
-    if (point) {
-      return point
-    }
-  }
-  return null
-}

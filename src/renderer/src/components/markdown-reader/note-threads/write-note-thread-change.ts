@@ -1,4 +1,3 @@
-import type { StateCreator } from 'zustand'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { noteHostWriter } from '@/components/markdown-review-anchor-recovery/positioned-note-write'
@@ -12,7 +11,7 @@ import {
   enqueueDiffCommentHostWrite,
   reconcileDiffCommentQueueFloor
 } from '@/store/slices/diff-comments/diff-comment-persistence'
-import type { AppState } from '@/store/types'
+import type { AppState, AppStoreSet } from '@/store/types'
 import { matchesDeliveredDiffComment } from '../../../../../shared/file-review/diff-comment-mutation'
 import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
 import type { NoteThreadChange } from '../../../../../shared/markdown-reader/note-thread'
@@ -53,7 +52,7 @@ function unlessSame(before: DiffComment[], after: DiffComment[]): DiffComment[] 
 
 /** Shows one step on the notes at once, saves it on their host, and takes it back if that fails. Never retried. */
 export async function writeNoteThreadChange(
-  set: Parameters<StateCreator<AppState>>[0],
+  set: AppStoreSet,
   get: () => AppState,
   owner: DiffCommentOwner,
   change: NoteThreadChange

@@ -1,26 +1,76 @@
-import { OrcaRuntimeWithAgentPromptWriteGuards } from '../runtime/terminal/input/terminal-agent-prompt-guards'
-import type { RuntimeAgentPromptWriteOptions } from '../runtime/terminal/input/agent-prompt-write-options'
+import type { TerminalAgent } from '../../shared/agent-status/identity/terminal-agent'
+import type { WriteSettlement } from '../../shared/terminal/pty/lifecycle/pty-write-settlement'
 import type { RuntimeTerminalPromptDelivery } from '../../shared/terminal/runtime/runtime-terminal-send-contract'
-import type { AgentPromptActivity } from '../runtime/terminal/input/agent-prompt-submission-verification'
+import { isCodexFamilyAgent } from '../../shared/trae-agent/codex-family'
+import type { OrchestrationCompatibilityTerminalAuthority } from '../runtime/orchestration/terminal-authority/orchestration-compatibility-authority'
+import type { AgentPromptBinding } from '../runtime/terminal/input/agent-prompt-receipts'
+import { waitForAgentPromptDelay } from '../runtime/terminal/input/agent-prompt-signals'
+import type { AgentPromptWritability } from '../runtime/terminal/input/agent-prompt-writability'
+import type { RuntimeAgentPromptWriteOptions } from '../runtime/terminal/input/agent-prompt-write-options'
 import { assertTerminalInputAdmitted } from '../runtime/terminal/input/terminal-input-admission'
-import {
-  agentPromptObservationSignal,
-  assertAgentPromptRequestActive,
-  waitForAgentPromptDelay
-} from '../runtime/terminal/input/agent-prompt-signals'
+import type { TerminalInputDeps } from '../runtime/terminal/input/terminal-input-contract'
+import type { RuntimeVisibleTerminalState } from '../runtime/terminal/records/runtime-terminal-state-records'
+import { writeDurableChatComposerPrefix } from './durable-chat-composer-input'
+import { durableChatSend } from './durable-chat-send-options'
 import {
   captureDurableChatTranscriptBoundary,
   durableChatProviderSession,
-  durableChatSubmissionSession
+  durableChatSubmissionSession,
+  type DurableChatSessionRuntime
 } from './durable-chat-transcript-boundary'
-import { restoredTerminalAuthorityMatches } from './restored-terminal-authority'
-import { writeDurableChatComposerPrefix } from './durable-chat-composer-input'
-import { durableChatSend } from './durable-chat-send-options'
-import { isCodexFamilyAgent } from '../../shared/trae-agent/codex-family'
 
-export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAgentPromptWriteGuards {
+type ChatComposer = NonNullable<RuntimeAgentPromptWriteOptions['chatComposer']>
+type PromptWriteGuard = ReturnType<AgentPromptWritability['createGuard']>
+
+export type DurableChatPromptsHost = {
+  sessions: DurableChatSessionRuntime
+  readBinding(handle: string): AgentPromptBinding
+  hasRestoredReceipt(terminal: OrchestrationCompatibilityTerminalAuthority): boolean
+  getPtyAgent(ptyId: string): TerminalAgent | null
+  readWaitScreen(ptyId: string): Promise<RuntimeVisibleTerminalState | null | undefined>
+  assertInputAdmitted(ptyId: string, source: RuntimeAgentPromptWriteOptions['inputSource']): void
+  writeSettled(
+    ptyId: string,
+    data: string,
+    inputKind: RuntimeAgentPromptWriteOptions['inputKind']
+  ): WriteSettlement | Promise<WriteSettlement> | undefined
+}
+
+export function createDurableChatPrompts(
+  deps: TerminalInputDeps,
+  readBinding: DurableChatPromptsHost['readBinding']
+): DurableChatPrompts {
+  const { host, orchestration, records, ptyHost, screens, agents, views, workers } = deps
+  return new DurableChatPrompts({
+    sessions: {
+      getOrchestrationDispatchAuthority: (...args) =>
+        orchestration.getOrchestrationDispatchAuthority(...args),
+      getExactWorkerProviderSession: (...args) => workers().getExactWorkerProviderSession(...args),
+      getAgentProviderSessionRows: (...args) => agents.getAgentProviderSessionRows(...args),
+      readObservedAgentStatusPaneIdentityFn: (paneKey) =>
+        host.inputs.readObservedAgentStatusPaneIdentity(paneKey),
+      getAgentStatusTerminalHandleForPaneKey: (paneKey) =>
+        agents.getAgentStatusTerminalHandleForPaneKey(paneKey),
+      getAgentStatusOrchestrationContextForPaneKey: (paneKey) =>
+        agents.getAgentStatusOrchestrationContextForPaneKey(paneKey),
+      getTerminalProcessIncarnation: (...args) => records.getTerminalProcessIncarnation(...args)
+    },
+    readBinding,
+    hasRestoredReceipt: (terminal) =>
+      orchestration.orchestrationCallerVerifier.hasRestoredTerminalReceipt(terminal),
+    getPtyAgent: (ptyId) => agents.getPtyAgent(ptyId),
+    readWaitScreen: (ptyId) => screens.terminalScreens.readForWait(ptyId),
+    assertInputAdmitted: (ptyId, source) => assertTerminalInputAdmitted(views, ptyId, source),
+    writeSettled: (...args) => ptyHost.ptyController?.writeWithSettlement?.(...args)
+  })
+}
+
+/** Chat messages typed into a running TUI agent: each lands once, in the session the person sees. */
+export class DurableChatPrompts {
+  constructor(private readonly host: DurableChatPromptsHost) {}
+
   /** terminal.send branches on the returned `usesAgentPrompt`, so its durable chat check costs that method no import or statement. */
-  vetDurableChatSend(
+  vetSend(
     params: { chatComposer?: RuntimeAgentPromptWriteOptions['chatComposer'] },
     requestReceipt: unknown,
     usesAgentPrompt: boolean
@@ -28,104 +78,41 @@ export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAg
     durableChatSend.assert(params.chatComposer, !!requestReceipt, usesAgentPrompt)
     return usesAgentPrompt
   }
-  durableChatPromptOptions(chatComposer: RuntimeAgentPromptWriteOptions['chatComposer']) {
+
+  promptOptions(chatComposer: RuntimeAgentPromptWriteOptions['chatComposer']) {
     return durableChatSend.promptOptions(chatComposer)
   }
-  protected attachDurableChatTranscript(
-    delivery: RuntimeTerminalPromptDelivery,
-    chatTranscript: RuntimeTerminalPromptDelivery['chatTranscript']
-  ): void {
-    if (chatTranscript) {
-      delivery.chatTranscript = chatTranscript
-    }
-  }
-  protected agentPromptWriteGuards(
+
+  /** Null for a prompt that did not come from durable chat. */
+  attempt(
     handle: string,
     ptyId: string,
-    generation: number,
     options: RuntimeAgentPromptWriteOptions
-  ) {
-    const write = (data: string) => this.writeAgentPromptChunk(ptyId, data, options)
-    const observationSignal = agentPromptObservationSignal(options)
-    assertAgentPromptRequestActive(observationSignal)
-    this.assertAgentPromptGeneration(ptyId, generation)
-    const lifecycleSignal = this.getPtyLifecycleSignal(ptyId)
-    const deliverySignal = options.signal
-      ? AbortSignal.any([options.signal, lifecycleSignal])
-      : lifecycleSignal
-    const admissionSignal = observationSignal
-      ? AbortSignal.any([observationSignal, deliverySignal])
-      : deliverySignal
-    const incarnationId = this.ptysById.get(ptyId)?.incarnationId
-    const guard = this.createAgentPromptWritabilityGuard(
-      handle,
-      ptyId,
-      generation,
-      incarnationId,
-      options
-    )
-    const assertWritable = (signal: AbortSignal): void => {
-      guard.assertWritable(signal)
-      this.assertDurableChatSession(handle, options)
-    }
-    const beforeWrite = async (signal: AbortSignal): Promise<void> => {
-      assertWritable(signal)
-      await guard.beforeWrite(signal)
-      assertWritable(signal)
-    }
-    return {
-      write,
-      assertWritable,
-      beforeWrite,
-      observationSignal,
-      admissionSignal,
-      deliverySignal,
-      lifecycleSignal
-    }
+  ): DurableChatPromptAttempt | null {
+    const { chatComposer } = options
+    return chatComposer
+      ? new DurableChatPromptAttempt(this.host, handle, ptyId, options, chatComposer)
+      : null
   }
 
-  private assertDurableChatSession(handle: string, options: RuntimeAgentPromptWriteOptions): void {
-    if (options.chatComposer) {
-      durableChatSubmissionSession(
-        this,
-        handle,
-        options.chatComposer.expectedSessionId,
-        this.canSubmitRestoredChat(handle, options.chatComposer)
-      )
-    }
-  }
-  private canSubmitRestoredChat(
-    handle: string,
-    composer: NonNullable<RuntimeAgentPromptWriteOptions['chatComposer']>
-  ): boolean {
-    const terminal = this.getOrchestrationDispatchAuthority(handle)
-    return !!(
-      composer.reconcileRestoredSession &&
-      terminal &&
-      restoredTerminalAuthorityMatches(
-        this.restoredOrchestrationAuthorityByPtyId.get(terminal.ptyId),
-        terminal,
-        (left, right) => this.orchestrationCompatibilityHostScopesEqual(left, right)
-      )
-    )
-  }
-  verifyRestoredChatProviderSession(
+  verifyRestoredProviderSession(
     handle: string,
     ptyId: string,
     processIncarnation: string,
     sessionId: string,
     submittedAt: number
   ): boolean {
+    const { sessions } = this.host
     try {
-      const binding = this.getTerminalPromptRequestBinding(handle)
+      const binding = this.host.readBinding(handle)
       if (binding.ptyId !== ptyId || binding.processIncarnation !== processIncarnation) {
         return false
       }
-      durableChatProviderSession(this, handle, sessionId)
-      const exact = this.getExactWorkerProviderSession(handle, 0)
-      const row = this.getAgentProviderSessionRows().find(
-        (entry) => entry.paneKey === exact?.paneKey && entry.receivedAt === exact.observedAt
-      )
+      durableChatProviderSession(sessions, handle, sessionId)
+      const exact = sessions.getExactWorkerProviderSession(handle, 0)
+      const row = sessions
+        .getAgentProviderSessionRows()
+        .find((entry) => entry.paneKey === exact?.paneKey && entry.receivedAt === exact.observedAt)
       return !!(
         row?.observation?.origin === 'hook' &&
         row.observation.kind === 'transition' &&
@@ -137,71 +124,112 @@ export abstract class OrcaRuntimeWithDurableChatPrompt extends OrcaRuntimeWithAg
       return false
     }
   }
-  protected captureDurableChatBoundary(
-    handle: string,
-    composer: NonNullable<RuntimeAgentPromptWriteOptions['chatComposer']>
-  ) {
-    return captureDurableChatTranscriptBoundary(
-      this,
-      handle,
-      composer.expectedSessionId,
-      this.canSubmitRestoredChat(handle, composer)
-    )
-  }
-  protected async writeAgentPromptChunk(
-    ptyId: string,
-    data: string,
-    options: RuntimeAgentPromptWriteOptions
-  ): Promise<boolean> {
-    if (!options.chatComposer) {
-      return this.ptyController?.write(ptyId, data, options.inputKind) ?? false
+}
+
+/** What one durable chat message adds to its prompt attempt: a session check, settled writes and a transcript mark. */
+export class DurableChatPromptAttempt {
+  private transcript: RuntimeTerminalPromptDelivery['chatTranscript']
+
+  constructor(
+    private readonly host: DurableChatPromptsHost,
+    private readonly handle: string,
+    private readonly ptyId: string,
+    private readonly options: RuntimeAgentPromptWriteOptions,
+    private readonly composer: ChatComposer
+  ) {}
+
+  /** `base`, which also refuses once the terminal runs another session than the chat shows. */
+  guard(base: PromptWriteGuard): PromptWriteGuard {
+    const assertWritable = (signal: AbortSignal): void => {
+      base.assertWritable(signal)
+      durableChatSubmissionSession(
+        this.host.sessions,
+        this.handle,
+        this.composer.expectedSessionId,
+        this.canSubmitRestored()
+      )
     }
-    const result = await this.ptyController?.writeWithSettlement?.(ptyId, data, options.inputKind)
+    return {
+      assertWritable,
+      beforeWrite: async (signal) => {
+        assertWritable(signal)
+        await base.beforeWrite(signal)
+        assertWritable(signal)
+      }
+    }
+  }
+
+  /** An unconfirmed write may have landed, so it ends the attempt rather than being repeated. */
+  async write(data: string): Promise<boolean> {
+    const result = await this.host.writeSettled(this.ptyId, data, this.options.inputKind)
     if (result?.outcome !== 'accepted') {
       throw new Error('terminal_write_unconfirmed')
     }
     return true
   }
-  protected async prepareDurableChatComposer(
-    handle: string,
-    ptyId: string,
-    options: RuntimeAgentPromptWriteOptions,
-    write: {
-      permissionBaseline: AgentPromptActivity
-      signal: AbortSignal
-      beforeWrite: (signal: AbortSignal) => Promise<void>
-    }
-  ): Promise<void> {
-    if (!options.chatComposer) {
-      return
-    }
-    const { permissionBaseline, signal: deliverySignal, beforeWrite } = write
-    const agent = this.getPtyAgent(ptyId)
+
+  /** Clears the composer and pastes the message's images, ahead of its text. */
+  async prepareComposer(paste: {
+    joinsPasteFrame: boolean
+    signal: AbortSignal
+    beforeWrite: () => Promise<void>
+    assertPermission: () => void
+  }): Promise<void> {
+    const { host, ptyId, options } = this
+    const agent = host.getPtyAgent(ptyId)
     if (!isCodexFamilyAgent(agent)) {
       throw new Error('terminal_handle_stale')
     }
     await writeDurableChatComposerPrefix({
       agent,
-      composer: options.chatComposer,
+      composer: this.composer,
       text: options.promptForSchedule ?? '',
       write: async (data) => {
-        await beforeWrite(deliverySignal)
-        this.assertAgentPromptPermissionSafe(
-          permissionBaseline,
-          this.getAgentPromptActivity(handle, ptyId)
-        )
-        assertTerminalInputAdmitted(this, ptyId, options.inputSource)
-        if (!(await this.writeAgentPromptChunk(ptyId, data, options))) {
-          throw new Error('terminal_not_writable')
-        }
+        await paste.beforeWrite()
+        paste.assertPermission()
+        host.assertInputAdmitted(ptyId, options.inputSource)
+        await this.write(data)
       },
       confirmEmpty: async () => {
-        const screen = await this.readCurrentTerminalWaitScreen(ptyId)
-        await beforeWrite(deliverySignal)
+        const screen = await host.readWaitScreen(ptyId)
+        await paste.beforeWrite()
         return !!screen && !screen.draft?.trim()
       },
-      delay: (ms) => waitForAgentPromptDelay(ms, deliverySignal)
+      delay: (ms) => waitForAgentPromptDelay(ms, paste.signal)
     })
-    await beforeWrite(deliverySignal)
+    await paste.beforeWrite()
+    if (paste.joinsPasteFrame) {
+      await this.markTranscript()
+    }
+  }
+
+  /** Marks the transcript's end, then presses Enter: the reply is looked for after that mark. */
+  async submit(bytes: string, beforeWrite: () => Promise<void>): Promise<boolean> {
+    await this.markTranscript()
+    await beforeWrite()
+    return this.write(bytes)
+  }
+
+  attachTranscript(delivery: RuntimeTerminalPromptDelivery): void {
+    if (this.transcript) {
+      delivery.chatTranscript = this.transcript
+    }
+  }
+
+  private async markTranscript(): Promise<void> {
+    this.transcript = await captureDurableChatTranscriptBoundary(
+      this.host.sessions,
+      this.handle,
+      this.composer.expectedSessionId,
+      this.canSubmitRestored()
+    )
+  }
+
+  private canSubmitRestored(): boolean {
+    if (!this.composer.reconcileRestoredSession) {
+      return false
+    }
+    const terminal = this.host.sessions.getOrchestrationDispatchAuthority(this.handle)
+    return !!terminal && this.host.hasRestoredReceipt(terminal)
   }
 }

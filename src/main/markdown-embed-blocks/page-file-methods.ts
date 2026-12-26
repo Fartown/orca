@@ -38,6 +38,7 @@ export const PAGE_FILE_METHODS = [
     name: 'markdownEmbed.pageFile',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: MarkdownEmbedPageFileParams,
     handler: ({ id, offset = 0, file }, { clientId }) =>
       replyToRead(
@@ -51,6 +52,7 @@ export const PAGE_FILE_METHODS = [
     name: 'markdownEmbed.pageBody',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: MarkdownEmbedPageBodyParams,
     handler: async ({ id, offset, bodyBase64 }, { clientId }) => {
       requests.addToBody(keyOf(clientId, id), offset, Buffer.from(bodyBase64, 'base64'))
@@ -61,6 +63,7 @@ export const PAGE_FILE_METHODS = [
     name: 'markdownEmbed.pageSend',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: MarkdownEmbedPageSendParams,
     handler: ({ id, offset = 0, request }, { clientId }) =>
       requests.answer(keyOf(clientId, id), offset, request)
@@ -69,6 +72,7 @@ export const PAGE_FILE_METHODS = [
     name: 'markdownEmbed.pageModules',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: MarkdownEmbedPageModulesParams,
     handler: ({ id, offset = 0, page }, { clientId }) =>
       replyToRead(

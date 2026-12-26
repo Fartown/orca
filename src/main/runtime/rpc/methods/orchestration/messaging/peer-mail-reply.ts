@@ -17,11 +17,8 @@ import { notifyPeerMailQueued } from '../../../../orchestration/federation/peer-
 import { recordReceiptBeforeNudge } from './mutation-replay-nudge'
 import { botAnswerOf } from './bot-request-outcome'
 import { runLifecycleWriteTransaction } from '../../../../orchestration/db/lifecycle-write-transaction-runner'
-import {
-  clientEnvironmentId,
-  clientEnvironmentParts
-} from '../../../../orchestration/federation/client-asks/client-ask-environment'
-import { listenerForClientEnvironment } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
+import { clientEnvironmentParts } from '../../../../orchestration/federation/client-asks/client-ask-environment'
+import { clientReplyConversation } from '../../../../orchestration/federation/client-asks/client-reply-conversation'
 import { queueClientItem } from '../../../../orchestration/federation/client-asks/client-ask-queue'
 import type { ClientReplyPayload } from '../../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import type { z } from 'zod'
@@ -49,7 +46,7 @@ export async function replyOverPeerMail(args: {
     return replyToAuthorizedProjectMail(args)
   }
   const db = runtime.getOrchestrationDb()
-  const conversation = db.getPeerMailConversation(route.conversation_id)
+  const conversation = db.peerMail.getPeerMailConversation(route.conversation_id)
   if (!conversation) {
     throw new OrchestrationError(
       'request_mismatch',
@@ -86,7 +83,7 @@ export async function replyOverPeerMail(args: {
         // Refuses a group room's second answer, before the original is marked read.
         ...botAnswerOf(db, original)
       })
-      db.markAsRead([original.id], { kind: 'reply' })
+      db.inbox.markAsRead([original.id], { kind: 'reply' })
     })
     return recordReceiptBeforeNudge(
       args.recordMutationReceipt,
@@ -106,22 +103,7 @@ export async function replyOverPeerMail(args: {
   }
   const clientParts = clientEnvironmentParts(environmentId)
   if (clientParts !== null) {
-    // Under the pairing the computer pulls with now; while it is offline, on this conversation,
-    // which it pulls when it reconnects under the same pairing.
-    const client = listenerForClientEnvironment(
-      runtime,
-      clientParts.deviceId,
-      clientParts.installationId,
-      conversation.peer_fingerprint
-    )
-    const current = client
-      ? db.openHomePeerMailConversation({
-          environmentId: clientEnvironmentId(client.deviceId, client.installationId),
-          peerFingerprint: client.fingerprint,
-          localParty: conversation.local_party ?? '',
-          localPaneKey: conversation.local_pane_key
-        })
-      : conversation
+    const current = clientReplyConversation(runtime, conversation, clientParts)
     // A paired computer pulls it as it pulls asks, and gives it to its agent with no consent step.
     queueClientItem(db, {
       conversationId: current.conversation_id,
@@ -137,7 +119,7 @@ export async function replyOverPeerMail(args: {
         sender: peerMailSender(runtime, replier)
       } satisfies z.infer<typeof ClientReplyPayload>
     })
-    db.markAsRead([original.id], { kind: 'reply' })
+    db.inbox.markAsRead([original.id], { kind: 'reply' })
     return recordReceiptBeforeNudge(
       args.recordMutationReceipt,
       { message: { id, subject }, to: original.from_handle },
@@ -147,7 +129,7 @@ export async function replyOverPeerMail(args: {
   }
   const server = await requirePeerMailServer(runtime, environmentId)
   // After a re-pair the server no longer knows the old conversation; continue it under the new pairing.
-  const current = db.openHomePeerMailConversation({
+  const current = db.peerMail.openHomePeerMailConversation({
     environmentId,
     peerFingerprint: peerMailPairing(server),
     localParty: conversation.local_party ?? '',
@@ -163,7 +145,7 @@ export async function replyOverPeerMail(args: {
     replyTo: original.id,
     sender: peerMailSender(runtime, replier)
   })
-  db.markAsRead([original.id], { kind: 'reply' })
+  db.inbox.markAsRead([original.id], { kind: 'reply' })
   return recordReceiptBeforeNudge(
     args.recordMutationReceipt,
     {

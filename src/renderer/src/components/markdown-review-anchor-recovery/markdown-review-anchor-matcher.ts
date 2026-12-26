@@ -26,8 +26,7 @@ export {
   buildMarkdownAnchorDocumentIndex,
   normalizeMarkdownAnchorText,
   type MarkdownAnchorBlock,
-  type MarkdownAnchorDocumentIndex,
-  type MarkdownAnchorSegment
+  type MarkdownAnchorDocumentIndex
 } from './markdown-review-anchor-document'
 
 export type MarkdownAnchorContext = {

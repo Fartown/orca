@@ -259,6 +259,7 @@ export function DiffCommentCard({
           <div className="flex flex-col gap-2 mt-1">
             <ImeTextarea
               ref={textareaRef}
+              aria-label={editLabel}
               className="orca-diff-comment-popover-textarea"
               value={draft}
               readOnly={submitting || editDeleted}
@@ -270,8 +271,11 @@ export function DiffCommentCard({
                 }
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Escape' && !submitting) {
+                if (e.key === 'Escape') {
                   e.preventDefault()
+                  if (submitting) {
+                    return
+                  }
                   handleCancel()
                   return
                 }

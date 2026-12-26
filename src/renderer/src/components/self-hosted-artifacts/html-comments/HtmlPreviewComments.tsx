@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useDiffCommentView } from '@/components/diff-comments/use-diff-comment-owner'
 import { NotesSendMenu } from '@/components/editor/review-note-delivery/NotesSendMenu'
 import { SendNotesSlot } from '@/components/editor/review-note-delivery/SendNotesButton'
-import { getReachableRuntimeEnvironmentIds } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+import { getReachableRuntimeEnvironmentIds } from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { useTranslate } from '@/i18n/use-translate'
 import type { DocPreviewGrantHandle } from '@/lib/browser/documents/doc-preview-grants'
 import {

@@ -5,6 +5,7 @@ import { foldMainAgentWithRowChildWork } from '../../../../shared/agent-hook-lis
 import { terminalTitleBlocksExplicitAgentStatus } from '../../workspaces/process-listing/runtime-worktree-status-projection'
 
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
+import { publishedSessionFields } from './published-session-fields'
 import { isCodexFamilyAgent } from '../../../../shared/trae-agent/codex-family'
 
 export type HookTurnFacts = Pick<
@@ -113,7 +114,6 @@ export function demoteRuntimeMobileAgentStatus(
     ...(status.terminalHandle ? { terminalHandle: status.terminalHandle } : {}),
     ...(status.orchestration ? { orchestration: status.orchestration } : {}),
     ...completedTurnFields(status),
-    ...(status.providerSession ? { providerSession: status.providerSession } : {}),
-    ...(status.orcaSessionId !== undefined ? { orcaSessionId: status.orcaSessionId } : {})
+    ...publishedSessionFields(status)
   }
 }

@@ -35,5 +35,3 @@ export const AppendFileAttachmentUploadChunk = z.object({
 export const CommitFileAttachmentUpload = z.object({ uploadId })
 
 export const AbortFileAttachmentUpload = z.object({ uploadId })
-
-export type StartFileAttachmentUploadParams = z.infer<typeof StartFileAttachmentUpload>

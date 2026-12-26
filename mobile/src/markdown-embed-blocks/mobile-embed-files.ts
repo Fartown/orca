@@ -11,7 +11,8 @@ import {
   loadMobileFilePreview,
   type MobileFilePreviewSource
 } from '../files/preview/mobile-file-preview-request'
-import { readMobileHtmlFileViaChunks, type FileStat } from '../files/preview/mobile-html-chunk-read'
+import type { MobileMediaStat } from '../files/media/mobile-file-media-download'
+import { readMobileHtmlFileViaChunks } from '../files/preview/mobile-html-chunk-read'
 import type { MobileEmbedDocument } from './mobile-embed-document'
 
 /** Whether there can be a file where a document says; one that climbs out of the workspace is not read. */
@@ -36,7 +37,7 @@ async function findBeside(
   const found = await resolveMobileMarkdownHostFileLink(
     client,
     { hostId: '', worktreeId, source: 'terminalArtifact', absolutePath: documentPath },
-    path
+    { path, line: null, column: null }
   )
   if (!found.ok) {
     throw new Error(found.message)
@@ -48,7 +49,7 @@ async function findBeside(
 }
 
 /** All that is in a file, and what the file was like then, which a single read does not tell. */
-type Whole = { content: string; stat?: FileStat }
+type Whole = { content: string; stat?: MobileMediaStat }
 export type MobileEmbedFileText = Whole & { key: string }
 
 /** Nothing more is asked for once `signal` says that nobody waits for it. */

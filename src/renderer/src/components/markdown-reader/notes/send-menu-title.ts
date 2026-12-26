@@ -9,7 +9,7 @@ export function sendMenuTitle(
   noun?: SendNotesNoun
 ): string {
   if (mode === 'add-to-chat') {
-    return t('components.native-chat.addSelectionToChat', 'Add to chat')
+    return t('components.native-chat.addSelectionToChat', 'Add to Chat')
   }
   return noun === 'comments'
     ? t('markdownReader.notes.sendTo', 'Send comments to')

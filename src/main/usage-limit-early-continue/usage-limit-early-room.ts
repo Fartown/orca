@@ -82,7 +82,8 @@ export class UsageLimitEarlyRoom {
    *  spending, a reading the chat itself reported, or no windows to show room. */
   roomAt(
     id: string,
-    limited: Pick<NativeChatUsageLimitCut, 'turnItemId' | 'resetsAt' | 'turnEndedAt'> & SwitchReset,
+    limited: Pick<NativeChatUsageLimitCut, 'turnItemId' | 'resetsAt' | 'turnEndedAt'> &
+      SwitchReset & { chain?: number },
     account: string | undefined,
     reading: ProviderRateLimits | null | undefined,
     now: number
@@ -92,6 +93,8 @@ export class UsageLimitEarlyRoom {
     if (
       waiting?.cut !== switchFreeIdentity(limited) ||
       !waiting.first ||
+      // Queued mail and the published state ask with a later chain: neither may release early.
+      (limited.chain ?? 0) > 0 ||
       account === undefined ||
       turnEndedAt === undefined ||
       reading?.status !== 'ok' ||

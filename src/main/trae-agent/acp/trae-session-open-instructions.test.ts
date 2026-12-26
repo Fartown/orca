@@ -49,6 +49,7 @@ async function sessionOpenRequests(resume: boolean): Promise<[string, unknown][]
   const lane = {
     dispose: () => {},
     apply: () => {},
+    onTurnOpened: () => {},
     translator: { finishLoad: () => {}, contextModels: () => [] }
   }
   const input = {

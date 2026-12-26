@@ -64,7 +64,7 @@ const VIEWER_STAND_INS = [
     ]
   },
   {
-    specifiers: ['@/components/floating-terminal/workspace/floating-workspace-terminal-actions'],
+    specifiers: ['@/store/workspaces/floating/floating-workspace-terminal-actions'],
     file: 'viewer-floating-panel-shim.ts',
     importers: ['components/editor/viewer-viewport/viewer-zoom-request.ts']
   },

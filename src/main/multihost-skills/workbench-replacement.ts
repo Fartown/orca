@@ -8,7 +8,7 @@ import type {
   WorkbenchSnapshot
 } from '../../shared/multihost-skills/workbench-contract'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
-import { renameSkillPathWithWindowsRetry as move } from '../skills/filesystem/skill-windows-rename-retry'
+import { renameWithWindowsRetry as move } from '../filesystem/windows-rename-retry'
 import {
   directory,
   materialize,

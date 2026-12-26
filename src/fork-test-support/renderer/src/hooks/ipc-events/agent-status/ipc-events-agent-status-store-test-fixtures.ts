@@ -2,7 +2,7 @@ import {
   acceptedAgentStatuses,
   type AcceptedAgentStatuses
 } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
-import { expect, vi } from 'vitest'
+import { vi } from 'vitest'
 import type {
   AgentStatusBatchTransaction,
   AgentStatusBatchUpdate
@@ -11,68 +11,8 @@ import type { AppState } from '../../../../../../renderer/src/store/types'
 import { makePaneKey } from '../../../../../../shared/workspace-layout/stable-pane-id'
 
 export const FUTURE_LEAF_ID = '11111111-1111-4111-8111-111111111111'
-export const STALE_LEAF_ID = '22222222-2222-4222-8222-222222222222'
-export const ORPHAN_LEAF_ID = '33333333-3333-4333-8333-333333333333'
-export const TAB_1_LEAF_ID = '44444444-4444-4444-8444-444444444444'
 export const FUTURE_PANE_KEY = makePaneKey('tab-future', FUTURE_LEAF_ID)
-export const STALE_PANE_KEY = makePaneKey('tab-future', STALE_LEAF_ID)
-export const ORPHAN_PANE_KEY = makePaneKey('tab-orphan', ORPHAN_LEAF_ID)
-export const TAB_1_PANE_KEY = makePaneKey('tab-1', TAB_1_LEAF_ID)
-
-export function expectWorktreeRouting(worktreeId: string): unknown {
-  return expect.objectContaining({ worktreeId })
-}
-
-export type AgentStatusSetData = {
-  paneSleep?: { ptyId: string; incarnationId?: string }
-  isReplay?: boolean
-  paneKey: string
-  tabId?: string
-  worktreeId?: string
-  state: 'working' | 'blocked' | 'waiting' | 'done'
-  prompt?: string
-  agentType?: string
-  toolName?: string
-  toolInput?: string
-  lastAssistantMessage?: string
-  interrupted?: boolean
-  sessionBoundary?: boolean
-  turnCompletedAt?: number
-  terminalHandle?: string
-  launchToken?: string
-  providerSession?: { key: 'session_id'; id: string }
-  providerSessionOnly?: boolean
-  orchestration?: {
-    taskId?: string
-    dispatchId?: string
-    parentTerminalHandle?: string
-    parentPaneKey?: string
-    coordinatorHandle?: string
-    orchestrationRunId?: string
-  }
-  connectionId?: string | null
-  receivedAt: number
-  stateStartedAt: number
-  turnStartedAt?: number
-}
 export type StoreLike = Record<string, unknown> & { agentStatusByPaneKey: AcceptedAgentStatuses }
-export type StoreSubscribeListener = (state: StoreLike, previousState: StoreLike) => void
-export type MobileFitEvent = {
-  ptyId: string
-  mode: 'mobile-fit' | 'desktop-fit'
-  cols: number
-  rows: number
-}
-export type MobileFitListener = (event: MobileFitEvent) => void
-export type MobileDriverListener = (event: {
-  ptyId: string
-  driver: { kind: 'mobile'; clientId: string }
-}) => void
-export type MobileBrowserDriverListener = (event: {
-  browserPageId: string
-  driver: { kind: 'mobile'; clientId: string }
-}) => void
-
 export function applyMockAgentStatusUpdate(
   state: StoreLike,
   update: AgentStatusBatchUpdate

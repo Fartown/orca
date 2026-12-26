@@ -20,22 +20,29 @@ export type SessionTabTitleModel = Pick<
 
 export function useSessionTabTitles(
   tab: Pick<TerminalTab, 'title' | 'customTitle' | 'launchAgent' | 'aiVaultTitle'>,
-  agent: AgentType | null | undefined
+  agent: AgentType | null | undefined,
+  titleIsUserNamed = false
 ): { tabTitle: string; displayTitle: string } {
+  const userTitle = titleIsUserNamed ? tab.title : tab.customTitle
   const generatedTitlesEnabled = useAppStoreKey(
     'settings',
     (settings) => settings?.tabAutoGenerateTitle === true
   )
   const tabTitle = resolveTerminalTabTitle(
-    { ...tab, launchAgent: tab.launchAgent ?? (isTuiAgent(agent) ? agent : undefined) },
+    {
+      ...tab,
+      customTitle: userTitle,
+      launchAgent: tab.launchAgent ?? (isTuiAgent(agent) ? agent : undefined)
+    },
     generatedTitlesEnabled,
     tab.title
   )
   const nativeTitle =
     tab.aiVaultTitle?.providerName?.kind === 'named' ? tab.aiVaultTitle.providerName.title : null
+  // A glyph in a name someone gave is text, not agent status.
+  const isGivenName = nativeTitle === tabTitle || userTitle?.trim() === tabTitle
   return {
     tabTitle,
-    displayTitle:
-      nativeTitle === tabTitle || !agent ? tabTitle : stripLeadingAgentTitleDecoration(tabTitle)
+    displayTitle: isGivenName || !agent ? tabTitle : stripLeadingAgentTitleDecoration(tabTitle)
   }
 }

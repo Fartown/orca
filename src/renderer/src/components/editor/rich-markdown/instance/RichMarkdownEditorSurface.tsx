@@ -123,7 +123,6 @@ type RichMarkdownEditorSurfaceProps = {
     handleLinkSave: (href: string) => void
     handleLinkRemove: () => void
     handleLinkEditCancel: () => void
-    handleLinkCopy: () => void
     onBubblePointerEnter: React.PointerEventHandler<HTMLDivElement>
     onBubblePointerLeave: React.PointerEventHandler<HTMLDivElement>
     setIsEditingLink: (editing: boolean) => void
@@ -260,7 +259,8 @@ export function RichMarkdownEditorSurface({
             }}
           >
             <RichDocumentEmbeds editor={editor} fileId={fileId}>
-              <EditorContent editor={editor} />
+              {/* A reader has the next document in the flow below, which a fixed height would overlap. */}
+              <EditorContent className={isInReader ? undefined : 'h-full'} editor={editor} />
             </RichDocumentEmbeds>
             {isInReader && editor ? (
               <RichReaderParts
@@ -331,7 +331,6 @@ export function RichMarkdownEditorSurface({
             onRemove={linkBubbleActions.handleLinkRemove}
             onEditStart={() => linkBubbleActions.setIsEditingLink(true)}
             onEditCancel={linkBubbleActions.handleLinkEditCancel}
-            onCopy={linkBubbleActions.handleLinkCopy}
             onPointerEnter={linkBubbleActions.onBubblePointerEnter}
             onPointerLeave={linkBubbleActions.onBubblePointerLeave}
             ownerId={linkBubbleOwnerId}

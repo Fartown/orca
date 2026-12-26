@@ -2,7 +2,7 @@ import { parseExecutionHostId } from '../../../shared/execution-host/execution-h
 import {
   getReachableRuntimeEnvironmentIds,
   type RuntimeEnvironmentStoreSyncState
-} from '../hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '../app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import type { AppState } from '../store/types'
 
 export type GoalHostContactState = RuntimeEnvironmentStoreSyncState & {

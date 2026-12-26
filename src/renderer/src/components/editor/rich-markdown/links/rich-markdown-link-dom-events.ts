@@ -1,8 +1,8 @@
 import type { EditorView } from '@tiptap/pm/view'
 import { isInHtmlTable } from '@/markdown-embed-blocks/rich-text/html-table'
 import { useAppStore } from '@/store/index'
-import { openMarkdownExternalUrl } from '../../markdown/link-routing/markdown-external-url-open'
-import { resolveMarkdownLinkTarget } from '../../markdown/link-routing/markdown-internal-links'
+import { openMarkdownExternalUrl } from '@/lib/editor/markdown/markdown-external-url-open'
+import { resolveMarkdownLinkTarget } from '@/lib/editor/markdown/markdown-internal-links'
 import {
   classifyHtmlSuperscriptLinkAction,
   type RichMarkdownHtmlSuperscriptLinkContext
@@ -16,7 +16,8 @@ export function getClickedLinkHref(view: EditorView, event: MouseEvent): string 
         ? event.target.parentElement
         : null
   const link = target?.closest('a')
-  if (!link || !view.dom.contains(link)) {
+  // A broken image's fallback link is uneditable and opens the image itself.
+  if (!link || link.contentEditable === 'false' || !view.dom.contains(link)) {
     return ''
   }
   if (isInHtmlTable(link)) {

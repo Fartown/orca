@@ -56,8 +56,12 @@ async function fixture(settle: (data: string, index: number) => Promise<WriteSet
     kill: () => true,
     getForegroundProcess: async () => 'codex'
   })
-  Object.defineProperty(f.runtime, 'readCurrentTerminalWaitScreen', {
-    value: async () => ({ draft: '' })
+  vi.spyOn(f.runtime.parts.screens.terminalScreens, 'readForWait').mockResolvedValue({
+    lines: [],
+    draft: '',
+    isAlternateScreen: false,
+    sequence: 0,
+    generation: 0
   })
   vi.spyOn(f.runtime, 'getTerminalAgentStatus').mockResolvedValue({
     handle: f.handle,

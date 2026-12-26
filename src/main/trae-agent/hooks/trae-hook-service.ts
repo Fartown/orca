@@ -5,10 +5,7 @@ import type {
 } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { wrapPosixHookCommand } from '../../agent-hooks/installation/commands/posix-hook-command'
 import { createManagedCommandMatcher } from '../../agent-hooks/installation/commands/managed-hook-command-matching'
-import {
-  isPlainObject,
-  readHooksJsonWithRaw
-} from '../../agent-hooks/installation/configuration/hooks-json-read'
+import { readHooksJsonWithRaw } from '../../agent-hooks/installation/configuration/hooks-json-read'
 import {
   readHooksJsonRemoteWithRaw,
   writeHooksJsonRemote
@@ -40,6 +37,7 @@ import {
 import { getTraeManagedScript } from './trae-hook-script'
 import { takeBackTraeTrust, writeTraeTrust } from './trae-hook-trust-write'
 import { applyTraeTrustPlan, planTraeHooks, type TraeHooksPlan } from './trae-hooks-plan'
+import { isPlainRecord } from '../../../shared/validation/plain-record'
 
 /** Where one host's TRAE CLI reads hooks and their trust, and the script and command Orca owns. */
 export type TraeHookFiles = {
@@ -100,24 +98,24 @@ export function readTraeHookStatusAt(files: TraeHookFiles): AgentHookInstallStat
     return hookStatus(files, 'error', false, 'Could not parse TRAE CLI hooks.json')
   }
   const plan = planLocal(files, config.hooks, false)
-  const hooks = isPlainObject(config.hooks) ? config.hooks : {}
+  const hooks = isPlainRecord(config.hooks) ? config.hooks : {}
   const isManaged = createManagedCommandMatcher(files.scriptFileName)
   const handlers = (eventName: string): unknown[] => {
     const definitions = hooks[eventName]
     return Array.isArray(definitions)
       ? definitions.flatMap((definition: unknown) =>
-          isPlainObject(definition) && Array.isArray(definition.hooks) ? definition.hooks : []
+          isPlainRecord(definition) && Array.isArray(definition.hooks) ? definition.hooks : []
         )
       : []
   }
   const managedHooksPresent = Object.keys(hooks).some((eventName) =>
     handlers(eventName).some(
-      (hook) => isPlainObject(hook) && typeof hook.command === 'string' && isManaged(hook.command)
+      (hook) => isPlainRecord(hook) && typeof hook.command === 'string' && isManaged(hook.command)
     )
   )
   const missingEvents: string[] = TRAE_HOOK_EVENTS.filter(
     (eventName) =>
-      !handlers(eventName).some((hook) => isPlainObject(hook) && hook.command === files.command)
+      !handlers(eventName).some((hook) => isPlainRecord(hook) && hook.command === files.command)
   )
   let untrustedCount: number
   try {

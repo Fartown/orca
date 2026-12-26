@@ -18,7 +18,16 @@ export type RuntimeTerminalPromptDelivery = {
   chatTranscript?: z.infer<typeof DurableChatTranscriptBoundary>
   requestId: string
   stages: RuntimeTerminalPromptStage[]
-  provider: 'antigravity' | 'claude' | 'codex' | 'trae' | 'unsupported' | 'old-host'
+  provider:
+    | 'antigravity'
+    | 'claude'
+    | 'codex'
+    | 'dsh'
+    | 'kimi'
+    | 'pi'
+    | 'trae'
+    | 'unsupported'
+    | 'old-host'
   observation: 'supported' | 'unsupported' | 'incarnation_replaced' | 'permission'
   processIncarnation: string
   generation: number

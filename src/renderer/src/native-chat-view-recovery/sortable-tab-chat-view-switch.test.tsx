@@ -159,7 +159,7 @@ describe('terminal tab chat view switch', () => {
     })
 
     expect(container.textContent).not.toContain('Switch to Chat View')
-    act(() => getButton(container, 'Continue in terminal').click())
+    act(() => getButton(container, 'Continue in Terminal').click())
     expect(onToggleViewMode).toHaveBeenCalledExactlyOnceWith()
   })
 
@@ -169,7 +169,7 @@ describe('terminal tab chat view switch', () => {
       const { container } = renderMenu(props)
 
       expect(container.textContent).not.toContain('Switch to Chat View')
-      expect(container.textContent).not.toContain('Continue in terminal')
+      expect(container.textContent).not.toContain('Continue in Terminal')
       expect(getSurfaceSwitchMarker(container).getAttribute('data-leading-separator')).toBe('true')
     }
   )

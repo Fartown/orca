@@ -5,7 +5,7 @@ import {
   nativeChatImageFileLinkContext,
   NativeChatMarkdownImageOwnerContext
 } from '@/components/native-chat/media/images/native-chat-markdown-image-owner'
-import { findNativeChatTabOwnerWorktreeId } from '@/components/native-chat/pane/ownership/native-chat-tab-owner'
+import { findNativeChatTabOwnerWorktreeId } from '@/lib/agent-session/tab-identity/native-chat-tab-owner'
 import type { ReaderGesture } from '@/components/native-chat/viewport/scroll/native-chat-autoscroll'
 import { NativeChatMarkdownCodeBlockContext } from '@/components/native-chat/markdown/native-chat-markdown-code-block-context'
 import { NativeChatForwardedGestureContext } from '@/components/native-chat/viewport/scroll/native-chat-reader-scroll-input'

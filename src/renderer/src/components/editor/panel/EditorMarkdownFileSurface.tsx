@@ -205,6 +205,7 @@ function MarkdownFileView({
               sourceRelativePath={activeFile.relativePath}
               sourceRuntimeEnvironmentId={activeFile.runtimeEnvironmentId}
               scrollCacheKey={`${editorViewStateKey}:preview`}
+              focusPane={{ file: activeFile, viewStateId: viewStateScopeId }}
               initialAnchor={pendingAnchor?.anchor ?? null}
               onInitialAnchorSettled={settlePendingAnchor}
               showTableOfContents={showMarkdownTableOfContents}

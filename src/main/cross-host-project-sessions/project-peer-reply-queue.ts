@@ -113,7 +113,7 @@ function settlePendingProjectPeerReplies(
   pairing: ProjectClientMailPairing | undefined,
   verdict: (found: QueueItem) => ProjectMailRejectionReason | undefined
 ): MessageRow[] {
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     const notices: MessageRow[] = []
     for (const { dispatch_id, sequence } of Array.from(pendingProjectPeerReplies(db, pairing))) {
       const found = readProjectPeerReplyQueueItem(db, String(dispatch_id), Number(sequence))
@@ -214,7 +214,7 @@ export function deferProjectPeerReplyBatch(
   if (!temporary.length) {
     return
   }
-  db.commitMailboxMutation(() => {
+  db.messages.commitMessageMutation(() => {
     for (const selected of temporary) {
       const found = readSelectedProjectPeerReply(db, selected)
       if (found) {
@@ -232,7 +232,7 @@ export function takeProjectPeerReplyBatch(
   args: Parameters<typeof readProjectPeerReplyBatch>[1],
   selected?: ProjectPeerReply[]
 ) {
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     const batch = selected ?? readProjectPeerReplyBatch(db, args)
     for (const selectedReply of batch) {
       const { thread } = selectedReply
@@ -278,7 +278,7 @@ export function acknowledgeProjectPeerReply(
     return false
   }
   let notice: MessageRow | undefined
-  const acknowledged = db.commitMailboxMutation(() => {
+  const acknowledged = db.messages.commitMessageMutation(() => {
     const found = readQueuedProjectPeerReply(db, thread, ack.sequence)
     if (
       found?.row.message_id !== ack.messageId ||

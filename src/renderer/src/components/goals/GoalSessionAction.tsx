@@ -1,7 +1,7 @@
 import { Target } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { useAgentStatus } from '@/runtime/agent-status/use-agent-status'
 import { goalDomainStore } from '@/goals/goals-domain-store'
@@ -21,6 +21,7 @@ export function GoalSessionAction({
   tabId: string
   leafId: string
 }): React.JSX.Element | null {
+  const t = useTranslate()
   const paneKey = `${tabId}:${leafId}`
   const agentEntry = useAgentStatus(paneKey)
   const terminalHandle = agentEntry?.terminalHandle ?? null
@@ -39,8 +40,8 @@ export function GoalSessionAction({
     return null
   }
   const label = boundGoalId
-    ? translate('goals.sessionAction.view', 'View goal')
-    : translate('goals.sessionAction.set', 'Set goal')
+    ? t('goals.sessionAction.view', 'View goal')
+    : t('goals.sessionAction.set', 'Set goal')
   const activate = (): void => {
     const app = useAppStore.getState()
     app.setRightSidebarOpen(true)

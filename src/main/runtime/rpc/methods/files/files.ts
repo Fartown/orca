@@ -104,7 +104,8 @@ export const FILE_METHODS = [
         params.staged === true,
         params.navigation ?? 'caller',
         params.oldPath || undefined,
-        params.allowTaskFolderMembers
+        params.allowTaskFolderMembers,
+        params.matchTrackedLetterCase
       )
   }),
   defineMethod({

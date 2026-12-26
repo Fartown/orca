@@ -61,6 +61,7 @@ async function setup() {
         name: 'status.get',
         permission: 'workspace',
         share: 'not-shared',
+        callers: { phone: 'execution-host', teammate: { class: 'filtered', hostWindow: 'none' } },
         params: StatusGetParams,
         handler: async () => ({
           runtimeId: runtime.getRuntimeId(),

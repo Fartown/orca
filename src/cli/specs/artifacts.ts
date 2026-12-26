@@ -16,6 +16,12 @@ function readerComments(path: string[], summary: string): CommandSpec {
   }
 }
 
+const SHARE_NOTES = [
+  'Share only when the user explicitly asks to share through Orca. A request for "a link" or "a page" is not that, and a provider the user names wins.',
+  'The link opens the whole workspace that holds the file, on the local network, while Orca is open on that computer.',
+  'Only a person can turn sharing on (Settings → Artifacts). On artifact_sharing_disabled, artifact_share_orca_not_running or artifact_share_host_unreachable nothing was shared: do not retry, tell the user what the error names.'
+]
+
 export const ARTIFACT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['artifacts', 'share'],
@@ -23,6 +29,7 @@ export const ARTIFACT_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca artifacts share <file> [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, ...RETIRED_CLOUD_FLAGS, 'file'],
     positionalArgs: ['file'],
+    notes: SHARE_NOTES,
     examples: ['orca artifacts share ./report.html', 'orca artifacts share ./notes.md --json']
   },
   {

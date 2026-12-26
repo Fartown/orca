@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 import type { Editor } from '@tiptap/react'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatNativeChatQuote } from '../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
-import { fencedCode } from '../../editor/contextual-copy/selection-copy'
+import { fencedCode } from '../../../../../shared/markdown/fenced-code'
 import { getRichMarkdownCommentBlocks } from '../../editor/rich-markdown/review/rich-markdown-comment-blocks'
 import { openAddToChatMenuAt } from '../../native-chat/selection-quotes/add-to-chat-point-menu'
 import {

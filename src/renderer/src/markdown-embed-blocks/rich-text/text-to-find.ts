@@ -11,19 +11,23 @@ export function textToFind(doc: Node): RichMarkdownVisibleTextMap {
   const hiddenTags = lookTagPlaces(doc)
   const segments: RichMarkdownVisibleTextMap['segments'] = []
   let text = ''
-  forEachRichMarkdownVisibleTextSegment(doc, 0, doc.content.size, (segment) => {
-    if (segment.kind === 'read-only-atom' && hiddenTags.has(segment.from)) {
-      const before = segments.at(-1)
-      if (before?.to === segment.from) {
-        before.to = segment.to
+  forEachRichMarkdownVisibleTextSegment(
+    doc,
+    0,
+    doc.content.size,
+    (segment) => {
+      const visibleFrom = text.length
+      if (segment.kind === 'read-only-atom' && hiddenTags.has(segment.from)) {
+        // Apart from the words before it: replacing those must not take the tag away.
+        segments.push({ ...segment, kind: 'text', text: '', visibleFrom, visibleTo: visibleFrom })
+        return true
       }
+      const atom = segment.kind === 'read-only-atom' ? doc.nodeAt(segment.from) : null
+      text += atom && isHtmlTable(atom) ? htmlTableText(atom) : segment.text
+      segments.push({ ...segment, visibleFrom, visibleTo: text.length })
       return true
-    }
-    const atom = segment.kind === 'read-only-atom' ? doc.nodeAt(segment.from) : null
-    const visibleFrom = text.length
-    text += atom && isHtmlTable(atom) ? htmlTableText(atom) : segment.text
-    segments.push({ ...segment, visibleFrom, visibleTo: text.length })
-    return true
-  })
+    },
+    { paragraphSoftBreaksAsSpaces: true }
+  )
   return { text, segments }
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AiVaultSessionTitlesResult } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
-import { collectAiVaultTitleRequests } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-requests'
+import { createAiVaultTitleRequestTracker } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-requests'
 import { startAiVaultTabTitleSync } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync'
 import {
   fixture,
@@ -19,6 +19,8 @@ vi.mock('@/runtime/sync-runtime-graph/graph-sync-scheduler', () => ({
   scheduleRuntimeGraphSync: vi.fn()
 }))
 const stops: (() => void)[] = []
+const titleRequests = (store: ReturnType<typeof fixture>) =>
+  createAiVaultTitleRequestTracker().snapshot(store.getState()).requests
 afterEach(() => stops.splice(0).forEach((stop) => stop()))
 
 describe('session name binding replacement boundaries', () => {
@@ -234,7 +236,7 @@ describe('session name binding replacement boundaries', () => {
         }
       }
     }))
-    expect(collectAiVaultTitleRequests(store.getState())).toEqual([])
+    expect(titleRequests(store)).toEqual([])
   })
 
   it('rejects and clears a removed leaf even if activeLeafId is temporarily stale', () => {
@@ -254,7 +256,7 @@ describe('session name binding replacement boundaries', () => {
         }
       }
     }))
-    expect(collectAiVaultTitleRequests(store.getState())).toEqual([])
+    expect(titleRequests(store)).toEqual([])
     expect(store.slot()?.title).not.toBe('Name of removed pane')
   })
 

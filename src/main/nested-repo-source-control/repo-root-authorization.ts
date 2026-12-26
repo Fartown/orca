@@ -2,14 +2,14 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import type { TaskFolderMemberCheckout } from '../../shared/project/task-folder/task-folder-types'
-import { resolveRegisteredWorktreePath } from '../ipc/worktrees/removal/registered-worktree-roots-cache'
+import { resolveRegisteredWorktreePath } from '../workspaces/authorized-roots/registered-worktree-roots-cache'
 import { readWorktreeMetaForHost } from '../persistence/host-qualified-worktree-meta'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { isCanonicalPathContained } from '../runtime/workspaces/task-folder/task-folder-symlink'
 
 /** This host's authorized roots, canonicalized once per authorization. */
 export async function readCanonicalAllowedRoots(store: RuntimeStore): Promise<string[]> {
-  const { getAllowedRoots } = await import('../ipc/filesystem/access/filesystem-allowed-roots')
+  const { getAllowedRoots } = await import('../filesystem/access/filesystem-allowed-roots')
   const allowedRoots = await getAllowedRoots(store)
   return (
     await Promise.all(allowedRoots.map((root) => fs.realpath(root).catch(() => null)))

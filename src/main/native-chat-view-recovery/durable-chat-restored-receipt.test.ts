@@ -22,15 +22,16 @@ it('checkpoints restored provider proof on the original caller receipt and retai
     const runtime = new OrcaRuntimeService(null)
     runtime.setOrchestrationDb(db)
     const verify = vi.spyOn(runtime, 'verifyRestoredChatProviderSession').mockReturnValue(true)
-    const callerFingerprint = db.getOrCreateLocalMutationCallerFingerprint()
+    const receipts = db.mutationReceipts
+    const callerFingerprint = receipts.getOrCreateLocalMutationCallerFingerprint()
     const mutation = {
       callerFingerprint,
       requestId: 'original-request',
       method: 'terminal.send',
       payloadHash: 'original-hash'
     }
-    db.beginMutationReceipt(mutation)
-    db.completeMutationReceipt({
+    receipts.beginMutationReceipt(mutation)
+    receipts.completeMutationReceipt({
       ...mutation,
       receipt: JSON.stringify({
         send: {
@@ -88,7 +89,7 @@ it('checkpoints restored provider proof on the original caller receipt and retai
     })
     expect(verify).not.toHaveBeenCalled()
     expect(
-      JSON.parse(db.getMutationReceipt(callerFingerprint, mutation.requestId)!.receipt!)
+      JSON.parse(receipts.getMutationReceipt(callerFingerprint, mutation.requestId)!.receipt!)
     ).toMatchObject({ send: { prompt: { chatTranscript: { sessionVerifiedAfterSubmit: true } } } })
   } finally {
     db.close()

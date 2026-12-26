@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { requestGoalDetailRefresh } from '@/goals/GoalDomainSyncGate'
 import { fingerprintPayload, newClientOperationId } from '@/goals/goal-client-operation'
 import { getGoalRuntimeClient } from '@/goals/goal-runtime-client'
@@ -20,6 +20,7 @@ import { GoalTargetPicker, type GoalTargetSelection } from './GoalTargetPicker'
 
 /** Moves a paused goal onto another agent session of the same workspace; history and evidence stay. */
 export function GoalRebindDialog(): React.JSX.Element {
+  const t = useTranslate()
   const client = getGoalRuntimeClient()
   const goalId = useGoalDomainStore((s) => s.rebindGoalId)
   const detail = useGoalDomainStore((s) => (goalId ? s.detailsById[goalId] : undefined))
@@ -50,10 +51,7 @@ export function GoalRebindDialog(): React.JSX.Element {
       )
       if (!resolved.ok) {
         setError(
-          translate(
-            'goals.rebind.sessionUnavailable',
-            'That session cannot be pinned; pick another one.'
-          )
+          t('goals.rebind.sessionUnavailable', 'That session cannot be pinned; pick another one.')
         )
         return
       }
@@ -93,9 +91,9 @@ export function GoalRebindDialog(): React.JSX.Element {
     <Dialog open={goalId !== null} onOpenChange={(open) => (open ? undefined : close())}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{translate('goals.rebind.title', 'Change session')}</DialogTitle>
+          <DialogTitle>{t('goals.rebind.title', 'Change session')}</DialogTitle>
           <DialogDescription>
-            {translate(
+            {t(
               'goals.rebind.description',
               'Pick another agent session in the same workspace. Turns, evidence and verdicts stay with the goal.'
             )}
@@ -109,10 +107,10 @@ export function GoalRebindDialog(): React.JSX.Element {
         ) : null}
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={close}>
-            {translate('goals.editor.cancel', 'Cancel')}
+            {t('goals.editor.cancel', 'Cancel')}
           </Button>
           <Button type="button" disabled={pending || !target.paneKey} onClick={() => void submit()}>
-            {translate('goals.rebind.confirm', 'Move goal')}
+            {t('goals.rebind.confirm', 'Move goal')}
           </Button>
         </DialogFooter>
       </DialogContent>

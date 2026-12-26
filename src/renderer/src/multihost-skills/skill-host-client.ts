@@ -27,7 +27,7 @@ import { readRuntimeStatuses } from '../store/slices/runtime-status/views/runtim
 import {
   getReachableRuntimeEnvironmentIds,
   pickRuntimeEnvironmentSyncState
-} from '../hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '../app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { isPairedWebClientWindow } from '../app-shell/chrome/desktop-window-chrome'
 import type { SkillHost } from './skill-host-catalog'
 
@@ -109,7 +109,7 @@ export async function callSkillHost<T extends WorkbenchRequest>(
     projectId && host.managementSupported
       ? host.workspaces.find((w) => w.id === projectId)?.path
       : undefined
-  const rpc = <R>(wire: WorkbenchWireParams) => {
+  const rpc = <R>(wire: WorkbenchWireParams): Promise<R> => {
     const params =
       expectedWorkspacePath && ('request' in wire || wire.transfer === 'begin')
         ? { ...wire, expectedWorkspacePath }

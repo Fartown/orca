@@ -4,7 +4,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { GoalCriteriaEditor } from './GoalCriteriaEditor'
 import type { GoalDraft } from './goal-editor-draft'
 
@@ -17,11 +17,12 @@ export function GoalAdvancedSettings({
   draft: GoalDraft
   update: <K extends keyof GoalDraft>(key: K, value: GoalDraft[K]) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <Collapsible>
       <CollapsibleTrigger asChild>
         <Button type="button" variant="ghost" size="xs">
-          {translate('goals.editor.advanced', 'Advanced settings')}
+          {t('goals.editor.advanced', 'Advanced settings')}
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2 space-y-3">
@@ -34,29 +35,29 @@ export function GoalAdvancedSettings({
         <div className="grid grid-cols-3 gap-2">
           <NumberField
             id="goal-max-turns"
-            label={translate('goals.editor.maxTurns', 'Max turns')}
+            label={t('goals.editor.maxTurns', 'Max turns')}
             value={draft.maxTurns}
             onChange={(value) => update('maxTurns', value)}
           />
           <NumberField
             id="goal-max-minutes"
-            label={translate('goals.editor.maxMinutes', 'Max minutes')}
+            label={t('goals.editor.maxMinutes', 'Max minutes')}
             value={draft.maxMinutes}
             onChange={(value) => update('maxMinutes', value)}
           />
           <NumberField
             id="goal-check-timeout"
-            label={translate('goals.editor.checkTimeout', 'Check timeout (s)')}
+            label={t('goals.editor.checkTimeout', 'Check timeout (s)')}
             value={draft.checkTimeoutSeconds}
             onChange={(value) => update('checkTimeoutSeconds', value)}
           />
         </div>
         <p className="text-[11px] text-muted-foreground">
-          {translate('goals.editor.zeroMeansUnlimited', '0 turns or minutes means unlimited.')}
+          {t('goals.editor.zeroMeansUnlimited', '0 turns or minutes means unlimited.')}
         </p>
         <div className="space-y-1">
           <Label htmlFor="goal-extra-checks">
-            {translate('goals.editor.extraChecks', 'Extra check commands (one per line)')}
+            {t('goals.editor.extraChecks', 'Extra check commands (one per line)')}
           </Label>
           <Textarea
             id="goal-extra-checks"
@@ -66,7 +67,7 @@ export function GoalAdvancedSettings({
             onChange={(event) => update('extraChecks', event.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            {translate(
+            {t(
               'goals.editor.extraChecksHint',
               'Run by the driver in the workspace with a shell. Shown here before submission; nothing is hidden.'
             )}
@@ -77,7 +78,7 @@ export function GoalAdvancedSettings({
             checked={draft.checkAll}
             onCheckedChange={(checked) => update('checkAll', checked === true)}
           />
-          {translate('goals.editor.checkAll', 'Run all checks even after the first failure')}
+          {t('goals.editor.checkAll', 'Run all checks even after the first failure')}
         </label>
       </CollapsibleContent>
     </Collapsible>

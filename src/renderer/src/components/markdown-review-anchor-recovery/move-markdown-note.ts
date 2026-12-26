@@ -1,5 +1,4 @@
-import type { StateCreator } from 'zustand'
-import type { AppState } from '@/store/types'
+import type { AppState, AppStoreSet } from '@/store/types'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import { writePositionedNotes } from './positioned-note-write'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
@@ -11,7 +10,7 @@ export type MarkdownTarget = Pick<
 >
 
 export async function moveMarkdownNote(
-  set: Parameters<StateCreator<AppState>>[0],
+  set: AppStoreSet,
   get: () => AppState,
   owner: DiffCommentOwner,
   before: DiffComment,

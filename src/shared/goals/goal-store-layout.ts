@@ -11,9 +11,6 @@ import { join } from 'node:path'
  */
 export const GOAL_HOME_ENV = 'ORCA_GOAL_HOME'
 export const GOAL_DRIVER_ENTRY_FILENAME = 'goal-driver.js'
-export const GOAL_DRIVER_VERSION_FILENAME = '.version'
-export const GOAL_JUDGE_ENTRY_FILENAME = 'acceptance-judge.js'
-
 export function resolveGoalHome(env: NodeJS.ProcessEnv, homeDir: string): string {
   const configured = env[GOAL_HOME_ENV]?.trim()
   return configured ? configured : join(homeDir, '.orca-goal')

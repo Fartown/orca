@@ -52,7 +52,8 @@ function hostWithoutLocalFocus() {
       sendTerminal: vi.fn(),
       dispatchPluginNotification: vi.fn(),
       listVisibleRepos: () => [],
-      listAgentTasksByPaneKey: () => ({})
+      listAgentTasksByPaneKey: () => ({}),
+      requireStore: () => ({ getSettings: () => ({}) })
     },
     () => [{ paneKey: 't:l', worktreeId: FOCUSED.worktreeId, state: 'working', stateStartedAt: 1 }]
   )
@@ -160,7 +161,8 @@ describe('a workspace main resolves from stored rows but whose repository it doe
         sendTerminal: vi.fn(),
         dispatchPluginNotification: vi.fn(),
         listVisibleRepos: () => [],
-        listAgentTasksByPaneKey: () => ({})
+        listAgentTasksByPaneKey: () => ({}),
+        requireStore: () => ({ getSettings: () => ({}) })
       },
       () => []
     )

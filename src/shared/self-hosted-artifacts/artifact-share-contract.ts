@@ -117,10 +117,6 @@ export const ArtifactShareOwnerFileRequest = ArtifactShareFileRequest.omit({
 })
 export type ArtifactShareOwnerFileRequest = z.infer<typeof ArtifactShareOwnerFileRequest>
 
-export const ArtifactShareOwnerStopRequest = ArtifactShareStopWorkspaceRequest.omit({
-  executionHostId: true
-})
-
 export const ARTIFACT_SHARE_RELAY_METHODS = {
   status: 'artifactShare.hostStatus',
   lookup: 'artifactShare.lookup',

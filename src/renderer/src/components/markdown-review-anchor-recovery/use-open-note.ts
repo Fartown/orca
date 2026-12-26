@@ -38,6 +38,12 @@ export function useOpenNote(rootRef: RefObject<HTMLElement | null>, renderedCont
     (blockKey: string): void => setOpenNote((current) => current && { ...current, blockKey }),
     []
   )
+  /** Closes the one that holds `written`, wherever its block is by now, and no other. */
+  const closeOpenNote = useCallback(
+    (written: WrittenNote | undefined): void =>
+      setOpenNote((current) => (current?.written === written ? null : current)),
+    []
+  )
   useEffect(() => {
     const root = rootRef.current
     if (!openNote || !root) {
@@ -60,7 +66,8 @@ export function useOpenNote(rootRef: RefObject<HTMLElement | null>, renderedCont
     openNote,
     activeAnnotationBlockKey: openNote?.blockKey ?? null,
     setActiveAnnotationBlockKey,
-    keepOpenNoteOn
+    keepOpenNoteOn,
+    closeOpenNote
   }
 }
 

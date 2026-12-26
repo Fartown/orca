@@ -81,7 +81,7 @@ export function RepoBranchCompareSection({
   const loadFileDiff = useCallback(
     (key: string, compared: RepoBranchCompareResult, filePath: string): void => {
       const seq = ++diffSeqRef.current
-      const emptyDiff = t('sourceControl.multiRepo.emptyDiff', 'No textual diff available')
+      const emptyDiff = t('sourceControl.nestedRepos.emptyDiff', 'No textual diff available')
       const update = (patch: Partial<BranchCompareRead>): void => {
         setRead((prev) => (prev?.key === key ? { ...prev, ...patch } : prev))
       }

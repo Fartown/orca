@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveReleaseRef } from '../daemon-protocol/admission/check-daemon-protocol-crossing.mjs'
-import { recentStableReleaseCandidates, stableReleaseCandidates } from './release-candidates.mjs'
+import { stableReleaseCandidates } from './release-candidates.mjs'
 
 const datedTags = [
   'v1.4.245 100',
@@ -50,7 +50,6 @@ describe('release candidates at the fork sync snapshot', () => {
       'v1.4.245',
       'v1.4.244'
     ])
-    expect(recentStableReleaseCandidates('/fixture', 2, runGit)).toEqual(['v1.4.246', 'v1.4.245'])
   })
 
   it('keeps upstream selection global', () => {
@@ -61,12 +60,9 @@ describe('release candidates at the fork sync snapshot', () => {
     ])
   })
 
-  it('fails clearly when the fork snapshot is unavailable or recent candidates are insufficient', () => {
+  it('fails clearly when the fork snapshot is unavailable', () => {
     expect(() => stableReleaseCandidates('/fixture', gitSource({ mergeBase: '' }))).toThrow(
       /origin\/main and a merge-base/
-    )
-    expect(() => recentStableReleaseCandidates('/fixture', 4, gitSource())).toThrow(
-      /found 3 of 4 stable desktop release tags/
     )
   })
 

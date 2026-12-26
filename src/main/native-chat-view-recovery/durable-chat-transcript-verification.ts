@@ -27,8 +27,8 @@ export async function reconcileDurableChatMutationReceipt(
   callerFingerprint: string,
   requestId: string
 ) {
-  const db = runtime.getOrchestrationDb()
-  const row = db.getMutationReceipt(callerFingerprint, requestId)
+  const { mutationReceipts } = runtime.getOrchestrationDb()
+  const row = mutationReceipts.getMutationReceipt(callerFingerprint, requestId)
   if (!row?.receipt || row.method !== 'terminal.send') {
     return { verified: false, receipt: undefined }
   }
@@ -40,9 +40,9 @@ export async function reconcileDurableChatMutationReceipt(
   }
   const verification = await reconcileDurableChatTranscriptReceipt(receipt, runtime)
   if (verification.upgraded && row.state === 'completed') {
-    const latest = db.getMutationReceipt(callerFingerprint, requestId)
+    const latest = mutationReceipts.getMutationReceipt(callerFingerprint, requestId)
     if (latest?.state === 'completed' && latest.receipt === row.receipt) {
-      db.completeMutationReceipt({
+      mutationReceipts.completeMutationReceipt({
         callerFingerprint,
         requestId,
         method: row.method,

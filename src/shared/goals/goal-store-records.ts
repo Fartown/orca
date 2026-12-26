@@ -40,8 +40,6 @@ export const GoalRecordSchema = z.object({
 })
 
 export type GoalRecord = z.infer<typeof GoalRecordSchema>
-export type GoalRun = z.infer<typeof GoalRunSchema>
-
 // Host-written intent the driver polls at its cooperative checkpoints.
 // `reload` means the record changed underneath (amend/rebind): re-read it at the next safe point.
 export const GoalControlIntentSchema = z.object({

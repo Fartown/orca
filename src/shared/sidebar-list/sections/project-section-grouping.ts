@@ -9,7 +9,6 @@ import {
   isCheckoutScopedProjectSetup,
   type ProjectGroupingIndex,
   type ProjectGroupingModel,
-  type ProjectHeaderRevealTarget,
   type ProjectSectionEntry,
   type ProjectSectionModel,
   type ProjectSectionProject,
@@ -24,7 +23,6 @@ export {
   isCheckoutScopedProjectSetup,
   type ProjectGroupingIndex,
   type ProjectGroupingModel,
-  type ProjectHeaderRevealTarget,
   type ProjectSectionEntry,
   type ProjectSectionModel,
   type ProjectSectionProject,
@@ -36,7 +34,7 @@ export const getDisplayedProjectGroupingForRepo: typeof getProjectGroupingForRep
   projectNameGroups.toDisplayedProjectGrouping(getProjectGroupingForRepo(...args), args[2])
 
 /** Actual membership, independent of where a lineage occurrence is displayed. */
-export function buildProjectOwnershipIndex<Item, R extends ProjectSectionRepo>(args: {
+function buildProjectOwnershipIndex<Item, R extends ProjectSectionRepo>(args: {
   items: readonly Item[]
   repoIdOf: (item: Item) => string
   repoMap: ReadonlyMap<string, R>

@@ -4,7 +4,6 @@ import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { recomputeOn } from '@/lib/recompute-on'
 import { readLiveRuntimePaneTitlesRecord } from '@/store/keyed-subscriptions/live-tab-title-store'
-import { useLiveTabTitlesVersion } from '@/store/keyed-subscriptions/use-keyed-store-hooks'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import {
   getSessionNameDisplayIndex,
@@ -13,6 +12,7 @@ import {
 import type { DashboardSnapshot } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import { buildDashboardSnapshot } from './build-dashboard-snapshot'
 import { createDashboardSnapshotReuse } from './dashboard-snapshot-reuse'
+import { useShownTitlesVersion } from './use-shown-titles-version'
 import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces,
@@ -37,7 +37,9 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
   const remoteAgentOrchestrationByHost = useAppStoreKey('remoteAgentOrchestrationByHost')
   const terminalLayoutsByTabId = useAppStoreKey('terminalLayoutsByTabId')
   const ptyIdsByTabId = useAppStoreKey('ptyIdsByTabId')
-  const liveTitlesVersion = useLiveTabTitlesVersion()
+  const reuse = useRef<ReturnType<typeof createDashboardSnapshotReuse>>(undefined!)
+  reuse.current ??= createDashboardSnapshotReuse()
+  const liveTitlesVersion = useShownTitlesVersion(reuse.current)
   const baselineRuntimePaneTitlesByTabId = useAppStoreKey('runtimePaneTitlesByTabId')
   const runtimePaneTitlesByTabId = useMemo(
     () =>
@@ -78,9 +80,6 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
   )
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const activeWorkspaceExecutionHostId = useAppStoreKey('activeWorkspaceExecutionHostId')
-
-  const reuse = useRef<ReturnType<typeof createDashboardSnapshotReuse>>(undefined!)
-  reuse.current ??= createDashboardSnapshotReuse()
 
   return useMemo(
     // Read the clock when the freshness epoch invalidates this memo, matching row derivation.
@@ -160,7 +159,9 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
       sessionNames,
       activeWorktreeId,
       activeWorkspaceExecutionHostId,
-      agentStatusEpoch
+      agentStatusEpoch,
+      // The builder reads each tab's live title itself, so a tab-only retitle changes no other input.
+      liveTitlesVersion
     ]
   )
 }

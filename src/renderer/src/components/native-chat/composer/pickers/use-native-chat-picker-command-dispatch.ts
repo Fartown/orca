@@ -4,7 +4,7 @@ import { resolveNativeChatTranscriptAgent } from '../../../../../../shared/nativ
 import {
   emitNativeChatMessageSent,
   emitNativeChatPickerItemAccepted
-} from '@/components/native-chat/telemetry/native-chat-telemetry'
+} from '@/lib/agent-session/telemetry/native-chat-telemetry'
 import {
   sendNativeChatMessage,
   sendNativeChatTypedCommand,

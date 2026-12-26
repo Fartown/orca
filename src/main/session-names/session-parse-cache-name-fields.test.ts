@@ -34,6 +34,7 @@ const CACHED_SESSION_FIELDS = {
   totalTokens: true,
   previewMessages: true,
   previewMessagesTruncated: true,
+  previewMessagesUnread: true,
   antigravityOpeningPrompt: true,
   antigravityArtifactPath: true,
   firstUserPrompt: true,
@@ -41,6 +42,7 @@ const CACHED_SESSION_FIELDS = {
   queuedMessageCount: true,
   subagentTranscriptCount: true,
   resumeCommand: true,
+  installedAgentCommand: true,
   subagent: true,
   structuredSession: true,
   hostPairingRevision: true

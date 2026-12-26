@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OXLINT_SCANS } from '../preflight/changed-checks/check-changed-code-quality.mjs'
 import {
   oxlintScanId,
-  runsAstGrepScan,
-  runsCastingSafetyCheck,
+  selectGrowthScans,
+  selectOtherScans,
   selectOxlintScans
 } from './code-quality-scan-selection.mjs'
 
@@ -41,10 +41,18 @@ describe('scan selection', () => {
   })
 
   it('runs ast-grep only unselected and casting SAFETY only with the casting scan', () => {
-    expect(runsAstGrepScan(undefined)).toBe(true)
-    expect(runsAstGrepScan('quality')).toBe(false)
-    expect(runsCastingSafetyCheck(undefined)).toBe(true)
-    expect(runsCastingSafetyCheck('quality, casting')).toBe(true)
-    expect(runsCastingSafetyCheck('quality,type-aware')).toBe(false)
+    const labels = (selection) =>
+      selectOtherScans(
+        { 'ast-grep': () => [], 'casting SAFETY: rationale': () => [] },
+        selection
+      ).map(([label]) => label)
+    expect(labels(undefined)).toEqual(['ast-grep', 'casting SAFETY: rationale'])
+    expect(labels('quality, casting')).toEqual(['casting SAFETY: rationale'])
+    expect(labels('quality,type-aware')).toEqual([])
+  })
+
+  it('compares growth only for a pull request, not for a selected wider range', () => {
+    expect(selectGrowthScans(() => ['grown'], undefined)).toEqual(['grown'])
+    expect(selectGrowthScans(() => ['grown'], 'quality')).toEqual([])
   })
 })

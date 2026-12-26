@@ -9,7 +9,7 @@ const HasBlocksBesideContext = createContext(false)
 
 /** Around the cells of a table or the columns of a document. */
 export function BlocksBeside({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <HasBlocksBesideContext value={true}>{children}</HasBlocksBesideContext>
+  return <HasBlocksBesideContext value>{children}</HasBlocksBesideContext>
 }
 
 function PutBeside({ children }: { children: React.ReactNode }): React.JSX.Element {

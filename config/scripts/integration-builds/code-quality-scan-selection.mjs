@@ -5,6 +5,7 @@ const SCAN_IDS = new Map([
   ['code quality', 'quality'],
   ['JS plugins', 'js-plugins'],
   ['casting code quality', 'casting'],
+  ['side-effect imports', 'side-effect-imports'],
   ['focused plugins', 'focused-plugins'],
   ['type-aware code quality', 'type-aware'],
   ['React Doctor', 'react-doctor'],
@@ -46,17 +47,20 @@ export function selectOxlintScans(scans, selection = process.env.ORCA_CODE_QUALI
 }
 
 /**
- * Why only unselected: a selection names Oxlint scans for a wide sweep, and ast-grep, like casting,
- * must not land retroactively on code written before its rules; the PR-base run still covers it.
+ * The non-Oxlint scans to run, as [label, scan] pairs. ast-grep must not land retroactively on code
+ * written before its rules, so a selection drops it; the SAFETY check polices suppressions of the
+ * casting rule, so it runs only with that scan.
  */
-export function runsAstGrepScan(selection = process.env.ORCA_CODE_QUALITY_SCANS) {
-  return !selection
+export function selectOtherScans(scans, selection = process.env.ORCA_CODE_QUALITY_SCANS) {
+  const entries = Object.entries(scans)
+  if (!selection) {
+    return entries
+  }
+  const runsCasting = selectedIds(selection).includes('casting')
+  return entries.filter(([label]) => runsCasting && label.startsWith('casting'))
 }
 
-/**
- * Why gated: the SAFETY check polices suppressions of the casting rule, so it belongs with that
- * scan and would otherwise print a reassuring zero for a range this run never linted for casts.
- */
-export function runsCastingSafetyCheck(selection = process.env.ORCA_CODE_QUALITY_SCANS) {
-  return !selection || selectedIds(selection).includes('casting')
+/** Growth compares a pull request with its base; a selection means a wider range, where it says nothing. */
+export function selectGrowthScans(scan, selection = process.env.ORCA_CODE_QUALITY_SCANS) {
+  return selection ? [] : scan()
 }

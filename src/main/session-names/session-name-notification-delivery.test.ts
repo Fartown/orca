@@ -38,7 +38,11 @@ it.each([true, false])(
           }
         })
       } as never,
-      { dispatchMobileNotification, resolveWorkspaceIdentity: () => null } as never
+      {
+        dispatchMobileNotification,
+        resolveWorkspaceIdentity: () => null,
+        bots: { list: () => [] }
+      } as never
     )
     const result = await getDispatchHandler()(
       {},

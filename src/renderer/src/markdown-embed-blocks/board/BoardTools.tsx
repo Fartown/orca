@@ -1,7 +1,7 @@
 import type React from 'react'
 import { useSyncExternalStore } from 'react'
 import { Minus, Plus, ZoomIn, ZoomOut } from 'lucide-react'
-import { IMAGE_VIEWER_ZOOM_STEP } from '@/components/editor/viewer-viewport/image-viewer-zoom'
+import { IMAGE_VIEWER_ZOOM_STEP } from '@/lib/editor/view-state/image-viewer-zoom'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-view'
