@@ -446,7 +446,10 @@ test('merges local and paired-host folders while preserving the remote workspace
           worktree: `id:${remoteWorktree.id}`
         })
       ).result.terminals
-    await expect.poll(async () => (await listTerminals()).length).toBeGreaterThan(0)
+    // A terminal is listed before its process starts, so wait for one to compare with.
+    await expect
+      .poll(async () => (await listTerminals()).map((terminal) => Boolean(terminal.ptyId)))
+      .toEqual([true])
     const beforeTerminals = (await listTerminals()).map(({ handle, ptyId, incarnationId }) => ({
       handle,
       ptyId,
@@ -480,9 +483,12 @@ test('merges local and paired-host folders while preserving the remote workspace
       animations: 'disabled'
     })
     await settings.click()
+    await client.page.getByRole('button', { name: /^Repositories & folders/ }).click()
+    await expect(client.page.getByText(remotePath).first()).toBeVisible()
+    await client.page.getByRole('button', { name: 'workspace', exact: true }).first().click()
+    await client.page.getByRole('button', { name: /^General Display name/ }).click()
     const nameInput = client.page.getByLabel('Display name', { exact: true })
     await expect(nameInput).toHaveValue('workspace')
-    await expect(client.page.getByText(remotePath, { exact: true }).first()).toBeVisible()
     await nameInput.fill('workspace-dbox')
     await nameInput.press('Tab')
     await expect
