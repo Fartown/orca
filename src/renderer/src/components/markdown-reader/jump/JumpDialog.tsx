@@ -55,9 +55,13 @@ export function JumpDialog({
   const [chosen, setChosen] = useState(activeId ? `heading:${activeId}` : undefined)
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    list.current
-      ?.querySelector('[cmdk-item][aria-selected="true"]')
-      ?.scrollIntoView({ block: 'center' })
+    // The list itself only brings what is chosen into sight, a moment later.
+    const centered = requestAnimationFrame(() =>
+      list.current
+        ?.querySelector('[cmdk-item][aria-selected="true"]')
+        ?.scrollIntoView({ block: 'center' })
+    )
+    return () => cancelAnimationFrame(centered)
   }, [])
   const isSearching = query.trim() !== ''
   const topLevel = Math.min(...headings.map(({ level }) => level))

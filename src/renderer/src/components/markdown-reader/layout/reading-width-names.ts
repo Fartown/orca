@@ -1,6 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { READING_WIDTHS, type ReadingWidth } from './reading-layout'
-import { updateReaderPreferences } from './reader-preferences'
+import { getReaderPreferences, updateReaderPreferences } from './reader-preferences'
 
 export function useReadingWidthNames(): Record<ReadingWidth, [name: string, hint: string]> {
   const t = useTranslate()
@@ -23,6 +23,12 @@ export function useReadingWidthNames(): Record<ReadingWidth, [name: string, hint
 export function setReadingWidth(next: string): void {
   const width = READING_WIDTHS.find((known) => known === next)
   if (width) {
-    updateReaderPreferences({ width })
+    const { nav, notes } = getReaderPreferences()
+    // The text gets its width first; what the reader opened is arranged again around it.
+    updateReaderPreferences({
+      width,
+      ...(nav === 'open' ? { nav: 'auto' } : {}),
+      ...(notes === 'open' ? { notes: 'auto' } : {})
+    })
   }
 }

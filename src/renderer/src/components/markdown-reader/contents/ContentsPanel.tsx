@@ -19,33 +19,25 @@ import {
   isMarkdownTocItemExpanded,
   toggleMarkdownTocCollapsedId
 } from '../../editor/markdown/navigation/markdown-toc-collapse-state'
-import { PanelList, type ListPlace } from '../layout/PanelList'
+import { PanelList } from '../layout/PanelList'
+import { OpenNoteCount } from '../notes/OpenNoteCount'
 import type { ReaderView } from '../reader-session'
-import { useActiveHeading } from './use-active-heading'
 
-type Row = { item: MarkdownTocItem; depth: number }
+const rowKey = ({ id }: MarkdownTocItem): string => id
 
-const rowKey = ({ item }: Row): string => item.id
-
-/** Which headings are folded, null until one is, and where the list is. */
-type Kept = { folded: ReadonlySet<string> | null; place: ListPlace }
-/** For as long as the window is open. */
-const kept = new Map<string, Kept>()
+/** Which headings the reader folded, for as long as the window is open. */
+const kept = new Map<string, ReadonlySet<string>>()
 const NONE: ReadonlySet<string> = new Set()
-
-function keptOf(documentKey: string): Kept {
-  const state = kept.get(documentKey) ?? { folded: null, place: { top: 0 } }
-  kept.set(documentKey, state)
-  return state
-}
+/** And the space below it. */
+const ROW_HEIGHT = 31
 
 const LEVELS: readonly MarkdownTocLevel[] = [1, 2, 3]
 const ALL_LEVELS: MarkdownTocLevel = 6
 
-function rowsOf(items: readonly MarkdownTocItem[], folded: ReadonlySet<string>, depth = 0): Row[] {
+function rowsOf(items: readonly MarkdownTocItem[], folded: ReadonlySet<string>): MarkdownTocItem[] {
   return items.flatMap((item) => [
-    { item, depth },
-    ...(isMarkdownTocItemExpanded(folded, item) ? rowsOf(item.children, folded, depth + 1) : [])
+    item,
+    ...(isMarkdownTocItemExpanded(folded, item) ? rowsOf(item.children, folded) : [])
   ])
 }
 
@@ -82,39 +74,44 @@ function listedFor(
   return undefined
 }
 
+const levelsOf = (items: readonly MarkdownTocItem[]): number[] =>
+  items.flatMap(({ level, children }) => [level, ...levelsOf(children)])
+
 export function ContentsPanel({
   view,
+  contents,
+  reading,
   documentKey,
   onNavigate
 }: {
   view: ReaderView
+  /** Without the title of the document, which is above its text. */
+  contents: MarkdownTocItem[]
+  /** The heading that is read now. */
+  reading: string | undefined
   documentKey: string
   onNavigate: (id: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { contents, isLong } = view
-  const [{ folded: chosen, place }, setKept] = useState(() => keptOf(documentKey))
+  const { isLong } = view
+  const [chosen, setChosen] = useState(() => kept.get(documentKey) ?? null)
   const folded = useMemo(
     () => chosen ?? (isLong ? collapseMarkdownTocToLevel(contents, 2) : NONE),
     [chosen, contents, isLong]
   )
   const fold = (next: ReadonlySet<string>): void => {
-    const state = { folded: next, place }
-    kept.set(documentKey, state)
-    setKept(state)
+    kept.set(documentKey, next)
+    setChosen(next)
   }
-  const reading = useActiveHeading(view)
   const active = useMemo(() => listedFor(contents, folded, reading), [contents, folded, reading])
   const rows = useMemo(() => rowsOf(contents, folded), [contents, folded])
   const counts = useMemo(() => notesByHeading(view), [view])
   const hasFolds = contents.some((item) => item.children.length > 0)
-  if (contents.length === 0) {
-    return (
-      <p className="markdown-reader-empty">
-        {t('markdownReader.contents.none', 'No headings in this document')}
-      </p>
-    )
-  }
+  const [topLevel, isFlat] = useMemo(() => {
+    const levels = levelsOf(contents)
+    const top = Math.min(...levels)
+    return [top, levels.every((level) => level === top)]
+  }, [contents])
   return (
     <>
       {hasFolds ? (
@@ -131,7 +128,7 @@ export function ContentsPanel({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {LEVELS.map((level) => (
+              {LEVELS.filter((level) => level >= topLevel).map((level) => (
                 <DropdownMenuItem
                   key={level}
                   onSelect={() => fold(collapseMarkdownTocToLevel(contents, level))}
@@ -152,16 +149,22 @@ export function ContentsPanel({
         label={t('markdownReader.contents.title', 'Contents')}
         rows={rows}
         keyOf={rowKey}
+        rowHeight={ROW_HEIGHT}
         activeKey={active}
-        place={place}
       >
-        {({ item, depth }) => {
+        {(item) => {
           const isExpanded = isMarkdownTocItemExpanded(folded, item)
           const count = isExpanded ? (counts.get(item.id) ?? 0) : totalIn(counts, item)
           return (
             <div
-              className={cn('markdown-reader-row', item.id === active && 'is-active')}
-              style={{ paddingLeft: 6 + depth * 12 }}
+              className={cn(
+                'markdown-reader-row is-heading',
+                item.level > topLevel
+                  ? 'is-nested'
+                  : item.children.length > 0 && isExpanded && 'is-expanded',
+                item.id === active && 'is-active'
+              )}
+              style={{ paddingLeft: (isFlat ? 12 : 8) + (item.level - topLevel) * 14 }}
             >
               {item.children.length > 0 ? (
                 <button
@@ -175,9 +178,9 @@ export function ContentsPanel({
                   }
                   onClick={() => fold(toggleMarkdownTocCollapsedId(folded, item.id))}
                 >
-                  <ChevronRight className={cn('size-3', isExpanded && 'rotate-90')} />
+                  <ChevronRight aria-hidden />
                 </button>
-              ) : hasFolds ? (
+              ) : !isFlat ? (
                 <span className="markdown-reader-fold" aria-hidden />
               ) : null}
               <button
@@ -189,17 +192,7 @@ export function ContentsPanel({
               >
                 {item.title}
               </button>
-              {count > 0 ? (
-                <span
-                  className="markdown-reader-count"
-                  title={t('markdownReader.openNotes', '{{count}} open comments', {
-                    count,
-                    defaultValue_one: '{{count}} open comment'
-                  })}
-                >
-                  {count}
-                </span>
-              ) : null}
+              <OpenNoteCount count={count} />
             </div>
           )
         }}

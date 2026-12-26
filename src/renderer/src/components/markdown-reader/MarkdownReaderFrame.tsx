@@ -22,6 +22,8 @@ import { isOpenNote } from '../../../../shared/markdown-reader/note-thread'
 import { useDiffCommentView } from '../diff-comments/use-diff-comment-owner'
 import { selectMarkdownDocumentWorktreePath } from '../editor/markdown/documents/markdown-document-worktree-path-selector'
 import { flatHeadings } from './contents/flat-headings'
+import { listedContents } from './contents/listed-contents'
+import { useActiveHeading } from './contents/use-active-heading'
 import { Comparison } from './changes/Comparison'
 import { useChangedDocuments } from './changes/use-changed-documents'
 import { TitleInHeader } from './document-info/TitleInHeader'
@@ -31,6 +33,7 @@ import { JumpDialog } from './jump/JumpDialog'
 import { CarryPlace, useCarriedPlace } from './layout/carry-place'
 import { holdReadingPlace } from './layout/hold-reading-place'
 import { NavPanel } from './layout/NavPanel'
+import { slideText, useIsSettled, usePresence } from './layout/panel-slide'
 import { ReadingProgress } from './layout/ReadingProgress'
 import { SideToggle } from './layout/SideToggle'
 import { readerFontSize, readingLayout } from './layout/reading-layout'
@@ -43,7 +46,6 @@ import {
 import { CommentCount } from './notes/CommentCount'
 import { NotesPanel } from './notes/NotesPanel'
 import { ResumeReading } from './resume/ResumeReading'
-import { stepNote } from './notes/notes-in-order'
 import { ReaderDocumentContext, type ReaderDocument } from './reader-document'
 import {
   READER_FIND_EVENT,
@@ -58,6 +60,7 @@ type Side = 'nav' | 'notes'
 
 const NO_DOCUMENTS: readonly MarkdownDocument[] = []
 const EDITABLE = 'input,textarea,select,[contenteditable="true"]'
+const BUBBLE = '.markdown-reader-bubble'
 
 function useFrameBox(
   frame: React.RefObject<HTMLDivElement | null>,
@@ -73,12 +76,7 @@ function useFrameBox(
     const measure = (): void => {
       const pane = scroller?.clientWidth ?? element.clientWidth
       const top = scroller
-        ? Math.round(
-            scroller.getBoundingClientRect().top -
-              element.getBoundingClientRect().top -
-              // What the comparison takes above the text is not above the panels.
-              Number.parseFloat(getComputedStyle(element.firstElementChild ?? element).paddingTop)
-          )
+        ? Math.round(scroller.getBoundingClientRect().top - element.getBoundingClientRect().top)
         : 0
       // A hidden tab has no size, and keeps the one it had.
       if (pane > 0) {
@@ -116,7 +114,10 @@ export function MarkdownReaderFrame({
   const t = useTranslate()
   const frame = useRef<HTMLDivElement>(null)
   const [session] = useState(() => new ReaderSession())
-  const { view } = useSyncExternalStore(session.subscribe, session.getSnapshot)
+  const { view, needsContents, shownChange } = useSyncExternalStore(
+    session.subscribe,
+    session.getSnapshot
+  )
   useCarriedPlace(view)
   const { pane, top } = useFrameBox(frame, view)
   const preferences = useReaderPreferences()
@@ -127,7 +128,8 @@ export function MarkdownReaderFrame({
     pane || undefined
   )
   const [over, setOver] = useState<Side | null>(null)
-  const [isJumping, setIsJumping] = useState(false)
+  /** To a heading or a document, or only to a document. */
+  const [jump, setJump] = useState<'all' | 'documents' | null>(null)
 
   // A file from outside of the workspace has nothing around it that Orca may read.
   const isInWorkspace = documents.some(({ relativePath }) => relativePath === file.relativePath)
@@ -159,7 +161,15 @@ export function MarkdownReaderFrame({
 
   const notes = view?.notes ?? null
   const waiting = notes?.notes.filter(isOpenNote).length ?? 0
-  const hasNothingToList = view?.contents.length === 0 && group.inOrder.length <= 1
+  const contents = useMemo(
+    () => (view && needsContents ? listedContents(view, content) : null),
+    [view, needsContents, content]
+  )
+  const headings = useMemo(() => flatHeadings(contents ?? []), [contents])
+  const { activeId, hold } = useActiveHeading(view)
+  const reading = headings.some(({ id }) => id === activeId) ? activeId : headings[0]?.id
+  const hasFiles = group.inOrder.length > 1 || group.folder !== group.ownFolder
+  const hasContents = contents === null || headings.length > 1
   const chosen = {
     nav: preferences.isFocused ? 'closed' : preferences.nav,
     notes: preferences.isFocused ? 'closed' : preferences.notes
@@ -170,49 +180,66 @@ export function MarkdownReaderFrame({
     width: preferences.width,
     fontSize,
     navWidth,
-    hasNav: true,
+    hasNav: hasFiles || hasContents,
     hasNotes: notes !== null,
     hasOpenNotes: waiting > 0,
-    nav: chosen.nav === 'auto' && hasNothingToList ? 'closed' : chosen.nav,
+    nav: chosen.nav,
     notes: chosen.notes
   })
-  const isNavShown = layout.navDocked || over === 'nav'
-  const areNotesShown = notes !== null && (layout.notesDocked || over === 'notes')
+  const { navDocked, notesDocked, navFits, notesFit, bothFit } = layout
+  const isNavShown = navDocked || (over === 'nav' && (hasFiles || hasContents))
+  const areNotesShown = notes !== null && (notesDocked || over === 'notes')
+  const documentKey = JSON.stringify([file.worktreeId, file.filePath])
+  const isSliding = useIsSettled(view && contents ? documentKey : null)
+  const isNavPresent = usePresence(isNavShown)
+  const areNotesPresent = usePresence(areNotesShown)
   const { left, size } = layout
 
   const heldView = useRef(view)
   useLayoutEffect(() => {
     heldView.current = view
   }, [view])
+  const drawn = useRef({ pane: 0, left: 0, isSliding: false })
   useLayoutEffect(() => {
     const style = frame.current?.style
-    if (style && pane > 0) {
-      holdReadingPlace(heldView.current, () => {
-        style.setProperty('--reader-left', `${left}px`)
-        style.setProperty('--reader-size', `${size}px`)
-        style.setProperty('--reader-font-size', `${fontSize}px`)
-      })
+    if (!style || pane === 0) {
+      return
     }
-  }, [pane, left, size, fontSize])
+    holdReadingPlace(heldView.current, () => {
+      style.setProperty('--reader-left', `${left}px`)
+      style.setProperty('--reader-size', `${size}px`)
+      style.setProperty('--reader-font-size', `${fontSize}px`)
+    })
+    const before = drawn.current
+    drawn.current = { pane, left, isSliding }
+    // With the pane itself the text has to keep up at once.
+    if (heldView.current && before.isSliding && isSliding && before.pane === pane) {
+      slideText(heldView.current, before.left - left)
+    }
+  }, [pane, left, size, fontSize, isSliding])
 
-  const needsContents = isNavShown || isJumping || (layout.navFits && chosen.nav === 'auto')
-  useLayoutEffect(() => session.update({ needsContents }), [session, needsContents])
+  // The text comes first: its headings take a pass over all of it.
+  const hasView = view !== null
+  useLayoutEffect(() => session.update({ needsContents: hasView }), [session, hasView])
 
   const show = useCallback(
-    (side: Side, fits: boolean) => {
-      if (!fits) {
+    (side: Side): void => {
+      const isNav = side === 'nav'
+      if (!(isNav ? navFits : notesFit)) {
         setOver(side)
         return
       }
       setOver(null)
-      const other: Side = side === 'nav' ? 'notes' : 'nav'
+      const other: Side = isNav ? 'notes' : 'nav'
       updateReaderPreferences({
         [side]: 'open',
+        // The other one goes when both together leave too little for the text.
+        ...((isNav ? notesDocked : navDocked) ? { [other]: bothFit ? 'open' : 'auto' } : {}),
         // What was put away with this one stays away.
         ...(getReaderPreferences().isFocused ? { isFocused: false, [other]: 'closed' } : {})
       })
     },
-    [setOver]
+    [navFits, notesFit, navDocked, notesDocked, bothFit]
   )
   const hide = (side: Side): void => {
     if (over === side) {
@@ -221,11 +248,10 @@ export function MarkdownReaderFrame({
       updateReaderPreferences({ [side]: 'closed' })
     }
   }
-  const { notesFit, notesDocked } = layout
   const areKeysForThis = useKeysAreFor(frame)
   useEffect(
-    () => session.onShowNote(() => (notesDocked ? undefined : show('notes', notesFit))),
-    [session, notesDocked, notesFit, show]
+    () => session.onShowNote(() => (notesDocked ? undefined : show('notes'))),
+    [session, notesDocked, show]
   )
 
   useEffect(() => {
@@ -242,7 +268,7 @@ export function MarkdownReaderFrame({
         act()
       }
       if (isFor('editor.markdownGoTo')) {
-        run(() => setIsJumping(true))
+        run(() => setJump('all'))
       } else if (isFor('editor.markdownSidePanels')) {
         run(() => {
           setOver(null)
@@ -250,30 +276,21 @@ export function MarkdownReaderFrame({
         })
       } else if (event.key === 'Escape' && over && !target.closest(EDITABLE)) {
         run(() => setOver(null))
-      } else if (
-        (event.key === 'j' || event.key === 'k') &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !event.isComposing &&
-        !target.closest(EDITABLE)
-      ) {
-        run(() => stepNote(session, event.key === 'j' ? 1 : -1))
       }
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [session, keybindings, over, areKeysForThis])
+  }, [keybindings, over, areKeysForThis])
 
   useEffect(() => {
     const element = frame.current
     const find = (): void => session.getSnapshot().view?.openFind()
-    const jump = (): void => setIsJumping(true)
+    const openJump = (): void => setJump('all')
     element?.addEventListener(READER_FIND_EVENT, find)
-    element?.addEventListener(READER_JUMP_EVENT, jump)
+    element?.addEventListener(READER_JUMP_EVENT, openJump)
     return () => {
       element?.removeEventListener(READER_FIND_EVENT, find)
-      element?.removeEventListener(READER_JUMP_EVENT, jump)
+      element?.removeEventListener(READER_JUMP_EVENT, openJump)
     }
   }, [session])
 
@@ -281,18 +298,24 @@ export function MarkdownReaderFrame({
     if (over === 'nav') {
       setOver(null)
     }
+    hold(id)
     view?.goToHeading(id)
   }
-  const documentKey = JSON.stringify([file.worktreeId, file.filePath])
-  const headings = useMemo(() => flatHeadings(view?.contents ?? []), [view])
+  const closeOver = ({ target, clientX, clientY }: React.PointerEvent): void => {
+    // Another note is picked: the list stays, and goes to it.
+    const isOnNote =
+      over === 'notes' &&
+      target instanceof Element &&
+      (target.closest(BUBBLE) !== null || notes?.noteAt?.(clientX, clientY) !== undefined)
+    if (!isOnNote) {
+      setOver(null)
+    }
+  }
   return (
     <ReaderSessionContext value={session}>
       <ReaderDocumentContext value={reader}>
         <div ref={frame} className="markdown-reader" data-kind={kind}>
-          <div
-            className="markdown-reader-text"
-            onPointerDownCapture={over ? () => setOver(null) : undefined}
-          >
+          <div className="markdown-reader-text" onPointerDownCapture={over ? closeOver : undefined}>
             {viewKey ? <CarryPlace viewKey={viewKey} kind={kind} /> : null}
             {children}
           </div>
@@ -307,51 +330,79 @@ export function MarkdownReaderFrame({
               />
             ) : null}
             {view ? <TitleInHeader key={`title:${documentKey}`} view={view} /> : null}
-            {view ? <ResumeReading key={documentKey} view={view} file={file} /> : null}
-            {isNavShown ? (
+            {view && contents ? (
+              <ResumeReading
+                key={documentKey}
+                view={view}
+                headings={headings}
+                file={file}
+                isHidden={shownChange !== null || notes?.isMoving === true}
+              />
+            ) : null}
+            {isNavPresent ? (
               <NavPanel
                 view={view}
+                contents={contents}
+                reading={reading}
+                hasFiles={hasFiles}
                 documentKey={documentKey}
                 workspaceName={workspacePath?.split(/[\\/]/).findLast(Boolean) ?? ''}
                 openNotes={openNotes}
                 changed={changed}
                 width={navWidth}
                 pane={pane}
-                isOver={!layout.navDocked}
+                isOver={!navDocked && !navFits}
+                isLeaving={!isNavShown}
+                isSliding={isSliding}
                 onHeading={goToHeading}
+                onJumpToFile={() => setJump('documents')}
               />
             ) : null}
-            <SideToggle
-              side="left"
-              label={t('markdownReader.contents.title', 'Contents')}
-              isOpen={isNavShown}
-              onToggle={() => (isNavShown ? hide('nav') : show('nav', layout.navFits))}
-            >
-              <List aria-hidden />
-            </SideToggle>
-            {areNotesShown ? (
-              <NotesPanel key={documentKey} notes={notes} isOver={!notesDocked} />
+            {hasFiles || hasContents ? (
+              <SideToggle
+                side="left"
+                label={
+                  hasContents
+                    ? t('markdownReader.contents.title', 'Contents')
+                    : t('markdownReader.files.title', 'Files')
+                }
+                isOpen={isNavShown}
+                onToggle={() => (isNavShown ? hide('nav') : show('nav'))}
+              >
+                <List aria-hidden />
+              </SideToggle>
+            ) : null}
+            {notes && areNotesPresent ? (
+              <NotesPanel
+                key={documentKey}
+                notes={notes}
+                isOver={!notesDocked && !notesFit}
+                isLeaving={!areNotesShown}
+                isSliding={isSliding}
+                areKeysForThis={areKeysForThis}
+              />
             ) : null}
             {notes ? (
               <SideToggle
                 side="right"
                 label={t('markdownReader.notes.title', 'Comments')}
                 isOpen={areNotesShown}
-                onToggle={() => (areNotesShown ? hide('notes') : show('notes', notesFit))}
+                onToggle={() => (areNotesShown ? hide('notes') : show('notes'))}
               >
                 <CommentCount count={waiting} />
               </SideToggle>
             ) : null}
           </div>
-          {isJumping ? (
+          {jump ? (
             <JumpDialog
-              headings={headings}
+              headings={jump === 'all' ? headings : []}
+              activeId={jump === 'all' ? reading : undefined}
               group={group.inOrder}
               all={listed}
               current={file.relativePath}
               onHeading={goToHeading}
               onDocument={(document) => open(document, 'here')}
-              onClose={() => setIsJumping(false)}
+              onClose={() => setJump(null)}
             />
           ) : null}
         </div>

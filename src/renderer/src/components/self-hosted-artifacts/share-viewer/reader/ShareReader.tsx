@@ -7,7 +7,7 @@ import { flatHeadings } from '@/components/markdown-reader/contents/flat-heading
 import { titleLine as findTitleLine } from '@/components/markdown-reader/document-info/title-line'
 import { JumpDialog } from '@/components/markdown-reader/jump/JumpDialog'
 import { characterSize } from '@/components/markdown-reader/layout/reading-layout'
-import { ReadingProgress } from '@/components/markdown-reader/layout/ReadingProgress'
+import { useIsSettled } from '@/components/markdown-reader/layout/panel-slide'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import { ShareCommentPlacementsProvider } from '../ShareCommentPlacements'
@@ -23,6 +23,7 @@ import { ShareFindBar } from './ShareFindBar'
 import { ShareMoreMenu } from './ShareMoreMenu'
 import { ShareNavPanel } from './ShareNavPanel'
 import { SharePhoneBar } from './SharePhoneBar'
+import { ShareReadingProgress } from './ShareReadingProgress'
 import { ShareResume } from './ShareResume'
 import { ShareSiblings } from './ShareSiblings'
 import { ShareText } from './ShareText'
@@ -78,6 +79,8 @@ function Reader({
   const viewport = useWindowWidth()
   const isReady = useReadyToDraw(markdown)
   const group = useShareDocuments(relativePath, revision)
+  // The panels that the page opens with are there at once; from then on they slide.
+  const isSettled = useIsSettled('page')
   const titleLine = useMemo(() => findTitleLine(markdown), [markdown])
   const allContents = useMemo(
     () => (isReady ? buildMarkdownTableOfContents(markdown) : []),
@@ -126,7 +129,7 @@ function Reader({
     changes: changes.compared?.changes ?? 0,
     onShow: () => (isComparing ? steps.goToNearest() : setIsCompareAsked(true))
   })
-  const { available, moving, cancelDraft, draft } = useShareComments()
+  const { available, moving, cancelDraft, chooseAgain, draft } = useShareComments()
   const list = useShareCommentList({
     headings,
     scroller,
@@ -160,7 +163,8 @@ function Reader({
   })
   // On a phone "back" closes what is open, the last one first, before it leaves the page.
   useCloseWithBack(find.isOpen, find.close)
-  useCloseWithBack(draft !== null || moving !== null, cancelDraft)
+  useCloseWithBack(moving !== null, cancelDraft)
+  useCloseWithBack(draft !== null, moving ? chooseAgain : cancelDraft)
   useCloseWithBack(isJumping !== null, () => setIsJumping(null))
   const phoneBar = useRef<HTMLElement>(null)
   useHideOnScroll(
@@ -272,7 +276,11 @@ function Reader({
   const panelClass = (side: string, isDocked: boolean): string =>
     `share-panel is-${side}${isDocked ? '' : ' is-over'}`
   return (
-    <div className={isPhone ? 'share-reader is-phone' : 'share-reader'} style={style}>
+    <div
+      data-settled={isSettled || undefined}
+      className={isPhone ? 'share-reader is-phone' : 'share-reader'}
+      style={style}
+    >
       <ShareText
         shared={shared}
         isReady={isReady}
@@ -323,7 +331,7 @@ function Reader({
         }
         end={<ShareSiblings group={group} current={relativePath} onOpen={onOpen} />}
       />
-      {isReady ? <Progress scroller={scroller} body={body} /> : null}
+      {isReady ? <ShareReadingProgress scroller={scroller} body={body} /> : null}
 
       {isPhone && isNavPresent ? (
         <div
@@ -392,21 +400,4 @@ function Reader({
       ) : null}
     </div>
   )
-}
-
-/** Once the elements that it reads are there. */
-function Progress({
-  scroller,
-  body
-}: {
-  scroller: React.RefObject<HTMLElement | null>
-  body: React.RefObject<HTMLElement | null>
-}): React.JSX.Element | null {
-  const [view, setView] = useState<{ scroller: HTMLElement; body: HTMLElement } | null>(null)
-  const setUp = (element: HTMLElement | null): void => {
-    if (element && !view && scroller.current && body.current) {
-      setView({ scroller: scroller.current, body: body.current })
-    }
-  }
-  return view ? <ReadingProgress view={view} /> : <span ref={setUp} hidden />
 }

@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronUp, CircleCheck, Copy, Download, MessageCircle, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleCheck, Copy, Download, X } from 'lucide-react'
+import { CommentIcon } from '@/components/markdown-reader/notes/CommentIcon'
 import { toast } from 'sonner'
 import type { NoteGroup } from '@/components/markdown-reader/notes/notes-in-order'
 import { useTranslate } from '@/i18n/use-translate'
@@ -27,7 +28,7 @@ export function useShareGroupNames(): Record<NoteGroup, string> {
 function Nothing({ title, hint }: { title: string; hint?: string }): React.JSX.Element {
   return (
     <div className="share-comments-none">
-      <MessageCircle aria-hidden />
+      <CommentIcon aria-hidden />
       <strong>{title}</strong>
       {hint ? <span>{hint}</span> : null}
     </div>
@@ -89,7 +90,7 @@ export function ShareCommentPanel({
   }
   const copyShown = {
     icon: Copy,
-    label: t('markdownReader.notes.copyGroup', 'Copy the comments listed here'),
+    label: t('markdownReader.notes.copyGroup', 'Copy comments: {{group}}', { group: names[tab] }),
     onSelect: () =>
       void copyShareText(
         shareCommentsText(title, [{ label: names[tab], comments: shown }], t),

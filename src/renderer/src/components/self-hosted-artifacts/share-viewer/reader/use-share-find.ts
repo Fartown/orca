@@ -4,7 +4,8 @@ import {
   clearMarkdownPreviewSearchHighlights,
   setActiveMarkdownPreviewSearchMatch
 } from '@/components/editor/markdown-preview/search/markdown-preview-search'
-import { isInSight, revealSideways, topToReveal } from './reveal-text'
+import { revealSideways } from '@/components/markdown-reader/headings-on-screen'
+import { isInSight, topToReveal } from './reveal-text'
 import type { SharePlace } from './use-share-place'
 import { isOfMatchPads } from '@/components/markdown-reader/find/match-pads'
 

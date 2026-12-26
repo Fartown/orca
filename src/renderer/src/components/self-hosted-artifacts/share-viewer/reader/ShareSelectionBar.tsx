@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { Copy, MessageCircle, TextCursor } from 'lucide-react'
+import { CommentIcon } from '@/components/markdown-reader/notes/CommentIcon'
+import { Copy, TextCursorInput } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { captureShareCommentSelection, ShareCommentPage } from '../share-comment-anchors'
 import { useShareCommentPlacements } from '../ShareCommentPlacements'
@@ -145,7 +146,7 @@ export function ShareSelectionBar({
               setSelected(null)
             }}
           >
-            {moving ? <TextCursor aria-hidden /> : <MessageCircle aria-hidden />}
+            {moving ? <TextCursorInput aria-hidden /> : <CommentIcon aria-hidden />}
             {moving
               ? t('markdownReader.page.moveHere', 'Move it here')
               : t('markdownReader.notes.write', 'Comment')}

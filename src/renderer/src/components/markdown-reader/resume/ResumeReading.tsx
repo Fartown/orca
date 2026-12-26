@@ -1,108 +1,114 @@
-import { useEffect, useRef, useState } from 'react'
-import { BookOpen, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { ArrowRight, X } from 'lucide-react'
+import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  readFileViewPreference,
-  writeFileViewPreference
-} from '../../editor/view-mode/file-view-preference-storage'
+import type { MarkdownTocItem } from '../../editor/markdown/navigation/markdown-table-of-contents'
 import { seenKey } from '../changes/seen-versions'
-import { flatHeadings } from '../contents/flat-headings'
 import { onReading } from '../contents/use-active-heading'
 import type { ReaderDocument } from '../reader-document'
 import type { ReaderView } from '../reader-session'
+import { readReadingPlace, writeReadingPlace } from './reading-places'
 
-const STORAGE_KEY = 'orca.markdownReader.places'
 /** From here on a document is read. */
 const READ = 0.97
-/** Shorter ones, in windows, are found again without help. */
-const LONG = 3
-const SAVE_AFTER_MS = 400
+/** A heading is read from when it is this far below the top. */
+const READ_FROM = 96
+const SAVE_AFTER_MS = 200
 
-type Place = { id: string; title: string }
-
-function placeFrom(value: unknown): Place | null {
-  return typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    'title' in value &&
-    typeof value.id === 'string' &&
-    typeof value.title === 'string'
-    ? { id: value.id, title: value.title }
-    : null
-}
-
-/** Offers the section that a long document was left at, until the reader is a window further. */
+/** Offers the place that a document was left at, until the reader is a window further. */
 export function ResumeReading({
   view,
-  file
+  headings,
+  file,
+  isHidden
 }: {
   view: ReaderView
+  /** Without the title of the document. */
+  headings: readonly MarkdownTocItem[]
   file: ReaderDocument['file']
+  isHidden: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const key = seenKey(file)
-  const [offered, setOffered] = useState(() => placeFrom(readFileViewPreference(STORAGE_KEY, key)))
-  const isDecided = useRef(false)
-  const { contents, scroller } = view
+  const [left] = useState(() => readReadingPlace(key))
+  const [isDecided, setIsDecided] = useState(left === null)
+  const { scroller } = view
+  const at = left ? headings.findIndex(({ id }) => id === left.id) : -1
+  const isOffered = !isDecided && at > 0
+  const leftId = left?.id
 
+  const saveNow = useEffectEvent((): void => {
+    const { scrollTop, scrollHeight, clientHeight } = scroller
+    if (headings.length === 0 || clientHeight === 0) {
+      return
+    }
+    const { top } = scroller.getBoundingClientRect()
+    const isRead = (scrollTop + clientHeight) / scrollHeight >= READ
+    const heading = headings.find(({ id }) => id === view.headingAt(top + READ_FROM))
+    const rect = heading && view.rectOfHeading(heading.id)
+    writeReadingPlace(
+      key,
+      heading && !isRead
+        ? { id: heading.id, title: heading.title, offset: rect ? Math.round(top - rect.top) : 0 }
+        : null
+    )
+  })
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     const stop = onReading(view, () => {
-      const { scrollTop, scrollHeight, clientHeight } = scroller
-      const isLong = scrollHeight > clientHeight * LONG
-      // A tab that comes back where it was has nothing to offer.
-      if (!isDecided.current && isLong) {
-        isDecided.current = true
-        if (scrollTop > clientHeight / 2) {
-          setOffered(null)
-        }
-      }
-      if (scrollTop <= clientHeight || !isLong) {
+      const { scrollTop, clientHeight } = scroller
+      if (clientHeight === 0) {
         return
       }
-      setOffered(null)
+      if (isOffered) {
+        const reached = view.headingAt(scroller.getBoundingClientRect().top + READ_FROM)
+        // The place it was left at stays until the reader has started again, or a tab came back to it.
+        if (scrollTop <= clientHeight && reached !== leftId) {
+          return
+        }
+        setIsDecided(true)
+      }
       clearTimeout(timer)
-      timer = setTimeout(() => {
-        const isRead = (scrollTop + clientHeight) / scrollHeight >= READ
-        const id = isRead ? undefined : view.headingAt(scroller.getBoundingClientRect().top + 96)
-        const heading = flatHeadings(contents).find((item) => item.id === id)
-        writeFileViewPreference(
-          STORAGE_KEY,
-          key,
-          heading ? ({ id: heading.id, title: heading.title } satisfies Place) : null
-        )
-      }, SAVE_AFTER_MS)
+      timer = setTimeout(saveNow, SAVE_AFTER_MS)
     })
     return () => {
       clearTimeout(timer)
       stop()
     }
-  }, [view, scroller, contents, key])
+  }, [view, scroller, isOffered, leftId])
 
-  if (!offered || !flatHeadings(contents).some(({ id }) => id === offered.id)) {
+  if (!left || !isOffered || isHidden) {
     return null
+  }
+  const resume = (): void => {
+    setIsDecided(true)
+    view.goToHeading(left.id)
+    const rect = view.rectOfHeading(left.id)
+    if (rect) {
+      const top = rect.top - scroller.getBoundingClientRect().top + scroller.scrollTop
+      scroller.scrollTo({
+        top: Math.max(0, top + left.offset),
+        behavior: motionSafeScrollBehavior()
+      })
+    }
   }
   return (
     <div className="markdown-reader-resume">
-      <BookOpen className="size-3.5 shrink-0" aria-hidden />
+      <span>
+        {t('markdownReader.page.lastRead', 'You were at “{{title}}”', { title: left.title })}
+      </span>
+      <button type="button" className="markdown-reader-button is-main" onClick={resume}>
+        {t('markdownReader.page.continue', 'Continue')}
+        <ArrowRight aria-hidden />
+      </button>
       <button
         type="button"
-        onClick={() => {
-          setOffered(null)
-          view.goToHeading(offered.id)
-        }}
+        className="markdown-reader-icon-button"
+        aria-label={t('markdownReader.page.dismiss', 'No, thanks')}
+        onClick={() => setIsDecided(true)}
       >
-        {t('markdownReader.resume', 'Continue from “{{title}}”', { title: offered.title })}
+        <X aria-hidden />
       </button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={t('common.close', 'Close')}
-        onClick={() => setOffered(null)}
-      >
-        <X />
-      </Button>
     </div>
   )
 }

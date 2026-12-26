@@ -103,7 +103,7 @@ describe('share comment multi-tier anchor placement', () => {
     )
     const across = captureShareCommentSelection(page(), select(body, '结尾在这里', 0, '开头在这里'))
     expect(across?.range).toEqual({ startLine: 11, endLine: 13 })
-    expect(across?.quote).toBe('结尾在这里。 跨段落的第二段，开头在这里')
+    expect(across?.quote).toBe('结尾在这里。\n跨段落的第二段，开头在这里')
     expect(placedText(placeShareComment(page(), across!))).toEqual([
       '结尾在这里。',
       '跨段落的第二段，开头在这里'

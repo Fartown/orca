@@ -33,7 +33,7 @@ export function ShareCommentForm({
   placeholder,
   initialBody = '',
   maxLength,
-  isTall = false,
+  room,
   onSubmit,
   onCancel
 }: {
@@ -42,7 +42,7 @@ export function ShareCommentForm({
   placeholder?: string
   initialBody?: string
   maxLength: number
-  isTall?: boolean
+  room?: 'tall' | 'middle'
   /** Null once it is saved; `false` when what went wrong was already said. */
   onSubmit: (body: string) => Promise<ComposerError | false | null>
   onCancel: () => void
@@ -104,7 +104,7 @@ export function ShareCommentForm({
     >
       <ImeTextarea
         autoFocus
-        className={isTall ? 'is-tall' : undefined}
+        className={room && `is-${room}`}
         aria-label={placeholder ?? submitLabel}
         placeholder={placeholder}
         maxLength={maxLength}

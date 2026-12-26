@@ -195,7 +195,8 @@ export function captureShareCommentSelection(
   }
 
   const range = lineRangeOf(blocks)
-  const quote = normalizeMarkdownAnchorText(texts.join(' '))
+  // Its blocks stay apart for who reads it; to be found again, all space is the same.
+  const quote = texts.map(normalizeMarkdownAnchorText).filter(Boolean).join('\n')
   if (!range || !quote) {
     return null
   }

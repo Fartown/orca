@@ -48,18 +48,24 @@ function toMarkdownDocument({ relativePath }: SharedDocument): MarkdownDocument 
   }
 }
 
+/** The next document of the same group starts with what is listed already. */
+let latest: ArtifactShareDocuments | null = null
+
 /** Null until it is known, and for a computer whose Orca does not list them. */
 export function useShareDocuments(
   relativePath: string,
   revision: ArtifactShareRevision | null
 ): ShareDocumentGroup | null {
-  const [answer, setAnswer] = useState<ArtifactShareDocuments | null>(null)
+  const [answer, setAnswer] = useState(() =>
+    latest?.documents.some((document) => document.relativePath === relativePath) ? latest : null
+  )
   useEffect(() => {
     let isCurrent = true
     const load = (): void => {
       if (document.visibilityState === 'visible') {
         void fetchDocuments().then((next) => {
           if (isCurrent && next) {
+            latest = next
             setAnswer(next)
           }
         })

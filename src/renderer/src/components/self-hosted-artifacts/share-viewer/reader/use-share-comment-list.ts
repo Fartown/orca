@@ -17,7 +17,8 @@ import {
   shareCommentGroup,
   type ShareCommentGroups
 } from './share-comment-groups'
-import { isInSight, revealSideways, topToReveal } from './reveal-text'
+import { revealSideways } from '@/components/markdown-reader/headings-on-screen'
+import { isInSight, topToReveal } from './reveal-text'
 import type { SharePlace } from './use-share-place'
 
 /** How much of the window is above the sheet of a phone. */
@@ -74,7 +75,7 @@ export function useShareCommentList({
 
   const shown = groups[tab]
   const current = shown.find(({ id }) => id === currentId) ?? shown[0]
-  const goToText = ({ id }: ArtifactShareComment, isSheetOpen: boolean): void => {
+  const goToText = ({ id }: ArtifactShareComment, isPicked = false): void => {
     const placement = placements.get(id)
     const element = shareCommentPlacementElement(placement)
     if (element instanceof HTMLElement) {
@@ -84,8 +85,8 @@ export function useShareCommentList({
     if (line) {
       revealSideways(element, line)
     }
-    // The sheet of a phone covers the lower part of the text.
-    if (!isInSight(shareCommentRects(placement), isSheetOpen ? SHEET_LEAVES : 1)) {
+    // Text that was picked itself stays, unless the sheet of a phone is going to cover it.
+    if (!isPicked || !isInSight(shareCommentRects(placement), SHEET_LEAVES)) {
       goTo(() => {
         const [first] = shareCommentRects(placements.get(id))
         return scroller.current && first ? topToReveal(scroller.current, first) : null
@@ -98,7 +99,7 @@ export function useShareCommentList({
   }
   const select = (comment: ArtifactShareComment): void => {
     setCurrentId(comment.id)
-    goToText(comment, isPhone)
+    goToText(comment)
   }
   return {
     groups,

@@ -17,7 +17,8 @@ import {
 } from '../../markdown-review-anchor-recovery/review-anchor-position'
 import { observeMarkdownVisibility } from '../../markdown-review-anchor-recovery/markdown-visibility'
 import { flatHeadings } from '../contents/flat-headings'
-import { centerOf, headingAbove, type HeadingOnScreen } from '../headings-on-screen'
+import { headingAbove, upperPlaceOf, type HeadingOnScreen } from '../headings-on-screen'
+import { flash } from '../layout/flash'
 import { useReaderSession, type ReaderNotes } from '../reader-session'
 
 const sameStates = (
@@ -95,15 +96,16 @@ export function useRichReaderView({
     }
     const { view } = editor
     let known: { doc: unknown; headings: HeadingOnScreen[] } | undefined
-    const headingAt = (top: number): string | undefined => {
+    const headingsNow = (): HeadingOnScreen[] => {
       if (known?.doc !== editor.state.doc) {
         known = {
           doc: editor.state.doc,
           headings: richMarkdownTocHeadings(view.dom, flatHeadings(contents))
         }
       }
-      return headingAbove(known.headings, top)
+      return known.headings
     }
+    const headingAt = (top: number): string | undefined => headingAbove(headingsNow(), top)
     const locate = (comment: DiffComment): LocatedMarkdownNote =>
       locateMarkdownNote({
         editor,
@@ -147,16 +149,19 @@ export function useRichReaderView({
             rectOf,
             outlineOf,
             scrollTo: (note) => {
-              const [range] = locate(note).ranges
-              const element = range && elementAt(range.from)
+              const { kind, ranges } = locate(note)
+              const element = ranges[0] && elementAt(ranges[0].from)
               if (element) {
                 revealMarkdownNavigationDetails(element)
+              }
+              if (kind === 'rewritten') {
+                flash(element)
               }
               richMarkdownViewport(scroller).scroll(() => {
                 const rect = rectOf(note)
                 if (rect) {
                   scroller.scrollTo({
-                    top: centerOf(scroller, rect),
+                    top: upperPlaceOf(scroller, rect),
                     behavior: motionSafeScrollBehavior()
                   })
                 }
@@ -188,10 +193,17 @@ export function useRichReaderView({
         scroller,
         body: view.dom,
         contents,
+        isRead: true,
         isLong: false,
         goToHeading: onNavigate,
         openFind: () => latest.current.onFind(),
         headingAt,
+        rectOfHeading: (id) => {
+          const rect = headingsNow()
+            .find((heading) => heading.id === id)
+            ?.element.getBoundingClientRect()
+          return rect && rect.height > 0 ? rect : null
+        },
         headingOfNote: (note) => {
           const rect = rectOf(note)
           return rect ? headingAt(rect.top + 1) : undefined

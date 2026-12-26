@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight, MessageCircle } from 'lucide-react'
+import { CommentIcon } from '@/components/markdown-reader/notes/CommentIcon'
+import { ChevronRight } from 'lucide-react'
 import type { MarkdownTocItem } from '@/components/editor/markdown/navigation/markdown-table-of-contents'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -69,7 +70,11 @@ const ContentsRow = memo(function ContentsRow({
   return (
     <li
       ref={ref}
-      className={cn('share-contents-row', isActive && 'is-active', depth > 0 && 'is-nested')}
+      className={cn(
+        'share-contents-row',
+        isActive && 'is-active',
+        depth > 0 ? 'is-nested' : isFolded === false && 'has-parts'
+      )}
       style={{ paddingLeft: (isFlat ? 12 : 8) + depth * 14 }}
     >
       {isFolded === undefined ? (
@@ -119,7 +124,7 @@ export function OpenComments({ count }: { count: number }): React.JSX.Element | 
         defaultValue_one: '{{count}} open comment'
       })}
     >
-      <MessageCircle aria-hidden />
+      <CommentIcon aria-hidden />
       {count}
     </span>
   ) : null

@@ -49,7 +49,7 @@ export function SvgBoard({
     return (
       <div className="mermaid-block" data-picture-coming={outdated ? board : undefined}>
         <div className="mermaid-error">
-          {t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')}{' '}
+          <span>{t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')} </span>
           {t('markdownEmbedBlocks.invalidSvg', 'Not a valid SVG image')}
         </div>
         <pre>

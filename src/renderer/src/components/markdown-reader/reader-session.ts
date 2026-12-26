@@ -21,6 +21,8 @@ export type ReaderNotes = {
   /** All of what a note is on when that has no words to underline: a drawing, a picture, a page. */
   outlineOf: (note: DiffComment) => DOMRect | null
   scrollTo: (note: DiffComment) => void
+  /** The one whose words are at a point of the window; where several are, the one on the fewest words. */
+  noteAt?: (x: number, y: number) => DiffComment | undefined
   /** Marks the words of one note, or of none. */
   mark: (note: DiffComment | null) => void
   /** Lets the reader select other text for it. */
@@ -39,11 +41,15 @@ export type ReaderView = {
   /** Holds the blocks of the document. */
   body: HTMLElement
   contents: MarkdownTocItem[]
+  /** Whether the headings are known: a long document is read by a worker. */
+  isRead: boolean
   isLong: boolean
   goToHeading: (id: string) => void
   openFind: () => void
   /** The heading that what is at `top` on the screen is under. */
   headingAt: (top: number) => string | undefined
+  /** Null while it is not drawn, or in a closed section. */
+  rectOfHeading: (id: string) => DOMRect | null
   headingOfNote: (note: DiffComment) => string | undefined
   notes: ReaderNotes | null
 }
@@ -51,6 +57,8 @@ export type ReaderView = {
 export type ReaderSnapshot = {
   view: ReaderView | null
   activeNoteId: string | null
+  /** The one that the list of notes is at, while those that wait are listed. */
+  listedNoteId: string | null
   /** The panels need the headings of the document, which take a pass over all of it. */
   needsContents: boolean
   /** The document with what changed in it since the last reading; null when that is nothing, or too long to tell. */
@@ -62,6 +70,7 @@ export type ReaderSnapshot = {
 const EMPTY: ReaderSnapshot = {
   view: null,
   activeNoteId: null,
+  listedNoteId: null,
   needsContents: false,
   compared: null,
   shownChange: null
@@ -84,6 +93,7 @@ export class ReaderSession {
     if (
       next.view === this.snapshot.view &&
       next.activeNoteId === this.snapshot.activeNoteId &&
+      next.listedNoteId === this.snapshot.listedNoteId &&
       next.needsContents === this.snapshot.needsContents &&
       next.compared === this.snapshot.compared &&
       next.shownChange === this.snapshot.shownChange

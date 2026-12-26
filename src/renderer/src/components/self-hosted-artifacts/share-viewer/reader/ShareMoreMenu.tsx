@@ -49,7 +49,7 @@ export function ShareMoreMenu({
                 ? [
                     {
                       icon: Compass,
-                      label: t('markdownReader.jump.open', 'Go to…'),
+                      label: t('markdownReader.page.jump', 'Go to a section or a document'),
                       onSelect: onJump
                     }
                   ]

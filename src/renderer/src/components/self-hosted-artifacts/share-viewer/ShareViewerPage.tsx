@@ -45,10 +45,15 @@ export function ShareViewerPage({
 }): React.JSX.Element {
   const t = useTranslate()
   const isDark = useShareThemeIsDark()
-  const [shown, setShown] = useState({ document: opened, path: window.location.pathname })
+  const [shown, setShown] = useState({
+    document: opened,
+    path: window.location.pathname,
+    // The document that is read, opened once more, starts from its top again.
+    visit: 0
+  })
   const latest = useRef(0)
   const [isOpening, setIsOpening] = useState(false)
-  const { document: shared, path } = shown
+  const { document: shared, path, visit } = shown
   useEffect(() => {
     if (shared.html) {
       window.document.title = shared.title
@@ -72,7 +77,11 @@ export function ShareViewerPage({
       }
       // Its comments and its place in the text go by the address, so that is first.
       await enter()
-      setShown({ document: next, path: new URL(url, window.location.href).pathname })
+      setShown({
+        document: next,
+        path: new URL(url, window.location.href).pathname,
+        visit: order
+      })
       if (!readPrefersReducedMotion()) {
         requestAnimationFrame(() =>
           document
@@ -99,7 +108,7 @@ export function ShareViewerPage({
       if (next && !next.html && order === latest.current) {
         setShown((prior) =>
           prior.path === path && prior.document.sourceVersion !== next.sourceVersion
-            ? { document: next, path }
+            ? { ...prior, document: next }
             : prior
         )
       }
@@ -141,7 +150,7 @@ export function ShareViewerPage({
 
   return (
     <ShareCommentsProvider
-      key={path}
+      key={`${visit} ${path}`}
       html={shared.html}
       sourceVersion={shared.sourceVersion}
       changedAt={revision?.comments}

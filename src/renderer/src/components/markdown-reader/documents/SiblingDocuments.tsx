@@ -1,4 +1,3 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useReaderDocument } from '../reader-document'
 
@@ -24,15 +23,10 @@ export function SiblingDocuments(): React.JSX.Element | null {
     >
       {previous ? (
         <button type="button" title={previous.relativePath} onClick={() => open(previous, 'here')}>
-          <span>
-            <ArrowLeft className="size-3" aria-hidden />
-            {t('markdownReader.previous', 'Previous')}
-          </span>
+          <span>{t('markdownReader.previous', 'Previous')}</span>
           <strong>{previous.name}</strong>
         </button>
-      ) : (
-        <span />
-      )}
+      ) : null}
       {next ? (
         <button
           type="button"
@@ -40,10 +34,7 @@ export function SiblingDocuments(): React.JSX.Element | null {
           title={next.relativePath}
           onClick={() => open(next, 'here')}
         >
-          <span>
-            {t('markdownReader.next', 'Next')}
-            <ArrowRight className="size-3" aria-hidden />
-          </span>
+          <span>{t('markdownReader.next', 'Next')}</span>
           <strong>{next.name}</strong>
         </button>
       ) : null}

@@ -19,8 +19,25 @@ export function headingAbove(
   return found
 }
 
-/** Scrolls `rect`, which is on the screen now, to the middle of the window. */
-export function centerOf(scroller: HTMLElement, rect: DOMRect): number {
+const FROM_TOP = 0.3
+
+/** Where to scroll for `rect`, which is on the screen now, to be in the upper part of the window. */
+export function upperPlaceOf(scroller: HTMLElement, rect: DOMRect): number {
   const { top, height } = scroller.getBoundingClientRect()
-  return Math.max(0, rect.top - top + scroller.scrollTop - Math.max(24, (height - rect.height) / 2))
+  return Math.max(0, rect.top - top + scroller.scrollTop - height * FROM_TOP)
+}
+
+/** Wide tables and long lines of code scroll by themselves. */
+const SCROLLS_SIDEWAYS = 'pre, .tableWrapper, .katex-display'
+const FROM_LEFT = 24
+
+export function revealSideways(element: Element | null, rect: DOMRect): void {
+  const scroller = element?.closest(SCROLLS_SIDEWAYS)
+  if (!scroller) {
+    return
+  }
+  const { left, right } = scroller.getBoundingClientRect()
+  if (rect.left < left || rect.right > right) {
+    scroller.scrollLeft += rect.left - left - FROM_LEFT
+  }
 }

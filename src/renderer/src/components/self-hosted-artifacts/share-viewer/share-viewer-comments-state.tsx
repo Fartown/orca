@@ -115,10 +115,14 @@ export function ShareCommentsProvider({
       }
       const generation = ++epoch.current
       void fetchShareComments(html).then((loaded) => {
-        if (!cancelled && generation === epoch.current) {
-          setHasFailed(loaded === null)
+        if (cancelled || generation !== epoch.current) {
+          return
         }
-        if (!cancelled && generation === epoch.current && loaded) {
+        setHasFailed(loaded === null || loaded === 'failed')
+        if (loaded === 'failed') {
+          // One can still be written, and is sent once the computer answers.
+          setAvailable(true)
+        } else if (loaded) {
           // A remote deletion must not unmount an edit in progress.
           const editing = new Set(
             [

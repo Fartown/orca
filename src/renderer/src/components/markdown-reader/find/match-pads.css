@@ -27,6 +27,15 @@
   --reader-match-ink: var(--background);
 }
 
+.share-reader {
+  --reader-match: #ffe999;
+  --reader-match-active: #ffa42e;
+}
+
+.dark .share-reader {
+  --reader-match: #6b5710;
+}
+
 .markdown-reader-matches {
   position: absolute;
   z-index: -1;

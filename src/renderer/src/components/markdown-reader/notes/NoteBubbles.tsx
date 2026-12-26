@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { MessageSquare, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { onReading } from '../contents/use-active-heading'
 import { useReaderSession, useReaderSnapshot } from '../reader-session'
+import { CommentCount } from './CommentCount'
 import { noteGroup } from './notes-in-order'
+import { CommentIcon } from './CommentIcon'
 
 type Box = { top: number; left: number; width: number; height: number }
 type Drawn = { bubbles: { top: number; ids: string[] }[]; outline: Box | null }
 
 const NOTHING: Drawn = { bubbles: [], outline: null }
-const HEIGHT = 20
+const HEIGHT = 28
 /** Two that are nearer than this are one. */
 const GAP = 24
-const LINE = 28
 
 /**
  * On the right of the text, level with what they are on: the notes that wait, and for the block that
@@ -28,6 +29,8 @@ export function NoteBubbles({
   const session = useReaderSession()
   const view = useReaderSnapshot((snapshot) => snapshot.view)
   const activeId = useReaderSnapshot((snapshot) => snapshot.activeNoteId)
+  const listedId = useReaderSnapshot((snapshot) => snapshot.listedNoteId)
+  const markedId = listedId ?? activeId
   const [drawn, setDrawn] = useState<Drawn>(NOTHING)
   const [pointed, setPointed] = useState<{ block: HTMLElement; top: number } | null>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -47,7 +50,7 @@ export function NoteBubbles({
         .flatMap((note) => {
           const rect = rectOf(note)
           return rect
-            ? [{ id: note.id, top: rect.top + down + (Math.min(rect.height, LINE) - HEIGHT) / 2 }]
+            ? [{ id: note.id, top: rect.top + down + (Math.min(rect.height, HEIGHT) - HEIGHT) / 2 }]
             : []
         })
         .sort((a, b) => a.top - b.top)
@@ -60,7 +63,7 @@ export function NoteBubbles({
           bubbles.push({ top: Math.round(top), ids: [id] })
         }
       }
-      const active = notes.find((note) => note.id === activeId)
+      const active = notes.find((note) => note.id === markedId)
       const box = active ? outlineOf(active) : null
       const outline = box && {
         top: box.top + down,
@@ -71,7 +74,7 @@ export function NoteBubbles({
       const next: Drawn = { bubbles, outline }
       setDrawn((prior) => (JSON.stringify(prior) === JSON.stringify(next) ? prior : next))
     })
-  }, [view, activeId])
+  }, [view, markedId])
 
   const canAdd = onAdd !== undefined && view?.notes != null
   useEffect(() => {
@@ -95,7 +98,7 @@ export function NoteBubbles({
           return prior
         }
         const top = block.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-        return { block, top: top + scroller.scrollTop + (LINE - HEIGHT) / 2 }
+        return { block, top: top + scroller.scrollTop }
       })
     }
     const onLeave = (): void => setPointed(null)
@@ -120,7 +123,7 @@ export function NoteBubbles({
           key={ids[0]}
           type="button"
           className={
-            activeId && ids.includes(activeId)
+            listedId && ids.includes(listedId)
               ? 'markdown-reader-bubble is-active'
               : 'markdown-reader-bubble'
           }
@@ -130,19 +133,18 @@ export function NoteBubbles({
             defaultValue_one: '{{count}} open comment'
           })}
           onClick={() => {
-            const at = activeId ? ids.indexOf(activeId) : -1
+            const at = markedId ? ids.indexOf(markedId) : -1
             session?.showNote(ids[(at + 1) % ids.length]!)
           }}
         >
-          <MessageSquare aria-hidden />
-          {ids.length > 1 ? ids.length : null}
+          {ids.length > 1 ? <CommentCount count={ids.length} /> : <CommentIcon aria-hidden />}
         </button>
       ))}
       {pointed && onAdd ? (
         <button
           type="button"
           className="markdown-reader-bubble is-add"
-          style={{ top: pointed.top + (isTaken ? GAP : 0) }}
+          style={{ top: pointed.top + (isTaken ? HEIGHT : 0) }}
           aria-label={t('markdownReader.notes.add', 'Comment on this block')}
           title={t('markdownReader.notes.add', 'Comment on this block')}
           // Keeps the selection, which the note then quotes.

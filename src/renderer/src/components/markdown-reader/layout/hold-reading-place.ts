@@ -1,3 +1,5 @@
+import { scrollerTop } from './scroller-box'
+
 const blocksOf = (body: HTMLElement): HTMLCollection =>
   body.querySelector('.ProseMirror')?.children ?? body.children
 
@@ -12,7 +14,7 @@ export function holdReadingPlace(
     return
   }
   const { scroller, body } = view
-  const top = scroller.getBoundingClientRect().top
+  const top = scrollerTop(scroller)
   const block = Array.from(blocksOf(body)).find(
     (candidate) => candidate.getBoundingClientRect().bottom > top
   )

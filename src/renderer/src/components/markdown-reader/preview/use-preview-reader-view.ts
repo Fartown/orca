@@ -9,7 +9,8 @@ import type { MarkdownPreviewReviewActions } from '../../editor/markdown-preview
 import type { MarkdownPreviewFoundation } from '../../editor/markdown-preview/surface/use-markdown-preview-foundation'
 import type { MarkdownPreviewViewport } from '../../editor/markdown-preview/viewport/use-markdown-preview-viewport'
 import { flatHeadings } from '../contents/flat-headings'
-import { centerOf, headingAbove } from '../headings-on-screen'
+import { headingAbove, revealSideways, upperPlaceOf } from '../headings-on-screen'
+import { flash } from '../layout/flash'
 import { useReaderSession, type ReaderNotes } from '../reader-session'
 import { markActiveNote } from './preview-note-marks'
 
@@ -94,6 +95,16 @@ export function usePreviewReaderView({
       const rect = spot?.ranges[0]?.getClientRects()[0] ?? spot?.element.getBoundingClientRect()
       return rect && rect.height > 0 ? rect : null
     }
+    const noteAt = (x: number, y: number): DiffComment | undefined =>
+      markdownComments
+        .filter(({ id }) =>
+          spotOf(id)?.ranges.some((range) =>
+            Array.from(range.getClientRects()).some(
+              ({ left, right, top, bottom }) => x >= left && x <= right && y >= top && y <= bottom
+            )
+          )
+        )
+        .toSorted((a, b) => (a.selectedText?.length ?? 0) - (b.selectedText?.length ?? 0))[0]
     const notes: ReaderNotes | null =
       commentOwner && canShowReviewTools
         ? {
@@ -112,19 +123,33 @@ export function usePreviewReaderView({
               const spot = spotOf(note.id)
               return spot && spot.ranges.length === 0 ? spot.element.getBoundingClientRect() : null
             },
+            noteAt,
             scrollTo: (note) => {
               const spot = spotOf(note.id)
-              if (!spot) {
+              // Words that were rewritten have no place of their own, only a block.
+              const key = positions.get(note.id)?.key
+              const element =
+                spot?.element ??
+                (key
+                  ? body.querySelector<HTMLElement>(
+                      `[data-annotation-block-key="${CSS.escape(key)}"]`
+                    )
+                  : null)
+              if (!element) {
                 scrollToSourceLine(lineOf(note))
                 return
               }
-              revealMarkdownNavigationDetails(spot.element)
-              const rect = rectOf(note)
+              revealMarkdownNavigationDetails(element)
+              const rect = spot ? rectOf(note) : element.getBoundingClientRect()
               if (rect) {
+                revealSideways(spot?.ranges[0]?.startContainer.parentElement ?? element, rect)
                 scroller.scrollTo({
-                  top: centerOf(scroller, rect),
+                  top: upperPlaceOf(scroller, rect),
                   behavior: motionSafeScrollBehavior()
                 })
+              }
+              if (!spot) {
+                flash(element)
               }
             },
             mark: (note) => {
@@ -141,10 +166,15 @@ export function usePreviewReaderView({
         scroller,
         body,
         contents,
+        isRead: !isLong || longDocument !== null,
         isLong,
         goToHeading: navigateToTableOfContentsItem,
         openFind: () => latest.current.openSearch(),
         headingAt,
+        rectOfHeading: (id) => {
+          const rect = body.querySelector(`[id="${CSS.escape(id)}"]`)?.getBoundingClientRect()
+          return rect && rect.height > 0 ? rect : null
+        },
         headingOfNote: (note) => {
           const rect = rectOf(note)
           if (rect) {
@@ -193,32 +223,37 @@ export function usePreviewReaderView({
     if (!session || !body) {
       return
     }
+    const noteAt = (x: number, y: number): DiffComment | undefined =>
+      session.getSnapshot().view?.notes?.noteAt?.(x, y)
     const onClick = ({ target, clientX, clientY }: MouseEvent): void => {
       if (
-        !(target instanceof Element) ||
-        target.closest(NOT_THE_TEXT) ||
-        window.getSelection()?.isCollapsed === false
+        target instanceof Element &&
+        !target.closest(NOT_THE_TEXT) &&
+        window.getSelection()?.isCollapsed !== false
       ) {
-        return
+        const note = noteAt(clientX, clientY)
+        if (note) {
+          session.showNote(note.id)
+        }
       }
-      const note = markdownComments.find(
-        ({ id, resolved }) =>
-          !resolved &&
-          spotOf(id)?.ranges.some((range) =>
-            Array.from(range.getClientRects()).some(
-              (rect) =>
-                clientX >= rect.left &&
-                clientX <= rect.right &&
-                clientY >= rect.top &&
-                clientY <= rect.bottom
-            )
-          )
-      )
-      if (note) {
-        session.showNote(note.id)
+    }
+    // The style of one element: a class on the text would have all of it laid out again.
+    let pointed: HTMLElement | null = null
+    const onMove = ({ target, clientX, clientY }: PointerEvent): void => {
+      if (pointed !== target) {
+        pointed?.style.removeProperty('cursor')
+        pointed = target instanceof HTMLElement ? target : null
+      }
+      if (pointed && !pointed.closest(NOT_THE_TEXT)) {
+        pointed.style.cursor = noteAt(clientX, clientY) ? 'pointer' : ''
       }
     }
     body.addEventListener('click', onClick)
-    return () => body.removeEventListener('click', onClick)
-  }, [session, bodyRef, markdownComments, spotOf])
+    body.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      body.removeEventListener('click', onClick)
+      body.removeEventListener('pointermove', onMove)
+      pointed?.style.removeProperty('cursor')
+    }
+  }, [session, bodyRef])
 }

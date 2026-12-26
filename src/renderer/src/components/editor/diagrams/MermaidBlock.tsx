@@ -117,7 +117,8 @@ export default function MermaidBlock({
   ) : result && 'error' in result ? (
     <div className="mermaid-block">
       <div className="mermaid-error">
-        {t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')} {result.error}
+        <span>{t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')} </span>
+        {result.error}
       </div>
       <pre>
         <code>{content}</code>

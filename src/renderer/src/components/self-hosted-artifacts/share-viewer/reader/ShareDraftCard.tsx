@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { TextCursor } from 'lucide-react'
+import { TextCursorInput } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -139,7 +139,7 @@ export function ShareDraftCard({
             submitLabel={t('markdownReader.page.post', 'Post')}
             placeholder={t('markdownReader.page.commentPlaceholder', 'Write a comment…')}
             maxLength={ARTIFACT_SHARE_COMMENT_LIMITS.body}
-            isTall
+            room="tall"
             onSubmit={async (body) => {
               if (!placement || placement.kind === 'unresolved') {
                 return 'target-changed'
@@ -169,7 +169,7 @@ export function ShareMoveHint(): React.JSX.Element | null {
   const { moving, draft, cancelDraft } = useShareComments()
   return moving && !draft ? (
     <div className="share-hint" role="status">
-      <TextCursor aria-hidden />
+      <TextCursorInput aria-hidden />
       <span>{t('markdownReader.page.moveHint', 'Select its new text in the document')}</span>
       <button type="button" className="share-button" onClick={cancelDraft}>
         {t('auto.components.selfHostedArtifacts.shareViewer.commentCancel', 'Cancel')}

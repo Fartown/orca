@@ -4,19 +4,6 @@ const ABOVE = 80
 const BELOW = 24
 /** Of the height that is seen, where the text comes to be. */
 const DOWN = 0.3
-const SIDE = 24
-
-/** Brings text of a wide table or a long line of code into its box. */
-export function revealSideways(element: Element | null, rect: DOMRect): void {
-  const box = element?.closest<HTMLElement>('pre, .tableWrapper, .katex-display')
-  if (!box) {
-    return
-  }
-  const { left, right } = box.getBoundingClientRect()
-  if (rect.left < left || rect.right > right) {
-    box.scrollLeft += rect.left - left - SIDE
-  }
-}
 
 /** Whether all of it is seen; `free` is the part of the window that nothing covers, from its top. */
 export function isInSight(rects: readonly DOMRect[], free = 1): boolean {

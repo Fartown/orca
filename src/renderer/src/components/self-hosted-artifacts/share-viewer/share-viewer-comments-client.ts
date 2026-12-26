@@ -20,20 +20,24 @@ function commentsUrl(html: boolean): string {
   return `/_share/${segment}${window.location.pathname}`
 }
 
+const NOT_FOUND = 404
+
 /** Null when this server cannot take comments (an older Orca, or the file is no longer shared). */
-export async function fetchShareComments(html = false): Promise<ArtifactShareComment[] | null> {
+export async function fetchShareComments(
+  html = false
+): Promise<ArtifactShareComment[] | null | 'failed'> {
   try {
     const response = await fetch(commentsUrl(html), {
       cache: 'no-store',
       headers: { Accept: 'application/json' }
     })
     if (!response.ok) {
-      return null
+      return response.status === NOT_FOUND ? null : 'failed'
     }
     const parsed = ArtifactShareCommentList.safeParse(await response.json())
     return parsed.success ? parsed.data.comments : null
   } catch {
-    return null
+    return 'failed'
   }
 }
 

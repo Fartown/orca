@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { MessageCircle, Plus } from 'lucide-react'
+import { CommentIcon } from '@/components/markdown-reader/notes/CommentIcon'
+import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ArtifactShareComment } from '../../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { captureShareCommentBlock } from '../share-comment-anchors'
@@ -148,7 +149,7 @@ export function ShareCommentBubbles({
           })}
           onClick={() => onOpen(here)}
         >
-          {here.length > 1 ? <CommentCount count={here.length} /> : <MessageCircle aria-hidden />}
+          {here.length > 1 ? <CommentCount count={here.length} /> : <CommentIcon aria-hidden />}
         </button>
       ))}
       {pointed && !draft && pointed.block.isConnected ? (

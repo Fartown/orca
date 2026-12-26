@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, CircleCheck, Copy, CornerUpLeft, Pencil, TextCursor, Trash2 } from 'lucide-react'
+import {
+  Check,
+  CircleCheck,
+  Copy,
+  CornerUpLeft,
+  Pencil,
+  TextCursorInput,
+  Trash2
+} from 'lucide-react'
 import { readerTime } from '@/components/markdown-reader/relative-time'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -59,6 +67,7 @@ function Reply({
         <div className="share-comment-box">
           <ShareCommentForm
             draftKey={`edit:${reply.id}`}
+            room="middle"
             submitLabel={t('markdownReader.notes.save', 'Save')}
             initialBody={reply.body}
             maxLength={ARTIFACT_SHARE_COMMENT_LIMITS.reply}
@@ -120,10 +129,10 @@ function Reply({
       </div>
       {isDeleting ? (
         <ShareConfirm
-          title={t('markdownReader.page.deleteReply', 'Delete this reply?')}
+          title={t('markdownReader.page.deleteReply', 'Delete the reply')}
           description={t(
             'markdownReader.page.deleteReplyHint',
-            'It goes for everyone, and cannot be brought back.'
+            'It cannot be brought back. Delete this reply?'
           )}
           onConfirm={() =>
             void changeThread([comment.id], { type: 'remove-reply', replyId: reply.id })
@@ -170,7 +179,7 @@ export function ShareCommentItem({
       card.current?.scrollIntoView({ block: 'nearest' })
     }
   }, [isCurrent])
-  const relocate = t('markdownReader.notes.relocate', 'Choose its text again')
+  const relocate = t('markdownReader.notes.relocate', 'Choose another place')
   return (
     <li
       ref={card}
@@ -217,6 +226,7 @@ export function ShareCommentItem({
         <div className="share-comment-box">
           <ShareCommentForm
             draftKey={`edit:${id}`}
+            room="middle"
             submitLabel={t('markdownReader.notes.save', 'Save')}
             initialBody={body}
             maxLength={ARTIFACT_SHARE_COMMENT_LIMITS.body}
@@ -299,7 +309,9 @@ export function ShareCommentItem({
                       label: t('markdownReader.notes.edit', 'Edit'),
                       onSelect: () => setMode('edit')
                     },
-                    ...(isLost ? [] : [{ icon: TextCursor, label: relocate, onSelect: onMove }]),
+                    ...(isLost
+                      ? []
+                      : [{ icon: TextCursorInput, label: relocate, onSelect: onMove }]),
                     {
                       icon: Copy,
                       label: t('markdownReader.notes.copy', 'Copy'),
@@ -327,10 +339,10 @@ export function ShareCommentItem({
       )}
       {isDeleting ? (
         <ShareConfirm
-          title={t('markdownReader.page.deleteComment', 'Delete this comment?')}
+          title={t('markdownReader.page.deleteComment', 'Delete the comment')}
           description={t(
             'markdownReader.page.deleteCommentHint',
-            'It goes for everyone, with the replies below it, and cannot be brought back.'
+            'It cannot be brought back. Delete this comment?'
           )}
           onConfirm={() =>
             void deleteComment(id, version).then((isDeleted) => isDeleted && onDone())

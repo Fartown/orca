@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { Button } from '@/components/ui/button'
 import { useActiveEditorTransientDraft } from '@/components/diff-comments/active-diff-comment-drafts'
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
 import { useTranslate } from '@/i18n/use-translate'
@@ -11,6 +10,7 @@ export function NoteTextBox({
   value,
   placeholder,
   submitLabel,
+  minHeight,
   isBusy,
   canSubmit = true,
   alert,
@@ -21,6 +21,7 @@ export function NoteTextBox({
   value: string
   placeholder: string
   submitLabel: string
+  minHeight: number
   isBusy: boolean
   canSubmit?: boolean
   alert?: string
@@ -50,7 +51,8 @@ export function NoteTextBox({
     <div ref={box} className="markdown-reader-note-box">
       <ImeTextarea
         ref={text}
-        rows={2}
+        rows={1}
+        style={{ minHeight }}
         value={value}
         placeholder={placeholder}
         aria-label={placeholder}
@@ -75,13 +77,24 @@ export function NoteTextBox({
           {alert}
         </p>
       ) : null}
-      <div className="flex justify-end gap-1">
-        <Button variant="ghost" size="xs" disabled={isBusy} onClick={onCancel}>
+      <div className="markdown-reader-note-box-buttons">
+        <kbd>↵</kbd>
+        <button
+          type="button"
+          className="markdown-reader-button"
+          disabled={isBusy}
+          onClick={onCancel}
+        >
           {t('common.cancel', 'Cancel')}
-        </Button>
-        <Button size="xs" disabled={!isReady} onClick={onSubmit}>
+        </button>
+        <button
+          type="button"
+          className="markdown-reader-button is-solid"
+          disabled={!isReady}
+          onClick={onSubmit}
+        >
           {submitLabel}
-        </Button>
+        </button>
       </div>
     </div>
   )

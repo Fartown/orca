@@ -42,7 +42,7 @@ export function ShareConfirm({
               onConfirm()
             }}
           >
-            {t('markdownReader.notes.delete', 'Delete')}
+            {t('markdownReader.page.confirmDelete', 'Delete')}
           </button>
         </DialogFooter>
       </DialogContent>
