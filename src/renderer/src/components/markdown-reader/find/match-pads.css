@@ -87,8 +87,8 @@
   color: var(--reader-match-ink);
 }
 
-/* The editor marks its own words: the same colours, and no wider than the words are. */
-.markdown-reader .rich-markdown-search-match {
+/* The editor marks its own words, and in code over the colours of these: hence so many classes. */
+.markdown-reader .rich-markdown-editor-shell .rich-markdown-editor .rich-markdown-search-match {
   border-radius: 3px;
   background: var(--reader-match);
   color: var(--foreground);
