@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+// upward-import-ok: upstream keeps the rule for which hosts are in contact there; a copy would drift.
 import {
   buildRuntimeClientEventEnvironmentKey,
   getReachableRuntimeEnvironmentIds
