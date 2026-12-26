@@ -75,10 +75,8 @@ function check(file, key, kind, value) {
       fail('字符串,或字符串数组(每项一行)')
     }
   }
-  if (kind === 'strings') {
-    if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) {
-      fail('字符串数组')
-    }
+  if (kind === 'strings' && (!Array.isArray(value) || !value.every((v) => typeof v === 'string'))) {
+    fail('字符串数组')
   }
 }
 
