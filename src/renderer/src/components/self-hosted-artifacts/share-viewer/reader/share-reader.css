@@ -1440,10 +1440,6 @@
   &.is-inside {
     left: auto;
     right: 32px;
-
-    &:has(> .is-in-frame) {
-      right: 0;
-    }
   }
 }
 

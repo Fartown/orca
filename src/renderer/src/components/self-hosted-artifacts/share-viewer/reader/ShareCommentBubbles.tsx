@@ -17,6 +17,8 @@ import { BLOCK_POINTED_EVENT } from '@/markdown-embed-blocks/use-pointed-block'
 import { CommentCount } from '@/components/markdown-reader/notes/CommentCount'
 
 const SIZE = 28
+const isTouch = window.matchMedia('(pointer: coarse)')
+
 /** Two that are nearer than this are one. */
 const GAP = 24
 
@@ -25,18 +27,22 @@ type Bubble = { top: number; comments: ArtifactShareComment[] }
 type Pointed = {
   block: HTMLElement
   top: number
-  /** On a phone: how far from the right of the text, beside the buttons in the frame of the block. */
+  /** By touch: how far to the left, beside the buttons in the frame of the block. */
   beside?: number
 }
 
-/** Where a block has its own buttons, which "+" would cover on a phone. */
-function besideButtons(block: HTMLElement, body: DOMRect): Pick<Pointed, 'top' | 'beside'> | null {
+/** Next to the buttons a block has of its own, which "+" would cover on a phone. */
+function besideButtons(
+  block: HTMLElement,
+  layer: HTMLElement | null
+): Pick<Pointed, 'top' | 'beside'> | null {
   const buttons = [...block.querySelectorAll('[data-embed-toolbar] button')]
     .map((button) => button.getBoundingClientRect())
     .filter(({ width }) => width > 0)
   const last = buttons.toSorted((a, b) => a.left - b.left)[0]
-  return last
-    ? { top: last.top - body.top + last.height / 2, beside: body.right - last.left }
+  const from = layer?.getBoundingClientRect()
+  return last && from
+    ? { top: last.top - from.top + last.height / 2, beside: from.right - last.left }
     : null
 }
 
@@ -97,6 +103,7 @@ export function ShareCommentBubbles({
   const [tops, setTops] = useState<ReadonlyMap<string, number>>(new Map())
   const [pointed, setPointed] = useState<Pointed | null>(null)
   const layer = useRef<HTMLDivElement>(null)
+  const byTouch = isPhone || isTouch.matches
 
   useLayoutEffect(() => {
     const body = bodyRef.current
@@ -123,25 +130,24 @@ export function ShareCommentBubbles({
       const found = target.closest<HTMLElement>(SHARE_COMMENT_BLOCK_SELECTOR)
       const isSelectable =
         found && !found.querySelector('[data-page-block]') && found.innerText.trim() !== ''
-      const block = isPhone && isSelectable ? null : found
+      const block = byTouch && isSelectable ? null : found
       setPointed((prior) => {
         if (!block) {
           const rect = prior?.block.getBoundingClientRect()
           // Still level with it, on the way to its button.
-          return !isPhone && rect && clientY >= rect.top && clientY <= rect.bottom ? prior : null
+          return !byTouch && rect && clientY >= rect.top && clientY <= rect.bottom ? prior : null
         }
-        const text = body.getBoundingClientRect()
-        const top = block.getBoundingClientRect().top - text.top + SIZE / 2
-        const place = (isPhone && besideButtons(block, text)) || { top }
+        const top = block.getBoundingClientRect().top - body.getBoundingClientRect().top + SIZE / 2
+        const place = (byTouch && besideButtons(block, layer.current)) || { top }
         return prior?.block === block && prior.top === place.top ? prior : { block, ...place }
       })
     }
     const leave = (): void => setPointed(null)
-    const kind = isPhone ? 'pointerup' : 'pointermove'
+    const kind = byTouch ? 'pointerup' : 'pointermove'
     scroller.addEventListener(kind, point, { passive: true })
     scroller.addEventListener(BLOCK_POINTED_EVENT, point)
     // A finger that lifts has left as well.
-    if (!isPhone) {
+    if (!byTouch) {
       scroller.addEventListener('pointerleave', leave)
     }
     return () => {
@@ -149,16 +155,15 @@ export function ShareCommentBubbles({
       scroller.removeEventListener(BLOCK_POINTED_EVENT, point)
       scroller.removeEventListener('pointerleave', leave)
     }
-  }, [available, bodyRef, isPhone])
+  }, [available, bodyRef, byTouch])
 
   // One of the buttons beside it can become words for a while, as when a file could not be read.
   useEffect(() => {
-    const body = bodyRef.current
-    if (!body || pointed?.beside === undefined) {
+    if (pointed?.beside === undefined) {
       return
     }
     const follow = new ResizeObserver(() => {
-      const place = besideButtons(pointed.block, body.getBoundingClientRect())
+      const place = besideButtons(pointed.block, layer.current)
       if (place && place.beside !== pointed.beside) {
         setPointed({ ...pointed, ...place })
       }
@@ -167,7 +172,7 @@ export function ShareCommentBubbles({
       .querySelectorAll('[data-embed-toolbar] button')
       .forEach((button) => follow.observe(button))
     return () => follow.disconnect()
-  }, [bodyRef, pointed])
+  }, [pointed])
 
   const isTaken = pointed !== null && bubbles.some(({ top }) => Math.abs(top - pointed.top) < SIZE)
   const add = moving
