@@ -28086,7 +28086,20 @@
       "refreshPrs": "刷新拉取请求",
       "noPr": "无 PR",
       "prRefreshFailed": "无法刷新拉取请求状态。",
-      "updateHost": "请更新 {{host}} 上的 Orca（经由别的电脑连接时，那台也要更新），才能看到此项目里的仓库"
+      "updateHost": "请更新 {{host}} 上的 Orca（经由别的电脑连接时，那台也要更新），才能看到此项目里的仓库",
+      "readOnly": "只读。要提交和推送，请把这个仓库加为项目成员。",
+      "incompleteDepth": "更深目录里的仓库没有列出。",
+      "incompleteRepos": "只列出了最先找到的仓库。",
+      "incompleteTime": "扫描超时，可能还有仓库没列出。",
+      "branchChanges": "分支更改",
+      "loadingBranchChanges": "正在加载分支更改…",
+      "noBaseBranch": "没有可对比的基准分支。",
+      "branchCompareUnavailable": "暂时无法对比。",
+      "branchCompareSummary": "{{base}} ← {{head}} · 领先 {{ahead}}，落后 {{behind}}",
+      "noBranchChanges": "这个分支上没有已提交的更改。",
+      "loadFailed": "无法读取此项目里的仓库：{{reason}}",
+      "heading": "此项目里的仓库（{{count}}）",
+      "outOfContact": "主机已失联，显示的是上次读到的仓库。"
     }
   },
   "rendererRecovery": {

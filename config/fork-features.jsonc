@@ -534,6 +534,11 @@
       ],
       "seams": [
         {
+          "file": "src/renderer/src/i18n/locales/zh.json",
+          "mustContain": "\"incompleteDepth\":",
+          "why": "Chinese labels of the nested repositories section"
+        },
+        {
           "file": "src/main/fork-runtime/lazy-fork-rpc-method-groups.ts",
           "mustContain": "NESTED_REPO_SOURCE_CONTROL_METHODS",
           "why": "The fork's runtime RPC methods are served from the upstream registry"
