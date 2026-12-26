@@ -6,7 +6,8 @@ import {
 } from '../../../../shared/markdown-embed-blocks/board/board-text'
 import {
   SECTION_TITLE,
-  sectionTitles
+  sectionTitles,
+  titleFontSize
 } from '../../../../shared/markdown-embed-blocks/board/board-titles'
 import type { DrawnBoard } from './BoardTools'
 
@@ -14,8 +15,7 @@ type Box = PanZoomPoint & PanZoomSize
 /** One text of a drawing, and where it is at a scale, in the drawing's own pixels. */
 export type BoardText = {
   words: string
-  /** Null for one that is as large on screen at any scale. */
-  fontSize: number | null
+  fontSize: number
   box: (scale: number) => Box
 }
 
@@ -67,7 +67,7 @@ export function readBoardTexts({ root, view }: DrawnBoard): BoardText[] {
     })
   const named = titles.map(({ words, place }): BoardText => ({
     words: folded(words),
-    fontSize: null,
+    fontSize: titleFontSize(titles, view.isFilling()),
     box: (at) => withMargin(place(at), MARGIN / at)
   }))
   return [...texts, ...named].sort((one, other) => {

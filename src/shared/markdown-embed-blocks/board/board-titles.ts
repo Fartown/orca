@@ -204,14 +204,18 @@ function createTitle(
 }
 
 /**
- * How large the titles of a board are, of what Feishu makes them: all of that where none covers
- * anything, else as large as the tightest gap takes, and never smaller than in the file.
+ * How much of the size Feishu makes them the titles of a board gain with its scale, up to all of it:
+ * what the tightest gap above one takes, and never less than in the file.
  */
-function sizeOf(titles: LiveTitles['titles'], scale: number, isFilling: boolean): number {
+function growthOf(titles: LiveTitles['titles'], isFilling: boolean): number {
   const room = Math.min(...titles.map((title) => title.room[isFilling ? 'filling' : 'inText']))
-  const inFile = scale * Math.min(...titles.map((title) => title.unit))
-  return Math.min(1, Math.max(inFile, (room * scale) / -TITLE.top))
+  const inFile = Math.min(...titles.map((title) => title.unit))
+  return Math.max(inFile, room / -TITLE.top)
 }
+
+/** How large the letters of its titles are in the drawing's own pixels, while they grow with it. */
+export const titleFontSize = (titles: LiveTitles['titles'], isFilling: boolean): number =>
+  TITLE.fontSize * growthOf(titles, isFilling)
 
 type LiveTitles = {
   titles: readonly ReturnType<typeof createTitle>[]
@@ -256,7 +260,7 @@ export function followSectionTitles(root: SVGSVGElement, view: BoardView): () =>
     const isFilling = view.isFilling()
     if (scale > 0 && shown !== `${scale} ${isFilling}`) {
       shown = `${scale} ${isFilling}`
-      const size = sizeOf(titles, scale, isFilling)
+      const size = Math.min(1, scale * growthOf(titles, isFilling))
       titles.forEach((title) => title.show(scale, size))
     }
   }

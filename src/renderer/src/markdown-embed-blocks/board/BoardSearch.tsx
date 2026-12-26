@@ -65,7 +65,7 @@ export function BoardSearch({
       setFound({ ...found, at: next })
       const { x, y, width, height } = text.box(scale)
       const middle = { x: x + width / 2, y: y + height / 2 }
-      view.centerOn(middle, text.fontSize === null ? scale : READABLE / text.fontSize)
+      view.centerOn(middle, READABLE / text.fontSize)
     }
   }
   useBoardKeys(true, (event) => {
