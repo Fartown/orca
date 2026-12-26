@@ -1,7 +1,7 @@
 .markdown-preview ::highlight(orca-markdown-review-selection) {
-  text-decoration: underline 1.5px color-mix(in srgb, var(--foreground) 45%, transparent);
+  text-decoration: underline 2px color-mix(in srgb, var(--reader-mark) 60%, transparent);
 }
 
 .markdown-preview ::highlight(orca-markdown-review-resolved) {
-  text-decoration: underline dashed 1px color-mix(in srgb, var(--foreground) 35%, transparent);
+  text-decoration: underline dashed 1.5px color-mix(in srgb, var(--foreground) 35%, transparent);
 }

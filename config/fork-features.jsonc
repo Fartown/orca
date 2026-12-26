@@ -4000,7 +4000,17 @@
         "src/shared/workspace/identity/workspace-scope.ts",
         "src/shared/worktree/host-qualified-identity.ts",
         "src/shared/worktree/id.ts",
-        "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx"
+        "src/renderer/src/markdown-embed-blocks/ZoomablePreviewImage.tsx",
+        "src/renderer/src/assets/markdown-preview.css",
+        "src/renderer/src/components/markdown-reader/code-block/ReaderCodeBlock.tsx",
+        "src/renderer/src/components/markdown-reader/headings-on-screen.ts",
+        "src/renderer/src/components/markdown-reader/layout/flash.ts",
+        "src/renderer/src/components/markdown-reader/layout/panel-slide.ts",
+        "src/renderer/src/components/markdown-reader/layout/scroller-box.ts",
+        "src/renderer/src/components/markdown-reader/notes/CommentIcon.tsx",
+        "src/renderer/src/components/markdown-reader/relative-time.ts",
+        "src/shared/file-preview/raster-image-dimensions.ts",
+        "src/shared/markdown-reader/title-line.ts"
       ],
       "policyId": "self-hosted-artifacts",
       "ownedPaths": [
@@ -4047,7 +4057,15 @@
         "src/renderer/src/components/self-hosted-artifacts/page/LanArtifactsPage.tsx",
         "src/renderer/src/components/self-hosted-artifacts/settings/LanArtifactsSettingsPane.tsx",
         "src/renderer/src/components/self-hosted-artifacts/share-viewer/viewer-entry.tsx",
-        "config/scripts/build-artifact-share-viewer.mjs"
+        "config/scripts/build-artifact-share-viewer.mjs",
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/ShareCommentPanel.tsx",
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/ShareFindBar.tsx",
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/SharePhoneBar.tsx",
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/ShareReader.tsx",
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/share-reader.css",
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/use-share-changes.ts",
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/use-share-documents.ts",
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-toast.tsx"
       ],
       "seams": [
         {
@@ -8069,7 +8087,8 @@
         "mobile/src/worktree/execution-hosts/use-route-capability.ts",
         "mobile/src/worktree/execution-hosts/use-workspace-client.ts",
         "src/renderer/src/hooks/theme/usePrefersReducedMotion.ts",
-        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/share-history.ts"
+        "src/renderer/src/components/self-hosted-artifacts/share-viewer/reader/share-history.ts",
+        "src/renderer/src/components/markdown-reader/image/image-file-name.ts"
       ],
       "seams": [
         {
@@ -8149,7 +8168,7 @@
         },
         {
           "file": "src/renderer/src/components/self-hosted-artifacts/share-viewer/share-embed-surface.tsx",
-          "mustContain": "<MermaidBlock content={source} onExpand={openDiagram} />",
+          "mustContain": "<MermaidBlock content={source} onExpand={openDiagram}",
           "why": "Mermaid diagrams on a shared page are boards too"
         },
         {
@@ -8755,7 +8774,12 @@
         "src/renderer/src/components/markdown-reader/changes/CompareBar.tsx",
         "src/renderer/src/components/markdown-reader/find/match-pads.ts",
         "src/renderer/src/components/markdown-reader/layout/SideToggle.tsx",
-        "src/renderer/src/components/markdown-reader/document-info/TitleInHeader.tsx"
+        "src/renderer/src/components/markdown-reader/document-info/TitleInHeader.tsx",
+        "src/renderer/src/components/markdown-reader/code-block/ReaderCodeBlock.tsx",
+        "src/renderer/src/components/markdown-reader/find/match-pads.css",
+        "src/renderer/src/components/markdown-reader/headings-on-screen.ts",
+        "src/renderer/src/components/markdown-reader/layout/panel-slide.ts",
+        "src/renderer/src/components/markdown-reader/notes/CommentIcon.tsx"
       ],
       "dependsOn": [
         "src/cli/arguments/args.ts",
@@ -8794,11 +8818,13 @@
         "src/renderer/src/i18n/use-translate.ts",
         "src/renderer/src/lib/browser/documents/side-group-placement.ts",
         "src/renderer/src/lib/class-names.ts",
+        "src/renderer/src/lib/clipboard/clipboard-line-endings.ts",
         "src/renderer/src/lib/editor/file-operations/editor-file-operation-owner.ts",
         "src/renderer/src/lib/editor/markdown/review-notes/markdown-review-note-copy.ts",
         "src/renderer/src/lib/keyboard/app-keyboard-router.ts",
         "src/renderer/src/lib/keyboard/shortcut-platform.ts",
         "src/renderer/src/lib/keyboard/useShortcutLabel.ts",
+        "src/renderer/src/lib/markdown/markdown-code-highlight.ts",
         "src/renderer/src/lib/path.ts",
         "src/renderer/src/lib/source-control/review/comments/diff-comment-compat.ts",
         "src/renderer/src/lib/syntax-highlighting/pierre-highlights-loader.ts",
@@ -8841,6 +8867,36 @@
         "src/shared/workspace/identity/workspace-scope.ts"
       ],
       "seams": [
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/links/markdown-preview-url-transform.ts",
+          "mustContain": "if (key === 'href' && /^tel:/i.test(value)) {",
+          "why": "pictures written into the document show, and phone numbers are links"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/search/MarkdownPreviewSearchBar.tsx",
+          "mustContain": "const { searchText, setSearchText, stepSearch, closeSearch } = viewport",
+          "why": "the find bar looks and acts as on the shared page"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/search/use-markdown-preview-dom-search.ts",
+          "mustContain": "from '../../../markdown-reader/find/match-pads'",
+          "why": "finding starts from what is on the screen and follows what changes in the text"
+        },
+        {
+          "file": "src/renderer/src/components/editor/markdown-preview/search/use-markdown-preview-search-reveal.ts",
+          "mustContain": "import { upperPlaceOf } from '../../../markdown-reader/headings-on-screen'",
+          "why": "a match in a long document stops at the same height as in a short one"
+        },
+        {
+          "file": "src/renderer/src/lib/text-search/dom-text-search-highlights.ts",
+          "mustContain": "blockSelector?: string",
+          "why": "a match may go through links, bold text and the words of drawings"
+        },
+        {
+          "file": "src/shared/document-preview/pan-zoom-view.ts",
+          "mustContain": "isBounded?: boolean",
+          "why": "the picture window has zoom limits of its own"
+        },
         {
           "file": "config/oxlint-dead-classes.json",
           "mustContain": "markdown-reader-*",

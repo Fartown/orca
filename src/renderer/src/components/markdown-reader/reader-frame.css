@@ -563,6 +563,11 @@
     white-space: nowrap;
   }
 
+  /* The farthest folder says the least; a part of a pixel off the others would cut them short. */
+  & > button:not([data-slot]):first-child {
+    flex-shrink: 9999;
+  }
+
   & > button:not([data-slot]):hover,
   & > [aria-current] {
     color: var(--foreground);
@@ -1154,7 +1159,7 @@
   text-underline-offset: 5px;
 
   &.is-resolved {
-    text-decoration: underline dashed 1px color-mix(in srgb, var(--foreground) 35%, transparent);
+    text-decoration: underline dashed 1.5px color-mix(in srgb, var(--foreground) 35%, transparent);
   }
 }
 
