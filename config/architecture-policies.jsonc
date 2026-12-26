@@ -436,7 +436,8 @@
             "src/main/runtime/workspaces/workspace-controls.ts",
             "src/renderer/src/app-shell/ipc-events/workspace-catalog/worktree-event-runtime.ts",
             "src/main/runtime/session-graph/window-graph-installer.ts",
-            "src/main/runtime/session-graph/window-graph-sync-replies.ts"
+            "src/main/runtime/session-graph/window-graph-sync-replies.ts",
+            "tests/e2e/remote/managed-ssh/host-lifecycle/docker-ssh-host-image.ts"
           ],
           "message": "Change is outside the mobile terminal surface recovery feature scope."
         }
@@ -1131,6 +1132,13 @@
             "config/main-blocking-helper-baseline.txt",
             "config/zod-prefer-lazy-baseline.txt",
             "config/flaky-test-pattern-baseline.txt",
+            "config/hand-typed-rpc-reply-baseline.txt",
+            "config/main-blocking-sqlite-baseline.txt",
+            "config/unused-export-baseline.txt",
+            // Rebuilt from upstream sources; upstream has not committed its own rebuild since error-message.ts moved.
+            "resources/plugins/declarative/orca-runtime.mjs",
+            // The markdown reader always shows properties, so the store has no showMarkdownFrontmatter to seed.
+            "src/renderer/src/components/editor/panel/unsaved-text-of-unread-file.test.tsx",
             // Test support upstream deleted in #46786 that fork-owned tests still build on.
             "src/fork-test-support/**",
             "mobile/src/fork-test-support/**",
@@ -1900,7 +1908,8 @@
             "src/cli/discovery/root-help-row.ts",
             "mobile/src/components/markdown/parsing/mobile-markdown-forming-tail.ts",
             "src/shared/settings/settings-file/portable-settings.ts",
-            "src/renderer/src/lib/editor/view-state/markdown-view-modes.ts"
+            "src/renderer/src/lib/editor/view-state/markdown-view-modes.ts",
+            "src/main/agent-hooks/server/ingest/status-ingest-parts.ts"
           ],
           "message": "Branch changes an upstream path that no fork feature owns or registers as a seam; extend config/fork-features.jsonc and this allowlist, or move the change into a feature-owned path."
         }
@@ -2883,7 +2892,8 @@
             "src/renderer/src/lib/workspace/search/tabs/workspace-tab-palette-entry-details.ts",
             "src/main/agent-hooks/server/ingest/agent-status-applier.ts",
             "src/main/agent-hooks/server/rows/status-row-timing.ts",
-            "src/main/agent-hooks/server/ingest/local-hook-normalizer.ts"
+            "src/main/agent-hooks/server/ingest/local-hook-normalizer.ts",
+            "src/main/agent-hooks/server/ingest/status-ingest-parts.ts"
           ],
           "message": "Change is outside the public naming implementation and its consumer adapters."
         }

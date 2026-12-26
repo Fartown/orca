@@ -2154,6 +2154,7 @@
       "goal": "同源发布 fork 内测包，并提供桌面更新清单和 Android 应用内更新",
       "journal": "docs/issue/集成分支自动出包/journal.md",
       "dependsOn": [
+        "src/shared/errors/error-message.ts",
         "src/shared/remote-runtime/serve-supervisor/serve-update-handoff.ts",
         "src/shared/remote-runtime/serve-supervisor/serve-user-data-path.ts",
         "src/main/updater/linux-package/appimage-runtime-identity.ts",
@@ -2559,6 +2560,7 @@
       "goal": "持久目标、既有会话续跑、独立验收与目标管理 UI",
       "journal": "docs/issue/Goal目标模式/journal.md",
       "dependsOn": [
+        "src/shared/errors/error-message.ts",
         "src/renderer/src/i18n/use-translate.ts",
         "src/shared/app-lifecycle/app-environment.ts",
         "src/main/orcad/host-runtime/orcad-app-paths.ts",
@@ -3068,6 +3070,11 @@
         "src/main/codex-session-ownership/codex-nested-hook-guard.ts"
       ],
       "seams": [
+        {
+          "file": "src/main/agent-hooks/server/ingest/status-ingest-parts.ts",
+          "mustContain": "    exits,\n    presence\n",
+          "why": "the hook normalizer needs pane aliases, exits and presence to judge another process's hook"
+        },
         {
           "file": "src/renderer/src/components/right-sidebar/ai-vault/session-actions/ai-vault-original-pane-index.ts",
           "mustContain": "launchConfigByProvider",
@@ -6509,6 +6516,7 @@
         "src/cli/cross-host-project-sessions/project-sessions-format.ts"
       ],
       "dependsOn": [
+        "src/shared/errors/error-message.ts",
         "src/main/runtime/workspaces/catalog/runtime-resolved-worktree-cache.ts",
         "src/shared/remote-runtime/remote-runtime-memory-limits.ts",
         "src/shared/remote-runtime/remote-runtime-client-error.ts",
