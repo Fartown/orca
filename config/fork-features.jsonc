@@ -7928,6 +7928,7 @@
       "dependsOn": [
         "src/renderer/src/components/markdown-reader/reader-session.ts",
         "src/renderer/src/components/markdown-reader/image/DownloadImageButton.tsx",
+        "src/renderer/src/components/markdown-reader/tables/cell-room.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-document.ts",
         "src/shared/text/surrogate-safe-text-slice.ts",
         "src/shared/file-preview/media-mime-types.ts",
