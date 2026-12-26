@@ -4012,7 +4012,11 @@
         "src/renderer/src/components/markdown-reader/notes/CommentIcon.tsx",
         "src/renderer/src/components/markdown-reader/relative-time.ts",
         "src/shared/file-preview/raster-image-dimensions.ts",
-        "src/shared/markdown-reader/title-line.ts"
+        "src/shared/markdown-reader/title-line.ts",
+        "src/shared/markdown-reader/note-lines.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/list-item-lines.ts",
+        "src/renderer/src/components/markdown-reader/notes/comments-text.ts",
+        "src/shared/markdown-review-anchor-recovery/markdown-note.ts"
       ],
       "policyId": "self-hosted-artifacts",
       "ownedPaths": [
@@ -6181,7 +6185,9 @@
         "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-review-actions.ts",
         "src/renderer/src/components/diff-comments/diff-comment-line-meta-label.ts",
         "src/shared/file-review/diff-comment-schema.ts",
-        "src/shared/file-review/diff-comment-mutation.ts"
+        "src/shared/file-review/diff-comment-mutation.ts",
+        "src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-types.ts",
+        "src/renderer/src/components/editor/markdown-preview/review/markdown-preview-block-model.ts"
       ],
       "seams": [
         {
@@ -8790,6 +8796,8 @@
         "src/cli/dispatch/remote-selection-flag-rejection.ts",
         "src/cli/output/command-result-output.ts",
         "src/cli/runtime/connection/types.ts",
+        "src/cli/self-hosted-artifacts/artifact-share-cli-format.ts",
+        "src/cli/self-hosted-artifacts/artifact-share-cli-target.ts",
         "src/cli/workspace-selection/workspace-selector.ts",
         "src/renderer/src/components/diff-comments/active-diff-comment-drafts.ts",
         "src/renderer/src/components/diff-comments/use-diff-comment-owner.ts",
@@ -8810,6 +8818,7 @@
         "src/renderer/src/components/markdown-review-anchor-recovery/MarkdownPositionEditor.tsx",
         "src/renderer/src/components/markdown-review-anchor-recovery/MarkdownReviewDrafts.tsx",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-visibility.ts",
+        "src/renderer/src/components/markdown-review-anchor-recovery/preview-document.ts",
         "src/renderer/src/components/native-chat/selection-quotes/add-to-chat-point-menu.ts",
         "src/renderer/src/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection.ts",
         "src/renderer/src/hooks/theme/usePrefersReducedMotion.ts",
@@ -8850,6 +8859,7 @@
         "src/shared/agent-session/identity/orca-session-address-prefix.ts",
         "src/shared/agent-session/lifecycle/launch/agent-session-caller-env.ts",
         "src/shared/agent-status/presentation/agent-type-label.ts",
+        "src/shared/artifacts/artifact-cli-bridge.ts",
         "src/shared/editor/markdown/markdown-toc-panel-width.ts",
         "src/shared/file-access/cross-platform-path.ts",
         "src/shared/file-listing/file-document.ts",
@@ -8864,7 +8874,9 @@
         "src/shared/remote-runtime/host-status/runtime-host-status.ts",
         "src/shared/remote-runtime/rpc/runtime-rpc-envelope.ts",
         "src/shared/schema/lazy-zod-schema.ts",
+        "src/shared/self-hosted-artifacts/artifact-share-comments-contract.ts",
         "src/shared/self-hosted-artifacts/html-fingerprint.ts",
+        "src/shared/self-hosted-artifacts/markdown-source-lines.ts",
         "src/shared/terminal/output/terminal-control-character-escape.ts",
         "src/shared/terminal/runtime/runtime-terminal-contracts.ts",
         "src/shared/workspace/identity/workspace-scope.ts"
@@ -8947,8 +8959,8 @@
         },
         {
           "file": "src/cli/self-hosted-artifacts/artifact-share-cli-handlers.ts",
-          "mustContain": "async function readFileComments(ctx: HandlerContext)",
-          "why": "file comments lists the workspace comments too"
+          "mustContain": "export async function readReaderComments(ctx: HandlerContext, places?: NotePlace[])",
+          "why": "file comments lists what readers wrote, and the host says which lines the workspace comments are on"
         },
         {
           "file": "src/cli/skills/guides/orca-cli.md",
@@ -8959,11 +8971,6 @@
           "file": "src/cli/skills/guides/orca-cli/references/artifacts.md",
           "mustContain": "ORCA file comments resolve <comment-id>",
           "why": "agents learn the commands"
-        },
-        {
-          "file": "src/cli/specs/artifacts.ts",
-          "mustContain": "['file', 'comments'],",
-          "why": "file comments is a command of its own"
         },
         {
           "file": "src/cli/specs/index.ts",
