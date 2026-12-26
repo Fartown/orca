@@ -29,6 +29,12 @@ function CellCode({ node, children }: React.PropsWithChildren<ExtraProps>): Reac
 }
 
 const cellComponents = (editor: Editor): Components => ({
+  // The frame every table of the document has, which scrolls a wide one.
+  table: ({ node: _node, ...table }) => (
+    <span className="tableWrapper scrollbar-editor block">
+      <table {...table} />
+    </span>
+  ),
   img: ({ src, alt, width, height }) => (
     <RichDocumentImage editor={editor} src={src} alt={alt} width={width} height={height} />
   ),
