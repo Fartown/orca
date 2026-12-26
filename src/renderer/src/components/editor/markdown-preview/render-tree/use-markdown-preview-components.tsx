@@ -14,11 +14,7 @@ import {
   parseMarkdownDocLinkHref,
   resolveMarkdownDocLink
 } from '../../markdown/documents/markdown-doc-links'
-import {
-  getMarkdownPreviewAnnotationQuote,
-  getMarkdownPreviewBlockRange,
-  hasMarkdownPreviewNestedBlock
-} from '../review/markdown-preview-block-model'
+import { getMarkdownPreviewAnnotationQuote } from '../review/markdown-preview-block-model'
 import { cn } from '@/lib/class-names'
 import { preventMiddleButtonDefault } from '@/components/tab-bar/strip/middle-button-default-guard'
 import {
@@ -45,6 +41,7 @@ import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
 import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
 import { LayoutDiv } from '@/markdown-embed-blocks/NotesBeside'
+import { listItemOwnRange } from '@/components/markdown-review-anchor-recovery/list-item-lines'
 import { TitleInfo } from '@/components/markdown-reader/document-info/TitleInfo'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 
@@ -170,9 +167,7 @@ const annotatedBlockComponents = {
       renderAnnotationControls
     } = useMarkdownPreviewAnnotations()
     const positionNode = node as MarkdownPreviewPositionNode
-    const range = hasMarkdownPreviewNestedBlock(positionNode)
-      ? null
-      : getMarkdownPreviewBlockRange(positionNode)
+    const range = listItemOwnRange(positionNode)
     if (!range) {
       return <li {...props}>{children}</li>
     }

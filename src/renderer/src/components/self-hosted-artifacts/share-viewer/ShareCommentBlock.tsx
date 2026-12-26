@@ -1,8 +1,6 @@
 import type React from 'react'
-import {
-  getMarkdownPreviewBlockRange,
-  hasMarkdownPreviewNestedBlock
-} from '@/components/editor/markdown-preview/review/markdown-preview-block-model'
+import { getMarkdownPreviewBlockRange } from '@/components/editor/markdown-preview/review/markdown-preview-block-model'
+import { listItemOwnRange } from '@/components/markdown-review-anchor-recovery/list-item-lines'
 import type { MarkdownPreviewPositionNode } from '@/components/editor/markdown-preview/render-tree/markdown-preview-types'
 import {
   SHARE_COMMENT_BLOCK_ATTRIBUTE,
@@ -65,29 +63,6 @@ export function ShareCommentBlock({
   ) : (
     <>{children}</>
   )
-}
-
-const LIST_TAGS = new Set(['ul', 'ol'])
-const LOOSE_ITEM_TAGS = new Set(['p', 'pre', 'table', 'blockquote'])
-
-/**
- * A list item's own lines: a tight item with a sub-list owns the lines before it, so its text is
- * commentable while each sub-item stays its own block. Loose items leave it to their paragraphs.
- */
-function listItemOwnRange(node: MarkdownPreviewPositionNode | undefined): ShareCommentRange | null {
-  const range = getMarkdownPreviewBlockRange(node)
-  if (!range || !hasMarkdownPreviewNestedBlock(node)) {
-    return range
-  }
-  const children = node?.children ?? []
-  if (children.some((child) => child.tagName && LOOSE_ITEM_TAGS.has(child.tagName))) {
-    return null
-  }
-  const firstList = children.find((child) => child.tagName && LIST_TAGS.has(child.tagName))
-  const listLine = firstList?.position?.start?.line
-  return typeof listLine === 'number' && listLine > range.startLine
-    ? { startLine: range.startLine, endLine: listLine - 1 }
-    : null
 }
 
 /** List items keep their `<li>`; the wrapper sits inside it. */

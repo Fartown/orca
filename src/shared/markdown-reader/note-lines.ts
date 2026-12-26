@@ -33,8 +33,9 @@ type Wordless = SourceLines & { names: string[] }
 const spaceless = (text: string): string => text.replace(/\s+/g, '')
 /** A quote of a source is cut at this length. */
 const QUOTE_LENGTH = 2000
-/** So many letters beside the words tell them from the same words elsewhere. */
-const BESIDE = 4
+/** So many letters on both sides tell the words from the same words elsewhere, or so many on one. */
+const ON_BOTH_SIDES = 4
+const ON_ONE_SIDE = 12
 
 /** The drawings, pages, formulas and pictures of a text, by what a comment on them quotes. */
 function wordlessBlocks(source: string): Wordless[] {
@@ -72,6 +73,15 @@ function wordlessBlocks(source: string): Wordless[] {
   return found
 }
 
+/** How many letters in a row are the same, up to `length`. */
+function alike(length: number, isSame: (index: number) => boolean): number {
+  let count = 0
+  while (count < length && isSame(count)) {
+    count += 1
+  }
+  return count
+}
+
 const once = <T>(read: () => T): (() => T) => {
   let known: { value: T } | undefined
   return () => (known ??= { value: read() }).value
@@ -97,17 +107,17 @@ export function noteLinesIn(
     if (!looked) {
       return undefined
     }
-    const { text, lineAt } = words()
-    const before = plainWordsOf(anchor?.prefix ?? '').slice(-BESIDE)
-    const after = plainWordsOf(anchor?.suffix ?? '').slice(0, BESIDE)
-    const places: (SourceLines & { sides: number })[] = []
+    const { text, lineAt, headingAt } = words()
+    const before = plainWordsOf(anchor?.prefix ?? '')
+    const after = plainWordsOf(anchor?.suffix ?? '')
+    const places: (SourceLines & { left: number; right: number })[] = []
     for (let at = text.indexOf(looked); at !== -1; at = text.indexOf(looked, at + 1)) {
       const end = at + looked.length
       places.push({
         startLine: lineAt(at),
         endLine: lineAt(end - 1),
-        sides:
-          Number(text.startsWith(before, at - before.length)) + Number(text.startsWith(after, end))
+        left: alike(before.length, (n) => before.at(-1 - n) === text[at - 1 - n]),
+        right: alike(after.length, (n) => after[n] === text[end + n])
       })
     }
     const within = ({ startLine, endLine }: SourceLines): typeof places =>
@@ -116,14 +126,31 @@ export function noteLinesIn(
       const [place, another] = within(drawn)
       return place && !another ? place : undefined
     }
-    // Words that were there once and still are, are those words; others take what is around them.
+    const leftIsSame = ({ left }: { left: number }): boolean =>
+      left >= Math.min(ON_BOTH_SIDES, before.length)
+    const rightIsSame = ({ right }: { right: number }): boolean =>
+      right >= Math.min(ON_BOTH_SIDES, after.length)
+    // Words that were there once and still are, are those words.
     const [only, another] = places
     if (only && !another && !anchor?.repeated) {
-      return only.sides > 0 || looked.length >= 8 ? only : undefined
+      return leftIsSame(only) || rightIsSame(only) || looked.length >= 8 ? only : undefined
     }
-    const alike = places.filter(({ sides }) => sides === 2)
-    const [match, second] = alike.length > 1 ? within(saved) : alike
-    return match && !second ? match : undefined
+    // Of several, it takes the section and what is around them.
+    const heading = anchor?.heading && plainWordsOf(anchor.heading)
+    const same = places
+      .filter(
+        (place) =>
+          (!heading || headingAt(place.startLine) === heading) &&
+          ((leftIsSame(place) && rightIsSame(place)) ||
+            Math.max(place.left, place.right) >= ON_ONE_SIDE)
+      )
+      .toSorted((a, b) => b.left + b.right - a.left - a.right)
+    const [best, next] = same
+    if (best && next && best.left + best.right === next.left + next.right) {
+      const [there, too] = within(saved).filter((place) => same.includes(place))
+      return there && !too ? there : undefined
+    }
+    return best
   }
 
   const withoutWords = (
@@ -133,20 +160,20 @@ export function noteLinesIn(
     const name = spaceless(quote)
     // A long name of a picture is quoted by its start.
     const start = name.endsWith('...') ? name.slice(0, -3) : undefined
-    const alike = name
+    const named = name
       ? wordless().filter(({ names }) =>
           names.some((one) => one === name || (start && one.startsWith(start)))
         )
       : []
     const at = (lines: SourceLines): SourceLines | undefined =>
-      alike.find(
+      named.find(
         ({ startLine, endLine }) => startLine === lines.startLine && endLine === lines.endLine
       )
-    if (drawn || alike.length < 2) {
-      return drawn ? at(drawn) : alike[0]
+    if (drawn || named.length < 2) {
+      return drawn ? at(drawn) : named[0]
     }
     const copies = anchor?.copies
-    return copies?.of === alike.length ? alike[copies.nth] : at(saved)
+    return copies?.of === named.length ? named[copies.nth] : at(saved)
   }
 
   const find = (note: NotePlace, drawn?: SourceLines | null): SourceLines | undefined => {

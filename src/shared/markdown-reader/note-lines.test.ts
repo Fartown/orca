@@ -106,3 +106,26 @@ it('takes the block it is drawn on when its words are not in the source as they 
     isFound: true
   })
 })
+
+it('tells sections that say the same apart, whatever changes around them', () => {
+  const section = (name: string, last: string): string =>
+    `## ${name}\n\nRetry three times.\nWait a minute.\n\n| Case | Wait |\n| --- | --- |\n| Timeout | 30 s |\n| ${last} | 30 s |\n`
+  const text = `# Retries\n\n${section('Orders', 'No stock')}\n${section('Refunds', 'No money')}\nThe end.\n`
+  const cell: NotePlace = on(
+    '30 s',
+    [18, 21],
+    ['Case Wait Timeout 30 s No money', 'The end.'],
+    true
+  )
+  const note = { ...cell, anchor: { ...cell.anchor, heading: 'Refunds' } }
+  const linesOf = (source: string): string => {
+    const { startLine, endLine, isFound } = noteLinesIn(source)(note)
+    return `${startLine}-${endLine}${isFound ? '' : ' lost'}`
+  }
+  expect(linesOf(text)).toBe('21-21')
+  expect(
+    linesOf(text.replace('\nThe end.', '\nOther words.').replace('# Retries', '# Retries\n\nNew.'))
+  ).toBe('23-23')
+  // The section is gone; the one that is left says the same.
+  expect(linesOf(text.slice(0, text.indexOf('## Refunds')))).toBe('18-21 lost')
+})

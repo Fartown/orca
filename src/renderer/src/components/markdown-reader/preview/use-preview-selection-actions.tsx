@@ -2,6 +2,7 @@ import { Copy, MessageSquarePlus } from 'lucide-react'
 import type { RefObject } from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { SelectionAction } from '../../native-chat/selection-quotes/SelectionAddToChatPopover'
+import { readMarkdownPreviewSelection } from '../../markdown-review-anchor-recovery/preview-document'
 import { useIsInReader } from '../reader-session'
 import { openNoteOn } from './ReaderPreviewLayer'
 
@@ -48,6 +49,13 @@ export function usePreviewSelectionActions(
     return NONE
   }
   const comment = (): void => {
+    const last = readMarkdownPreviewSelection(root.current)?.lastKey
+    const lastBlock =
+      last && root.current?.querySelector(`[data-annotation-block-key="${CSS.escape(last)}"]`)
+    if (lastBlock) {
+      openNoteOn(lastBlock)
+      return
+    }
     const selection = window.getSelection()
     for (const node of [selection?.anchorNode, selection?.focusNode]) {
       const block = elementOf(node)?.closest('[data-annotation-block-key]')

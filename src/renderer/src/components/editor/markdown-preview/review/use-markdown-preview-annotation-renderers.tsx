@@ -4,6 +4,7 @@ import { getMarkdownReviewAnchorLabel } from '../../../markdown-review-anchor-re
 import { captureCopy } from '../../../markdown-review-anchor-recovery/preview-positions'
 import {
   isOnItsText,
+  linesOverBlocks,
   sayPositionIsNotSaved,
   startNoteDraft,
   type NoteDraft
@@ -99,10 +100,7 @@ export function useMarkdownPreviewAnnotationRenderers({
       blockKey: string,
       annotationQuote?: string
     ): React.ReactNode => {
-      if (!commentOwner || sourceRelativePath === null) {
-        return null
-      }
-      if (!markdownAnnotationsEnabled) {
+      if (!commentOwner || sourceRelativePath === null || !markdownAnnotationsEnabled) {
         return null
       }
       const commentsForBlock = getMarkdownCommentsForRange(range, blockKey)
@@ -147,6 +145,7 @@ export function useMarkdownPreviewAnnotationRenderers({
             markdownAnchor,
             startLine,
             lineNumber: range.endLine,
+            ...linesOverBlocks(started, placeNow()),
             ...(selectedText ? { selectedText } : {}),
             body,
             side: 'modified'

@@ -100,7 +100,7 @@
     margin: 0;
   }
 
-  & ul:not(.contains-task-list, [data-type='taskList']) {
+  & ul:not([data-type='taskList']) {
     list-style-type: disc;
   }
 
