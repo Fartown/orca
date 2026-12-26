@@ -151,6 +151,24 @@ export function ShareCommentBubbles({
     }
   }, [available, bodyRef, isPhone])
 
+  // One of the buttons beside it can become words for a while, as when a file could not be read.
+  useEffect(() => {
+    const body = bodyRef.current
+    if (!body || pointed?.beside === undefined) {
+      return
+    }
+    const follow = new ResizeObserver(() => {
+      const place = besideButtons(pointed.block, body.getBoundingClientRect())
+      if (place && place.beside !== pointed.beside) {
+        setPointed({ ...pointed, ...place })
+      }
+    })
+    pointed.block
+      .querySelectorAll('[data-embed-toolbar] button')
+      .forEach((button) => follow.observe(button))
+    return () => follow.disconnect()
+  }, [bodyRef, pointed])
+
   const isTaken = pointed !== null && bubbles.some(({ top }) => Math.abs(top - pointed.top) < SIZE)
   const add = moving
     ? t('auto.components.selfHostedArtifacts.shareViewer.reselect', 'Change position')
