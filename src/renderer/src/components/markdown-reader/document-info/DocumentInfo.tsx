@@ -8,7 +8,7 @@ import { useReaderDocument, type ReaderDocument } from '../reader-document'
 import { useReaderSession, useReaderSnapshot } from '../reader-session'
 import { readerTime } from '../relative-time'
 import { documentProperties } from './document-properties'
-import { readingStats } from './reading-stats'
+import { wordCount } from './word-count'
 import { useModifiedAt } from './use-modified-at'
 
 /** The line below the title of a document, in a reader. */
@@ -30,7 +30,7 @@ function Info({ reader: { file, content, kind } }: { reader: ReaderDocument }): 
   const notes = useReaderSnapshot(({ view }) => view?.notes ?? null)
   // Counting a long document waits until the typing does not need the time.
   const settled = useDeferredValue(content)
-  const { words, minutes } = useMemo(() => readingStats(settled), [settled])
+  const words = useMemo(() => wordCount(settled), [settled])
   const properties = useMemo(() => documentProperties(settled), [settled])
   const modifiedAt = useModifiedAt(file, settled)
   const waiting = notes?.notes.filter(isOpenNote) ?? []
@@ -45,7 +45,6 @@ function Info({ reader: { file, content, kind } }: { reader: ReaderDocument }): 
             formatted: words.toLocaleString(locale)
           })}
         </span>
-        <span>{t('markdownReader.info.minutes', 'about {{count}} min', { count: minutes })}</span>
         {modifiedAt === null ? null : (
           <span title={new Date(modifiedAt).toLocaleString(locale)}>
             {t('markdownReader.info.updated', 'updated {{when}}', {

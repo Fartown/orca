@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { documentProperties } from '@/components/markdown-reader/document-info/document-properties'
-import { readingStats } from '@/components/markdown-reader/document-info/reading-stats'
+import { wordCount } from '@/components/markdown-reader/document-info/word-count'
 import { readerTime } from '@/components/markdown-reader/relative-time'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -36,21 +36,20 @@ export function ShareDocumentHead({
   const t = useTranslate()
   const locale = useIntlLocale()
   const now = useNow(60_000)
-  const { words, minutes } = useMemo(() => readingStats(markdown), [markdown])
+  const words = useMemo(() => wordCount(markdown), [markdown])
   const properties = useMemo(() => documentProperties(markdown), [markdown])
   const count = properties?.entries?.length
   return (
     <>
       <div className="share-meta" data-orca-export-hide="true" data-share-comment-chrome="">
         {fileName ? <span className="is-file">{fileName}</span> : null}
-        <span className="is-words">
+        <span>
           {t('markdownReader.info.words', '{{formatted}} words', {
             count: words,
             defaultValue_one: '{{formatted}} word',
             formatted: words.toLocaleString(locale)
           })}
         </span>
-        <span>{t('markdownReader.info.minutes', 'about {{count}} min', { count: minutes })}</span>
         {modifiedAt === null ? null : (
           <span title={new Date(modifiedAt).toLocaleString(locale)}>
             {t('markdownReader.info.updated', 'updated {{when}}', {

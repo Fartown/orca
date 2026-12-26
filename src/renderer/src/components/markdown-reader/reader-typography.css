@@ -579,7 +579,7 @@
   :is([data-board-block], [data-page-block]) {
   position: relative;
   margin: 24px 0;
-  padding: 44px 0 0;
+  padding: 44px 6px 6px;
   border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
   border-radius: 12px;
   background: var(--background);
@@ -593,7 +593,7 @@
   & [data-board]:not(:popover-open),
   & > :last-child,
   & > :last-child > [popover]:not(:popover-open) {
-    border-radius: 0 0 11px 11px;
+    border-radius: 6px;
     box-shadow: none;
   }
 

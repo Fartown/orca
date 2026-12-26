@@ -3925,7 +3925,7 @@
         "src/renderer/src/components/markdown-reader/contents/flat-headings.ts",
         "src/renderer/src/components/markdown-reader/contents/use-active-heading.ts",
         "src/renderer/src/components/markdown-reader/document-info/document-properties.ts",
-        "src/renderer/src/components/markdown-reader/document-info/reading-stats.ts",
+        "src/renderer/src/components/markdown-reader/document-info/word-count.ts",
         "src/renderer/src/components/markdown-reader/document-info/title-line.ts",
         "src/renderer/src/components/markdown-reader/documents/document-group.ts",
         "src/renderer/src/components/markdown-reader/find/match-pads.ts",

@@ -2270,7 +2270,7 @@
   & .share-meta {
     margin: 4px 0 16px;
 
-    & > :is(.is-words, .is-comments) {
+    & > .is-comments {
       display: none;
     }
 
@@ -2605,7 +2605,7 @@
     /* Their tools are not printed, so they need no room for them. Below a border, what is taller
        than a page starts on the next one. */
     & .markdown-body :is([data-board-block], [data-page-block]):not([data-diagram]) {
-      padding-top: 0;
+      padding: 0;
       border: 0;
     }
 

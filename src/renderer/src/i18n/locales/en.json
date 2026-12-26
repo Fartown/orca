@@ -36085,7 +36085,6 @@
     "find": "Find in this document",
     "hidePanels": "Hide side panels",
     "info": {
-      "minutes": "about {{count}} min",
       "notes_one": "{{count}} comment",
       "notes_other": "{{count}} comments",
       "properties": "Properties",
