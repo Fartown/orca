@@ -23,22 +23,42 @@ async function fetchRevision(path: string): Promise<ArtifactShareRevision | null
   }
 }
 
-/** When the document at `path` and its comments last changed, asked for while the page is looked at. */
+/** Asks while the page is looked at, until it is told to stop. */
+function watchRevision(path: string, onRevision: (revision: ArtifactShareRevision) => void) {
+  let isWatched = true
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const ask = async (): Promise<void> => {
+    clearTimeout(timer)
+    if (document.visibilityState !== 'visible') {
+      return
+    }
+    const revision = await fetchRevision(path)
+    if (!isWatched || revision === undefined) {
+      return
+    }
+    if (revision) {
+      onRevision(revision)
+    }
+    // Another one may have been asked meanwhile.
+    clearTimeout(timer)
+    timer = setTimeout(() => void ask(), ASK_EVERY_MS)
+  }
+  const onVisible = (): void => void ask()
+  onVisible()
+  document.addEventListener('visibilitychange', onVisible)
+  return (): void => {
+    isWatched = false
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', onVisible)
+  }
+}
+
+/** When the document at `path` and its comments last changed. */
 export function useSharedRevision(path: string): ArtifactShareRevision | null {
   const [known, setKnown] = useState<{ path: string; revision: ArtifactShareRevision } | null>(null)
-  useEffect(() => {
-    let isCurrent = true
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const ask = async (): Promise<void> => {
-      clearTimeout(timer)
-      if (document.visibilityState !== 'visible') {
-        return
-      }
-      const revision = await fetchRevision(path)
-      if (!isCurrent || revision === undefined) {
-        return
-      }
-      if (revision) {
+  useEffect(
+    () =>
+      watchRevision(path, (revision) =>
         setKnown((prior) =>
           prior?.path === path &&
           prior.revision.document === revision.document &&
@@ -46,19 +66,8 @@ export function useSharedRevision(path: string): ArtifactShareRevision | null {
             ? prior
             : { path, revision }
         )
-      }
-      // Another one may have been asked meanwhile.
-      clearTimeout(timer)
-      timer = setTimeout(() => void ask(), ASK_EVERY_MS)
-    }
-    const onVisible = (): void => void ask()
-    onVisible()
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      isCurrent = false
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [path])
+      ),
+    [path]
+  )
   return known?.path === path ? known.revision : null
 }

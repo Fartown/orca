@@ -18888,8 +18888,6 @@
           "12052c639c": "关闭搜索",
           "b42c41bd0d": "下一个结果",
           "1febd97f5c": "上一个结果",
-          "ec77985138": "在 Markdown 预览中查找",
-          "517aea303b": "在预览中查找",
           "f961e94057": "复制备注给智能体",
           "94b520a96a": "复制的注释",
           "13f94d760c": "添加备注",
@@ -21849,7 +21847,6 @@
           "publicComment": "所有持有链接的人可见",
           "privateComment": "工作区笔记 · 不公开",
           "commentSelection": "评论",
-          "imageTitle": "图片",
           "comments": "评论",
           "commentEditFailed": "修改没有保存。请确认链接仍能打开后重试。",
           "commentDeleteFailed": "评论没有删除。请确认链接仍能打开后重试。"
@@ -35850,9 +35847,11 @@
       "comparingNow": "对比中",
       "removed": "删除 {{count}} 处",
       "stop": "退出对比",
-      "removedHere": "这里删掉了 {{count}} 段内容",
       "markReadHint": "以现在的内容为准，不再标出这些改动",
-      "back": "回到正常阅读"
+      "back": "回到正常阅读",
+      "showHere": "看这里改了什么",
+      "removedHere_one": "这里删掉了 {{count}} 段内容",
+      "removedHere_other": "这里删掉了 {{count}} 段内容"
     },
     "collapse": "收起 {{name}}",
     "contents": {
@@ -35943,13 +35942,11 @@
       "clearFailed": "评论没有删掉，再试一次。",
       "clearResolvedDescription": "下面的回复会一起删掉。",
       "clearResolvedTitle_one": "删除 {{count}} 条已解决的评论？",
-      "clearResolvedTitle_other": "删除 {{count}} 条已解决的评论？",
-      "resolvedAll": "{{count}} 条评论已标为已解决"
+      "clearResolvedTitle_other": "删除 {{count}} 条已解决的评论？"
     },
     "openNotes_one": "{{count}} 条待处理的评论",
     "openNotes_other": "{{count}} 条待处理的评论",
     "previous": "上一篇",
-    "resume": "从「{{title}}」接着读",
     "shortcuts": {
       "goTo": "跳到标题或文档",
       "sidePanels": "显示或收起 Markdown 侧栏"
@@ -35990,7 +35987,6 @@
       "commentsOn": "《{{title}}》的评论",
       "confirmMove": "确认改到这里",
       "continue": "接着读",
-      "copied": "已复制",
       "copyAll": "复制全文",
       "copyFailed": "浏览器不允许复制，请手动选中",
       "dark": "深色",
@@ -36032,12 +36028,10 @@
       "toDark": "切换到深色",
       "toLight": "切换到浅色",
       "preparingPrint": "正在准备打印…",
-      "updated": "文档更新了，共 {{count}} 处改动",
       "view": "查看",
       "copiedAll": "全文已复制",
       "copiedLink": "这一节的链接已复制",
       "copiedComment": "评论已复制",
-      "copiedComments": "已复制 {{count}} 条评论",
       "copiedSelection": "已复制片段",
       "noOpen": "没有待处理的评论",
       "noResolved": "没有已解决的评论",
@@ -36047,7 +36041,11 @@
       "exportGroup": "{{label}}（{{count}} 条）",
       "drawing": "图表渲染中…",
       "confirmDelete": "确认删除",
-      "jump": "跳到章节或文档"
+      "jump": "跳到章节或文档",
+      "copiedComments_one": "已复制 {{count}} 条评论",
+      "copiedComments_other": "已复制 {{count}} 条评论",
+      "updated_one": "文档更新了，共 {{count}} 处改动",
+      "updated_other": "文档更新了，共 {{count}} 处改动"
     },
     "closePanel": "收起{{name}}",
     "openPanel": "打开{{name}}",

@@ -3447,7 +3447,9 @@
   "markdownReader": {
     "changes": {
       "count_one": "{{count}} change",
-      "count_other": "{{count}} changes"
+      "count_other": "{{count}} changes",
+      "removedHere_one": "{{count}} paragraph was removed here",
+      "removedHere_other": "{{count}} paragraphs were removed here"
     },
     "info": {
       "notes_one": "{{count}} comment",
@@ -3464,8 +3466,12 @@
     "openNotes_one": "{{count}} open comment",
     "openNotes_other": "{{count}} open comments",
     "page": {
+      "copiedComments_one": "{{count}} comment copied",
+      "copiedComments_other": "{{count}} comments copied",
       "documents_one": "{{count}} document",
-      "documents_other": "{{count}} documents"
+      "documents_other": "{{count}} documents",
+      "updated_one": "The document was updated: {{count}} change",
+      "updated_other": "The document was updated: {{count}} changes"
     }
   },
   "menu": {

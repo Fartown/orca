@@ -122,6 +122,18 @@
     background: color-mix(in srgb, var(--foreground) 12%, transparent);
   }
 
+  & > button {
+    border-radius: 999px;
+
+    &:not(:hover) {
+      color: color-mix(in srgb, var(--foreground) 80%, transparent);
+    }
+
+    &:disabled {
+      color: color-mix(in srgb, var(--foreground) 50%, transparent);
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     animation: markdown-reader-find 150ms;
   }

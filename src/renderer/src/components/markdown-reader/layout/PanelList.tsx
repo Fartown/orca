@@ -59,11 +59,11 @@ export function PanelList<Row>({
     const height = scroller.clientHeight
     if (!isStarted.current) {
       isStarted.current = true
-      scroller.scrollTop = top - (height - rowHeight) / 2
+      scroller.scrollTo({ top: top - (height - rowHeight) / 2 })
     } else if (top - FROM_EDGE < scroller.scrollTop) {
-      scroller.scrollTop = top - FROM_EDGE
+      scroller.scrollTo({ top: top - FROM_EDGE })
     } else if (top + rowHeight + FROM_EDGE > scroller.scrollTop + height) {
-      scroller.scrollTop = top + rowHeight + FROM_EDGE - height
+      scroller.scrollTo({ top: top + rowHeight + FROM_EDGE - height })
     }
   }, [scroller, activeKey, at, rowHeight])
   return (

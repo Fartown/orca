@@ -223,7 +223,7 @@ export function Board({
               <span>{t('markdownEmbedBlocks.fullScreen', 'Full screen')}</span>
             </Button>
             {board ? (
-              <div className="flex items-center gap-0.5">
+              <div data-board-tools="" className="flex items-center gap-0.5">
                 <ToolDivider />
                 <BoardDownloads board={board} />
                 <ToolDivider />

@@ -27,7 +27,7 @@ function languageOf(children: React.ReactNode): string | undefined {
 /** What a patch adds and takes away, told apart by more than the color of the words. */
 function PatchLines({ text }: { text: string }): React.JSX.Element {
   return (
-    <code className="language-diff">
+    <code>
       {text.split(/(?<=\n)/).map((line, index) => {
         const kind = /^\+(?!\+\+)/.test(line)
           ? 'is-added'

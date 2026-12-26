@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffectEvent,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -222,25 +223,22 @@ export function MarkdownReaderFrame({
   const hasView = view !== null
   useLayoutEffect(() => session.update({ needsContents: hasView }), [session, hasView])
 
-  const show = useCallback(
-    (side: Side): void => {
-      const isNav = side === 'nav'
-      if (!(isNav ? navFits : notesFit)) {
-        setOver(side)
-        return
-      }
-      setOver(null)
-      const other: Side = isNav ? 'notes' : 'nav'
-      updateReaderPreferences({
-        [side]: 'open',
-        // The other one goes when both together leave too little for the text.
-        ...((isNav ? notesDocked : navDocked) ? { [other]: bothFit ? 'open' : 'auto' } : {}),
-        // What was put away with this one stays away.
-        ...(getReaderPreferences().isFocused ? { isFocused: false, [other]: 'closed' } : {})
-      })
-    },
-    [navFits, notesFit, navDocked, notesDocked, bothFit]
-  )
+  const show = (side: Side): void => {
+    const isNav = side === 'nav'
+    if (!(isNav ? navFits : notesFit)) {
+      setOver(side)
+      return
+    }
+    setOver(null)
+    const other: Side = isNav ? 'notes' : 'nav'
+    updateReaderPreferences({
+      [side]: 'open',
+      // The other one goes when both together leave too little for the text.
+      ...((isNav ? notesDocked : navDocked) ? { [other]: bothFit ? 'open' : 'auto' } : {}),
+      // What was put away with this one stays away.
+      ...(getReaderPreferences().isFocused ? { isFocused: false, [other]: 'closed' } : {})
+    })
+  }
   const hide = (side: Side): void => {
     if (over === side) {
       setOver(null)
@@ -249,10 +247,8 @@ export function MarkdownReaderFrame({
     }
   }
   const areKeysForThis = useKeysAreFor(frame)
-  useEffect(
-    () => session.onShowNote(() => (notesDocked ? undefined : show('notes'))),
-    [session, notesDocked, show]
-  )
+  const onShowNote = useEffectEvent(() => (notesDocked ? undefined : show('notes')))
+  useEffect(() => session.onShowNote(() => onShowNote()), [session])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {

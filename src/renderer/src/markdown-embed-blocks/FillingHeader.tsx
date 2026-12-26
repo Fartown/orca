@@ -18,7 +18,7 @@ export function FillingHeader({
 }): React.JSX.Element {
   const t = useTranslate()
   const windowButtons = useWindowButtons()
-  const label = t('markdownEmbedBlocks.exitFullScreen', 'Exit')
+  const label = t('markdownEmbedBlocks.exitFullScreen', 'Close')
   const besideButtons = cn(isCard && 'md:hidden')
   return (
     <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border pr-2 pl-4 text-[13px] md:pl-5">

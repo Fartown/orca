@@ -16,7 +16,8 @@ async function saveImage(src: string, source: string | undefined, title: string 
   } catch {
     // Another site may not let it be read, but it can be shown.
     if (document.documentElement.classList.contains('is-share-page') && /^https?:/.test(src)) {
-      window.open(src, '_blank', 'noopener')
+      const link = document.createElement('a')
+      Object.assign(link, { href: src, target: '_blank', rel: 'noopener' }).click()
       return true
     }
     return false

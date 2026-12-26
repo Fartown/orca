@@ -92,7 +92,6 @@ export function MarkdownPreviewSearchBar({
         disabled={matchCount === 0}
         title={withKeys(t('markdownReader.page.previousMatch', 'Previous match'), 'Mod+Shift+G')}
         aria-label={t('markdownReader.page.previousMatch', 'Previous match')}
-        className="rounded-full text-foreground/80 disabled:text-foreground/50"
       >
         <ChevronUp />
       </Button>
@@ -104,7 +103,6 @@ export function MarkdownPreviewSearchBar({
         disabled={matchCount === 0}
         title={withKeys(t('markdownReader.page.nextMatch', 'Next match'), 'Mod+G')}
         aria-label={t('markdownReader.page.nextMatch', 'Next match')}
-        className="rounded-full text-foreground/80 disabled:text-foreground/50"
       >
         <ChevronDown />
       </Button>
@@ -115,7 +113,6 @@ export function MarkdownPreviewSearchBar({
         onClick={closeSearch}
         title={withKeys(t('markdownReader.page.closeFind', 'Close find'), 'Escape')}
         aria-label={t('markdownReader.page.closeFind', 'Close find')}
-        className="rounded-full text-foreground/80"
       >
         <X />
       </Button>

@@ -100,8 +100,8 @@ function Marks({
             type="button"
             className="markdown-reader-change"
             style={{ top: one.top, height: Math.max(one.height, 6) }}
-            aria-label={t('markdownReader.changes.show', 'Show what changed here')}
-            title={t('markdownReader.changes.show', 'Show what changed here')}
+            aria-label={t('markdownReader.changes.showHere', 'Show what changed here')}
+            title={t('markdownReader.changes.showHere', 'Show what changed here')}
             onClick={() => show(shown === index ? null : index)}
           />
         ) : null

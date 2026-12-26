@@ -859,7 +859,7 @@
     color: var(--muted-foreground);
   }
 
-  &.has-parts {
+  &.is-open {
     color: var(--foreground);
   }
 
@@ -1827,8 +1827,7 @@
 }
 
 /* A question before something goes for good, and the box to go somewhere. */
-.share-dialog,
-.is-share-page .markdown-reader-jump {
+.is-share-page :is([data-slot='dialog-content'], [data-slot='command-dialog-content']) {
   top: 32vh;
   width: min(400px, calc(100vw - 32px));
   max-width: none;
@@ -1862,7 +1861,7 @@
   }
 }
 
-.share-dialog {
+.is-share-page [data-slot='dialog-content'] {
   & [data-slot='dialog-header'] {
     gap: 10px;
     text-align: left;
@@ -1902,7 +1901,7 @@
   }
 }
 
-.is-share-page .markdown-reader-jump {
+.is-share-page [data-slot='command-dialog-content'] {
   top: 12vh;
   width: min(560px, calc(100vw - 24px));
   padding: 0;
@@ -2629,7 +2628,8 @@
       }
 
       /* Of not too many columns, each has room for two characters. */
-      & > table:not(:has(tr > :nth-child(13))) > * > tr > :is(th, td) {
+      & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 12),
+      & > table > * > tr > :is(th, td):first-child:nth-last-child(-n + 12) ~ :is(th, td) {
         min-width: calc(2em + 17px);
       }
     }

@@ -73,7 +73,7 @@ const ContentsRow = memo(function ContentsRow({
       className={cn(
         'share-contents-row',
         isActive && 'is-active',
-        depth > 0 ? 'is-nested' : isFolded === false && 'has-parts'
+        depth > 0 ? 'is-nested' : isFolded === false && 'is-open'
       )}
       style={{ paddingLeft: (isFlat ? 12 : 8) + depth * 14 }}
     >

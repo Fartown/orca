@@ -131,7 +131,7 @@ export function PictureWindow({
       return
     }
     // The text below it can be used already.
-    surface.style.pointerEvents = 'none'
+    surface.style.setProperty('pointer-events', 'none')
     void playMove(CLOSING, thumbnail, { surface, canvas, layer }).finally(onClose)
   }
   const zoom = {

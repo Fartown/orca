@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import { useTranslate } from '@/i18n/use-translate'
-import { shareShortcut } from './share-shortcut'
+import { ESCAPE_KEY, shareShortcut } from './share-shortcut'
 import type { ShareFind } from './use-share-find'
 
 const isTouch = window.matchMedia('(pointer: coarse)')
@@ -93,7 +93,7 @@ export function ShareFindBar({
         type="button"
         className="share-icon-button"
         aria-label={t('markdownReader.page.closeFind', 'Close find')}
-        title={`${t('markdownReader.page.closeFind', 'Close find')} (Esc)`}
+        title={`${t('markdownReader.page.closeFind', 'Close find')} (${ESCAPE_KEY})`}
         onClick={find.close}
       >
         <X aria-hidden />

@@ -97,7 +97,6 @@ export function JumpDialog({
         'Headings of this document, then documents of the workspace'
       )}
       shouldFilter={false}
-      contentClassName="markdown-reader-jump"
       commandProps={{ loop: true, value: chosen, onValueChange: setChosen }}
     >
       <CommandInput

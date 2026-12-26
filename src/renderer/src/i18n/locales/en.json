@@ -19979,8 +19979,6 @@
           "12052c639c": "Close search",
           "b42c41bd0d": "Next match",
           "1febd97f5c": "Previous match",
-          "ec77985138": "Find in markdown preview",
-          "517aea303b": "Find in preview",
           "f961e94057": "Copy note for agent",
           "94b520a96a": "Copied note",
           "13f94d760c": "Add note",
@@ -22957,7 +22955,6 @@
           "publicComment": "Visible to anyone with this link",
           "privateComment": "Workspace note · not public",
           "commentSelection": "Comment",
-          "imageTitle": "Image",
           "comments": "Comments",
           "commentEditFailed": "Couldn't save the change. Check that the link still opens, then try again.",
           "commentDeleteFailed": "Couldn't delete the comment. Check that the link still opens, then try again."
@@ -36057,10 +36054,11 @@
       "comparingNow": "Comparing",
       "removed": "{{count}} removed",
       "stop": "Stop comparing",
-      "removedHere": "{{count}} paragraphs were removed here",
-      "removedHere_one": "{{count}} paragraph was removed here",
       "markReadHint": "Take the document as it is now, and mark these changes no more",
-      "back": "Back to reading"
+      "back": "Back to reading",
+      "showHere": "Show what changed here",
+      "removedHere_one": "{{count}} paragraph was removed here",
+      "removedHere_other": "{{count}} paragraphs were removed here"
     },
     "collapse": "Collapse {{name}}",
     "contents": {
@@ -36156,7 +36154,6 @@
     "openNotes_one": "{{count}} open comment",
     "openNotes_other": "{{count}} open comments",
     "previous": "Previous",
-    "resume": "Continue from “{{title}}”",
     "shortcuts": {
       "goTo": "Go to heading or document",
       "sidePanels": "Toggle Markdown side panels"
@@ -36197,7 +36194,6 @@
       "commentsOn": "Comments on “{{title}}”",
       "confirmMove": "Move it here",
       "continue": "Continue",
-      "copied": "Copied",
       "copyAll": "Copy all of it",
       "copyFailed": "The browser did not allow copying. Select the text instead.",
       "dark": "Dark",
@@ -36239,13 +36235,10 @@
       "toDark": "Switch to dark",
       "toLight": "Switch to light",
       "preparingPrint": "Preparing to print…",
-      "updated": "The document was updated: {{count}} changes",
-      "updated_one": "The document was updated: {{count}} change",
       "view": "Show",
       "copiedAll": "The whole text is copied",
       "copiedLink": "The link to this section is copied",
       "copiedComment": "Comment copied",
-      "copiedComments": "{{count}} comments copied",
       "copiedSelection": "Copied",
       "noOpen": "No open comments",
       "noResolved": "No resolved comments",
@@ -36253,10 +36246,13 @@
       "copiedReply": "Reply copied",
       "tooLong": "Too much text to comment on",
       "exportGroup": "{{label}} ({{count}})",
-      "copiedComments_one": "{{count}} comment copied",
       "drawing": "Drawing the diagram…",
       "confirmDelete": "Delete",
-      "jump": "Go to a section or a document"
+      "jump": "Go to a section or a document",
+      "copiedComments_one": "{{count}} comment copied",
+      "copiedComments_other": "{{count}} comments copied",
+      "updated_one": "The document was updated: {{count}} change",
+      "updated_other": "The document was updated: {{count}} changes"
     },
     "closePanel": "Close {{name}}",
     "openPanel": "Open {{name}}",
