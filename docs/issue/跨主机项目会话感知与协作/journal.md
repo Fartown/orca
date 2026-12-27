@@ -3,7 +3,7 @@ title: '跨主机项目会话感知与协作'
 slug: '跨主机项目会话感知与协作'
 status: testing
 created: 2026-11-28
-updated: 2026-12-10
+updated: 2026-12-27
 external_ids: ['Fartown/orca#186', 'Fartown/orca#197', 'Fartown/orca#228', 'Fartown/orca#232']
 ---
 
@@ -164,6 +164,15 @@ external_ids: ['Fartown/orca#186', 'Fartown/orca#197', 'Fartown/orca#228', 'Fart
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-27 服务器启动时的配对清理不再抢占手机重连
+
+- 本轮目标：同步上游后 CI 的手机重连性能约定稳定失败，查清并修复
+- 完成内容：启动时清理已删除设备的邮件，原来会强制重读配对登记文件，还会在没有消息数据库时报「仍在加载」。改为没有数据库就不清理，登记表用启动时刚读到的内容
+- 代码或文档变更：project-client-device-mail.ts、project-client-session-startup.ts
+- 验证证据：用 CI 失败那一片的 127 个测试文件本地整批复现，修复后连跑两次全部通过；本功能与服务器配对相关测试 47 个文件通过。桌面端和无界面服务在数据库存在时都会先加载它，有邮件要清的情况不变
+- 未解决问题：无
+- 下一步：随 2026-12-27 上游同步合入
 
 ### 2026-12-10 修复 Run 协调者会话项目邮件收发与 Mini 回信即时唤醒（Issue #232）
 
