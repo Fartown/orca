@@ -3,7 +3,7 @@ title: '本机事件源'
 slug: '本机事件源'
 status: implementing
 created: 2026-12-10
-updated: 2026-12-14
+updated: 2026-12-27
 external_ids:
   - 'Fartown/orca#252'
 ---
@@ -40,6 +40,15 @@ external_ids:
 - [方案](solutions/overview.md)、[REQ-1～REQ-4](requirements/requirement.md)
 
 ## 3. 开发记录
+
+### 2026-12-27 同步上游到 7dd0352956f
+
+- 本轮目标：机器人数据库线程不必加载事件格式校验
+- 完成内容：事件源编号格式和触发匹配各拆成一个小文件。行为没有变化
+- 代码或文档变更：src/shared/local-event-sources/ 新增 local-event-source-id-pattern.ts、local-trigger-match.ts
+- 验证证据：登记的功能检查通过
+- 未解决问题：无
+- 下一步：随 PR #314 合入
 
 ### 2026-12-10 扩展点与对话接缝修正
 

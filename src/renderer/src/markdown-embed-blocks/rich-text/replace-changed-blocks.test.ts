@@ -2,7 +2,7 @@
 import { Editor } from '@tiptap/core'
 import { Plugin } from '@tiptap/pm/state'
 import type { NodeView } from '@tiptap/pm/view'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { createRichMarkdownEditorCodec } from '@/components/editor/rich-markdown/document/rich-markdown-source-transport'
 import { encodeRawMarkdownHtmlForRichEditor } from '@/components/editor/rich-markdown/raw-source/raw-markdown-html'
 import { createRichMarkdownExtensions } from '@/components/editor/rich-markdown/schema/rich-markdown-extensions'
@@ -16,6 +16,9 @@ const anyCodeBlock = (): NodeView => {
   const dom = document.createElement('pre')
   return { dom, contentDOM: dom, update: ({ type }) => type.name === 'codeBlock' }
 }
+// An editor left open still reads the page after the test's page is gone.
+const opened: Editor[] = []
+afterEach(() => opened.splice(0).forEach((editor) => editor.destroy()))
 function open(source: string): Editor {
   const editor = new Editor({
     element: document.createElement('div'),
@@ -27,6 +30,7 @@ function open(source: string): Editor {
     content: encoded(source),
     contentType: 'markdown'
   })
+  opened.push(editor)
   // The first transaction puts the empty line to click at below the last block.
   editor.view.dispatch(editor.state.tr)
   return editor

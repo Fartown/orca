@@ -1,5 +1,5 @@
 import { runProcessSync } from '@orca/process-host'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect } from '@stablyai/playwright-test'
@@ -44,7 +44,7 @@ test('history-only restoration keeps local workspaces without extra sidebar rows
   })
 })
 
-test('retains a named remote editor through catalog removal and client restart', async ({
+test('offers unsaved text again when its paired host removes the project', async ({
   orcaAppExtraEnv
 }, testInfo) => {
   // Why: boots a headless paired host and launches the paired client twice across a restart.
@@ -123,6 +123,16 @@ test('retains a named remote editor through catalog removal and client restart',
       kind: 'folder'
     })
     const repoId = added.result.repo.id
+    const otherPath = path.join(root, 'other-project')
+    mkdirSync(otherPath)
+    const other = await host.client.call<{ repo: Repo }>('repo.add', {
+      path: otherPath,
+      kind: 'folder'
+    })
+    const otherListing = await host.client.call<{ worktrees: Worktree[] }>('worktree.list', {
+      repo: `id:${other.result.repo.id}`
+    })
+    const otherWorktree = otherListing.result.worktrees[0]
     const listing = await host.client.call<{ worktrees: Worktree[] }>('worktree.list', {
       repo: `id:${repoId}`
     })
@@ -174,45 +184,49 @@ test('retains a named remote editor through catalog removal and client restart',
     await client.page.evaluate(async (environmentId) => {
       await window.__store!.getState().fetchRuntimeEnvironmentRepos(environmentId)
     }, client.environmentId)
+    const notice = client.page
+      .locator('[data-sonner-toast]')
+      .filter({ hasText: 'Closed 1 file with unsaved edits from recovered-project' })
+    await expect(notice).toBeVisible()
+    await expect(client.page.locator(`[data-repo-header-id="${repoId}"]`)).toHaveCount(0)
+    await expect(client.page.locator('[data-repo-header-id="removed-history"]')).toHaveCount(0)
     await expect(client.page.getByText('Unknown', { exact: true })).toHaveCount(0)
-    await expect(client.page.locator(`[data-repo-header-id="${repoId}"]`)).toContainText(
-      'recovered-project'
+    await client.page.screenshot({
+      path: testInfo.outputPath('remote-removal-notice.png'),
+      animations: 'disabled'
+    })
+    await waitForPairedClientWorktree(client.page, otherWorktree.id)
+    await client.page.evaluate(
+      ({ id, environmentId }) =>
+        window.__store!.getState().setActiveWorktree(id, `runtime:${environmentId}`),
+      { id: otherWorktree.id, environmentId: client.environmentId }
     )
+    await notice.getByRole('button', { name: 'Reopen' }).click()
+    await expect(notice).toHaveCount(0)
+    const recoveredName = 'recovery (recovered from recovered-project).txt'
+    await expect.poll(() => readdirSync(otherPath)).toEqual([recoveredName])
     await expect
-      .poll(() =>
-        client!.page.evaluate((worktreeId) => {
-          const state = window.__store!.getState()
-          return state.openFiles
-            .filter((file) => file.worktreeId === worktreeId)
-            .map((file) => state.editorDrafts[file.id])
-        }, worktree.id)
-      )
-      .toEqual(['RECOVERY_UNSAVED_DRAFT\n'])
+      .poll(() => readFileSync(path.join(otherPath, recoveredName), 'utf8'))
+      .toBe('RECOVERY_UNSAVED_DRAFT\n')
     const profile = client.userDataDir
     await client.quitPreservingProfile()
     client = undefined
     client = await launchPairedElectronClient(offer, testInfo, 'recovery-host', {
       reuseUserDataDir: profile
     })
-    await expect(client.page.locator(`[data-repo-header-id="${repoId}"]`)).toContainText(
-      'recovered-project'
-    )
+    await waitForPairedClientWorktree(client.page, otherWorktree.id)
+    await expect(
+      client.page.locator('.monaco-editor .view-lines').getByText('RECOVERY_UNSAVED_DRAFT')
+    ).toBeVisible()
+    await expect(client.page.locator(`[data-repo-header-id="${repoId}"]`)).toHaveCount(0)
     await expect(client.page.getByText('Unknown', { exact: true })).toHaveCount(0)
-    await expect(client.page.locator('[data-repo-header-id="removed-history"]')).toHaveCount(0)
-    await expect(client.page.getByRole('button', { name: /^recovery\.txt/ }).first()).toBeVisible()
-    await expect
-      .poll(() =>
-        client!.page.evaluate((worktreeId) => {
-          const state = window.__store!.getState()
-          return state.openFiles
-            .filter((file) => file.worktreeId === worktreeId)
-            .map((file) => ({
-              draft: state.editorDrafts[file.id],
-              environmentId: file.runtimeEnvironmentId
-            }))
-        }, worktree.id)
+    // The reopened text has a file of its own, so the restart must not open a second copy.
+    expect(
+      await client.page.evaluate(() =>
+        window.__store!.getState().openFiles.map((file) => file.filePath.split('/').at(-1))
       )
-      .toEqual([{ draft: 'RECOVERY_UNSAVED_DRAFT\n', environmentId: client.environmentId }])
+    ).toEqual([recoveredName])
+    expect(readdirSync(otherPath)).toEqual([recoveredName])
     const registered = await host.client.call<{ repos: Repo[] }>('repo.list', {})
     expect(registered.result.repos.some((repo) => repo.id === repoId)).toBe(false)
     await client.page.screenshot({

@@ -3,7 +3,7 @@ title: 自托管产物后端
 slug: 自托管产物后端
 status: testing
 created: 2026-09-05
-updated: 2026-12-25
+updated: 2026-12-27
 external_ids:
   [
     'Fartown/orca#84',
@@ -223,6 +223,15 @@ external_ids:
 - 影响范围：需求、技术说明、测试规格及本需求的执行证据。
 
 ## 3. 开发记录
+
+### 2026-12-27 同步上游到 7dd0352956f
+
+- 本轮目标：上游重写了网页预览的断线和重启恢复，确认评论与分享接在上面仍正常
+- 完成内容：预览页面正在切换时发评论标记会抛错，已容错。真机走查：SSH 上打开网页、评论、主机改文件、断开、重连、重启应用；本地打开、评论、改文件，评论都在
+- 代码或文档变更：html-comment-surface.ts；orcad-artifacts.ts 的清单改成紧凑写法
+- 验证证据：SSH 6 步、本地 3 步全过，见 .docs/upstream-sync-ui-validation/2026-12-27/README.md
+- 未解决问题：无
+- 下一步：随 PR #314 合入
 
 ### 2026-12-25 手机分享合并前复核（testing，Fartown/orca#307）
 
