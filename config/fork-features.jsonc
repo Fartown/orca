@@ -4496,7 +4496,7 @@
         },
         {
           "file": "src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts",
-          "mustContain": "artifact-share-viewer/manifest.json",
+          "mustContain": "`artifact-share-viewer/${name}`",
           "why": "hash and deploy every viewer asset with the runtime"
         },
         {
