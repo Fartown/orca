@@ -34,6 +34,7 @@ import {
   accountMoveSchedule,
   untrackedAccountVerdict,
   accountSwitchReset,
+  accountSwitchRoom,
   cutRefForMovedCheck,
   noteAccountMove,
   type UsageLimitAccountMove
@@ -48,7 +49,7 @@ import type {
   UsageLimitAccountScope,
   UsageLimitAccountVerdict
 } from './structured-agent-session-usage-limit-account-types'
-import { UsageLimitAccountEarlyRoom } from '../../../usage-limit-early-continue/usage-limit-account-early-room'
+import { UsageLimitEarlyReads } from '../../../usage-limit-early-continue/usage-limit-early-reads'
 type AttributionHost = Pick<
   StructuredAgentSessionHostDeps,
   'launchAccountHome' | 'usageLimitAutoContinue'
@@ -63,7 +64,7 @@ export class UsageLimitAccountHolds {
   private readonly movedSince = new Map<string, UsageLimitAccountMove>()
   private readonly savedAccounts = new UsageLimitSavedAccountResets()
   private readonly relaunched = new UsageLimitRelaunchedCuts()
-  private readonly earlyRoom = new UsageLimitAccountEarlyRoom(this.relaunched)
+  private readonly earlyReads = new UsageLimitEarlyReads()
   private launchHomes = new Map<string, Promise<AgentSessionAccountHome | null>>()
   private readings = new Map<string, Promise<UsageLimitAccountScope | undefined>>()
   private auto?: AttributionHost['usageLimitAutoContinue']
@@ -217,12 +218,13 @@ export class UsageLimitAccountHolds {
   retain(shown: ReadonlySet<string>): void {
     this.caches().forEach((c) => [...c.keys()].forEach((id) => !shown.has(id) && c.delete(id)))
     this.savedAccounts.retain(shown)
-    this.earlyRoom.retain(shown)
+    this.relaunched.retain(shown)
   }
   clear(): void {
     this.caches().forEach((c) => c.clear())
     this.savedAccounts.clear()
-    this.earlyRoom.clear()
+    this.relaunched.clear()
+    this.earlyReads.clear()
     this.beginPass()
   }
   isSwitchedMove = (
@@ -233,8 +235,15 @@ export class UsageLimitAccountHolds {
     id: string,
     cut: T
   ) => accountSwitchReset(id, cut, this.movedSince, this.relaunched)
-  askForRelaunchRoom = (id: string, cut: NativeChatUsageLimitCut & SwitchReset, now = Date.now()) =>
-    this.earlyRoom.ask(id, cut, this.providers, this.scopes, now, this.demands)
+  askForRelaunchRoom = (
+    id: string,
+    cut: NativeChatUsageLimitCut & SwitchReset,
+    now = Date.now()
+  ) => {
+    accountSwitchRoom(id, cut, this.providers, this.scopes, this.relaunched, now, this.demands)
+    const isRelaunched = () => this.relaunched.at(id, switchFreeIdentity(cut)) !== undefined
+    this.earlyReads.ask(cut, this.providers.get(id), this.scopes.get(id), now, isRelaunched)
+  }
   verdict(id: string, limited: UsageLimitHoldCut, now: number): UsageLimitAccountVerdict {
     const { cut, movedCut, blocked, outOfQuota } = accountMoveSchedule(
       this.movedSince.get(id),
@@ -270,8 +279,7 @@ export class UsageLimitAccountHolds {
       demand: this.demands.get(id),
       now,
       roomAt: (account, reading, demand) =>
-        this.relaunched.roomAt(id, switchFreeIdentity(limited), account, reading, now, demand) ??
-        this.earlyRoom.roomAt(id, limited, account, reading, now)
+        this.relaunched.roomAt(id, switchFreeIdentity(limited), account, reading, now, demand)
     })
     return {
       ...verdict,

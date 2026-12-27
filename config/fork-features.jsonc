@@ -5934,13 +5934,11 @@
     {
       "id": "usage-limit-early-continue",
       "title": "限额提前恢复自动继续",
-      "goal": "聊天撞用量限额后，账号在限额提示的时间之前恢复可用时提前自动继续，排队消息随之放行",
+      "goal": "聊天撞用量限额后等待期间定时读账号用量，让上游的规则能在限额提前解除时自动继续",
       "journal": "docs/issue/限额提前恢复自动继续/journal.md",
       "dependsOn": [
-        "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-cache.ts",
         "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-types.ts",
         "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-chain.ts",
-        "src/shared/agent-usage/rate-limits/rate-limit-spent-windows.ts",
         "src/shared/agent-usage/rate-limits/rate-limit-types.ts",
         "src/shared/native-chat/transcript/continuation/native-chat-usage-limit-cut.ts"
       ],
@@ -5949,27 +5947,12 @@
         "src/main/usage-limit-early-continue/**",
         "docs/issue/限额提前恢复自动继续/**"
       ],
-      "requiredFiles": ["src/main/usage-limit-early-continue/usage-limit-early-room.ts"],
+      "requiredFiles": ["src/main/usage-limit-early-continue/usage-limit-early-reads.ts"],
       "seams": [
         {
-          "file": "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-early-continue-telemetry.test.ts",
-          "mustContain": "UsageLimitEarlyRoom.prototype",
-          "why": "upstream's early-try rule is tested alone; the fork also releases on any room"
-        },
-        {
-          "file": "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limit-unnamed-early-try.test.ts",
-          "mustContain": "UsageLimitEarlyRoom.prototype",
-          "why": "upstream's early-try rule is tested alone; the fork also releases on any room"
-        },
-        {
           "file": "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-hold.ts",
-          "mustContain": "this.earlyRoom.roomAt(",
-          "why": "A reading that shows room after the cut releases a cut that is still waiting for the reset its limit line named."
-        },
-        {
-          "file": "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-hold.ts",
-          "mustContain": "this.earlyRoom.ask(id, cut,",
-          "why": "While a cut waits, each sweep pass may ask the shared rate-limit service for the account's usage."
+          "mustContain": "this.earlyReads.ask(",
+          "why": "While a cut waits for the reset its limit line named, each sweep pass may ask the shared rate-limit service for the account's usage; upstream decides what the reading releases."
         },
         {
           "file": ".gitignore",
@@ -5977,7 +5960,7 @@
           "why": "Track the feature's issue documentation directory."
         }
       ],
-      "tests": ["src/main/usage-limit-early-continue/usage-limit-early-room.test.ts"],
+      "tests": ["src/main/usage-limit-early-continue/usage-limit-early-reads.test.ts"],
       "checks": [
         "pnpm test src/main/usage-limit-early-continue src/main/native-chat/agent-session-wire/recovery"
       ]
