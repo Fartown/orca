@@ -11,11 +11,14 @@ export function useReadingWidthNames(): Record<ReadingWidth, [name: string, hint
     ],
     medium: [
       t('markdownReader.width.medium', 'Medium'),
-      t('markdownReader.width.mediumHint', 'About 64 characters a line')
+      t('markdownReader.width.mediumHint', 'About 64 characters a line, for text and images')
     ],
     wide: [
       t('markdownReader.width.wide', 'Wide'),
-      t('markdownReader.width.wideHint', 'Fills the pane, for wide tables and large images')
+      t(
+        'markdownReader.width.wideHint',
+        'Fills the room between the panels, for wide tables and large images'
+      )
     ]
   }
 }

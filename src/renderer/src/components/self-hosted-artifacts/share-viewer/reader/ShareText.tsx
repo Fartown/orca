@@ -78,8 +78,7 @@ export function ShareText({
   const t = useTranslate()
   const isDark = useShareThemeIsDark()
   const { comments } = useShareComments()
-  const chosenId = list.current?.id
-  const currentId = areCommentsShown ? chosenId : undefined
+  const currentId = areCommentsShown ? list.current?.id : undefined
   return (
     <div
       className={`markdown-preview share-page ${isDark ? 'markdown-dark' : 'markdown-light'}`}
@@ -129,7 +128,7 @@ export function ShareText({
               isPhone={isPhone}
               onOpen={(here) => {
                 // Pressed again, the same bubble goes on to its next comment.
-                const at = here.findIndex(({ id }) => id === chosenId)
+                const at = here.findIndex(({ id }) => id === list.chosenId)
                 list.show(here[(at + 1) % here.length]!)
               }}
             />

@@ -8,6 +8,7 @@ import 'katex/dist/katex.min.css'
 import '@/assets/rich-markdown-editor.css'
 import { useIsInReader } from '../../../markdown-reader/reader-session'
 import { RichReaderParts } from '../../../markdown-reader/rich/RichReaderParts'
+import { takePressBelowText } from '../../../markdown-reader/rich/press-below-text'
 import '../../../markdown-reader/reader-typography.css'
 import { EditorContent } from '@tiptap/react'
 import type { Editor } from '@tiptap/react'
@@ -250,7 +251,10 @@ export function RichMarkdownEditorSurface({
             className="relative h-full overflow-auto scrollbar-editor [overflow-anchor:none]"
             onMouseDown={(event) => {
               focusRichMarkdownEditorFromSearch(event.nativeEvent, editor?.view ?? null)
-              if (!shouldFocusEmptyEditorFromSurfaceClick(event, editor)) {
+              if (
+                (isInReader && takePressBelowText(event, editor)) ||
+                !shouldFocusEmptyEditorFromSurfaceClick(event, editor)
+              ) {
                 return
               }
               // Blank notes have no native caret line box; still allow clicking empty document space to focus.

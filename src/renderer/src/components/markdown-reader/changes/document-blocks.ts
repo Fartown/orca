@@ -48,6 +48,24 @@ export function sourceBlocks(content: string): SourceBlock[] {
   return blocks
 }
 
+function digest(text: string): string {
+  let a = 0x811c9dc5
+  let b = 0x01000193
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index)
+    a = Math.imul(a ^ code, 0x01000193)
+    b = Math.imul(b ^ code, 0x85ebca6b) + index
+  }
+  return `${text.length}:${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`
+}
+
+/** Digests say where a document changed, not what was there. */
+export const digestBlocks = (blocks: readonly SourceBlock[]): SourceBlock[] =>
+  blocks.map((block) => ({ ...block, text: digest(block.text) }))
+
+/** Of a longer one only digests are kept. */
+export const WHOLE_UP_TO = 600_000
+
 export type DocumentChange = {
   /** The lines it is on now; for text that was only taken out, the line it was before. */
   startLine: number

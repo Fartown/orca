@@ -18,7 +18,7 @@ import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'
 import { ComposerPlace } from '../../../markdown-reader/preview/ComposerPlace'
 import { deliverNotes } from '../../../markdown-reader/notes/deliver-notes'
-import { useIsInReader } from '../../../markdown-reader/reader-session'
+import { useReaderSession } from '../../../markdown-reader/reader-session'
 import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
 import '@/components/markdown-preview-narrow-spacing/markdown-preview-narrow-spacing.css'
 import {
@@ -83,7 +83,8 @@ export function useMarkdownPreviewAnnotationRenderers({
     renderedContent,
     updateDiffComment
   } = foundation
-  const isInReader = useIsInReader()
+  const readerSession = useReaderSession()
+  const isInReader = readerSession !== null
   const { handleAnnotatedMarkdownBlockClick, handleCopyMarkdownReviewNote } = reviewActions
   const placedComments = reviewActions.getMarkdownCommentsForRange
   const getMarkdownCommentsForRange = useCallback<typeof placedComments>(
@@ -159,6 +160,7 @@ export function useMarkdownPreviewAnnotationRenderers({
             draft.current = null
           }
           closeOpenNote(open?.written)
+          readerSession?.update({ activeNoteId: result.id })
           return true
         }
         // The composer keeps the draft for retry.
@@ -320,6 +322,7 @@ export function useMarkdownPreviewAnnotationRenderers({
       rootRef,
       openNote,
       closeOpenNote,
+      readerSession,
       activeReviewCommentId,
       attentionReviewCommentId,
       addDiffComment,

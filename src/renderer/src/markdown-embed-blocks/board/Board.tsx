@@ -39,6 +39,7 @@ import { followBoardWheel } from './board-wheel'
 import { matchMermaidToPage } from './mermaid-page-colors'
 import { useBoardClicks } from './use-board-clicks'
 import { isCommand, useBoardKeys } from './use-board-keys'
+import { useBoardOpening } from './use-board-opening'
 
 export type BoardProps = {
   markup: string
@@ -163,6 +164,7 @@ export function Board({
     setFilling(fills)
     setSearching(0)
   }
+  const { open, close } = useBoardOpening({ surface, canvasRef, layerRef, tools, drawn }, fill)
 
   const zoom = {
     in: () => drawn?.view.zoomBy(IMAGE_VIEWER_ZOOM_STEP),
@@ -176,7 +178,7 @@ export function Board({
     '0': zoom.reset
   }
   useFillingWindow(surface, filling, {
-    close: () => fill(false),
+    close,
     zoom: (direction) => zoom[direction]()
   })
   useBoardKeys(filling, (event) => {
@@ -184,7 +186,7 @@ export function Board({
       if (surface?.querySelector(':popover-open')) {
         return undefined
       }
-      return picked ? () => setPicked(null) : searching ? () => setSearching(0) : () => fill(false)
+      return picked ? () => setPicked(null) : searching ? () => setSearching(0) : close
     }
     if (isCommand(event, 'f')) {
       return () => setSearching((times) => times + 1)
@@ -201,8 +203,8 @@ export function Board({
     filling,
     picked,
     onPick: setPicked,
-    onOpen: () => fill(true),
-    onBlank: () => fill(false),
+    onOpen: open,
+    onBlank: close,
     isDiagram: mermaid,
     onModifierClick
   })
@@ -217,7 +219,7 @@ export function Board({
       {/* A finger opens the board to work on it; only a pointer that hovers gets tools in the page. */}
       {createPortal(
         <div data-board-toolbar="" className="hidden can-hover:contents">
-          <EmbedBlockToolbar fillRef={expandRef} onFill={() => fill(true)} reload={reload}>
+          <EmbedBlockToolbar fillRef={expandRef} onFill={open} reload={reload}>
             {board ? (
               <>
                 <BoardDownloads board={board} />
@@ -240,7 +242,7 @@ export function Board({
         onKeyDown={filling ? keepFocusInside : undefined}
         onClick={(event) => {
           if (filling && event.target === event.currentTarget) {
-            fill(false)
+            close()
           }
         }}
         className={cn(
@@ -272,7 +274,7 @@ export function Board({
                     { key: getShortcutPlatform() === 'darwin' ? '⌘' : 'Ctrl' }
                   )
             }
-            onExit={() => fill(false)}
+            onExit={close}
             tools={
               board ? (
                 <>

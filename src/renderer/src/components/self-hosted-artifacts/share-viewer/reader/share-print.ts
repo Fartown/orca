@@ -9,6 +9,7 @@ const PAGES_MS = 2_000
 const THERE_WITHIN_MS = 15_000
 const LOOK_AGAIN_MS = 100
 const PAGE = '[data-page-block]'
+const DRAWING = '[data-board-block]'
 /** Not read yet, or not drawn yet. */
 const TO_COME = `${PAGE}:not([data-html-box]), ${PAGE}[data-html-box="loading"], [data-picture-coming]`
 
@@ -53,6 +54,22 @@ async function whenAllIsThere(): Promise<void> {
   }
 }
 
+/** Made as wide as paper, and then half as large, it is still higher than a page. */
+const PAPER_WIDTH = 684
+const TALL = 1_660
+
+function markTallDrawings(): void {
+  for (const block of document.querySelectorAll('[data-board-block][data-diagram]')) {
+    const size = block.querySelector<SVGSVGElement>('.mermaid-block > svg')?.viewBox.baseVal
+    const isTall = size && size.height * Math.min(1, PAPER_WIDTH / size.width) > TALL
+    block.toggleAttribute('data-tall', Boolean(isTall))
+    // It begins on the next page, and its heading cannot come along.
+    block
+      .closest('.markdown-body > *')
+      ?.previousElementSibling?.toggleAttribute('data-before-tall', Boolean(isTall))
+  }
+}
+
 /** A page is not laid out again for paper: it is printed as wide as it is here, made smaller. */
 function keepPageSizes(): void {
   for (const block of document.querySelectorAll<HTMLElement>(PAGE)) {
@@ -66,11 +83,13 @@ function keepPageSizes(): void {
 
 export function installSharePrint(): void {
   window.addEventListener('beforeprint', keepPageSizes)
+  window.addEventListener('beforeprint', markTallDrawings)
 }
 
 /** On paper it is light and all of it is there, which takes the drawings and pages a moment. */
 export async function printSharePage(preparing: string): Promise<void> {
-  const takesTime = isShareThemeDark() || document.querySelector(`${PAGE}, ${TO_COME}`) !== null
+  const slow = isShareThemeDark() ? `${PAGE}, ${TO_COME}, ${DRAWING}` : `${PAGE}, ${TO_COME}`
+  const takesTime = document.querySelector(slow) !== null
   flushSync(() => setPrinting(true))
   if (takesTime) {
     await toastWhile(preparing, whenAllIsThere())

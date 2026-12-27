@@ -7,7 +7,7 @@ const DATE_AFTER_DAYS = 30
 
 const midnight = (at: number): number => new Date(at).setHours(0, 0, 0, 0)
 
-/** How long ago something was written: yesterday is the day before, and what is old has its date. */
+/** How long ago something was written: within an hour by the minute, else yesterday is the day before, and what is old has its date. */
 export function readerTime(at: number, now: number, locale: string, t: Translate): string {
   const ago = Math.max(0, now - at)
   if (ago < MINUTE) {
@@ -19,10 +19,11 @@ export function readerTime(at: number, now: number, locale: string, t: Translate
       .format(-value, unit)
       // Chinese is written with a space here, as all other counts of the page are.
       .replace(/(\d)(?=\p{Script=Han})/u, '$1 ')
+  if (ago < HOUR) {
+    return count(Math.floor(ago / MINUTE), 'minute')
+  }
   if (days <= 0) {
-    return ago < HOUR
-      ? count(Math.floor(ago / MINUTE), 'minute')
-      : count(Math.floor(ago / HOUR), 'hour')
+    return count(Math.floor(ago / HOUR), 'hour')
   }
   if (days === 1) {
     return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-1, 'day')

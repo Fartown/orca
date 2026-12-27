@@ -21,7 +21,7 @@ export function MermaidBoard({
     <BoardBlock
       markup={svg}
       size={size}
-      title={t('markdownEmbedBlocks.mermaidDiagram', 'Mermaid diagram')}
+      title={t('markdownEmbedBlocks.mermaidDiagram', 'Diagram')}
       source={source}
       mermaid
       fallback={fallback}

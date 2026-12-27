@@ -191,6 +191,8 @@ export function MarkdownReaderFrame({
   const areNotesShown = notes !== null && (notesDocked || over === 'notes')
   const documentKey = JSON.stringify([file.worktreeId, file.filePath])
   const isSliding = useIsSettled(view && contents ? documentKey : null)
+  // The next document has a place of its own to go on from.
+  useLayoutEffect(() => session.update({ isUnderWay: false }), [session, documentKey])
   const isNavPresent = usePresence(isNavShown)
   const areNotesPresent = usePresence(areNotesShown)
   const { left, size } = layout
@@ -306,6 +308,7 @@ export function MarkdownReaderFrame({
     if (over === 'nav') {
       setOver(null)
     }
+    session.update({ isUnderWay: true })
     hold(id)
     view?.goToHeading(id)
   }
@@ -394,6 +397,10 @@ export function MarkdownReaderFrame({
               <SideToggle
                 side="right"
                 label={t('markdownReader.notes.title', 'Comments')}
+                detail={t('markdownReader.openNotes', '{{count}} open comments', {
+                  count: waiting,
+                  defaultValue_one: '{{count}} open comment'
+                })}
                 isOpen={areNotesShown}
                 onToggle={() => (areNotesShown ? hide('notes') : show('notes'))}
               >

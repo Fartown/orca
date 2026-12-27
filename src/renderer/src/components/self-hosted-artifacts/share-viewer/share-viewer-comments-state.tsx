@@ -221,10 +221,15 @@ export function ShareCommentsProvider({
       )
       if (updated === 'document-changed') {
         toast.error(
-          t(
-            'auto.components.selfHostedArtifacts.shareViewer.documentChanged',
-            'The document changed. Refresh the page and select the text again.'
-          )
+          html
+            ? t(
+                'auto.components.selfHostedArtifacts.shareViewer.documentChanged',
+                'The document changed. Refresh the page and select the text again.'
+              )
+            : t(
+                'markdownReader.page.justChanged',
+                'The document has just changed. Try again in a moment.'
+              )
         )
         return false
       }
@@ -285,10 +290,7 @@ export function ShareCommentsProvider({
       if (!changed?.length) {
         toast.error(
           changed
-            ? t(
-                'markdownReader.page.commentGone',
-                'Someone deleted this comment. Refresh the page.'
-              )
+            ? t('markdownReader.page.commentGone', 'Someone deleted this comment.')
             : t(
                 'auto.components.selfHostedArtifacts.shareViewer.commentEditFailed',
                 "Couldn't save the change. Check that the link still opens, then try again."
@@ -307,9 +309,7 @@ export function ShareCommentsProvider({
   useEffect(() => {
     if (isMovedGone) {
       cancelDraft()
-      toast.error(
-        t('markdownReader.page.commentGone', 'Someone deleted this comment. Refresh the page.')
-      )
+      toast.error(t('markdownReader.page.commentGone', 'Someone deleted this comment.'))
     }
   }, [isMovedGone, cancelDraft, t])
   const reload = useCallback(() => setAttempt((count) => count + 1), [])

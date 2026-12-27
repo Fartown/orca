@@ -41,7 +41,7 @@ export function ShareCommentPanel({
   title,
   file,
   markdown,
-  list: { groups, placements, tab, current, setTab, select, choose },
+  list: { groups, placements, tab, current, setTab, select, chooseHere },
   isPhone,
   onMove,
   onClose
@@ -226,7 +226,7 @@ export function ShareCommentPanel({
                 onDone={() => {
                   const next = shown[index + 1] ?? shown[index - 1]
                   if (next && comment.id === current?.id) {
-                    choose(next)
+                    chooseHere(next)
                   }
                 }}
               />

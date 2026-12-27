@@ -2,15 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { onReading } from '../contents/use-active-heading'
 import type { ReaderView } from '../reader-session'
-
-/** The heading above the line about the document; the editor has that line in a host of its own. */
-function titleIn(body: HTMLElement): HTMLElement | null {
-  const info = body.querySelector('.markdown-reader-info')
-  const before = info?.previousElementSibling ?? info?.parentElement?.previousElementSibling
-  return before instanceof HTMLElement && before.tagName === 'H1'
-    ? before
-    : (before?.querySelector('h1') ?? null)
-}
+import { titleIn } from './title-heading'
 
 /** The title of a document in the header above it, once the title itself is scrolled away. */
 export function TitleInHeader({ view }: { view: ReaderView }): React.ReactNode {

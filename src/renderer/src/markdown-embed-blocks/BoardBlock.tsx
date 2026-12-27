@@ -9,6 +9,7 @@ import { EmbedGuard } from './EmbedGuard'
 import { boardSources } from './paper-boards'
 import { boardModule } from './board-module'
 import { usePrinting } from '@/markdown-embed-blocks/use-printing'
+import { useWordsWanted } from '@/markdown-embed-blocks/words-wanted'
 import { useWholeMoves } from './use-whole-moves'
 import { useWithinReach } from './use-within-reach'
 
@@ -50,6 +51,7 @@ export function BoardBlock({
   const [tools, setTools] = useState<HTMLDivElement | null>(null)
   const within = useWithinReach(boxRef)
   const printing = usePrinting()
+  const isSearched = useWordsWanted(boxRef)
   const module = boardModule.useModule()
   const [broken, setBroken] = useState<string | null>(null)
   const board = broken === markup ? null : module
@@ -113,7 +115,7 @@ export function BoardBlock({
               ) : null}
             </svg>
           </div>
-          {board && tools && (within || printing) ? (
+          {board && tools && (within || printing || isSearched) ? (
             <EmbedGuard onFault={() => setBroken(markup)}>
               <board.Board
                 markup={markup}

@@ -43,7 +43,16 @@ export function SharePhoneBar({
               type="button"
               className="share-capsule share-section"
               data-share-panel-toggle
-              aria-label={t('markdownReader.nav', 'Contents and files')}
+              aria-label={
+                count > 0
+                  ? t('markdownReader.page.navAt', 'Contents, section {{at}} of {{count}}', {
+                      at: Math.max(1, position),
+                      count
+                    })
+                  : t('markdownReader.openPanel', 'Open {{name}}', {
+                      name: t('markdownReader.files.title', 'Files')
+                    })
+              }
               aria-expanded={isNavOpen}
               onClick={onNav}
             >

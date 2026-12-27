@@ -3,6 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
 import { isSvgFilePath, readSvgIntrinsicSize } from '../../../shared/file-preview/svg-document'
+import { dataUrlBlob } from '@/components/markdown-reader/image/data-url-blob'
 import { imageFileName } from '@/components/markdown-reader/image/image-file-name'
 import { PictureWindow } from './PictureWindow'
 
@@ -20,11 +21,18 @@ async function readVectorSize(src: string): Promise<PanZoomSize | null> {
     return null
   }
   try {
-    const blob = await (await fetch(src)).blob()
+    const blob = dataUrlBlob(src) ?? (await (await fetch(src)).blob())
     return blob.type.startsWith('image/svg') ? readSvgIntrinsicSize(await blob.text()) : null
   } catch {
     return null
   }
+}
+
+/** A height alone has to be said again: the page gives pictures the one that goes with their width. */
+function sizeOf({ width, height }: React.ComponentProps<'img'>): React.CSSProperties | undefined {
+  return height === undefined || width !== undefined
+    ? undefined
+    : { width: 'auto', height: /^\d+$/.test(String(height)) ? Number(height) : height }
 }
 
 /** The name of the file, for a picture that the document says nothing of. */
@@ -55,13 +63,17 @@ export function ZoomablePreviewImage({
     <>
       <img
         {...props}
+        style={{ ...sizeOf(props), ...props.style }}
         alt={alt ?? ''}
         // A linked image keeps the link's pointer: its click opens the link, not the viewer.
         className={cn(className, 'cursor-zoom-in [a_&]:cursor-pointer')}
         tabIndex={0}
         aria-haspopup="dialog"
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && event.target === event.currentTarget) {
+          if (
+            (event.key === 'Enter' || event.key === ' ') &&
+            event.target === event.currentTarget
+          ) {
             event.preventDefault()
             event.currentTarget.click()
           }

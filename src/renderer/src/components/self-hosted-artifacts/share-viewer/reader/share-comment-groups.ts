@@ -1,6 +1,7 @@
 import type { NoteGroup } from '@/components/markdown-reader/notes/notes-in-order'
 import type { ArtifactShareComment } from '../../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import type { ShareCommentPlacement } from '../share-comment-anchors'
+import { readShareCommentBlockRange } from '../share-comment-blocks'
 import { shareCommentStart, type ShareCommentPlacements } from '../ShareCommentPlacements'
 
 export type ShareCommentGroups = Record<NoteGroup, ArtifactShareComment[]>
@@ -23,7 +24,7 @@ const isBefore = (one: Node, other: Node): boolean =>
 const startOffset = (placement: ShareCommentPlacement | undefined): number =>
   placement?.kind === 'text' ? (placement.ranges[0]?.startOffset ?? 0) : 0
 
-/** In the order of the text; those whose text is gone go by the line they had. */
+/** In the order of the text; those whose text is gone are where the line they had is now. */
 export function groupShareComments(
   comments: readonly ArtifactShareComment[],
   placements: ShareCommentPlacements
@@ -31,14 +32,19 @@ export function groupShareComments(
   const groups: ShareCommentGroups = { open: [], resolved: [], outdated: [] }
   const placed = comments.map((comment) => {
     const placement = placements.get(comment.id)
-    return { comment, placement, start: shareCommentStart(placement) }
+    const start = shareCommentStart(placement)
+    const line =
+      start && placement?.block
+        ? readShareCommentBlockRange(placement.block).startLine
+        : comment.startLine
+    return { comment, placement, start, line }
   })
   placed.sort((a, b) => {
     if (a.start && b.start && a.start !== b.start) {
       return isBefore(a.start, b.start) ? -1 : 1
     }
-    if (!a.start !== !b.start) {
-      return a.start ? -1 : 1
+    if (!a.start || !b.start) {
+      return a.line - b.line || a.comment.createdAt.localeCompare(b.comment.createdAt)
     }
     return (
       startOffset(a.placement) - startOffset(b.placement) ||

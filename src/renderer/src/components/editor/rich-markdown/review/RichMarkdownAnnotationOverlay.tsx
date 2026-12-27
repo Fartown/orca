@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
 import { formatMarkdownReviewCardQuote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import { DiffCommentPopover } from '../../../diff-comments/DiffCommentPopover'
+import { ComposerPlace } from '../../../markdown-reader/preview/ComposerPlace'
 import type { RichMarkdownAnnotationTarget } from './rich-markdown-review-annotations'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -52,25 +53,26 @@ export function RichMarkdownAnnotationOverlay({
         </button>
       ) : null}
       {popover ? (
-        <DiffCommentPopover
-          key={`${popover.startLine ?? popover.lineNumber}:${popover.lineNumber}`}
-          lineNumber={popover.lineNumber + markdownSourceLineOffset}
-          startLine={
-            popover.startLine === undefined
-              ? undefined
-              : popover.startLine + markdownSourceLineOffset
-          }
-          top={popover.top}
-          title={t(
-            'auto.components.editor.RichMarkdownAnnotationOverlay.069b5677b8',
-            'Selected text'
-          )}
-          quote={formatMarkdownReviewCardQuote(popover.selectedText)}
-          placeholder={t('markdownReader.notes.placeholder', 'Write a comment')}
-          submitLabel={t('markdownReader.notes.write', 'Comment')}
-          onCancel={onCancelPopover}
-          onSubmit={onSubmit}
-        />
+        <ComposerPlace key={`${popover.startLine ?? popover.lineNumber}:${popover.lineNumber}`}>
+          <DiffCommentPopover
+            lineNumber={popover.lineNumber + markdownSourceLineOffset}
+            startLine={
+              popover.startLine === undefined
+                ? undefined
+                : popover.startLine + markdownSourceLineOffset
+            }
+            top={popover.top}
+            title={t(
+              'auto.components.editor.RichMarkdownAnnotationOverlay.069b5677b8',
+              'Selected text'
+            )}
+            quote={formatMarkdownReviewCardQuote(popover.selectedText)}
+            placeholder={t('markdownReader.page.commentPlaceholder', 'Write a comment…')}
+            submitLabel={t('markdownReader.page.post', 'Post')}
+            onCancel={onCancelPopover}
+            onSubmit={onSubmit}
+          />
+        </ComposerPlace>
       ) : null}
     </>
   )

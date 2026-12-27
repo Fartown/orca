@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, type RefObject } from 'react'
 import type { ShareCommentList } from './use-share-comment-list'
 import type { ShareFind } from './use-share-find'
 import type { SharePanels } from './use-share-panels'
+import { commentsAt } from '../ShareCommentHighlights'
 
 const isIn = (target: EventTarget | null, selector: string): boolean =>
   target instanceof Element && target.closest(selector) !== null
@@ -80,13 +81,16 @@ export function useShareKeys({
       list.step(key === 'j' ? 1 : -1)
     }
   })
-  const onPress = useEffectEvent(({ target }: PointerEvent): void => {
+  const onPress = useEffectEvent((event: PointerEvent): void => {
+    const { target } = event
     // On a phone the scrim closes the contents, and the text above the comments can be read on.
     if (
       panels.overlay &&
       !isPhone &&
       !(target instanceof Node && overlay.current?.contains(target)) &&
-      !isIn(target, '[data-share-panel-toggle], [data-share-bubble], [popover], [role="dialog"]')
+      !isIn(target, '[data-share-panel-toggle], [data-share-bubble], [popover], [role="dialog"]') &&
+      // The text of another comment shows that one in the panel, which stays.
+      commentsAt(list.placements, event).length === 0
     ) {
       panels.closeOverlay()
     }

@@ -15,6 +15,8 @@ function copyOf(element: Element, deep: boolean): Element {
   if (!(copy instanceof Element)) {
     throw new Error('A drawing holds only elements')
   }
+  // What marks the words that are looked for is not of the drawing.
+  copy.querySelectorAll('[data-found]').forEach((mark) => mark.remove())
   return copy
 }
 

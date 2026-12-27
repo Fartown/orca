@@ -7,12 +7,15 @@ import './side-toggle.css'
 export function SideToggle({
   side,
   label,
+  detail,
   isOpen,
   onToggle,
   children
 }: {
   side: 'left' | 'right'
   label: string
+  /** What `children` say to who sees them. */
+  detail?: string
   isOpen: boolean
   onToggle: () => void
   /** What stands for the panel while it is closed. */
@@ -22,7 +25,9 @@ export function SideToggle({
   const Close = side === 'left' ? ChevronsLeft : ChevronsRight
   const action = isOpen
     ? t('markdownReader.closePanel', 'Close {{name}}', { name: label })
-    : t('markdownReader.openPanel', 'Open {{name}}', { name: label })
+    : detail
+      ? t('markdownReader.openPanelWith', 'Open {{name}}, {{detail}}', { name: label, detail })
+      : t('markdownReader.openPanel', 'Open {{name}}', { name: label })
   return (
     <button
       type="button"

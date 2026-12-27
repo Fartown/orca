@@ -98,10 +98,6 @@ export function ShareFileTree({
       {group.name ? (
         <p className="share-file-group">
           <span>{group.name}</span>
-          {t('markdownReader.page.documents', '{{count}} documents', {
-            count: group.tree.total,
-            defaultValue_one: '{{count}} document'
-          })}
         </p>
       ) : null}
       {rows(group.tree, 0)}

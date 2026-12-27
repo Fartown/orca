@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Check,
   CircleCheck,
@@ -67,6 +67,7 @@ export function NoteCard({
   const confirm = useConfirmationDialog()
   const { owner, content, linesOf } = notes
   const [edit, setEdit] = useReviewNoteEdit(note)
+  const card = useRef<HTMLElement>(null)
   const [reply, setReply] = useState(() => replyDrafts.get(note.id) ?? null)
   const [isReplying, setIsReplying] = useState(false)
   const isOld = support === 'unsupported'
@@ -148,6 +149,7 @@ export function NoteCard({
 
   return (
     <article
+      ref={card}
       className={cn('markdown-reader-note', isActive && 'is-active')}
       data-markdown-reader-note={note.id}
       aria-current={isActive || undefined}
@@ -177,6 +179,7 @@ export function NoteCard({
           type="button"
           className="markdown-reader-note-quote"
           title={note.selectedText}
+          disabled={isLost(state)}
           onClick={onPick}
         >
           <span>{note.selectedText}</span>
@@ -272,7 +275,7 @@ export function NoteCard({
             <CircleCheck className="markdown-reader-note-done" aria-hidden />
           ) : null}
           <When at={note.createdAt} isEdited={note.updatedAt !== undefined} />
-          {isActive && !edit ? (
+          {isActive ? (
             <>
               {resolved ? null : (
                 <button
@@ -344,7 +347,16 @@ export function NoteCard({
                     <Ellipsis aria-hidden />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent
+                  align="end"
+                  onCloseAutoFocus={(event) => {
+                    // What is edited has the keys, not the button of this menu.
+                    if (edit) {
+                      event.preventDefault()
+                      card.current?.querySelector('textarea')?.focus({ preventScroll: true })
+                    }
+                  }}
+                >
                   <DropdownMenuItem
                     onSelect={() => setEdit({ base: note, text, submitting: false })}
                   >

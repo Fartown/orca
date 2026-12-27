@@ -33,10 +33,14 @@ export type ShareCommentList = {
   setTab: (tab: NoteGroup) => void
   /** The one that is chosen in the tab that is shown. */
   current: ArtifactShareComment | undefined
+  /** The one that somebody chose, which `current` is not when it is only the first. */
+  chosenId: string | undefined
   /** Chooses it and goes to its text. */
   select: (comment: ArtifactShareComment) => void
   /** Chooses it where it is now, and leaves the page as it is. */
   choose: (comment: ArtifactShareComment) => void
+  /** Chooses it in the tab that is shown. */
+  chooseHere: (comment: ArtifactShareComment) => void
   /** Chooses it from the text, and opens the list at it. */
   show: (comment: ArtifactShareComment) => void
   /** The next one after `current` when the j key is pressed, or the one before. */
@@ -81,10 +85,7 @@ export function useShareCommentList({
     if (element instanceof HTMLElement) {
       revealMarkdownNavigationDetails(element)
     }
-    const [line] = shareCommentRects(placement)
-    if (line) {
-      revealSideways(element, line)
-    }
+    revealSideways(element, shareCommentRects(placement))
     // Text that was picked itself stays, unless the sheet of a phone is going to cover it.
     if (!isPicked || !isInSight(shareCommentRects(placement), SHEET_LEAVES)) {
       goTo(() => {
@@ -94,7 +95,7 @@ export function useShareCommentList({
     }
     // Its words were changed, so no line shows where it is now.
     if (placement?.kind === 'unresolved' && placement.anchorRanges?.length) {
-      flash(element)
+      flash(placement.block ?? element)
     }
   }
   const select = (comment: ArtifactShareComment): void => {
@@ -108,7 +109,9 @@ export function useShareCommentList({
     tab,
     setTab,
     current,
+    chosenId: currentId,
     select,
+    chooseHere: ({ id }) => setCurrentId(id),
     choose: (comment) => {
       setTab(comment.resolvedAt ? 'resolved' : 'open')
       setCurrentId(comment.id)

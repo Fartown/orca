@@ -159,11 +159,46 @@ function appendTextSearchRanges(
   }
 }
 
-/** The words in a drawing are in SVG, beside its styles and what is said of it. */
-const htmlAround = (parent: Element | null): Element | null =>
-  parent instanceof SVGElement && !parent.matches('style,title,desc')
-    ? (parent.closest('svg')?.parentElement ?? null)
-    : parent
+/** The words in a drawing are in SVG, beside its styles and what is said of it, and maybe in a shadow tree. */
+function htmlAround(parent: Element | null): Element | null {
+  if (!(parent instanceof SVGElement) || parent.matches('style,title,desc')) {
+    return parent
+  }
+  const root = parent.getRootNode()
+  return parent.closest('svg')?.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
+}
+
+type TextFilter = (node: Node) => number
+
+function textWalker(root: Node, acceptNode: TextFilter): () => Node | null {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode })
+  return () => walker.nextNode()
+}
+
+/** Also goes into the shadow trees that drawings are in, each at its place. */
+function drawnTextWalker(root: Node, acceptText: TextFilter): () => Node | null {
+  const shown = NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT
+  const acceptNode = (node: Node): number => {
+    if (!(node instanceof Element)) {
+      return acceptText(node)
+    }
+    return node.shadowRoot ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+  }
+  const walkers = [document.createTreeWalker(root, shown, { acceptNode })]
+  return () => {
+    for (let walker = walkers.at(-1); walker; walker = walkers.at(-1)) {
+      const node = walker.nextNode()
+      if (node instanceof Element && node.shadowRoot) {
+        walkers.push(document.createTreeWalker(node.shadowRoot, shown, { acceptNode }))
+      } else if (node) {
+        return node
+      } else {
+        walkers.pop()
+      }
+    }
+    return null
+  }
+}
 
 export function findDomTextSearchRanges(
   root: HTMLElement,
@@ -176,28 +211,26 @@ export function findDomTextSearchRanges(
   }
   const { rejectElement, joinedTextSelector, blockSelector, withDrawings } = scope
   const words = blockSelector ? query.replace(/\s/g, ' ') : query
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      const parent = node.parentElement
-      const element = withDrawings ? htmlAround(parent) : parent
-      if (!(element instanceof HTMLElement) || rejectElement?.(element)) {
-        return NodeFilter.FILTER_REJECT
-      }
-      if (
-        !node.textContent?.trim() &&
-        !blockSelector &&
-        !(joinedTextSelector && element.closest(joinedTextSelector))
-      ) {
-        return NodeFilter.FILTER_REJECT
-      }
-      return NodeFilter.FILTER_ACCEPT
+  const nextText = (withDrawings ? drawnTextWalker : textWalker)(root, (node) => {
+    const parent = node.parentElement
+    const element = withDrawings ? htmlAround(parent) : parent
+    if (!(element instanceof HTMLElement) || rejectElement?.(element)) {
+      return NodeFilter.FILTER_REJECT
     }
+    if (
+      !node.textContent?.trim() &&
+      !blockSelector &&
+      !(joinedTextSelector && element.closest(joinedTextSelector))
+    ) {
+      return NodeFilter.FILTER_REJECT
+    }
+    return NodeFilter.FILTER_ACCEPT
   })
 
-  let currentNode = walker.nextNode()
+  let currentNode = nextText()
   while (currentNode) {
     if (!(currentNode instanceof Text)) {
-      currentNode = walker.nextNode()
+      currentNode = nextText()
       continue
     }
     let joined = joinedTextSelector ? currentNode.parentElement?.closest(joinedTextSelector) : null
@@ -209,7 +242,7 @@ export function findDomTextSearchRanges(
       joined = outer
     }
     const nodes = [currentNode]
-    let next = walker.nextNode()
+    let next = nextText()
     const block = blockSelector ? currentNode.parentElement?.closest(blockSelector) : null
     while (
       next instanceof Text &&
@@ -218,7 +251,7 @@ export function findDomTextSearchRanges(
         : joined?.contains(next))
     ) {
       nodes.push(next)
-      next = walker.nextNode()
+      next = nextText()
     }
     appendTextSearchRanges(nodes, words, ranges, scope)
     currentNode = next

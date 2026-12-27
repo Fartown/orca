@@ -1,19 +1,28 @@
 import { useEffect, useMemo, useState } from 'react'
-import { compareMarkdown } from '@/components/markdown-reader/changes/compare-markdown'
+import {
+  compareMarkdown,
+  markChangedBlocks
+} from '@/components/markdown-reader/changes/compare-markdown'
 import type { ComparedDocument } from '@/components/markdown-reader/changes/compare-documents'
+import {
+  digestBlocks,
+  documentChanges,
+  sourceBlocks,
+  WHOLE_UP_TO,
+  type DocumentChange
+} from '@/components/markdown-reader/changes/document-blocks'
 import {
   readSeenMarks,
   readSeenVersion,
   writeSeenVersion,
-  type SeenMark
+  type SeenMark,
+  type SeenVersion
 } from '@/components/markdown-reader/changes/seen-version-storage'
 import { useTranslate } from '@/i18n/use-translate'
 import { SHARE_COMMENT_CHROME_ATTRIBUTE } from '../share-comment-blocks'
 import { shareKey } from './share-key'
 import type { ShareDocumentGroup } from './use-share-documents'
 
-/** A longer one is not kept, so nothing can be compared with it. */
-const KEPT_UP_TO = 600_000
 /** What was taken out is not text that a comment can be on. */
 const REMOVED = { [SHARE_COMMENT_CHROME_ATTRIBUTE]: '' }
 
@@ -29,13 +38,30 @@ async function remember(
       key: keyOf(relativePath),
       readAt: Date.now(),
       modifiedAt,
-      isWhole: true,
-      blocks: [],
-      ...(source.length <= KEPT_UP_TO ? { source } : {})
+      ...(source.length <= WHOLE_UP_TO
+        ? { isWhole: true, blocks: [], source }
+        : {
+            isWhole: false,
+            blocks: digestBlocks(sourceBlocks(source)).map(({ text }) => text)
+          })
     })
   } catch {
     // Reading does not depend on storage.
   }
+}
+
+/** What it was, or of a very long one only where it is different; null for nothing that is known. */
+function changedSince(seen: SeenVersion | null, now: string): string | DocumentChange[] | null {
+  if (!seen) {
+    return null
+  }
+  if (seen.source !== undefined) {
+    return seen.source === now ? null : seen.source
+  }
+  // Orca did not keep anything of long ones before.
+  const changes =
+    seen.blocks.length > 0 ? documentChanges(seen.blocks, digestBlocks(sourceBlocks(now))) : []
+  return changes.length > 0 ? changes : null
 }
 
 export type ShareChanges = {
@@ -49,19 +75,17 @@ export type ShareChanges = {
 export function useShareChanges({
   relativePath,
   markdown,
-  titleLine,
   isReady,
   group
 }: {
   relativePath: string
   markdown: string
-  titleLine: number | null
   /** The comparison waits for the text itself. */
   isReady: boolean
   group: ShareDocumentGroup | null
 }): ShareChanges {
   const t = useTranslate()
-  const [before, setBefore] = useState<string | null>(null)
+  const [before, setBefore] = useState<string | DocumentChange[] | null>(null)
   const [changedDocuments, setChangedDocuments] = useState<ReadonlySet<string>>(new Set())
   const modifiedAt = group?.byPath.get(relativePath)?.modifiedAt ?? null
 
@@ -73,8 +97,9 @@ export function useShareChanges({
         if (!isCurrent) {
           return
         }
-        if (seen?.source !== undefined && seen.source !== markdown) {
-          setBefore(seen.source)
+        const old = changedSince(seen, markdown)
+        if (old !== null) {
+          setBefore(old)
         } else {
           void remember(relativePath, markdown, modifiedAt)
         }
@@ -115,10 +140,13 @@ export function useShareChanges({
     if (before === null || !isReady) {
       return null
     }
+    const footnoteLabel = t('markdownReader.footnotes', 'Footnotes')
+    if (typeof before !== 'string') {
+      return markChangedBlocks(markdown, before, footnoteLabel)
+    }
     const result = compareMarkdown(before, markdown, {
-      titleLine,
       removedProperties: REMOVED,
-      footnoteLabel: t('markdownReader.footnotes', 'Footnotes'),
+      footnoteLabel,
       noteOnRemoved: (count) =>
         t('markdownReader.changes.removedHere', '{{count}} paragraphs were removed here', {
           count,
@@ -126,7 +154,7 @@ export function useShareChanges({
         })
     })
     return result.changes > 0 ? result : null
-  }, [before, markdown, titleLine, isReady, t])
+  }, [before, markdown, isReady, t])
 
   // Only something that is not shown is different, such as the space between two blocks.
   const isSameToRead = before !== null && isReady && compared === null

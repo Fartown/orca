@@ -96,52 +96,55 @@ export function JumpDialog({
         'markdownReader.jump.description',
         'Headings of this document, then documents of the workspace'
       )}
+      contentClassName="top-[12vh] w-[min(560px,90vw)]"
       shouldFilter={false}
       commandProps={{ loop: true, value: chosen, onValueChange: setChosen }}
     >
-      <CommandInput
-        value={query}
-        onValueChange={setQuery}
-        placeholder={
-          headings.length === 0
-            ? t('markdownReader.jump.placeholderDocuments', 'Open a document')
-            : hasDocuments
-              ? t('markdownReader.jump.placeholder', 'Go to a heading or a document…')
-              : t('markdownReader.jump.placeholderHeadings', 'Go to a heading')
-        }
-      />
-      <CommandList ref={list}>
-        <CommandEmpty>
-          {isSearching
-            ? t('markdownReader.jump.noneFor', 'Nothing found for “{{query}}”', {
-                query: query.trim()
-              })
-            : t('markdownReader.jump.empty', 'There are no other headings or documents here')}
-        </CommandEmpty>
-        {targets.headings.length > 0 ? (
-          <CommandGroup heading={t('markdownReader.jump.headings', 'In this document')}>
-            {targets.headings.map((heading) => (
-              <CommandItem
-                key={heading.id}
-                value={`heading:${heading.id}`}
-                // What is found is out of its order, where a step in says nothing.
-                style={
-                  isSearching ? undefined : { paddingLeft: 10 + (heading.level - topLevel) * 16 }
-                }
-                onSelect={() => {
-                  onClose()
-                  onHeading(heading.id)
-                }}
-              >
-                <Hash className="size-4 text-muted-foreground" />
-                <span className="truncate">{heading.title}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        ) : null}
-        {documents(t('markdownReader.jump.group', 'Read together'), targets.group)}
-        {documents(t('markdownReader.jump.others', 'Elsewhere in the workspace'), targets.others)}
-      </CommandList>
+      <div className="markdown-reader-jump">
+        <CommandInput
+          value={query}
+          onValueChange={setQuery}
+          placeholder={
+            headings.length === 0
+              ? t('markdownReader.jump.placeholderDocuments', 'Open a document')
+              : hasDocuments
+                ? t('markdownReader.jump.placeholder', 'Go to a heading or a document…')
+                : t('markdownReader.jump.placeholderHeadings', 'Go to a heading')
+          }
+        />
+        <CommandList ref={list}>
+          <CommandEmpty>
+            {isSearching
+              ? t('markdownReader.jump.noneFor', 'Nothing found for “{{query}}”', {
+                  query: query.trim()
+                })
+              : t('markdownReader.jump.empty', 'There are no other headings or documents here')}
+          </CommandEmpty>
+          {targets.headings.length > 0 ? (
+            <CommandGroup heading={t('markdownReader.jump.headings', 'In this document')}>
+              {targets.headings.map((heading) => (
+                <CommandItem
+                  key={heading.id}
+                  value={`heading:${heading.id}`}
+                  // What is found is out of its order, where a step in says nothing.
+                  style={
+                    isSearching ? undefined : { paddingLeft: 10 + (heading.level - topLevel) * 16 }
+                  }
+                  onSelect={() => {
+                    onClose()
+                    onHeading(heading.id)
+                  }}
+                >
+                  <Hash className="size-4 text-muted-foreground" />
+                  <span className="truncate">{heading.title}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+          {documents(t('markdownReader.jump.group', 'Read together'), targets.group)}
+          {documents(t('markdownReader.jump.others', 'Elsewhere in the workspace'), targets.others)}
+        </CommandList>
+      </div>
     </CommandDialog>
   )
 }

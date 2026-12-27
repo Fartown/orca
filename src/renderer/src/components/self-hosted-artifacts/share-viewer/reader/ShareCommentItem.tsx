@@ -170,7 +170,8 @@ export function ShareCommentItem({
   const version = comment.updatedAt ?? comment.createdAt
   const original = comment.anchorContext?.markdown?.original?.quote
   const isLost = reason !== null && !isResolved
-  const [mode, setMode] = useState<'read' | 'edit' | 'reply'>('read')
+  const [isEditing, setIsEditing] = useState(false)
+  const [isReplying, setIsReplying] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   // Sending the same reply again, after an answer that did not come, does not add it twice.
   const [reply, setReply] = useState({ id: newReplyId(), body: '' })
@@ -212,7 +213,7 @@ export function ShareCommentItem({
           type="button"
           className="share-comment-quote"
           title={quote}
-          disabled={isLost}
+          disabled={reason !== null}
           onClick={onSelect}
         >
           <span>{quote}</span>
@@ -223,7 +224,7 @@ export function ShareCommentItem({
           {t('markdownReader.page.firstOn', 'First on: {{text}}', { text: original })}
         </p>
       ) : null}
-      {mode === 'edit' ? (
+      {isEditing ? (
         <div className="share-comment-box">
           <ShareCommentForm
             draftKey={`edit:${id}`}
@@ -233,10 +234,10 @@ export function ShareCommentItem({
             maxLength={ARTIFACT_SHARE_COMMENT_LIMITS.body}
             onSubmit={async (next) => {
               const isSaved = await editComment(id, next, version)
-              setMode(isSaved ? 'read' : 'edit')
+              setIsEditing(!isSaved)
               return isSaved ? null : false
             }}
-            onCancel={() => setMode('read')}
+            onCancel={() => setIsEditing(false)}
           />
         </div>
       ) : (
@@ -251,7 +252,7 @@ export function ShareCommentItem({
           ))}
         </ul>
       ) : null}
-      {mode === 'reply' ? (
+      {isReplying ? (
         <div className="share-comment-box">
           <ShareCommentForm
             draftKey={`reply:${id}`}
@@ -264,11 +265,11 @@ export function ShareCommentItem({
               const isSaved = await changeThread([id], { type: 'reply', replyId, body: next })
               if (isSaved) {
                 setReply({ id: newReplyId(), body: '' })
-                setMode('read')
+                setIsReplying(false)
               }
               return isSaved ? null : false
             }}
-            onCancel={() => setMode('read')}
+            onCancel={() => setIsReplying(false)}
           />
         </div>
       ) : (
@@ -281,7 +282,7 @@ export function ShareCommentItem({
                 <button
                   type="button"
                   className="share-comment-action"
-                  onClick={() => setMode('reply')}
+                  onClick={() => setIsReplying(true)}
                 >
                   <CornerUpLeft aria-hidden />
                   {t('markdownReader.notes.reply', 'Reply')}
@@ -308,7 +309,7 @@ export function ShareCommentItem({
                     {
                       icon: Pencil,
                       label: t('markdownReader.notes.edit', 'Edit'),
-                      onSelect: () => setMode('edit')
+                      onSelect: () => setIsEditing(true)
                     },
                     ...(isLost
                       ? []

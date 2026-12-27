@@ -27,8 +27,13 @@ export function readBoardDrawing(markup: string): SVGSVGElement | null {
   return root
 }
 
+// Words in a drawing are of any color, so what marks the found ones lets the ground through.
+const [FOUND, FOUND_NOW] = ['rgb(255 200 0/.4)', 'rgb(235 90 0/.55)']
+/** Safari paints no highlight on the text of an SVG, so there a box is put under it. */
+const FOUND_STYLE = `foreignObject ::highlight(markdown-preview-search-match){background-color:${FOUND}}foreignObject ::highlight(markdown-preview-search-active-match){background-color:${FOUND_NOW}}[data-found]{fill:${FOUND}!important;stroke:none!important;pointer-events:none}[data-found=now]{fill:${FOUND_NOW}!important}@media print{[data-found]{display:none}}`
+
 // Precise text is laid out once, whatever the scale. Chromium misplaces any other when the scale changes before its first paint.
-export const DRAWING_STYLE = `:host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}@media print{:host([data-board-layer])>svg{width:100%!important;height:100%!important;max-width:none!important}}text,text *{text-rendering:geometricPrecision!important}a{cursor:pointer}${SECTION_TITLE_STYLE}`
+export const DRAWING_STYLE = `:host{all:initial;cursor:inherit}:host>svg{display:block;width:100%;height:100%}@media print{:host([data-board-layer])>svg{width:100%!important;height:100%!important;max-width:none!important}}text,text *{text-rendering:geometricPrecision!important}${FOUND_STYLE}a{cursor:pointer}${SECTION_TITLE_STYLE}`
 
 /** The styles and ids of a drawing stay its own: it is drawn in a shadow tree. */
 export function drawInto(layer: HTMLElement, root: SVGSVGElement): void {

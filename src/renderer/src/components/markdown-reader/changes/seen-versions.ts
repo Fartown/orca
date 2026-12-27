@@ -2,26 +2,19 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { buildFileViewPreferenceKey } from '../../../lib/editor/appearance/file-view-preference-storage'
 import { readModifiedAt } from '../document-info/use-modified-at'
-import { documentChanges, sourceBlocks, type DocumentChange } from './document-blocks'
+import {
+  digestBlocks,
+  documentChanges,
+  sourceBlocks,
+  WHOLE_UP_TO,
+  type DocumentChange
+} from './document-blocks'
 import { readSeenVersion, writeSeenVersion, type SeenVersion } from './seen-version-storage'
 
-/** Of a longer one only digests are kept: they say where it changed, not what was there. */
-const WHOLE_UP_TO = 600_000
 const SAVE_AFTER_MS = 800
 
 export const seenKey = (file: OpenFile, filePath = file.filePath): string =>
   buildFileViewPreferenceKey({ ...file, filePath })
-
-function digest(text: string): string {
-  let a = 0x811c9dc5
-  let b = 0x01000193
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index)
-    a = Math.imul(a ^ code, 0x01000193)
-    b = Math.imul(b ^ code, 0x85ebca6b) + index
-  }
-  return `${text.length}:${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`
-}
 
 /** Read from storage when a document is first shown; null once it is known that there is none. */
 const versions = new Map<string, SeenVersion | null>()
@@ -39,8 +32,10 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-const textsOf = (content: string, isWhole: boolean): string[] =>
-  sourceBlocks(content).map(({ text }) => (isWhole ? text : digest(text)))
+const textsOf = (content: string, isWhole: boolean): string[] => {
+  const blocks = sourceBlocks(content)
+  return (isWhole ? blocks : digestBlocks(blocks)).map(({ text }) => text)
+}
 
 /** Nothing is different in a document from now on until it changes again. */
 export async function markSeen(file: OpenFile, content: string): Promise<void> {
@@ -89,10 +84,7 @@ export function useSeenChanges(file: OpenFile, content: string): SeenChanges {
     return {
       // Of one that was read with an earlier Orca, only the blocks are there.
       before: isWhole ? (source ?? blocks.join('\n\n')) : null,
-      changes: documentChanges(
-        blocks,
-        isWhole ? now : now.map((block) => ({ ...block, text: digest(block.text) }))
-      )
+      changes: documentChanges(blocks, isWhole ? now : digestBlocks(now))
     }
   }, [version, content])
 }

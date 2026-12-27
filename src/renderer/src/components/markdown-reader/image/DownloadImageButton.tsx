@@ -6,11 +6,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { downloadFile } from '@/markdown-embed-blocks/board/board-export'
 import { readImageBlob } from '../../editor/document-images/image-png-export'
+import { dataUrlBlob } from './data-url-blob'
 import { imageFileName } from './image-file-name'
 
 async function saveImage(src: string, source: string | undefined, title: string | undefined) {
   try {
-    const blob = await readImageBlob(src)
+    const blob = dataUrlBlob(src) ?? (await readImageBlob(src))
     downloadFile(imageFileName(source, title, blob.type), blob)
     return true
   } catch {

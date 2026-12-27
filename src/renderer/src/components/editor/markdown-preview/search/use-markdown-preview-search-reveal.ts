@@ -6,6 +6,7 @@ import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized
 import { VIRTUALIZED_SCROLL_ANCHOR_RECORD_EVENT } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { scrollMarkdownPreviewTo } from '../viewport/markdown-preview-anchor-navigation'
 import { upperPlaceOf } from '../../../markdown-reader/headings-on-screen'
+import { useReaderSession } from '../../../markdown-reader/reader-session'
 import type { MarkdownPreviewDocumentClient } from '../document-worker/markdown-preview-document-client'
 import type {
   MarkdownPreviewDocumentMatch,
@@ -70,6 +71,7 @@ export function useMarkdownPreviewSearchReveal({
   const isOnTheWay = useRef(false)
   // Why: review-note changes add or remove the block wrapper, detaching the highlighted ranges.
   const annotations = useMarkdownPreviewAnnotations()
+  const session = useReaderSession()
   const [navigationRequest, setNavigationRequest] = useState(0)
   const navigate = useCallback(() => {
     reveal.current = null
@@ -92,6 +94,9 @@ export function useMarkdownPreviewSearchReveal({
       previous.match = activeMatch
       return
     }
+    if (activeMatch) {
+      session?.update({ isUnderWay: true })
+    }
     const container = rootRef.current
     const drawn = activeMatch && blockIn(bodyRef.current, activeMatch.block)
     // The text stays where it is while the next match is on the screen already.
@@ -100,7 +105,7 @@ export function useMarkdownPreviewSearchReveal({
       isOnTheWay.current = true
       virtualizer.scrollToIndex(activeMatch.block, { align: 'center' })
     }
-  }, [activeMatch, bodyRef, client, navigationRequest, query, rootRef, virtualizer])
+  }, [activeMatch, bodyRef, client, navigationRequest, query, rootRef, session, virtualizer])
   useEffect(() => {
     const body = bodyRef.current
     const container = rootRef.current

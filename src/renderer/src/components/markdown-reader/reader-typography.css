@@ -17,11 +17,13 @@
 :root {
   --reader-mark: #006a78;
   --reader-text: color-mix(in srgb, var(--foreground) 88%, transparent);
+  --reader-gone: color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 
 .dark {
   --reader-mark: #00cae0;
   --reader-text: color-mix(in srgb, var(--foreground) 74%, transparent);
+  --reader-gone: color-mix(in srgb, var(--foreground) 45%, transparent);
 }
 
 .rich-markdown-editor-shell .rich-markdown-editor {
@@ -125,15 +127,15 @@
     width: 14px;
     height: 14px;
     margin: 0 8px 0 0;
-    border: 1px solid color-mix(in srgb, var(--foreground) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--foreground) 35%, transparent);
     border-radius: 3px;
     background: none;
     vertical-align: -2px;
   }
 
   & li.task-list-item input[type='checkbox']:checked {
-    border-color: var(--reader-mark);
-    background: var(--reader-mark);
+    border-color: transparent;
+    background: color-mix(in srgb, var(--foreground) 45%, var(--background));
   }
 
   & li.task-list-item input[type='checkbox']:checked::after {
@@ -180,7 +182,15 @@
     font-weight: 600;
   }
 
-  & :is(h1, h2, h3, h4, h5, h6) strong {
+  & h1 strong {
+    font-weight: 900;
+  }
+
+  & h2 strong {
+    font-weight: 800;
+  }
+
+  & :is(h3, h4) strong {
     font-weight: 700;
   }
 
@@ -413,7 +423,7 @@
   }
 
   & .orca-removed {
-    color: color-mix(in srgb, var(--foreground) 55%, transparent);
+    color: var(--reader-gone);
     text-decoration: line-through;
   }
 
@@ -421,13 +431,13 @@
     color: inherit;
   }
 
-  /* Code, tables and drawings keep their own colors. */
-  & :is(.orca-added, .orca-removed):has(pre, table, svg, img) {
+  /* Code, tables, drawings and pictures keep their own colors; words with one of them inside do not. */
+  & .orca-own-colors.orca-own-colors {
     color: inherit;
     text-decoration: none;
   }
 
-  & .orca-removed:has(pre, table, svg, img) {
+  & .orca-removed.orca-own-colors {
     opacity: 0.45;
   }
 }
@@ -490,7 +500,7 @@
       justify-content: center;
       width: 28px;
       height: 28px;
-      border-radius: 8px;
+      border-radius: 999px;
       color: color-mix(in srgb, var(--foreground) 60%, transparent);
 
       &:hover {
@@ -525,8 +535,17 @@
       }
 
       & > button {
-        width: 40px;
-        height: 40px;
+        position: relative;
+        width: 36px;
+        height: 36px;
+        margin: 2px;
+
+        /* A finger needs more than what is drawn. */
+        &::before {
+          position: absolute;
+          inset: -4px;
+          content: '';
+        }
       }
     }
   }
@@ -554,6 +573,14 @@
   & .is-removed {
     background: var(--diff-removed-background);
     color: var(--diff-removed);
+  }
+
+  & .is-place {
+    color: var(--callout-note);
+  }
+
+  & .is-file {
+    color: var(--muted-foreground);
   }
 }
 
@@ -675,6 +702,15 @@
       inset-inline: 2px;
     }
   }
+}
+
+/* The place of a drawing that is known already is as large as with its frame. */
+:is(.markdown-preview .markdown-body, .rich-markdown-editor-shell .rich-markdown-editor)
+  .mermaid-block[data-picture-coming] {
+  margin: 24px 0;
+  padding: 48px 16px 16px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+  border-radius: 12px;
 }
 
 /* A drawing under its source, which has a frame around both. */

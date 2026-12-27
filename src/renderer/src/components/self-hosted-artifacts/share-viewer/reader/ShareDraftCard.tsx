@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { TextCursorInput } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -13,11 +13,15 @@ import {
   useShareCommentPlacements
 } from '../ShareCommentPlacements'
 import { useShareComments, type ShareCommentDraft } from '../share-viewer-comments-state'
+import { draftWhereItIsNow } from './draft-where-it-is-now'
 import { ShareCommentForm } from './ShareCommentForm'
 import { BELOW_BAR } from './share-reading-layout'
 
 /** Wider than this, a line is too long to write in. */
 const WIDEST = 720
+/** How long to wait for a document that has just changed, which the page asks for every four seconds. */
+const NEW_TEXT_WITHIN_MS = 10_000
+const LOOK_AGAIN_MS = 200
 
 function MovePreview({
   moving,
@@ -90,6 +94,10 @@ export function ShareDraftCard({
   const place = placed && placed.draft === draft ? placed.style : null
   const card = useRef<HTMLDivElement>(null)
   const sent = useRef<{ id: string; body: string } | null>(null)
+  const latestSubmit = useRef(submit)
+  useEffect(() => {
+    latestSubmit.current = submit
+  }, [submit])
   useLayoutEffect(() => {
     const body = bodyRef.current
     const last = draft ? shareCommentRects(placement).at(-1) : undefined
@@ -148,7 +156,19 @@ export function ShareDraftCard({
               // The same words again after a lost answer are the same comment.
               sent.current =
                 sent.current?.body === body ? sent.current : { id: newOperationId(), body }
-              const result = await submit(body, draft, sent.current.id)
+              let result = await submit(body, draft, sent.current.id)
+              if (result === 'document-changed') {
+                // Sending goes by the document that the page shows: with a new one, it is another.
+                const until = performance.now() + NEW_TEXT_WITHIN_MS
+                do {
+                  await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS))
+                } while (latestSubmit.current === submit && performance.now() < until)
+                const now = bodyRef.current && draftWhereItIsNow(bodyRef.current, draft)
+                if (!now) {
+                  return 'target-changed'
+                }
+                result = await latestSubmit.current(body, now, sent.current.id)
+              }
               if (typeof result === 'string') {
                 return result
               }

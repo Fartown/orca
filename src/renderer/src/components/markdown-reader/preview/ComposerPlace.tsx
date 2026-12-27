@@ -1,19 +1,22 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useIsInReader } from '../reader-session'
+import { markWrittenOn } from './preview-note-marks'
 
 const WIDEST = 720
-const BELOW = 8
+const BELOW = 12
 
 /** Puts the box a note is written in right below the selected words, over the text and moving with it. */
 function placeBelow(host: HTMLElement, block: HTMLElement, scroller: HTMLElement): () => void {
   const selection = window.getSelection()
   const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null
   const words =
-    range && block.contains(range.commonAncestorContainer) ? range.getBoundingClientRect() : null
+    range && block.contains(range.commonAncestorContainer)
+      ? [...range.getClientRects()].findLast(({ width }) => width > 0)
+      : undefined
   const at = block.getBoundingClientRect()
   const below = (words ?? at).bottom - at.top
-  const start = (words ?? at).left - at.left
+  const end = words && words.right - at.left
   const place = (): void => {
     const from = scroller.getBoundingClientRect()
     const now = block.getBoundingClientRect()
@@ -24,15 +27,18 @@ function placeBelow(host: HTMLElement, block: HTMLElement, scroller: HTMLElement
     const width = Math.min(WIDEST, textSize)
     host.style.width = `${width}px`
     host.style.top = `${now.top + below - from.top + scroller.scrollTop + BELOW}px`
-    const left = now.left + start - from.left
+    // In the middle below the end of the words, as far as the text goes.
+    const left = end === undefined ? textStart : now.left + end - from.left - width / 2
     host.style.left = `${Math.max(textStart, Math.min(left, textStart + textSize - width))}px`
   }
+  const unmark = range && words ? markWrittenOn(range.cloneRange()) : undefined
   scroller.append(host)
   place()
   const sizes = new ResizeObserver(place)
   sizes.observe(block.closest('.markdown-body') ?? block)
   return () => {
     sizes.disconnect()
+    unmark?.()
     host.remove()
   }
 }
@@ -45,8 +51,13 @@ export function ComposerPlace({ children }: { children: ReactNode }): ReactNode 
 function OverText({ children }: { children: ReactNode }): React.JSX.Element {
   const [host, setHost] = useState<HTMLElement | null>(null)
   const attach = useCallback((marker: HTMLElement | null) => {
-    const block = marker?.closest<HTMLElement>('[data-annotation-block-key]')
-    const scroller = marker?.closest<HTMLElement>('.markdown-preview')
+    const editor = marker
+      ?.closest('.rich-markdown-editor-shell')
+      ?.querySelector<HTMLElement>('.rich-markdown-editor')
+    const block = editor ?? marker?.closest<HTMLElement>('[data-annotation-block-key]')
+    const scroller =
+      editor?.closest<HTMLElement>('.overflow-auto') ??
+      marker?.closest<HTMLElement>('.markdown-preview')
     if (!block || !scroller) {
       return undefined
     }
@@ -58,6 +69,11 @@ function OverText({ children }: { children: ReactNode }): React.JSX.Element {
     setHost(element)
     return remove
   }, [])
+  // At the end of the window the words stay in sight, with the whole box below them.
+  useLayoutEffect(() => {
+    // Nothing is returned: newer browsers answer with a promise, which is no cleanup.
+    host?.scrollIntoView({ block: 'nearest' })
+  }, [host])
   return (
     <>
       <span ref={attach} hidden />
