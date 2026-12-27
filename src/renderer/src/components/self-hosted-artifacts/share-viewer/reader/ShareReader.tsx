@@ -104,7 +104,7 @@ function Reader({
 
   const panels = useSharePanels({ viewport, isPhone, hasNav, scroller, body })
   const { layout } = panels
-  const changes = useShareChanges({ relativePath, markdown, titleLine, isReady, group })
+  const changes = useShareChanges({ relativePath, markdown, isReady, group })
   const [isCompareAsked, setIsCompareAsked] = useState(false)
   const [arePropertiesOpen, setArePropertiesOpen] = useState(false)
   const isComparing = isCompareAsked && changes.compared !== null
@@ -114,7 +114,7 @@ function Reader({
     headings,
     relativePath,
     isReady,
-    gap: (isPhone ? 60 : 72) + (isComparing ? 56 : 0)
+    gap: (isPhone ? 64 : 72) + (isComparing ? 56 : 0)
   })
   const steps = useShareChangeSteps({
     body,
@@ -387,6 +387,10 @@ function Reader({
         <SideToggle
           side="right"
           label={t('markdownReader.notes.title', 'Comments')}
+          detail={t('markdownReader.openNotes', '{{count}} open comments', {
+            count: list.groups.open.length,
+            defaultValue_one: '{{count}} open comment'
+          })}
           isOpen={panels.isCommentsShown}
           onToggle={panels.toggleComments}
         >

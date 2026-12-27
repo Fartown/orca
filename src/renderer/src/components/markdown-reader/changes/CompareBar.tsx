@@ -30,6 +30,14 @@ export function CompareBar({
       data-share-comment-chrome=""
     >
       <strong>{t('markdownReader.changes.comparing', 'Compared with what you read last')}</strong>
+      {added === 0 && removed === 0 ? (
+        <span>
+          {t(
+            'markdownReader.changes.tooLong',
+            'This document is too long to keep what was there before.'
+          )}
+        </span>
+      ) : null}
       {added > 0 ? (
         <span className="is-added">
           {t('markdownReader.changes.added', '{{count}} added', { count: added })}

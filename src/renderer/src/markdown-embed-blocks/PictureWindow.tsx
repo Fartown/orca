@@ -20,6 +20,7 @@ import { followBoardWheel } from './board/board-wheel'
 import { useBoardKeys } from './board/use-board-keys'
 import { EmbedIconButton } from './EmbedIconButton'
 import { FILLING_SURFACE, FillingCard, keepFocusInside } from './FillingCard'
+import { CLOSING, OPENING, playMove } from './picture-move'
 import { sectionOf } from './section-of'
 import { startAsInText, toggleDetail } from './start-as-in-text'
 import { useFillingWindow } from './use-filling-window'
@@ -27,35 +28,6 @@ import { useFillingWindow } from './use-filling-window'
 /** How far a small picture grows to fill the window: photos blur, drawings do not. */
 const LARGEST = { photo: 2, drawing: 3 }
 const DOUBLE_TAP_MS = 300
-const OPENING = { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
-const CLOSING = { ...OPENING, duration: 180, direction: 'reverse', fill: 'forwards' } as const
-
-/** The picture grows out of the text, or goes back into it; all around it fades. */
-function playMove(
-  options: KeyframeAnimationOptions & { duration: number },
-  thumbnail: Element,
-  { surface, canvas, layer }: Record<'surface' | 'canvas' | 'layer', HTMLElement>
-): Promise<unknown> {
-  const from = thumbnail.getBoundingClientRect()
-  const { left, top } = canvas.getBoundingClientRect()
-  const scale = from.width / layer.offsetWidth
-  const transform = `translate(${from.left - left}px, ${from.top - top}px) scale(${scale})`
-  const clear = { backgroundColor: 'transparent', boxShadow: 'none' }
-  // Else there would be two of it.
-  thumbnail.animate({ visibility: ['hidden', 'hidden'] }, options.duration)
-  const card = canvas.parentElement
-  for (const ground of [surface, card]) {
-    ground?.animate([{ offset: 0, ...clear }], options)
-  }
-  card?.animate({ overflow: ['visible', 'visible'] }, options.duration)
-  canvas.animate({ overflow: ['visible', 'visible'] }, options.duration)
-  for (const part of [...surface.children, ...(card?.children ?? [])]) {
-    if (part !== card && part !== canvas) {
-      part.animate({ opacity: [0, 1] }, options)
-    }
-  }
-  return layer.animate([{ offset: 0, transform }], options).finished
-}
 
 /** A picture of the document over the whole window. */
 export function PictureWindow({

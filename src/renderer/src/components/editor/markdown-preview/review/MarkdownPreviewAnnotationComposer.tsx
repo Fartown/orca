@@ -125,7 +125,7 @@ export function MarkdownPreviewAnnotationComposer({
       <ImeTextarea
         ref={textareaRef}
         className="orca-diff-comment-popover-textarea"
-        placeholder={t('markdownReader.notes.placeholder', 'Write a comment')}
+        placeholder={t('markdownReader.page.commentPlaceholder', 'Write a comment…')}
         value={body}
         readOnly={submitting}
         onChange={(event) => onWrite(event.currentTarget)}
@@ -157,7 +157,7 @@ export function MarkdownPreviewAnnotationComposer({
         <Button size="sm" onClick={() => void submit()} disabled={submitting || !trimmed}>
           {submitting
             ? t('auto.components.editor.MarkdownPreview.d652c87c91', 'Saving…')
-            : t('markdownReader.notes.write', 'Comment')}
+            : t('markdownReader.page.post', 'Post')}
           {!submitting && <CornerDownLeft className="ml-1 size-3 opacity-70" />}
         </Button>
       </div>

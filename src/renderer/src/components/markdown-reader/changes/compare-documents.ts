@@ -45,6 +45,12 @@ const isWhole = (node: Element): boolean =>
   (Array.isArray(node.properties.className) &&
     node.properties.className.some((name) => String(name).startsWith('language-')))
 
+/** Code, a table, a drawing or a picture, which is not written in the color of additions. */
+const hasOwnColors = ({ tagName, children }: Element): boolean =>
+  tagName === 'pre' ||
+  tagName === 'table' ||
+  (tagName === 'p' && children.some((child) => child.type === 'element' && child.tagName === 'img'))
+
 export function createDocumentComparison(
   removedProperties: Element['properties'],
   noteOnRemoved?: (count: number) => string
@@ -59,7 +65,11 @@ export function createDocumentComparison(
     const more = kind === 'removed' ? removedProperties : {}
     return ITEMS.test(node.tagName)
       ? withClass(node, MARKS[kind], more)
-      : element('div', { className: [MARKS[kind]], ...more }, [node])
+      : element(
+          'div',
+          { className: [MARKS[kind], ...(hasOwnColors(node) ? ['orca-own-colors'] : [])], ...more },
+          [node]
+        )
   }
 
   /** One text before and after: what went is put back at its place, crossed out. */
@@ -239,8 +249,7 @@ export function createDocumentComparison(
   const elementsOf = ({ children }: Root): Element[] =>
     children.filter((node: RootContent) => node.type === 'element')
 
-  /** `isTitle` tells the block that must stay directly in the document. */
-  return (before: Root, after: Root, isTitle: (node: Element) => boolean): ComparedDocument => {
+  return (before: Root, after: Root): ComparedDocument => {
     let changes = 0
     const marked: Element[] = []
     const olds = elementsOf(before)
@@ -271,12 +280,7 @@ export function createDocumentComparison(
       return groups.flatMap((nodes) => {
         const change = { className: ['orca-change'], dataOrcaChange: String(changes) }
         changes += 1
-        const inChange = (inside: Element[]): Element => {
-          const [only] = inside
-          return only && inside.length === 1 && isTitle(only)
-            ? withClass(only, 'orca-change', { dataOrcaChange: change.dataOrcaChange })
-            : element('div', change, inside)
-        }
+        const inChange = (inside: Element[]): Element => element('div', change, inside)
         const now = nodes.flatMap((node) => current.get(node) ?? [])
         const note = now.length === 0 && noteOnRemoved?.(nodes.length)
         marked.push(

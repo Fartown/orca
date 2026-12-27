@@ -24,6 +24,8 @@ export function MarkdownPreviewSearchBar({
   const { rootRef, setSearchInputElement, query, setQuery, matchCount, activeMatchIndex } =
     foundation
   const { searchText, setSearchText, stepSearch, closeSearch } = viewport
+  // The words of the last time are looked for once a button asks for them.
+  const hasNoMatch = matchCount === 0 && (query === searchText || searchText.trim() === '')
   const label = t('markdownReader.page.find', 'Find in the document')
   const withKeys = (name: string, keys: string): string =>
     `${name} (${formatKeybindingList([keys], getShortcutPlatform())})`
@@ -89,7 +91,7 @@ export function MarkdownPreviewSearchBar({
         variant="ghost"
         size="icon-sm"
         onClick={() => stepSearch(-1)}
-        disabled={matchCount === 0}
+        disabled={hasNoMatch}
         title={withKeys(t('markdownReader.page.previousMatch', 'Previous match'), 'Mod+Shift+G')}
         aria-label={t('markdownReader.page.previousMatch', 'Previous match')}
       >
@@ -100,7 +102,7 @@ export function MarkdownPreviewSearchBar({
         variant="ghost"
         size="icon-sm"
         onClick={() => stepSearch(1)}
-        disabled={matchCount === 0}
+        disabled={hasNoMatch}
         title={withKeys(t('markdownReader.page.nextMatch', 'Next match'), 'Mod+G')}
         aria-label={t('markdownReader.page.nextMatch', 'Next match')}
       >

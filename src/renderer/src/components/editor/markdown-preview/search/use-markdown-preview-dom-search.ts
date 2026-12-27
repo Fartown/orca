@@ -1,5 +1,8 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { isMatchInView, isOfMatchPads } from '../../../markdown-reader/find/match-pads'
+import { isNotBefore } from '../../../markdown-reader/find/match-order'
+import { useReaderSession } from '../../../markdown-reader/reader-session'
+import { wantWords } from '@/markdown-embed-blocks/words-wanted'
 import { revealSideways, upperPlaceOf } from '../../../markdown-reader/headings-on-screen'
 import type { MarkdownPreviewFoundation } from '../surface/use-markdown-preview-foundation'
 import {
@@ -30,6 +33,12 @@ export function useMarkdownPreviewDomSearch(
     matchCount,
     searchRevision
   } = foundation
+  const session = useReaderSession()
+  const isLooking = isSearchOpen && !disabled && query.trim() !== ''
+  useEffect(
+    () => (isLooking && bodyRef.current ? wantWords(bodyRef.current) : undefined),
+    [bodyRef, isLooking]
+  )
   /** The text changed, not what the reader looks for: it stays where they scrolled it to. */
   const isRefresh = useRef(false)
   /** Goes on from the match it was at; else from what is on the screen. */
@@ -38,7 +47,7 @@ export function useMarkdownPreviewDomSearch(
     const top = rootRef.current?.getBoundingClientRect().top ?? 0
     const next = matches.findIndex((match) =>
       before?.startContainer.isConnected
-        ? match.compareBoundaryPoints(Range.START_TO_START, before) >= 0
+        ? isNotBefore(match, before)
         : match.getBoundingClientRect().top >= top + BELOW_BAR
     )
     return matches.length === 0 ? -1 : Math.max(0, next)
@@ -114,7 +123,8 @@ export function useMarkdownPreviewDomSearch(
     const isAskedFor = !isRefresh.current
     isRefresh.current = false
     if (match && container && isAskedFor) {
-      revealSideways(match.startContainer.parentElement, match.getBoundingClientRect())
+      session?.update({ isUnderWay: true })
+      revealSideways(match.startContainer.parentElement, [match.getBoundingClientRect()])
       if (!isMatchInView(match)) {
         container.scrollTo({ top: upperPlaceOf(container, match.getBoundingClientRect()) })
       }
@@ -126,6 +136,7 @@ export function useMarkdownPreviewDomSearch(
     matchesRef,
     rootRef,
     searchInstanceRef,
-    searchRevision
+    searchRevision,
+    session
   ])
 }

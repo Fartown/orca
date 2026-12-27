@@ -70,7 +70,11 @@ export function ShareDocumentHead({
             type="button"
             className="share-changes"
             aria-pressed={isComparing}
-            title={t('markdownReader.changes.show', 'Show what changed since you read it')}
+            title={
+              isComparing
+                ? t('markdownReader.changes.back', 'Back to reading')
+                : t('markdownReader.changes.show', 'Show what changed since you read it')
+            }
             onClick={onCompare}
           >
             {isComparing

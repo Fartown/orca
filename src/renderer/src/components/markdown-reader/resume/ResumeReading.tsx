@@ -6,7 +6,7 @@ import type { MarkdownTocItem } from '../../editor/markdown/navigation/markdown-
 import { seenKey } from '../changes/seen-versions'
 import { onReading } from '../contents/use-active-heading'
 import type { ReaderDocument } from '../reader-document'
-import type { ReaderView } from '../reader-session'
+import { useReaderSnapshot, type ReaderView } from '../reader-session'
 import { readReadingPlace, writeReadingPlace } from './reading-places'
 
 /** From here on a document is read. */
@@ -34,7 +34,8 @@ export function ResumeReading({
   const [isDecided, setIsDecided] = useState(left === null)
   const { scroller } = view
   const at = left ? headings.findIndex(({ id }) => id === left.id) : -1
-  const isOffered = !isDecided && at > 0
+  const isUnderWay = useReaderSnapshot((snapshot) => snapshot.isUnderWay)
+  const isOffered = !isDecided && !isUnderWay && at > 0
   const leftId = left?.id
 
   const saveNow = useEffectEvent((): void => {

@@ -146,7 +146,7 @@ export function usePreviewReaderView({
               revealMarkdownNavigationDetails(element)
               const rect = spot ? rectOf(note) : element.getBoundingClientRect()
               if (rect) {
-                revealSideways(spot?.ranges[0]?.startContainer.parentElement ?? element, rect)
+                revealSideways(spot?.ranges[0]?.startContainer.parentElement ?? element, [rect])
                 scroller.scrollTo({
                   top: upperPlaceOf(scroller, rect),
                   behavior: motionSafeScrollBehavior()

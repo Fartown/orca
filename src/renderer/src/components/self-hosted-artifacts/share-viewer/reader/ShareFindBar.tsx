@@ -49,13 +49,13 @@ export function ShareFindBar({
             if (event.key !== 'Enter') {
               return
             }
-            if (!found) {
-              find.step(1)
-            }
             if (isTouch.matches) {
               // Without the keyboard what was found can be seen.
               event.currentTarget.blur()
-            } else if (found) {
+            }
+            if (!found) {
+              find.step(1)
+            } else if (!isTouch.matches) {
               find.step(event.shiftKey ? -1 : 1)
             }
           }}

@@ -26,10 +26,23 @@ type Mark = {
   isInTitle: boolean
 }
 
+/** These cut off the words that do not fit into them. */
+const CUTS_OFF = '.tableWrapper, pre, .share-title h1'
+
+/** What of `rect` is still in the box; what a table or a line of code has scrolled out has no line. */
+function inBox(rect: DOMRect, box: DOMRect | undefined): DOMRect {
+  if (!box) {
+    return rect
+  }
+  const left = Math.max(rect.left, box.left)
+  return new DOMRect(left, rect.top, Math.min(rect.right, box.right) - left, rect.height)
+}
+
 /** Each piece of a range's text; inline code is flagged, its smaller font must not set the line. */
 function textLineRects(range: Range): { rect: DOMRect; code: boolean }[] {
   const root = range.commonAncestorContainer
   const rects: { rect: DOMRect; code: boolean }[] = []
+  const boxes = new Map<Element, DOMRect>()
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   for (
     let node = root.nodeType === Node.TEXT_NODE ? root : walker.nextNode();
@@ -48,7 +61,12 @@ function textLineRects(range: Range): { rect: DOMRect; code: boolean }[] {
       piece.setEnd(node, range.endOffset)
     }
     const code = Boolean(node.parentElement?.closest('code'))
-    for (const rect of piece.getClientRects()) {
+    const cutter = node.parentElement?.closest(CUTS_OFF)
+    if (cutter && !boxes.has(cutter)) {
+      boxes.set(cutter, cutter.getBoundingClientRect())
+    }
+    for (const whole of piece.getClientRects()) {
+      const rect = inBox(whole, cutter ? boxes.get(cutter) : undefined)
       if (rect.width > 0) {
         rects.push({ rect, code })
       }
@@ -62,9 +80,7 @@ function textLineRects(range: Range): { rect: DOMRect; code: boolean }[] {
 
 /** One underline per visual line, just below its prose (code chips have their own padding). */
 function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
-  const start = ranges[0]?.startContainer.parentElement
-  const isInTitle = start?.closest('.share-title') != null
-  const box = start?.closest('.tableWrapper, pre, .share-title h1')?.getBoundingClientRect()
+  const isInTitle = ranges[0]?.startContainer.parentElement?.closest('.share-title') != null
   const lines: {
     top: number
     bottom: number
@@ -73,19 +89,7 @@ function underlineMarks(id: string, ranges: Range[], origin: DOMRect): Mark[] {
     textBottom: number | null
     codeBottom: number
   }[] = []
-  for (const { rect: whole, code } of ranges.flatMap(textLineRects)) {
-    // What a table or a line of code has scrolled out of its box has no line under it.
-    const rect = box
-      ? new DOMRect(
-          Math.max(whole.left, box.left),
-          whole.top,
-          Math.min(whole.right, box.right) - Math.max(whole.left, box.left),
-          whole.height
-        )
-      : whole
-    if (rect.width <= 0) {
-      continue
-    }
+  for (const { rect, code } of ranges.flatMap(textLineRects)) {
     const middle = (rect.top + rect.bottom) / 2
     const line = lines.find((candidate) => middle > candidate.top && middle < candidate.bottom)
     if (line) {

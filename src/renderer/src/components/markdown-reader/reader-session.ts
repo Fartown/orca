@@ -69,6 +69,8 @@ export type ReaderSnapshot = {
   compared: ComparedDocument | null
   /** Which of those changes is shown. */
   shownChange: number | null
+  /** The reader went somewhere, so the place it was left at is not offered. */
+  isUnderWay: boolean
 }
 
 const EMPTY: ReaderSnapshot = {
@@ -77,7 +79,8 @@ const EMPTY: ReaderSnapshot = {
   listedNoteId: null,
   needsContents: false,
   compared: null,
-  shownChange: null
+  shownChange: null,
+  isUnderWay: false
 }
 
 export class ReaderSession {
@@ -100,7 +103,8 @@ export class ReaderSession {
       next.listedNoteId === this.snapshot.listedNoteId &&
       next.needsContents === this.snapshot.needsContents &&
       next.compared === this.snapshot.compared &&
-      next.shownChange === this.snapshot.shownChange
+      next.shownChange === this.snapshot.shownChange &&
+      next.isUnderWay === this.snapshot.isUnderWay
     ) {
       return
     }

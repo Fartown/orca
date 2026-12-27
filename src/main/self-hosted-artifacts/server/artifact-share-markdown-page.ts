@@ -66,13 +66,13 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
-// Why: on a slow device the page script takes a second to start; the page uses this line again for the next document.
-const LOADING = `<style>
+// Why in the head: the page uses this line again for the next document, and by then all below the root is its own.
+const LOADING_STYLE = `
 .orca-share-loading{position:fixed;inset:0 0 auto;z-index:60;height:2px;background:#006a78;transform-origin:0;animation:orca-share-load 3s .25s cubic-bezier(.1,.6,.2,1) both}
 .dark .orca-share-loading{background:#00cae0}
-@keyframes orca-share-load{from{transform:scaleX(0)}to{transform:scaleX(.9)}}
-</style>
-<div id="orca-share-loading" class="orca-share-loading"></div>
+@keyframes orca-share-load{from{transform:scaleX(0)}to{transform:scaleX(.9)}}`
+// Why: on a slow device the page script takes a second to start.
+const LOADING = `<div id="orca-share-loading" class="orca-share-loading"></div>
 <noscript><style>.orca-share-loading{display:none}</style></noscript>`
 
 /** JSON inside a script element must not be able to close the element or break a JS parser. */
@@ -119,7 +119,7 @@ export function buildArtifactShareDocumentPage(input: {
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="theme-color">
 <title>${title}</title>
-<style>${GROUND_STYLE}${FAILURE_STYLE}</style>
+<style>${GROUND_STYLE}${FAILURE_STYLE}${LOADING_STYLE}</style>
 <script>${THEME}</script>
 <link rel="stylesheet" href="/_share/assets/${input.viewer.style}${version}">
 <script id="${ARTIFACT_SHARE_DOCUMENT_ELEMENT_ID}" type="application/json">${documentJson}</script>

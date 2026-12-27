@@ -1,12 +1,14 @@
 import { keybindingMatchesAction } from '../../../../../../shared/keybindings/matching'
 import { revealMarkdownNavigationDetails } from '../../markdown/navigation/markdown-navigation-details'
 import type { KeybindingOverrides } from '../../../../../../shared/keybindings/types'
+import { SEARCH_LINE_TAGS } from '../../../markdown-reader/find/search-lines'
 import {
   createDomTextSearchHighlights,
   findDomTextSearchRanges,
   type DomTextSearchInstance,
   type DomTextSearchScope
 } from '../../../../lib/text-search/dom-text-search-highlights'
+import { inDocument } from '../../../markdown-reader/find/match-order'
 import {
   clearMatchPads,
   isMatchInView,
@@ -42,9 +44,8 @@ export type MarkdownPreviewSearchInstance = DomTextSearchInstance
 /** The document worker counts long documents with the same options. */
 const MATCHING = { matchOptions: { foldFinalSigma: true } } satisfies DomTextSearchScope
 
-/** Each is a line of its own; the last two are the words of drawings. */
-const LINES =
-  'p,li,h1,h2,h3,h4,h5,h6,td,th,dt,dd,pre,summary,figcaption,blockquote,div,details,text,foreignObject'
+/** The last two are the words of drawings. */
+const LINES = [...SEARCH_LINE_TAGS, 'text', 'foreignObject'].join()
 /** Not to be read, such as the formula that is there again for a screen reader. */
 const UNSEEN = 'style,script,title,desc,.katex-mathml,.orca-removed'
 
@@ -63,9 +64,9 @@ const DOCUMENT_ONLY_SCOPE: DomTextSearchScope = {
   ...MATCHING,
   rejectElement: (element) =>
     element.closest(
-      '.markdown-annotation-controls,[data-orca-export-hide],.code-block-copy-btn,.mermaid-block'
+      `${UNSEEN},.markdown-annotation-controls,[data-orca-export-hide],.code-block-copy-btn,.mermaid-block`
     ) !== null,
-  joinedTextSelector: 'code'
+  blockSelector: LINES
 }
 
 /** A shared page also finds what is in the properties of the document. */
@@ -113,8 +114,10 @@ export function setActiveMarkdownPreviewSearchMatch(
   options: { scrollIntoView?: boolean } = {}
 ): void {
   const active = activeIndex >= 0 ? matches[activeIndex] : undefined
-  if (active?.startContainer.parentElement) {
-    revealMarkdownNavigationDetails(active.startContainer.parentElement)
+  const at = active && inDocument(active.startContainer)
+  const shown = at instanceof HTMLElement ? at : at?.parentElement
+  if (shown) {
+    revealMarkdownNavigationDetails(shown)
   }
   previewHighlights.setActive(instanceId, active)
   padActiveMatch(instanceId, active)

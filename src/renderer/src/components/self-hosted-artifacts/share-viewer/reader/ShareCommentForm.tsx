@@ -58,6 +58,9 @@ export function ShareCommentForm({
     if (!element) {
       return
     }
+    // What is edited goes on at its end.
+    const field = element.querySelector('textarea')
+    field?.setSelectionRange(field.value.length, field.value.length)
     const reveal = (): void => {
       element.scrollIntoView({ block: 'nearest' })
       element.lastElementChild?.scrollIntoView({ block: 'nearest' })
@@ -76,7 +79,10 @@ export function ShareCommentForm({
     }
   }, [])
   const cancel = (): void => {
-    keepDraft(draftKey, null)
+    // The words wait for the text that is chosen instead of the one that is gone.
+    if (error !== 'target-changed') {
+      keepDraft(draftKey, null)
+    }
     onCancel()
   }
   const submit = async (): Promise<void> => {
@@ -128,7 +134,17 @@ export function ShareCommentForm({
       />
       {error ? (
         <p role="alert" className="share-comment-error">
-          {postErrorMessage(error, t)}
+          {error === 'target-changed'
+            ? t(
+                'markdownReader.page.textGone',
+                'This text is gone. Cancel and select another one; your words are kept.'
+              )
+            : error === 'document-changed'
+              ? t(
+                  'markdownReader.page.justChanged',
+                  'The document has just changed. Try again in a moment.'
+                )
+              : postErrorMessage(error, t)}
         </p>
       ) : null}
       <footer>

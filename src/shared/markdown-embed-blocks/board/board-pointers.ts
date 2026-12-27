@@ -1,7 +1,8 @@
 import type { PanZoomPoint } from '../../document-preview/pan-zoom-view'
 
-/** A press that moves less than this is a click. */
+/** A press that moves less than this is a click; a finger is less steady. */
 const CLICK_SLOP = 4
+const TAP_SLOP = 8
 
 const distance = (a: PanZoomPoint, b: PanZoomPoint): number => Math.hypot(a.x - b.x, a.y - b.y)
 const between = (a: PanZoomPoint, b: PanZoomPoint): PanZoomPoint => ({
@@ -43,7 +44,8 @@ export function followBoardPointers(
     const point = { x: event.clientX, y: event.clientY }
     const other = Array.from(pointers).find(([id]) => id !== event.pointerId)?.[1]
     if (!dragged) {
-      if (!other && distance(start, point) < CLICK_SLOP) {
+      const slop = event.pointerType === 'touch' ? TAP_SLOP : CLICK_SLOP
+      if (!other && distance(start, point) < slop) {
         return
       }
       dragged = true

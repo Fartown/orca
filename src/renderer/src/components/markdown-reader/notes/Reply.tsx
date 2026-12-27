@@ -55,7 +55,7 @@ export function Reply({
           value={text}
           placeholder={t('markdownReader.notes.reply', 'Reply')}
           submitLabel={t('markdownReader.notes.save', 'Save')}
-          minHeight={22}
+          minHeight={66}
           isBusy={isBusy}
           onChange={setText}
           onCancel={() => setText(null)}

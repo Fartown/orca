@@ -9,7 +9,7 @@ import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
 import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
 import { markdownEmbedCode } from '@/markdown-embed-blocks/embed-fence'
 import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
-import { ShareCommentBlock, ShareCommentListItem } from './ShareCommentBlock'
+import { ShareCommentBlock, ShareCommentListItem, shareCommentText } from './ShareCommentBlock'
 import { copyShareText } from './reader/copy-share-text'
 import { SHARE_COMMENT_CHROME_ATTRIBUTE } from './share-comment-blocks'
 import { ShareAnchorContext, ShareOpenContext, ShareTitleContext } from './share-document-context'
@@ -93,7 +93,14 @@ const ShareLink: NonNullable<Components['a']> = function ShareLink({
       href={href}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       onClick={(event) => {
-        if (!external && isPlainPress(event) && open(new URL(event.currentTarget.href))) {
+        if (external || !isPlainPress(event)) {
+          return
+        }
+        const url = new URL(event.currentTarget.href)
+        if (url.pathname === window.location.pathname && url.hash) {
+          event.preventDefault()
+          navigateToAnchor(url.hash.slice(1))
+        } else if (open(url)) {
           event.preventDefault()
         }
       }}
@@ -271,5 +278,10 @@ export const SHARE_MARKDOWN_COMPONENTS: Components = {
   h6: ShareH6,
   table: ShareTable,
   img: ({ node: _node, ...props }) => <ShareImage {...props} />,
-  li: ShareCommentListItem
+  li: ShareCommentListItem,
+  dd: shareCommentText('dd'),
+  div: shareCommentText('div'),
+  dt: shareCommentText('dt'),
+  figcaption: shareCommentText('figcaption'),
+  summary: shareCommentText('summary')
 }

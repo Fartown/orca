@@ -24,16 +24,19 @@ function languageOf(children: React.ReactNode): string | undefined {
   return /(?:^|\s)language-([^\s]+)/.exec(className ?? '')?.[1]
 }
 
+const PATCH_LINES: readonly [start: RegExp, name: string][] = [
+  [/^(?:\+{3} |-{3} |diff |index )/, 'is-file'],
+  [/^@@ /, 'is-place'],
+  [/^\+/, 'is-added'],
+  [/^-/, 'is-removed']
+]
+
 /** What a patch adds and takes away, told apart by more than the color of the words. */
 function PatchLines({ text }: { text: string }): React.JSX.Element {
   return (
     <code>
       {text.split(/(?<=\n)/).map((line, index) => {
-        const kind = /^\+(?!\+\+)/.test(line)
-          ? 'is-added'
-          : /^-(?!--)/.test(line)
-            ? 'is-removed'
-            : ''
+        const kind = PATCH_LINES.find(([start]) => start.test(line))?.[1]
         return kind ? (
           <span key={index} className={kind}>
             {line}
@@ -76,7 +79,11 @@ export function ReaderCodeBlock({
   return (
     <div className="markdown-reader-code">
       <pre {...props}>
-        {language === 'diff' ? <PatchLines text={textOf(children)} /> : children}
+        {language === 'diff' || language === 'patch' ? (
+          <PatchLines text={textOf(children)} />
+        ) : (
+          children
+        )}
       </pre>
       <div data-orca-export-hide="true" data-share-comment-chrome="">
         <span>{language}</span>

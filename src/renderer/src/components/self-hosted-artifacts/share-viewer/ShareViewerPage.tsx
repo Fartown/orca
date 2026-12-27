@@ -137,9 +137,7 @@ export function ShareViewerPage({
         url.origin !== window.location.origin ||
         !url.pathname.startsWith(`/${token}/`) ||
         !MARKDOWN_PATH.test(url.pathname) ||
-        url.search !== '' ||
-        // The browser itself goes to another section of the same text.
-        (url.pathname === path && url.hash !== '')
+        url.search !== ''
       ) {
         return false
       }

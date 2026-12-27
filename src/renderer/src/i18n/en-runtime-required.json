@@ -3527,8 +3527,6 @@
     "page": {
       "copiedComments_one": "{{count}} comment copied",
       "copiedComments_other": "{{count}} comments copied",
-      "documents_one": "{{count}} document",
-      "documents_other": "{{count}} documents",
       "updated_one": "The document was updated: {{count}} change",
       "updated_other": "The document was updated: {{count}} changes"
     }

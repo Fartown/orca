@@ -5,6 +5,9 @@ import {
   setActiveMarkdownPreviewSearchMatch
 } from '@/components/editor/markdown-preview/search/markdown-preview-search'
 import { revealSideways } from '@/components/markdown-reader/headings-on-screen'
+import { shownRect } from '@/components/markdown-reader/find/drawn-words'
+import { isNotBefore } from '@/components/markdown-reader/find/match-order'
+import { wantWords } from '@/markdown-embed-blocks/words-wanted'
 import { isInSight, topToReveal } from './reveal-text'
 import type { SharePlace } from './use-share-place'
 import { isOfMatchPads } from '@/components/markdown-reader/find/match-pads'
@@ -46,15 +49,15 @@ export function useShareFind(
       if (!range || !scrollIntoView) {
         return
       }
-      revealSideways(range.startContainer.parentElement, range.getBoundingClientRect())
-      if (isInSight([range.getBoundingClientRect()])) {
+      revealSideways(range.startContainer.parentElement, [shownRect(range)])
+      if (isInSight([shownRect(range)])) {
         release()
         return
       }
       goTo(
         () =>
           scrollerRef.current && range.startContainer.isConnected
-            ? topToReveal(scrollerRef.current, range.getBoundingClientRect())
+            ? topToReveal(scrollerRef.current, shownRect(range))
             : null,
         'instant'
       )
@@ -77,8 +80,8 @@ export function useShareFind(
       })
       const next = ranges.findIndex((range) =>
         before?.startContainer.isConnected
-          ? range.compareBoundaryPoints(Range.START_TO_START, before) >= 0
-          : range.getBoundingClientRect().bottom > 0
+          ? isNotBefore(range, before)
+          : shownRect(range).bottom > 0
       )
       matches.current = { ranges, at: -1 }
       show(ranges.length === 0 ? -1 : Math.max(0, next), scrollIntoView)
@@ -111,6 +114,12 @@ export function useShareFind(
       observer.disconnect()
     }
   }, [isOpen, query, bodyRef, locate])
+
+  const isLooking = found !== null
+  useEffect(
+    () => (isLooking && bodyRef.current ? wantWords(bodyRef.current) : undefined),
+    [bodyRef, isLooking]
+  )
 
   return {
     isOpen,

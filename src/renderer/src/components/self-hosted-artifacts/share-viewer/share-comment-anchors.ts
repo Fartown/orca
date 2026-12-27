@@ -140,6 +140,17 @@ function collectSurroundingContext(
   return { prefix, suffix, heading, markdown: { ...context, length, digest, repeated } }
 }
 
+/** The words from `start` to `end`, with each cell of a table on a line of its own. */
+function wordsOf({ text, points }: ShareCommentTextMap, start: number, end: number): string {
+  const cellAt = (at: number): Element | null =>
+    points[at]?.node.parentElement?.closest('td, th') ?? null
+  let words = ''
+  for (let at = start; at < end; at += 1) {
+    words += points[at] === null && cellAt(at - 1) !== cellAt(at + 1) ? '\n' : text[at]
+  }
+  return words
+}
+
 function excerpt(text: string): string {
   return text
     .slice(0, ARTIFACT_SHARE_COMMENT_LIMITS.quote)
@@ -194,7 +205,7 @@ export function captureShareCommentSelection(
     const map = page.map(block)
     const start = shareCommentTextStart(map, selection.startContainer, selection.startOffset)
     const end = shareCommentTextEnd(map, selection.endContainer, selection.endOffset)
-    const text = map.text.slice(start, end).trim()
+    const text = wordsOf(map, start, end).trim()
     if (text) {
       if (firstIndex === -1) {
         firstIndex = index
@@ -208,8 +219,12 @@ export function captureShareCommentSelection(
   }
 
   const range = lineRangeOf(blocks)
-  // Its blocks stay apart for who reads it; to be found again, all space is the same.
-  const quote = texts.map(normalizeMarkdownAnchorText).filter(Boolean).join('\n')
+  // Its blocks and cells stay apart for who reads it; to be found again, all space is the same.
+  const quote = texts
+    .flatMap((text) => text.split('\n'))
+    .map(normalizeMarkdownAnchorText)
+    .filter(Boolean)
+    .join('\n')
   if (!range || !quote) {
     return null
   }

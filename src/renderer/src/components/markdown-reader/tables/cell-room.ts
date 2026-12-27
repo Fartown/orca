@@ -8,6 +8,8 @@ const LEAST = 2
 const SHORT = 10
 const LONG = 16
 const UNBROKEN = 14
+/** On paper a longer part may be broken anywhere; a number or a word may not. */
+const WORD = 6
 /** More than any cell asks for, so the rest of a long text need not be read. */
 const ENOUGH = 200
 
@@ -32,6 +34,7 @@ function measureLine(line: string): { width: number; unbroken: number } {
  */
 export function cellRoom(text: string, isHeading: boolean): string {
   let room = LEAST
+  let longest = 0
   for (const line of text.slice(0, ENOUGH).split('\n')) {
     const { width, unbroken } = measureLine(line.trim())
     const least = isHeading
@@ -40,8 +43,9 @@ export function cellRoom(text: string, isHeading: boolean): string {
         ? width
         : Math.min(Math.max(Math.sqrt(width * 3.5), SHORT), LONG)
     room = Math.max(room, least, Math.min(unbroken, UNBROKEN))
+    longest = Math.max(longest, unbroken)
   }
-  return `--cell-room:${room.toFixed(1)}em`
+  return `--cell-room:${room.toFixed(1)}em${longest > WORD ? ';--cell-wrap:anywhere' : ''}`
 }
 
 function textOf(node: Nodes): string {

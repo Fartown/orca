@@ -3930,6 +3930,7 @@
         "src/renderer/src/components/markdown-reader/changes/changes-in-text.ts",
         "src/renderer/src/components/markdown-reader/changes/compare-documents.ts",
         "src/renderer/src/components/markdown-reader/changes/compare-markdown.ts",
+        "src/renderer/src/components/markdown-reader/changes/document-blocks.ts",
         "src/renderer/src/components/markdown-reader/changes/seen-version-storage.ts",
         "src/renderer/src/components/markdown-reader/contents/flat-headings.ts",
         "src/renderer/src/components/markdown-reader/contents/use-active-heading.ts",
@@ -3938,6 +3939,8 @@
         "src/renderer/src/components/markdown-reader/document-info/title-line.ts",
         "src/renderer/src/components/markdown-reader/documents/document-group.ts",
         "src/renderer/src/components/markdown-reader/find/match-pads.ts",
+        "src/renderer/src/components/markdown-reader/find/drawn-words.ts",
+        "src/renderer/src/components/markdown-reader/find/match-order.ts",
         "src/renderer/src/components/markdown-reader/jump/JumpDialog.tsx",
         "src/renderer/src/components/markdown-reader/layout/ReadingProgress.tsx",
         "src/renderer/src/components/markdown-reader/layout/SideToggle.tsx",
@@ -3979,6 +3982,7 @@
         "src/renderer/src/markdown-embed-blocks/use-pointed-block.ts",
         "src/renderer/src/markdown-embed-blocks/use-printing.ts",
         "src/renderer/src/markdown-embed-blocks/use-readable-svg-image.ts",
+        "src/renderer/src/markdown-embed-blocks/words-wanted.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts",
         "src/renderer/src/runtime/rpc/calls/runtime-rpc-result.ts",
         "src/renderer/src/store/actions.ts",
@@ -7923,6 +7927,8 @@
         "src/renderer/src/components/editor/rich-markdown/viewport/rich-markdown-selection-restore.ts",
         "src/renderer/src/components/markdown-reader/reader-session.ts",
         "src/renderer/src/components/markdown-reader/image/DownloadImageButton.tsx",
+        "src/renderer/src/components/markdown-reader/image/data-url-blob.ts",
+        "src/renderer/src/components/markdown-reader/document-info/title-heading.ts",
         "src/renderer/src/components/markdown-reader/tables/cell-room.ts",
         "src/renderer/src/components/markdown-review-anchor-recovery/markdown-review-anchor-document.ts",
         "src/shared/text/surrogate-safe-text-slice.ts",
@@ -8902,6 +8908,11 @@
           "why": "finding starts from what is on the screen and follows what changes in the text"
         },
         {
+          "file": "src/renderer/src/components/editor/markdown-preview/search/use-markdown-preview-document-search.ts",
+          "mustContain": "const from = blockToStartAt()",
+          "why": "finding in a long document starts at what is on the screen"
+        },
+        {
           "file": "src/renderer/src/components/editor/markdown-preview/search/use-markdown-preview-search-reveal.ts",
           "mustContain": "import { upperPlaceOf } from '../../../markdown-reader/headings-on-screen'",
           "why": "a match in a long document stops at the same height as in a short one"
@@ -9068,7 +9079,7 @@
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewAnnotationComposer.tsx",
-          "mustContain": "markdownReader.notes.placeholder",
+          "mustContain": "markdownReader.page.commentPlaceholder",
           "why": "the composer uses the words of the reader"
         },
         {
@@ -9078,7 +9089,7 @@
         },
         {
           "file": "src/renderer/src/components/editor/markdown-preview/review/use-markdown-preview-annotation-renderers.tsx",
-          "mustContain": "const isInReader = useIsInReader()",
+          "mustContain": "const readerSession = useReaderSession()",
           "why": "comments are in the list, not under their paragraph"
         },
         {
@@ -9173,7 +9184,7 @@
         },
         {
           "file": "src/renderer/src/components/editor/rich-markdown/review/RichMarkdownAnnotationOverlay.tsx",
-          "mustContain": "markdownReader.notes.placeholder",
+          "mustContain": "markdownReader.page.commentPlaceholder",
           "why": "the composer uses the words of the reader"
         },
         {

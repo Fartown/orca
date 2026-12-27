@@ -1,4 +1,4 @@
-import type { Root } from 'hast'
+import type { Root, RootContent } from 'hast'
 import { isPierreHighlightsReady } from '@/lib/syntax-highlighting/pierre-highlights-loader'
 import { isMarkdownEmbedCode } from '@/markdown-embed-blocks/embed-fence'
 import { previewNotes } from '@/markdown-embed-blocks/preview-pages'
@@ -15,9 +15,9 @@ import {
 } from './markdown-preview-document-tree'
 import {
   countMarkdownPreviewNodes,
-  getMarkdownPreviewTreeText,
   isMarkdownPreviewBlockTooLarge
 } from '../render-tree/markdown-preview-tree-content'
+import { SEARCH_LINE_TAGS } from '../../../markdown-reader/find/search-lines'
 import {
   LARGE_MARKDOWN_PREVIEW_MAX_BYTES,
   MARKDOWN_PREVIEW_VIEWPORT_MAX_NODES,
@@ -33,7 +33,23 @@ function hasMermaidLabel(classes: string): boolean {
   return classes.includes('language-mermaid') || /^language-mermaid(?:,|$)/i.test(classes)
 }
 
-function collectTextNodes(node: Root | Root['children'][number], values: string[]): void {
+type SearchLine = { of: Root | RootContent; text: string }
+
+/** The words of each line as one, as the search takes them from the text that is drawn. */
+function collectLines(
+  node: Root | RootContent,
+  of: Root | RootContent,
+  lines: SearchLine[]
+): SearchLine[] {
+  if (node.type === 'text') {
+    const last = lines.at(-1)
+    if (last?.of === of) {
+      last.text += node.value
+    } else {
+      lines.push({ of, text: node.value })
+    }
+    return lines
+  }
   if (
     node.type === 'element' &&
     (node.tagName === 'math' ||
@@ -42,24 +58,15 @@ function collectTextNodes(node: Root | Root['children'][number], values: string[
         (hasMermaidLabel(node.properties.className?.toString() ?? '') ||
           isMarkdownEmbedCode(node))))
   ) {
-    return
+    return lines
   }
-  if (node.type === 'element' && node.tagName === 'code') {
-    const text = getMarkdownPreviewTreeText(node, false)
-    if (text.trim()) {
-      values.push(text)
-    }
-    return
-  }
-  if (node.type === 'text') {
-    if (node.value.trim()) {
-      values.push(node.value)
-    }
-  } else if ('children' in node) {
+  if ('children' in node) {
+    const line = node.type === 'element' && SEARCH_LINE_TAGS.includes(node.tagName) ? node : of
     for (const child of node.children) {
-      collectTextNodes(child, values)
+      collectLines(child, line, lines)
     }
   }
+  return lines
 }
 
 function hasPreCode(node: Root | Root['children'][number]): boolean {
@@ -135,19 +142,19 @@ export class MarkdownPreviewDocumentEngine {
     if (existing) {
       return existing
     }
-    const values: string[] = []
+    let values: string[] = []
     // Searching must not evict or reorder the viewport's rendered-block cache.
     const source = this.tree?.children[index]
     if (!source) {
       throw new Error('Invalid preview block.')
     }
     if (!isMarkdownPreviewBlockTooLarge(source)) {
-      collectTextNodes(
-        markdownPreviewBlockHasMath(source)
-          ? (this.cache.get(index) ?? this.compile(index)).tree
-          : source,
-        values
-      )
+      const drawn = markdownPreviewBlockHasMath(source)
+        ? (this.cache.get(index) ?? this.compile(index)).tree
+        : source
+      values = collectLines(drawn, drawn, [])
+        .map(({ text }) => text.replace(/\s/g, ' '))
+        .filter((text) => text.trim())
     }
     const bytes = values.reduce((total, value) => total + value.length * 2, 0)
     if (
@@ -207,6 +214,7 @@ export class MarkdownPreviewDocumentEngine {
     if (this.searchIndexFailed) {
       throw new Error('Document exceeds the preview search limit.')
     }
+    const words = query.replace(/\s/g, ' ')
     for (let blockIndex = 0; blockIndex < (this.tree?.children.length ?? 0); blockIndex += 1) {
       if (revision !== this.searchRevision) {
         return null
@@ -214,7 +222,7 @@ export class MarkdownPreviewDocumentEngine {
       const values = this.searchableText(blockIndex)
       let occurrence = 0
       for (const value of values) {
-        for (const _range of findTextMatchRanges(value, query, { foldFinalSigma: true })) {
+        for (const _range of findTextMatchRanges(value, words, { foldFinalSigma: true })) {
           if (matches.length >= MARKDOWN_PREVIEW_MAX_SEARCH_MATCHES) {
             return { matches, truncated: true }
           }

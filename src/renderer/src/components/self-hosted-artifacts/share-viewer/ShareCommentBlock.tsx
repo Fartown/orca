@@ -1,5 +1,9 @@
 import type React from 'react'
-import { getMarkdownPreviewBlockRange } from '@/components/editor/markdown-preview/review/markdown-preview-block-model'
+import type { Element as HastElement } from 'hast'
+import {
+  getMarkdownPreviewBlockRange,
+  hasMarkdownPreviewNestedBlock
+} from '@/components/editor/markdown-preview/review/markdown-preview-block-model'
 import { listItemOwnRange } from '@/components/markdown-review-anchor-recovery/list-item-lines'
 import type { MarkdownPreviewPositionNode } from '@/components/editor/markdown-preview/render-tree/markdown-preview-types'
 import {
@@ -63,6 +67,28 @@ export function ShareCommentBlock({
   ) : (
     <>{children}</>
   )
+}
+
+type TextTag = 'dd' | 'div' | 'dt' | 'figcaption' | 'summary'
+
+const hasOwnWords = (node: HastElement | undefined): boolean =>
+  !hasMarkdownPreviewNestedBlock(node) &&
+  Boolean(node?.children.some((child) => child.type === 'text' && child.value.trim()))
+
+/** Words that are in no paragraph: their element stays, and the wrapper sits inside it. */
+export function shareCommentText(Tag: TextTag) {
+  return function ShareCommentText({
+    node,
+    children,
+    ...props
+  }: React.HTMLAttributes<HTMLElement> & { node?: HastElement }): React.JSX.Element {
+    const range = hasOwnWords(node) ? getMarkdownPreviewBlockRange(node) : null
+    return (
+      <Tag {...props}>
+        {range ? <CommentableBlock range={range}>{children}</CommentableBlock> : children}
+      </Tag>
+    )
+  }
 }
 
 /** List items keep their `<li>`; the wrapper sits inside it. */

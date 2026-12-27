@@ -31,13 +31,15 @@ export function upperPlaceOf(scroller: HTMLElement, rect: DOMRect): number {
 const SCROLLS_SIDEWAYS = 'pre, .tableWrapper, .katex-display'
 const FROM_LEFT = 24
 
-export function revealSideways(element: Element | null, rect: DOMRect): void {
+/** `rects` are the lines of the text, which can be longer than what the box shows. */
+export function revealSideways(element: Element | null, rects: readonly DOMRect[]): void {
   const scroller = element?.closest(SCROLLS_SIDEWAYS)
-  if (!scroller) {
+  if (!scroller || rects.length === 0) {
     return
   }
   const { left, right } = scroller.getBoundingClientRect()
-  if (rect.left < left || rect.right > right) {
-    scroller.scrollLeft += rect.left - left - FROM_LEFT
+  const from = Math.min(...rects.map((rect) => rect.left))
+  if (from < left || Math.max(...rects.map((rect) => rect.right)) > right) {
+    scroller.scrollLeft += from - left - FROM_LEFT
   }
 }

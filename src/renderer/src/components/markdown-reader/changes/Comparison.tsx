@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { titleLine } from '../document-info/title-line'
 import { useReaderDocument, type ReaderDocument } from '../reader-document'
 import {
   useReaderSession,
@@ -38,7 +37,7 @@ export function Comparison({
   const { scroller, body } = view
   const goToNearest = (): void => {
     const at = nextChange({ scroller, body }, scroller.getBoundingClientRect().top + BAR)
-    session.update({ shownChange: at })
+    session.update({ shownChange: at, isUnderWay: true })
     showChange({ scroller, body }, at)
   }
   const shown = useRef(content)
@@ -75,7 +74,6 @@ export function Comparison({
     // After the document itself is there.
     const timer = setTimeout(() => {
       const next = compareMarkdown(before, content, {
-        titleLine: titleLine(content),
         removedProperties: REMOVED,
         footnoteLabel: t('markdownReader.footnotes', 'Footnotes'),
         noteOnRemoved: (count) =>

@@ -1,4 +1,6 @@
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
+import { drawnBoxes, drawnTextOf, shownRect } from './drawn-words'
+import { inDocument } from './match-order'
 import './match-pads.css'
 
 const READER = '.markdown-reader, .share-reader'
@@ -8,10 +10,11 @@ const HOSTS =
 /** With more than this, only the active one has a box: the words still have their flat color. */
 const MOST = 500
 /** What is over the text at its top, while something is looked for. */
-const BAR = 60
+const BAR = 80
 
 type Pads = {
   layers: Map<Element, HTMLElement>
+  drawn: SVGRectElement[]
   ranges: readonly Range[]
   active: Range | undefined
   place: () => void
@@ -52,7 +55,30 @@ function linesOf(range: Range): DOMRect[] {
   return lines
 }
 
-/** The layer that the box of `range` is in; none for the words of a drawing, too small to see it. */
+/** In the drawing itself, so that they move and grow with it. */
+function markDrawn(pads: Pads): void {
+  pads.drawn.forEach((mark) => mark.remove())
+  const { ranges, active } = pads
+  const marks = (active && !ranges.includes(active) ? [...ranges, active] : ranges).flatMap(
+    (range) => {
+      const text = drawnTextOf(range)
+      return text
+        ? drawnBoxes(text, range).map((box) => ({ text, box, isActive: range === active }))
+        : []
+    }
+  )
+  pads.drawn = marks.map(({ text, box: { x, y, width, height }, isActive }) => {
+    const mark = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    mark.dataset.found = isActive ? 'now' : ''
+    const transform = text.getAttribute('transform')
+    const place = { x, y, width, height, rx: 3, ...(transform && { transform }) }
+    Object.entries(place).forEach(([name, value]) => mark.setAttribute(name, String(value)))
+    text.before(mark)
+    return mark
+  })
+}
+
+/** The layer that the box of `range` is in; none for the words of a drawing, which has its own. */
 function layerFor({ layers }: Pads, range: Range): HTMLElement | null {
   const host = range.startContainer.parentElement?.closest(`svg, ${HOSTS}`)
   if (!host || host.localName === 'svg') {
@@ -73,6 +99,7 @@ function layerFor({ layers }: Pads, range: Range): HTMLElement | null {
 }
 
 function placeIn(pads: Pads): void {
+  markDrawn(pads)
   const { ranges, active } = pads
   const boxes = new Map<HTMLElement, { range: Range; isActive: boolean }[]>()
   const add = (range: Range, isActive: boolean): void => {
@@ -124,7 +151,8 @@ export function padMatches(owner: object, root: HTMLElement, ranges: readonly Ra
   let frame = 0
   const pads: Pads = {
     layers: new Map(),
-    ranges: ranges.length > MOST ? [] : ranges,
+    drawn: [],
+    ranges: ranges.length > MOST ? ranges.filter(drawnTextOf) : ranges,
     active: undefined,
     place: () => {
       frame ||= requestAnimationFrame(() => {
@@ -136,6 +164,7 @@ export function padMatches(owner: object, root: HTMLElement, ranges: readonly Ra
       cancelAnimationFrame(frame)
       sizes.disconnect()
       pads.layers.forEach((layer) => layer.remove())
+      pads.drawn.forEach((mark) => mark.remove())
     }
   }
   const sizes = new ResizeObserver(pads.place)
@@ -164,8 +193,10 @@ export function padActiveMatch(owner: object, active: Range | undefined): void {
 
 /** In a reader the text stays where it is while the next match is on the screen already. */
 export function isMatchInView(match: Range): boolean {
-  const scroller = match.startContainer.parentElement?.closest('.markdown-reader .markdown-preview')
-  const rect = match.getBoundingClientRect()
+  const at = inDocument(match.startContainer)
+  const element = at instanceof Element ? at : at.parentElement
+  const scroller = element?.closest('.markdown-reader .markdown-preview')
+  const rect = shownRect(match)
   if (!scroller || rect.height === 0) {
     return false
   }
