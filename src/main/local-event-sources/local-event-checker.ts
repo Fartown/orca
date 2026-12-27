@@ -5,9 +5,9 @@ import type { Automation } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
 import {
   isLocalTrigger,
-  matchesLocalTrigger,
   type AutomationLocalTrigger
 } from '../../shared/local-event-sources/automation-local-triggers'
+import { matchesLocalTrigger } from '../../shared/local-event-sources/local-trigger-match'
 import {
   LOCAL_CONVERSATION_SOURCE,
   localConversationId

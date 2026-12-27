@@ -4,6 +4,7 @@
 // Nothing here goes to Orca Cloud.
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { LOCAL_EVENT_SOURCE_ID_PATTERN } from './local-event-source-id-pattern'
 
 /** The plugin commands a provider registers; Orca calls them by these ids. */
 export const LOCAL_EVENT_SOURCE_COMMANDS = {
@@ -12,7 +13,6 @@ export const LOCAL_EVENT_SOURCE_COMMANDS = {
   post: 'eventSource.post'
 } as const
 
-export const LOCAL_EVENT_SOURCE_ID_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/
 const Id = () => z.string().regex(LOCAL_EVENT_SOURCE_ID_PATTERN)
 const Text = (max: number) => z.string().max(max)
 
