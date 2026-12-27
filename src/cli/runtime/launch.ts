@@ -4,7 +4,10 @@ import { spawnProcess } from '@orca/process-host'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
 import { resolveSpawn } from '@orca/process-host/spawn-resolution'
 import { isCmdInterpretedProgram } from '@orca/process-host/windows-command-line'
-import { SERVE_UPDATE_HANDOFF_PATH_ENV } from '../../shared/remote-runtime/serve-supervisor/serve-update-handoff'
+import {
+  SERVE_UPDATE_HANDOFF_PATH_ENV,
+  getServeUpdateHandoffPath
+} from '../../shared/remote-runtime/serve-supervisor/serve-update-handoff'
 import {
   pinLaunchUserDataPath,
   pinServeUserDataPath,
@@ -61,7 +64,6 @@ import {
   restartThisServeSupervisorIfReplaced
 } from './serve/updates/serve-replaced-app-restart'
 import { isSupervisedSpawnHeld } from './serve/supervision/serve-supervised-stop'
-import { serveUpdateHandoff } from '../integration-builds/linux-serve-update'
 import { linuxDesktopAppImageLaunch } from '../integration-builds/linux-desktop-launch'
 import { openServeBundlePark } from '../../shared/remote-runtime/serve-supervisor/serve-bundle-park'
 import {
@@ -231,7 +233,6 @@ function serveOnce(
     userDataPath,
     ownedBy,
     selectedSlot,
-    usesLinuxUpdateHandoff: serveUpdateHandoff(executable, args, userDataPath).linuxEnv !== null,
     serveElectron: () => serveWithElectron(executable, args, userDataPath)
   })
 }
@@ -265,11 +266,11 @@ function spawnElectronServe(
   // Isolated profiles need keychain bypass to avoid blocking readiness on authorization (#25453).
   childArgs.push(...foregroundServeIsolatedProfileSwitches())
   childArgs.push(...headlessServeOzonePlatformSwitches(process.platform))
-  const { path: handoffPath, linuxEnv } = serveUpdateHandoff(executable, args, userDataPath)
-  const childEnv = Object.assign(
-    withServeAppImageRelaunch(pinned.env, args.appImageRelaunchTarget ?? null),
-    linuxEnv
-  )
+  const handoffPath =
+    args.recipeJson !== true && getMacAppBundlePath(executable)
+      ? getServeUpdateHandoffPath(userDataPath)
+      : null
+  const childEnv = withServeAppImageRelaunch(pinned.env, args.appImageRelaunchTarget ?? null)
   if (handoffPath) {
     childEnv[SERVE_UPDATE_HANDOFF_PATH_ENV] = handoffPath
   }

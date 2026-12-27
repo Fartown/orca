@@ -14,7 +14,6 @@ import {
 } from '../../shared/remote-runtime/serve-supervisor/serve-update-handoff'
 import { isSameUserDataPath } from '../../shared/remote-runtime/serve-supervisor/serve-user-data-path'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
-import { hasLinuxServeUpdateSupervisor } from '../integration-builds/linux-serve-update-support'
 
 function getConfiguredHandoffPath(): string | null {
   const configuredPath = process.env[SERVE_UPDATE_HANDOFF_PATH_ENV]
@@ -40,8 +39,7 @@ const isAppImageRelaunchSupervised =
 export function hasServeUpdateSupervisor(): boolean {
   return (
     isAppImageRelaunchSupervised ||
-    ((process.platform === 'darwin' || hasLinuxServeUpdateSupervisor()) &&
-      getConfiguredHandoffPath() !== null)
+    (process.platform === 'darwin' && getConfiguredHandoffPath() !== null)
   )
 }
 
