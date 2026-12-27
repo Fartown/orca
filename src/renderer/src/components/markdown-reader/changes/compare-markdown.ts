@@ -94,7 +94,7 @@ export function markChangedBlocks(
       : node
   })
   const marked = withTitle(title, { type: 'root', children })
-  return { tree: marked, marked, changes: count, added: 0, removed: 0 }
+  return { tree: marked, marked, changes: count, added: 0, removed: 0, isTooLong: true }
 }
 
 /** Colors and formulas last: they take a text apart, and it is compared as it was written. */

@@ -186,6 +186,7 @@ function Reader({
         changes={changes.compared.changes}
         added={changes.compared.added}
         removed={changes.compared.removed}
+        isTooLong={changes.compared.isTooLong}
         onStep={steps.goTo}
         onMarkRead={() => {
           setIsCompareAsked(false)

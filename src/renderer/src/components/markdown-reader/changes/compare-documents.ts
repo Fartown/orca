@@ -19,6 +19,8 @@ export type ComparedDocument = {
   changes: number
   added: number
   removed: number
+  /** Nothing but the places is known. */
+  isTooLong?: true
 }
 
 const element = (

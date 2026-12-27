@@ -8,6 +8,7 @@ export function CompareBar({
   changes,
   added,
   removed,
+  isTooLong,
   onStep,
   onMarkRead,
   onClose
@@ -16,6 +17,7 @@ export function CompareBar({
   changes: number
   added: number
   removed: number
+  isTooLong?: boolean
   onStep: (at: number) => void
   onMarkRead: () => void
   onClose: () => void
@@ -30,7 +32,7 @@ export function CompareBar({
       data-share-comment-chrome=""
     >
       <strong>{t('markdownReader.changes.comparing', 'Compared with what you read last')}</strong>
-      {added === 0 && removed === 0 ? (
+      {isTooLong ? (
         <span>
           {t(
             'markdownReader.changes.tooLong',
