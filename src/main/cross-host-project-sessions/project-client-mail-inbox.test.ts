@@ -181,7 +181,7 @@ function mini(
     listVisibleProjectGroups: () => [],
     listVisibleProjectHostSetups: () => [],
     listProjects: () => [],
-    getWorktreePs: async () => ({ worktrees: [] }),
+    parts: { overview: { getWorktreePs: async () => ({ worktrees: [] }) } },
     onClientEvent: () => () => undefined,
     notifyMessageArrived: (toHandle: string) => {
       expect(db.db.isTransaction).toBe(false)

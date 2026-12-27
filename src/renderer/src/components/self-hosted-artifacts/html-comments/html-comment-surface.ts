@@ -62,7 +62,11 @@ export function connectHtmlSurface(
       surface.removeEventListener('dom-ready', ready)
     }
     if (path && surface.isConnected) {
-      void surface.send(HTML_COMMENT_CHANNEL, path, command).catch(() => {})
+      try {
+        void surface.send(HTML_COMMENT_CHANNEL, path, command).catch(() => {})
+      } catch {
+        // A guest that is being replaced throws at once; its successor gets the marks when ready.
+      }
     }
   }
   function onMessage(event: Electron.IpcMessageEvent): void {

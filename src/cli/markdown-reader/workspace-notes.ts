@@ -27,7 +27,7 @@ export type CurrentWorkspace = {
 }
 
 export async function readCurrentWorkspace(ctx: HandlerContext): Promise<CurrentWorkspace> {
-  const selector = await getBrowserWorktreeSelector(new Map(), ctx.cwd, ctx.client, 'current')
+  const selector = await getBrowserWorktreeSelector(new Map(), ctx.cwd, ctx.client)
   if (!selector) {
     throw new RuntimeClientError(
       'selector_not_found',

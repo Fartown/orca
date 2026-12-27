@@ -275,18 +275,21 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   // Loaded by the launcher on the pinned Node; it verifies and starts the server.
   { filename: ORCAD_BOOT_FILENAME },
   { filename: ORCAD_SERVER_ENTRY_FILENAME },
-  { filename: 'goal-driver.js' },
-  { filename: 'artifact-share-viewer/manifest.json' },
-  { filename: 'artifact-share-viewer/viewer.orcad.js' },
-  { filename: 'artifact-share-viewer/viewer.orcad.css' },
-  { filename: 'artifact-share-viewer/board.orcad.js' },
-  { filename: 'artifact-share-viewer/html-box.orcad.js' },
-  { filename: 'artifact-share-viewer/html-box-frame.orcad.html' },
-  { filename: 'artifact-share-viewer/diagrams.orcad.js' },
-  { filename: 'artifact-share-viewer/math.orcad.js' },
-  { filename: 'artifact-share-viewer/html-lines.orcad.js' },
-  { filename: 'artifact-share-viewer/highlights.orcad.wasm' },
-  ...['acceptance-judge.js', 'acceptance-draft.js'].map((filename) => ({ filename })),
+  ...['goal-driver.js', 'acceptance-judge.js', 'acceptance-draft.js'].map((filename) => ({
+    filename
+  })),
+  ...[
+    'manifest.json',
+    'viewer.orcad.js',
+    'viewer.orcad.css',
+    'board.orcad.js',
+    'html-box.orcad.js',
+    'html-box-frame.orcad.html',
+    'diagrams.orcad.js',
+    'math.orcad.js',
+    'html-lines.orcad.js',
+    'highlights.orcad.wasm'
+  ].map((name) => ({ filename: `artifact-share-viewer/${name}` })),
   // Forked so a native @parcel/watcher fault kills the child, not the server.
   { filename: 'parcel-watcher-process-entry.js' },
   // Forked so PTYs outlive the runtime process; its absence makes every restart destructive.
