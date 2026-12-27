@@ -6,9 +6,11 @@ export function settleProjectClientDeviceMail(
   isRemoved: (deviceId: string) => boolean
 ): void {
   try {
-    const notices = settleRemovedProjectClientMail(runtime.getOrchestrationDb(), ({ deviceId }) =>
-      isRemoved(deviceId)
-    )
+    const db = runtime.getExistingOrchestrationDb()
+    if (!db) {
+      return
+    }
+    const notices = settleRemovedProjectClientMail(db, ({ deviceId }) => isRemoved(deviceId))
     for (const notice of notices) {
       runtime.notifyMessageArrived(notice.to_handle, notice.type)
     }
