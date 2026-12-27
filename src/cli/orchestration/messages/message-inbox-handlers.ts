@@ -25,7 +25,7 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
   'orchestration reply': async (ctx) => {
     const { flags, client, cwd, json } = ctx
     await requirePeerMailCarrier(ctx)
-    const from = await resolveOrchestrationTerminalHandle(flags, cwd, client, 'from')
+    const from = await resolveOrchestrationTerminalHandle(flags, client, 'from')
     const result = await callOrchestrationMutation<
       { warnings?: { message: string }[]; next?: string } & (
         | { message: { id: string } }

@@ -467,6 +467,7 @@
       "goal": "在现有「多仓库项目」上补齐本机与配对主机：Git 根目录下的子仓库发现、成员仓库分支比较、submodule 显示、发现不完整提示、记住选中的仓库",
       "journal": "docs/issue/项目内多仓库变更查看/journal.md",
       "dependsOn": [
+        "src/main/runtime/workspaces/task-folder/task-folder-remote-base.ts",
         "src/shared/worktree/types.ts",
         "src/shared/github/pull-requests/pull-request-types.ts",
         "src/shared/source-control/hosted-review/hosted-review-contracts.ts",
@@ -2704,16 +2705,6 @@
         "src/cli/goals/goal-cli-handlers.ts"
       ],
       "seams": [
-        {
-          "file": "src/packages/process-host/src/run-process.ts",
-          "mustContain": "spec.onStdout?.(chunk)",
-          "why": "observe structured draft activity through the canonical process runner"
-        },
-        {
-          "file": "src/packages/process-host/src/process-spec.ts",
-          "mustContain": "onStdout?",
-          "why": "optional process output observation does not change existing callers"
-        },
         {
           "file": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
           "mustContain": "'goals.create': GoalCreateParams",

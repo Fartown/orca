@@ -201,7 +201,7 @@ export async function openMentionParties(
   runtime: OrcaRuntimeService,
   worktreeId: string
 ): Promise<OpenMentionParty[]> {
-  const ps = await runtime.getWorktreePs(10_000, true, false, worktreeId)
+  const ps = await runtime.parts.overview.getWorktreePs(10_000, true, false, worktreeId)
   const parties = new Map<string, OpenMentionParty>()
   for (const workspace of ps.worktrees) {
     if (workspace.worktreeId !== worktreeId || workspace.isArchived) {

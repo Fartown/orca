@@ -5,10 +5,8 @@ import {
   type GitExec
 } from '../../shared/git/refs/git-default-base-ref'
 import { getBranchCompare } from '../git/source-control/comparisons/branch-compare'
-import {
-  runTaskFolderGit,
-  taskFolderAnchorBases
-} from '../runtime/workspaces/task-folder/task-folder-git'
+import { runTaskFolderGit } from '../runtime/workspaces/task-folder/task-folder-git'
+import { taskFolderBaseCandidates } from '../runtime/workspaces/task-folder/task-folder-remote-base'
 import { assertCommitOid, assertRepoRelativeFilePath } from './repo-file-path'
 
 const MAX_BRANCH_FILE_DIFF_BYTES = 48_000
@@ -48,25 +46,17 @@ export async function resolveRepoBaseRef(
   repoPath: string,
   member?: RepoBaseRefMember
 ): Promise<string | null> {
-  if (member?.defaultBaseBranch) {
-    // The member's configured base, qualified with its remote the way a worktree creation qualifies it.
-    const { anchorDefaultBase } = taskFolderAnchorBases(
-      {
-        memberId: member.displayName,
-        defaultBaseBranch: member.defaultBaseBranch,
-        defaultRemote: member.defaultRemote
-      },
-      undefined
-    )
-    const bare = member.defaultBaseBranch.trim()
-    for (const ref of [anchorDefaultBase, bare].filter((ref): ref is string => Boolean(ref))) {
+  const base = member?.defaultBaseBranch?.trim()
+  const remote = member?.defaultRemote?.trim()
+  if (base) {
+    // Local refs only: upstream's own lookup may contact the remote, which a panel refresh must not.
+    for (const ref of remote ? taskFolderBaseCandidates(base, remote) : [base]) {
       if (await refResolvesToCommit(repoPath, ref)) {
         return ref
       }
     }
   }
   const exec = repoGitExec(repoPath)
-  const remote = member?.defaultRemote?.trim()
   if (remote) {
     const headBranch = await resolveRemoteHeadBranchViaExec(exec, remote)
     const remoteHeadRef = headBranch ? `${remote}/${headBranch}` : null
