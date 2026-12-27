@@ -23,8 +23,10 @@ import {
   transcriptPollUpdate
 } from '../../../shared/agent-hook-listener/transcript-poll-policy'
 import { AgentTranscriptPollScheduler } from '../../../shared/agent-hook-listener/transcripts/agent-transcript-poll-scheduler'
+import { errorMessage } from '../../../shared/errors/error-message'
 import { RelayStatusExpiryTimers } from './agent-hook-expiry-timers'
 import { AgentHookStopTranscriptReads } from './agent-hook-stop-transcript-reads'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 const ASSISTANT_MESSAGE_RETRY_ATTEMPTS = 5
 const ASSISTANT_MESSAGE_RETRY_MS = 50
@@ -69,7 +71,11 @@ export class AgentHookResultRetryScheduler {
     this.claudeHelperKills = new ClaudeHelperKillPoller(host.state, {
       current: (paneKey) => host.state.lastStatusByPaneKey.get(paneKey),
       publish: (event) => {
-        host.applyEvent(event, 'claude')
+        const stored = host.applyEvent(event, 'claude')
+        if (stored) {
+          // An ended task can owe a notification whose hook never arrives.
+          this.expiryTimers.arm('claude', stored.paneKey)
+        }
       },
       listening: host.isListening
     })
@@ -127,7 +133,7 @@ export class AgentHookResultRetryScheduler {
       return
     }
     // Why: a nested CLI of another kind inherits ORCA_PANE_KEY, so clearing here would silently end a live poll.
-    if (source !== 'codex' && source !== 'muse') {
+    if (!isCodexFamilyAgent(source) && source !== 'muse') {
       return
     }
     if (!shouldPollHookTranscript(this.host.state, source, original)) {
@@ -169,7 +175,7 @@ export class AgentHookResultRetryScheduler {
     if (!this.ownsTranscriptPoll(paneKey, poll)) {
       return
     }
-    if (poll.source !== 'codex') {
+    if (!isCodexFamilyAgent(poll.source)) {
       this.applyTranscriptPoll(paneKey, poll, undefined)
       return
     }
@@ -179,7 +185,7 @@ export class AgentHookResultRetryScheduler {
       const current = this.transcriptPollScheduler.peek(paneKey)
       const owner = this.ownsTranscriptPoll(paneKey, poll)
         ? poll
-        : current?.source === 'codex' && this.ownsTranscriptPoll(paneKey, current)
+        : current && isCodexFamilyAgent(current.source) && this.ownsTranscriptPoll(paneKey, current)
           ? current
           : undefined
       try {
@@ -254,7 +260,7 @@ export class AgentHookResultRetryScheduler {
           })
           .catch((err) => {
             process.stderr.write(
-              `[relay-hook-server] Grok result discovery failed: ${err instanceof Error ? err.message : String(err)}\n`
+              `[relay-hook-server] Grok result discovery failed: ${errorMessage(err)}\n`
             )
           })
         return
@@ -274,7 +280,7 @@ export class AgentHookResultRetryScheduler {
         )
       } catch (err) {
         process.stderr.write(
-          `[relay-hook-server] assistant message retry failed: ${err instanceof Error ? err.message : String(err)}\n`
+          `[relay-hook-server] assistant message retry failed: ${errorMessage(err)}\n`
         )
       }
     }, ASSISTANT_MESSAGE_RETRY_MS)

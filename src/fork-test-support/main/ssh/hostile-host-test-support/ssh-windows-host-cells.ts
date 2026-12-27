@@ -1,18 +1,11 @@
 /** Real Win32-OpenSSH cells provisioned by config/ci/windows-ssh-provider/ and run by ssh-windows-hosts.yml. */
-import { readFileSync } from 'node:fs'
 import {
   isWindowsServerTarget,
   type WindowsServerTarget
 } from '../../../../shared/node-runtime/node-runtime-pin'
-import type { SshTarget } from '../../../../shared/remote-runtime/ssh/ssh-types'
-
 /** Pinned node.exe lifecycle under each DefaultShell. */
 const WINDOWS_ORCAD_CELL_IDS = ['orcad-cmd', 'orcad-powershell'] as const
 type WindowsOrcadCellId = (typeof WINDOWS_ORCAD_CELL_IDS)[number]
-
-export function isWindowsOrcadCellId(id: string): id is WindowsOrcadCellId {
-  return WINDOWS_ORCAD_CELL_IDS.some((candidate) => candidate === id)
-}
 
 /** Relay-to-managed conversion through the app (tests/e2e). */
 const WINDOWS_CONVERT_CELL_ID = 'orcad-convert'
@@ -74,26 +67,5 @@ export function parseWindowsHostCellDescriptor(text: string): WindowsHostCellDes
     home: field(record, 'home'),
     forbiddenToolLog: field(record, 'forbiddenToolLog'),
     receipt: field(record, 'receipt')
-  }
-}
-
-export function readWindowsHostCellDescriptor(path: string): WindowsHostCellDescriptor {
-  return parseWindowsHostCellDescriptor(readFileSync(path, 'utf8'))
-}
-
-export function windowsHostSshTarget(
-  descriptor: WindowsHostCellDescriptor,
-  runId: string
-): SshTarget {
-  return {
-    id: `windows-host-${descriptor.cell}-${runId}`,
-    label: `Windows host ${descriptor.cell}`,
-    source: 'manual',
-    host: descriptor.host,
-    port: descriptor.port,
-    username: descriptor.username,
-    identityFile: descriptor.identityFile,
-    identitiesOnly: true,
-    remoteRuntime: 'pinned-node'
   }
 }

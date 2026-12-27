@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DiffComment } from '../../shared/file-review/diff-comment-types'
-import { mergeDiffCommentMutation } from '../../shared/file-review/diff-comment-mutation'
+import type { ArtifactShareCommentImportRuntime } from './artifact-share-note-workspace'
+import { applyDiffCommentWrite } from '../../shared/file-review/diff-comment-mutation'
 import {
   importArtifactShareComments,
-  removeArtifactShareReviewNotes,
-  type ArtifactShareCommentImportRuntime
+  removeArtifactShareReviewNotes
 } from './artifact-share-comment-import'
 import { createArtifactShareOwnerService } from './artifact-share-owner-service'
 import {
@@ -37,15 +37,15 @@ function ownerWithNotes() {
   const state: { notes: DiffComment[] } = { notes: [] }
   const worktree = () => ({ id: 'repo::ws', path: workspace, diffComments: state.notes })
   const runtime: ArtifactShareCommentImportRuntime = {
-    resolveWorktreeForContainedPath: async (path) =>
-      path.startsWith(`${workspace}/`) ? worktree() : null,
+    peekPublishedWorkspaceFileTarget: ({ absolutePath }) =>
+      absolutePath.startsWith(workspace)
+        ? { worktree: worktree(), executionHostId: 'local' }
+        : null,
+    listManagedWorktrees: async () => [],
+    updateFolderWorkspace: async () => null,
     showManagedWorktree: async () => worktree(),
     updateManagedWorktreeMeta: async (_selector, updates) => {
-      state.notes = mergeDiffCommentMutation(
-        updates.diffCommentsBase,
-        state.notes,
-        updates.diffComments
-      )
+      state.notes = applyDiffCommentWrite(state.notes, updates) ?? []
     }
   }
   const owner = createArtifactShareOwnerService({
@@ -68,6 +68,51 @@ async function leave(body: string, line: number) {
 }
 
 describe('reading and deleting comments on the computer that holds the file', () => {
+  it('preserves the stored Markdown anchor while verifying a new file snapshot', async () => {
+    const { owner } = ownerWithNotes()
+    const digest = '66965fef10306489cb2c8cb920b7becbac23fd1a793c9c975b1bcb5e66cc58f8'
+    const saved = await addArtifactShareComment(
+      home,
+      { rootPath: workspace, relativePath: 'docs/plan.md' },
+      {
+        body: 'Review',
+        startLine: 3,
+        endLine: 3,
+        quote: 'Step one.',
+        anchorContext: {
+          heading: 'Plan',
+          markdown: { digest, block: digest, length: 9, repeated: false }
+        }
+      },
+      new Date('2026-11-05T08:03:00Z')
+    )
+    await writeFile(docPath, '# Plan\n\nInserted.\n\n**Step** one.\n\nStep two.\n')
+    const read = async () => (await owner.comments({ sourcePath: docPath })).comments[0]!
+    expect(await read()).toEqual({
+      ...saved,
+      sourceLocation: {
+        page: 'not-checked',
+        currentSource: {
+          state: 'verified',
+          range: {
+            startLine: 5,
+            endLine: 5,
+            precision: 'text',
+            fileVersion: '0f1efab9bb6c1a2e9fdee21954217a6c6874684081df86c43c5114312e976047'
+          }
+        }
+      }
+    })
+    await writeFile(docPath, '# Plan\n\nStep two.\n')
+    expect((await read()).sourceLocation?.currentSource).toEqual({
+      state: 'stale',
+      reason: 'changed'
+    })
+    expect((await listArtifactShareCommentFiles(home)).flatMap((file) => file.comments)).toEqual([
+      saved
+    ])
+  })
+
   it('lists a file’s comments oldest first and deletes chosen ones with the notes they became', async () => {
     const { state, runtime, owner } = ownerWithNotes()
     const first = await leave('第一条', 3)
@@ -98,7 +143,7 @@ describe('reading and deleting comments on the computer that holds the file', ()
       deletedComments: 1,
       removedNotes: 1
     })
-    expect(listArtifactShareCommentFiles(home).flatMap((file) => file.comments)).toEqual([])
+    expect((await listArtifactShareCommentFiles(home)).flatMap((file) => file.comments)).toEqual([])
     expect(state.notes).toEqual([])
   })
 

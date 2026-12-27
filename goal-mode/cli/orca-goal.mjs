@@ -23,6 +23,7 @@ import { installCrashGuard } from './driver-crash-guard.mjs'
 import { notifyDesktop } from './desktop-notification.mjs'
 import { loadGoalConfig } from './goal-config-file.mjs'
 import { runLoop } from './goal-loop.mjs'
+import { GOAL_GUARD_AGENTS, isGoalGuardAgent } from '../../src/shared/goals/goal-guard-agents.ts'
 import {
   ROOT,
   acquireLock,
@@ -193,13 +194,13 @@ async function resolveSettings(flags) {
   }
 }
 
-/** 守卫只能是本机装了 CLI 的两家之一;不给就不能开始 —— 判断全靠它。 */
+/** 守卫只能是本机装了 CLI 的几家之一;不给就不能开始 —— 判断全靠它。 */
 function guardName(value) {
   if (value === undefined) {
     return null
   }
-  if (value !== 'claude' && value !== 'codex') {
-    throw new Error(`--guard 只能是 claude 或 codex,收到的是 ${value}`)
+  if (!isGoalGuardAgent(value)) {
+    throw new Error(`--guard 只能是 ${GOAL_GUARD_AGENTS.join('、')},收到的是 ${value}`)
   }
   return value
 }
@@ -218,7 +219,7 @@ async function start(flags, rawArgs) {
     throw new Error('必须给出目标描述(--objective,或配置文件里的 objective)')
   }
   if (!settings.guard) {
-    throw new Error('必须选一个守卫(--guard claude|codex,或配置文件里的 guard)')
+    throw new Error(`必须选一个守卫(--guard ${GOAL_GUARD_AGENTS.join('|')},或配置文件里的 guard)`)
   }
 
   const terminal = settings.terminal
@@ -462,7 +463,7 @@ async function resume(flags, rawArgs = []) {
   // 老记录(守卫接管前起的目标)没有守卫,接回时必须补一个。
   const guardAgent = guardName(flags.guard ?? file.guard) ?? existing.guard?.agent ?? null
   if (!guardAgent) {
-    throw new Error('这个目标没有守卫,接回时必须用 --guard claude|codex 选一个')
+    throw new Error(`这个目标没有守卫,接回时必须用 --guard ${GOAL_GUARD_AGENTS.join('|')} 选一个`)
   }
   const goal = {
     ...existing,

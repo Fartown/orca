@@ -14,12 +14,11 @@ import {
   SourceControlHeaderOverflowMenu,
   type SourceControlPanelActions
 } from './header-overflow-menu'
-import { useSourceControlScope } from './worktree-scope'
+import { isEmbeddedSourceControlCard, useSourceControlScope } from './worktree-scope'
 import { SourceControlViewModeToggle } from './view-mode-toggle'
 import { SourceControlOperationRow } from './panel-operation-row'
-import { TaskFolderUnifiedSourceControl } from './TaskFolderUnifiedSourceControl'
-import { useTaskFolderSourceControlRoute } from './use-task-folder-source-control-route'
 import { ProjectSecretsMissingBanner } from './ProjectSecretsMissingBanner'
+import { WorkspaceNestedReposSourceControl } from '@/components/nested-repo-source-control/WorkspaceNestedReposSourceControl'
 
 export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
   const { currentWorktreeId, model, worktreePath } = props
@@ -67,23 +66,22 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     visibleCreatePrHeaderAction
   } = model
   // One probe per panel: the header Graph button and the scope menu's Graph item share it.
-  const graphSupport = useGitGraphSupport(currentWorktreeId, isGitHistoryVisible)
-  // A folder card's header owns filter, Graph and overflow; the selected panel's file-list header does.
   const scope = useSourceControlScope()
-  const embedded = scope !== null
-  // A folder card's Graph opens in the folder workspace that shows the card.
-  const placementWorkspaceId = scope?.placementWorkspaceId
-  const { activeWorktree } = props
-  const taskFolderRoute = useTaskFolderSourceControlRoute(
-    activeWorktree.taskFolderRoot && (activeWorktree.taskFolderMembers?.length ?? 0) > 1
-      ? { worktreeId: activeWorktree.id, hostId: activeWorktree.hostId }
-      : null
+  const graphSupport = useGitGraphSupport(
+    currentWorktreeId,
+    isGitHistoryVisible,
+    scope?.executionHostId
   )
+  // A folder card's header owns filter, Graph and overflow; a full panel's file-list header does.
+  const embedded = isEmbeddedSourceControlCard(scope)
+  // A scoped panel's Graph opens in the workspace that shows it.
+  const placementWorkspaceId = scope?.placementWorkspaceId
   const openGraph = (event?: SourceControlRowOpenEvent): void => {
     void openGitGraph(
       currentWorktreeId,
       () => resolveSplitTargetGroupId(event),
-      placementWorkspaceId
+      placementWorkspaceId,
+      scope?.executionHostId
     )
   }
   const panelActions: SourceControlPanelActions = {
@@ -124,13 +122,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
       }
     />
   ) : null
+  const panelContent = <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
+  // The task folder's repository picker already lists its repositories.
+  const { activeWorktree } = props
+  const isTaskFolderMember =
+    scope?.presentation === 'panel' ||
+    (!!activeWorktree.taskFolderRoot && (activeWorktree.taskFolderMembers?.length ?? 0) > 1)
 
   return (
     <>
       <div
         ref={setSourceControlRoot}
         className={
-          model.scope
+          embedded
             ? 'relative flex flex-col overflow-hidden'
             : 'relative flex h-full flex-col overflow-hidden'
         }
@@ -194,44 +198,26 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
           className={cn(
             // Focused controls after the sticky file-list header scroll clear of it. Sections stay
             // direct children: the virtualized lists re-measure their offset from scroller children.
-            'relative flex flex-1 flex-col overflow-auto scrollbar-sleek pt-1 [&>[data-file-list-header]~*_*]:scroll-mt-[38px]',
+            'relative flex flex-1 flex-col overflow-auto scrollbar-sleek scrollbar-sleek-contained pt-1 [&>[data-file-list-header]~*_*]:scroll-mt-[38px]',
             // Scroll anchoring would re-anchor to a vanished result row and move the stuck filter input.
             !embedded && (filterExpanded || filterQuery.trim()) && '[overflow-anchor:none]'
           )}
-          style={{ paddingBottom: selectedKeys.size > 0 ? 50 : undefined }}
         >
           <ProjectSecretsMissingBanner
             repoId={props.activeWorktree.repoId}
             projectId={props.activeWorktree.projectId}
             hostId={props.activeWorktree.hostId}
           />
-          {taskFolderRoute && props.activeWorktree.taskFolderRoot ? (
-            <TaskFolderUnifiedSourceControl
-              key={JSON.stringify([
-                taskFolderRoute.hostId,
-                props.activeWorktree.id,
-                props.activeWorktree.taskFolderId
-              ])}
-              taskFolderId={props.activeWorktree.taskFolderId}
-              route={taskFolderRoute}
-              taskFolderRoot={props.activeWorktree.taskFolderRoot}
-              members={props.activeWorktree.taskFolderMembers ?? []}
-              anchorCheckoutPath={worktreePath}
-              anchorRetry={
-                model.isCommitting
-                  ? 'commit'
-                  : model.inFlightRemoteOpKind === 'push' ||
-                      model.inFlightRemoteOpKind === 'force_push' ||
-                      model.inFlightRemoteOpKind === 'publish'
-                    ? 'push'
-                    : null
-              }
-              anchorContent={
-                <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
-              }
-            />
+          {isTaskFolderMember ? (
+            panelContent
           ) : (
-            <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
+            <WorkspaceNestedReposSourceControl
+              key={activeWorktree.id}
+              hostId={activeWorktree.hostId}
+              worktreeId={activeWorktree.id}
+              workspaceRoot={worktreePath}
+              anchorContent={panelContent}
+            />
           )}
         </div>
 

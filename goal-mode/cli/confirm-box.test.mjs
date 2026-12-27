@@ -23,6 +23,18 @@ const CODEX = [
   '  3. No, and tell Codex what to do differently (esc)',
   '  Press enter to confirm or esc to cancel'
 ]
+// TRAE CLI 0.221.0,2026-12-13 实测。
+const TRAE = [
+  '    Would you like to run the following command?',
+  '   Reason:  mkdir -p /tmp/out && printf ok > /tmp/out/ok.txt',
+  '  $  mkdir  - p  /tmp/out  &&   printf   ok   >  /tmp/out/ok.txt',
+  ' ❯ 1. Yes, proceed (y)                                                ',
+  '  2. Yes, switch this session to  auto  mode ( r )',
+  ' 3. Yes, switch this session to  full access  mode ( f )',
+  "  4. Yes, and don't ask again for commands that start with `mkdir -p /tmp/out` ( p )",
+  '  5. No, and tell TRAE CLI what to do differently ( esc )',
+  '   enter  confirm  |   esc  cancel'
+]
 const CLAUDE_TRUST = [
   ' Quick safety check: Is this a project you created or one you trust?',
   ' ❯ No, exit',
@@ -46,6 +58,9 @@ test('认得出两家的确认框,包括子 agent 发起的', () => {
   assert.equal(findConfirmBox(CLAUDE, 'claude')?.family, 'claude')
   assert.equal(findConfirmBox(CODEX, 'codex')?.family, 'codex')
   assert.equal(findConfirmBox(CODEX, null)?.family, 'codex', '不知道家族时两家都试')
+  assert.equal(findConfirmBox(TRAE, 'trae')?.family, 'trae')
+  assert.equal(findConfirmBox(TRAE, null)?.family, 'trae')
+  assert.equal(findConfirmBox(TRAE, 'codex'), null, 'TRAE 的页脚不是 codex 的')
   assert.match(findConfirmBox(CLAUDE, 'claude').text, /^ Do you want to proceed\?/)
 })
 

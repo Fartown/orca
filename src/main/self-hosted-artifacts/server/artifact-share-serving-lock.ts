@@ -1,5 +1,5 @@
 import { mkdir } from 'node:fs/promises'
-import { lock } from 'proper-lockfile'
+import { lock } from '../../../shared/filesystem/file-lock'
 import { artifactShareServingLockTarget } from '../store/artifact-share-store-layout'
 
 export type ArtifactShareServingLockRelease = () => Promise<void>

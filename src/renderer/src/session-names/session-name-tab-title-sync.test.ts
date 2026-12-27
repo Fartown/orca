@@ -6,12 +6,15 @@ import type {
 import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-types'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
-import { aiVaultTitleSyncInputsChanged } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync-inputs'
+import { storedAiVaultTitlesChanged } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-freshness'
+import { createAiVaultTitleRequestTracker } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-requests'
 import { startAiVaultTabTitleSync } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync'
 import { createSessionNameStore } from './session-name-store'
 import type { AppState } from '@/store/types'
 import { registerRuntimeTerminalTab } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
+import { LiveTabTitleStore } from '@/store/keyed-subscriptions/live-tab-title-store'
+import { subscribeLivePaneRetitles } from './live-pane-retitles'
 
 // Ported from the fork's src/renderer/src/lib/ai-vault-tab-title-sync.test.ts after upstream removed that suite (#42593).
 
@@ -196,7 +199,8 @@ describe('session-name tab title sync', () => {
     const store = makeState({ agent: 'claude', executionHostId: 'local', worktreeId })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the title listener uses only the mounted leaf lookup.
     const manager = {
-      getLeafId: () => '11111111-1111-4111-8111-111111111111'
+      getLeafId: () => '11111111-1111-4111-8111-111111111111',
+      getNumericIdForLeaf: () => 1
     } as unknown as PaneManager
     const unregister = registerRuntimeTerminalTab({
       worktreeId,
@@ -249,7 +253,10 @@ describe('session-name tab title sync', () => {
         '22222222-2222-4222-8222-222222222222'
       ]
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the title listener only reads pane identities.
-      const manager = { getLeafId: (id: number) => leaves[id - 1] } as unknown as PaneManager
+      const manager = {
+        getLeafId: (id: number) => leaves[id - 1],
+        getNumericIdForLeaf: (leafId: string) => leaves.indexOf(leafId) + 1
+      } as unknown as PaneManager
       const unregister = registerRuntimeTerminalTab({
         worktreeId,
         tabId: 'tab-1',
@@ -300,6 +307,65 @@ describe('session-name tab title sync', () => {
       }
     }
   )
+
+  it('rereads a live-layer rename once, ignoring spinner frames and the commit that clears the live layer', async () => {
+    const worktreeId = 'worktree-1'
+    const store = makeState({ agent: 'claude', executionHostId: 'local', worktreeId })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the title listener uses only the mounted leaf lookup.
+    const manager = {
+      getLeafId: () => '11111111-1111-4111-8111-111111111111',
+      getNumericIdForLeaf: () => 1
+    } as unknown as PaneManager
+    const unregister = registerRuntimeTerminalTab({
+      worktreeId,
+      tabId: 'tab-1',
+      getManager: () => manager,
+      getContainer: () => null,
+      getPtyIdForPane: () => null,
+      getTabWideAgentHintLeafId: () => null
+    })
+    const live = new LiveTabTitleStore()
+    const writeLive = (title: string): void => {
+      live.applyUpdates({ paneTitles: [['tab-1', { 1: title }]] })
+    }
+    const names = createSessionNameStore(async () => titleResult('claude', 'First conversation'))
+    const invalidate = vi.fn()
+    const stop = startAiVaultTabTitleSync({
+      ...store,
+      subscribeLivePaneTitles: (listener) =>
+        subscribeLivePaneRetitles(live, () => store.getState().runtimePaneTitlesByTabId, listener),
+      resolveSessionTitles: names.resolveSessionTitles,
+      invalidateSessionNames: invalidate
+    })
+    try {
+      await vi.waitFor(() => expect(storedSlot(store)?.title).toBe('First conversation'))
+      store.publishPaneTitle('⠋ Task A')
+      invalidate.mockClear()
+
+      writeLive('⠙ Task A')
+      expect(invalidate).not.toHaveBeenCalled()
+      writeLive('⠹ Task B')
+      expect(invalidate).toHaveBeenCalledTimes(1)
+
+      // A status change commits the title and the store sync drops the live layer.
+      store.publishPaneTitle('✳ Task B')
+      live.finishStateTransitionSync({
+        paneDeletes: [['tab-1', undefined]],
+        paneNotifyOnly: new Set(),
+        terminalDeletes: [],
+        terminalNotifyOnly: new Set(),
+        labelDeletes: [],
+        labelNotifyOnly: new Set()
+      })
+      invalidate.mockClear()
+      writeLive('✳ Task B')
+      expect(invalidate).not.toHaveBeenCalled()
+    } finally {
+      stop()
+      names.reset()
+      unregister()
+    }
+  })
 
   it('projects a shared-cache rename into a sleeping tab without a request feedback loop', async () => {
     const store = makeState({
@@ -352,7 +418,8 @@ describe('session-name tab title sync', () => {
       }
     } as AppState
 
-    expect(aiVaultTitleSyncInputsChanged(current, previous)).toBe(true)
+    const { byTabId } = createAiVaultTitleRequestTracker().snapshot(previous)
+    expect(storedAiVaultTitlesChanged(current, previous, byTabId)).toBe(true)
   })
 
   it.each(['claude', 'codex'] as const)(

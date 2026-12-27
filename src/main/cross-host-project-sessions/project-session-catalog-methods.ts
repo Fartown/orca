@@ -14,6 +14,7 @@ export const PROJECT_SESSION_CATALOG_METHODS = [
     name: 'projectSessions.getProjectCatalog',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ProjectSessionCatalogParams,
     handler: (params, ctx) => {
       const listenerToken = registerProjectSessionListener(ctx, params)
@@ -24,6 +25,7 @@ export const PROJECT_SESSION_CATALOG_METHODS = [
     name: 'projectSessions.listClientSessions',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ProjectSessionClientListParams,
     handler: async (params, ctx) => {
       if (

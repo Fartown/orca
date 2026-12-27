@@ -24,14 +24,14 @@ import {
   getTerminalTabOwnerWorktreeId
 } from '../../ownership/terminal-tab-owner-index'
 import { getTabIdFromPaneKey } from '../../pty/terminal-pty-identities'
-import type { TerminalSlice, TerminalStoreGet, TerminalStoreSet } from '../../terminal-state'
-import { sessionNameSlotEqual } from '../../../../../../shared/session-names/session-name-slot'
+import type { TerminalSlice } from '../../terminal-state'
+import { sessionNameSlotEqual } from '#shared/session-names/session-name-slot-equal'
 import type { StoreApi } from 'zustand'
-import type { AppState } from '../../../types'
+import type { AppState, AppStoreGet, AppStoreSet } from '../../../types'
 
 export function createTerminalTabPresentationActions(
-  set: TerminalStoreSet,
-  get: TerminalStoreGet,
+  set: AppStoreSet,
+  get: AppStoreGet,
   api?: Pick<StoreApi<AppState>, 'getState' | 'subscribe'>
 ): Pick<
   TerminalSlice,

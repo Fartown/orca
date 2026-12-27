@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dispatchAppMenuPasteEvent } from '@/lib/clipboard/menu/app-menu-paste'
 import { registerTerminalPanePasteListeners } from '@/components/terminal-pane/input/paste/terminal-pane-paste-listeners'
-import type { TerminalPaneCloseController } from '@/components/terminal-pane/layout/close/use-terminal-pane-close-actions'
+import type { TerminalPaneGroups } from '@/components/terminal-pane/controller/terminal-pane-groups'
 import type { TerminalPanePasteExecution } from '@/components/terminal-pane/input/paste/terminal-pane-paste-execution'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 
@@ -46,15 +46,16 @@ describe('terminal-only paste', () => {
     container.append(pane.container, sibling.container)
     document.body.append(container)
     const pasteFromClipboard = vi.fn()
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the listeners use only these controller fields.
-    const controller = {
-      forceBracketedMultilineTextPaste: false,
-      keybindings: {},
-      worktreeId: 'workspace',
-      managerRef: { current: { getActivePane: () => pane, getPanes: () => [pane, sibling] } },
-      paneTransportsRef: { current: new Map() },
-      setTerminalError: vi.fn()
-    } as unknown as TerminalPaneCloseController
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the listeners use only these group fields.
+    const groups = {
+      tabSurface: { worktreeId: 'workspace' },
+      paneHost: {
+        managerRef: { current: { getActivePane: () => pane, getPanes: () => [pane, sibling] } },
+        paneTransportsRef: { current: new Map() }
+      },
+      errors: {},
+      config: { forceBracketedMultilineTextPaste: false, keybindings: {} }
+    } as unknown as Pick<TerminalPaneGroups, 'tabSurface' | 'paneHost' | 'errors' | 'config'>
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these are the execution callbacks read by the listener.
     const execution = {
       pasteFromClipboard,
@@ -62,8 +63,8 @@ describe('terminal-only paste', () => {
       resolvePaneProtectedMultilinePasteOptions: () => undefined
     } as unknown as TerminalPanePasteExecution
     dispose = registerTerminalPanePasteListeners({
+      ...groups,
       container,
-      controller,
       execution,
       isMac: false,
       shortcutPlatform: 'win32'

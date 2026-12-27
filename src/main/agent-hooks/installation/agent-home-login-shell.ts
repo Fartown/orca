@@ -5,11 +5,7 @@ import { runProcess } from '@orca/process-host'
 const AGENT_HOME_MAX_LENGTH = 4096
 const AGENT_HOME_PROBE_TIMEOUT_MS = 8_000
 
-type AgentHomeEnvName = 'GROK_HOME' | 'KIRO_HOME'
-
-function defaultAgentHome(home: string, dirName: string): string {
-  return `${home.replace(/\/+$/, '') || home}/${dirName}`
-}
+type AgentHomeEnvName = 'GROK_HOME' | 'KIRO_HOME' | 'TRAE_HOME' | 'TRAECLI_HOME'
 
 function hasControlCharacter(value: string): boolean {
   return Array.from(value).some((character) => {
@@ -67,20 +63,6 @@ async function readLoginShellAgentHome(
   }
 }
 
-export async function resolveLoginShellGrokHome(
-  home: string,
-  signal?: AbortSignal
-): Promise<string> {
-  return (await readLoginShellAgentHome('GROK_HOME', signal)) ?? defaultAgentHome(home, '.grok')
-}
-
-export async function resolveLoginShellKiroHome(
-  home: string,
-  signal?: AbortSignal
-): Promise<string> {
-  return (await readLoginShellAgentHome('KIRO_HOME', signal)) ?? defaultAgentHome(home, '.kiro')
-}
-
 /** SSH hosts may lack profile-only agent homes; adopt them before installers choose paths. */
 export async function adoptLoginShellAgentHomes(
   env: NodeJS.ProcessEnv = process.env
@@ -88,7 +70,7 @@ export async function adoptLoginShellAgentHomes(
   if (process.platform === 'win32') {
     return
   }
-  const names: AgentHomeEnvName[] = ['GROK_HOME', 'KIRO_HOME']
+  const names: AgentHomeEnvName[] = ['GROK_HOME', 'KIRO_HOME', 'TRAE_HOME', 'TRAECLI_HOME']
   await Promise.all(
     names
       .filter((name) => !env[name])

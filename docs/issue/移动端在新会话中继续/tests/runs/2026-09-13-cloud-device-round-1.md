@@ -11,7 +11,7 @@ updated: 2026-09-13
 ## 1. 执行信息
 
 - 执行时间：2026-09-13 18:20–18:30。
-- 测试环境：BITS 云真机 小米 15（`24129PN74C`，Android 15），`adb connect 10.76.222.14:35469`；App `com.stably.orca.mobile` arm64-v8a debug 包，JS 由本机 Metro（`http://10.95.173.189:8081`）加载本分支代码；主机为 `mobile/scripts/mock-server.ts`（`PORT=6769`，让开用户在跑的 Orca 占用的 6768）。
+- 测试环境：云真机 小米 15（Android 15），经 `adb connect` 连接；App `com.stably.orca.mobile` arm64-v8a debug 包，JS 由本机 Metro 加载本分支代码；主机为 `mobile/scripts/mock-server.ts`（`PORT=6769`，让开用户在跑的 Orca 占用的 6768）。
 - 代码版本或 Commit：`feat/mobile-session-continuation` @ `ba4bfaa18`，外加一处仅用于本轮的临时 fixture（会话结束后已 `git checkout` 还原）。
 - 执行人：zhangchao.zc。
 - 覆盖范围：TC-001 ~ TC-005；TC-006 部分；TC-007、TC-008 未执行。

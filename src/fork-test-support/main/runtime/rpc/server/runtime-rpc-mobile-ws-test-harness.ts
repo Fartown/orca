@@ -24,16 +24,6 @@ export function nextWsMessage(ws: WebSocket): Promise<string> {
   })
 }
 
-export function waitForWsClose(ws: WebSocket): Promise<void> {
-  return new Promise((resolve) => {
-    if (ws.readyState === ws.CLOSED) {
-      resolve()
-      return
-    }
-    ws.once('close', () => resolve())
-  })
-}
-
 export type AuthenticatedMobileWs = {
   ws: WebSocket
   sharedKey: Uint8Array
@@ -65,10 +55,6 @@ export async function authenticateMobileWsSession(
   })
 
   return { ws, sharedKey }
-}
-
-export async function authenticateMobileWs(pairingUrl: string): Promise<WebSocket> {
-  return (await authenticateMobileWsSession(pairingUrl)).ws
 }
 
 export function sendEncryptedWsRequest(

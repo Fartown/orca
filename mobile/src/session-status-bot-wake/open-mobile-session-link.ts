@@ -11,6 +11,8 @@ import {
 } from '../../../src/shared/agent-session/view/open-structured-agent-session'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/structured-agent-session-projection'
 import type { SessionLink } from '../../../src/shared/session-status-bot-wake/session-link'
+import { botGroupRouteHref } from '../bots/bot-group-room-host'
+import type { MobileGroupRoomTarget } from '../session/native-chat/agent-session/mobile-group-member-room'
 import { mobileStructuredSessionOpenMessage } from '../session/native-chat/agent-session/mobile-structured-session-open-message'
 import { openMobileStructuredSession } from '../session/native-chat/agent-session/open-mobile-structured-session'
 import type { MobileSessionRouteParams } from '../session/mobile-session-route'
@@ -42,6 +44,7 @@ export type MobileSessionLinkScope = {
   hostId: string
   executionHost: ExecutionHostId | undefined
   open: (params: MobileSessionRouteParams) => void
+  openRoom: (href: string) => void
   showToast: (message: string, duration?: number) => void
 }
 
@@ -50,7 +53,7 @@ type Place = { worktreeId: string; paneKey: string }
 async function locateSession(
   client: RpcClient,
   address: string
-): Promise<Place | { failure: StructuredSessionOpenFailure }> {
+): Promise<Place | MobileGroupRoomTarget | { failure: StructuredSessionOpenFailure }> {
   const deadline = Date.now() + 15_000
   const current = (): boolean => client.getState() === 'connected' && Date.now() < deadline
   // A terminal agent's pane comes from its host; the party lookup below only knows chats.
@@ -81,6 +84,8 @@ async function locateSession(
         worktreeId: result.target.worktreeId,
         paneKey: chatPaneKey(result.target.sessionId)
       }
+    case 'room':
+      return result
     case 'terminal':
       return openMobileAgentMessageTerminal(client, result.handle, current, deadline)
     case 'failed':
@@ -120,6 +125,10 @@ export async function openMobileSessionLink(
   }))
   if ('failure' in found) {
     fail(found.failure)
+    return
+  }
+  if ('groupId' in found) {
+    scope.openRoom(botGroupRouteHref(scope.hostId, found.groupId, named, found.threadId))
     return
   }
   scope.open({

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { GoalAcceptanceDraftResult } from './goal-acceptance-draft-contract'
+import { GOAL_GUARD_AGENTS } from './goal-guard-agents'
 
 export const GoalCriterionSchema = z.object({
   id: z.string().uuid(),
@@ -23,7 +24,7 @@ export const GoalDraftFieldsSchema = z.object({
   extraChecks: z.string().max(64_000),
   checkAll: z.boolean(),
   onBlocked: z.enum(['ask', 'verify']),
-  judge: z.enum(['none', 'claude', 'codex']),
+  judge: z.enum(['none', ...GOAL_GUARD_AGENTS]),
   maxTurns: z.string().max(100),
   maxMinutes: z.string().max(100),
   checkTimeoutSeconds: z.string().max(100)
@@ -46,7 +47,7 @@ export const GoalEditorDraftContentSchema = z.object({
         .object({
           worktree: z.string(),
           objective: z.string(),
-          judge: z.enum(['claude', 'codex']),
+          judge: z.enum(GOAL_GUARD_AGENTS),
           acceptanceContext: z.string().optional()
         })
         .optional()

@@ -21,7 +21,7 @@ const { resolveAuthorizedPathMock } = vi.hoisted(() => ({
   resolveAuthorizedPathMock: vi.fn<(targetPath: string) => Promise<unknown>>()
 }))
 
-vi.mock('../ipc/filesystem/access/filesystem-auth', async (importOriginal) => ({
+vi.mock('../filesystem/access/filesystem-auth', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   resolveAuthorizedPath: resolveAuthorizedPathMock
 }))

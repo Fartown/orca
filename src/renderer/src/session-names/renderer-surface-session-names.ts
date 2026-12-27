@@ -8,7 +8,10 @@ import {
   isAiVaultTitleAgent,
   type AiVaultSessionTitle
 } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
-import { findBotGroupRoomOfSession, isBotGroupMemberSession } from '../../../shared/bots/bot-group'
+import {
+  findBotGroupRoomOfSession,
+  isBotGroupMemberSession
+} from '../../../shared/bots/groups/bot-group'
 import {
   parseExecutionHostId,
   type ExecutionHostId
@@ -19,10 +22,10 @@ import {
   resolveTerminalTabTitle,
   resolveUnifiedTabLabel
 } from '../../../shared/workspace-layout/tab-groups/tab-title-resolution'
-import type { StructuredTab } from '@/components/native-chat/session/status/structured-agent-session-tabs'
-import { tabFromWorktreeAttributedStatusEntry } from '@/components/sidebar/workspace-card/activity/worktree-agent-row-fallback-tab'
+import type { StructuredTab } from '@/runtime/native-chat/tab-inventory/structured-agent-session-tabs'
+import { tabFromWorktreeAttributedStatusEntry } from '@/store/slices/agent-status/projection/worktree-agent-row-fallback-tab'
 import { resolveAgentRowPaneLiveTitle } from '@/components/dashboard/rows/agent-row-pane-live-title'
-import { getReachableRuntimeEnvironmentIds } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+import { getReachableRuntimeEnvironmentIds } from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { readBots } from '@/lib/bot-catalog'
 import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import { canonicalSessionTitleKey, getCanonicalSessionTitle } from '@/lib/canonical-session-titles'

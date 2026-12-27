@@ -1,7 +1,7 @@
 import type React from 'react'
 import { FileCode, ListTree } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ShareDocument } from './viewer-document'
 
@@ -28,22 +28,24 @@ function HeaderAction({
 
 export function ShareViewerHeader({
   document: shared,
+  original,
   tableOfContentsOpen,
   onToggleTableOfContents
 }: {
   document: ShareDocument
-  tableOfContentsOpen: boolean
-  onToggleTableOfContents: () => void
+  original?: string
+  tableOfContentsOpen?: boolean
+  onToggleTableOfContents?: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const directory = shared.relativePath.split('/').slice(0, -1).join('/')
-  const tocLabel = translate(
+  const tocLabel = t(
     'auto.components.selfHostedArtifacts.shareViewer.tableOfContents',
     'Table of Contents'
   )
-  const sourceLabel = translate(
-    'auto.components.selfHostedArtifacts.shareViewer.viewSource',
-    'View Markdown source'
-  )
+  const sourceLabel = original
+    ? t('auto.components.editor.EditorPanelHeader.a10d9b8337', 'Open file')
+    : t('auto.components.selfHostedArtifacts.shareViewer.viewSource', 'View Markdown source')
   return (
     <TooltipProvider delayDuration={300}>
       <header className="flex min-h-10 shrink-0 items-center gap-1 border-b border-border/70 bg-editor-surface px-3">
@@ -56,30 +58,32 @@ export function ShareViewerHeader({
           ) : null}
         </div>
         <span className="hidden shrink-0 px-1 text-xs text-muted-foreground md:inline">
-          {translate(
+          {t(
             'auto.components.selfHostedArtifacts.shareViewer.sharedFrom',
             'Shared from Orca on {{computer}}',
             { computer: shared.computer }
           )}
         </span>
-        <HeaderAction label={tocLabel}>
-          <button
-            type="button"
-            className={cn(
-              HEADER_ACTION_CLASS_NAME,
-              tableOfContentsOpen ? 'bg-accent text-foreground' : 'text-muted-foreground'
-            )}
-            aria-label={tocLabel}
-            aria-pressed={tableOfContentsOpen}
-            onClick={onToggleTableOfContents}
-          >
-            <ListTree size={14} />
-          </button>
-        </HeaderAction>
+        {onToggleTableOfContents ? (
+          <HeaderAction label={tocLabel}>
+            <button
+              type="button"
+              className={cn(
+                HEADER_ACTION_CLASS_NAME,
+                tableOfContentsOpen ? 'bg-accent text-foreground' : 'text-muted-foreground'
+              )}
+              aria-label={tocLabel}
+              aria-pressed={tableOfContentsOpen}
+              onClick={onToggleTableOfContents}
+            >
+              <ListTree size={14} />
+            </button>
+          </HeaderAction>
+        ) : null}
         <HeaderAction label={sourceLabel}>
           <a
             className={cn(HEADER_ACTION_CLASS_NAME, 'text-muted-foreground')}
-            href="?raw=1"
+            href={original ?? '?raw=1'}
             aria-label={sourceLabel}
           >
             <FileCode size={14} />

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
-import { createWorktreeEventRuntime } from '../hooks/ipc-events/workspace-catalog/worktree-event-runtime'
+import { createWorktreeEventRuntime } from '@/app-shell/ipc-events/workspace-catalog/worktree-event-runtime'
 
 const { callRuntimeRpc, activateAndRevealWorktree, activateAndRevealWorkspace } = vi.hoisted(
   () => ({

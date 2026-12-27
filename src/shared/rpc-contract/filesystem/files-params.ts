@@ -31,7 +31,10 @@ export const FilePathSearch = lazyZodSchema(() =>
     query: z.string().max(QUICK_OPEN_REMOTE_QUERY_MAX_CODE_UNITS).default(''),
     limit: z.number().int().positive().max(32).default(16),
     excludePaths: z.array(z.string()).optional(),
-    mode: z.literal('quick-open').optional()
+    mode: z.literal('quick-open').optional(),
+    // One opened search box; the host may answer it from its cached file list.
+    inventorySession: z.string().max(64).optional(),
+    awaitRefresh: z.boolean().optional()
   })
 )
 
@@ -101,7 +104,9 @@ export const FileOpenTab = lazyZodSchema(() =>
 export const FileOpenDiff = lazyZodSchema(() =>
   FileOpenTarget.extend({
     staged: z.boolean().optional(),
-    oldPath: z.string().optional()
+    oldPath: z.string().optional(),
+    // For a typed path, which may follow the disk's letter case instead of Git's.
+    matchTrackedLetterCase: z.boolean().optional()
   })
 )
 
@@ -173,6 +178,7 @@ export const FileSearch = lazyZodSchema(() =>
     useRegex: z.boolean().optional(),
     includePattern: z.string().optional(),
     excludePattern: z.string().optional(),
+    includeSkipsIgnored: z.boolean().optional(),
     maxResults: z.number().int().positive().optional()
   })
 )

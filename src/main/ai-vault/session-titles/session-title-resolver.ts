@@ -5,6 +5,7 @@ import {
   type AiVaultSessionTitleRequest,
   type AiVaultSessionTitlesResult
 } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
+import { isCodexSessionRolloutFileName } from '../../codex/history/rollouts/codex-session-file-listing'
 import { listAiVaultSessions } from '../listing/cached-session-list'
 import { resolveAiVaultSessionTitlesInBackground } from '../scan-service/session-scanner-background'
 import type { AiVaultSession } from '../../../shared/ai-vault/contracts/ai-vault-types'
@@ -25,7 +26,8 @@ function normalizeRequest(request: AiVaultSessionTitleRequest): AiVaultSessionTi
     !transcriptPath ||
     transcriptPath.length > TRANSCRIPT_PATH_MAX_LENGTH ||
     hasUnsafeProviderSessionIdChars(transcriptPath) ||
-    extname(transcriptPath).toLowerCase() !== '.jsonl'
+    (extname(transcriptPath).toLowerCase() !== '.jsonl' &&
+      !(request.agent === 'codex' && isCodexSessionRolloutFileName(transcriptPath.toLowerCase())))
   ) {
     return { agent: request.agent, sessionId }
   }

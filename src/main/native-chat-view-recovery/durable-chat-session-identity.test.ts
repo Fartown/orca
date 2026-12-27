@@ -7,7 +7,7 @@ import {
 } from './durable-chat-transcript-boundary'
 import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { ExactWorkerProviderSession } from '../../shared/orchestration/workers/orchestration-worker-output'
-import { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { DurableChatPrompts } from './durable-chat-prompt-runtime'
 
 function fixture() {
   const row: AgentStatusIpcPayload = {
@@ -47,30 +47,15 @@ function fixture() {
 describe('durable Chat provider ownership', () => {
   it('requires an exact original process and a new provider turn, retaining proof through Stop but not OSC or replay', () => {
     const f = fixture()
-    const runtime = new OrcaRuntimeService(null)
-    vi.spyOn(runtime, 'getTerminalPromptRequestBinding').mockReturnValue({
-      ptyId: 'pty',
-      processIncarnation: 'inc',
-      generation: 0
+    const prompts = new DurableChatPrompts({
+      sessions: f.runtime,
+      readBinding: () => ({ ptyId: 'pty', processIncarnation: 'inc', generation: 0 }),
+      hasRestoredReceipt: () => false,
+      getPtyAgent: () => 'codex',
+      readWaitScreen: async () => null,
+      assertInputAdmitted: () => {},
+      writeSettled: () => undefined
     })
-    vi.spyOn(runtime, 'getExactWorkerProviderSession').mockImplementation(
-      f.runtime.getExactWorkerProviderSession
-    )
-    vi.spyOn(runtime, 'getAgentProviderSessionRows').mockImplementation(
-      f.runtime.getAgentProviderSessionRows
-    )
-    vi.spyOn(runtime, 'readObservedAgentStatusPaneIdentityFn').mockImplementation(
-      f.runtime.readObservedAgentStatusPaneIdentityFn
-    )
-    vi.spyOn(runtime, 'getAgentStatusTerminalHandleForPaneKey').mockImplementation(
-      f.runtime.getAgentStatusTerminalHandleForPaneKey
-    )
-    vi.spyOn(runtime, 'getAgentStatusOrchestrationContextForPaneKey').mockImplementation(
-      f.runtime.getAgentStatusOrchestrationContextForPaneKey
-    )
-    vi.spyOn(runtime, 'getTerminalProcessIncarnation').mockImplementation(
-      f.runtime.getTerminalProcessIncarnation
-    )
     f.row.turnStartedAt = 110
     f.row.observation = {
       origin: 'hook',
@@ -81,10 +66,10 @@ describe('durable Chat provider ownership', () => {
       observedAt: 120
     }
     const verify = () =>
-      runtime.verifyRestoredChatProviderSession('canonical', 'pty', 'inc', 'session', 100)
+      prompts.verifyRestoredProviderSession('canonical', 'pty', 'inc', 'session', 100)
     expect(verify()).toBe(true)
     expect(
-      runtime.verifyRestoredChatProviderSession('canonical', 'pty', 'old-inc', 'session', 100)
+      prompts.verifyRestoredProviderSession('canonical', 'pty', 'old-inc', 'session', 100)
     ).toBe(false)
     f.row.observation.origin = 'osc'
     expect(verify()).toBe(false)
@@ -120,6 +105,7 @@ describe('durable Chat provider ownership', () => {
     )
     expect(durableChatSubmissionSession(f.runtime, 'canonical', 'session', true)).toEqual({
       session: f.row.providerSession,
+      agent: 'codex',
       sessionUnverifiedAtSubmit: true
     })
     f.row.providerSession = { key: 'session_id', id: 'different-session' }
@@ -194,6 +180,25 @@ describe('durable Chat provider ownership', () => {
       f.exact.providerSession
     )
     f.row.launchToken = 'old-launch'
+    expect(() => durableChatProviderSession(f.runtime, 'canonical', 'session')).toThrow(
+      'terminal_handle_stale'
+    )
+  })
+
+  it('binds a TRAE pane only to its own TRAE row, never to a Codex row on the same pane', () => {
+    const f = fixture()
+    f.exact.agent = 'trae'
+    expect(() => durableChatSubmissionSession(f.runtime, 'canonical', 'session', false)).toThrow(
+      'terminal_handle_stale'
+    )
+    f.row.agentType = 'trae'
+    expect(durableChatSubmissionSession(f.runtime, 'canonical', 'session', false)).toEqual({
+      session: f.exact.providerSession,
+      agent: 'trae',
+      sessionUnverifiedAtSubmit: false
+    })
+    f.exact.agent = 'claude'
+    f.row.agentType = 'claude'
     expect(() => durableChatProviderSession(f.runtime, 'canonical', 'session')).toThrow(
       'terminal_handle_stale'
     )

@@ -318,7 +318,7 @@ flowchart TD
 1. 宿主控制服务负责短请求、身份核对、操作收据与驱动协调；独立进程执行循环。React、插件 worker、Electron 窗口都不拥有长循环。
 2. 复用已有 runtime RPC 和 `RuntimeClientTarget`。同一请求从创建到回读锁定 execution authority；失联不回退本机。
 3. 目标身份与 workspace 排他锁分离。一个工作区可以保留多条历史目标，但同一执行范围只能有一个驱动，而且 Agent 仍在执行时不能因驱动退出就放开冲突闸口。
-4. [SSH 执行边界](../../../reference/ssh-execution-boundary.md)：执行主机拥有文件、Git、进程和验收；进程判定只使用 `live / unverifiable / exited`。
+4. [SSH 执行边界](../../../agents-md-refs/ssh-execution-boundary.md)：执行主机拥有文件、Git、进程和验收；进程判定只使用 `live / unverifiable / exited`。
 5. [远端协议兼容](../../../reference/remote-wire-compatibility.md)：现有 RPC envelope 不变，不新增 stream opcode；新方法需探测，未知字段/旧服务有明确降级。
 6. 遵守 [STYLEGUIDE](../../../STYLEGUIDE.md) 和 `src/renderer/src/assets/main.css`；复用 Button、Sheet、Select/Command、Badge、Tooltip 等，不新增颜色或阴影体系。跨平台修饰键和实际绑定保持一致。
 7. 子进程用 `src/shared/child-process/`；Windows 不使用裸 `.cmd` 或 `shell:true`，需要 shell 语法的验收显式选平台 shell 并走既有封装。Git 操作遵守 [Git 兼容约束](../../../reference/git-compatibility.md)，不扩大旧 snapshot 的版本假设。
@@ -917,7 +917,7 @@ WP1/2 是可演示的先行单元，但不能据此宣称 REQ-118/REQ-120 或整
 ### 当前事实与规范
 
 - [主需求](../requirements/Goal目标模式.md)、[Journal](../journal.md)、[旧实现基线](Goal目标模式技术说明.md)、[既有测试规格（待更新）](../tests/cases/Goal功能测试.md)。
-- [STYLEGUIDE](../../../STYLEGUIDE.md)、[SSH 执行边界](../../../reference/ssh-execution-boundary.md)、[远端协议兼容](../../../reference/remote-wire-compatibility.md)、[Git 兼容约束](../../../reference/git-compatibility.md)。
+- [STYLEGUIDE](../../../STYLEGUIDE.md)、[SSH 执行边界](../../../agents-md-refs/ssh-execution-boundary.md)、[远端协议兼容](../../../reference/remote-wire-compatibility.md)、[Git 兼容约束](../../../reference/git-compatibility.md)。
 - [架构门禁](../../../../config/architecture-policies.jsonc)、[门禁检查脚本](../../../../config/scripts/check-architecture-policies.mjs)。
 - [Issues 可用性探测](../../../../src/main/issues/issue-feature-readiness.ts)、[Issues RPC 与准入](../../../../src/main/runtime/rpc/methods/issues.ts)、[Issues 同步门](../../../../src/renderer/src/issues/IssueDomainSyncGate.tsx)、[Issues domain store](../../../../src/renderer/src/issues/issues-domain-store.ts)、[hook 轮次证据](../../../../src/main/issues/round-record-ingestor.ts)。
 - [AgentHookServer](../../../../src/main/agent-hooks/server.ts)、[PTY 判定词汇](../../../../src/shared/pty-liveness-verdict.ts)、[Agent 状态词汇](../../../../src/shared/agent-status-types.ts)。

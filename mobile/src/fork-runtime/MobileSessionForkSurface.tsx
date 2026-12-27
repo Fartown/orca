@@ -3,16 +3,16 @@ import { MobileSessionFileAttachmentsScope } from '../file-attachment-upload/Mob
 import { MobileSessionContinuationScope } from '../session-continuation/MobileSessionContinuationSheet'
 import { MobileSessionLinkScope } from '../session-status-bot-wake/MobileSessionLinkScope'
 import { MobileSessionSurface as UpstreamMobileSessionSurface } from '../session/MobileSessionSurface'
-import type { MobileSessionController } from '../session/use-mobile-session-controller'
+import type { MobileSessionGroups } from '../session/mobile-session-groups'
 
 export function MobileSessionSurface({
   controller
 }: {
-  controller: MobileSessionController
+  controller: MobileSessionGroups
 }): React.JSX.Element {
   return (
     <MobileSessionContinuationScope controller={controller}>
-      <MobileSessionFileAttachmentsScope files={controller.fileAttachments}>
+      <MobileSessionFileAttachmentsScope files={controller.attachments.fileAttachments}>
         <MobileSessionLinkScope controller={controller}>
           <UpstreamMobileSessionSurface controller={controller} />
         </MobileSessionLinkScope>

@@ -25,6 +25,8 @@ import {
 } from '../../../../src/shared/file-preview/svg-document'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { MobileImageViewer } from '../../files/media/presentation/MobileImageViewer'
+import { MobileImageViewerActions } from '../../session/native-chat/visual/MobileImageViewerActions'
+import { mermaidOnPage } from '../../markdown-embed-blocks/mermaid-on-page'
 import { pageMermaidRenderer } from './mermaid-page-renderer'
 
 export type MermaidDiagramProps = {
@@ -140,24 +142,42 @@ export const MermaidDiagram = memo(function MermaidDiagram({ source, base }: Mer
   )
 })
 
-function ExpandedDiagram({ svg, onClose }: { svg: string; onClose: () => void }) {
+export function ExpandedDiagram({
+  svg,
+  label,
+  onClose
+}: {
+  svg: string
+  label?: string
+  onClose: () => void
+}) {
   const t = useMobileTranslation()
+  const { bgBase } = useMobileColors()
   // An <img> never runs the markup, and the viewer redraws the vector at every zoom.
-  const uri = useMemo(() => svgMarkupDataUri(svg), [svg])
+  const uri = useMemo(() => svgMarkupDataUri(mermaidOnPage(svg, bgBase)), [bgBase, svg])
   const size = useMemo(() => readSvgIntrinsicSize(svg), [svg])
   return (
     <MobileImageViewer
       uri={uri}
       size={size}
       upscale
-      label={t('components.mermaidDiagram.label', 'Mermaid diagram')}
+      label={label ?? t('components.mermaidDiagram.label', 'Mermaid diagram')}
+      actions={MobileImageViewerActions}
       onClose={onClose}
     />
   )
 }
 
 /** The frame and label, so a diagram and its fallback sit in the same box. */
-function MermaidFrame({ children, onExpand }: { children: ReactNode; onExpand?: () => void }) {
+export function MermaidFrame({
+  children,
+  onExpand,
+  label = 'mermaid'
+}: {
+  children: ReactNode
+  onExpand?: () => void
+  label?: string
+}) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -165,7 +185,7 @@ function MermaidFrame({ children, onExpand }: { children: ReactNode; onExpand?: 
   return (
     <View style={styles.frame} testID="mermaid-diagram">
       <View style={styles.label}>
-        <Text style={styles.labelText}>mermaid</Text>
+        <Text style={styles.labelText}>{label}</Text>
         {onExpand ? (
           <Pressable
             style={({ pressed }) => pressed && pressedStyle}

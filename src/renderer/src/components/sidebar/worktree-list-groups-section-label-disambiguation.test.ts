@@ -3,7 +3,7 @@
  * keep path disambiguation when their native sections stay separate.
  */
 import { describe, expect, it } from 'vitest'
-import { buildRows } from './worktree-list/grouping/build-rows.test-fixture'
+import { buildRows } from '../../../../fork-test-support/renderer/src/components/sidebar/worktree-list/grouping/build-rows.test-fixture'
 import {
   project,
   projectHostSetups,

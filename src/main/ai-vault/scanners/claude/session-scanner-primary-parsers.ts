@@ -1,9 +1,6 @@
-import {
-  remoteSessionContentLines,
-  type RemoteSessionContent
-} from '../../transcripts/remote-session-content-lines'
+import { readTranscriptLines } from '../../../native-chat/transcript-streaming/transcript-stream-lines'
 import { openTranscriptReadStream } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-access'
-import { createInterface } from 'node:readline'
+import { claudeProjectBuckets } from './claude-project-dir-encoding'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -115,12 +112,18 @@ export function consumeClaudeSessionRecord(
   state: ClaudeSessionParseState,
   record: Record<string, unknown>
 ): void {
-  const { accumulator } = state
+  const { accumulator, pendingBucket } = state
 
-  if (typeof record.sessionId === 'string' && record.sessionId.trim()) {
-    accumulator.sessionId = record.sessionId.trim()
-  }
+  accumulator.sessionId = extractString(record.sessionId) ?? accumulator.sessionId
   updateTimeline(accumulator, extractString(record.timestamp))
+  // /cd moves the file. The first matching cwd wins even when later shell paths encode identically.
+  if (accumulator.agent === 'claude' && pendingBucket && record.cwd !== accumulator.cwd) {
+    const cwd = extractString(record.cwd)
+    if (cwd && claudeProjectBuckets(cwd).has(pendingBucket)) {
+      accumulator.cwd = cwd
+      state.pendingBucket = null
+    }
+  }
   updateLatestLocation(accumulator, record)
 
   if (record.type === 'custom-title') {
@@ -238,16 +241,14 @@ export function createClaudeSessionResumeState(
   file: FileWithMtime,
   messages?: TranscriptMessageSink
 ): ResumableSessionParseState {
-  return claudeResumeStateFromParseState(createClaudeSessionParseState(file, messages))
+  return resumeState(createClaudeSessionParseState(file, messages))
 }
 
-function claudeResumeStateFromParseState(
-  state: ClaudeSessionParseState
-): ResumableSessionParseState {
+function resumeState(state: ClaudeSessionParseState): ResumableSessionParseState {
   return {
     consumeLine: (line) => consumeClaudeSessionLine(state, line),
     identity: () => accumulatorSessionIdentity(state.accumulator),
-    clone: () => claudeResumeStateFromParseState(cloneClaudeSessionParseState(state)),
+    clone: () => resumeState(cloneClaudeSessionParseState(state)),
     touchFile: (file) => {
       state.accumulator.modifiedAt = file.modifiedAt
     },
@@ -260,26 +261,10 @@ export async function parseClaudeSessionFile(
   platform: NodeJS.Platform = process.platform,
   messages?: TranscriptMessageSink
 ): Promise<AiVaultSession | null> {
-  const lines = createInterface({
-    input: openTranscriptReadStream(file.path, { encoding: 'utf-8' }, 'scan'),
-    crlfDelay: Infinity
-  })
+  const lines = readTranscriptLines(
+    openTranscriptReadStream(file.path, { encoding: 'utf-8' }, 'scan')
+  )
   return parseClaudeSessionLines({ file, lines, platform, messages })
-}
-
-export async function parseClaudeSessionContent(
-  file: FileWithMtime,
-  content: RemoteSessionContent,
-  platform: NodeJS.Platform = process.platform,
-  options: ParserSessionOptions = {},
-  signal?: AbortSignal
-): Promise<AiVaultSession | null> {
-  return parseClaudeSessionLines({
-    file,
-    lines: remoteSessionContentLines(content, signal),
-    platform,
-    options
-  })
 }
 
 async function parseClaudeSessionLines(args: {

@@ -22,6 +22,11 @@ import {
 } from './bridge-media-verbs'
 import { BRIDGE_FILE_VERBS } from '../../../file-attachment-upload/bridge-file-verbs'
 import { imageParamsSchema, imageResultSchema } from './bridge-image-verbs'
+import {
+  isSafeBridgeRelativePath,
+  videoSaveParamsSchema,
+  videoSaveResultSchema
+} from './bridge-video-save-verb'
 import { BRIDGE_SPEECH_VERB, speechParamsSchema, speechResultSchema } from './bridge-speech-verbs'
 import { BRIDGE_STORE_VERB, storeParamsSchema, storeResultSchema } from './bridge-store-verb'
 import {
@@ -40,7 +45,7 @@ import {
   mobileFileMediaMime,
   PDF_MIME_TYPE
 } from '../../../files/media/mobile-file-media'
-import { BRIDGE_MAX_EXTERNAL_LINK_CHARS } from '../protocol/bridge-caps'
+import { BRIDGE_MAX_EXTERNAL_LINK_CHARS as MAX_URL_CHARS } from '../protocol/bridge-caps'
 
 // Fence native-prefixed requests on-device; desktop allowlist refusal alone would hide leaked forwarding and depend on desktop version.
 // Native replies use existing frames/in-flight caps without runtime _meta; adding a verb needs a table row and handler, never a new frame kind.
@@ -62,26 +67,32 @@ export const BRIDGE_NATIVE_VERB_NAMES = [
   'native.pdf.view',
   'native.document.view',
   'native.file.share',
+  'native.video.save',
   'native.image.act',
   BRIDGE_SPEECH_VERB,
   BRIDGE_STORE_VERB,
   'native.a11y.announce',
   'native.link.open',
+  'native.link.open.private',
+  'native.link.share',
   BRIDGE_SHARED_AGENTS_VERB,
   BRIDGE_DIRECT_PAIRINGS_VERB
 ] as const
 
 export type BridgeNativeVerb = (typeof BRIDGE_NATIVE_VERB_NAMES)[number]
 
-// Served by downloading a workspace file for a system viewer or sheet.
+// Served by downloading a workspace file for a system viewer, sheet or the gallery.
 export type BridgeHostFileVerb = Extract<
   BridgeNativeVerb,
-  'native.pdf.view' | 'native.document.view' | 'native.file.share'
+  'native.pdf.view' | 'native.document.view' | 'native.file.share' | 'native.video.save'
 >
 
 export function isBridgeHostFileVerb(verb: BridgeNativeVerb): verb is BridgeHostFileVerb {
   return (
-    verb === 'native.pdf.view' || verb === 'native.document.view' || verb === 'native.file.share'
+    verb === 'native.pdf.view' ||
+    verb === 'native.document.view' ||
+    verb === 'native.file.share' ||
+    verb === 'native.video.save'
   )
 }
 
@@ -142,21 +153,6 @@ type OpenParams<T> = T extends { action: 'open' } ? Omit<T, 'action'> : never
 
 export type BridgePdfOpenParams = OpenParams<z.infer<typeof pdfViewParamsSchema>>
 
-function isSafeBridgeRelativePath(relativePath: string): boolean {
-  if (
-    !relativePath ||
-    relativePath.includes('\0') ||
-    relativePath.startsWith('/') ||
-    /^[a-zA-Z]:[\\/]/.test(relativePath)
-  ) {
-    return false
-  }
-  return relativePath
-    .replace(/\\/g, '/')
-    .split('/')
-    .every((part) => part !== '' && part !== '.' && part !== '..')
-}
-
 // As native.pdf.view, for Office files. A separate verb, so a shell that only opens PDFs never advertises it and the page asks for an update.
 export const documentViewParamsSchema = z.union([
   z.strictObject({
@@ -200,9 +196,7 @@ export const a11yAnnounceParamsSchema = z.strictObject({ message: z.string().min
 export const a11yAnnounceResultSchema = z.strictObject({ announced: z.boolean() })
 
 // The externalLink notify has no reply; this says whether an app on the phone took the link.
-export const linkOpenParamsSchema = z.strictObject({
-  url: z.string().min(1).max(BRIDGE_MAX_EXTERNAL_LINK_CHARS)
-})
+export const linkOpenParamsSchema = z.strictObject({ url: z.string().min(1).max(MAX_URL_CHARS) })
 export const linkOpenResultSchema = z.strictObject({ opened: z.boolean() })
 
 export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNativeVerbSpec>> = {
@@ -266,6 +260,11 @@ export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNative
     result: fileShareResultSchema,
     desktop: true
   },
+  'native.video.save': {
+    params: videoSaveParamsSchema,
+    result: videoSaveResultSchema,
+    desktop: true
+  },
   'native.image.act': {
     params: imageParamsSchema,
     result: imageResultSchema
@@ -282,10 +281,9 @@ export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNative
     params: a11yAnnounceParamsSchema,
     result: a11yAnnounceResultSchema
   },
-  'native.link.open': {
-    params: linkOpenParamsSchema,
-    result: linkOpenResultSchema
-  },
+  'native.link.share': { params: linkOpenParamsSchema, result: fileShareResultSchema },
+  'native.link.open': { params: linkOpenParamsSchema, result: linkOpenResultSchema },
+  'native.link.open.private': { params: linkOpenParamsSchema, result: linkOpenResultSchema },
   [BRIDGE_SHARED_AGENTS_VERB]: {
     params: sharedAgentsParamsSchema,
     result: sharedAgentsResultSchema

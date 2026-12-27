@@ -4,6 +4,7 @@ import { Text, View } from 'react-native'
 import { FileText } from 'lucide-react-native'
 import type { MobileFilePreviewResult } from './mobile-file-preview-response'
 import { MobileFileMarkdownPreview } from '../markdown/MobileFileMarkdownPreview'
+import { MobileKeptPreview } from '../../markdown-embed-blocks/MobileKeptPreview'
 import type { MobilePreviewMode } from './documents/MobilePreviewSourceTabs'
 import { MobileFilePreviewEditableSource } from './MobileFilePreviewEditableSource'
 import { MobileFilePreviewSourceText } from './MobileFilePreviewSourceText'
@@ -22,6 +23,8 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useWorkspaceRouteHandoff } from '../../navigation/workspace-route-handoff'
 import { useMobileMarkdownFileLinkOpener } from '../markdown/use-mobile-markdown-file-link-opener'
+import { useMobileMarkdownPreviewLinks } from '../markdown/mobile-markdown-preview-file-links'
+import { MobileMarkdownLinksContext } from '../../components/markdown/links/mobile-markdown-links-context'
 import type { MobileFilePreviewRouteParams } from './mobile-file-preview-route'
 import {
   refreshTerminalArtifactSourceAfterGrantFailure,
@@ -69,6 +72,12 @@ export function MobileFilePreviewBody({
     pushPreviewRoute: router.push,
     onOpenFailed: onOpenFileFailed
   })
+  const markdownLinks = useMobileMarkdownPreviewLinks(
+    options.client,
+    linkParams,
+    options.connected,
+    preview.status === 'ready' && preview.kind === 'markdown' ? preview.content : ''
+  )
   if (preview.status === 'loading') {
     return <MobileStateView loading title={preview.message} />
   }
@@ -132,21 +141,31 @@ export function MobileFilePreviewBody({
     )
   }
   if (preview.kind === 'markdown') {
-    return options.editable ? (
-      <EditablePreviewSource {...options} />
-    ) : (
-      <MobileFileMarkdownPreview
-        mode={options.previewMode}
-        relativePath={options.relativePath}
-        client={options.client}
-        connected={options.connected}
-        worktreeId={options.worktreeId}
+    const renderMarkdown = (mode: MobilePreviewMode) => (
+      <MobileMarkdownLinksContext value={markdownLinks}>
+        <MobileFileMarkdownPreview
+          mode={mode}
+          relativePath={options.relativePath}
+          client={options.client}
+          connected={options.connected}
+          worktreeId={options.worktreeId}
+          content={preview.content}
+          truncated={preview.truncated}
+          byteLength={preview.byteLength}
+          initialLine={options.lineColumn?.line}
+          onOpenFile={openFile}
+        />
+      </MobileMarkdownLinksContext>
+    )
+    const source = options.previewMode === 'source' ? renderMarkdown('source') : null
+    return (
+      <MobileKeptPreview
         content={preview.content}
-        truncated={preview.truncated}
-        byteLength={preview.byteLength}
-        initialLine={options.lineColumn?.line}
-        onOpenFile={openFile}
-      />
+        instead={options.editable ? <EditablePreviewSource {...options} /> : source}
+        follows={options.connected ? options.client : null}
+      >
+        {renderMarkdown('preview')}
+      </MobileKeptPreview>
     )
   }
   if ((preview.kind === 'svg' || preview.kind === 'html') && !preview.truncated) {

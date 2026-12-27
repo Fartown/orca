@@ -59,13 +59,16 @@ const DECLARED_PAGE_ROUTES = [
   {
     pathname: '/h/[hostId]/files/[worktreeId]',
     grants: ['navigate', 'storage', 'externalLink', 'haptics', 'native.clipboard.write'],
-    // Older shells cannot open PDFs or Office files; the preview asks for an app update instead. Without native.file.share the row sheet has no Share.
+    // Older shells cannot open PDFs or Office files; the preview asks for an app update instead. Without native.file.share the row sheet has no Share; without native.video.save a video preview has no Save.
     // Match preview grants for in-document navigation; older shells render inert HTML links.
     optionalGrants: [
       'externalNavigation',
       'native.pdf.view',
       'native.document.view',
       'native.file.share',
+      'native.link.share',
+      'native.link.open.private',
+      'native.video.save',
       'native.image.act',
       DEVICE_STORE_GRANT
     ]
@@ -79,6 +82,9 @@ const DECLARED_PAGE_ROUTES = [
       'native.pdf.view',
       'native.document.view',
       'native.file.share',
+      'native.link.share',
+      'native.link.open.private',
+      'native.video.save',
       'native.image.act',
       DEVICE_STORE_GRANT
     ]
@@ -166,7 +172,7 @@ const DECLARED_PAGE_ROUTES = [
   // Session alone needs media/audio/screencast grants: native clipboard read/write, navigation/storage/external links/haptics come from actual closure callers.
   // Media pick/read/release are all-or-none; partial set can start handle upload it cannot finish. Audio start/read/stop likewise must permit closing mic; device owns wake lock.
   // screencastBinary lets the pane request wantsBinary from shells that encode frames.
-  // Keep externalNavigation optional: older shells still render complete artifact with links inert, rather than sending entire session native. Grant/closure censuses pin callers.
+  // externalNavigation is required only to keep the optional list within its 16: it predates every other optional grant here, so it turns away the fewest shells. Grant/closure censuses pin callers.
   {
     pathname: '/h/[hostId]/session/[worktreeId]',
     grants: [
@@ -175,6 +181,7 @@ const DECLARED_PAGE_ROUTES = [
       'externalLink',
       'haptics',
       'screencastBinary',
+      'externalNavigation',
       'native.clipboard.write',
       'native.clipboard.read',
       'native.media.pick',
@@ -186,12 +193,14 @@ const DECLARED_PAGE_ROUTES = [
     ],
     // Optional media.name falls back to the file type; terminalKeyRail falls back to the page's row; the image viewer drops its actions without native.image.act; the docked Files has no Share without native.file.share; dictation uses the computer without native.speech.act; without native.a11y.announce only the page's live region speaks; without native.link.open a link counts as opened once the shell takes it.
     optionalGrants: [
-      'externalNavigation',
       'native.media.name',
       'native.media.skipped',
       'native.pdf.view',
       'native.document.view',
       'native.file.share',
+      'native.link.share',
+      'native.link.open.private',
+      'native.video.save',
       'native.image.act',
       'native.speech.act',
       'native.a11y.announce',

@@ -1,6 +1,8 @@
+import { isUnsentNote } from '../../../../../../shared/markdown-reader/note-thread'
+import { useNoteThreadSupport } from '../../../markdown-reader/note-threads/use-note-thread-support'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CornerDownLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -12,6 +14,10 @@ import {
 import { installOpenDraftAddReviewNoteGuard } from '../../commands/editor-shortcuts'
 import { useActiveEditorTransientDraft } from '../../../diff-comments/active-diff-comment-drafts'
 import { DiffCommentQuote } from '../../../diff-comments/DiffCommentQuote'
+import {
+  useWrittenNote,
+  type WrittenNote
+} from '../../../markdown-review-anchor-recovery/use-written-note'
 import { NotesSendMenu } from '../../review-note-delivery/NotesSendMenu'
 import { runWithFinally } from '@/lib/run-with-finally'
 
@@ -30,9 +36,10 @@ export function MarkdownPreviewSingleNoteSendMenu({
   content: string
   note: MarkdownReviewNote
   modeSlot: string
-  onDelivered: (notes: readonly MarkdownReviewNote[]) => void
+  onDelivered: (notes: readonly MarkdownReviewNote[], agentName?: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const canReply = useNoteThreadSupport(owner) !== 'unsupported'
   return (
     <NotesSendMenu
       owner={owner}
@@ -43,8 +50,8 @@ export function MarkdownPreviewSingleNoteSendMenu({
         {
           id: 'note',
           label: t('auto.components.editor.MarkdownPreview.f37b98999e', 'This note'),
-          notes: note.sentAt ? [] : [note],
-          formatPrompt: (notes) => formatMarkdownReviewNotes(notes, content)
+          notes: isUnsentNote(note) ? [note] : [],
+          formatPrompt: (notes) => formatMarkdownReviewNotes(notes, content, { canReply })
         }
       ]}
       targetModeLabel={t('auto.components.editor.NotesSendMenu.thisNote', 'This note')}
@@ -60,17 +67,19 @@ export function MarkdownPreviewSingleNoteSendMenu({
 
 export function MarkdownPreviewAnnotationComposer({
   quote,
+  written,
   onCancel,
   onSubmit
 }: {
   lineNumber: number
   startLine?: number
   quote?: string
+  written: WrittenNote
   onCancel: () => void
   onSubmit: (body: string) => Promise<boolean>
 }): React.JSX.Element {
   const t = useTranslate()
-  const [body, setBody] = useState('')
+  const { body, textareaRef, onWrite } = useWrittenNote(written)
   const [submitting, setSubmitting] = useState(false)
   const mountedRef = useMountedRef()
   const composerRef = useRef<HTMLDivElement | null>(null)
@@ -84,10 +93,6 @@ export function MarkdownPreviewAnnotationComposer({
     return installOpenDraftAddReviewNoteGuard(composer)
   }, [])
 
-  const focusTextareaRef = useCallback((textarea: HTMLTextAreaElement | null): void => {
-    textarea?.focus()
-  }, [])
-
   const trimmed = body.trim()
 
   const submit = async (): Promise<void> => {
@@ -97,13 +102,7 @@ export function MarkdownPreviewAnnotationComposer({
     setSubmitting(true)
     await runWithFinally(
       async () => {
-        const ok = await onSubmit(trimmed)
-        if (!mountedRef.current) {
-          return
-        }
-        if (ok) {
-          setBody('')
-        }
+        await onSubmit(trimmed)
       },
       () => {
         if (mountedRef.current) {
@@ -124,19 +123,18 @@ export function MarkdownPreviewAnnotationComposer({
       </div>
       <DiffCommentQuote quote={quote} />
       <ImeTextarea
-        ref={focusTextareaRef}
+        ref={textareaRef}
         className="orca-diff-comment-popover-textarea"
-        placeholder={t('auto.components.editor.MarkdownPreview.d737791433', 'Add note for the AI')}
+        placeholder={t('markdownReader.notes.placeholder', 'Write a comment')}
         value={body}
-        onChange={(event) => {
-          setBody(event.target.value)
-          const el = event.currentTarget
-          el.style.height = 'auto'
-          el.style.height = `${Math.min(el.scrollHeight, 240)}px`
-        }}
+        readOnly={submitting}
+        onChange={(event) => onWrite(event.currentTarget)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
+            if (submitting) {
+              return
+            }
             onCancel()
             return
           }
@@ -159,7 +157,7 @@ export function MarkdownPreviewAnnotationComposer({
         <Button size="sm" onClick={() => void submit()} disabled={submitting || !trimmed}>
           {submitting
             ? t('auto.components.editor.MarkdownPreview.d652c87c91', 'Saving…')
-            : t('auto.components.editor.MarkdownPreview.13f94d760c', 'Add note')}
+            : t('markdownReader.notes.write', 'Comment')}
           {!submitting && <CornerDownLeft className="ml-1 size-3 opacity-70" />}
         </Button>
       </div>

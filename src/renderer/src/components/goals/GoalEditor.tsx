@@ -16,7 +16,7 @@ import {
   SheetTitle
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { composeGoalAcceptanceText } from '../../../../shared/goals/goal-judge-contract'
 import type { GoalOperation } from '../../../../shared/goals/goal-control-contract'
 import { requestGoalDetailRefresh } from '@/goals/GoalDomainSyncGate'
@@ -32,6 +32,7 @@ import { useAcceptanceDraft } from './use-acceptance-draft'
 import { useGoalEditorDraft } from './use-goal-editor-draft'
 import { GoalDraftProgress } from './GoalDraftProgress'
 import { goalDraftContext } from '../../../../shared/goals/goal-editor-draft-contract'
+import { goalGuardOptions } from './goal-guard-options'
 import {
   amendGoal,
   bindingFailureMessage,
@@ -44,12 +45,11 @@ import {
 } from './goal-editor-draft'
 import { GoalTargetPicker } from './GoalTargetPicker'
 
-// Product names of the judge CLIs; not copy, so they stay out of the catalog.
-const JUDGE_CLI_LABELS = { claude: 'Claude Code', codex: 'Codex' } as const
-
 /** The persisted draft and its generation attempt outlive this editor. */
 export function GoalEditor(): React.JSX.Element {
+  const t = useTranslate()
   const editor = useGoalDomainStore((s) => s.editor)
+  const guardOptions = goalGuardOptions(useGoalDomainStore((s) => s.supports))
   const persistence = useGoalEditorDraft(editor)
   const { session, content } = persistence
   const draft = content.fields
@@ -202,16 +202,16 @@ export function GoalEditor(): React.JSX.Element {
           <SheetHeader className="border-b border-border px-4 py-3">
             <SheetTitle>
               {editing
-                ? translate('goals.editor.editTitle', 'Edit goal')
-                : translate('goals.editor.title', 'New goal')}
+                ? t('goals.editor.editTitle', 'Edit goal')
+                : t('goals.editor.title', 'New goal')}
             </SheetTitle>
             <SheetDescription>
               {editing
-                ? translate(
+                ? t(
                     'goals.editor.editDescription',
                     'Changing the goal or acceptance starts a new definition revision; earlier evidence no longer counts. Changing only the budget keeps it.'
                   )
-                : translate(
+                : t(
                     'goals.editor.description',
                     'Write your goal, generate and review its acceptance document, then start. The guard checks the result against this document.'
                   )}
@@ -222,14 +222,14 @@ export function GoalEditor(): React.JSX.Element {
             className="scrollbar-sleek min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto px-4 py-3"
           >
             <div className="space-y-1">
-              <Label htmlFor="goal-objective">{translate('goals.editor.objective', 'Goal')}</Label>
+              <Label htmlFor="goal-objective">{t('goals.editor.objective', 'Goal')}</Label>
               <Textarea
                 id="goal-objective"
                 autoFocus
                 rows={4}
                 value={draft.objective}
                 onChange={(event) => update('objective', event.target.value)}
-                placeholder={translate(
+                placeholder={t(
                   'goals.editor.objectivePlaceholder',
                   'What must be true when this is done?'
                 )}
@@ -239,21 +239,24 @@ export function GoalEditor(): React.JSX.Element {
               <GoalTargetPicker value={target} locked={locked} onChange={setTarget} />
             )}
             <div className="space-y-1">
-              <Label htmlFor="goal-judge">{translate('goals.editor.guard', 'Guard')}</Label>
+              <Label htmlFor="goal-judge">{t('goals.editor.guard', 'Guard')}</Label>
               <Select
                 value={draft.judge}
                 onValueChange={(value) => update('judge', value as GoalDraft['judge'])}
               >
                 <SelectTrigger id="goal-judge">
-                  <SelectValue placeholder={translate('goals.editor.pickGuard', 'Pick a guard')} />
+                  <SelectValue placeholder={t('goals.editor.pickGuard', 'Pick a guard')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="codex">{JUDGE_CLI_LABELS.codex}</SelectItem>
-                  <SelectItem value="claude">{JUDGE_CLI_LABELS.claude}</SelectItem>
+                  {guardOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                {translate(
+                {t(
                   'goals.editor.guardHint',
                   'The guard reads the workspace and referenced materials to draft the document, then independently checks the work during execution. Its CLI must be installed and signed in on the workspace host.'
                 )}
@@ -343,7 +346,7 @@ export function GoalEditor(): React.JSX.Element {
             {editing && !draft.acceptanceDocument ? (
               <div className="space-y-1">
                 <Label htmlFor="goal-acceptance-text">
-                  {translate('goals.editor.acceptanceText', 'Acceptance notes')}
+                  {t('goals.editor.acceptanceText', 'Acceptance notes')}
                 </Label>
                 <Textarea
                   id="goal-acceptance-text"
@@ -359,7 +362,7 @@ export function GoalEditor(): React.JSX.Element {
             />
             {draft.judge === 'none' ? (
               <p className="text-xs text-muted-foreground" role="note">
-                {translate(
+                {t(
                   'goals.editor.guardRequired',
                   'This goal has no guard yet. Pick one to save or start it.'
                 )}
@@ -373,26 +376,26 @@ export function GoalEditor(): React.JSX.Element {
           </fieldset>
           <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
             <Button type="button" variant="ghost" onClick={close}>
-              {translate('goals.editor.close', 'Close')}
+              {t('goals.editor.close', 'Close')}
             </Button>
             {editing ? (
               <>
                 <Button type="submit" variant="outline" disabled={!valid || pending}>
-                  {translate('goals.editor.save', 'Save')}
+                  {t('goals.editor.save', 'Save')}
                 </Button>
                 <Button
                   type="button"
                   disabled={!valid || pending}
                   onClick={(event) => void submit(event, true)}
                 >
-                  {translate('goals.editor.saveAndResume', 'Save and resume')}
+                  {t('goals.editor.saveAndResume', 'Save and resume')}
                 </Button>
               </>
             ) : (
               <Button type="submit" disabled={!valid || pending}>
                 {pending
-                  ? translate('goals.editor.starting', 'Starting…')
-                  : translate('goals.editor.reviewAndStart', 'Start with this document')}
+                  ? t('goals.editor.starting', 'Starting…')
+                  : t('goals.editor.reviewAndStart', 'Start with this document')}
               </Button>
             )}
           </div>

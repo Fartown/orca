@@ -5,11 +5,11 @@ import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/ag
 import { makePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import {
   type OriginalPaneState,
-  findAiVaultSessionLiveState,
   findOriginalAiVaultSessionPane
 } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-original-pane'
 import {
   buildAiVaultOriginalPaneIndex,
+  findAiVaultSessionLiveStateInIndex,
   findOriginalAiVaultSessionPaneInIndex
 } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-original-pane-index'
 
@@ -120,7 +120,9 @@ describe('History original pane through a launch-config identity', () => {
       leafId: LEAF_ID
     })
     // Why: no hook has arrived, so the row must not claim a live turn state.
-    expect(findAiVaultSessionLiveState(state, baseSession)).toBeNull()
+    expect(
+      findAiVaultSessionLiveStateInIndex(buildAiVaultOriginalPaneIndex(state), baseSession)
+    ).toBeNull()
   })
 
   it('prefers the hook-confirmed live pane over a launch-config match', () => {

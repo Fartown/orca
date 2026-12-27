@@ -17,6 +17,7 @@ export const SESSION_STATUS_BOT_WAKE_METHODS = [
     name: 'sessionStatusBotWake.get',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: null,
     handler: (_params, ctx) => controllerOf(ctx).view()
   }),
@@ -24,6 +25,7 @@ export const SESSION_STATUS_BOT_WAKE_METHODS = [
     name: 'sessionStatusBotWake.set',
     permission: 'settings-write',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: SessionStatusBotWakeSetParams,
     handler: (params, ctx) => {
       // An agent that could turn this on, or point it at itself, could wake itself in a loop.

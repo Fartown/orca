@@ -4,7 +4,7 @@ import {
   buildNotificationOptions,
   hasAgentNotificationSnapshot,
   translateWorkspace
-} from '../ipc/notifications/notification-options'
+} from '../notifications/notification-options'
 
 type BuildNotificationOptions = typeof buildNotificationOptions
 

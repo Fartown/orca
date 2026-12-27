@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import '../../fork-test-support/main/runtime/construction/test-context/orca-runtime-test-lifecycle.spec'
 import '../../fork-test-support/main/runtime/construction/test-context/runtime-test-module-registration.spec'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { committingSpawn } from '../runtime/terminal/layout/bind-first-pane.test-fixture'
 import { electronMocks } from '../../fork-test-support/main/runtime/orca-runtime-test-mocks/setup.spec'
 import {
   TEST_WORKTREE_ID,
@@ -25,7 +26,7 @@ it.each(['background', 'adopted', 'replaced'] as const)(
     runtime.syncWindowGraph(1, { tabs: [], leaves: [] })
     const spawn = vi.fn().mockResolvedValue({ id: ptyId, incarnationId: 'first' })
     runtime.setPtyController({
-      spawn,
+      spawn: committingSpawn(runtime, spawn),
       write: () => true,
       kill: () => true,
       getForegroundProcess: async () => null
@@ -59,7 +60,7 @@ it.each(['background', 'adopted', 'replaced'] as const)(
         return { tabId }
       }
     })
-    const created = runtime['createRuntimeOwnedMobileSessionTerminal'](
+    const created = runtime.parts.mobileTerminals.createRuntimeOwnedMobileSessionTerminal(
       TEST_WORKTREE_ID,
       false,
       undefined,

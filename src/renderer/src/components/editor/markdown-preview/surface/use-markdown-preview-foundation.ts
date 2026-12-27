@@ -9,10 +9,13 @@ import {
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import { getMarkdownDocumentIndex } from '../../markdown/documents/markdown-doc-links'
 import { exceedsMarkdownRichModeSizeLimit } from '../../markdown/render-mode/markdown-rich-size-limit'
-import { previewHasAnnotationBlockKey } from '../review/markdown-preview-annotation-shortcut'
+import { useOpenNote } from '../../../markdown-review-anchor-recovery/use-open-note'
 import { selectMarkdownTableOfContents } from '../../markdown/navigation/markdown-toc-visibility-gate'
 import { buildMarkdownPreviewTableOfContents } from '../../markdown/navigation/markdown-preview-table-of-contents'
 import type { NotesSendMenuScope } from '../../review-note-delivery/NotesSendMenu'
+import { isUnsentNote } from '../../../../../../shared/markdown-reader/note-thread'
+import { useNoteThreadSupport } from '../../../markdown-reader/note-threads/use-note-thread-support'
+import { useNeedsContents } from '../../../markdown-reader/reader-session'
 import { useMarkdownPreviewSourceFoundation } from './use-markdown-preview-source-foundation'
 
 export function useMarkdownPreviewFoundation({
@@ -50,19 +53,19 @@ export function useMarkdownPreviewFoundation({
     rootRef,
     renderedContent,
     frontmatterVisibleByFile,
-    sourceWorktree,
     sourceRelativePath,
     markdownComments
   } = source
 
+  const needsContents = useNeedsContents(showTableOfContents)
   const tableOfContentsItems = useMemo(
     () =>
       selectMarkdownTableOfContents(
-        showTableOfContents && !exceedsMarkdownRichModeSizeLimit(renderedContent),
+        needsContents && !exceedsMarkdownRichModeSizeLimit(renderedContent),
         renderedContent,
         buildMarkdownPreviewTableOfContents
       ),
-    [renderedContent, showTableOfContents]
+    [renderedContent, needsContents]
   )
   const markdownDocumentIndex = useMemo(
     () => getMarkdownDocumentIndex(markdownDocuments),
@@ -72,7 +75,13 @@ export function useMarkdownPreviewFoundation({
   const frontmatterVisible = toggleableSourceFileId
     ? (frontmatterVisibleByFile[toggleableSourceFileId] ?? true)
     : true
-  const [activeAnnotationBlockKey, setActiveAnnotationBlockKey] = useState<string | null>(null)
+  const {
+    openNote,
+    activeAnnotationBlockKey,
+    setActiveAnnotationBlockKey,
+    keepOpenNoteOn,
+    closeOpenNote
+  } = useOpenNote(rootRef, renderedContent)
   const activeAnnotationBlockKeyRef = useRef(activeAnnotationBlockKey)
   // Text selected in the block when its composer opened; the note and composer quote it instead of the whole block.
   const [annotationSelection, setAnnotationSelection] = useState<{
@@ -82,16 +91,6 @@ export function useMarkdownPreviewFoundation({
   useEffect(() => {
     activeAnnotationBlockKeyRef.current = activeAnnotationBlockKey
   }, [activeAnnotationBlockKey])
-  useEffect(() => {
-    if (!activeAnnotationBlockKey) {
-      return
-    }
-    const root = rootRef.current
-    if (!root || previewHasAnnotationBlockKey(root, activeAnnotationBlockKey)) {
-      return
-    }
-    setActiveAnnotationBlockKey(null)
-  }, [activeAnnotationBlockKey, renderedContent, rootRef])
   const [reviewNotesCopied, setReviewNotesCopied] = useState(false)
   const [copiedReviewNoteId, setCopiedReviewNoteId] = useState<string | null>(null)
   const reviewNotesCopiedResetTimerRef = useRef<number | null>(null)
@@ -108,23 +107,24 @@ export function useMarkdownPreviewFoundation({
     [markdownComments]
   )
   const unsentMarkdownReviewNotes = useMemo(
-    () => markdownReviewNotes.filter((note) => !note.sentAt),
+    () => markdownReviewNotes.filter(isUnsentNote),
     [markdownReviewNotes]
   )
+  const canReply = useNoteThreadSupport(source.commentOwner) !== 'unsupported'
   const unsentMarkdownReviewScope = useMemo<NotesSendMenuScope<MarkdownReviewNote>[]>(
     () => [
       {
         id: 'all',
         label: t('auto.components.editor.MarkdownPreview.ddf087d12e', 'All unsent notes'),
         notes: unsentMarkdownReviewNotes,
-        formatPrompt: (notes) => formatMarkdownReviewNotes(notes, renderedContent)
+        formatPrompt: (notes) => formatMarkdownReviewNotes(notes, renderedContent, { canReply })
       }
     ],
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- translate() reads the UI language implicitly.
-    [renderedContent, unsentMarkdownReviewNotes, languageRevision, t]
+    [renderedContent, unsentMarkdownReviewNotes, canReply, languageRevision, t]
   )
   const canShowReviewTools = Boolean(
-    markdownAnnotationsEnabled && sourceWorktree && sourceRelativePath !== null
+    markdownAnnotationsEnabled && source.commentOwner && sourceRelativePath !== null
   )
 
   return {
@@ -132,6 +132,9 @@ export function useMarkdownPreviewFoundation({
     tableOfContentsItems,
     markdownDocumentIndex,
     frontmatterVisible,
+    openNote,
+    keepOpenNoteOn,
+    closeOpenNote,
     activeAnnotationBlockKey,
     setActiveAnnotationBlockKey,
     activeAnnotationBlockKeyRef,

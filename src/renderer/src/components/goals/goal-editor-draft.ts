@@ -1,4 +1,5 @@
 import type { GoalDraftFields } from '../../../../shared/goals/goal-editor-draft-contract'
+import { isCodexFamilyAgent } from '../../../../shared/trae-agent/codex-family'
 import { translate } from '@/i18n/i18n'
 import type {
   GoalBudget,
@@ -30,7 +31,7 @@ export const EMPTY_GOAL_DRAFT: GoalDraft = {
 
 /** C15: the guard defaults to the other model family than the agent doing the work. */
 export function defaultGuardFor(agentType: string | null | undefined): GoalDraft['judge'] | null {
-  return agentType === 'codex' ? 'claude' : agentType === 'claude' ? 'codex' : null
+  return isCodexFamilyAgent(agentType) ? 'claude' : agentType === 'claude' ? 'codex' : null
 }
 
 export function targetFromPrefill(prefill: GoalEditorPrefill | null): GoalTargetSelection {

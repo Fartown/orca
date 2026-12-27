@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { GOAL_AGENT_PROVIDERS, type GoalAgentFamily } from './goal-agent-provider'
+import { errorMessage } from '../errors/error-message'
 
 export type GoalAgentRunInput = {
   agent: GoalAgentFamily
@@ -28,7 +29,7 @@ export async function runGoalAgent(
   const outFile = join(scratch, 'verdict.md')
   try {
     const output = await run({
-      program: input.agent,
+      program: provider.command,
       args: provider.args(input.prompt, {
         cwd: input.cwd,
         outFile,
@@ -58,7 +59,7 @@ export async function runGoalAgent(
     }
     return { ok: true, text }
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    return { ok: false, error: errorMessage(error) }
   } finally {
     await rm(scratch, { recursive: true, force: true }).catch(() => {})
   }

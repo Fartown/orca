@@ -4,25 +4,30 @@ import type { LookupFunction } from 'node:net'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
 import { getMainHttpClient } from '../network/http-client'
 import { mainSessionFetch } from '../network/main-session-fetch'
+import { REDIRECT_STATUSES, wrapDecodedStream } from '../network/node-env-proxy-request'
+import { pageWrites, type AnswerHead, type PageWrite } from '../markdown-embed-blocks/page-write'
 import { onProxySessionReadinessChanged } from '../network/proxy-session-readiness-listeners'
 import {
   isProxySessionApplicationReady,
   proxySessionPolicyGeneration
 } from '../network/proxy-settings'
+import { readPageMetadata } from '../network/page-metadata/page-metadata-client'
+import type { LinkPreviewPageMetadata } from './link-preview-page-metadata'
+import { createHeadCutoff } from './link-preview-head-cutoff'
 import { guardedLookup, linkPreviewTarget } from './link-preview-address-guard'
 import { linkPreviewRoute, type LinkPreviewRoute } from './link-preview-route'
 
 const MAX_REDIRECTS = 4
-const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const USER_AGENT =
   'Mozilla/5.0 (compatible; OrcaLinkPreview/1.0; +https://github.com/stablyai/orca)'
 
-export type LinkPreviewResource = {
+export type LinkPreviewResource = AnswerHead & {
   /** The URL that answered, after redirects. */
   url: URL
   mimeType: string
   contentType: string
   body: Buffer
+  metadata?: LinkPreviewPageMetadata | null
 }
 
 export type LinkPreviewResourceRequest = {
@@ -34,25 +39,31 @@ export type LinkPreviewResourceRequest = {
   lookup?: LookupFunction
   /** Refuse every cleartext hop, redirects included. */
   httpsOnly?: boolean
+  /** Sent in place of a preview's own. */
+  headers?: Record<string, string>
+  /** Hand over whatever answers, an error page included; `mimeTypes` then counts for nothing. */
+  anyAnswer?: boolean
+  /** Sent instead of a GET. What may have changed something at the site is never sent again. */
+  write?: PageWrite
 }
 
 type Hop =
-  | { kind: 'redirect'; location: string }
+  | { kind: 'redirect'; status: number; location: string }
   | { kind: 'resource'; resource: LinkPreviewResource }
 
-type ResponseHead = {
-  status: number
+type ResponseHead = AnswerHead & {
   contentType: string
   contentLength: string | undefined
   location: string | undefined
 }
 
 type BodyReader = {
-  add(chunk: Buffer): Hop | null | undefined
+  add(chunk: Buffer): Promise<Hop | null | undefined>
   end(): Hop
+  timeout(): Promise<Hop | null>
 }
 
-/** GET without cookies, re-checking every redirect hop; direct hops pin through `guardedLookup` while proxied hops follow the app's proxy policy. */
+/** GET or `write` without cookies, re-checking every redirect hop; direct hops pin through `guardedLookup` while proxied hops follow the app's proxy policy. */
 export async function fetchLinkPreviewResource(
   target: string,
   request: LinkPreviewResourceRequest
@@ -71,18 +82,22 @@ export async function fetchLinkPreviewResource(
         ? await requestDirect(url, request)
         : await requestProxied(url, request, route)
     if (hop?.kind !== 'redirect') {
-      return hop?.resource ?? null
+      const page = hop?.resource
+      if (page && request.kind === 'page' && page.metadata === undefined) {
+        const link = { url: page.url.href, contentType: page.contentType }
+        page.metadata = await readPageMetadata(page.body, link)
+      }
+      return page ?? null
     }
+    request = pageWrites.redirected(request, hop.status)
     url = redirects < MAX_REDIRECTS ? linkPreviewTarget(hop.location, url) : null
   }
   return null
 }
 
 function requestHeaders(request: LinkPreviewResourceRequest): Record<string, string> {
-  return {
-    accept: request.kind === 'page' ? 'text/html' : 'image/*',
-    'user-agent': USER_AGENT
-  }
+  const accept = request.kind === 'page' ? 'text/html' : 'image/*'
+  return request.headers ?? { accept, 'user-agent': USER_AGENT }
 }
 
 function readHead(
@@ -91,35 +106,50 @@ function readHead(
   request: LinkPreviewResourceRequest
 ): Hop | null | BodyReader {
   const { status, location } = head
-  if (REDIRECT_STATUSES.has(status) || status < 200 || status >= 300) {
-    return REDIRECT_STATUSES.has(status) && location ? { kind: 'redirect', location } : null
+  const found = status >= 200 && status < 300
+  if (REDIRECT_STATUSES.has(status) || !(found || request.anyAnswer)) {
+    return REDIRECT_STATUSES.has(status) && location ? { kind: 'redirect', status, location } : null
   }
   const mimeType = head.contentType.split(';')[0].trim().toLowerCase()
   if (
-    !request.mimeTypes.has(mimeType) ||
+    !(request.anyAnswer || request.mimeTypes.has(mimeType)) ||
     (request.kind === 'image' && Number(head.contentLength) > request.maxBytes)
   ) {
     return null
   }
-  return bodyReader(url, mimeType, head.contentType, request)
+  return bodyReader(url, mimeType, head, request)
 }
 
 function bodyReader(
   url: URL,
   mimeType: string,
-  contentType: string,
+  { status, contentType, headers }: ResponseHead,
   request: LinkPreviewResourceRequest
 ): BodyReader {
   const chunks: Buffer[] = []
   let size = 0
-  let headTail = ''
-  const end = (): Hop => ({
+  const checkHead = request.kind === 'page' ? createHeadCutoff(request.maxBytes) : undefined
+  let deferred = false
+  const end = (): Extract<Hop, { kind: 'resource' }> => ({
     kind: 'resource',
-    resource: { url, mimeType, contentType, body: Buffer.concat(chunks) }
+    resource: { url, status, mimeType, contentType, headers, body: Buffer.concat(chunks) }
   })
+  const confirmHead = async (): Promise<Hop | undefined> => {
+    const hop = end()
+    // The prefix arrived in time. The worker has its own deadline, including queueing.
+    const metadata = await readPageMetadata(hop.resource.body, { url: url.href, contentType })
+    if (metadata && !metadata.headClosed) {
+      return undefined
+    }
+    hop.resource.metadata = metadata
+    return hop
+  }
   return {
     end,
-    add(chunk) {
+    async timeout() {
+      return deferred && request.signal.aborted ? ((await confirmHead()) ?? null) : null
+    },
+    async add(chunk) {
       size += chunk.length
       if (size > request.maxBytes) {
         if (request.kind === 'image') {
@@ -129,15 +159,12 @@ function bodyReader(
         return end()
       }
       chunks.push(chunk)
-      if (request.kind === 'page') {
-        // Only the new chunk plus a short carry is searched, so the scan stays linear.
-        const window = headTail + chunk.toString('latin1')
-        if (/<\/head\s*>/i.test(window)) {
-          return end()
-        }
-        headTail = window.slice(-8)
+      // Buffered chunks can outlive the network deadline. Parse only their final body.
+      const hint = !request.signal.aborted && checkHead?.(chunk, size)
+      if (hint === 'deferred') {
+        deferred = true
       }
-      return undefined
+      return hint === true ? confirmHead() : undefined
     }
   }
 }
@@ -147,57 +174,48 @@ const isBodyReader = (outcome: Hop | null | BodyReader): outcome is BodyReader =
 
 function requestDirect(url: URL, request: LinkPreviewResourceRequest): Promise<Hop | null> {
   return new Promise((resolve) => {
-    let settled = false
-    const settle = (hop: Hop | null): void => {
-      if (!settled) {
-        settled = true
-        resolve(hop)
-      }
-    }
-    const client = url.protocol === 'https:' ? https : http
-    const outgoing = client.get(
+    const outgoing = (url.protocol === 'https:' ? https : http).request(
       url,
       {
         agent: false,
         lookup: request.lookup ?? guardedLookup,
         signal: request.signal,
-        headers: requestHeaders(request)
+        ...pageWrites.nodeOptions(requestHeaders(request), request.write)
       },
       (response) => {
+        const encoding = response.headers['content-encoding']
         const outcome = readHead(
           url,
           {
             status: response.statusCode ?? 0,
+            headers: pageWrites.answerHeaders(response.headers),
             contentType: response.headers['content-type'] ?? '',
-            contentLength: response.headers['content-length'],
+            // The length of an encoded body says nothing about its decoded size.
+            contentLength: encoding ? undefined : response.headers['content-length'],
             location: response.headers.location
           },
           request
         )
         if (!isBodyReader(outcome)) {
           response.destroy()
-          settle(outcome)
+          resolve(outcome)
           return
         }
-        const finish = (hop: Hop | null): void => {
-          response.destroy()
-          settle(hop)
+        const read = async (): Promise<Hop | null> => {
+          for await (const chunk of wrapDecodedStream(response, encoding).stream) {
+            const hop = await outcome.add(chunk)
+            if (hop !== undefined) {
+              return hop
+            }
+          }
+          return outcome.end()
         }
-        response.on('data', (chunk: Buffer) => {
-          if (settled) {
-            return
-          }
-          const hop = outcome.add(chunk)
-          if (hop !== undefined) {
-            finish(hop)
-          }
-        })
-        response.on('end', () => finish(outcome.end()))
-        response.on('error', () => settle(null))
-        response.on('close', () => settle(null))
+        // The response now owns completion, including any head already sent to the worker.
+        resolve(read().catch(outcome.timeout))
       }
     )
-    outgoing.on('error', () => settle(null))
+    outgoing.on('error', () => resolve(null))
+    outgoing.end(request.write?.body)
   })
 }
 
@@ -207,6 +225,7 @@ async function requestProxied(
   route: Extract<LinkPreviewRoute, { kind: 'proxy' }>
 ): Promise<Hop | null> {
   const init: RequestInit = {
+    ...pageWrites.fetchInit(request.write),
     redirect: 'manual',
     credentials: 'omit',
     cache: 'no-store',
@@ -240,8 +259,8 @@ async function requestProxied(
         )
         response = await waitForPromiseWithSignal(pending, request.signal)
         break
-      } catch {
-        continue
+      } catch (error) {
+        pageWrites.assertMayRepeat(request.write, error)
       }
     }
     if (!response) {
@@ -283,6 +302,7 @@ async function requestProxied(
     url,
     {
       status: response.status,
+      headers: pageWrites.answerHeaders(response.headers),
       contentType: response.headers.get('content-type') ?? '',
       contentLength: response.headers.get('content-length') ?? undefined,
       location: response.headers.get('location') ?? undefined
@@ -300,7 +320,7 @@ async function requestProxied(
       if (done) {
         return outcome.end()
       }
-      const hop = outcome.add(Buffer.from(value.buffer, value.byteOffset, value.byteLength))
+      const hop = await outcome.add(Buffer.from(value.buffer, value.byteOffset, value.byteLength))
       if (hop !== undefined) {
         await reader.cancel().catch(() => undefined)
         return hop
@@ -308,6 +328,6 @@ async function requestProxied(
     }
   } catch {
     await reader.cancel().catch(() => undefined)
-    return null
+    return outcome.timeout()
   }
 }

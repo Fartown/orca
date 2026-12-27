@@ -1,0 +1,18 @@
+import { GoalRpcParams } from '../goals/goal-control-contract'
+
+export const GoalDraftAcceptanceParams = GoalRpcParams['goals.draftAcceptance']
+export const GoalGetAcceptanceDraftParams = GoalRpcParams['goals.getAcceptanceDraft']
+export const GoalCancelAcceptanceDraftParams = GoalRpcParams['goals.cancelAcceptanceDraft']
+export const GoalGetEditorDraftParams = GoalRpcParams['goals.getEditorDraft']
+export const GoalSaveEditorDraftParams = GoalRpcParams['goals.saveEditorDraft']
+export const GoalDeleteEditorDraftParams = GoalRpcParams['goals.deleteEditorDraft']
+export const GoalListParams = GoalRpcParams['goals.list']
+export const GoalGetParams = GoalRpcParams['goals.get']
+export const GoalCreateParams = GoalRpcParams['goals.create']
+export const GoalControlParams = GoalRpcParams['goals.control']
+export const GoalAmendParams = GoalRpcParams['goals.amend']
+export const GoalRebindParams = GoalRpcParams['goals.rebind']
+export const GoalArchiveParams = GoalRpcParams['goals.archive']
+export const GoalVersionsParams = GoalRpcParams['goals.versions']
+export const GoalAdoptLegacyParams = GoalRpcParams['goals.adoptLegacy']
+export const GoalOperationParams = GoalRpcParams['goals.operation']

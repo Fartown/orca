@@ -1,46 +1,32 @@
-import { editorViewPlacement } from '@/store/slices/editor/tabs/editor-view-placement'
 import { useEffect, type RefObject } from 'react'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
-import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { canOpenMarkdownPreview, isMarkdownPreviewShortcut } from './markdown-preview-controls'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 
 type UseMarkdownPreviewShortcutParams = {
-  activeViewStateId?: string | null
   activeFile: OpenFile | null
   panelRef: RefObject<HTMLDivElement | null>
-  openMarkdownPreview: (
-    file: {
-      filePath: string
-      relativePath: string
-      worktreeId: string
-      runtimeEnvironmentId?: string | null
-      language: string
-    },
-    options?: { sourceFileId?: string; placementWorkspaceId?: string; targetGroupId?: string }
-  ) => void
+  /** Goes to reading, or back to the view the document was in before. */
+  onToggle: (fileId: string) => void
 }
 
 export function useMarkdownPreviewShortcut({
   activeFile,
-  activeViewStateId,
   panelRef,
-  openMarkdownPreview
+  onToggle
 }: UseMarkdownPreviewShortcutParams): void {
   const keybindings = useAppStoreKey('keybindings')
   const activeFilePath = activeFile?.filePath ?? null
   const activeFileRelativePath = activeFile?.relativePath ?? null
-  const activeFileWorktreeId = activeFile?.worktreeId ?? null
   const activeFileId = activeFile?.id ?? null
   const activeFileMode = activeFile?.mode ?? null
   const activeFileDiffSource = activeFile?.diffSource
-  const activeFileRuntimeEnvironmentId = activeFile?.runtimeEnvironmentId
 
   useEffect(() => {
-    if (!activeFilePath || !activeFileRelativePath || !activeFileWorktreeId || !activeFileMode) {
+    if (!activeFilePath || !activeFileRelativePath || !activeFileId || !activeFileMode) {
       return
     }
     const shortcutLanguage =
@@ -69,36 +55,18 @@ export function useMarkdownPreviewShortcut({
       }
       event.preventDefault()
       event.stopPropagation()
-      openMarkdownPreview(
-        {
-          filePath: activeFilePath,
-          relativePath: activeFileRelativePath,
-          worktreeId: activeFileWorktreeId,
-          runtimeEnvironmentId: activeFileRuntimeEnvironmentId,
-          language: shortcutLanguage
-        },
-        {
-          sourceFileId: activeFileId ?? undefined,
-          ...(activeFile
-            ? editorViewPlacement(useAppStore.getState(), activeFile, activeViewStateId)
-            : {})
-        }
-      )
+      onToggle(activeFileId)
     }
     addAppKeyListener('keydown', handleKeyDown)
     return () => removeAppKeyListener('keydown', handleKeyDown)
   }, [
-    activeFile,
-    activeViewStateId,
     activeFileDiffSource,
     activeFileMode,
     activeFilePath,
     activeFileId,
     activeFileRelativePath,
-    activeFileRuntimeEnvironmentId,
-    activeFileWorktreeId,
     keybindings,
-    openMarkdownPreview,
+    onToggle,
     panelRef
   ])
 }

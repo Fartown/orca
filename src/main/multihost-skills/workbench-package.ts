@@ -8,7 +8,7 @@ import type {
   WorkbenchFile,
   WorkbenchPackage
 } from '../../shared/multihost-skills/workbench-contract'
-import { SKILL_PACKAGE_OBSERVATION_LIMITS as limits } from '../skills/package-archive/skill-package-identity'
+import { limits } from './workbench-limits'
 
 import type { PackageLayout } from './workbench-layout'
 
@@ -189,7 +189,10 @@ export async function readPackage(
         await walk(absolute)
         continue
       }
-      if (!entry.isFile() || files.length >= limits.maximumFiles) {
+      if (files.length >= limits.maximumFiles) {
+        throw new Error(`Skill package exceeds ${limits.maximumFiles} files`)
+      }
+      if (!entry.isFile()) {
         throw new Error(`Unsupported skill entry: ${key}`)
       }
       const {

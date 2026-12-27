@@ -24,7 +24,7 @@ vi.mock('./use-lan-artifact-hosts', () => ({
     stopWorkspace: mocks.stopWorkspace
   })
 }))
-vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
+vi.mock('@/lib/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => mocks.confirm
 }))
 vi.mock('./LanArtifactHostSection', () => ({

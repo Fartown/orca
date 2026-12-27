@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
 import type { WorkbenchFile } from '../../shared/multihost-skills/workbench-contract'
-import { SKILL_PACKAGE_OBSERVATION_LIMITS as limits } from '../skills/package-archive/skill-package-identity'
+import { limits } from './workbench-limits'
 import { validateFilePath } from './workbench-package'
 
 type LayoutEntry = { path: string; directory: boolean; mode: number }
@@ -100,7 +100,9 @@ export async function removeStage(stage: string): Promise<void> {
   try {
     await remove()
   } catch (error) {
-    if (process.platform === 'win32' || errnoCodeOrUnknown(error) !== 'EACCES') {
+    // Bun reports ENOTEMPTY where Node reports EACCES.
+    const readOnly = ['EACCES', 'ENOTEMPTY'].includes(errnoCodeOrUnknown(error))
+    if (process.platform === 'win32' || !readOnly) {
       throw error
     }
     // A displaced package can contain read-only directories. Only relax directories inside the private stage.

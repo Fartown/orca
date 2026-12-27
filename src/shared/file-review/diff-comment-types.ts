@@ -1,3 +1,8 @@
+import type { NoteThread } from '../markdown-reader/note-thread'
+import type { MarkdownImport } from '../self-hosted-artifacts/markdown-anchor'
+import type { HtmlAnchorEvidence } from '../self-hosted-artifacts/html-anchor'
+
+import type { MarkdownNoteAnchor } from '../markdown-review-anchor-recovery/markdown-note'
 // Persist line review notes on WorktreeMeta for existing orca-data.json storage and later agent handoff.
 export type DiffCommentSource = 'diff' | 'markdown'
 export type DiffReviewScope = 'unstaged' | 'staged' | 'branch'
@@ -20,12 +25,21 @@ export type MobileDiffReviewState = {
   files: Record<string, MobileDiffReviewFileState>
 }
 
-export type DiffComment = {
+/** Request-only marker for a Viewed change sent with the legacy full snapshot. */
+export type MobileDiffReviewMutation = {
+  mobileDiffReviewFileKey?: string
+}
+
+export type DiffComment = NoteThread & {
   id: string
   worktreeId: string
   filePath: string
   /** Undefined means a legacy diff note. */
   source?: DiffCommentSource
+  htmlAnchor?: { prefix?: string; suffix?: string; offset?: number; html?: HtmlAnchorEvidence }
+  /** The last public revision applied to this private copy and its unmodified content. */
+  markdownImport?: MarkdownImport
+  htmlImport?: { version: string; fingerprint: string; detached?: boolean }
   /** Exact text selected when creating a markdown note, when available. */
   selectedText?: string
   /** Inclusive range start. Must be <= lineNumber when present. */
@@ -39,6 +53,8 @@ export type DiffComment = {
   scope?: DiffReviewScope
   oldPath?: string
   diffIdentity?: string
+  unstagedDiffContentId?: string
   // Reserved for future "comments on the original side" — always 'modified' in v1.
   side: 'modified'
+  markdownAnchor?: MarkdownNoteAnchor
 }

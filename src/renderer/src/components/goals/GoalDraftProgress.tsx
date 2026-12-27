@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { GoalAcceptanceDraft } from '../../../../shared/goals/goal-acceptance-draft-contract'
 import { goalDraftStatusLabel } from '@/goals/goal-draft-status-copy'
 
@@ -19,6 +20,7 @@ export function GoalDraftProgress({
   saveError: string | null
   onRetrySave: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     if (!generating) {
@@ -34,15 +36,15 @@ export function GoalDraftProgress({
     >
       <p role="status">
         {error
-          ? translate('goals.drafts.reconnecting', 'Status unavailable · reconnecting')
+          ? t('goals.drafts.reconnecting', 'Status unavailable · reconnecting')
           : goalDraftStatusLabel(result, generating)}
       </p>
       {generating && result?.startedAt ? (
         <p className="text-muted-foreground">
-          {translate('goals.drafts.elapsed', 'Elapsed')}{' '}
+          {t('goals.drafts.elapsed', 'Elapsed')}{' '}
           {Math.max(0, Math.floor((now - result.startedAt) / 1000))}s
           {result.lastActivityAt
-            ? ` · ${translate('goals.drafts.lastActivity', 'Last activity')} ${Math.max(0, Math.floor((now - result.lastActivityAt) / 1000))}s`
+            ? ` · ${t('goals.drafts.lastActivity', 'Last activity')} ${Math.max(0, Math.floor((now - result.lastActivityAt) / 1000))}s`
             : ''}
         </p>
       ) : null}
@@ -50,17 +52,17 @@ export function GoalDraftProgress({
         <p className="text-muted-foreground">{activityLabel(result?.activity)}</p>
       ) : null}
       <p className="text-muted-foreground">
-        {translate(
+        {t(
           'goals.drafts.backgroundHint',
           'You can close this editor. Generation continues in the background; find the result in Goal drafts.'
         )}
       </p>
       <p className="text-muted-foreground">
         {saving
-          ? translate('goals.drafts.saving', 'Saving draft…')
+          ? t('goals.drafts.saving', 'Saving draft…')
           : saveError
-            ? translate('goals.drafts.unsaved', 'Draft not saved')
-            : translate('goals.drafts.saved', 'Draft saved')}
+            ? t('goals.drafts.unsaved', 'Draft not saved')
+            : t('goals.drafts.saved', 'Draft saved')}
       </p>
       {error || result?.error || saveError ? (
         <p role="alert" className="break-words text-destructive">
@@ -69,7 +71,7 @@ export function GoalDraftProgress({
       ) : null}
       {saveError ? (
         <Button type="button" variant="outline" size="xs" onClick={onRetrySave}>
-          {translate('goals.drafts.retrySave', 'Retry saving')}
+          {t('goals.drafts.retrySave', 'Retry saving')}
         </Button>
       ) : null}
     </div>

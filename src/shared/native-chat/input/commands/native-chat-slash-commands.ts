@@ -2,6 +2,7 @@
 
 import type { AgentSessionSlashCommand } from '../../../agent-session/agent-session-wire'
 import type { AgentType } from '../../../agent-status/contracts/agent-status-types'
+import { traeSlashCommands } from '../../../trae-agent/trae-slash-commands'
 
 /** Terminal replies: composer answers locally without sending; transcript surfaces an agent-written row; absent means terminal/effect-only feedback. */
 export type NativeChatCommandReply = 'composer' | 'transcript'
@@ -173,6 +174,7 @@ const COMMANDS_BY_AGENT: Partial<Record<AgentType, readonly SlashCommandSuggesti
   ],
   openclaude: OPENCLAUDE_COMMANDS,
   codex: CODEX_COMMANDS,
+  trae: traeSlashCommands(CODEX_COMMANDS),
   omp: OMP_COMMANDS,
   opencode: OPENCODE_COMMANDS,
   opencode2: OPENCODE_COMMANDS
@@ -208,7 +210,7 @@ export function sessionSlashCommandSuggestions(
 
 export type NativeChatSessionSkill = Pick<
   AgentSessionSlashCommand,
-  'name' | 'description' | 'path' | 'argumentHint' | 'unavailableReason' | 'mcp'
+  'name' | 'description' | 'displayName' | 'path' | 'argumentHint' | 'unavailableReason' | 'mcp'
 >
 
 function isSessionSkill(entry: AgentSessionSlashCommand, agent?: AgentType): boolean {
@@ -228,6 +230,7 @@ export function sessionReportedSkills(
           {
             name: entry.name,
             ...(entry.description ? { description: entry.description } : {}),
+            ...(entry.displayName ? { displayName: entry.displayName } : {}),
             ...(entry.path ? { path: entry.path } : {}),
             ...(entry.argumentHint ? { argumentHint: entry.argumentHint } : {}),
             ...(entry.unavailableReason ? { unavailableReason: entry.unavailableReason } : {}),
@@ -241,28 +244,6 @@ export function sessionReportedSkills(
 /** Slash drafts are TUI controls; suppress optimistic user bubbles for them. */
 export function isSlashCommandDraft(draft: string): boolean {
   return draft.trimStart().startsWith('/')
-}
-
-/** Case-insensitive prefix matching; empty query opens the full command list. */
-export function filterSlashCommands(
-  commands: readonly SlashCommandSuggestion[],
-  query: string
-): SlashCommandSuggestion[] {
-  const normalized = query.toLowerCase()
-  if (normalized === '') {
-    return [...commands]
-  }
-  return commands.filter((command) => command.name.toLowerCase().startsWith(normalized))
-}
-
-/** Tab completion keeps a trailing argument space. */
-export function applySlashSuggestion(command: SlashCommandSuggestion): string {
-  return `/${command.name} `
-}
-
-/** Enter dispatch omits the trailing completion space. */
-export function slashCommandDispatchText(command: SlashCommandSuggestion): string {
-  return `/${command.name}`
 }
 
 export type NativeChatSendClassification = 'chat' | 'command' | 'unknown-token'

@@ -6,9 +6,8 @@ import {
 import {
   isLegacyRelayBridgedTab,
   onLegacyRelayBridgedPanesChanged
-} from '@/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes'
+} from '@/store/terminals/pty/legacy-relay-bridge-panes'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
-import { useMentionView } from './use-mention-view'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import {
@@ -20,9 +19,9 @@ import { selectRuntimeAwareSshStatus } from '@/store/slices/ssh/runtime-environm
 import {
   getReachableRuntimeEnvironmentIds,
   pickRuntimeEnvironmentSyncState
-} from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
-import { createNativeChatTabOwnerSelector } from '@/components/native-chat/pane/ownership/native-chat-tab-owner'
+import { createNativeChatTabOwnerSelector } from '@/lib/agent-session/tab-identity/native-chat-tab-owner'
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { lastVerifiedRuntimeStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import { toHostSessionPaneKey } from '../../../shared/workspace-layout/terminal-surface-id'
@@ -44,7 +43,7 @@ export type MentionChat = {
 
 export type MentionHost = {
   target: RuntimeClientTarget
-  source: MentionSource & { viewId?: string }
+  source: MentionSource
   state: 'ready' | 'legacy' | 'offline' | 'unsupported' | 'loading' | 'failed'
   beforeSend: () => void
 }
@@ -117,7 +116,7 @@ export function useWorkspaceMentionHost(
   const terminal = chat?.terminal
   const visible = chat?.visible
   const structured = chat?.structured
-  const host = useMemo<MentionHost | null>(
+  return useMemo<MentionHost | null>(
     () =>
       visible && worktreeId
         ? {
@@ -166,5 +165,4 @@ export function useWorkspaceMentionHost(
       pairingRevision
     ]
   )
-  return useMentionView(host)
 }

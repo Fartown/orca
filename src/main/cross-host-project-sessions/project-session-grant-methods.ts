@@ -147,6 +147,7 @@ export const PROJECT_SESSION_GRANT_METHODS = [
     name: 'projectSessions.collabList',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: null,
     handler: (_params, ctx) => listPairedServerGrants(ctx)
   }),
@@ -154,6 +155,7 @@ export const PROJECT_SESSION_GRANT_METHODS = [
     name: 'projectSessions.collabStatus',
     permission: 'settings-write',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ProjectSessionGrantParams,
     handler: (params, ctx) => accessPairedServerGrant(ctx, params.environmentId)
   }),
@@ -161,6 +163,7 @@ export const PROJECT_SESSION_GRANT_METHODS = [
     name: 'projectSessions.collabAllow',
     permission: 'settings-write',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ProjectSessionGrantUpdateParams,
     handler: (params, ctx) =>
       accessPairedServerGrant(ctx, params.environmentId, { ...params, enabled: true })
@@ -169,6 +172,7 @@ export const PROJECT_SESSION_GRANT_METHODS = [
     name: 'projectSessions.collabDisallow',
     permission: 'settings-write',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ProjectSessionGrantUpdateParams,
     handler: (params, ctx) =>
       accessPairedServerGrant(ctx, params.environmentId, { ...params, enabled: false })

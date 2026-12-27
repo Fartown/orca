@@ -20,6 +20,7 @@ import { GoalContinuationControl, rejectGuardless } from './goal-continuation-co
 import { GoalDriverRecovery, type GoalDriverRecoveryDependencies } from './goal-driver-recovery'
 import type { GoalDriverLauncher } from './goal-driver-launch'
 import { inspectGoalDriver, type GoalDriverLivenessInput } from './goal-driver-liveness'
+import { admitAll } from './goal-guard-client-compat'
 import { GoalLegacyAdoption } from './goal-legacy-adoption'
 import { GoalOperationReceipts, type GoalRejection } from './goal-operation-receipts'
 import { GoalRevisionControl } from './goal-revision-control'
@@ -128,11 +129,11 @@ export class GoalControlService {
     })
   }
 
-  async list(params: GoalListParams): Promise<GoalRpcResults['goals.list']> {
+  async list(params: GoalListParams, admit = admitAll): Promise<GoalRpcResults['goals.list']> {
     const all = await this.store.listRecords()
     const records = all.filter((record) => goalMatchesWorktree(record, params.worktree))
     const summaries = await Promise.all(
-      records.map((record) => projectGoalSummary(record, this.projectionSources()))
+      records.filter(admit).map((record) => projectGoalSummary(record, this.projectionSources()))
     )
     // Why: legacy CLI goals are only known by workspace path, so a worktree filter by id hides them.
     const legacy = (await this.legacy.listUnadopted(all)).filter(

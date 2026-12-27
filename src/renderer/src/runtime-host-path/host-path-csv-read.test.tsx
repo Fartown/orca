@@ -55,6 +55,7 @@ async function load(file: OpenFile): Promise<Record<string, FileContent>> {
       fileLoadRetryAttemptsRef: { current: {} },
       fileReadGenerationCounterRef: { current: 0 },
       fileReadGenerationRef: { current: {} },
+      loadFileContentRef: { current: null },
       openFilesRef: { current: [file] },
       outstandingFileReadsRef: { current: {} },
       setFileContents: (updater) => {

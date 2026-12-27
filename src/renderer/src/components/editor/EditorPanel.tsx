@@ -15,13 +15,17 @@ import {
   EditorAutoFocusOwnerContext,
   EditorCommandOwnerContext
 } from './commands/editor-command-owner-context'
-import { useInvalidateEditorFocusOnOwnershipLoss } from './commands/pending-editor-focus-request'
+import {
+  retirePendingEditorFocusRequest,
+  useInvalidateEditorFocusOnOwnershipLoss
+} from './commands/pending-editor-focus-request'
 import { canUseChangesModeForFile } from './view-mode/editor-panel-file-mode'
 import { repoFileHasGitBaseline } from './view-mode/changes-mode-git-baseline'
 import { useFolderGitMarkerPresent } from './view-mode/folder-git-marker'
 import { getEditorPanelRenderModel } from './panel/editor-panel-render-model'
 import { useEditorCmdSaveRequest } from './save/commands/useEditorCmdSaveRequest'
 import { useEditorPanelContentState } from './loading/useEditorPanelContentState'
+import { toggleReading } from '../markdown-reader/layout/toggle-reading'
 import { useMarkdownPreviewShortcut } from './view-mode/useMarkdownPreviewShortcut'
 import { useUntitledFileRename } from './panel/untitled-rename/useUntitledFileRename'
 import { extractFrontMatter } from '../../../../shared/markdown/markdown-front-matter'
@@ -40,7 +44,7 @@ import { isMarkdownReviewNotesEnabled } from '@/lib/editor/markdown/review-notes
 import { useFileCustomEditors } from '@/store/plugins/file-editors/plugin-custom-editors'
 import { applyCustomEditorToggle } from './view-mode/custom-editor-toggle'
 import { editorPanelFileActions } from './panel/editor-panel-file-actions'
-import { runAfterEditorFramesFlush } from './save/flush/editor-pending-flush'
+import { runAfterEditorFramesFlush } from '@/store/slices/editor/buffers/editor-pending-flush'
 import { useEditorPanelReloadFromDisk } from './external-changes/reload-from-disk/useEditorPanelReloadFromDisk'
 import { appStoreActions } from '@/store/actions'
 
@@ -90,7 +94,6 @@ function EditorPanelInner({
     useAppStoreEntry('markdownRichModeSizeOverride', activeFileId) ?? false
   const editorViewMode = useAppStoreKey('editorViewMode')
   const setEditorViewMode = appStoreActions.setEditorViewMode
-  const openMarkdownPreview = appStoreActions.openMarkdownPreview
   const isMarkdownFrontmatterVisible =
     useAppStoreEntry('markdownFrontmatterVisible', markdownDocumentStateFileId || null) ?? true
   const isMarkdownTableOfContentsVisible =
@@ -156,7 +159,7 @@ function EditorPanelInner({
       )?.kind !== 'local'
   )
 
-  useMarkdownPreviewShortcut({ activeFile, activeViewStateId, panelRef, openMarkdownPreview })
+  useMarkdownPreviewShortcut({ activeFile, panelRef, onToggle: toggleReading })
 
   const handleContentChangeForFile = useEditorContentChangeHandler({ fileContents, diffContents })
 
@@ -236,6 +239,7 @@ function EditorPanelInner({
   }
   const applyEditorToggle = (next: EditorToggleValue): void => {
     const fileId = activeFile.id
+    retirePendingEditorFocusRequest(fileId)
     if (activeFile.mode === 'diff' && model.isMarkdown && next === 'rich') {
       handleOpenDiffTargetFile('rich')
       return

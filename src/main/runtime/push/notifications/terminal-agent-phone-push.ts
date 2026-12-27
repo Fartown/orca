@@ -23,8 +23,9 @@ import {
 import {
   isBotSpawnedNewsMuted,
   type BotWorkspacePlace
-} from '../../../../shared/bots/bot-spawned-agent-mute'
+} from '../../../../shared/bots/work/bot-spawned-agent-mute'
 import { agentTurnNotificationFields } from '../../../../shared/notifications/agent-turn-notification-fields'
+import { agentPushTurnId } from '../mobile-push-delivery-policy'
 import { reserveNotificationCooldown } from '../../../../shared/notifications/notification-burst-cooldown'
 import { isNotificationSourceEnabled } from '../../../../shared/notifications/notification-source-gate'
 import type {
@@ -64,6 +65,8 @@ export type TerminalAgentPhonePushDeps = {
   /** In-memory only, as the window's: the alert must not wait on a lookup. */
   readWorkspaceLabels: (worktreeId: string, paneKey: string) => TerminalAgentWorkspaceLabels
   isWorkspaceMuted: (worktreeId: string) => boolean
+  /** Skips pushes and bells for panes outside the owner's host lists (e.g. teammate work). */
+  isHostListPane?: (paneKey: string, worktreeId: string | null | undefined) => boolean
   readBotWorkspacePlace?: (
     worktreeId: string,
     executionHostId: ExecutionHostId
@@ -90,8 +93,10 @@ export class TerminalAgentPhonePush {
   private readonly recentDispatches = new Map<string, number>()
   private readonly turnNews: TerminalAgentTurnNews<TurnNews>
   private readonly hooklessNews: TerminalHooklessNews
+  isHostListPane?: (paneKey: string, worktreeId: string | null | undefined) => boolean
 
   constructor(private readonly deps: TerminalAgentPhonePushDeps) {
+    this.isHostListPane = deps.isHostListPane
     this.turnNews = new TerminalAgentTurnNews<TurnNews>({
       readHookRow: (paneKey) => deps.readHookRow(paneKey),
       prepare: ({ paneKey, worktreeId, row }) => {
@@ -226,6 +231,7 @@ export class TerminalAgentPhonePush {
     if (
       this.deps.hasWindow() ||
       this.deps.isWorkspaceMuted(worktreeId) ||
+      this.isHostListPane?.(paneKey, worktreeId) === false ||
       isCoordinatorOnlyNews(turnState, readOrchestration) ||
       isBotSpawnedNewsMuted(
         { agentState: turnState, toolName: row?.toolName },
@@ -265,6 +271,7 @@ export class TerminalAgentPhonePush {
       paneKey,
       ...(notificationId ? { notificationId } : {}),
       ...(agentState ? { agentState } : {}),
+      ...(request.agentAttentionAt ? { agentTurnId: agentPushTurnId(request) } : {}),
       emittedAt: now,
       ...(!desktopAllowed ? { desktopAllowed: false } : {})
     })

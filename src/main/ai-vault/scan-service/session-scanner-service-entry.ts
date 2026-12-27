@@ -1,9 +1,10 @@
 import type { AiVaultSession } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import { setActiveSink } from '../../observability/tracer'
-import { stripInternalCompileCacheEnv } from '../../worker-threads/worker-compile-cache-env'
+import { stripInternalCompileCacheEnv } from '../../../shared/runtime/internal-compile-cache-env'
 import { requestSessionSearchRoots } from './session-scanner-service-root-request'
 import { scannedSessionNameEvidenceTitle } from '../../session-names/scanned-session-name-evidence'
 import { isAiVaultTitleAgent } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
+import { errorMessage } from '../../../shared/errors/error-message'
 import { runScanReportingProgress } from './session-scanner-service-partial-stream'
 import { readAiVaultFirstUserPrompt } from '../prompts/session-first-user-prompt-read'
 import {
@@ -35,6 +36,7 @@ import {
   closeOpenCodeWslReaders,
   mergeOpenCodeWslReaders
 } from '../scanners/opencode/reader-transport/session-scanner-opencode-wsl-client'
+import { onGuestReaderFailure } from '../scanners/opencode/reader-transport/opencode-wsl-guest-reader-failure'
 import { listLocalAiVaultSubagentSessions } from './session-subagent-reader'
 import {
   noteWslDistroMayHaveStopped,
@@ -87,6 +89,8 @@ let interactiveLane = Promise.resolve()
 function send(message: AiVaultServiceChildMessage): void {
   process.send?.(message)
 }
+
+onGuestReaderFailure((failure) => send({ type: 'guestReaderFailed', failure }))
 
 function titleKey(request: { agent: string; sessionId: string }): string {
   return `${request.agent}\0${request.sessionId}`
@@ -186,12 +190,7 @@ async function handleRequest(request: AiVaultServiceRequest): Promise<void> {
   try {
     await executeRequest(request)
   } catch (error) {
-    send({
-      type: 'error',
-      id: request.id,
-      message: error instanceof Error ? error.message : String(error),
-      retryable: true
-    })
+    send({ type: 'error', id: request.id, message: errorMessage(error), retryable: true })
   } finally {
     pending.delete(request.id)
     cancelled.delete(request.id)

@@ -3,13 +3,13 @@ import { open, realpath, stat, type FileHandle } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { isBinaryBuffer } from '../file-preview/binary-buffer'
 import { isPathInsideOrEqual } from '../file-access/cross-platform-path'
-import { IMAGE_FILE_MIME_TYPES } from '../file-preview/image-mime-types'
 import { DOCUMENT_PREVIEW_TEXT_MAX_BYTES } from '../document-preview-size/document-preview-size-limit'
 import type {
   DocumentPreviewChunkRequest,
   DocumentPreviewChunkMetadata
 } from '../document-preview-size/document-preview-chunk'
 import { readDocumentPreviewFileChunk } from '../document-preview-size/document-preview-file-chunk'
+import { IMAGE_AND_PDF_PREVIEW_MIME_TYPES } from '../file-preview/file-preview-kind'
 import { FONT_FILE_MIME_TYPES } from '../file-preview/font-file-extensions'
 import { MEDIA_FILE_MIME_TYPES } from '../file-preview/media-mime-types'
 import type { RuntimeFileReadChunkResult } from '../file-content/runtime-file-read'
@@ -28,6 +28,8 @@ export type DocPreviewFileTarget = {
   implicitRootPath: string | null
   authorizedRootPaths: string[]
   targetPath: string
+  /** Local host policy for a materialized TaskFolder. Never supplied by the RPC caller. */
+  allowLinkedDocument?: (canonicalEntry: string, canonicalTarget: string) => Promise<boolean>
 }
 
 export type DocPreviewFileAccessRequest = DocPreviewFileTarget & {
@@ -61,9 +63,8 @@ export type DocPreviewFileAccessResult = {
 }
 
 const DOC_PREVIEW_BINARY_MIME_TYPES: Record<string, string> = {
-  ...IMAGE_FILE_MIME_TYPES,
-  ...FONT_FILE_MIME_TYPES,
-  '.pdf': 'application/pdf'
+  ...IMAGE_AND_PDF_PREVIEW_MIME_TYPES,
+  ...FONT_FILE_MIME_TYPES
 }
 export const DOC_PREVIEW_MAX_TEXT_BYTES = 10 * 1024 * 1024
 export const DOC_PREVIEW_MAX_BINARY_BYTES = 50 * 1024 * 1024
@@ -121,10 +122,10 @@ export async function openAuthorizedDocPreviewTarget(
     (root) =>
       isPathInsideOrEqual(canonicalBoundary, root) && isPathInsideOrEqual(root, canonicalTarget)
   )
-  if (
-    !isPathInsideOrEqual(canonicalBoundary, canonicalTarget) ||
-    (!entryAuthorized && !implicitRootAuthorized && !explicitRootAuthorized)
-  ) {
+  const authorized = isPathInsideOrEqual(canonicalBoundary, canonicalTarget)
+    ? entryAuthorized || implicitRootAuthorized || explicitRootAuthorized
+    : await request.allowLinkedDocument?.(canonicalEntry, canonicalTarget).catch(() => false)
+  if (!authorized) {
     throw authorizationError()
   }
 

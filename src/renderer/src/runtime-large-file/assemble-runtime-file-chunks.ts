@@ -12,9 +12,6 @@ import type { RuntimeFileReadChunkResult } from '../../../shared/file-content/ru
 /** Matches the SSH text cap, the other remote transport an editor buffer can arrive over. */
 export const RUNTIME_EDITOR_TEXT_MAX_BYTES = 10 * 1024 * 1024
 
-/** The download path's chunk size: comfortably inside the 512 KiB `files.readChunk` bound. */
-export const RUNTIME_EDITOR_CHUNK_BYTES = 384 * 1024
-
 export class RuntimeFileTooLargeError extends Error {
   constructor(readonly byteLength: number) {
     super(`File is too large to open in the editor (${byteLength} bytes)`)

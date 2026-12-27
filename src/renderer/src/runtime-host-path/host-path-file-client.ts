@@ -1,4 +1,5 @@
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { RpcMethodName } from '../../../shared/rpc-contract/rpc-params-catalog.generated'
 import { z } from 'zod'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
@@ -33,7 +34,7 @@ export const HOST_PATH_UNAVAILABLE_MESSAGE =
  * somewhere else. The readers below check what actually arrived.
  */
 export type RuntimeHostPathRpc = (
-  method: string,
+  method: RpcMethodName,
   params: Record<string, unknown>
 ) => Promise<unknown>
 

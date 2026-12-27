@@ -3,7 +3,7 @@ title: '手机打开工作区终端身份恢复'
 slug: '手机打开工作区终端身份恢复'
 status: testing
 created: 2026-10-24
-updated: 2026-12-18
+updated: 2026-12-27
 external_ids: ['STA-3859', 'Fartown/orca#92', 'Fartown/orca#148', 'Fartown/orca#165']
 ---
 
@@ -100,6 +100,24 @@ external_ids: ['STA-3859', 'Fartown/orca#92', 'Fartown/orca#148', 'Fartown/orca#
 - 影响范围：REQ-001～REQ-006；旧窄版批准只作为历史证据，新增范围须本地/SSH、Git/folder、多窗格、关闭竞态和旧 peer 的实际验证。
 
 ## 3. 开发记录
+
+### 2026-12-27 同步上游后：激活时只有文件夹工作区走通用解析
+
+- 本轮目标：不改变上游解析 git 工作区的路径
+- 完成内容：先判断是不是文件夹工作区，是才走通用解析，其余交回上游的 git 工作区解析
+- 代码或文档变更：工作区激活接缝收窄
+- 验证证据：工作区运行时与手机终端恢复相关测试通过，含插件激活中途被撤销授权的用例
+- 未解决问题：无
+- 下一步：随 2026-12-26 上游同步合入
+
+### 2026-12-27 同步上游到 c032b848d75
+
+- 本轮目标：确认手机打开工作区仍接回原终端
+- 完成内容：本机兜底终端用例的前提过时：标签由主进程持有，窗口里手工清空标签不再代表真实状态。改成从主进程还没放置的终端开始，三次激活后仍是原标签、原进程，没有多出空终端
+- 代码或文档变更：tests/e2e/mobile-terminal-surface-recovery.spec.ts
+- 验证证据：tests/e2e/mobile-terminal-surface-recovery.spec.ts 全过，记录见 .docs/upstream-sync-ui-validation/2026-12-26/README.md
+- 未解决问题：真手机没有重测；SSH 工作区的恢复这次没有重走
+- 下一步：无
 
 ### 2026-12-18 上游同步到 2a1cb763a8（testing）
 

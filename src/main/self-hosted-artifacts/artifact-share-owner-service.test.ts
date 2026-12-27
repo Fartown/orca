@@ -8,7 +8,10 @@ import {
   ArtifactShareError
 } from '../../shared/self-hosted-artifacts/artifact-share-errors'
 import { createArtifactShareOwnerService } from './artifact-share-owner-service'
-import { readArtifactShareWorkspaces } from './store/artifact-share-records'
+import {
+  readArtifactShareWorkspaces,
+  shareArtifactWorkspaceFile
+} from './store/artifact-share-records'
 
 const SERVING: ArtifactShareServiceStatus = {
   state: 'serving',
@@ -60,6 +63,139 @@ afterEach(async () => {
 })
 
 describe('artifact share owner service', () => {
+  it('reuses a legacy task share but never recreates it when a member is shared after revocation', async () => {
+    const api = join(workspace, 'api')
+    const sourcePath = await writeWorkspaceFile('api/README.md')
+    const sibling = await writeWorkspaceFile('web/index.html')
+    const task = createArtifactShareOwnerService({
+      home,
+      host: { executionHostId: 'local', label: 'minizc' },
+      readStatus: async () => status,
+      readTaskFolders: () => [
+        {
+          taskFolderRoot: workspace,
+          taskFolderMembers: [
+            { checkoutPath: api, sourcePath: api, kind: 'git' },
+            {
+              checkoutPath: join(workspace, 'web'),
+              sourcePath: join(workspace, 'web'),
+              kind: 'git'
+            }
+          ]
+        }
+      ]
+    })
+    const desktop = { workspaceRoot: workspace, sourcePath }
+    const phone = { workspaceRoot: api, sourcePath }
+    const legacy = await owner().share(desktop)
+    expect((await task.lookup(phone)).file).toEqual(legacy.file)
+    await expect(task.stopWorkspace(legacy.file.workspace?.token ?? '')).resolves.toEqual({
+      stopped: true
+    })
+    await expectShareError(
+      task.share({ ...phone, confirmedRootPath: workspace }),
+      ARTIFACT_SHARE_ERROR_CODES.pathDenied
+    )
+    await expectShareError(
+      shareArtifactWorkspaceFile(home, {
+        rootPath: workspace,
+        label: 'octo',
+        relativePath: 'api/README.md',
+        reuseOnly: true,
+        now: new Date('2026-09-16T12:00:01.000Z')
+      }),
+      ARTIFACT_SHARE_ERROR_CODES.notFound
+    )
+    const created = await task.share(desktop)
+    expect(created.file.rootPath).toBe(api)
+    expect((await task.lookup(phone)).file.url).toBe(created.file.url)
+    expect((await task.lookup({ ...desktop, sourcePath: sibling })).file.workspace).toBeNull()
+  })
+
+  it('shares only the owning checkout through a nested companion or a task file alias', async () => {
+    const api = join(workspace, 'api')
+    const web = join(workspace, 'web')
+    const sourcePath = await writeWorkspaceFile('web/README.md')
+    await mkdir(api)
+    await symlink(web, join(api, 'nested'), 'junction')
+    await symlink(sourcePath, join(workspace, 'overview.md'))
+    const task = createArtifactShareOwnerService({
+      home,
+      host: { executionHostId: 'local', label: 'minizc' },
+      readStatus: async () => status,
+      readTaskFolders: () => [
+        {
+          taskFolderRoot: workspace,
+          taskFolderMembers: [
+            { checkoutPath: api, sourcePath: join(base, 'repo'), kind: 'git' },
+            { checkoutPath: web, sourcePath: join(base, 'repo', 'nested'), kind: 'git' }
+          ]
+        }
+      ]
+    })
+    const alias = { workspaceRoot: workspace, sourcePath: join(workspace, 'overview.md') }
+    const nested = { workspaceRoot: api, sourcePath: join(api, 'nested', 'README.md') }
+    const shared = await task.share(alias)
+    expect(shared.file.rootPath).toBe(web)
+    expect((await task.lookup(nested)).file.url).toBe(shared.file.url)
+    expect((await task.lookup({ workspaceRoot: web, sourcePath })).file.url).toBe(shared.file.url)
+    await symlink(web, join(api, 'other'), 'junction')
+    await expectShareError(
+      task.share({ workspaceRoot: api, sourcePath: join(api, 'other', 'README.md') }),
+      ARTIFACT_SHARE_ERROR_CODES.pathDenied
+    )
+  })
+
+  it('accepts only the registered destination of a linked folder member', async () => {
+    const folder = join(base, 'docs')
+    const checkoutPath = join(workspace, 'docs')
+    await mkdir(folder)
+    await writeFile(join(folder, 'index.html'), 'doc')
+    await symlink(folder, checkoutPath, 'junction')
+    const request = { workspaceRoot: workspace, sourcePath: join(checkoutPath, 'index.html') }
+    const task = createArtifactShareOwnerService({
+      home,
+      host: { executionHostId: 'local', label: 'minizc' },
+      readStatus: async () => status,
+      readTaskFolders: () => [
+        {
+          taskFolderRoot: workspace,
+          taskFolderMembers: [{ checkoutPath, kind: 'folder', sourcePath: folder }]
+        }
+      ]
+    })
+    const confirmedRootPath = (await task.lookup(request)).file.rootPath
+    const shared = await task.share({ ...request, confirmedRootPath })
+    expect(shared.file.rootPath).toBe(folder)
+    expect((await task.lookup({ ...request, workspaceRoot: checkoutPath })).file.url).toBe(
+      shared.file.url
+    )
+    await rm(checkoutPath)
+    const archive = join(folder, 'archive')
+    await mkdir(archive)
+    await writeFile(join(archive, 'index.html'), 'unrelated')
+    await symlink(archive, checkoutPath, 'junction')
+    await expectShareError(
+      task.share({ ...request, confirmedRootPath }),
+      ARTIFACT_SHARE_ERROR_CODES.pathDenied
+    )
+  })
+
+  it('keeps protected directories denied even when a share starts below them', async () => {
+    const sourcePath = await writeWorkspaceFile('.git/docs/guide.md')
+    const docs = join(workspace, '.git', 'docs')
+    await symlink(docs, join(workspace, 'linked'), 'junction')
+    await expectShareError(owner().share({ sourcePath }), ARTIFACT_SHARE_ERROR_CODES.pathDenied)
+    await expectShareError(
+      owner().share({
+        workspaceRoot: join(workspace, 'linked'),
+        sourcePath: join(workspace, 'linked', 'guide.md')
+      }),
+      ARTIFACT_SHARE_ERROR_CODES.pathDenied
+    )
+    expect(readArtifactShareWorkspaces(home)).toEqual([])
+  })
+
   it('names the workspace a share would open before anything is shared', async () => {
     const sourcePath = await writeWorkspaceFile('docs/plan.md')
 
@@ -130,6 +266,20 @@ describe('artifact share owner service', () => {
 
     expect(result.file.rootPath).toBe(join(workspace, 'deep', 'inner'))
     expect(result.file.relativePath).toBe('report.md')
+  })
+
+  it('refuses a larger share root than the folder confirmed on the phone', async () => {
+    const sourcePath = await writeWorkspaceFile('docs/report.md')
+    const confirmed = await owner().lookup({ sourcePath })
+    await owner().share({ workspaceRoot: workspace, sourcePath: await writeWorkspaceFile('a.md') })
+
+    await expectShareError(
+      owner().share({ sourcePath, confirmedRootPath: confirmed.file.rootPath }),
+      ARTIFACT_SHARE_ERROR_CODES.pathDenied
+    )
+    expect(
+      readArtifactShareWorkspaces(home)[0]?.linkedFiles.map((file) => file.relativePath)
+    ).toEqual(['a.md'])
   })
 
   it('reuses the deepest shared folder that already holds the file', async () => {

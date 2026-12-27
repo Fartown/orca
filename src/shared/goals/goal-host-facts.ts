@@ -16,8 +16,3 @@ export const GoalTerminalSnapshotSchema = z.object({
 })
 
 export type GoalTerminalSnapshot = z.infer<typeof GoalTerminalSnapshotSchema>
-
-export const GoalHostFactsRequest = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('terminal'), handle: z.string().min(1) }),
-  z.object({ kind: z.literal('workspace'), selector: z.string().min(1) })
-])

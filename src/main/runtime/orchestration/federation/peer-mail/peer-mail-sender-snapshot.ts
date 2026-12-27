@@ -67,6 +67,7 @@ export function peerMailSenderSnapshot(
       ...(portableAvatar(sender.bot?.avatar) ? { botAvatar: sender.bot?.avatar } : {}),
       ...(botId ? { botId } : {}),
       ...(botHostId ? { botHostId } : {}),
+      ...(!selfClaimed && ownId && resolvedHostId ? { peerHostId: resolvedHostId } : {}),
       ...(teammate ? { teammate: true } : {}),
       ...(host ? { host } : {})
     }

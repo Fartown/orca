@@ -19,11 +19,7 @@ export function WorkbenchPicker({
   disabled?: boolean
 }): React.JSX.Element {
   return (
-    <Select
-      value={value || undefined}
-      onValueChange={onChange}
-      disabled={disabled || !options.length}
-    >
+    <Select value={value} onValueChange={onChange} disabled={disabled || !options.length}>
       <SelectTrigger aria-label={label} size="xs" className="max-w-full">
         <SelectValue placeholder={label} />
       </SelectTrigger>

@@ -1,5 +1,5 @@
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
-import type { MentionCandidate } from '../../../src/shared/workspace-session-mentions/contracts'
+import type { SessionCandidate } from '../../../src/shared/workspace-session-mentions/session-candidates'
 import type { ComposerMenuRow } from '../session/native-chat/composer/menus/MobileNativeChatComposerMenu'
 import type { Translate } from '../i18n/mobile-i18n'
 import { MENU_ROWS_PER_GROUP } from '../session/native-chat/composer/menus/mobile-native-chat-composer-menu'
@@ -10,7 +10,7 @@ export type WorkspaceMentionRow = {
   id: string
   name: string
   detail?: string
-  candidate?: MentionCandidate
+  candidate?: SessionCandidate
 }
 
 export function workspaceMentionRows(
@@ -62,7 +62,7 @@ export function workspaceMentionRows(
   }
   const rows = matches.slice(0, MENU_ROWS_PER_GROUP).map((candidate) => ({
     kind: 'workspace-session' as const,
-    id: `workspace-session:${candidate.recipientRef}`,
+    id: `workspace-session:${candidate.sessionId}`,
     name: candidate.title,
     candidate,
     detail: [

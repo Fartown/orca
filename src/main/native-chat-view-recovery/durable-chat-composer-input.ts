@@ -6,6 +6,8 @@ import { agentImagePastePath } from '../../shared/native-chat/input/composer/age
 import { buildNativeChatImagePasteBytes } from '../../shared/native-chat/input/composer/native-chat-paste-bytes'
 
 export async function writeDurableChatComposerPrefix(args: {
+  /** The PTY's Codex-family agent; image pastes follow its own TUI's framing. */
+  agent: string
   composer: z.infer<typeof DurableChatComposer>
   text: string
   write: (data: string) => Promise<void>
@@ -20,9 +22,9 @@ export async function writeDurableChatComposerPrefix(args: {
     }
   }
   for (const data of agentImagePasteWrites(
-    'codex',
+    args.agent,
     args.composer.imagePaths.map((path) =>
-      buildNativeChatImagePasteBytes(agentImagePastePath('codex', path))
+      buildNativeChatImagePasteBytes(agentImagePastePath(args.agent, path))
     ),
     args.text.trim().length > 0
   )) {

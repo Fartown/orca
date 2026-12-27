@@ -1,11 +1,13 @@
 import { useContext, useEffect, useState } from 'react'
-import type { MentionCandidate } from '../../../src/shared/workspace-session-mentions/contracts'
+import {
+  sessionCandidatesOf,
+  type SessionCandidate
+} from '../../../src/shared/workspace-session-mentions/session-candidates'
 import { mobileStructuredSessionStatusFeed } from '../session/native-chat/agent-session/mobile-structured-session-status-feed'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { subscribeSharedClientEvents } from '../transport/connection/shared-client-events'
 import { MobileMentionHostContext, type MentionHost } from './MobileMentionHost'
-import { listMentions } from './mention-rpc'
-import { useMobileMentionView } from './use-mobile-mention-view'
+import { listSessionCandidates } from './mention-rpc'
 
 const connectedRequest = { failWhenDisconnected: true, budgetSpansConnect: true, timeoutMs: 15_000 }
 
@@ -13,16 +15,14 @@ type CatalogRead = { host: MentionHost; revision: number }
 export function useMobileMentions(scope: string | null) {
   const currentHost = useContext(MobileMentionHostContext)
   const host = scope ? currentHost : null
-  const view = useMobileMentionView(host)
-  const source = view.source
   const t = useMobileTranslation()
   const [opened, setOpened] = useState(false)
-  const [directory, setDirectory] = useState<(CatalogRead & { values: MentionCandidate[] }) | null>(
+  const [directory, setDirectory] = useState<(CatalogRead & { values: SessionCandidate[] }) | null>(
     null
   )
   const [readError, setReadError] = useState<CatalogRead | null>(null)
   const [catalogRevision, refreshCatalog] = useState(0)
-  const online = source ? host?.client : null
+  const online = host?.connected && host.supported ? host.client : null
 
   useEffect(() => {
     if (!online || !opened) {
@@ -56,18 +56,18 @@ export function useMobileMentions(scope: string | null) {
   }, [online, opened])
 
   useEffect(() => {
-    if (!online || !host || !source || !opened) {
+    if (!online || !host || !opened) {
       setDirectory(null)
       setReadError(null)
       return
     }
     let current = true
-    void listMentions
-      .request(online, { source }, connectedRequest)
+    void listSessionCandidates
+      .request(online, { worktreeId: host.source.worktreeId }, connectedRequest)
       .then((response) => {
         if (current) {
-          const { candidates } = listMentions.interpret(response)
-          setDirectory({ host, revision: catalogRevision, values: candidates })
+          const values = sessionCandidatesOf(listSessionCandidates.interpret(response), host.source)
+          setDirectory({ host, revision: catalogRevision, values })
           setReadError(null)
         }
       })
@@ -79,7 +79,7 @@ export function useMobileMentions(scope: string | null) {
     return () => {
       current = false
     }
-  }, [online, host, source, opened, catalogRevision])
+  }, [online, host, opened, catalogRevision])
 
   const candidates =
     directory?.host === host && directory?.revision === catalogRevision
@@ -106,13 +106,8 @@ export function useMobileMentions(scope: string | null) {
     host,
     candidates,
     directoryPending:
-      opened &&
-      !!host?.connected &&
-      host.supported &&
-      !candidates &&
-      !view.failed &&
-      !directoryFailed,
-    failed: view.failed || directoryFailed,
+      opened && !!host?.connected && host.supported && !candidates && !directoryFailed,
+    failed: directoryFailed,
     opened: setOpened
   }
 }

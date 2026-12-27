@@ -1,7 +1,7 @@
 import React, { useContext, useMemo } from 'react'
 import type { Components } from 'react-markdown'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
-import CodeBlockCopyButton from './CodeBlockCopyButton'
+import { ReaderCodeBlock } from '@/components/markdown-reader/code-block/ReaderCodeBlock'
 import {
   MarkdownPreviewImage,
   MarkdownPreviewImageContext,
@@ -11,14 +11,11 @@ import MermaidBlock from '../../diagrams/MermaidBlock'
 import { useMermaidDiagramExpand } from '../../diagrams/use-mermaid-diagram-expand'
 import {
   getMarkdownDocLinkAnchor,
+  getMarkdownDocumentIndex,
   parseMarkdownDocLinkHref,
   resolveMarkdownDocLink
 } from '../../markdown/documents/markdown-doc-links'
-import {
-  getMarkdownPreviewAnnotationQuote,
-  getMarkdownPreviewBlockRange,
-  hasMarkdownPreviewNestedBlock
-} from '../review/markdown-preview-block-model'
+import { getMarkdownPreviewAnnotationQuote } from '../review/markdown-preview-block-model'
 import { cn } from '@/lib/class-names'
 import { preventMiddleButtonDefault } from '@/components/tab-bar/strip/middle-button-default-guard'
 import {
@@ -41,14 +38,31 @@ import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-gi
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { readGitHubCalloutKind } from '../../../../../../shared/github/markdown/github-callouts'
 import { useTranslate } from '@/i18n/use-translate'
+import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
+import { markdownEmbedFence } from '@/markdown-embed-blocks/embed-fence'
+import { embedQuote } from '@/markdown-embed-blocks/embed-quote'
+import { LayoutDiv } from '@/markdown-embed-blocks/NotesBeside'
+import { listItemOwnRange } from '@/components/markdown-review-anchor-recovery/list-item-lines'
+import { TitleInfo } from '@/components/markdown-reader/document-info/TitleInfo'
+import { SvgFileBoard, soleSvgImage } from '@/markdown-embed-blocks/SvgFileBoard'
+
+// A fresh listing updates wiki links without reparsing the entire Markdown body.
+export const MarkdownPreviewDocIndexContext = React.createContext(getMarkdownDocumentIndex([]))
 
 function hasMermaidCodeClass(value: unknown): boolean {
-  return typeof value === 'string' && /language-mermaid/.test(value)
+  return (
+    typeof value === 'string' &&
+    (/language-mermaid/.test(value) || /^language-mermaid(?:\s|$)/i.test(value))
+  )
 }
 
 function mermaidLinkHref(event: React.MouseEvent): string | undefined {
-  const link = event.target instanceof Element ? event.target.closest('a') : null
-  if (!link || !event.currentTarget.contains(link)) {
+  // A board's links are in a shadow tree, which only the path shows.
+  const path = event.nativeEvent.composedPath()
+  const link = path
+    .slice(0, path.indexOf(event.currentTarget))
+    .find((node) => node instanceof Element && node.localName === 'a')
+  if (!(link instanceof Element)) {
     return undefined
   }
   return link.getAttribute('href') ?? link.getAttribute('xlink:href') ?? undefined
@@ -59,12 +73,16 @@ function annotatedHeading(
 ): NonNullable<Components['h1']> {
   return function MarkdownPreviewHeading({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
-    return wrapAnnotatedBlock(
-      Heading,
-      node as MarkdownPreviewPositionNode,
+    const heading = (
       <Heading {...props} tabIndex={-1}>
         {children}
       </Heading>
+    )
+    return (
+      <>
+        {wrapAnnotatedBlock(Heading, node as MarkdownPreviewPositionNode, heading)}
+        {Heading === 'h1' ? <TitleInfo line={node?.position?.start.line} /> : null}
+      </>
     )
   }
 }
@@ -84,6 +102,7 @@ const annotatedBlockComponents = {
       code && classes.some(hasMarkdownCarouselCodeClass)
         ? parseMarkdownImageCarousel(getMarkdownPreviewTreeText(code))
         : null
+    const embed = markdownEmbedFence(node)
     return wrapAnnotatedBlock(
       'pre',
       node,
@@ -93,20 +112,31 @@ const annotatedBlockComponents = {
           imageContext={imageContext}
           onModifierClick={onModifierClick}
         />
+      ) : embed ? (
+        <MarkdownEmbedBlock {...embed} />
+      ) : hasMermaidCodeClass(classes.join(' ')) ? (
+        children
       ) : (
-        <CodeBlockCopyButton {...props} wrapInPre={!classes.some(hasMermaidCodeClass)}>
-          {children}
-        </CodeBlockCopyButton>
-      )
+        <ReaderCodeBlock {...props}>{children}</ReaderCodeBlock>
+      ),
+      embedQuote(node)
     )
   },
   img: MarkdownPreviewImage,
   p: function MarkdownPreviewParagraph({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
+    const { onModifierClick } = useContext(MarkdownPreviewImageContext)
+    const image = soleSvgImage(node)
+    const paragraph = <p {...props}>{children}</p>
     return wrapAnnotatedBlock(
       'p',
       node as MarkdownPreviewPositionNode,
-      <p {...props}>{children}</p>
+      image ? (
+        <SvgFileBoard {...image} image={paragraph} onModifierClick={onModifierClick} />
+      ) : (
+        paragraph
+      ),
+      embedQuote(node)
     )
   },
   blockquote: function MarkdownPreviewBlockquote({ node, children, ...props }) {
@@ -122,12 +152,18 @@ const annotatedBlockComponents = {
       )
     )
   },
+  div: function MarkdownPreviewDiv({ node: _node, ...props }) {
+    const { canAnnotate } = useMarkdownPreviewAnnotations()
+    return <LayoutDiv {...props} hasNotes={canAnnotate} />
+  },
   table: function MarkdownPreviewTable({ node, children, ...props }) {
     const { wrapAnnotatedBlock } = useMarkdownPreviewAnnotations()
     return wrapAnnotatedBlock(
       'table',
       node as MarkdownPreviewPositionNode,
-      <table {...props}>{children}</table>
+      <div className="tableWrapper scrollbar-editor">
+        <table {...props}>{children}</table>
+      </div>
     )
   },
   li: function MarkdownPreviewListItem({ node, children, ...props }) {
@@ -138,9 +174,7 @@ const annotatedBlockComponents = {
       renderAnnotationControls
     } = useMarkdownPreviewAnnotations()
     const positionNode = node as MarkdownPreviewPositionNode
-    const range = hasMarkdownPreviewNestedBlock(positionNode)
-      ? null
-      : getMarkdownPreviewBlockRange(positionNode)
+    const range = listItemOwnRange(positionNode)
     if (!range) {
       return <li {...props}>{children}</li>
     }
@@ -163,7 +197,7 @@ const annotatedBlockComponents = {
         <div
           className={cn(
             'markdown-annotation-list-block',
-            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes',
+            getMarkdownCommentsForRange(range, blockKey).length > 0 && 'has-review-notes',
             activeAnnotationBlockKey === blockKey && 'is-adding-note'
           )}
           data-source-line={range.startLine}
@@ -200,7 +234,6 @@ export function useMarkdownPreviewComponents({
   ) => void | Promise<void>
 }): { components: Components; previewImageContext: MarkdownPreviewImageContextValue } {
   const {
-    markdownDocumentIndex,
     activateMarkdownLink,
     isMac,
     imageRuntimeContext,
@@ -222,7 +255,7 @@ export function useMarkdownPreviewComponents({
   const readWorktreeRouting = useLatestHandler(() => ({ worktreesByRepo, sourceWorktree }))
 
   const onModifierClick = useLatestHandler(
-    (event: React.MouseEvent<HTMLImageElement>, src?: string) => {
+    (event: React.MouseEvent<HTMLImageElement | HTMLDivElement>, src?: string) => {
       if (
         !isMarkdownPreviewOpenModifier(event, isMac) ||
         !src ||
@@ -278,10 +311,11 @@ export function useMarkdownPreviewComponents({
 
     return {
       ...annotatedBlockComponents,
-      a: ({ href, children, className, ...props }) => {
+      a: function MarkdownPreviewAnchor({ href, children, className, ...props }) {
         const docLinkTarget = parseMarkdownDocLinkHref(href)
         if (docLinkTarget !== null) {
-          const resolution = resolveMarkdownDocLink(docLinkTarget, markdownDocumentIndex)
+          const index = React.use(MarkdownPreviewDocIndexContext)
+          const resolution = resolveMarkdownDocLink(docLinkTarget, index)
           const title =
             resolution.status === 'ambiguous'
               ? t(
@@ -369,7 +403,6 @@ export function useMarkdownPreviewComponents({
     activateMarkdownLink,
     expandMermaidDiagram,
     isMac,
-    markdownDocumentIndex,
     onOpenDocument,
     openFile,
     openMarkdownPreview,

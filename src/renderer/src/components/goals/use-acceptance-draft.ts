@@ -6,6 +6,7 @@ import { useAppStore } from '@/store'
 import type { GoalEditorDraftSession } from '@/goals/goal-editor-draft-session'
 import type { GoalAcceptanceDraft } from '../../../../shared/goals/goal-acceptance-draft-contract'
 import { canApplyGeneratedDocument } from '../../../../shared/goals/goal-editor-draft-contract'
+import type { GoalGuardAgent } from '../../../../shared/goals/goal-guard-agents'
 
 export function useAcceptanceDraft(
   session: GoalEditorDraftSession | null,
@@ -82,7 +83,7 @@ export function useAcceptanceDraft(
 
   const generate = async (input: {
     objective: string
-    judge: 'claude' | 'codex'
+    judge: GoalGuardAgent
     context: string
     acceptanceContext?: string
     worktree: string

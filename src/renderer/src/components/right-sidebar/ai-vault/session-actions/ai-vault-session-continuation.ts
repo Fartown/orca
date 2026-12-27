@@ -13,8 +13,8 @@ import { getScannedSessionDisplayName } from '@/session-names/session-name-displ
 
 type HistoryContinuationTarget = AiVaultSessionContinuationTarget & { session: AiVaultSession }
 
-/** A database row's host saves this one conversation first; null when nothing usable came back. */
-export async function loadDatabaseAiVaultSessionContinuation(
+/** The row's host prepares this one conversation first; null when nothing usable came back. */
+export async function loadHostPreparedAiVaultContinuation(
   target: HistoryContinuationTarget
 ): Promise<AgentSessionContinuationRequest | null> {
   const { session } = target

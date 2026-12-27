@@ -1,7 +1,12 @@
 import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
+// Type-only: the goal driver's tests load this file straight into Node, which cannot resolve
+// extensionless relative value imports.
+import type { GoalGuardAgent } from './goal-guard-agents'
 
 export type GoalAgentProvider = {
+  /** The executable; an agent's name is not always its command (TRAE ships `traecli`). */
+  command: string
   args: (
     prompt: string,
     options: { cwd: string; outFile: string; sandbox?: string; streamEvents?: boolean }
@@ -9,8 +14,31 @@ export type GoalAgentProvider = {
   read: (result: { stdout: string; outFile: string }) => Promise<string | null>
 }
 
-export const GOAL_AGENT_PROVIDERS: Record<'claude' | 'codex', GoalAgentProvider> = {
+// Why: TRAE CLI is a Codex fork; its `exec` takes Codex's flags and writes the same last-message file.
+function codexExecArgs(
+  prompt: string,
+  { outFile, cwd, sandbox, streamEvents }: Parameters<GoalAgentProvider['args']>[1]
+): string[] {
+  return [
+    'exec',
+    '--cd',
+    cwd,
+    ...(sandbox ? ['--sandbox', sandbox] : []),
+    ...(streamEvents ? ['--json'] : []),
+    '--skip-git-repo-check',
+    '--output-last-message',
+    outFile,
+    prompt
+  ]
+}
+
+async function readLastMessage({ outFile }: { outFile: string }): Promise<string | null> {
+  return (await fs.readFile(outFile, 'utf8')).trim() || null
+}
+
+export const GOAL_AGENT_PROVIDERS: Record<GoalGuardAgent, GoalAgentProvider> = {
   claude: {
+    command: 'claude',
     // claude 没有 codex 那样的 OS 级只读沙箱,--sandbox read-only 只能近似成「禁掉写文件的工具」。
     // 不加这层,裁判就是个能改仓库让自己通过的守卫。
     args: (prompt, { sandbox, streamEvents }) => [
@@ -37,18 +65,14 @@ export const GOAL_AGENT_PROVIDERS: Record<'claude' | 'codex', GoalAgentProvider>
   codex: {
     // 不强制沙箱:判据往往需要构建、起服务、跑测试才验得了,锁成只读会把裁判废掉。
     // 要限制就显式给 --sandbox。
-    args: (prompt, { outFile, cwd, sandbox, streamEvents }) => [
-      'exec',
-      '--cd',
-      cwd,
-      ...(sandbox ? ['--sandbox', sandbox] : []),
-      ...(streamEvents ? ['--json'] : []),
-      '--skip-git-repo-check',
-      '--output-last-message',
-      outFile,
-      prompt
-    ],
-    read: async ({ outFile }) => (await fs.readFile(outFile, 'utf8')).trim() || null
+    command: 'codex',
+    args: codexExecArgs,
+    read: readLastMessage
+  },
+  trae: {
+    command: 'traecli',
+    args: codexExecArgs,
+    read: readLastMessage
   }
 }
 
@@ -85,9 +109,11 @@ function parseClaudeJson(stdout: string): string | null {
   }
 }
 
-export type GoalAgentFamily = 'claude' | 'codex'
+export type GoalAgentFamily = GoalGuardAgent
 
 export type GoalSessionHistorySource = { family: GoalAgentFamily; path: string; note: string }
+
+const ALL_FAMILIES: readonly GoalAgentFamily[] = ['claude', 'codex', 'trae']
 
 /** Claude Code names a project's session folder after its cwd with every non-alphanumeric char dashed. */
 export function claudeProjectSessionDir(workspacePath: string, homeDir: string): string {
@@ -101,7 +127,7 @@ export function claudeProjectSessionDir(workspacePath: string, homeDir: string):
 export async function goalSessionHistorySources(
   workspacePath: string,
   homeDir: string,
-  families: readonly GoalAgentFamily[] = ['claude', 'codex'],
+  families: readonly GoalAgentFamily[] = ALL_FAMILIES,
   exists: (path: string) => Promise<boolean> = pathExists
 ): Promise<GoalSessionHistorySource[]> {
   const candidates: GoalSessionHistorySource[] = families.map((family) =>
@@ -109,7 +135,10 @@ export async function goalSessionHistorySources(
       ? { family, path: claudeProjectSessionDir(workspacePath, homeDir), note: '本工作区的会话' }
       : {
           family,
-          path: join(homeDir, '.codex', 'sessions'),
+          path:
+            family === 'trae'
+              ? join(homeDir, '.trae', 'cli', 'sessions')
+              : join(homeDir, '.codex', 'sessions'),
           note: `所有工作区的会话，按 cwd 为 ${workspacePath} 筛选`
         }
   )
@@ -120,7 +149,8 @@ export async function goalSessionHistorySources(
 /**
  * The working agent's own session folder, read off its transcript path. Orca launches agents
  * with managed homes, so this beats guessing from HOME: a codex rollout sits under
- * `CODEX_HOME/sessions/...`, a claude transcript directly in its project folder.
+ * `CODEX_HOME/sessions/...` (TRAE's under `TRAECLI_HOME/sessions/...`), a claude transcript
+ * directly in its project folder.
  */
 export function sessionHistoryFromTranscript(
   transcriptPath: string | null | undefined,

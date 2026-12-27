@@ -1,5 +1,5 @@
 import { useMemo, type ComponentProps } from 'react'
-import type { MobileSessionController } from '../session/use-mobile-session-controller'
+import type { MobileSessionGroups } from '../session/mobile-session-groups'
 import { MobileNativeChatOverlay } from '../session/native-chat/MobileNativeChatOverlayVisibility'
 import { ComposerFileSearchContext } from './use-composer-file-search'
 import { MobileMentionHost } from './MobileMentionHost'
@@ -8,9 +8,10 @@ export function MobileMentionChatOverlay({
   mentionRoute,
   ...props
 }: Omit<ComponentProps<typeof MobileNativeChatOverlay>, 'controller'> & {
-  mentionRoute: MobileSessionController
+  mentionRoute: Pick<MobileSessionGroups, 'route' | 'connection' | 'selection' | 'nativeChat'>
 }) {
-  const { client, worktreeId, activeSessionTab, connState, workspaceServer } = mentionRoute
+  const { client, connState, workspaceServer } = mentionRoute.connection
+  const { worktreeId } = mentionRoute.route
   const connected =
     connState === 'connected' && (!workspaceServer || workspaceServer.state === 'connected')
   const fileHost = useMemo(
@@ -22,10 +23,13 @@ export function MobileMentionChatOverlay({
       <MobileMentionHost
         client={client}
         worktreeId={worktreeId}
-        tab={activeSessionTab}
+        tab={mentionRoute.selection.activeSessionTab}
         connected={connected}
       >
-        <MobileNativeChatOverlay {...props} controller={mentionRoute.nativeChatController} />
+        <MobileNativeChatOverlay
+          {...props}
+          controller={mentionRoute.nativeChat.nativeChatController}
+        />
       </MobileMentionHost>
     </ComposerFileSearchContext>
   )

@@ -18,8 +18,8 @@ import { defineMethod, InvalidArgumentError } from '../../core'
 import { isLocalConversation } from '../../../../../shared/local-event-sources/local-conversation'
 import { replyInLocalThread } from '../../../../local-event-sources/local-thread-replies'
 import { readBotTurnOrigin } from '../orchestration/messaging/bot-turn-origin'
-import { wakeReplyPlace } from '../../../../bots/bot-wake-reply-place'
-import { botTurnFor } from '../../../../bots/bot-turn-for'
+import { wakeReplyPlace } from '../../../../bots/connectors/bot-wake-reply-place'
+import { botTurnFor } from '../../../../bots/turns/bot-turn-for'
 import { sessionCallerOf } from '../../../orchestration/addressing/orchestration-caller-identity'
 import { CONNECTOR_ACT_METHOD } from '../connector-act'
 import { connectorPostAttempts } from '../../../../external-conversations/connector-post-attempts'
@@ -32,11 +32,11 @@ import { chatPaneKey } from '../../../../../shared/agent-session/view/structured
 import { CONNECTOR_LEAVE_THREAD_METHOD } from '../connector-leave-thread'
 import { splitSlackHtmlReply } from '../../../../../shared/connectors/slack-html-reply'
 import type { ConnectorCloudFeature } from '../../../../../shared/connector-cloud-features'
-import { botOfSession } from '../../../../bots/bot-session-tabs'
-import { botSessionAgent } from '../../../../bots/bot-preamble'
-import { botBackgroundCompletionStartsTurn } from '../../../../bots/bot-background-completion-wakeup'
+import { botOfSession } from '../../../../bots/chats/bot-session-tabs'
+import { botSessionAgent } from '../../../../bots/turns/bot-preamble'
+import { botBackgroundCompletionStartsTurn } from '../../../../bots/runs/bot-background-completion-wakeup'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
-import { requireStructuredHost } from '../../../../bots/bot-chat-session'
+import { requireStructuredHost } from '../../../../bots/chats/bot-chat-session'
 import {
   localReplyAccount,
   queueLocalReply
@@ -63,6 +63,7 @@ export const CONNECTOR_METHODS = [
     name: 'connector.reply',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ConnectorReply,
     handler: async (params, context) => {
       const { replyId, text, review, files } = params
@@ -221,6 +222,7 @@ export const CONNECTOR_METHODS = [
     name: 'connector.wakeReplyPlace',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ConnectorWakeReplyPlace,
     handler: async ({ sessionId }, context) => {
       const { runtime } = context
@@ -250,6 +252,7 @@ export const CONNECTOR_METHODS = [
     name: 'connector.postOwner',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ConnectorPostOwner,
     handler: async (params, context) => {
       const { bot, caller } = namedOrCallerBot(params, context)

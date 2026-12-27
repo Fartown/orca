@@ -1,13 +1,11 @@
-import { sessionNameSlotEqual } from '../../../../../../shared/session-names/session-name-slot'
+import { sessionNameSlotEqual } from '#shared/session-names/session-name-slot-equal'
 import {
   AI_VAULT_ANTIGRAVITY_SESSION_TITLES_RUNTIME_CAPABILITY,
   AI_VAULT_SESSION_TITLE_REFRESH_RUNTIME_CAPABILITY
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-runtime-capabilities'
 import { lastVerifiedRuntimeStatus } from '../../../../../../shared/remote-runtime/host-status/runtime-host-status'
-import { getDecorativeAgentTitleSignature } from '../../../../../../shared/agent-status/title/agent-decorative-title-signature'
 import { makePaneKey } from '../../../../../../shared/workspace-layout/stable-pane-id'
 import { findRegisteredTerminalTab } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
-import { isKnownHarnessInjectedUserTurnText } from '../../../../../../shared/agent-session/journal/harness-injected-user-turns'
 import { isAiVaultTitleAgent } from '../../../../../../shared/ai-vault/contracts/ai-vault-session-title'
 import type { AppState } from '@/store/types'
 import {
@@ -20,6 +18,7 @@ import {
 } from '@/store/record-transitions/keyed-record-change-reads'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import type { AiVaultTitleRequest } from './ai-vault-tab-title-requests'
+import { titleKey } from './ai-vault-owning-pane-title'
 import { collectAgentPaneConversations } from '../../identity/pane-agent-conversations'
 
 export function aiVaultTitleRequestKey(request: AiVaultTitleRequest): string {
@@ -113,11 +112,6 @@ export function changedTitleRefreshHosts(
 }
 
 type StoredTitle = TerminalTab['aiVaultTitle']
-
-/** Older hosts name Claude sessions with harness markup such as /clear's command caveat. */
-export function isClaudeHarnessTitle(title: { agent: string; title: string }): boolean {
-  return title.agent === 'claude' && isKnownHarnessInjectedUserTurnText(title.title)
-}
 
 function storedTitleKey(worktreeId: string, tabId: string): string {
   return `${worktreeId}\0${tabId}`
@@ -221,11 +215,6 @@ export function titleRefreshInterval(
   return missing || supportsSessionTitleRefresh(statuses, request) ? 20_000 : 5 * 60_000
 }
 
-function titleKey(title: string): string {
-  const folded = title.replace('[ . ] Action Required', '[ ! ] Action Required')
-  return getDecorativeAgentTitleSignature(folded) ?? folded
-}
-
 function changedPaneTitleTabIds(state: AppState, previous: AppState): Iterable<string> {
   const current = state.runtimePaneTitlesByTabId ?? {}
   const prior = previous.runtimePaneTitlesByTabId ?? {}
@@ -249,10 +238,24 @@ export function changedPaneTitleRequests(
   previous: AppState,
   statuses: RuntimeStatuses
 ): AiVaultTitleRequest[] {
-  const currentTitles = state.runtimePaneTitlesByTabId ?? {}
-  const previousTitles = previous.runtimePaneTitlesByTabId ?? {}
+  return retitledPaneRequests(
+    state,
+    statuses,
+    state.runtimePaneTitlesByTabId ?? {},
+    previous.runtimePaneTitlesByTabId ?? {},
+    changedPaneTitleTabIds(state, previous)
+  )
+}
+
+export function retitledPaneRequests(
+  state: AppState,
+  statuses: RuntimeStatuses,
+  currentTitles: AppState['runtimePaneTitlesByTabId'],
+  previousTitles: AppState['runtimePaneTitlesByTabId'],
+  tabIds: Iterable<string> = Object.keys(currentTitles)
+): AiVaultTitleRequest[] {
   const changed: AiVaultTitleRequest[] = []
-  for (const tabId of changedPaneTitleTabIds(state, previous)) {
+  for (const tabId of tabIds) {
     const titles = currentTitles[tabId]
     const prior = previousTitles[tabId]
     for (const rawId of new Set([...Object.keys(titles ?? {}), ...Object.keys(prior ?? {})])) {

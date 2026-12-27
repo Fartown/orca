@@ -8,6 +8,7 @@ import {
   pickHostTurnEnd,
   type HostTurnEndFacts
 } from '../../agent-status/contracts/agent-status-types'
+import { isCodexFamilyAgent } from '../../trae-agent/codex-family'
 
 type TurnEndTimingRow = Pick<
   AgentHookEventPayload,
@@ -26,12 +27,11 @@ export function readHostTurnSignals(
   promptInteractionKey: string | undefined
 ): Pick<AgentHookEventPayload, 'stopHookActive' | 'nativeTurnKey'> {
   // Native keys distinguish new turns from redelivery when no prompt hook ran (Codex mail/Command Code).
-  const nativeTurnKey =
-    source === 'codex'
-      ? readString(hookPayload, 'turn_id')
-      : source === 'command-code'
-        ? promptInteractionKey
-        : undefined
+  const nativeTurnKey = isCodexFamilyAgent(source)
+    ? readString(hookPayload, 'turn_id')
+    : source === 'command-code'
+      ? promptInteractionKey
+      : undefined
   return {
     ...(hookPayload.stop_hook_active === true && agentReportsStopHookContinuation(source)
       ? { stopHookActive: true }

@@ -16,6 +16,7 @@ import {
   AGENT_SESSION_GEMINI_RESUME_RUNTIME_CAPABILITY
 } from '../../../../../../shared/agent-session/lifecycle/resume/agent-session-resume-runtime-capabilities'
 import { AGENT_SESSION_OMP_RESUME_PATH_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
+import { AGENT_SESSION_TRAE_RESUME_RUNTIME_CAPABILITY } from '../../../../../../shared/trae-agent/trae-resume-capability'
 import type { RuntimeCapability } from '../../../../../../shared/remote-runtime/protocol/protocol-version'
 
 // New resumable enum members can make older hosts return invalid_argument instead of legacy fallback, killing panes. Probe per-agent capability; exhaustive Record requires an explicit gate or deliberate undefined for additions.
@@ -49,7 +50,8 @@ const RESUME_HOST_AUTHORITY_CAPABILITY_BY_AGENT = {
   // Why: jcode resumed by id (--resume <id>) through the same host-authority session enum the generic probe covers.
   jcode: undefined,
   kiro: AGENT_SESSION_KIRO_RESUME_RUNTIME_CAPABILITY,
-  hermes: AGENT_SESSION_HERMES_RESUME_RUNTIME_CAPABILITY
+  hermes: AGENT_SESSION_HERMES_RESUME_RUNTIME_CAPABILITY,
+  trae: AGENT_SESSION_TRAE_RESUME_RUNTIME_CAPABILITY
 } satisfies Record<ResumableTuiAgent, RuntimeCapability | undefined>
 
 export function agentResumeHostAuthorityCapability(

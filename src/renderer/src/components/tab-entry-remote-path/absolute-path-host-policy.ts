@@ -49,15 +49,14 @@ export function resolveTabEntryAbsolutePathHostPolicy(
     return BLOCKED_UNKNOWN_WORKTREE
   }
   const workspaceKey = parseWorkspaceKey(worktreeId)
-  if (workspaceKey?.type === 'folder') {
-    // Why: a folder workspace has no published worktree row, so an unhydrated group or mixed
-    // local/SSH repo ownership must stay closed instead of resolving to whichever host answers.
-    if (
-      getResolvedExecutionHostIdForWorktree(state, worktreeId) === null ||
-      getFolderWorkspaceConnectionId(state, workspaceKey.folderWorkspaceId) === undefined
-    ) {
-      return BLOCKED_UNRESOLVED
-    }
+  // Why: a folder workspace has no published worktree row, so an unhydrated group or mixed
+  // local/SSH repo ownership must stay closed instead of resolving to whichever host answers.
+  if (
+    workspaceKey?.type === 'folder' &&
+    (getResolvedExecutionHostIdForWorktree(state, worktreeId) === null ||
+      getFolderWorkspaceConnectionId(state, workspaceKey.folderWorkspaceId) === undefined)
+  ) {
+    return BLOCKED_UNRESOLVED
   }
   let context: ReturnType<typeof getTabEntryFileOperationContext>
   try {

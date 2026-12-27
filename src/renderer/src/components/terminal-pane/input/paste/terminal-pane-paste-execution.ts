@@ -25,7 +25,7 @@ import type {
   ClipboardPasteContent,
   ReadClipboardPasteContentOptions
 } from '../../../../../../shared/clipboard/clipboard-paste-content'
-import type { TerminalPaneCloseController } from '../../layout/close/use-terminal-pane-close-actions'
+import type { TerminalPaneGroups } from '../../controller/terminal-pane-groups'
 import {
   reportUnpastedClipboardEventFiles,
   requestNativePasteForUnreadWindowsClipboard
@@ -34,19 +34,18 @@ import {
 export type TerminalPanePasteExecution = ReturnType<typeof createTerminalPanePasteExecution>
 
 export function createTerminalPanePasteExecution(
-  controller: TerminalPaneCloseController,
+  {
+    tabSurface,
+    paneHost,
+    errors,
+    config
+  }: Pick<TerminalPaneGroups, 'tabSurface' | 'paneHost' | 'errors' | 'config'>,
   shortcutPlatform: NodeJS.Platform
 ) {
-  const {
-    cwd,
-    forceBracketedMultilineTextPaste,
-    managerRef,
-    paneTransportsRef,
-    setTerminalErrorsByPaneId,
-    tabId,
-    worktreeId
-  } = controller
-  const beginPasteFeedback = createTerminalPasteFeedback(setTerminalErrorsByPaneId)
+  const { cwd, tabId, worktreeId } = tabSurface
+  const { managerRef, paneTransportsRef } = paneHost
+  const { forceBracketedMultilineTextPaste } = config
+  const beginPasteFeedback = createTerminalPasteFeedback(errors.setTerminalErrorsByPaneId)
   const capturePanePasteOwnership = (pane: ManagedPane, source: TerminalPasteSource) => ({
     ...captureTerminalPasteOwnership({
       paneContainer: pane.container,
@@ -135,6 +134,7 @@ export function createTerminalPanePasteExecution(
     source: Extract<TerminalPasteSource, 'keyboard' | 'paste-event' | 'app-menu'>,
     {
       readClipboardContent = window.api.ui.readClipboardPasteContent,
+      eventImage,
       eventCopiedFilePaths,
       eventCarriedFiles = false,
       isUnreadWindowsClipboardFallback = false
@@ -142,6 +142,8 @@ export function createTerminalPanePasteExecution(
       readClipboardContent?: (
         options: ReadClipboardPasteContentOptions
       ) => Promise<ClipboardPasteContent>
+      /** Web only: the picture in the paste event, for pages that can't read the clipboard. */
+      eventImage?: Blob | null
       eventCopiedFilePaths?: string[]
       eventCarriedFiles?: boolean
       isUnreadWindowsClipboardFallback?: boolean
@@ -156,7 +158,8 @@ export function createTerminalPanePasteExecution(
     const ownership = capturePanePasteOwnership(pane, source)
     void pasteTerminalClipboard({
       readClipboardContent,
-      saveClipboardImageAsTempFile: window.api.ui.saveClipboardImageAsTempFile,
+      saveClipboardImageAsTempFile: (args) =>
+        window.api.ui.saveClipboardImageAsTempFile(eventImage ? { ...args, eventImage } : args),
       copiedFiles: createPaneClipboardCopiedFiles(pane),
       eventCopiedFilePaths,
       connectionId,

@@ -46,6 +46,7 @@ type AutomationEditorSettingsSidebarProps = {
   repoMap: Map<string, Repo>
   worktrees: Worktree[]
   settings: GlobalSettings | null
+  workspaceInvalid: boolean
   attempted: boolean
   draft: AutomationDraft
   visibleAgents: AgentCatalogEntry[]
@@ -58,7 +59,7 @@ type AutomationEditorSettingsSidebarProps = {
   /** Bots this computer can run an automation as. */
   bots: readonly Bot[]
   isEditing: boolean
-  onClose: () => void
+  onClose: (afterDiscard: () => void) => void
   onManageProjects?: (repoId: string | null) => void
 }
 
@@ -75,6 +76,7 @@ export function AutomationEditorSettingsSidebar({
   repoMap,
   worktrees,
   settings,
+  workspaceInvalid,
   attempted,
   draft,
   visibleAgents,
@@ -175,8 +177,7 @@ export function AutomationEditorSettingsSidebar({
     const chatBot = saved ? (bots.find((entry) => entry.id === saved.botId) ?? null) : targetBot
     const askInChat = chatBot
       ? (sentence: string): void => {
-          onClose()
-          void openBotHomeTab(chatBot, { draft: sentence })
+          onClose(() => void openBotHomeTab(chatBot, { draft: sentence }))
         }
       : null
     return (
@@ -213,6 +214,7 @@ export function AutomationEditorSettingsSidebar({
           />
         ) : null}
         <AutomationBotTargetFields
+          attempted={attempted}
           target={botTarget}
           bot={targetBot}
           agentField={
@@ -272,6 +274,7 @@ export function AutomationEditorSettingsSidebar({
         {targetPicker}
         <div className="mb-4">
           <AutomationWorkspaceField
+            invalid={workspaceInvalid}
             draft={draft}
             worktrees={worktrees}
             repoMap={repoMap}

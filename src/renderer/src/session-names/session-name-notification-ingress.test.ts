@@ -3,7 +3,7 @@ import {
   buildStoreState,
   FUTURE_PANE_KEY
 } from '../../../fork-test-support/renderer/src/hooks/ipc-events/agent-status/ipc-events-agent-status-store-test-fixtures'
-import { createAgentStatusEventApplicator } from '../hooks/ipc-events/agent-status/agent-status-event-applicator'
+import { createAgentStatusEventApplicator } from '../app-shell/ipc-events/agent-status/agent-status-event-applicator'
 
 const { observe, getState } = vi.hoisted(() => ({ observe: vi.fn(), getState: vi.fn() }))
 vi.mock('@/store', () => ({ useAppStore: { getState } }))
@@ -29,7 +29,8 @@ it('keeps accepted IPC session identity in the delayed notification snapshot, no
   const apply = createAgentStatusEventApplicator({
     pendingAgentStatusEvents: [],
     transientClearWatermarkByConnectionId: new Map(),
-    enqueuePendingAgentStatus: vi.fn()
+    enqueuePendingAgentStatus: vi.fn(),
+    missedPanes: { note: vi.fn(), settled: vi.fn() }
   })
   const providerSession = {
     key: 'session_id' as const,

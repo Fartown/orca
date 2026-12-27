@@ -131,12 +131,16 @@ describe('project client summary projection', () => {
     const runtime = {
       getRuntimeId: () => 'runtime_fixture',
       getOrchestrationDb: () => ({
-        findActiveRemoteAttachmentForPane: () => undefined,
-        findLatestRemoteAttachmentForTerminal: () => undefined,
-        findActiveDispatchForAssignee: () => undefined,
+        remoteStops: {
+          findActiveRemoteAttachmentForPane: () => undefined,
+          findLatestRemoteAttachmentForTerminal: () => undefined
+        },
+        dispatchLookup: { findActiveDispatchForAssignee: () => undefined },
         db: { prepare: () => ({ get: () => undefined }) },
-        getWorkerTerminalResourceByProcessIncarnation: (incarnation: string) =>
-          incarnation === 'term_worker' ? { ownership_state: 'owned' } : undefined
+        workerTerminals: {
+          getWorkerTerminalResourceByProcessIncarnation: (incarnation: string) =>
+            incarnation === 'term_worker' ? { ownership_state: 'owned' } : undefined
+        }
       }),
       getTerminalLivenessVerdict: () => null,
       getOrchestrationDispatchAuthority: (address: string) =>

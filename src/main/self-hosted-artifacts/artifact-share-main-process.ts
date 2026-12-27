@@ -1,12 +1,11 @@
 import { homedir, hostname } from 'node:os'
 import { isArtifactSharingEnabled } from '../../shared/artifacts/artifact-sharing-gate'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
-import {
-  removeArtifactShareReviewNotes,
-  startArtifactShareCommentImport,
-  type ArtifactShareCommentImportRuntime
-} from './artifact-share-comment-import'
+import { removeArtifactShareReviewNotes } from './artifact-share-comment-import'
+import { startArtifactShareCommentImport } from './artifact-share-comment-watch'
+import type { ArtifactShareCommentImportRuntime } from './artifact-share-note-workspace'
 import { createArtifactShareOwnerService } from './artifact-share-owner-service'
+import type { ArtifactShareTaskFolder } from './artifact-share-owner-paths'
 import {
   registerArtifactShareRuntime,
   type ArtifactShareRuntimeEnvironmentCall
@@ -17,6 +16,7 @@ import { readArtifactShareConfig, updateArtifactShareConfig } from './store/arti
 import { resolveArtifactShareHome } from './store/artifact-share-store-layout'
 
 export type ArtifactShareSettingsSource = {
+  getAllWorktreeMetaForHost?: (host: 'local') => Record<string, ArtifactShareTaskFolder>
   getSettings: () => Pick<GlobalSettings, 'artifactSharingEnabled'>
   onSettingsChanged: (
     listener: (updates: Partial<GlobalSettings>, settings: GlobalSettings) => void
@@ -54,6 +54,7 @@ export function startArtifactShareForMainProcess(input: {
     home,
     host: { executionHostId: 'local', label: computerLabel },
     readStatus: () => appServer.status(),
+    readTaskFolders: () => Object.values(input.settings.getAllWorktreeMetaForHost?.('local') ?? {}),
     removeReviewNotes: commentRuntime
       ? (absolutePath, commentIds) =>
           removeArtifactShareReviewNotes(commentRuntime, absolutePath, commentIds)

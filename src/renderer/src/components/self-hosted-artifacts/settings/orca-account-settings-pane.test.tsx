@@ -37,6 +37,7 @@ vi.mock('@/i18n/i18n', () => ({
 vi.mock('@/store', () => {
   const getState = (): Record<string, unknown> => ({
     ...mocks.state,
+    settings: { skillsPageAvailable: true },
     connectCurrentOrcaProfile: mocks.connect,
     fetchOrcaProfileAuthStatus: mocks.fetchAuthStatus,
     signOutCurrentOrcaProfile: mocks.signOut

@@ -2,7 +2,8 @@ import { pathSpellingMatcher } from '../../../../../../shared/git/status/git-pat
 import { lazyWorktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import { useDiffCommentView } from '../../../diff-comments/use-diff-comment-owner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { computeEditorFontSize } from '../../../../../../shared/editor/editor-font-zoom'
+import { readerFontSize } from '../../../markdown-reader/layout/reading-layout'
+import { useReaderPreferences } from '../../../markdown-reader/layout/reader-preferences'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import { isMarkdownComment } from '@/lib/source-control/review/comments/diff-comment-compat'
 import { useDocumentImageRuntimeContext } from './use-document-image-runtime-context'
@@ -30,6 +31,7 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { appStoreActions } from '@/store/actions'
+import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 
 export function useMarkdownPreviewSourceFoundation({
   content,
@@ -59,6 +61,7 @@ export function useMarkdownPreviewSourceFoundation({
     input.select()
   }, [])
   const matchesRef = useRef<Range[]>([])
+  const [scrollMarks] = useState(createProgrammaticScrollMarks)
   const searchInstanceRef = useRef<MarkdownPreviewSearchInstance>({})
   const lastAppliedInitialAnchorRef = useRef<string | null>(null)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -75,7 +78,6 @@ export function useMarkdownPreviewSourceFoundation({
   const addDiffComment = appStoreActions.addDiffComment
   const deleteDiffComment = appStoreActions.deleteDiffComment
   const updateDiffComment = appStoreActions.updateDiffComment
-  const clearDeliveredDiffComments = appStoreActions.clearDeliveredDiffComments
   const keybindings = useAppStoreKey('keybindings')
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const sourceOpenFile = useAppStoreKey('openFiles', (openFiles) =>
@@ -99,7 +101,7 @@ export function useMarkdownPreviewSourceFoundation({
   // Notes and their owner come from the copy this preview's content does: its source tab's own
   // provenance and host. The row lookup above only supplies the id and path every copy shares.
   const { owner: commentOwner, comments: allDiffComments } = useDiffCommentView(
-    sourceWorktree?.id,
+    sourceWorktree?.id ?? resolvedSourceWorktreeId,
     sourceOpenFile ?? { runtimeEnvironmentId: resolvedSourceRuntimeEnvironmentId }
   )
   const sourceRoutingWorktreeId = sourceWorktree?.id ?? resolvedSourceWorktreeId
@@ -178,12 +180,12 @@ export function useMarkdownPreviewSourceFoundation({
             : { kind: 'ssh', connectionId: sourceConnectionId },
     [runtimeOwnerId, sourceConnectionId, sourceRuntimeExecutionHostId]
   )
-  const sourceRelativePath = useMemo(() => {
-    if (!sourceWorktree) {
-      return null
-    }
-    return getMarkdownPreviewSourceRelativePath(filePath, sourceWorktree.path)
-  }, [filePath, sourceWorktree])
+  const reviewRoot =
+    sourceWorktree?.path ??
+    (commentOwner?.kind === 'folder' && !hasOutsideWorkspaceAuthority ? folderWorkspaceRoot : null)
+  const sourceRelativePath = reviewRoot
+    ? getMarkdownPreviewSourceRelativePath(filePath, reviewRoot)
+    : null
   const markdownComments = useMemo(() => {
     if (sourceRelativePath === null) {
       return []
@@ -197,7 +199,7 @@ export function useMarkdownPreviewSourceFoundation({
     )
   }, [allDiffComments, sourceRelativePath, sourceRoutingWorktreeId])
   const editorFontZoomLevel = useAppStoreKey('editorFontZoomLevel')
-  const editorFontSize = computeEditorFontSize(14, editorFontZoomLevel)
+  const editorFontSize = readerFontSize(useReaderPreferences().textSize, editorFontZoomLevel)
   const isDark = useDocumentDarkTheme()
 
   const { renderedContent, readingPositionRef } = usePreserveSectionDuringExternalEdit(
@@ -222,6 +224,7 @@ export function useMarkdownPreviewSourceFoundation({
     inputRef,
     setSearchInputElement,
     matchesRef,
+    scrollMarks,
     searchInstanceRef,
     lastAppliedInitialAnchorRef,
     isSearchOpen,
@@ -243,7 +246,6 @@ export function useMarkdownPreviewSourceFoundation({
     addDiffComment,
     deleteDiffComment,
     updateDiffComment,
-    clearDeliveredDiffComments,
     keybindings,
     worktreesByRepo,
     commentOwner,
@@ -263,5 +265,3 @@ export function useMarkdownPreviewSourceFoundation({
     resolvedSourceRuntimeEnvironmentId
   }
 }
-
-export type MarkdownPreviewSourceFoundation = ReturnType<typeof useMarkdownPreviewSourceFoundation>

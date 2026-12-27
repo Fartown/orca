@@ -53,6 +53,7 @@ export function createFileAttachmentUploadMethods(deps: FileAttachmentUploadMeth
     defineMethod({
       permission: 'workspace',
       share: 'not-shared',
+      callers: { phone: 'execution-host', teammate: 'refused' },
       name: 'fileAttachment.startUpload',
       params: StartFileAttachmentUpload,
       handler: async (params, ctx) => {
@@ -70,6 +71,7 @@ export function createFileAttachmentUploadMethods(deps: FileAttachmentUploadMeth
     defineMethod({
       permission: 'workspace',
       share: 'not-shared',
+      callers: { phone: 'execution-host', teammate: 'refused' },
       name: 'fileAttachment.appendUploadChunk',
       params: AppendFileAttachmentUploadChunk,
       handler: (params, ctx) =>
@@ -78,6 +80,7 @@ export function createFileAttachmentUploadMethods(deps: FileAttachmentUploadMeth
     defineMethod({
       permission: 'workspace',
       share: 'not-shared',
+      callers: { phone: 'execution-host', teammate: 'refused' },
       name: 'fileAttachment.commitUpload',
       params: CommitFileAttachmentUpload,
       handler: (params, ctx) => deps.store.commit(params.uploadId, uploadOwnerId(ctx))
@@ -85,6 +88,7 @@ export function createFileAttachmentUploadMethods(deps: FileAttachmentUploadMeth
     defineMethod({
       permission: 'workspace',
       share: 'not-shared',
+      callers: { phone: 'execution-host', teammate: 'refused' },
       name: 'fileAttachment.abortUpload',
       params: AbortFileAttachmentUpload,
       handler: (params, ctx) => deps.store.abort(params.uploadId, uploadOwnerId(ctx))

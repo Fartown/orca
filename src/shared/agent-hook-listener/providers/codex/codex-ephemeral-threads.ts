@@ -1,6 +1,7 @@
 import type { AgentHookEventPayload } from '../../listener-event'
 import type { HookListenerState } from '../../listener-state'
 import { readString } from '../../tool-input-preview'
+import { sameCodexFamilyAgent } from '../../../trae-agent/codex-family'
 
 // Enough for any run of /side chats in one pane; the oldest ended long ago.
 const MAX_FORKS_PER_PANE = 16
@@ -19,7 +20,8 @@ export function codexHookEventForEphemeralThread(
   state: HookListenerState,
   paneKey: string,
   eventName: unknown,
-  hookPayload: Record<string, unknown>
+  hookPayload: Record<string, unknown>,
+  agent = 'codex'
 ): unknown {
   const sessionId = readString(hookPayload, 'session_id')
   if (!sessionId || readString(hookPayload, 'agent_id') || hookPayload.transcript_path !== null) {
@@ -42,7 +44,7 @@ export function codexHookEventForEphemeralThread(
   }
   const row = state.lastStatusByPaneKey.get(paneKey)
   // Codex's hidden threads start like a new conversation; only their prompt tells them apart.
-  if (source === 'startup' && rowHoldsOtherCodexThread(row, sessionId)) {
+  if (source === 'startup' && rowHoldsOtherCodexThread(row, sessionId, agent)) {
     state.codexHeldEphemeralStartByPaneKey.set(paneKey, sessionId)
     return undefined
   }
@@ -65,14 +67,17 @@ export function codexHookEventForEphemeralThread(
   if (source === 'startup' || source === 'clear') {
     return eventName
   }
-  return rowHoldsOtherCodexThread(row, sessionId) ? undefined : eventName
+  return rowHoldsOtherCodexThread(row, sessionId, agent) ? undefined : eventName
 }
 
-/** Whether the pane's stored Codex row is a different thread, one with a rollout. */
+/** Whether the pane's stored row of this Codex-family agent is a different thread, one with a rollout. */
 export function rowHoldsOtherCodexThread(
   row: Pick<AgentHookEventPayload, 'payload' | 'providerSession'> | undefined,
-  sessionId: string
+  sessionId: string,
+  agent = 'codex'
 ): boolean {
-  const thread = row?.payload.agentType === 'codex' ? row.providerSession : undefined
+  const thread = sameCodexFamilyAgent(row?.payload.agentType, agent)
+    ? row?.providerSession
+    : undefined
   return Boolean(thread?.transcriptPath && thread.id !== sessionId)
 }

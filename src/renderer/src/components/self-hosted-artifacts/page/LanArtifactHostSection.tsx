@@ -8,7 +8,7 @@ import {
   openArtifactInBrowser
 } from '@/components/artifacts/artifact-link-actions'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { lanShareHostLabel } from '../share-button/lan-artifact-share-copy'
 import { lanArtifactHostStatusLabel } from './lan-artifact-host-status-copy'
 
@@ -21,6 +21,7 @@ function WorkspaceRow({
   stopping: boolean
   onStop: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <li className="rounded-md border border-border">
       <div className="flex items-center gap-3 px-3 py-2">
@@ -35,7 +36,7 @@ function WorkspaceRow({
         </div>
         <Button type="button" variant="outline" size="xs" disabled={stopping} onClick={onStop}>
           {stopping ? <Loader2 className="animate-spin" /> : null}
-          {translate('auto.components.selfHostedArtifacts.page.stopSharing', 'Stop sharing')}
+          {t('auto.components.selfHostedArtifacts.page.stopSharing', 'Stop sharing')}
         </Button>
       </div>
       {workspace.linkedFiles.length > 0 ? (
@@ -54,10 +55,7 @@ function WorkspaceRow({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={translate(
-                      'auto.components.selfHostedArtifacts.page.copyLink',
-                      'Copy link'
-                    )}
+                    aria-label={t('auto.components.selfHostedArtifacts.page.copyLink', 'Copy link')}
                     onClick={() => void copyArtifactLink(file.url ?? '')}
                   >
                     <Copy />
@@ -66,7 +64,7 @@ function WorkspaceRow({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={translate(
+                    aria-label={t(
                       'auto.components.selfHostedArtifacts.page.openLink',
                       'Open in browser'
                     )}
@@ -97,6 +95,7 @@ export function LanArtifactHostSection({
   onStopWorkspace: (workspace: ArtifactSharedWorkspace) => void
   onOpenSettings: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const isLocal = listing.host.executionHostId === 'local'
   const needle = query.trim().toLowerCase()
   const workspaces = needle
@@ -120,10 +119,7 @@ export function LanArtifactHostSection({
             variant="ghost"
             size="icon-xs"
             className="ml-auto"
-            aria-label={translate(
-              'auto.components.selfHostedArtifacts.page.settings',
-              'Sharing settings'
-            )}
+            aria-label={t('auto.components.selfHostedArtifacts.page.settings', 'Sharing settings')}
             onClick={onOpenSettings}
           >
             <Settings />
@@ -132,17 +128,14 @@ export function LanArtifactHostSection({
       </div>
       {listing.service.state === 'unverifiable' ? (
         <p className="text-xs text-muted-foreground">
-          {translate(
+          {t(
             'auto.components.selfHostedArtifacts.page.disconnectedHint',
             "Can't confirm sharing on this computer while it's not connected. Its links keep working while Orca is open there."
           )}
         </p>
       ) : workspaces.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          {translate(
-            'auto.components.selfHostedArtifacts.page.noWorkspaces',
-            'No shared workspaces.'
-          )}
+          {t('auto.components.selfHostedArtifacts.page.noWorkspaces', 'No shared workspaces.')}
         </p>
       ) : (
         <ul className="space-y-2">

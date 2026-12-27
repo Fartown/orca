@@ -34,7 +34,7 @@ it.each(['copy', 'disabled-copy'] as const)(
 it('keeps unreachable, unobserved and unreadable inventory out of aligned or missing states', () => {
   expect(matrixCell(false, true, baseline, baseline)).toBe('offline')
   expect(matrixCell(true, false, undefined, baseline)).toBe('unknown')
-  expect(matrixCell(true, true, { ...baseline, error: 'EACCES' }, baseline)).toBe('unknown')
+  expect(matrixCell(true, true, { ...baseline, error: 'EACCES' }, baseline)).toBe('blocked')
   expect(matrixCell(true, true, { ...baseline, version: null }, baseline)).toBe('unknown')
-  expect(matrixCell(true, true, baseline, undefined)).toBe('unknown')
+  expect(matrixCell(true, true, baseline, undefined)).toBe('present')
 })

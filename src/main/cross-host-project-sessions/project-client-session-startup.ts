@@ -1,6 +1,7 @@
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { OrchestrationEnvironmentTransport } from '../runtime/orchestration/federation/environment-transport'
 import type { DeviceRegistry } from '../runtime/rpc/server/pairing/device-registry'
+import { forgetProjectSessionDevice } from './project-session-listener-registry'
 
 export function registerProjectClientSessionRelay(
   runtime: OrcaRuntimeService,
@@ -29,4 +30,12 @@ export function recoverProjectMailForPairedDevices(
       settleProjectClientDeviceMail(runtime, (deviceId) => !known.has(deviceId))
     })
   }
+}
+
+/** A paired computer was removed: its listeners go now, and mail it still owes is settled. */
+export function forgetRemovedProjectDevice(runtime: OrcaRuntimeService, deviceId: string): void {
+  forgetProjectSessionDevice(runtime, deviceId)
+  void import('./project-client-device-mail').then(({ settleProjectClientDeviceMail }) =>
+    settleProjectClientDeviceMail(runtime, (id) => id === deviceId)
+  )
 }

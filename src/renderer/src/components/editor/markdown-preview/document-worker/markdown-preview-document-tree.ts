@@ -37,6 +37,26 @@ function assertDocumentBudget(tree: MarkdownRoot | Root): void {
   }
 }
 
+function prepareMarkdownPreviewBlocks(tree: Root): void {
+  let expanded = false
+  const children: RootContent[] = []
+  for (const node of tree.children) {
+    if (node.type === 'element' && node.tagName === 'table') {
+      const parts = splitMarkdownPreviewTable(node)
+      expanded ||= parts.length !== 1 || parts[0] !== node
+      for (let i = 0; i < parts.length; i += 1) {
+        children.push(parts[i]!)
+      }
+    } else if (node.type !== 'text' || node.value.trim().length > 0) {
+      children.push(node)
+    }
+  }
+  tree.children = children
+  if (expanded) {
+    assertDocumentBudget(tree)
+  }
+}
+
 function collectAnchors(node: RootContent, anchors: string[], headings: MarkdownTocItem[]): void {
   if (node.type !== 'element') {
     return
@@ -44,7 +64,7 @@ function collectAnchors(node: RootContent, anchors: string[], headings: Markdown
   const id = node.properties.id
   if (typeof id === 'string') {
     anchors.push(id)
-    if (/^h[1-5]$/.test(node.tagName)) {
+    if (/^h[1-6]$/.test(node.tagName)) {
       const level = Number(node.tagName.slice(1))
       if (isTocLevel(level)) {
         headings.push({ id, level, title: getMarkdownPreviewTreeText(node), children: [] })
@@ -57,7 +77,7 @@ function collectAnchors(node: RootContent, anchors: string[], headings: Markdown
 }
 
 function isTocLevel(level: number): level is MarkdownTocLevel {
-  return level >= 1 && level <= 5
+  return level >= 1 && level <= 6
 }
 
 function nestHeadings(headings: MarkdownTocItem[]): MarkdownTocItem[] {
@@ -132,11 +152,7 @@ export function parseMarkdownPreviewDocument(content: string): {
   }
   const tree = normalizeMarkdownPreviewTree(transformed, containsHtml)
   assertDocumentBudget(tree)
-  tree.children = tree.children.filter(
-    (node) => node.type !== 'text' || node.value.trim().length > 0
-  )
-  tree.children = tree.children.flatMap(splitMarkdownPreviewTable)
-  assertDocumentBudget(tree)
+  prepareMarkdownPreviewBlocks(tree)
   const headings: MarkdownTocItem[] = []
   const blocks = tree.children.map((node, index) => {
     const anchors: string[] = []

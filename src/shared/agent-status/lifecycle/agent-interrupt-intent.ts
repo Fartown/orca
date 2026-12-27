@@ -1,4 +1,5 @@
 import type { AgentType } from '../contracts/agent-status-types'
+import { isCodexFamilyAgent } from '../../trae-agent/codex-family'
 
 export type AgentInterruptInputIntent = 'plain-escape' | 'ctrl-c'
 
@@ -26,7 +27,7 @@ export function shouldIgnoreInterruptIntent(
 ): boolean {
   return (
     agentType === 'grok' ||
-    (intent === 'ctrl-c' && (agentType === 'codex' || agentType === 'droid'))
+    (intent === 'ctrl-c' && (isCodexFamilyAgent(agentType) || agentType === 'droid'))
   )
 }
 
@@ -46,7 +47,7 @@ export function isNavigationEscapeIntent(
   return (
     intent === 'plain-escape' &&
     agentType !== undefined &&
-    ESCAPE_ALSO_NAVIGATES_AGENT_TYPES.has(agentType)
+    (ESCAPE_ALSO_NAVIGATES_AGENT_TYPES.has(agentType) || isCodexFamilyAgent(agentType))
   )
 }
 

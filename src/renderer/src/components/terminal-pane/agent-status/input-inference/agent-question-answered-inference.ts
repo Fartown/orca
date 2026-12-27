@@ -15,6 +15,7 @@ import {
   CODEX_ASYNC_QUESTION_TOOL,
   isCodexSkipQuestionInput
 } from '../../../../../../shared/native-chat/input/questions/codex-async-question-input'
+import { isCodexFamilyAgent } from '../../../../../../shared/trae-agent/codex-family'
 
 export type AgentQuestionAnsweredInference = {
   observeSentTerminalInput(data: string): void
@@ -61,7 +62,7 @@ function inferQuestionAnsweredFromEntry(
 function answersWait(entry: AgentStatusEntry, wait: AnsweredWait): boolean {
   switch (wait) {
     case 'codex-skip':
-      return entry.agentType === 'codex' && entry.toolName === CODEX_ASYNC_QUESTION_TOOL
+      return isCodexFamilyAgent(entry.agentType) && entry.toolName === CODEX_ASYNC_QUESTION_TOOL
     case 'question':
       return entry.agentType === 'claude' && isAskUserQuestionTool(entry.toolName)
     case 'claude-permission':

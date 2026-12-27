@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useTerminalPaneLayoutBindings } from '../components/terminal-pane/layout/ownership/use-terminal-pane-layout-bindings'
-import type { TerminalPaneLayoutController } from '../components/terminal-pane/layout/persistence/use-terminal-pane-layout-persistence'
 import { createTerminalLayoutActions } from '../store/terminals/layout/terminal-layout-state'
 import { startAiVaultTabTitleSync } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync'
 import {
@@ -47,15 +46,20 @@ function mountBinding(selectedLeaf = SIBLING, selectedPaneId = 2) {
     })
   )
   const actions = createTerminalLayoutActions(store.setState, store.getState)
-  const controller = {
-    tabId: 'tab',
-    setTabLayout: actions.setTabLayout,
-    managerRef: {
-      current: { getActivePane: () => ({ id: selectedPaneId, leafId: selectedLeaf }) }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the bindings hook reads only these members.
+  const groups = {
+    tabSurface: { tabId: 'tab' },
+    paneHost: {
+      managerRef: {
+        current: { getActivePane: () => ({ id: selectedPaneId, leafId: selectedLeaf }) }
+      },
+      paneTransportsRef: { current: new Map() }
     },
-    paneTransportsRef: { current: new Map() }
-  } as unknown as TerminalPaneLayoutController
-  return renderHook(() => useTerminalPaneLayoutBindings(controller))
+    expansion: {},
+    storeActions: { setTabLayout: actions.setTabLayout },
+    persistence: {}
+  } as unknown as Parameters<typeof useTerminalPaneLayoutBindings>[0]
+  return renderHook(() => useTerminalPaneLayoutBindings(groups).ptyBindings)
 }
 
 describe('new split PTY registration and session-name ownership', () => {

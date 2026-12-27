@@ -1,3 +1,4 @@
+import type { StoreApi } from 'zustand'
 import type { RepoSlice } from './repos/repo-state'
 import type { SparsePresetsSlice } from './slices/worktrees/create/sparse-presets'
 import type { WorktreeSlice } from './slices/worktrees/worktree-slice-contract'
@@ -28,6 +29,7 @@ import type { RuntimeEnvironmentSshSlice } from './slices/ssh/runtime-environmen
 import type { WslHostsSlice } from './slices/wsl/wsl-hosts'
 import type { AgentStatusSlice } from './slices/agent-status/contracts/agent-status-slice-contract'
 import type { PaneForegroundAgentSlice } from './slices/agent-status/pane-authority/pane-foreground-agent'
+import type { NoteThreadsSlice } from '../components/markdown-reader/note-threads/note-threads-slice'
 import type { DiffCommentsSlice } from './slices/diff-comments/create-diff-comments-slice'
 import type { DetectedAgentsSlice } from './slices/agent-inventory/create-detected-agents-slice'
 import type { RuntimeDetectedAgentsSlice } from './slices/agent-inventory/runtime-detected-agents'
@@ -83,6 +85,7 @@ export type AppState = RepoSlice &
   AgentStatusSlice &
   PaneForegroundAgentSlice &
   DiffCommentsSlice &
+  NoteThreadsSlice &
   DetectedAgentsSlice &
   RuntimeDetectedAgentsSlice &
   WorktreeNavHistorySlice &
@@ -107,3 +110,6 @@ export type AppState = RepoSlice &
   WorkspaceAttentionSlice &
   EphemeralVmLifecycleSlice &
   TeammateViewSlice
+
+export type AppStoreSet = StoreApi<AppState>['setState']
+export type AppStoreGet = StoreApi<AppState>['getState']

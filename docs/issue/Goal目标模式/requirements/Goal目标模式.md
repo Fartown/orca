@@ -450,3 +450,34 @@ REQ-114 来自已标“完成”的旧待决清单，但源码仍不是其声明
 - 本地与 SSH：驱动在执行主机上读屏、按键，SSH 工作区同样由主机上的驱动处理；读不到画面（旧宿主、断开）就不按。
 
 当前状态：已实现，关联 TC-388、TC-389。Claude 执行时同意与拒绝都已真机验证；codex 执行时真机只出现过同意，拒绝按键只在 tmux 里手动实测。
+
+## 2026-12-13 TRAE CLI 支持
+
+TRAE CLI（`traecli`，0.221.0 起是 Codex 的分支）已在 `trae-cli完整支持` 需求里与 Codex 同等接入（Fartown/orca#259）。Goal 是另一个 fork 功能，单独开 PR（Fartown/orca#263）。
+
+### REQ-132
+
+目标：TRAE 在 Goal 里与 Codex 同等。它可以作为被守卫的执行 agent，也可以作为守卫、验收裁判和清单生成器被选中。
+
+优先级：P1。
+
+来源：2026-12-13 用户答复「主体一个 PR，这四项各开一个 PR」；Fartown/orca#263。
+
+需求与验收：
+
+- 执行 agent 是 TRAE 时：
+  - 守卫拿得到对话摘要，TRAE 的会话记录就是 Codex 的 rollout。
+  - 历史会话目录指向 TRAE 自己的会话目录，不拿 Codex 的目录凑数。
+  - 确认框与 Codex 同样识别和按键：问句和首项「Yes」相同，页脚是 TRAE 自己的（`enter confirm | esc cancel`），单独一组匹配规则。
+  - 默认守卫与 Codex 一样是 Claude Code。
+- 守卫、验收裁判、清单生成器的选项里有 Trae：
+  - 调用 `traecli exec`，参数与 Codex 相同（`--cd`、`--sandbox`、`--json`、`--skip-git-repo-check`、`--output-last-message`）。
+  - `orca goal --guard trae`、`orca-goal --guard trae`、`acceptance-judge --agent trae` 都被接受。
+- 本地与 SSH：守卫、裁判、清单生成都在执行主机上跑，用的是那台机器上的 traecli 和 TRAE 会话目录。主机没装 traecli 时，按守卫起不来处理，与 Codex 未安装相同，不静默停摆。
+- 新旧版本混用（2026-12-13 评审补充）：
+  - 新客户端连旧主机：旧主机的 `goals.status` 不列出可用守卫，编辑器只提供 Codex 和 Claude Code；`orca goal draft --guard trae` 在发请求前报这台主机不支持。
+  - 旧客户端连新主机：主机按连接时协商的客户端能力判断。不认识 TRAE 守卫的客户端读目标列表、草稿列表和定义版本时，主机不下发守卫为 TRAE 的条目，其余条目照常显示；按 ID 读取守卫为 TRAE 的草稿时，主机返回错误，说明需要升级 Orca 才能查看用 TRAE 守卫的目标。按 ID 读取目标详情照常返回：旧版配对 CLI 的 `goal stop` 要先读详情取得运行围栏，拦掉会让它停不了正在运行的目标；旧版桌面只从列表进入目标，列表里已经看不到。主机本机进程内的调用、桌面窗口和声明了该能力的客户端不受影响。
+  - SSH 工作区的 Goal 走 SSH 主机上的 Orca Server，客户端能力在同一条连接里协商，行为与本机相同。
+  - 已知限制：执行主机回滚到旧版后有两种后果，旧版代码改不了。一是草稿列表会被一条 TRAE 草稿打断，整批读不出来，其余草稿也看不到；二是 TRAE 守卫的目标被当成不存在。两种情况下文件都不丢，主机升级回来即恢复。从这一版起，主机列草稿时跳过读不懂的条目，与读目标记录一致；以后再加 agent 后回滚到这一版，只有那几条草稿看不到，不会整批读不出来。
+
+当前状态：已实现。TC-390、TC-391 本机与 SSH 真机通过（2026-12-13）；TC-392 新旧版本混用待测。

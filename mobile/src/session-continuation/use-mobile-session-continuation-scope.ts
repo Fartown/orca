@@ -8,20 +8,22 @@ import type { MobileSessionContinuationAgent } from './continuation-agents'
 import type { MobileContinuationCreateResult } from './continuation-delivery'
 import { useMobileSessionContinuation } from './use-mobile-session-continuation'
 
-/** Adapter between the session controller's accumulated scope and the continuation hook, so the
+/** Adapter between the session controller's groups and the continuation hook, so the
  *  hook stays addressable by its own inputs (and testable without the whole controller). */
 export function useMobileSessionContinuationScope(scope: {
-  client: RpcClient | null
-  worktreeId: string
-  deviceTokenRef: { readonly current: string | null }
-  showToast: (message: string, durationMs?: number) => void
-  /** The session's ordinary create; continuation reads what it made through `onCreateResult`. */
-  handleCreateTerminal: (
-    agent?: MobileSessionContinuationAgent,
-    options?: MobileTerminalContinuationCreateOptions
-  ) => Promise<unknown>
+  route: { worktreeId: string }
+  connection: { client: RpcClient | null }
+  connectionRefs: { deviceTokenRef: { readonly current: string | null } }
+  feedback: { showToast: (message: string, durationMs?: number) => void }
+  terminalCreate: {
+    /** The session's ordinary create; continuation reads what it made through `onCreateResult`. */
+    handleCreateTerminal: (
+      agent?: MobileSessionContinuationAgent,
+      options?: MobileTerminalContinuationCreateOptions
+    ) => Promise<unknown>
+  }
 }) {
-  const { handleCreateTerminal } = scope
+  const { handleCreateTerminal } = scope.terminalCreate
   const createTerminal = useCallback(
     async (
       agent: MobileSessionContinuationAgent,
@@ -46,10 +48,10 @@ export function useMobileSessionContinuationScope(scope: {
     [handleCreateTerminal]
   )
   return useMobileSessionContinuation({
-    client: scope.client,
-    worktreeId: scope.worktreeId,
-    deviceToken: scope.deviceTokenRef.current,
+    client: scope.connection.client,
+    worktreeId: scope.route.worktreeId,
+    deviceToken: scope.connectionRefs.deviceTokenRef.current,
     createTerminal,
-    showToast: scope.showToast
+    showToast: scope.feedback.showToast
   })
 }

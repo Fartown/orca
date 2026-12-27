@@ -1,4 +1,4 @@
-import { issueBrowserGuestNavigation } from '../host-guest/metadata/browser-guest-metadata-cache'
+import { issueBrowserGuestNavigation } from '@/lib/browser/guest/browser-guest-metadata-cache'
 import { useLocalBrowserPageSiteDisplaySource } from './toolbar/browser-page-site-display-source'
 import { applyBrowserViewportPreset } from './viewport/browser-viewport-preset-apply'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
@@ -35,7 +35,6 @@ import {
   advanceAcrossBrowserPageConversion,
   returnAcrossBrowserPageConversion
 } from '@/lib/browser/history/browser-page-conversion-history'
-import '@/lib/browser/documents/file-preview'
 import { convertBrowserPageToWorkspaceDoc } from '@/lib/browser/documents/file-preview-page-conversion'
 import type {
   BrowserChromeElementTools,

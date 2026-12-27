@@ -19,6 +19,8 @@ import {
   CommentMarkdownMermaidContext,
   CommentMarkdownMermaidSourceContext
 } from './comment-markdown-mermaid-policy'
+import { MarkdownEmbedBlock } from '@/markdown-embed-blocks/MarkdownEmbedBlock'
+import { useEmbedFence } from '@/markdown-embed-blocks/chat/chat-embed-fence'
 
 export type CommentMarkdownCarouselImageRenderer = (image: MarkdownCarouselImage) => React.ReactNode
 export const CommentMarkdownCarouselImageContext = createContext<
@@ -35,7 +37,7 @@ const IMG_TRANSFORM_NODE: Element = {
 // overflow-x-auto alone computes overflow-y to auto; the Expand button overhanging a short, wide
 // diagram then makes this a vertical scroller that traps chat wheel scrolls.
 const diagramClassName =
-  'my-3 min-w-0 max-w-full overflow-x-auto overflow-y-hidden rounded-md border border-border/60 p-3 [&_.mermaid-block]:min-w-0 [&_.mermaid-block_pre]:my-0 [&_.mermaid-block_pre]:max-h-80 [&_.mermaid-block_pre]:max-w-full [&_.mermaid-block_pre]:overflow-x-auto [&_.mermaid-block_pre]:rounded-md [&_.mermaid-block_pre]:bg-accent [&_.mermaid-block_pre]:p-3 [&_.mermaid-block_pre]:font-mono [&_.mermaid-block_pre]:text-[12px]'
+  'my-3 min-w-0 max-w-full overflow-x-auto overflow-y-hidden rounded-md border border-border/60 p-3 [&_.mermaid-block]:min-w-0 [&_.mermaid-block_pre]:my-0 [&_.mermaid-block_pre]:max-h-80 [&_.mermaid-block_pre]:max-w-full [&_.mermaid-block_pre]:overflow-x-auto [&_.mermaid-block_pre]:rounded-md [&_.mermaid-block_pre]:bg-accent [&_.mermaid-block_pre]:p-3 [&_.mermaid-block_pre]:font-mono [&_.mermaid-block_pre]:text-[12px] has-[[data-board-block]]:overflow-visible'
 
 /** Top-level block nodes use local lines; retain their whole-document start offset. */
 export const CommentMarkdownBlockLineContext = createContext(1)
@@ -48,8 +50,8 @@ export function CommentMarkdownDocumentCode({
   children?: React.ReactNode
 }): React.JSX.Element {
   const renderMermaid = useContext(CommentMarkdownMermaidContext)
-  const keepSource = useContext(CommentMarkdownMermaidSourceContext)
-  if (renderMermaid && !keepSource && isMermaidFence(className)) {
+  const renderDrawnSource = useContext(CommentMarkdownMermaidSourceContext)
+  if (renderMermaid && !renderDrawnSource && isMermaidFence(className)) {
     return renderMermaidFence(children, diagramClassName)
   }
   return (
@@ -74,11 +76,12 @@ export function CommentMarkdownDocumentPre({
   node?: Element
 }): React.JSX.Element {
   const renderMermaid = useContext(CommentMarkdownMermaidContext)
-  const keepSource = useContext(CommentMarkdownMermaidSourceContext)
+  const renderDrawnSource = useContext(CommentMarkdownMermaidSourceContext)
   const blockStartLine = useContext(CommentMarkdownBlockLineContext)
   const isConfirmed = useContext(CommentMarkdownClosingFenceContext)
   const customCarouselImage = useContext(CommentMarkdownCarouselImageContext)
-  if (renderMermaid && !keepSource && isMermaidPre(children)) {
+  const embed = useEmbedFence(node)
+  if (renderMermaid && !renderDrawnSource && isMermaidPre(children)) {
     return <>{children}</>
   }
   const child = React.Children.toArray(children)[0]
@@ -134,9 +137,25 @@ export function CommentMarkdownDocumentPre({
       {children}
     </pre>
   )
-  return keepSource &&
+  if (embed && (renderMermaid || renderDrawnSource)) {
+    return (
+      <MarkdownEmbedBlock
+        {...embed}
+        className={diagramClassName}
+        pendingContent={renderDrawnSource ? code : undefined}
+        renderEnabled={renderMermaid}
+      />
+    )
+  }
+  return renderDrawnSource &&
     isMermaidPre(children) &&
     React.isValidElement<{ children?: React.ReactNode }>(child)
-    ? renderMermaidFence(child.props.children, diagramClassName, code, renderMermaid)
+    ? renderMermaidFence(
+        child.props.children,
+        diagramClassName,
+        code,
+        renderMermaid,
+        renderDrawnSource(String(child.props.children), code)
+      )
     : code
 }

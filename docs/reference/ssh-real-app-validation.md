@@ -1,9 +1,15 @@
 # 自己搭 SSH 真机验证
 
-SSH 场景的真机验证由改动者自己搭，不要退回给用户。本机就够：loopback 上有一个 **root 运行的
-sshd（`127.0.0.1:2222`）**，配一个隔离的 app 实例即可覆盖「客户端在这台机器、工作区在 SSH 主机上」。
+SSH 场景的真机验证由改动者自己搭，不要退回给用户。本机就够：一个 **root 运行、
+只监听回环地址的 sshd**，配一个隔离的 app 实例，即可覆盖「客户端在这台机器、工作区在 SSH 主机上」。
 
-## 为什么必须用 root 的那个 sshd
+先看本机有没有现成的：`nc -z 127.0.0.1 2222`。
+
+- 有：用户的 Mac 上由系统服务常驻在 `127.0.0.1:2222`，直接用。
+- 没有（例如 Linux 开发机）：用 `sudo /usr/sbin/sshd -D -e -f <临时配置>` 起一个，配置里只监听
+  `127.0.0.1`、用临时主机密钥和临时授权公钥，跑完停掉。
+
+## 为什么必须用 root 运行的 sshd
 
 **不要自己起用户级 sshd。** 非特权 sshd 建立会话的方式不同：Orca 用 `nohup … &` 拉起 relay 时会报
 `nohup: can't detach from console: Inappropriate ioctl for device`，relay 起不来；改 `PermitTTY no`

@@ -4,15 +4,14 @@ import type {
   AiVaultSessionTitle
 } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
 import type { AiVaultSession } from '../../../shared/ai-vault/contracts/ai-vault-types'
-import {
-  projectSessionNameSlot,
-  sessionNameSlotEqual
-} from '../../../shared/session-names/session-name-slot'
+import { projectSessionNameSlot } from '../../../shared/session-names/session-name-slot'
+import { sessionNameSlotEqual } from '#shared/session-names/session-name-slot-equal'
 import { canonicalSessionTitleKey } from '../lib/canonical-session-titles'
 import { settleAiVaultTitleRequestBatches } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-batches'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { sessionNameHostContact } from './session-name-host-contact'
 import { collectScannedSessionNameSeeds } from './scanned-session-name-seeds'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 
 import {
   createPendingSessionNameRead,
@@ -107,7 +106,7 @@ export function createSessionNameStore(
         result = {
           titles: [],
           nameEvidence: requests.flatMap(({ agent, sessionId }) =>
-            agent === 'claude' || agent === 'codex'
+            agent === 'claude' || isCodexFamilyAgent(agent)
               ? [{ agent, sessionId, providerName: { kind: 'unavailable' as const } }]
               : []
           )

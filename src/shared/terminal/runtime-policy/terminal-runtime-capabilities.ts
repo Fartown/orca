@@ -1,4 +1,7 @@
-import { DURABLE_CHAT_COMPOSER_CAPABILITY } from '../../native-chat-view-recovery/durable-chat-submit'
+import {
+  DURABLE_CHAT_COMPOSER_CAPABILITY,
+  DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY
+} from '../../native-chat-view-recovery/durable-chat-submit'
 import { TERMINAL_LIMIT_RUNTIME_CAPABILITY } from './terminal-limit-policy'
 import { TERMINAL_ORDERED_INPUT_CAPABILITY } from '../input/terminal-ordered-input'
 import { PROGRAM_STATUS_RUNTIME_CAPABILITY } from '../../program-status/protocol'
@@ -34,9 +37,13 @@ export const TERMINAL_SPLIT_RETRY_RUNTIME_CAPABILITY = 'terminal.split-retry.v1'
 // Why: an older host's send guard lets a mid-turn agent whose hooks hide approvals take Enter, so clients refuse those sends there.
 export const TERMINAL_SEND_APPROVAL_GUARD_RUNTIME_CAPABILITY =
   'terminal.send-approval-guard.v1' as const
+// Why: an older host strips terminal.agentStatus's `retryForegroundWrappers` and can take 6.5 s to answer.
+export const TERMINAL_AGENT_STATUS_NO_RETRY_RUNTIME_CAPABILITY =
+  'terminal.agent-status-no-retry.v1' as const
 
 export const TERMINAL_RUNTIME_CAPABILITIES = [
   DURABLE_CHAT_COMPOSER_CAPABILITY,
+  DURABLE_CHAT_TRAE_COMPOSER_CAPABILITY,
   TERMINAL_ORDERED_INPUT_CAPABILITY,
   TERMINAL_LIMIT_RUNTIME_CAPABILITY,
   'terminal.binary-stream.v1',
@@ -51,5 +58,6 @@ export const TERMINAL_RUNTIME_CAPABILITIES = [
   TERMINAL_CREATE_IDEMPOTENCY_RUNTIME_CAPABILITY,
   TERMINAL_CREATE_SHELL_SELECTION_RUNTIME_CAPABILITY,
   TERMINAL_SPLIT_RETRY_RUNTIME_CAPABILITY,
-  TERMINAL_SEND_APPROVAL_GUARD_RUNTIME_CAPABILITY
+  TERMINAL_SEND_APPROVAL_GUARD_RUNTIME_CAPABILITY,
+  TERMINAL_AGENT_STATUS_NO_RETRY_RUNTIME_CAPABILITY
 ] as const

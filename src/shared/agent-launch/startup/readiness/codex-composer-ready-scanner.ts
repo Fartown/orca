@@ -2,7 +2,7 @@ import { createTerminalEscapeScanner } from '../../../terminal/protocol/escape/t
 import { createProgramStatusOscScanner } from '../../../program-status/osc-scanner'
 
 /** The fullscreen loading frame has a composer too; only the live chat paints its footer or reports idle. */
-export function createCodexComposerReadyScanner(): {
+export function createCodexComposerReadyScanner(programStatusApp: string = 'codex'): {
   observe: (data: string) => { ready: boolean }
 } {
   let bracketedPaste = false
@@ -84,7 +84,11 @@ export function createCodexComposerReadyScanner(): {
     observe: (data) => {
       let scanned = 0
       for (const event of scanProgramStatus(data)) {
-        if (event.type === 'report' && event.report.id === null && event.report.app === 'codex') {
+        if (
+          event.type === 'report' &&
+          event.report.id === null &&
+          event.report.app === programStatusApp
+        ) {
           const { state } = event.report
           // Working keeps the composer open (MCP startup); a blocked view or exit discards input.
           if (state === 'working' || state === 'done') {

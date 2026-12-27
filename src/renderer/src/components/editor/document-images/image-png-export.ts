@@ -98,6 +98,17 @@ async function readOrcaMediaBlob(src: string): Promise<Blob> {
   return new Blob(chunks)
 }
 
+/** The image as it is stored, wherever the preview has it from. */
+export async function readImageBlob(src: string): Promise<Blob> {
+  const blob = src.toLowerCase().startsWith(`${MEDIA_PREVIEW_SCHEME}://`)
+    ? await readOrcaMediaBlob(src)
+    : await fetchImageBlob(src)
+  if (!blob) {
+    throw new Error('Could not load image')
+  }
+  return blob
+}
+
 /** A raster keeps its own size like a file copy; a vector renders at 2x. */
 export async function imageClipboardPngDataUrl(
   src: string,

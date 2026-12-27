@@ -3,7 +3,6 @@ import { PullRequestTab } from '../right-sidebar/checks-panel/ChecksPanel'
 import type { ActivePluginCustomEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
 import type { PendingEditorReveal } from '@/store/slices/editor/types/pending-editor-reveal'
-import type { GitDiffResult } from '../../../../shared/git/diff/git-diff-compare-types'
 import type { GitStatusEntry } from '../../../../shared/git/status/git-status-types'
 import { CheckRunDetailsPanel } from './check-details/panel/CheckRunDetailsPanel'
 import { CombinedDiffViewer, MarkdownPreview } from './editor-lazy-views'
@@ -17,14 +16,17 @@ import { markdownPreviewContent } from './markdown-preview/markdown-preview-cont
 import {
   HOST_STARTED,
   USER_RETRY,
+  type DiffContent,
   type FileContent,
   type ReloadContentOptions
 } from './loading/editor-panel-content-types'
-import { buildFileViewPreferenceKey as buildPdfScalePreferenceKey } from './view-mode/file-view-preference-storage'
+import { buildFileViewPreferenceKey as buildPdfScalePreferenceKey } from '@/lib/editor/appearance/file-view-preference-storage'
 import { useTranslate } from '@/i18n/use-translate'
 import { useEditorConflictNavigation } from './conflict-review/useEditorConflictNavigation'
 import { useMarkdownDocuments } from './markdown/documents/useMarkdownDocuments'
 import type { MarkdownRenderState } from './markdown/render-mode/markdown-render-mode'
+import { KeepSeenVersion } from '../markdown-reader/changes/seen-versions'
+import { MarkdownReaderFrame } from '../markdown-reader/MarkdownReaderFrame'
 import { appStoreActions } from '@/store/actions'
 
 // Retry is a user act: it may start a stopped WSL distro.
@@ -70,7 +72,6 @@ export function EditorContent({
   isChangesMode,
   sideBySide,
   showMarkdownTableOfContents = false,
-  showMarkdownFrontmatter = false,
   onCloseMarkdownTableOfContents = noopCloseMarkdownTableOfContents,
   markdownAnnotationsEnabled = true,
   pendingEditorReveal,
@@ -85,7 +86,7 @@ export function EditorContent({
   viewStateScopeId: string
   isVisible?: boolean
   fileContents: Record<string, FileContent>
-  diffContents: Record<string, GitDiffResult>
+  diffContents: Record<string, DiffContent>
   editBuffers: Record<string, string>
   openFiles: OpenFile[]
   worktreeEntries: GitStatusEntry[]
@@ -101,7 +102,6 @@ export function EditorContent({
   isChangesMode: boolean
   sideBySide: boolean
   showMarkdownTableOfContents?: boolean
-  showMarkdownFrontmatter?: boolean
   onCloseMarkdownTableOfContents?: () => void
   markdownAnnotationsEnabled?: boolean
   pendingEditorReveal: PendingEditorReveal | null
@@ -185,7 +185,7 @@ export function EditorContent({
         openUrl={details?.detailsUrl ?? details?.url ?? checkRunDetails.check.url}
         worktreeId={activeFile.worktreeId}
         onRefresh={() => {
-          void reloadOpenCheckRunDetailsTab(activeFile.id)
+          void reloadOpenCheckRunDetailsTab(activeFile.id, { wakeWslDistro: true })
         }}
       />
     )
@@ -258,22 +258,30 @@ export function EditorContent({
     )
     return (
       <div className="min-h-0 flex-1">
+        <KeepSeenVersion file={activeFile} content={previewContent} />
         <MarkdownPreviewSizeGate content={previewContent}>
-          <MarkdownPreview
-            key={`${viewStateScopeId}:${markdownPreviewViewStateKey}`}
+          <MarkdownReaderFrame
+            file={activeFile}
             content={previewContent}
-            filePath={activeFile.filePath}
-            sourceFileId={previewSourceFileId}
-            sourceWorktreeId={activeFile.worktreeId}
-            sourceRelativePath={activeFile.relativePath}
-            sourceRuntimeEnvironmentId={activeFile.runtimeEnvironmentId}
-            scrollCacheKey={markdownPreviewViewStateKey}
-            initialAnchor={activeFile.markdownPreviewAnchor ?? null}
-            showTableOfContents={showMarkdownTableOfContents}
-            onCloseTableOfContents={onCloseMarkdownTableOfContents}
-            markdownAnnotationsEnabled={markdownAnnotationsEnabled}
-            {...markdownDocuments.previewProps}
-          />
+            kind="preview"
+            documents={markdownDocuments.markdownDocuments}
+          >
+            <MarkdownPreview
+              key={`${viewStateScopeId}:${markdownPreviewViewStateKey}`}
+              content={previewContent}
+              filePath={activeFile.filePath}
+              sourceFileId={previewSourceFileId}
+              sourceWorktreeId={activeFile.worktreeId}
+              sourceRelativePath={activeFile.relativePath}
+              sourceRuntimeEnvironmentId={activeFile.runtimeEnvironmentId}
+              scrollCacheKey={markdownPreviewViewStateKey}
+              initialAnchor={activeFile.markdownPreviewAnchor ?? null}
+              showTableOfContents={showMarkdownTableOfContents}
+              onCloseTableOfContents={onCloseMarkdownTableOfContents}
+              markdownAnnotationsEnabled={markdownAnnotationsEnabled}
+              {...markdownDocuments.previewProps}
+            />
+          </MarkdownReaderFrame>
         </MarkdownPreviewSizeGate>
       </div>
     )
@@ -304,7 +312,6 @@ export function EditorContent({
         isChangesMode={isChangesMode}
         sideBySide={sideBySide}
         showMarkdownTableOfContents={showMarkdownTableOfContents}
-        showMarkdownFrontmatter={showMarkdownFrontmatter}
         onCloseMarkdownTableOfContents={onCloseMarkdownTableOfContents}
         markdownAnnotationsEnabled={markdownAnnotationsEnabled}
         pendingEditorReveal={pendingEditorReveal}

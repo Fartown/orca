@@ -15,7 +15,12 @@ function pickLanguage(languages: readonly string[]): { catalog: string; tag: str
     const candidates = traditional ? ['zh-Hant'] : [tag, lower.split('-')[0] ?? lower]
     const catalog = candidates.find((candidate) => candidate === 'en' || candidate in MESSAGES)
     if (catalog) {
-      return { catalog, tag }
+      // Chromium on Linux can expose a POSIX locale such as en-US@posix.
+      try {
+        return { catalog, tag: Intl.getCanonicalLocales(tag)[0] ?? catalog }
+      } catch {
+        return { catalog, tag: catalog }
+      }
     }
   }
   return { catalog: 'en', tag: 'en-US' }
@@ -25,12 +30,31 @@ const LANGUAGE = pickLanguage(
   typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])
 )
 
+const plurals = new Intl.PluralRules(LANGUAGE.tag)
+
+/** As i18next picks one: by the count when there is one, else the English in the code. */
+function templateFor(key: string, fallback: string, options?: Record<string, unknown>): string {
+  const messages = MESSAGES[LANGUAGE.catalog]
+  const count = options?.count
+  if (typeof count !== 'number') {
+    return messages?.[key] ?? fallback
+  }
+  const form = plurals.select(count)
+  const inEnglish = options?.[`defaultValue_${form}`]
+  return (
+    messages?.[`${key}_${form}`] ??
+    messages?.[`${key}_other`] ??
+    messages?.[key] ??
+    (typeof inEnglish === 'string' ? inEnglish : fallback)
+  )
+}
+
 export function translate(
   key: string,
   fallback: string,
   options?: Record<string, unknown>
 ): string {
-  const template = MESSAGES[LANGUAGE.catalog]?.[key] ?? fallback
+  const template = templateFor(key, fallback, options)
   if (!options) {
     return template
   }

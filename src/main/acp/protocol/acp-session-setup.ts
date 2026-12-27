@@ -44,6 +44,8 @@ export type AcpSessionStarted =
   | { kind: 'load'; sessionId: string; response: z.infer<typeof loadSessionSchema> }
   | { kind: 'resume'; sessionId: string; response: z.infer<typeof resumeSessionSchema> }
 export type AcpSessionStartOptions = NewSessionRequest & {
+  /** ACP `sessionCapabilities.systemPrompt`: standing instructions appended at open and reopen. */
+  systemPrompt?: { mode: 'append'; content: { type: 'text'; text: string }[] }
   sessionId?: string
   resumePreference?: 'load' | 'resume'
   authMethodId?: string
@@ -117,13 +119,17 @@ async function authenticateAcpSession(
 
 // An absent field keeps every server, unlike the spec's stdio-only default:
 // Hermes and Droid omit it yet take http.
-function advertisedMcpServers(servers: McpServer[], initialized: InitializeResponse): McpServer[] {
+export function acpAgentTakesMcpServer(
+  server: McpServer,
+  initialized: InitializeResponse
+): boolean {
   const transports = initialized.agentCapabilities?.mcpCapabilities
-  if (!transports) {
-    return servers
-  }
+  return !transports || isStdioMcpServer(server) || transports[server.type] === true
+}
+
+function advertisedMcpServers(servers: McpServer[], initialized: InitializeResponse): McpServer[] {
   return servers.filter((server) => {
-    if (isStdioMcpServer(server) || transports[server.type] === true) {
+    if (isStdioMcpServer(server) || acpAgentTakesMcpServer(server, initialized)) {
       return true
     }
     console.warn(

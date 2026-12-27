@@ -1,4 +1,4 @@
-import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
+import { BotChatsSkeleton } from '../bots/chats/BotChatsSkeleton'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
@@ -32,6 +32,8 @@ export function getRightSidebarTabLabel(
       return t('bots.people.title', 'People')
     case 'bot-automations':
       return t('bots.automations.title', 'Automations')
+    case 'session-notes':
+      return t('sessionNotes.title', 'Notes')
     case 'goals':
     default:
       return ''

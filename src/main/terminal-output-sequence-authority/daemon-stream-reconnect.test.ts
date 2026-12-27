@@ -132,12 +132,7 @@ it('rebases the same adapter after a real socket loss with a fresh attachment le
     outgoing.once('close', () => incoming.destroy())
   })
   await new Promise<void>((resolve) => proxy.listen(proxyPath, resolve))
-  class ObservedAdapter extends DaemonPtyAdapter {
-    transportConnected(): boolean {
-      return this.client.isConnected()
-    }
-  }
-  const adapter = new ObservedAdapter({ socketPath: proxyPath, tokenPath: harness.tokenPath })
+  const adapter = new DaemonPtyAdapter({ socketPath: proxyPath, tokenPath: harness.tokenPath })
   const { runtime } = createSideEffectRuntime()
   syncSinglePty(runtime)
   adapter.onData((event) =>
@@ -157,7 +152,7 @@ it('rebases the same adapter after a real socket loss with a fresh attachment le
     for (const socket of links) {
       socket.destroy()
     }
-    await waitFor(() => !adapter.transportConnected())
+    await waitFor(() => adapter.getProviderProcessClient()?.isConnected() === false)
     subprocess._simulateData('missed output\r\n')
     const attached = await adapter.spawn({ sessionId: 'same-adapter', cols: 80, rows: 24 })
     expect(attached.incarnationId).toBe(created.incarnationId)

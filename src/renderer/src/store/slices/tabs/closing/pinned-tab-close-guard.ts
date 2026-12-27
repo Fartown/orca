@@ -4,6 +4,8 @@ import {
 } from '@/session-names/terminal-group-label'
 import { useAppStore } from '@/store'
 import { resolveTerminalDisplayLabel } from '../../../../../../shared/workspace-layout/tab-groups/terminal-display-label'
+import { readStructuredChatTabName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
+import { readLiveTabLabel } from '@/store/keyed-subscriptions/live-tab-title-store'
 import type { AppState } from '../../../types'
 
 export function resolvePinnedTabLabel(
@@ -11,9 +13,16 @@ export function resolvePinnedTabLabel(
   worktreeId: string,
   visibleId: string
 ): string {
-  const tab = (state.unifiedTabsByWorktree?.[worktreeId] ?? []).find(
+  const savedTab = (state.unifiedTabsByWorktree?.[worktreeId] ?? []).find(
     (candidate) => candidate.id === visibleId || candidate.entityId === visibleId
   )
+  if (savedTab?.contentType === 'agent-session') {
+    return readStructuredChatTabName(savedTab, state)
+  }
+  const tab = savedTab && {
+    ...savedTab,
+    label: readLiveTabLabel(savedTab.id, savedTab.label)
+  }
   if (tab?.contentType !== 'terminal') {
     return resolveStoredTabLabel(state, tab)
   }
@@ -26,6 +35,7 @@ export function resolvePinnedTabLabel(
     worktreeTerminalTabs,
     terminalTab,
     generatedTitlesEnabled: state.settings?.tabAutoGenerateTitle === true,
+    liveTitle: readLiveTabLabel(tab.id, fields.label),
     fallback: fields.label
   })
 }

@@ -156,7 +156,8 @@ export class ProjectClientPublisherCatalog {
           await withProjectMemberScope(
             (rawHostId, rawRepoId) =>
               matches.value.has(projectSessionMemberRef({ rawHostId, rawRepoId })),
-            () => runtime.getWorktreePs(Number.MAX_SAFE_INTEGER, true, false, undefined)
+            () =>
+              runtime.parts.overview.getWorktreePs(Number.MAX_SAFE_INTEGER, true, false, undefined)
           )
         ).worktrees
       : []

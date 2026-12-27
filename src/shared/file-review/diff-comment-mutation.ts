@@ -1,29 +1,45 @@
+import { hasReviewPosition } from '../markdown-review-anchor-recovery/markdown-note'
+import { matchesDeliveredDiffComment } from '../markdown-reader/delivered-note'
+import type { NoteThreadChange } from '../markdown-reader/note-thread'
+import {
+  applyNoteThreadChanges,
+  hasNoteThread,
+  keepNoteThread
+} from '../markdown-reader/note-thread-changes'
 import type { DiffComment } from './diff-comment-types'
+
+export { matchesDeliveredDiffComment }
 
 export type DiffCommentDeliverySnapshot = Pick<
   DiffComment,
-  'body' | 'filePath' | 'id' | 'lineNumber' | 'selectedText' | 'source' | 'startLine' | 'updatedAt'
+  | 'markdownAnchor'
+  | 'body'
+  | 'filePath'
+  | 'id'
+  | 'lineNumber'
+  | 'selectedText'
+  | 'source'
+  | 'startLine'
+  | 'updatedAt'
+  | 'htmlAnchor'
+  | 'htmlImport'
+  | 'markdownImport'
 >
 
 /** Mutation-only snapshot; never persisted with workspace metadata. */
 export type DiffCommentBaseMutation = {
   diffCommentsBase?: DiffComment[]
   deliveredDiffCommentSnapshots?: readonly DiffCommentDeliverySnapshot[]
+  noteThreadChanges?: readonly NoteThreadChange[]
 }
 
-export function matchesDeliveredDiffComment(
-  comment: DiffCommentDeliverySnapshot,
-  snapshot: DiffCommentDeliverySnapshot
-): boolean {
+export function sameReviewNoteRevision(a: DiffComment, b: DiffComment): boolean {
   return (
-    comment.id === snapshot.id &&
-    comment.body === snapshot.body &&
-    comment.filePath === snapshot.filePath &&
-    comment.lineNumber === snapshot.lineNumber &&
-    comment.startLine === snapshot.startLine &&
-    comment.selectedText === snapshot.selectedText &&
-    comment.source === snapshot.source &&
-    comment.updatedAt === snapshot.updatedAt
+    a.worktreeId === b.worktreeId &&
+    a.createdAt === b.createdAt &&
+    a.sentAt === b.sentAt &&
+    a.htmlImport?.detached === b.htmlImport?.detached &&
+    matchesDeliveredDiffComment(a, b)
   )
 }
 
@@ -95,10 +111,50 @@ export function mergeDiffCommentMutation(
       return [comment]
     }
     const after = requestedById.get(comment.id)
+    // A stale or partial writer gets the current revision back for reconciliation.
+    if (
+      (hasReviewPosition(comment) ||
+        hasReviewPosition(before) ||
+        (after && hasReviewPosition(after))) &&
+      (!sameReviewNoteRevision(comment, before) ||
+        (after &&
+          ((comment.markdownAnchor && !after.markdownAnchor) ||
+            (comment.htmlAnchor && !after.htmlAnchor) ||
+            (comment.htmlImport && !after.htmlImport) ||
+            (comment.markdownImport && !after.markdownImport))))
+    ) {
+      return [comment]
+    }
     if (!after) {
       return []
     }
-    return [JSON.stringify(before) === JSON.stringify(after) ? comment : after]
+    const imported = comment.markdownImport
+    if (
+      imported &&
+      imported.version === after.markdownImport?.version &&
+      (imported.detached || !matchesDeliveredDiffComment(comment, after))
+    ) {
+      return [
+        keepNoteThread(comment, { ...after, markdownImport: { ...imported, detached: true } })
+      ]
+    }
+    // Restoring the old wording is still a private edit, even if its digest matches again.
+    if (
+      comment.htmlImport &&
+      after.htmlImport &&
+      comment.htmlImport.version === after.htmlImport.version &&
+      (comment.htmlImport.detached || !matchesDeliveredDiffComment(comment, after))
+    ) {
+      return [
+        keepNoteThread(comment, {
+          ...after,
+          htmlImport: { ...comment.htmlImport, detached: true }
+        })
+      ]
+    }
+    return [
+      JSON.stringify(before) === JSON.stringify(after) ? comment : keepNoteThread(comment, after)
+    ]
   })
   const currentIds = new Set(current.map((comment) => comment.id))
   const added = requested.filter(
@@ -113,20 +169,52 @@ export function applyDiffCommentWrite(
   {
     diffComments,
     diffCommentsBase,
-    deliveredDiffCommentSnapshots
+    deliveredDiffCommentSnapshots,
+    noteThreadChanges
   }: { diffComments?: DiffComment[] } & DiffCommentBaseMutation
 ): DiffComment[] | undefined {
-  const merged = diffComments
+  let notes = diffComments
     ? diffCommentsBase
       ? mergeDiffCommentMutation(diffCommentsBase, current ?? [], diffComments)
-      : diffComments
+      : preservePositionedNotes(current ?? [], diffComments)
     : undefined
   if (deliveredDiffCommentSnapshots) {
     const expected = new Map(deliveredDiffCommentSnapshots.map((note) => [note.id, note]))
-    return (merged ?? current)?.filter((note) => {
+    notes = (notes ?? current)?.filter((note) => {
       const snapshot = expected.get(note.id)
-      return !snapshot || !matchesDeliveredDiffComment(note, snapshot)
+      // Only older clients remove a Markdown note they sent; one that was answered since is kept.
+      return !snapshot || hasNoteThread(note) || !matchesDeliveredDiffComment(note, snapshot)
     })
   }
-  return merged
+  if (noteThreadChanges) {
+    notes = applyNoteThreadChanges(notes ?? current ?? [], noteThreadChanges)
+  }
+  return notes
+}
+
+/** A full list without a base cannot prove a positioned note was intentionally changed. */
+function preservePositionedNotes(
+  current: readonly DiffComment[],
+  written: DiffComment[]
+): DiffComment[] {
+  const imported = (note: DiffComment): boolean =>
+    Boolean(
+      note.markdownImport ||
+      note.htmlImport ||
+      (note.htmlAnchor && note.id.startsWith('share-comment-'))
+    )
+  const heldById = new Map(current.map((note) => [note.id, note]))
+  const requested = written.map((note) => {
+    const held = heldById.get(note.id)
+    return held ? keepNoteThread(held, note) : note
+  })
+  const requestedIds = new Set(requested.map((note) => note.id))
+  const protectedNotes = current.filter(
+    (note) => hasReviewPosition(note) || (hasNoteThread(note) && !requestedIds.has(note.id))
+  )
+  if (!protectedNotes.length && !requested.some(imported)) {
+    return requested
+  }
+  const ids = new Set(protectedNotes.map((note) => note.id))
+  return [...requested.filter((note) => !ids.has(note.id) && !imported(note)), ...protectedNotes]
 }

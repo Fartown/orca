@@ -4,19 +4,18 @@ import { useBrowserPageAnnotateTools } from '../annotate/palette/use-browser-pag
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/class-names'
-import '@/lib/workspace/ownership/connection-context'
-import '../../../../../shared/orca-profiles/constants'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
 import { normalizeExternalBrowserUrl } from '../../../../../shared/browser/navigation/browser-url'
-import { getLiveBrowserUrl } from '../describe-page/live-browser-url-registry'
+import { getLiveBrowserUrl } from '@/lib/browser/navigation/live-browser-url-registry'
 import { getBrowserViewportPreset } from '../../../../../shared/browser/guest-lifecycle/browser-viewport-presets'
 import {
   ensureBrowserPageViewport,
   scrollBrowserPageViewport,
   setBrowserPageViewportPresetSize
-} from '../host-guest/viewport/browser-page-viewport'
+} from '@/lib/browser/guest/browser-page-viewport'
 import { isBrowserPagePanePaintable } from '../host-guest/retention/browser-page-paintability'
 import { getShareableBrowserArtifactFile } from '../describe-page/browser-artifact-upload'
+import { htmlCommentsPortal } from '@/components/self-hosted-artifacts/html-comments/HtmlPreviewComments'
 import {
   createBrowserPageExternalOpeners,
   toDisplayUrl
@@ -45,7 +44,7 @@ import { BrowserPageDevToolsDock } from '../devtools-dock/BrowserDevToolsDock'
 import { openSshRoutedUrlInSystemBrowser } from '@/lib/workspace-ports/forwarded-url-system-browser-open'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { useBrowserPageViewportSizeFeedback } from '../host-guest/viewport/use-browser-page-viewport-size-feedback'
-import { useHasFixedPageViewport } from '../host-guest/viewport/browser-page-agent-viewport'
+import { useHasFixedPageViewport } from '@/lib/browser/guest/browser-page-agent-viewport'
 
 export function BrowserPagePane({
   browserTab,
@@ -299,7 +298,7 @@ export function BrowserPagePane({
   )
   const currentBrowserUrl = toDisplayUrl(liveBrowserUrl)
   // A file: page in this webview is always this machine's file, even in an SSH workspace.
-  const shareableArtifactFile = getShareableBrowserArtifactFile(currentBrowserUrl)
+  const htmlFile = getShareableBrowserArtifactFile(currentBrowserUrl)
   const failureExternalUrl = (sshRoutedExternalUrl ?? normalizeExternalBrowserUrl)(
     browserTab.loadError?.validatedUrl ?? currentBrowserUrl
   )
@@ -363,7 +362,7 @@ export function BrowserPagePane({
         markupIsActive={markup.isActive}
         markupStart={async () => toolSwitch.selectTool('draw')}
         markupCancel={toolSwitch.exit}
-        shareableArtifactFile={shareableArtifactFile}
+        shareableArtifactFile={htmlFile}
         currentBrowserUrl={currentBrowserUrl}
         liveBrowserUrl={liveBrowserUrl}
         resolveOpenExternal={resolveOpenExternal}
@@ -409,6 +408,7 @@ export function BrowserPagePane({
             pageViewport.container
           )
         : null}
+      {htmlCommentsPortal(pageViewport, browserTab, webviewRef, documentGeneration, htmlFile)}
       <BrowserPageDevToolsDock browserPageId={browserTab.id} viewport={pageViewport} />
     </div>
   )

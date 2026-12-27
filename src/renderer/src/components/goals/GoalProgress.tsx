@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, CircleDashed, CircleX } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { GoalDetail, GoalEvidence } from '../../../../shared/goals/goal-control-contract'
 import { judgeRunsWholeGoal } from '../../../../shared/goals/goal-judge-contract'
 
@@ -11,6 +12,7 @@ type CriterionStatus = GoalEvidence['status'] | 'not_verified'
  * spec revision counts; anything older reads as not verified.
  */
 export function GoalProgress({ detail }: { detail: GoalDetail }): React.JSX.Element | null {
+  const t = useTranslate()
   const criteria = detail.spec.criteria
   const extraChecks = detail.spec.extraChecks
   const current = detail.evidence.filter((row) => row.specRevision === detail.specRevision)
@@ -20,10 +22,10 @@ export function GoalProgress({ detail }: { detail: GoalDetail }): React.JSX.Elem
     return (
       <section className="space-y-1">
         <h3 className="text-[11px] font-semibold text-muted-foreground">
-          {translate('goals.progress.title', 'Acceptance')}
+          {t('goals.progress.title', 'Acceptance')}
         </h3>
         <p className="text-[11px] text-muted-foreground">
-          {translate(
+          {t(
             'goals.progress.noCriteria',
             'Nothing to verify: completion is whatever the working session claims.'
           )}
@@ -38,11 +40,11 @@ export function GoalProgress({ detail }: { detail: GoalDetail }): React.JSX.Elem
     <section className="space-y-1">
       <div className="flex items-center justify-between">
         <h3 className="text-[11px] font-semibold text-muted-foreground">
-          {translate('goals.progress.title', 'Acceptance')}
+          {t('goals.progress.title', 'Acceptance')}
         </h3>
         {criteria.length > 0 ? (
           <span className="text-[11px] text-muted-foreground">
-            {translate('goals.progress.verifiedCount', '{{value0}} of {{value1}} verified', {
+            {t('goals.progress.verifiedCount', '{{value0}} of {{value1}} verified', {
               value0: verified.length,
               value1: criteria.length
             })}
@@ -54,7 +56,7 @@ export function GoalProgress({ detail }: { detail: GoalDetail }): React.JSX.Elem
           <StatusIcon status={whole?.status ?? 'not_verified'} />
           <div className="min-w-0 flex-1">
             <p className="text-foreground">
-              {translate('goals.progress.wholeGoal', 'Whole-goal acceptance')} ·{' '}
+              {t('goals.progress.wholeGoal', 'Whole-goal acceptance')} ·{' '}
               {statusLabel(whole?.status ?? 'not_verified')}
             </p>
             {whole?.summary ? (
@@ -76,7 +78,7 @@ export function GoalProgress({ detail }: { detail: GoalDetail }): React.JSX.Elem
                 <p className="truncate text-muted-foreground">
                   {statusLabel(evidence?.status ?? 'not_verified')}
                   {evidence?.source === 'judge'
-                    ? ` · ${translate('goals.progress.judge', 'Judge')}${evidence.summary ? `: ${evidence.summary.slice(0, 160)}` : ''}`
+                    ? ` · ${t('goals.progress.judge', 'Judge')}${evidence.summary ? `: ${evidence.summary.slice(0, 160)}` : ''}`
                     : evidence && evidence.status !== 'passed' && evidence.summary
                       ? ` · ${evidence.summary.split('\n').slice(1).join(' ').slice(0, 120)}`
                       : null}
@@ -99,7 +101,7 @@ export function GoalProgress({ detail }: { detail: GoalDetail }): React.JSX.Elem
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-foreground">{command}</p>
                 <p className="text-muted-foreground">
-                  {translate('goals.progress.extraCheck', 'Check')} ·{' '}
+                  {t('goals.progress.extraCheck', 'Check')} ·{' '}
                   {statusLabel(evidence?.status ?? 'not_verified')}
                 </p>
               </div>

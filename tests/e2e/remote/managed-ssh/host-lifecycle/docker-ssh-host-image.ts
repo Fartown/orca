@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -29,14 +29,10 @@ function hashDockerFixtureDirectory(fixtureDir: string): string {
   return hash.digest('hex').slice(0, 16)
 }
 
-function fixtureImage(root: string): string {
+export function fixtureImage(root: string): string {
   const fixtureDir = path.join(root, 'tests', 'e2e', 'fixtures', 'docker-ssh-host')
   const digest = hashDockerFixtureDirectory(fixtureDir)
   return `orca-e2e-ssh-host:${digest}`
-}
-
-export function getDockerSshHostImage(): string {
-  return process.env.ORCA_E2E_SSH_DOCKER_IMAGE ?? fixtureImage(process.cwd())
 }
 
 export function prepareDockerSshHostImage(root: string): void {
@@ -50,15 +46,4 @@ export function prepareDockerSshHostImage(root: string): void {
     ['build', '--tag', image, '--file', path.join(fixtureDir, 'Dockerfile'), fixtureDir],
     { stdio: 'inherit', timeout: 300_000 }
   )
-}
-
-export function ensureDockerSshHostImage(root: string): void {
-  if (process.env.ORCA_E2E_SSH_DOCKER_IMAGE) {
-    return
-  }
-  const image = fixtureImage(root)
-  if (spawnSync('docker', ['image', 'inspect', image], { stdio: 'ignore' }).status === 0) {
-    return
-  }
-  prepareDockerSshHostImage(root)
 }

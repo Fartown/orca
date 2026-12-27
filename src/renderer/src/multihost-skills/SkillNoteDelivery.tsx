@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
-import { sendStructuredAgentSessionMessage } from '@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender'
+import { sendStructuredAgentSessionMessage } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender'
 import { findActiveRuntimeTerminal } from '@/lib/agent-session/messaging/terminal/active-agent-note-target'
 import { sendPromptWithGuardedPasteAndEnter } from '@/lib/agent-session/messaging/terminal/active-agent-note-send-delivery'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
@@ -35,12 +35,20 @@ export function SkillNoteDelivery({
   const [notice, setNotice] = useState('')
   const { host } = location
   const params = location.scope === 'project' ? { worktreeId: location.workspaceId } : {}
+  const stillReachable = () => {
+    getReachableSkillTarget(host)
+    return true
+  }
+  const guard = {
+    expectedEnvironmentPairingRevision: host.pairingRevision,
+    beforeSend: stillReachable
+  }
   const list = async () => {
     const result = await callRuntimeRpc<AgentListResult>(
       getReachableSkillTarget(host),
       'agent.list',
       params,
-      { wake: false, expectedEnvironmentPairingRevision: host.pairingRevision }
+      { wake: false, ...guard }
     )
     return result.agents.filter((row) => row.hostId === 'local' && row.orcaSessionId)
   }
@@ -77,10 +85,6 @@ export function SkillNoteDelivery({
         return [anchor, note.quote, note.comment].join('\n')
       })
     ].join('\n\n')
-    const stillReachable = () => {
-      getReachableSkillTarget(host)
-      return true
-    }
     stillReachable()
     const chat = row.kind === 'chat' ? structuredAgentSessionIdFromTabId(pane.tabId) : null
     let delivered = false
@@ -93,13 +97,14 @@ export function SkillNoteDelivery({
       })
       delivered = (await receipt?.outcome) === 'recorded'
     } else if (row.kind === 'terminal') {
-      const terminal = await findActiveRuntimeTerminal(target, row.worktreeId, pane, 8000)
+      const terminal = await findActiveRuntimeTerminal(target, row.worktreeId, pane, 8000, guard)
       if (terminal) {
         delivered =
           (
             await sendPromptWithGuardedPasteAndEnter(target, terminal, prompt, {
               allowLegacyFallback: false,
               submit: true,
+              beforeReadiness: stillReachable,
               beforeTerminalSend: stillReachable
             })
           ).status === 'sent'

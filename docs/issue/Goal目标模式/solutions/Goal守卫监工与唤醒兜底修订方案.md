@@ -106,7 +106,7 @@ scope: 守卫每次唤醒查明现状并决定下一步；驱动只管机制；�
 | F7   | 终端读取结果的 `draft` 字段是 Orca 输入框里的草稿；用户直接在 agent 界面打字、未提交时不可见                                                                                      | `src/shared/runtime-terminal-contracts.ts`                                                                             |
 | F8   | 守卫调用的现成基础：agent 参数与输出解析、进程执行（超时、优雅终止）、末尾 json 代码块的解析契约                                                                                  | `src/shared/goals/goal-agent-provider.ts`、`acceptance-judge.mjs`、`judge-item-verdicts.mjs`                           |
 | F9   | 驱动死后只有用户发起 resume 才会重拉；宿主能用三态判定驱动是否存活                                                                                                                | `goal-continuation-control.ts`、`goal-binding-admission.ts`                                                            |
-| F10  | SSH 下远端 goal 服务由 relay 在执行主机承载；远端驱动的终端读写经客户端控制面，客户端断开即不可观察                                                                               | `src/relay/relay-agent-hook-runtime.ts`、`docs/reference/ssh-execution-boundary.md`                                    |
+| F10  | SSH 下远端 goal 服务由 relay 在执行主机承载；远端驱动的终端读写经客户端控制面，客户端断开即不可观察                                                                               | `src/relay/relay-agent-hook-runtime.ts`、`docs/agents-md-refs/ssh-execution-boundary.md`                               |
 | F11  | 生成提示词要求每份文档写来源依据、验证方法与证据、判定规则，上限 32,000 字                                                                                                        | `src/shared/goals/goal-acceptance-prompt.ts`                                                                           |
 | F12  | 状态存储有可选的 `providerSession.transcriptPath`，但 `worktree ps` 的 agent 行没有透出；验收清单生成入口也没有历史会话来源                                                       | `runtime-worktree-agent-rows.ts`、`src/main/goals/goal-acceptance-draft-runner.ts`                                     |
 | F13  | `notifyDesktop` 在驱动所在机器上执行系统通知命令，错误被忽略；SSH 下通知弹在远端                                                                                                  | `goal-mode/cli/desktop-notification.mjs`                                                                               |
@@ -226,13 +226,13 @@ flowchart TD
 
 ### 5.2 仓库规范
 
-| 规范                                                                                    | 对应                                                                                                      |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| 读取方不重新裁决状态（`docs/reference/agent-status-store.md`）                          | 驱动只读存储给出的状态                                                                                    |
-| 执行主机拥有执行态，断联记 `unverifiable`（`docs/reference/ssh-execution-boundary.md`） | §5.7                                                                                                      |
-| 子进程走 `spawnProcess`（`AGENTS.md`）                                                  | 守卫调用的共享模块                                                                                        |
-| 混合版本只加可选字段（`docs/reference/remote-wire-compatibility.md`）                   | 面板摘要只加可选的 `guardMs`、`notices`，不新增枚举值                                                     |
-| 新代码在 feature 自有路径（`config/fork-features.jsonc`）                               | 全部在 `goal-mode/**`、`src/shared/goals/**`、`src/main/goals/**`、`src/renderer/src/components/goals/**` |
+| 规范                                                                                         | 对应                                                                                                      |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 读取方不重新裁决状态（`docs/reference/agent-status-store.md`）                               | 驱动只读存储给出的状态                                                                                    |
+| 执行主机拥有执行态，断联记 `unverifiable`（`docs/agents-md-refs/ssh-execution-boundary.md`） | §5.7                                                                                                      |
+| 子进程走 `spawnProcess`（`AGENTS.md`）                                                       | 守卫调用的共享模块                                                                                        |
+| 混合版本只加可选字段（`docs/reference/remote-wire-compatibility.md`）                        | 面板摘要只加可选的 `guardMs`、`notices`，不新增枚举值                                                     |
+| 新代码在 feature 自有路径（`config/fork-features.jsonc`）                                    | 全部在 `goal-mode/**`、`src/shared/goals/**`、`src/main/goals/**`、`src/renderer/src/components/goals/**` |
 
 ### 5.3 改动总览
 

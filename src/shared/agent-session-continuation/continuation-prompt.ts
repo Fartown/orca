@@ -2,11 +2,9 @@
 // mobile continuation import path so both clients share that one implementation.
 export {
   buildAgentSessionContinuationPrompt,
-  hasFullAgentSessionContext,
-  resolveAgentSessionContinuationTranscriptPath
+  hasFullAgentSessionContext
 } from '../agent-session/conversation-context/agent-session-continuation'
 export type {
   AgentSessionContinuationContextMode,
-  AgentSessionContinuationRequest,
   AgentSessionContinuationSource
 } from '../agent-session/conversation-context/agent-session-continuation'

@@ -1,4 +1,5 @@
-import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
+import type { UISlice } from './ui-slice-contract'
+import { isUnsentNote } from '../../../../../shared/markdown-reader/note-thread'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
 import { agentKindForAgentType } from '../../../lib/agent-status/aggregation/worktree-agent-status'
 import {
@@ -22,12 +23,13 @@ import { selectDiffCommentView } from '../diff-comments/diff-comment-owner'
 import {
   diffCommentSendKey,
   isNoteInFlight
-} from '@/components/notes/delivery/notes-send-in-flight'
+} from '@/store/slices/diff-comments/notes-send-in-flight'
 import {
   isMarkdownReviewNotesEnabled,
   withoutMarkdownReviewNotes
 } from '@/lib/editor/markdown/review-notes/markdown-review-notes-setting'
 import { isTabWindow } from '@/lib/workspace/ownership/window-ownership-identity'
+import type { AppStoreGet, AppStoreSet } from '../../types'
 
 let agentSendTargetModeInstanceCounter = 0
 
@@ -37,8 +39,8 @@ function createAgentSendTargetModeInstanceId(): string {
 }
 
 export function createUiAgentActions(
-  set: UISliceSet,
-  get: UISliceGet
+  set: AppStoreSet,
+  get: AppStoreGet
 ): Pick<
   UISlice,
   | 'sidebarOpen'
@@ -124,7 +126,9 @@ export function createUiAgentActions(
           : comments
       if (
         !owner ||
-        !visible?.some((note) => !note.sentAt && !isNoteInFlight(diffCommentSendKey(owner, note)))
+        !visible?.some(
+          (note) => isUnsentNote(note) && !isNoteInFlight(diffCommentSendKey(owner, note))
+        )
       ) {
         return false
       }
@@ -154,7 +158,7 @@ export function createUiAgentActions(
         })
         return true
       }
-      // Switch on: main's frame draws the opened tab after this returns.
+      // Main's frame draws the opened tab after this returns.
       if (hasPendingEntityTab(worktreeId, changesId)) {
         afterPendingEntityTabs(worktreeId, changesId, requestSendMenu)
         return true
@@ -244,7 +248,7 @@ export function createUiAgentActions(
         })
         .then((sendResult) => {
           if (sendResult.status === 'sent') {
-            mode.onPromptDelivered?.()
+            mode.onPromptDelivered?.(agentType)
           }
           return sendResult
         })

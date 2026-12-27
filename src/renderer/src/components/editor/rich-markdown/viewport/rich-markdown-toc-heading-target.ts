@@ -1,11 +1,9 @@
 import { splitMarkdownDocLinkText } from '../../markdown/documents/markdown-doc-links'
-import {
-  normalizeMarkdownTocTitle,
-  type MarkdownTocItem
-} from '../../markdown/navigation/markdown-table-of-contents'
+import type { MarkdownTocItem } from '../../markdown/navigation/markdown-table-of-contents'
+import { foldWhitespace } from '../../../../../../shared/text/whitespace-folding'
 
-// Match all TOC levels, including h4/h5, so every listed heading can resolve.
-const RICH_MARKDOWN_TOC_HEADING_SELECTOR = 'h1, h2, h3, h4, h5'
+// Match all TOC levels, including h4 to h6, so every listed heading can resolve.
+const RICH_MARKDOWN_TOC_HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6'
 
 // Image node views render alt text as an attribute, but the TOC title includes it.
 function headingText(node: Node): string {
@@ -22,7 +20,7 @@ function headingText(node: Node): string {
 }
 
 function matchingTitle(value: string): string {
-  return normalizeMarkdownTocTitle(
+  return foldWhitespace(
     splitMarkdownDocLinkText(value)
       .map((part) => (part.type === 'text' ? part.value : part.label))
       .join('')
@@ -55,4 +53,22 @@ export function findRichMarkdownTocHeadingTarget(
     }
   }
   return undefined
+}
+
+/** Every listed heading with its element; headings with the same title are told apart by their order. */
+export function richMarkdownTocHeadings(
+  container: ParentNode,
+  items: readonly MarkdownTocItem[]
+): { id: string; element: HTMLElement }[] {
+  const idsByTitle = new Map<string, string[]>()
+  for (const { id, title } of items) {
+    const key = matchingTitle(title)
+    idsByTitle.set(key, [...(idsByTitle.get(key) ?? []), id])
+  }
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(RICH_MARKDOWN_TOC_HEADING_SELECTOR)
+  ).flatMap((element) => {
+    const id = idsByTitle.get(matchingTitle(headingText(element)))?.shift()
+    return id === undefined ? [] : [{ id, element }]
+  })
 }

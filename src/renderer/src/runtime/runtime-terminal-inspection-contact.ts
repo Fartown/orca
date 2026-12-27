@@ -1,8 +1,9 @@
 import { useAppStore } from '@/store'
+// upward-import-ok: upstream keeps the rule for which hosts are in contact there; a copy would drift.
 import {
   buildRuntimeClientEventEnvironmentKey,
   getReachableRuntimeEnvironmentIds
-} from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { getRemoteRuntimePtyOwner } from './hosted-terminals/identity/remote-runtime-pty-owner'
 import { isRemoteRuntimePtyId } from '../../../shared/remote-runtime/remote-runtime-pty-id'
 import { parseAppSshPtyId } from '../../../shared/remote-runtime/ssh/ssh-pty-id'

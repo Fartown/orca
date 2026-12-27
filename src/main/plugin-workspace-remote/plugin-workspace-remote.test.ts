@@ -29,7 +29,8 @@ function runtime(repos: { id: string; gitRemoteIdentity: typeof RECORDED | null 
     sendTerminal: vi.fn(),
     dispatchPluginNotification: vi.fn(),
     listVisibleRepos: () => repos,
-    listAgentTasksByPaneKey: () => ({})
+    listAgentTasksByPaneKey: () => ({}),
+    requireStore: () => ({ getSettings: () => ({}) })
   }
 }
 

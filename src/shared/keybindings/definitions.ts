@@ -13,6 +13,7 @@ import type { TuiAgent } from '../agent-launch/catalog/tui-agent'
 import { KEYBINDING_DEFINITION_CORE_1 } from './definitions-core-1'
 import { KEYBINDING_DEFINITION_CORE_2 } from './definitions-core-2'
 import { KEYBINDING_DEFINITION_CORE_3 } from './definitions-core-3'
+import { MARKDOWN_READER_KEYBINDINGS } from '../markdown-reader/keybinding-definitions'
 import { KEYBINDING_DEFINITION_CORE_4 } from './definitions-core-4'
 
 export function agentTabActionId(agent: TuiAgent): AgentTabActionId {
@@ -42,6 +43,7 @@ export const KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
   ...KEYBINDING_DEFINITION_CORE_1,
   ...KEYBINDING_DEFINITION_CORE_2,
   ...KEYBINDING_DEFINITION_CORE_3,
+  ...MARKDOWN_READER_KEYBINDINGS,
   ...KEYBINDING_DEFINITION_CORE_4,
   ...buildAgentTabKeybindingDefinitions()
 ]
@@ -70,7 +72,6 @@ const DEFINITION_IDS = new Set<KeybindingActionId>(
 )
 
 export {
-  DIGIT_INDEX_ACTION_IDS,
   DIGIT_INDEX_KEY_PATTERN,
   isDigitIndexActionId,
   getKeybindingPlatform
@@ -80,7 +81,7 @@ export function isKeybindingActionId(value: string): value is KeybindingActionId
   return DEFINITION_IDS.has(value as KeybindingActionId) || isPluginKeybindingActionId(value)
 }
 
-export function isPluginKeybindingActionId(value: string): value is PluginKeybindingActionId {
+function isPluginKeybindingActionId(value: string): value is PluginKeybindingActionId {
   return (
     value.length <= 400 &&
     /^plugin:[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\/[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*$/.test(

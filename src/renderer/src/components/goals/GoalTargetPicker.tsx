@@ -12,6 +12,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
@@ -42,6 +43,7 @@ export function GoalTargetPicker({
   lockWorkspace?: boolean
   onChange: (next: GoalTargetSelection) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const worktrees = useAllWorktrees()
   const folderWorkspaces = useAppStore(selectFolderWorkspaces)
   const selectCandidates = useMemo(() => createGoalSessionCandidatesSelector(), [])
@@ -65,7 +67,7 @@ export function GoalTargetPicker({
   return (
     <div className="grid min-w-0 gap-3">
       <div className="min-w-0 space-y-1">
-        <Label htmlFor="goal-workspace">{translate('goals.editor.workspace', 'Workspace')}</Label>
+        <Label htmlFor="goal-workspace">{t('goals.editor.workspace', 'Workspace')}</Label>
         <Select
           value={value.worktreeId ?? ''}
           disabled={locked || lockWorkspace}
@@ -74,7 +76,7 @@ export function GoalTargetPicker({
           <SelectTrigger id="goal-workspace" className="w-full min-w-0">
             <SelectValue
               className="min-w-0 flex-1"
-              placeholder={translate('goals.editor.pickWorkspace', 'Pick a workspace')}
+              placeholder={t('goals.editor.pickWorkspace', 'Pick a workspace')}
             />
           </SelectTrigger>
           <SelectContent
@@ -93,11 +95,11 @@ export function GoalTargetPicker({
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          {translate('goals.editor.executionHost', 'Runs on the workspace’s machine.')}
+          {t('goals.editor.executionHost', 'Runs on the workspace’s machine.')}
         </p>
       </div>
       <div className="min-w-0 space-y-1">
-        <Label htmlFor="goal-session">{translate('goals.editor.session', 'Agent session')}</Label>
+        <Label htmlFor="goal-session">{t('goals.editor.session', 'Agent session')}</Label>
         <Select
           value={value.paneKey ?? ''}
           disabled={locked || !value.worktreeId}
@@ -106,7 +108,7 @@ export function GoalTargetPicker({
           <SelectTrigger id="goal-session" className="w-full min-w-0">
             <SelectValue
               className="min-w-0 flex-1"
-              placeholder={translate('goals.editor.pickSession', 'Pick a running agent session')}
+              placeholder={t('goals.editor.pickSession', 'Pick a running agent session')}
             />
           </SelectTrigger>
           <SelectContent
@@ -123,11 +125,11 @@ export function GoalTargetPicker({
         </Select>
         <p className="text-xs text-muted-foreground">
           {value.worktreeId && candidates.length === 0 && !locked
-            ? translate(
+            ? t(
                 'goals.editor.noSessions',
                 'You can draft the document now. Start and select an agent session before execution.'
               )
-            : translate(
+            : t(
                 'goals.editor.sessionHint',
                 'Select an agent session before execution. Document generation only needs the workspace.'
               )}

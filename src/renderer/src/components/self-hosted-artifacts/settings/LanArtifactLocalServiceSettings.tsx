@@ -10,8 +10,8 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { SettingsRow } from '@/components/settings/form-controls/SettingsFormControls'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
-import { translate } from '@/i18n/i18n'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   configureLocalLanArtifactShare,
   lanArtifactShareErrorMessage,
@@ -27,6 +27,7 @@ export function LanArtifactLocalServiceSettings({
 }: {
   sharingEnabled: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const confirm = useConfirmationDialog()
   const [status, setStatus] = useState<ArtifactShareServiceStatus | null>(null)
   const [portDraft, setPortDraft] = useState('')
@@ -69,7 +70,7 @@ export function LanArtifactLocalServiceSettings({
     const port = Number(portDraft)
     if (!Number.isInteger(port) || port < 1024 || port > 65535) {
       setError(
-        translate(
+        t(
           'auto.components.selfHostedArtifacts.settings.portInvalid',
           'Choose a port between 1024 and 65535.'
         )
@@ -77,15 +78,15 @@ export function LanArtifactLocalServiceSettings({
       return
     }
     const accepted = await confirm({
-      title: translate(
+      title: t(
         'auto.components.selfHostedArtifacts.settings.changePortTitle',
         'Change the share port?'
       ),
-      description: translate(
+      description: t(
         'auto.components.selfHostedArtifacts.settings.changePortDescription',
         'Links already sent from this computer will stop working. New links use the new port.'
       ),
-      confirmLabel: translate(
+      confirmLabel: t(
         'auto.components.selfHostedArtifacts.settings.changePortConfirm',
         'Change port'
       ),
@@ -100,25 +101,25 @@ export function LanArtifactLocalServiceSettings({
   return (
     <div className="divide-y divide-border">
       <SettingsRow
-        label={translate(
+        label={t(
           'auto.components.selfHostedArtifacts.settings.statusLabel',
           'Share service on this computer'
         )}
         description={
           status
             ? lanArtifactHostStatusLabel(status)
-            : translate('auto.components.selfHostedArtifacts.settings.statusLoading', 'Checking…')
+            : t('auto.components.selfHostedArtifacts.settings.statusLoading', 'Checking…')
         }
         control={
           <Button type="button" variant="outline" size="xs" onClick={() => void refresh()}>
-            {translate('auto.components.selfHostedArtifacts.settings.refresh', 'Refresh')}
+            {t('auto.components.selfHostedArtifacts.settings.refresh', 'Refresh')}
           </Button>
         }
       />
       {serving ? (
         <SettingsRow
-          label={translate('auto.components.selfHostedArtifacts.settings.ipLabel', 'Link address')}
-          description={translate(
+          label={t('auto.components.selfHostedArtifacts.settings.ipLabel', 'Link address')}
+          description={t(
             'auto.components.selfHostedArtifacts.settings.ipDescription',
             'The local network IP that links use. Links change if this computer’s IP changes.'
           )}
@@ -132,7 +133,7 @@ export function LanArtifactLocalServiceSettings({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={AUTO_IP}>
-                  {translate('auto.components.selfHostedArtifacts.settings.ipAuto', 'Automatic')}
+                  {t('auto.components.selfHostedArtifacts.settings.ipAuto', 'Automatic')}
                 </SelectItem>
                 {serving.ipCandidates.map((candidate) => (
                   <SelectItem key={candidate} value={candidate}>
@@ -146,8 +147,8 @@ export function LanArtifactLocalServiceSettings({
       ) : null}
       {serving || status?.state === 'port-conflict' ? (
         <SettingsRow
-          label={translate('auto.components.selfHostedArtifacts.settings.portLabel', 'Port')}
-          description={translate(
+          label={t('auto.components.selfHostedArtifacts.settings.portLabel', 'Port')}
+          description={t(
             'auto.components.selfHostedArtifacts.settings.portDescription',
             'Orca keeps this port so links stay valid. Change it only if another program needs it.'
           )}
@@ -167,7 +168,7 @@ export function LanArtifactLocalServiceSettings({
                 disabled={saving}
                 onClick={() => void applyPort()}
               >
-                {translate('auto.components.selfHostedArtifacts.settings.applyPort', 'Apply')}
+                {t('auto.components.selfHostedArtifacts.settings.applyPort', 'Apply')}
               </Button>
             </div>
           }

@@ -53,13 +53,13 @@ source_docs:
 
 ### 2.3 来源与输入
 
-| 来源                       | 内容                                                                                                                                         |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 需求文档                   | [远程工作区绝对路径打开](../requirements/远程工作区绝对路径打开.md)：REQ-301～REQ-306、已确认结论                                            |
-| 用户 2026-09-11 描述与批注 | "输入文件地址能新建 tab 打开；远程开远程、本地开本地"；"不管windows"；"原来是啥样的 就啥样的吧"；"按issue来"                                 |
-| 调研文档                   | [标签栏新建Tab弹窗打开文件路径链路调研](../research/标签栏新建Tab弹窗打开文件路径链路调研.md)                                                |
-| 上游设计基线               | PR #10222（`bd45d705b`）：本地工作区放行绝对路径，"remote and SSH workspaces stay blocked"                                                   |
-| 仓库规则                   | `AGENTS.md`、`docs/reference/fork-maintenance.md`、`docs/reference/ssh-execution-boundary.md`、`docs/reference/remote-wire-compatibility.md` |
+| 来源                       | 内容                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 需求文档                   | [远程工作区绝对路径打开](../requirements/远程工作区绝对路径打开.md)：REQ-301～REQ-306、已确认结论                                                 |
+| 用户 2026-09-11 描述与批注 | "输入文件地址能新建 tab 打开；远程开远程、本地开本地"；"不管windows"；"原来是啥样的 就啥样的吧"；"按issue来"                                      |
+| 调研文档                   | [标签栏新建Tab弹窗打开文件路径链路调研](../research/标签栏新建Tab弹窗打开文件路径链路调研.md)                                                     |
+| 上游设计基线               | PR #10222（`bd45d705b`）：本地工作区放行绝对路径，"remote and SSH workspaces stay blocked"                                                        |
+| 仓库规则                   | `AGENTS.md`、`docs/reference/fork-maintenance.md`、`docs/agents-md-refs/ssh-execution-boundary.md`、`docs/reference/remote-wire-compatibility.md` |
 
 ### 2.4 范围界定
 
@@ -146,7 +146,7 @@ Out of scope：
 
 ### 3.5 关键约束
 
-- 执行主机拥有文件系统，不得本地静默替代（`docs/reference/ssh-execution-boundary.md`）。归属未解析时必须继续封禁。
+- 执行主机拥有文件系统，不得本地静默替代（`docs/agents-md-refs/ssh-execution-boundary.md`）。归属未解析时必须继续封禁。
 - 不改协议：远程 runtime 的 `files.*` 只接受 worktree 相对路径，本方案不新增 RPC（`docs/reference/remote-wire-compatibility.md`）。
 - 上游文件只在接缝改动，新代码进功能自有目录（`AGENTS.md` Fork Maintenance）。
 - 不改 `isLocalPathOpenBlocked`，它另有两个消费者。
@@ -259,7 +259,7 @@ flowchart TD
 | -------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | 新代码进功能自有路径，上游文件只在 seam 改动并登记 | `AGENTS.md` Fork Maintenance；`docs/reference/fork-maintenance.md` §2、§6 | 策略模块放 `src/renderer/src/components/tab-entry-remote-path/`；五个上游文件登记为 seams |
 | Register before building                           | `AGENTS.md` Iteration Principles 1                                        | `docs/issue/远程工作区绝对路径打开/` 已建；实现前补 `fork-features.jsonc` 条目            |
-| 执行主机拥有文件系统，禁止本地静默替代             | `docs/reference/ssh-execution-boundary.md`                                | blocked 策略继续拒绝；SSH 分支不调用本地授权                                              |
+| 执行主机拥有文件系统，禁止本地静默替代             | `docs/agents-md-refs/ssh-execution-boundary.md`                           | blocked 策略继续拒绝；SSH 分支不调用本地授权                                              |
 | 混版兼容                                           | `docs/reference/remote-wire-compatibility.md`                             | 不新增 RPC 方法与字段                                                                     |
 | 文件命名用具体领域概念                             | `AGENTS.md` File and Module Naming                                        | `absolute-path-host-policy.ts`，不用 helpers/utils                                        |
 | 文案经 `translate`，同步 6 个 locale               | `verify:localization-*` 门禁                                              | 新增 1 个 key、修改 1 个 key 的文案                                                       |
@@ -518,7 +518,7 @@ stateDiagram-v2
 - 调研文档：[标签栏新建Tab弹窗打开文件路径链路调研](../research/标签栏新建Tab弹窗打开文件路径链路调研.md)
 - 决策：[Journal](../journal.md) D-001～D-004
 - 上游基线：PR #10222 `fix(tab-bar): open absolute local paths from worktree tab create entry`
-- 仓库规则：`AGENTS.md`、`docs/reference/fork-maintenance.md`、`docs/reference/ssh-execution-boundary.md`、`docs/reference/remote-wire-compatibility.md`
+- 仓库规则：`AGENTS.md`、`docs/reference/fork-maintenance.md`、`docs/agents-md-refs/ssh-execution-boundary.md`、`docs/reference/remote-wire-compatibility.md`
 - 同类契约实现：`src/renderer/src/components/terminal-pane/terminal-file-open-routing.ts`、`src/renderer/src/components/terminal-pane/terminal-link-remote-runtime-ssh-open.test.ts`
 - 飞书归档：待创建
 

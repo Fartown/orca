@@ -11,19 +11,20 @@ import {
   SIBLING,
   titleSyncStore
 } from './session-name-binding-test-fixture'
-import { collectAiVaultTitleRequests } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-requests'
-import { aiVaultTitleSyncInputsChanged } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync-inputs'
+import { createAiVaultTitleRequestTracker } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-requests'
 import { startAiVaultTabTitleSync } from '../lib/agent-session/history/title-sync/ai-vault-tab-title-sync'
 
 vi.mock('@/runtime/sync-runtime-graph/graph-sync-scheduler', () => ({
   scheduleRuntimeGraphSync: vi.fn()
 }))
 const stops: (() => void)[] = []
+const titleRequests = (store: ReturnType<typeof fixture>) =>
+  createAiVaultTitleRequestTracker().snapshot(store.getState()).requests
 afterEach(() => stops.splice(0).forEach((stop) => stop()))
 
 describe('session name binding lifetime', () => {
   it('captures the owning leaf PTY instead of the tab primary PTY', () => {
-    expect(collectAiVaultTitleRequests(fixture().getState())[0]?.ptyId).toBe('leaf-pty')
+    expect(titleRequests(fixture())[0]?.ptyId).toBe('leaf-pty')
   })
 
   it('does not borrow an inactive agent when the selected leaf is an unnamed shell', () => {
@@ -42,14 +43,16 @@ describe('session name binding lifetime', () => {
         }
       }
     }))
-    expect(collectAiVaultTitleRequests(store.getState())).toEqual([])
+    expect(titleRequests(store)).toEqual([])
   })
 
   it.each(['leaf-pty', 'generation'] as const)(
     'observes %s replacement even when the provider id stays equal',
     (change) => {
       const store = fixture(),
-        previous = store.getState()
+        previous = store.getState(),
+        tracker = createAiVaultTitleRequestTracker()
+      tracker.sync(previous)
       if (change === 'leaf-pty') {
         store.setState({
           terminalLayoutsByTabId: {
@@ -66,7 +69,7 @@ describe('session name binding lifetime', () => {
           }
         })
       }
-      expect(aiVaultTitleSyncInputsChanged(store.getState(), previous)).toBe(true)
+      expect(tracker.sync(store.getState()).changed).toBe(true)
     }
   )
 

@@ -11,4 +11,6 @@ export type RuntimeFileListResult = {
   totalCount: number
   truncated: boolean
   quickOpenSearchVersion?: number
+  /** Answered from an older file list while the host rescans; ask again with `awaitRefresh`. */
+  refreshing?: boolean
 }

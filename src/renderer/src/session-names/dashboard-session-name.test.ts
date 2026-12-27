@@ -2,7 +2,7 @@
 import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useAgentRowConversationName } from '../components/dashboard/rows/use-agent-row-conversation-name'
-import type { DashboardAgentRow } from '../components/dashboard/rows/dashboard-agent-row'
+import type { DashboardAgentRow } from '../lib/agent-status/presentation/dashboard-agent-row'
 import { sessionNameStore } from './session-name-store'
 import type { AiVaultSessionTitlesArgs } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
 

@@ -9,13 +9,14 @@ import React, {
 import { flushSync } from 'react-dom'
 import type { Editor } from '@tiptap/core'
 import { NodeViewContent, NodeViewWrapper } from '@tiptap/react'
-import type { NodeViewProps } from '@tiptap/react'
+import type { NodeViewProps, ReactNodeViewProps } from '@tiptap/react'
 import { Copy, Check } from 'lucide-react'
 import MermaidBlock from '../../diagrams/MermaidBlock'
 import { useMermaidDiagramExpand } from '../../diagrams/use-mermaid-diagram-expand'
 import { DocumentMarkdownImageCarousel } from '../../document-images/MarkdownImageCarousel'
 import { resolveDocumentCarouselSrc } from '../../document-images/markdown-image-carousel-export'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
 import { recomputeOn } from '@/lib/recompute-on'
 import {
@@ -32,6 +33,7 @@ import {
   getCodeBlockLanguages,
   isKnownCodeBlockLanguage
 } from './rich-markdown-code-block-languages'
+import { useRichEmbedFence } from '@/markdown-embed-blocks/rich-text/use-rich-embed-fence'
 
 const CAROUSEL_EDIT_DEBOUNCE_MS = 250
 
@@ -81,8 +83,9 @@ function RichMarkdownCarouselPreview({
 export function RichMarkdownCodeBlock({
   editor,
   node,
+  selectionInside,
   updateAttributes
-}: NodeViewProps): React.JSX.Element {
+}: NodeViewProps & Pick<ReactNodeViewProps, 'selectionInside'>): React.JSX.Element {
   const t = useTranslate()
   const language = (node.attrs.language as string) || ''
   const [copied, setCopied] = useState(false)
@@ -95,6 +98,7 @@ export function RichMarkdownCodeBlock({
 
   const isMermaid = language === 'mermaid'
   const isCarousel = isMarkdownCarouselLanguage(language)
+  const embed = useRichEmbedFence({ node, selectionInside })
 
   const clearCopiedResetTimer = useCallback((): void => {
     if (copiedResetTimerRef.current !== null) {
@@ -152,7 +156,7 @@ export function RichMarkdownCodeBlock({
   )
 
   return (
-    <NodeViewWrapper className="rich-markdown-code-block-wrapper">
+    <NodeViewWrapper className={cn('rich-markdown-code-block-wrapper', embed.className)}>
       <select
         className="rich-markdown-code-block-lang"
         contentEditable={false}
@@ -206,6 +210,7 @@ export function RichMarkdownCodeBlock({
           <MermaidBlock content={node.textContent.trim()} onExpand={expandMermaidDiagram} />
         </div>
       )}
+      {embed.shown}
       {isCarousel && <RichMarkdownCarouselPreview editor={editor} source={node.textContent} />}
     </NodeViewWrapper>
   )

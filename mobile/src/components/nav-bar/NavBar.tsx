@@ -85,8 +85,9 @@ type NavBarProps = {
   subtitle?: ReactNode
   /** Replaces the title block, e.g. the session title that opens its details card. */
   center?: ReactNode
-  /** At most two NavBarButtons; anything more belongs in the ⋯ menu. */
   trailing?: ReactNode
+  /** Reserve space for a third button on document screens. */
+  wideTrailing?: boolean
   /** A switcher or filter row under the title; it shares the bar's band, so the list slides under both. */
   accessory?: ReactNode
   style?: StyleProp<ViewStyle>
@@ -98,7 +99,7 @@ type NavBarProps = {
   refreshing?: boolean
 }
 
-// The one top bar: leading button, a centred compact title, and up to two trailing buttons.
+// The one top bar: leading button, a centred compact title, and trailing buttons.
 export function NavBar({
   leading,
   title,
@@ -107,6 +108,7 @@ export function NavBar({
   subtitle,
   center,
   trailing,
+  wideTrailing = false,
   accessory,
   style,
   grouped = false,
@@ -160,7 +162,9 @@ export function NavBar({
               </>
             )}
           </View>
-          <View style={[styles.side, styles.trailing]}>{trailing}</View>
+          <View style={[styles.side, styles.trailing, wideTrailing && styles.wideTrailing]}>
+            {trailing}
+          </View>
         </View>
         {accessory !== undefined && accessory !== null ? (
           <View style={styles.accessory}>{accessory}</View>
@@ -335,6 +339,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
   // The chevron is narrower than its box, so it moves out as far as its 44 pt target allows; `left` keeps the title centred.
   leading: {
     left: spacing.xs - BAR_INSET
+  },
+  wideTrailing: {
+    minWidth: NAV_BAR_BUTTON_SIZE * 3 + spacing.sm * 2
   },
   trailing: {
     justifyContent: 'flex-end'

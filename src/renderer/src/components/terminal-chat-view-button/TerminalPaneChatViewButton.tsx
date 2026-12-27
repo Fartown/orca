@@ -2,15 +2,16 @@ import { MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
-import { isMacPlatform } from '@/components/native-chat/pane/routing/native-chat-shortcut'
-import { translate } from '@/i18n/i18n'
+import { isMacPlatform } from '@/lib/keyboard/native-chat-shortcut'
+import { useTranslate } from '@/i18n/use-translate'
 
 export function TerminalPaneChatViewButton({
   onSwitch
 }: {
   onSwitch: () => void
 }): React.JSX.Element {
-  const label = translate('terminalChatViewButton.switchToChatView', 'Switch to Chat View')
+  const t = useTranslate()
+  const label = t('terminalChatViewButton.switchToChatView', 'Switch to Chat View')
   const isMac = isMacPlatform()
   return (
     <Tooltip>

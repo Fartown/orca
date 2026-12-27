@@ -8,6 +8,7 @@ import { useRichMarkdownSearch } from '../search/useRichMarkdownSearch'
 import type { LinkBubbleState } from '../links/RichMarkdownLinkBubble'
 import { useLinkBubble } from '../links/useLinkBubble'
 import { useEditorScrollRestore } from '../viewport/useEditorScrollRestore'
+import { useRichMarkdownSelectionSnapshot } from '../viewport/rich-markdown-selection-restore'
 import { useRichMarkdownViewport } from '../viewport/useRichMarkdownViewport'
 import { useModifierHeldClass } from '../viewport/useModifierHeldClass'
 import { useRichMarkdownTableOfContents } from '../viewport/use-rich-markdown-table-of-contents'
@@ -32,6 +33,8 @@ import {
   formatSelectedHtmlSuperscriptLinkStatus,
   getSelectedHtmlSuperscriptLinkStatus
 } from '../links/rich-markdown-selected-link-actions'
+import { deliverNotes } from '../../../markdown-reader/notes/deliver-notes'
+import { useNeedsContents } from '../../../markdown-reader/reader-session'
 import type { RichMarkdownEditorProps } from './rich-markdown-editor-props'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
@@ -76,10 +79,7 @@ export default function RichMarkdownEditor({
     worktreeId,
     noteSource
   )
-  const addDiffComment = appStoreActions.addDiffComment
-  const deleteDiffComment = appStoreActions.deleteDiffComment
-  const updateDiffComment = appStoreActions.updateDiffComment
-  const clearDeliveredDiffComments = appStoreActions.clearDeliveredDiffComments
+  const { addDiffComment, deleteDiffComment, updateDiffComment } = appStoreActions
   const { codec, htmlSuperscriptLinkContext, worktreeRoot } = useRichMarkdownSuperscriptLinkSetup({
     filePath,
     runtimeEnvironmentId,
@@ -129,7 +129,7 @@ export default function RichMarkdownEditor({
   })
   const openAnnotationPopoverRef = useRef(review.openAnnotationPopover)
   const { tableOfContentsItems, navigateToTableOfContentsItem } = useRichMarkdownTableOfContents(
-    showTableOfContents,
+    useNeedsContents(showTableOfContents),
     content,
     scrollContainerRef
   )
@@ -163,6 +163,7 @@ export default function RichMarkdownEditor({
     htmlSuperscriptLinkContext,
     content,
     filePath,
+    scrollCacheKey,
     worktreeId,
     worktreeRoot,
     externalSshTargetId,
@@ -248,6 +249,7 @@ export default function RichMarkdownEditor({
   useRichMarkdownSpellcheckAttribute(editor, richMarkdownSpellcheckEnabled)
 
   useEditorScrollRestore(scrollContainerRef, scrollCacheKey, editor)
+  useRichMarkdownSelectionSnapshot(editor, scrollCacheKey, fileId, viewStateId)
 
   useModifierHeldClass(rootRef, isMac)
 
@@ -289,7 +291,6 @@ export default function RichMarkdownEditor({
     handleLinkSave,
     handleLinkRemove,
     handleLinkEditCancel,
-    handleLinkCopy,
     toggleLinkFromToolbar,
     cancelHoverBubble,
     onBubblePointerEnter,
@@ -333,6 +334,7 @@ export default function RichMarkdownEditor({
     <RichMarkdownEditorSurface
       commentOwner={commentOwner}
       editor={editor}
+      fileId={fileId}
       editorFontZoomLevel={editorFontZoomLevel}
       rootElement={rootElement}
       rootRef={setRootElement}
@@ -364,6 +366,7 @@ export default function RichMarkdownEditor({
       selectedDocLinkIndex={menu.selectedDocLinkIndex}
       annotationTarget={review.annotationTarget}
       annotationPopover={review.annotationPopover}
+      canAnnotate={review.canAnnotateRichMarkdown}
       markdownSourceLineOffset={markdownSourceLineOffset}
       tableOfContentsItems={tableOfContentsItems}
       showTableOfContents={showTableOfContents}
@@ -384,7 +387,6 @@ export default function RichMarkdownEditor({
         handleLinkSave,
         handleLinkRemove,
         handleLinkEditCancel,
-        handleLinkCopy,
         onBubblePointerEnter,
         onBubblePointerLeave,
         setIsEditingLink
@@ -404,15 +406,15 @@ export default function RichMarkdownEditor({
       onCopyReviewNotes={() => void review.handleCopyMarkdownReviewNotes()}
       onCopyReviewNote={(note) => void review.handleCopyMarkdownReviewNote(note)}
       onToggleReviewRail={() => review.setReviewRailOpen((open) => !open)}
-      onReviewNotesDelivered={(notes) =>
-        void (commentOwner && clearDeliveredDiffComments(commentOwner, notes))
-      }
+      onReviewNotesDelivered={(notes, to) => deliverNotes(commentOwner, notes, to)}
       onReviewNoteSourceClick={review.scrollRichMarkdownReviewNoteSourceIntoView}
-      onDeleteReviewComment={(commentId) =>
-        void (commentOwner && deleteDiffComment(commentOwner, commentId))
+      onDeleteReviewComment={(note) =>
+        void (commentOwner && deleteDiffComment(commentOwner, note.id, note))
       }
-      onSubmitReviewCommentEdit={(commentId, body) =>
-        commentOwner ? updateDiffComment(commentOwner, commentId, body) : Promise.resolve(false)
+      onSubmitReviewCommentEdit={(note, body) =>
+        commentOwner
+          ? updateDiffComment(commentOwner, note.id, body, undefined, note)
+          : Promise.resolve(false)
       }
       onReviewNoteContentResize={review.syncNotePositions}
       onNavigateTableOfContentsItem={navigateToTableOfContentsItem}

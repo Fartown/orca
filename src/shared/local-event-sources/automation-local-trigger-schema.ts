@@ -1,6 +1,6 @@
 // A local rule as automation.create and automation.update take it; assertLocalTrigger checks limits.
 import * as z from 'zod'
-import { LOCAL_EVENT_SOURCE_ID_PATTERN } from './local-event-source-contract'
+import { LOCAL_EVENT_SOURCE_ID_PATTERN } from './local-event-source-id-pattern'
 
 export function createLocalTriggerSchema() {
   const filterText = z.string().min(1)

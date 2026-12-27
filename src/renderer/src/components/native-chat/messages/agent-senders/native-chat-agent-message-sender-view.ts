@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from 'react'
+import { usePeerMailSender } from '@/agent-mail-preview/peer-mail-sender'
 import {
   useAgentMessageSenderSource,
-  useAgentMessageSenderSources,
   useLeasedSenderSelector,
   useStableSenderTarget
-} from './native-chat-agent-message-sender-source'
-import type { AgentMessageSenderTarget } from './native-chat-agent-message-sender-target'
+} from '@/lib/agent-session/senders/native-chat-agent-message-sender-source'
+import type { AgentMessageSenderTarget } from '@/lib/agent-session/senders/native-chat-agent-message-sender-target'
 import type { AppState } from '@/store/types'
 import type { AgentMessageSender } from '../../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -13,7 +13,7 @@ import {
   agentMessageSenderCandidateLocation,
   agentMessageSenderOpens,
   resolveAgentMessageSenderTarget
-} from './native-chat-agent-message-sender-target'
+} from '@/lib/agent-session/senders/native-chat-agent-message-sender-target'
 import { agentMessageActivitySender } from '../../../../../../shared/orchestration/mailbox/agent-sender-resolution'
 import { agentMessageSavedKind } from '../../../../../../shared/agent-session/view/messages/agent-message-presentation'
 
@@ -45,7 +45,7 @@ function useSenderLocation(
   const handle = sender?.party.terminalHandle
   const savedAgent = agentMessageSavedKind(sender)
   const stableTarget = useStableSenderTarget(target)
-  const identity = useMemo<AgentMessageSender | undefined>(
+  const ordinary = useMemo<AgentMessageSender | undefined>(
     () =>
       address
         ? {
@@ -56,6 +56,7 @@ function useSenderLocation(
         : undefined,
     [address, sessionId, handle, savedAgent]
   )
+  const identity = usePeerMailSender(sender, ordinary, stableTarget)
   const resolve = useCallback(
     (state: AppState) =>
       identity
@@ -144,37 +145,4 @@ export function useAgentMessageSenderOpens(
     [resolve, identity]
   )
   return useLeasedSenderSelector(leaseLocate, opens)
-}
-
-export type AgentMessageSenderInput = {
-  sender: AgentMessageSender | undefined
-  worktreeId: string | null
-}
-
-/** List form of the card avatar's view: one subscription for every sender in `inputs`. */
-export function useAgentMessageSenderViews(
-  inputs: readonly AgentMessageSenderInput[],
-  target?: RuntimeClientTarget
-) {
-  const stable = useStableSenderTarget(target)
-  const lookups = useMemo(() => {
-    return inputs.map(({ sender, worktreeId }) => ({
-      locate: (state: AppState) => {
-        const resolved = sender
-          ? resolveAgentMessageSenderTarget(state, sender, worktreeId, stable, undefined)
-          : undefined
-        if (resolved?.kind === 'legacy') {
-          return resolved.location
-        }
-        const located = resolved?.kind === 'located' ? resolved.location : undefined
-        return located && { ...located, agentType: located.tab?.agentSessionAgent }
-      },
-      leaseLocate: (state: AppState) =>
-        sender
-          ? agentMessageSenderCandidateLocation(state, sender, worktreeId, stable, undefined)
-          : undefined,
-      savedAgent: agentMessageSavedKind(sender)
-    }))
-  }, [inputs, stable])
-  return useAgentMessageSenderSources(lookups)
 }

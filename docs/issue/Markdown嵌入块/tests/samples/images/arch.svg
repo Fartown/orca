@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520">
+  <defs>
+    <linearGradient id="headerGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3370FF"/>
+      <stop offset="1" stop-color="#7B61FF"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1F2329" flood-opacity="0.15"/>
+    </filter>
+    <symbol id="dbIcon" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5" rx="8" ry="3" fill="none" stroke="#3370FF" stroke-width="2"/>
+      <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" fill="none" stroke="#3370FF" stroke-width="2"/>
+    </symbol>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="520" fill="#F5F6F7"/>
+  <rect x="24" y="20" width="912" height="56" rx="12" fill="url(#headerGrad)"/>
+  <text x="48" y="56" font-size="22" font-weight="bold" fill="#FFFFFF">订单系统分层（SVG 样例）</text>
+
+  <g id="clientLayer">
+    <rect x="24" y="100" width="912" height="110" rx="12" fill="#EAF2FF" stroke="#ADC6FF" stroke-width="2"/>
+    <text x="44" y="128" font-size="14" fill="#245BDB">客户端</text>
+    <rect x="120" y="140" width="200" height="50" rx="8" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" filter="url(#cardShadow)"/>
+    <text x="220" y="171" font-size="16" text-anchor="middle" fill="#1F2329">网页端</text>
+    <rect x="380" y="140" width="200" height="50" rx="8" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" filter="url(#cardShadow)"/>
+    <text x="480" y="171" font-size="16" text-anchor="middle" fill="#1F2329">
+      <tspan font-weight="bold">手机端</tspan><tspan font-size="12" fill="#646A73"> iOS / Android</tspan>
+    </text>
+    <ellipse cx="760" cy="165" rx="100" ry="28" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="760" y="171" font-size="16" text-anchor="middle" fill="#1F2329">合作方接口</text>
+  </g>
+
+  <g id="serviceLayer">
+    <rect x="24" y="240" width="912" height="120" rx="12" fill="#E8F8F0" stroke="#8EE1B7" stroke-width="2"/>
+    <text x="44" y="268" font-size="14" fill="#1A7F4B">服务层</text>
+    <polygon points="220,278 300,310 220,342 140,310" fill="#FFFFFF" stroke="#2EA121" stroke-width="2"/>
+    <text x="220" y="316" font-size="14" text-anchor="middle" fill="#1F2329">网关鉴权</text>
+    <rect x="380" y="285" width="200" height="50" rx="8" fill="#FFFFFF" stroke="#2EA121" stroke-width="2"/>
+    <text x="480" y="316" font-size="16" text-anchor="middle" fill="#1F2329">订单服务</text>
+    <rect x="660" y="285" width="200" height="50" rx="8" fill="#FFFFFF" stroke="#2EA121" stroke-width="2"/>
+    <text x="760" y="316" font-size="16" text-anchor="middle" fill="#1F2329">支付服务</text>
+  </g>
+
+  <g id="dataLayer">
+    <rect x="24" y="390" width="912" height="110" rx="12" fill="#FFF3E5" stroke="#FFC285" stroke-width="2"/>
+    <text x="44" y="418" font-size="14" fill="#B25B00">数据层</text>
+    <use href="#dbIcon" x="340" y="430" width="36" height="36"/>
+    <rect x="380" y="425" width="200" height="50" rx="8" fill="#FFFFFF" stroke="#FF8800" stroke-width="2"/>
+    <text x="480" y="456" font-size="16" text-anchor="middle" fill="#1F2329">订单库</text>
+    <circle cx="760" cy="450" r="28" fill="#FFFFFF" stroke="#FF8800" stroke-width="2"/>
+    <text x="760" y="455" font-size="14" text-anchor="middle" fill="#1F2329">缓存</text>
+  </g>
+
+  <g id="links" fill="none" stroke="#8F959E" stroke-width="2">
+    <line x1="220" y1="190" x2="220" y2="278"/>
+    <polyline points="480,190 480,225 240,225 240,286"/>
+    <line x1="300" y1="310" x2="380" y2="310"/>
+    <line x1="580" y1="310" x2="660" y2="310" stroke-dasharray="6 4"/>
+    <line x1="480" y1="335" x2="480" y2="425"/>
+    <path d="M760 335 C760 370, 760 390, 760 422"/>
+  </g>
+  <polygon points="220,278 214,266 226,266" fill="#8F959E"/>
+  <polygon points="380,310 368,304 368,316" fill="#8F959E"/>
+  <polygon points="480,425 474,413 486,413" fill="#8F959E"/>
+</svg>

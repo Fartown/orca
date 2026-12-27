@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { getDockerSshHostImage } from '../../../../remote/managed-ssh/host-lifecycle/docker-ssh-host-image'
+import { fixtureImage } from '../../../../remote/managed-ssh/host-lifecycle/docker-ssh-host-image'
 import { quotePosixShell } from '../../../../../../src/shared/shell/launch/shell-argument-quoting'
 
 import type { TestInfo } from '@stablyai/playwright-test'
@@ -181,10 +181,9 @@ export function startDockerSshHostTarget(
   options: { sharedHomeVolume?: string } = {}
 ): DockerSshHostTarget {
   const host = process.env.ORCA_E2E_SSH_TARGET_HOST?.trim() || '127.0.0.1'
-  if (host === 'localhost' || host === '::1' || host.startsWith('127.')) {
-    if (process.env.ORCA_E2E_SSH_TARGET_HOST) {
-      throw new Error(`ORCA_E2E_SSH_TARGET_HOST must be non-loopback: ${host}`)
-    }
+  const loopback = host === 'localhost' || host === '::1' || host.startsWith('127.')
+  if (loopback && process.env.ORCA_E2E_SSH_TARGET_HOST) {
+    throw new Error(`ORCA_E2E_SSH_TARGET_HOST must be non-loopback: ${host}`)
   }
   const bindHost = host === '127.0.0.1' ? host : '0.0.0.0'
   const tempDir = mkdtempSync(path.join(os.tmpdir(), 'orca-ssh-docker-'))
@@ -216,7 +215,7 @@ export function startDockerSshHostTarget(
           : []),
         '-e',
         `AUTHORIZED_KEY=${publicKey}`,
-        getDockerSshHostImage(),
+        process.env.ORCA_E2E_SSH_DOCKER_IMAGE ?? fixtureImage(process.cwd()),
         'bash',
         '-lc',
         [

@@ -3,6 +3,7 @@ import type { HookListenerState } from '../../listener-state'
 import { pendingCodexAsyncQuestion, skipCodexAsyncQuestion } from './codex-async-questions'
 import { buildCodexStatusPayload } from './codex-events'
 import { resolveCodexPaneStatus, setCodexMainAgentTurnState } from './codex-state'
+import { withCodexFamilyAgent } from '../../../trae-agent/codex-family'
 
 /** Restate a local Codex row after the user skips its focused async question; null when none was
  *  open. Codex keeps working behind the question, so only the open question held the row waiting. */
@@ -40,7 +41,7 @@ export function codexRowAfterQuestionSkip(
       launchToken: row.launchToken,
       hostTurnRevision: row.hostTurnRevision,
       source: row.source,
-      payload
+      payload: withCodexFamilyAgent(payload, row.payload.agentType)
     }
   )
 }

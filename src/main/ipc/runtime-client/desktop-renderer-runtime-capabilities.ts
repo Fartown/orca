@@ -43,7 +43,10 @@ export const DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES: readonly RuntimeCapab
   // Without it the host leaves out items' wait_ended events.
   ITEM_WAIT_ENDED_CAPABILITY,
   // Without it the host sends Discord/Telegram/Lark/iMessage chat origins as `side`.
-  BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY
+  BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY,
+  // GOAL_TRAE_GUARD_CLIENT_CAPABILITY, spelled out: native main modules may not import the Goal
+  // domain. Without it the host hides goals and drafts guarded by TRAE from this window.
+  'goals.trae-guard.v1'
 ] as const
 
 const desktop = { caller: DESKTOP_RPC_CALLER }

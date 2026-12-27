@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from 'react'
-import { Quote } from 'lucide-react'
+import { NotebookPen, Quote } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { addViewportSizeChangeListener } from '@/lib/window-activity/viewport-size-change-listener'
@@ -10,12 +10,20 @@ import { isSameSelection, readSelectionEnds } from './selection-ends'
 // Why: shown at once, a double-click's action would sit under the pointer and take the third click.
 const DOUBLE_CLICK_SETTLE_MS = 500
 
-type QuoteRequest = {
-  text: string
+type QuoteRequest = Omit<QuotableSelection, 'range'> & {
   anchor: { getBoundingClientRect: () => DOMRect; contextElement?: Element }
 }
 
-export type QuotableSelection = { text: string; range: Range }
+export type QuotableSelection = {
+  text: string
+  range: Range
+  noteSource?: { only: boolean; save: () => void }
+}
+
+/** An action of the surface beside "Add to chat". */
+export type SelectionAction = { label: string; icon: React.ReactNode; onSelect: () => void }
+
+const NO_ACTIONS: readonly SelectionAction[] = []
 
 /** Offers "Add to chat" beside a settled selection inside `rootRef` that `readQuotable` accepts. */
 export function SelectionAddToChatPopover({
@@ -23,7 +31,10 @@ export function SelectionAddToChatPopover({
   enabled,
   readQuotable,
   onSelectionSettled,
-  onAdd
+  onAdd,
+  side = 'top',
+  before = NO_ACTIONS,
+  after = NO_ACTIONS
 }: {
   rootRef: RefObject<HTMLElement | null>
   enabled: boolean
@@ -32,6 +43,9 @@ export function SelectionAddToChatPopover({
   onSelectionSettled?: (root: HTMLElement) => void
   /** `button` is where the offer was clicked, for a surface that opens a menu from it. */
   onAdd: (text: string, button: DOMRect) => void
+  side?: 'top' | 'bottom'
+  before?: readonly SelectionAction[]
+  after?: readonly SelectionAction[]
 }): React.JSX.Element {
   const t = useTranslate()
   const [request, setRequest] = useState<QuoteRequest | null>(null)
@@ -95,6 +109,7 @@ export function SelectionAddToChatPopover({
         const dy = (point?.y ?? end.top) - held.top
         show({
           text,
+          noteSource: quotable.noteSource,
           anchor: {
             getBoundingClientRect: () => {
               const now = range.getBoundingClientRect()
@@ -144,6 +159,21 @@ export function SelectionAddToChatPopover({
     }
   }, [enabled, rootRef])
 
+  const actionButton = ({ label, icon, onSelect }: SelectionAction): React.JSX.Element => (
+    <Button
+      key={label}
+      variant="ghost"
+      size="xs"
+      onClick={() => {
+        setRequest(null)
+        onSelect()
+      }}
+    >
+      {icon}
+      {label}
+    </Button>
+  )
+
   return (
     <Popover open={request !== null} onOpenChange={(open) => !open && setRequest(null)}>
       <PopoverAnchor virtualRef={virtualRef} />
@@ -151,7 +181,7 @@ export function SelectionAddToChatPopover({
         <PopoverContent
           ref={contentRef}
           align="start"
-          side="top"
+          side={side}
           sideOffset={6}
           collisionPadding={8}
           hideWhenDetached
@@ -162,19 +192,36 @@ export function SelectionAddToChatPopover({
           // Never takes focus itself, so it must not keep the composer from taking it.
           data-focus-behavior="page"
         >
-          <div className="p-0.5">
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={(event) => {
-                // Taken or not (the composer may have locked since), the offer is spent.
-                setRequest(null)
-                onAdd(request.text, event.currentTarget.getBoundingClientRect())
-              }}
-            >
-              <Quote />
-              {t('components.native-chat.addSelectionToChat', 'Add to chat')}
-            </Button>
+          <div className="flex p-0.5">
+            {before.map(actionButton)}
+            {!request.noteSource?.only && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={(event) => {
+                  // Taken or not (the composer may have locked since), the offer is spent.
+                  setRequest(null)
+                  onAdd(request.text, event.currentTarget.getBoundingClientRect())
+                }}
+              >
+                <Quote />
+                {t('components.native-chat.addSelectionToChat', 'Add to Chat')}
+              </Button>
+            )}
+            {request.noteSource && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  setRequest(null)
+                  request.noteSource?.save()
+                }}
+              >
+                <NotebookPen />
+                {t('sessionNotes.addSelection', 'Add to notes')}
+              </Button>
+            )}
+            {after.map(actionButton)}
           </div>
         </PopoverContent>
       ) : null}

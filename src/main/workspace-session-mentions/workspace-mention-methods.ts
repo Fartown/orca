@@ -67,6 +67,7 @@ export const WORKSPACE_MENTION_METHODS = [
     name: 'workspaceMentions.list',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: mentionReadParams,
     handler: async ({ source }, ctx) => {
       await prepareContext(ctx, source)
@@ -94,6 +95,7 @@ export const WORKSPACE_MENTION_METHODS = [
     name: 'workspaceMentions.history',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: mentionHistoryParams,
     handler: async ({ source, before, requestId, expectedBody }, ctx) => {
       await prepareContext(ctx, source)
@@ -110,6 +112,7 @@ export const WORKSPACE_MENTION_METHODS = [
     name: 'workspaceMentions.submit',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: mentionSubmitParams,
     handler: async ({ source, action, requestId }, ctx): Promise<MentionReceipt> => {
       await prepareContext(ctx, source)

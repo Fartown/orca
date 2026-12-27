@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type MutableRefObject } from 'react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { agentStateLabel } from '@/components/agent/status/AgentStateDot'
+import { agentStateLabel } from '@/lib/agent-status/presentation/agent-state-label'
 import { isAgentStatusState } from '../../../shared/agent-status/contracts/agent-status-types'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   hasLegacyRelayBridgedPane,
   onLegacyRelayBridgedPanesChanged
-} from '@/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes'
+} from '@/store/terminals/pty/legacy-relay-bridge-panes'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -17,16 +17,17 @@ import {
 } from '@/components/native-chat/composer/pickers/NativeChatPickerParts'
 import { PickerGroupHeading } from '@/components/native-chat/NativeChatPickerGroupHeading'
 import {
-  mentionListResultSchema,
-  type MentionCandidate
-} from '../../../shared/workspace-session-mentions/contracts'
+  SESSION_CANDIDATES_METHOD,
+  sessionCandidates,
+  type SessionCandidate
+} from '../../../shared/workspace-session-mentions/session-candidates'
 import type { MentionHost } from './mention-host'
 import { onWorkspaceMentionChange } from './mention-events'
 
-const keyOf = (candidate: MentionCandidate) => `\0workspace-session:${candidate.paneKey}`
-const EMPTY: MentionCandidate[] = []
+const keyOf = (candidate: SessionCandidate) => `\0workspace-session:${candidate.paneKey}`
+const EMPTY: SessionCandidate[] = []
 export type WorkspaceMenu = {
-  candidates: MentionCandidate[]
+  candidates: SessionCandidate[]
   state: MentionHost['state']
   hasLegacyPeers: boolean
   duplicates: ReadonlySet<string>
@@ -46,7 +47,7 @@ export function useWorkspaceMenu(
   )
   const [listed, setListed] = useState<{
     host: MentionHost
-    rows: MentionCandidate[]
+    rows: SessionCandidate[]
     failed: boolean
   } | null>(null)
   useEffect(() => {
@@ -61,13 +62,13 @@ export function useWorkspaceMenu(
       const attempt = refresh.revision
       void callRuntimeRpc(
         host.target,
-        'workspaceMentions.list',
-        { source: host.source },
+        SESSION_CANDIDATES_METHOD,
+        { worktreeId: host.source.worktreeId },
         { wake: false, beforeSend: host.beforeSend }
       )
-        .then((result) => mentionListResultSchema.parse(result))
+        .then((result) => sessionCandidates(result, host.source))
         .then(
-          ({ candidates }) => {
+          (candidates) => {
             if (refresh.live && refresh.revision === attempt) {
               setListed({ host, rows: candidates, failed: false })
             }
@@ -116,7 +117,7 @@ export function useWorkspaceMenu(
     }
     const filter = query?.toLocaleLowerCase() ?? ''
     const titleOnly = /\s/.test(filter)
-    const rank = (row: MentionCandidate) => {
+    const rank = (row: SessionCandidate) => {
       const title = row.title.toLocaleLowerCase()
       if (title === filter) {
         return 0

@@ -3,7 +3,7 @@ import type { DurableChatSend } from '../../../../../../shared/native-chat-view-
 import {
   readNativeChatComposerDraft,
   clearNativeChatComposerDraftIfUnchanged
-} from '../../drafts/native-chat-composer-draft-store'
+} from '@/store/native-chat/drafts/native-chat-composer-draft-store'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { serializeNativeChatAgentReferences } from '../pickers/native-chat-agent-reference-send'
 import {
@@ -11,21 +11,21 @@ import {
   readNativeChatReplyTarget,
   restoreNativeChatReplyTarget,
   settleNativeChatReplySend
-} from '../reply/native-chat-reply-target'
+} from '@/store/native-chat/replies/native-chat-reply-target'
 import {
   nativeChatSendCarriesReply,
   withNativeChatReplyContext
-} from '../reply/native-chat-reply-quote'
+} from '@/store/native-chat/replies/native-chat-reply-quote'
 import {
   admitNativeChatPastedText,
   resolveNativeChatPastedText
 } from '../../paste/native-chat-composer-pasted-text-references'
 import { useCallback, useRef, type Dispatch, type SetStateAction } from 'react'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
-import type { NativeChatLaunchDraft } from '@/components/native-chat/drafts/native-chat-launch-prompt'
+import type { NativeChatLaunchDraft } from '@/lib/agent-session/launch/prompt/native-chat-launch-prompt'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '../../../../store/index'
-import { emitNativeChatMessageSent } from '@/components/native-chat/telemetry/native-chat-telemetry'
+import { emitNativeChatMessageSent } from '@/lib/agent-session/telemetry/native-chat-telemetry'
 import {
   sendNativeChatMessage,
   sendNativeChatTypedCommand,
@@ -39,9 +39,12 @@ import {
   type NativeChatResolvedTarget
 } from './native-chat-composer-target'
 import { isSlashCommandDraft } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
+import { resolveNativeChatTranscriptAgent } from '../../../../../../shared/native-chat/native-chat-agent-support'
 import type { NativeChatPickerState } from '../pickers/use-native-chat-picker-state'
 import type { NativeChatSendClassification } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
 import type { NativeChatSendLifecycle } from '../../session/terminal/send/use-native-chat-send-lifecycle'
+import { isCodexFamilyAgent } from '../../../../../../shared/trae-agent/codex-family'
+import { durableChatServesAgent } from '@/native-chat-view-recovery/durable-chat-agent-gate'
 import type { NativeChatPtySessionOptionsSurface } from '../../../../../../shared/native-chat/input/session-options/native-chat-pty-session-options'
 import type { NativeChatOptimisticSendOutcome } from '../../session/terminal/delivery/native-chat-optimistic-send-outcome'
 import {
@@ -139,7 +142,12 @@ export function useNativeChatPtyComposerSend(args: {
       }
       const sendDurable = args.onDurableSend
       // Retries resend a legacy optimistic echo; durable sends never create one.
-      if (!retry && args.agent === 'codex' && classification === 'chat' && sendDurable) {
+      if (
+        !retry &&
+        durableChatServesAgent(args.agent, target.ptyId) &&
+        classification === 'chat' &&
+        sendDurable
+      ) {
         preparing.current = true
         void (async () => {
           try {
@@ -167,12 +175,14 @@ export function useNativeChatPtyComposerSend(args: {
         return true
       }
       let pendingId: string | undefined
+      let pendingHandle: NativeChatSendHandle | null = null
       const sendOptions =
-        (args.agent === 'claude' || args.agent === 'codex') && classification === 'chat'
+        (args.agent === 'claude' || isCodexFamilyAgent(args.agent)) && classification === 'chat'
           ? {
               ...launchSendOptions,
               onWriteRejected: () => {
-                if (pendingId) {
+                // A retry can still be uncertain if only Enter failed. Let its outcome settle it once.
+                if (pendingId && !(retry && pendingHandle?.outcome)) {
                   args.optimisticSendOutcome?.reject(pendingId)
                 }
               },
@@ -181,7 +191,7 @@ export function useNativeChatPtyComposerSend(args: {
                   args.optimisticSendOutcome?.holdUnconfirmed(pendingId)
                 }
               },
-              ...(args.agent === 'codex'
+              ...(isCodexFamilyAgent(args.agent)
                 ? {
                     onDeliverySettled: (acknowledged: boolean) => {
                       if (!acknowledged && pendingId) {
@@ -192,11 +202,10 @@ export function useNativeChatPtyComposerSend(args: {
                 : {})
             }
           : launchSendOptions
-      let pendingHandle: NativeChatSendHandle | null = null
       // Why: slash-like text must not silently drop its attached images.
       if (route === 'command') {
         pendingHandle =
-          args.agent === 'codex' && isSlashCommandDraft(text)
+          resolveNativeChatTranscriptAgent(args.agent) === 'codex' && isSlashCommandDraft(text)
             ? sendNativeChatTypedCommand(target.ptyId, text, launchSendOptions)
             : sendNativeChatMessage(target.ptyId, text, sendOptions)
       } else if (imagePaths.length > 0) {

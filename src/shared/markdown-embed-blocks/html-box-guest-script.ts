@@ -1,0 +1,83 @@
+import { GUEST_CLIPBOARD } from './html-box-guest/guest-clipboard'
+import { GUEST_DATABASES } from './html-box-guest/guest-databases'
+import { GUEST_FOCUS } from './html-box-guest/guest-focus'
+import { GUEST_GESTURES } from './html-box-guest/guest-gestures'
+import { GUEST_GROUND } from './html-box-guest/guest-ground'
+import { GUEST_HEIGHT } from './html-box-guest/guest-height'
+import { GUEST_INNER_FRAMES } from './html-box-guest/guest-inner-frames'
+import { GUEST_LINKS } from './html-box-guest/guest-links'
+import { GUEST_REST } from './html-box-guest/guest-rest'
+import { GUEST_SNAPSHOT } from './html-box-guest/guest-snapshot'
+import { GUEST_STORAGE } from './html-box-guest/guest-storage'
+
+const SETUP = String.raw`const C = __CONFIG__
+if (document.currentScript) document.currentScript.remove()
+const root = document.documentElement
+const host = C.relayed ? parent.parent : parent
+const send = (kind, fields) => host.postMessage(Object.assign({ orcaHtmlBox: C.channel, kind }, fields), '*')
+const define = (target, name, get, set) => Object.defineProperty(target, name, { configurable: true, get, set })
+const isWeb = (url) => /^https?:$/.test(url.protocol)
+// What a surface's own script does with what its app says to it.
+const extras = []
+`
+
+const MESSAGES = String.raw`// —— What the app says to the page.
+addEventListener('message', (event) => {
+  const data = event.data
+  if (!data || data.orcaHtmlBox !== C.channel) return
+  event.stopImmediatePropagation()
+  if (data.kind === 'ping') send('here')
+  else if (data.kind === 'theme') {
+    if (themeStyle && themeStyle.textContent !== data.css) themeStyle.textContent = data.css
+    root.classList.toggle('dark', data.dark)
+    schedule()
+  } else if (data.kind === 'stored') hearStored(data)
+  else if (data.kind === 'storage-room') hearRoom(data)
+  else if (data.kind === 'filling') {
+    spread = data.on
+    refill()
+  } else if (data.kind === 'rest') rest(data.on)
+  else if (data.kind === 'refocus') refocus()
+  else if (data.kind === 'database') {
+    const answer = asked.get(data.id)
+    asked.delete(data.id)
+    if (!answer) return
+    if (data.error) answer.fail(new DOMException('The database could not be read or kept', data.error))
+    else answer.done(data)
+  } else if (data.kind === 'database-changed') {
+    if (databases) databases.changed(data.change)
+  } else if (data.kind === 'database-gone') {
+    if (databases) databases.gone(data)
+  } else if (data.kind === 'snapshot') {
+    const settled = data.fresh ? drawnIn() : Promise.resolve()
+    settled.then(() => snapshot(data.css)).then((page) => send('snapshot', Object.assign({ id: data.id }, page)), () => send('snapshot', { id: data.id }))
+  } else if (data.kind === 'extra') extras.forEach((hear) => hear(data.body))
+}, true)
+if (C.dark) root.classList.add('dark')
+send('ready')
+`
+
+/**
+ * Runs inside every html-box page, before anything the page brings. It gives the page what a
+ * sandboxed frame lacks (storage, copying, links that leave it in place), stands still when told to
+ * rest, and tells the app how tall it is. Plain script text: it is written into the page, never bundled with the app. The
+ * parts share one scope, so their order matters.
+ */
+export const HTML_BOX_GUEST_SCRIPT = [
+  "(() => {\n'use strict'",
+  SETUP,
+  GUEST_REST,
+  GUEST_STORAGE,
+  GUEST_DATABASES,
+  GUEST_CLIPBOARD,
+  GUEST_LINKS,
+  '__EXTRA__',
+  GUEST_FOCUS,
+  GUEST_GESTURES,
+  GUEST_HEIGHT,
+  GUEST_GROUND,
+  GUEST_INNER_FRAMES,
+  GUEST_SNAPSHOT,
+  MESSAGES,
+  '})()'
+].join('\n')

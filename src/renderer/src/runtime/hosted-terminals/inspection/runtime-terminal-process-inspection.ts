@@ -1,4 +1,3 @@
-import '../input/runtime-terminal-input-recording'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import {
   getRemoteRuntimePtyEnvironmentId,
@@ -58,6 +57,7 @@ export async function inspectRuntimeTerminalProcess(
   options?: {
     expectedIncarnationId?: string
     scanChildProcesses?: boolean
+    includeForegroundCommandLines?: boolean
     steadyState?: boolean
     jobMembershipOnly?: boolean
     /** Local/daemon panes only: a fresh, terminal-scoped read of the PTY's foreground group. */
@@ -82,15 +82,7 @@ export async function inspectRuntimeTerminalProcess(
 
 async function inspectCurrentRuntimeTerminalProcess(
   ptyId: string,
-  options:
-    | {
-        expectedIncarnationId?: string
-        scanChildProcesses?: boolean
-        foregroundOnly?: boolean
-        steadyState?: boolean
-        jobMembershipOnly?: boolean
-      }
-    | undefined,
+  options: Parameters<typeof inspectRuntimeTerminalProcess>[1],
   beforeSend: () => void
 ): Promise<RuntimeTerminalProcessInspection> {
   const owner = getRemoteRuntimePtyOwner(ptyId)
@@ -112,7 +104,7 @@ async function inspectCurrentRuntimeTerminalProcess(
   }
 
   try {
-    const result = await callRuntimeRpc<{ process: RuntimeTerminalProcessInspection }>(
+    const result = await callRuntimeRpc(
       owner.target,
       'terminal.inspectProcess',
       {
@@ -122,6 +114,9 @@ async function inspectCurrentRuntimeTerminalProcess(
           : {}),
         // Close guards request real process scans; dropping this causes unverifiable and confirmation on every idle remote Windows close.
         ...(options?.scanChildProcesses === true ? { scanChildProcesses: true } : {}),
+        ...(options?.includeForegroundCommandLines === true
+          ? { includeForegroundCommandLines: true }
+          : {}),
         ...(options?.foregroundOnly === true ? { foregroundOnly: true } : {})
       },
       { timeoutMs: 15_000, beforeSend }

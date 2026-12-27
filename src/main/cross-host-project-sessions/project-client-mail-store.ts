@@ -91,11 +91,15 @@ function parseItem<T>(schema: z.ZodType<T>, payload: string): T | undefined {
 }
 
 export function readProjectClientFirstMail(db: OrchestrationDb, conversationId: string) {
-  const conversation = db.getPeerMailConversation(conversationId)
+  const conversation = db.peerMail.getPeerMailConversation(conversationId)
   if (conversation?.role !== 'home' || conversation.environment_id !== null) {
     return undefined
   }
-  const row = db.getFederationRelayItem(conversationId, 'to_worker', PROJECT_FIRST_MAIL_SEQUENCE)
+  const row = db.relayItems.getFederationRelayItem(
+    conversationId,
+    'to_worker',
+    PROJECT_FIRST_MAIL_SEQUENCE
+  )
   const root =
     row?.kind === PROJECT_CLIENT_FIRST_MAIL_KIND
       ? parseItem(ProjectFirstMailRootSchema, row.payload)
@@ -134,7 +138,7 @@ export function readProjectClientMailItem(
   if (sequence === PROJECT_FIRST_MAIL_SEQUENCE) {
     return { row: first.row, item: first.root }
   }
-  const row = db.getFederationRelayItem(conversationId, 'to_worker', sequence)
+  const row = db.relayItems.getFederationRelayItem(conversationId, 'to_worker', sequence)
   const item =
     row?.kind === PROJECT_CLIENT_REPLY_KIND
       ? parseItem(ProjectClientReplyStateSchema, row.payload)
@@ -167,8 +171,8 @@ export function enqueueProjectClientFirstMail(
 ) {
   const root = ProjectFirstMailRootSchema.parse({ mail, pairing, mayHaveBeenDispatched: false })
   const conversationId = projectMailConversationId(root.mail.binding.rootMessageId)
-  return db.commitMailboxMutation(() => {
-    if (db.getPeerMailConversation(conversationId)) {
+  return db.messages.commitMessageMutation(() => {
+    if (db.peerMail.getPeerMailConversation(conversationId)) {
       const existing = readProjectClientFirstMail(db, conversationId)
       if (
         !existing ||
@@ -185,7 +189,7 @@ export function enqueueProjectClientFirstMail(
       return existing.row
     }
     if (
-      db.getPeerRunForConversation(conversationId) ||
+      db.peerRuns.getPeerRunForConversation(conversationId) ||
       db.db
         .prepare('SELECT 1 FROM federation_relay_items WHERE dispatch_id = ? LIMIT 1')
         .get(conversationId)
@@ -203,7 +207,7 @@ export function enqueueProjectClientFirstMail(
          VALUES (?, 'home', NULL, ?, ?)`
       )
       .run(conversationId, root.pairing.fingerprint, root.mail.binding.dbox.address)
-    const row = db.enqueueFederationRelay({
+    const row = db.relayQueue.enqueueFederationRelay({
       dispatchId: conversationId,
       direction: 'to_worker',
       kind: PROJECT_CLIENT_FIRST_MAIL_KIND,

@@ -21,6 +21,7 @@ import {
   TERMINAL_QUICK_COMMAND_LARGE_LISTS_RUNTIME_CAPABILITY,
   TERMINAL_QUICK_COMMAND_LONG_PROMPTS_RUNTIME_CAPABILITY
 } from '../terminal/quick-commands/terminal-quick-command-capabilities'
+import { AGENT_SESSION_BACKGROUND_TASK_FINISHED_RUNS_CAPABILITY } from '../agent-session/background-tasks/agent-session-background-task-finished-runs-capability'
 import { AGENT_SESSION_BACKGROUND_TASK_CHILD_VIEWS_CAPABILITY } from '../agent-session/background-tasks/agent-session-background-task-child-views-capability'
 import { SKILL_INSTALL_RESULT_V2_CAPABILITY } from '../skills/capabilities/skill-install-capability'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../sidebar-list/feed/sidebar-inputs-switch'
@@ -37,6 +38,7 @@ import {
   COMPRESSED_FRAMES_CLIENT_CAPABILITY,
   compressedFramesDisabled
 } from './e2ee/paired-e2ee-compressed-frame'
+import { GOAL_TRAE_GUARD_CLIENT_CAPABILITY } from '../goals/goal-guard-agents'
 
 // Keep every remote request transport on the same mixed-version capability contract.
 export function remoteRuntimeClientCapabilities(
@@ -49,6 +51,7 @@ export function remoteRuntimeClientCapabilities(
       // Reads Gmail and Calendar automation rules without crashing.
       GOOGLE_TRIGGERS_RUNTIME_CAPABILITY,
       AGENT_SESSION_BACKGROUND_TASK_CHILD_VIEWS_CAPABILITY,
+      AGENT_SESSION_BACKGROUND_TASK_FINISHED_RUNS_CAPABILITY,
       AGENT_SESSION_TURN_ITEM_CAPABILITY,
       SESSION_TAB_CLOSE_INTENT_RUNTIME_CAPABILITY,
       SESSION_TABS_AUTHORITATIVE_INVENTORY_RUNTIME_CAPABILITY,
@@ -71,6 +74,8 @@ export function remoteRuntimeClientCapabilities(
       BOTS_ITEM_REASSIGN_CAPABILITY,
       // Renders Discord/Telegram/Lark/iMessage chat origins; without it the host sends `side`.
       BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY,
+      // Parses TRAE as a Goal guard; without it the host leaves TRAE drafts and revisions out.
+      GOAL_TRAE_GUARD_CLIENT_CAPABILITY,
       // Switch point: every desktop socket, browser hosting's included, leaves the unread flag to
       // a host that raises it.
       ...(ORCA_SIDEBAR_INPUTS_IS_MAIN ? [WORKSPACE_UNREAD_HOST_RAISES_CAPABILITY] : []),

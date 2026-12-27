@@ -22,7 +22,9 @@ import {
 import { mermaidRenderer } from './mermaid-renderer'
 import { bumpMermaidViewEpoch } from './mermaid-view-epoch'
 import { translate } from '@/i18n/i18n'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { MermaidBoard } from '@/markdown-embed-blocks/MermaidBoard'
 
 /** A diagram with the page background it was themed against. */
 export type RenderedMermaidDiagram = { svg: string; background?: string }
@@ -32,6 +34,8 @@ type MermaidBlockProps = {
   className?: string
   pendingContent?: React.ReactNode
   renderEnabled?: boolean
+  /** Shown under the block only while a diagram stands in for its source. */
+  drawnSource?: React.ReactNode
   onRenderComplete?: () => void
   onExpand?: (diagram: RenderedMermaidDiagram) => void
 }
@@ -48,6 +52,7 @@ export default function MermaidBlock({
   className,
   pendingContent,
   renderEnabled = true,
+  drawnSource,
   onRenderComplete,
   onExpand
 }: MermaidBlockProps): React.JSX.Element {
@@ -55,6 +60,7 @@ export default function MermaidBlock({
   // Pele IDs may only hold letters, digits, - and _.
   const idPrefix = `orca-mermaid-${useId().replace(/[^\w-]/g, '')}`
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   // While disabled (a streaming fence), skip type detection on every growing revision.
   const renderer = useSyncExternalStore(mermaidRenderer.subscribe, () =>
     renderEnabled ? mermaidRenderer.read(content) : null
@@ -71,7 +77,7 @@ export default function MermaidBlock({
     return () => {
       cancelled = true
     }
-  }, [content, renderEnabled, renderer])
+  }, [attempt, content, renderEnabled, renderer])
 
   const result = useMemo((): RenderedMermaidDiagram | { error: string } | null => {
     if (!renderer) {
@@ -116,24 +122,49 @@ export default function MermaidBlock({
   ) : result && 'error' in result ? (
     <div className="mermaid-block">
       <div className="mermaid-error">
-        {t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')} {result.error}
+        <span>{t('auto.components.editor.MermaidBlock.dcc132e691', 'Diagram error:')} </span>
+        {result.error}
       </div>
+      {renderer ? null : (
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          data-orca-export-hide=""
+          className="mb-3"
+          onClick={() => {
+            setLoadError(null)
+            setAttempt(attempt + 1)
+          }}
+        >
+          {t('common.retry', 'Retry')}
+        </Button>
+      )}
       <pre>
         <code>{content}</code>
       </pre>
     </div>
   ) : result && onExpand ? (
-    <ExpandableDiagram diagram={result} onExpand={onExpand} />
+    <MermaidBoard
+      svg={result.svg}
+      source={content}
+      fallback={<ExpandableDiagram diagram={result} onExpand={onExpand} />}
+    />
   ) : (
     <DrawnDiagram svg={result?.svg} />
   )
-  return className ? <div className={className}>{diagram}</div> : diagram
+  return (
+    <>
+      {className ? <div className={className}>{diagram}</div> : diagram}
+      {view === 'diagram' || view === 'placeholder' ? drawnSource : null}
+    </>
+  )
 }
 
 // Mirrors pele's root SVG attributes so each surface's `.mermaid-block svg` rules size it like the real diagram.
 function MermaidSizePlaceholder({ size }: { size: MermaidDiagramSize }): React.JSX.Element {
   return (
-    <div className="mermaid-block" aria-hidden="true">
+    <div className="mermaid-block" aria-hidden="true" data-picture-coming="Mermaid">
       <svg
         viewBox={`0 0 ${size.width} ${size.height}`}
         width={size.width}
@@ -177,6 +208,7 @@ function DrawnDiagram({ svg }: { svg?: string }): React.JSX.Element {
     <div
       ref={blockRef}
       className="mermaid-block"
+      data-picture-coming={svg ? undefined : 'Mermaid'}
       dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
     />
   )

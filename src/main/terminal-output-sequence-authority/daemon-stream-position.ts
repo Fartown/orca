@@ -74,11 +74,12 @@ export class DaemonStreamPosition {
       state.incarnationId !== undefined &&
       incarnationId !== undefined &&
       state.incarnationId !== incarnationId
-    if (isNew || replacement || state.position === undefined) {
-      // A fresh stream attaches after the synchronous owner snapshot; its early bytes follow that cut.
-      if (state.lastAbsoluteAt === undefined || state.lastAbsoluteAt <= receivedBefore) {
-        state.position = baseline + state.receivedChars - receivedBefore
-      }
+    // A fresh stream attaches after the synchronous owner snapshot; its early bytes follow that cut.
+    if (
+      (isNew || replacement || state.position === undefined) &&
+      (state.lastAbsoluteAt === undefined || state.lastAbsoluteAt <= receivedBefore)
+    ) {
+      state.position = baseline + state.receivedChars - receivedBefore
     }
     state.incarnationId = incarnationId
   }

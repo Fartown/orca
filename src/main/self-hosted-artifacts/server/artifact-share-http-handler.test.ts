@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { fingerprintPayload } from '../../../shared/self-hosted-artifacts/html-fingerprint'
 import { createArtifactShareOwnerService } from '../artifact-share-owner-service'
 import { listArtifactShareCommentFiles } from '../store/artifact-share-comments'
 import { ArtifactShareAppServer } from './artifact-share-app-server'
@@ -102,7 +104,67 @@ function postComment(
 
 const COMMENT = { author: '张三', body: '这里写错了', startLine: 1, endLine: 1, quote: 'Plan' }
 
-describe('reader comments on shared Markdown', () => {
+describe('reader comments on shared documents', () => {
+  it('keeps a rendered-only anchor through retries, rejects stale writes and never replays a deletion', async () => {
+    await writeFile(
+      join(sandbox.workspace, 'index.html'),
+      '<script>document.write("Plan")</script>'
+    )
+    const path = `/_share/html-comments/${token}/`
+    const legacy = `/_share/comments/${token}/`
+    const point = { path: [1, 0], tag: 'p', offset: 0 }
+    const html = {
+      version: 2,
+      length: 4,
+      digest: fingerprintPayload('Plan'),
+      repeated: false,
+      start: point,
+      end: { ...point, offset: 4 }
+    }
+    const rendered = { ...COMMENT, startLine: 0, endLine: 0, anchorContext: { offset: 0, html } }
+    const headers = {
+      'content-type': 'application/json',
+      'x-orca-operation': `${Date.now()}-0123456789abcdef0123456789abcdef`
+    }
+    const create = () => postComment(path, { ...rendered, startLine: 42, endLine: 42 }, headers)
+    const [a, b] = await Promise.all([create(), create()])
+    expect(a.status).toBe(201)
+    expect(b.body).toEqual(a.body)
+    const { comment } = JSON.parse(a.body)
+    const listed = await fetchLocal(port, `${path}index.html`)
+    expect(JSON.parse(listed.body).comments).toMatchObject([rendered])
+    expect((await postComment(`${legacy}docs/plan.md`, rendered)).status).toBe(400)
+    expect((await postComment(legacy, rendered, headers)).status).toBe(400)
+    const change = (route: string, method: string, version: string) =>
+      fetchLocal(port, `${route}?id=${comment.id}`, method, {
+        headers: { 'content-type': 'application/json', 'x-orca-version': version },
+        ...(method === 'PATCH' && {
+          body: JSON.stringify({
+            body: 'updated',
+            position: {
+              quote: 'Plan',
+              anchorContext: rendered.anchorContext,
+              range: { startLine: 0, endLine: 0 }
+            }
+          })
+        })
+      })
+    const edited = await change(path, 'PATCH', comment.createdAt)
+    expect(edited.status).toBe(200)
+    expect(JSON.parse(edited.body).comment.anchorContext.html.original).toMatchObject({
+      startLine: 0,
+      endLine: 0,
+      quote: 'Plan'
+    })
+    expect((await change(path, 'PATCH', comment.createdAt)).status).toBe(409)
+    expect((await change(path, 'DELETE', comment.createdAt)).status).toBe(409)
+    const latest = JSON.parse(edited.body).comment.updatedAt
+    expect((await change(legacy, 'DELETE', latest)).status).toBe(409)
+    expect((await change(path, 'DELETE', latest)).status).toBe(200)
+    expect((await create()).status).toBe(409)
+    expect(JSON.parse((await fetchLocal(port, path)).body).comments).toEqual([])
+  })
+
   it('keeps comments on the serving computer, outside the workspace, across re-sharing', async () => {
     const created = await postComment(`/_share/comments/${token}/docs/plan.md`, COMMENT)
     expect(created.status).toBe(201)
@@ -135,7 +197,7 @@ describe('reader comments on shared Markdown', () => {
     ).toEqual(['这里写错了'])
   })
 
-  it('refuses other sites, non-JSON, oversized, malformed and non-Markdown writes, then rate-limits', async () => {
+  it('refuses other sites, non-JSON, oversized, malformed and unsupported file writes, then rate-limits', async () => {
     const path = `/_share/comments/${token}/docs/plan.md`
     await expect(
       postComment(path, COMMENT, { 'content-type': 'application/json', origin: 'http://evil.test' })
@@ -181,9 +243,10 @@ describe('reader comments on shared Markdown', () => {
     const path = `/_share/comments/${token}/docs/plan.md`
     const created = JSON.parse((await postComment(path, { ...COMMENT, author: ' ' })).body)
     expect(created.comment).not.toHaveProperty('author')
+    let version = created.comment.createdAt
     const change = (method: string, id: string, body?: unknown) =>
       fetchLocal(port, `${path}?id=${id}`, method, {
-        headers: body === undefined ? {} : { 'content-type': 'application/json' },
+        headers: { 'x-orca-version': version, 'content-type': 'application/json' },
         ...(body === undefined ? {} : { body: JSON.stringify(body) })
       })
 
@@ -201,11 +264,16 @@ describe('reader comments on shared Markdown', () => {
       status: 400
     })
 
+    await expect(change('DELETE', created.comment.id)).resolves.toMatchObject({ status: 409 })
+    await expect(change('PATCH', created.comment.id, { body: '过期编辑' })).resolves.toMatchObject({
+      status: 409
+    })
+    version = JSON.parse(edited.body).comment.updatedAt
     await expect(change('DELETE', created.comment.id)).resolves.toMatchObject({ status: 200 })
     await expect(change('DELETE', created.comment.id)).resolves.toMatchObject({ status: 404 })
     const listed = JSON.parse((await fetchLocal(port, path)).body)
     expect(listed.comments).toEqual([])
-    const [file] = listArtifactShareCommentFiles(sandbox.home)
+    const [file] = await listArtifactShareCommentFiles(sandbox.home)
     expect(file?.deletedIds).toEqual([created.comment.id])
   })
 })

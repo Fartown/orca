@@ -1,3 +1,4 @@
+import type { OrcadStayedTabNotTaken } from '../orcad-migration/orcad-stayed-tabs-import'
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { TaskSourceContext } from '../work-items/task-source-context'
 import type { EphemeralVmCheckoutMode } from '../workspace-setup/orca-yaml-hook-types'
@@ -113,6 +114,7 @@ export type WorktreeMeta = {
   /** User-assigned workspace board status for manual sidebar organization. */
   workspaceStatus?: WorkspaceStatus
   diffComments?: DiffComment[]
+  clearedShareNoteIds?: string[]
   /** Prior path-derived IDs let session GC/hydration retain sessions across folder renames. Removed with the worktree. */
   priorWorktreeIds?: string[]
   mobileDiffReview?: MobileDiffReviewState
@@ -126,4 +128,8 @@ export type WorktreeMeta = {
   botOwner?: WorkspaceBotOwner
   /** System-owned connector threads whose agents run here; never published on `Worktree`. */
   externalConversations?: ExternalConversationLink[]
+  /** The move whose tabs for this workspace arrived after it, so a repeat never reopens closed ones. */
+  stayedTabsFromMigration?: string
+  /** What the host left out of them, for a repeat after a lost answer. */
+  stayedTabsNotTaken?: OrcadStayedTabNotTaken[]
 }

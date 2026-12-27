@@ -111,7 +111,7 @@ export async function snapshotPackage(roots: Roots, name: string, id: string) {
   const record = await metadataAt(roots, name, id)
   const layout = record.layoutDigest
     ? parseLayout(
-        await readStateJson(join(archive(roots, name), id, 'layout.json'), 4 * 1024 * 1024),
+        await readStateJson(join(archive(roots, name), id, 'layout.json'), 16 * 1024 * 1024),
         record.layoutDigest
       )
     : undefined

@@ -11,7 +11,7 @@ async function defaultRunAgent(input) {
 }
 
 /**
- * @param {{ agent: 'claude'|'codex', cwd: string, timeoutMs: number, vars: object, signal?: AbortSignal }} input
+ * @param {{ agent: 'claude'|'codex'|'trae', cwd: string, timeoutMs: number, vars: object, signal?: AbortSignal }} input
  * @returns {Promise<{ ok: true, verdict: object, prompt: string, attempts: object[] } | { ok: false, reason: string, prompt: string, attempts: object[] }>}
  */
 export async function callGuard(input, { runAgent = defaultRunAgent } = {}) {

@@ -3,12 +3,13 @@
 // conversation's own transcript, never an arbitrary path a hook reported.
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
+import { parseJsonObject } from '../ai-vault/parsing/session-json-object'
 import {
   ANTIGRAVITY_FULL_TRANSCRIPT_FILE,
   ANTIGRAVITY_TRANSCRIPT_FILE,
   antigravityConversationIdFromTranscriptPath
 } from '../ai-vault/scanners/antigravity/session-scanner-antigravity-paths'
-import { decodeAntigravityTranscriptLine } from '../native-chat/transcript-decoding/transcript-line-decoders-antigravity'
+import { decodeAntigravityTranscriptRecord } from '../native-chat/transcript-decoding/transcript-line-decoders-antigravity'
 import { isTranscriptFile } from '../native-chat/transcript-discovery/transcript-file-presence'
 import type { NativeChatLineDecoder } from '../native-chat/transcript-tail-reader'
 import type { AgentType } from '../../shared/agent-status/contracts/agent-status-types'
@@ -17,8 +18,10 @@ const CONVERSATION_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,127}$/
 const TRANSCRIPT_NAMES = [ANTIGRAVITY_FULL_TRANSCRIPT_FILE, ANTIGRAVITY_TRANSCRIPT_FILE]
 
 // Module-level: the first-read cache keys on the decoder's identity.
-const decodeAntigravitySessionLine: NativeChatLineDecoder = (line) =>
-  decodeAntigravityTranscriptLine(line)?.message ?? null
+const decodeAntigravitySessionLine: NativeChatLineDecoder = (line) => {
+  const record = parseJsonObject(line)
+  return record ? (decodeAntigravityTranscriptRecord(record)?.message ?? null) : null
+}
 
 /** The conversation's log folders to try: the one its hook named, then agy's default store. */
 export function antigravitySessionLogDirs(

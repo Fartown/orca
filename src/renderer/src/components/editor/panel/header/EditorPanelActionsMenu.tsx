@@ -19,6 +19,8 @@ type EditorPanelActionsMenuProps = {
   fileLocationActions?: React.ReactNode
   /** Reload from Disk, in its own group after the file-location items. */
   reloadAction?: React.ReactNode
+  /** How a Markdown document is shown, in its own group. */
+  readerItems?: React.ReactNode
   isDiffSurface: boolean
   /** Diff-only wrap preference; ignored for normal file tabs. */
   diffWordWrap: boolean
@@ -39,6 +41,7 @@ type EditorPanelActionsMenuProps = {
 export function EditorPanelActionsMenu({
   fileLocationActions,
   reloadAction,
+  readerItems,
   isDiffSurface,
   diffWordWrap,
   diffShowWhitespace,
@@ -87,7 +90,7 @@ export function EditorPanelActionsMenu({
         align="end"
         sideOffset={4}
         onCloseAutoFocus={(event) => {
-          if (!event.defaultPrevented && restoreEditorFocus.current && editor) {
+          if (restoreEditorFocus.current && editor) {
             event.preventDefault()
             editor.focus()
           }
@@ -106,6 +109,7 @@ export function EditorPanelActionsMenu({
             <DropdownMenuSeparator />
           </>
         ) : null}
+        {readerItems}
         <DropdownMenuCheckboxItem checked={wordWrapChecked} onCheckedChange={onToggleWordWrap}>
           {t('auto.components.editor.EditorPanelMarkdownActionsMenu.1eef809708', 'Word Wrap')}
         </DropdownMenuCheckboxItem>

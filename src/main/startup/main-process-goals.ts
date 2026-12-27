@@ -1,6 +1,4 @@
 import { app } from 'electron'
-import { resolveGoalDriverEntry } from '../goals/goal-driver-launch'
-import { registerRuntimeGoals } from '../goals/goal-runtime-registration'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { mainProcessState as state } from './main-process-state'
 
@@ -13,7 +11,12 @@ export function startGoalFeatureForMainProcess(): void {
   if (!runtime || !store) {
     throw new Error('Goal feature dependencies must be initialized before runtime launch')
   }
-  const ready = state.localPtyStartupReady.then(() => {
+  const ready = state.localPtyStartupReady.then(async () => {
+    // The app entry imports this file, so the goal service (hook server, RPC methods) loads only now.
+    const [{ resolveGoalDriverEntry }, { registerRuntimeGoals }] = await Promise.all([
+      import('../goals/goal-driver-launch'),
+      import('../goals/goal-runtime-registration')
+    ])
     const entryPath = resolveGoalDriverEntry({
       env: process.env,
       resourcesPath: process.resourcesPath,

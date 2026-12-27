@@ -55,15 +55,52 @@ function lineLabel(startLine: number, endLine: number): string {
   return startLine === endLine ? `L${startLine}` : `L${startLine}-${endLine}`
 }
 
+function commentLocation(
+  comment: ArtifactShareCommentsResult['comments'][number],
+  markdown: boolean
+): string {
+  const { startLine, endLine, sourceLocation, anchorContext } = comment
+  if (
+    !markdown &&
+    !sourceLocation &&
+    startLine &&
+    !anchorContext?.markdown &&
+    !anchorContext?.html &&
+    anchorContext?.offset === undefined
+  ) {
+    return lineLabel(startLine, endLine)
+  }
+  const saved = startLine ? lineLabel(startLine, endLine) : 'no source line'
+  const source = sourceLocation?.currentSource
+  const current =
+    source?.state === 'verified'
+      ? `${lineLabel(source.range.startLine, source.range.endLine)} (verified)`
+      : source
+        ? `${source.state} (${source.reason})`
+        : 'not checked'
+  const kind =
+    markdown || anchorContext?.markdown
+      ? 'Markdown'
+      : anchorContext?.html?.element
+        ? anchorContext.html.element.region
+          ? 'HTML region'
+          : 'HTML element'
+        : 'HTML text'
+  return `${kind} · saved: ${saved} · current: ${current} · page not checked`
+}
+
 /** One block per comment: id first so it can be passed straight to `comments delete`. */
-export function formatArtifactShareComments(result: ArtifactShareCommentsResult): string {
+export function formatArtifactShareComments(
+  result: ArtifactShareCommentsResult,
+  markdown = false
+): string {
   if (result.comments.length === 0) {
     return `No comments on this file on ${result.host.label}.`
   }
   return result.comments
     .map((comment) =>
       [
-        `${comment.id}  ${comment.author ?? '(anonymous)'}  ${comment.createdAt}  ${lineLabel(comment.startLine, comment.endLine)}`,
+        `${comment.id}  ${comment.author ?? '(anonymous)'}  ${comment.createdAt}  ${commentLocation(comment, markdown)}`,
         ...(comment.quote ? [`  > ${comment.quote}`] : []),
         ...comment.body.split('\n').map((line) => `  ${line}`)
       ].join('\n')

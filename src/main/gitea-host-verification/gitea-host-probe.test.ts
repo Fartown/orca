@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEGATIVE_ENTRY_TTL_MS } from '../git/remotes/remote-ref-probe-cache'
-import { _resetGiteaRepoRefCache, type GiteaRepoRef } from '../gitea/repository-ref'
+import type { GiteaRepoRef } from '../gitea/repository-ref'
 import { detectHostedReviewProvider } from '../source-control/forge-provider-detection'
 import { getHostedReviewForBranch } from '../source-control/hosted-review'
 import { _resetGiteaHostProbeCache, confirmGiteaRepoRef, probeGiteaHost } from './gitea-host-probe'
@@ -117,13 +117,11 @@ describe('hosted review on a self-hosted forge that is not Gitea', () => {
   beforeEach(() => {
     process.env = { ...OLD_ENV, ORCA_GITEA_TOKEN: 'local-token' }
     delete process.env.ORCA_GITEA_API_BASE_URL
-    _resetGiteaRepoRefCache()
     _resetGiteaHostProbeCache()
   })
 
   afterEach(() => {
     process.env = OLD_ENV
-    _resetGiteaRepoRefCache()
     _resetGiteaHostProbeCache()
   })
 

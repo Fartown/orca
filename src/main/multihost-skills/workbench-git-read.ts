@@ -9,7 +9,7 @@ import type {
   WorkbenchSkill
 } from '../../shared/multihost-skills/workbench-contract'
 import { encodeFile, packageVersion, validateFilePath } from './workbench-package'
-import { SKILL_PACKAGE_OBSERVATION_LIMITS as limits } from '../skills/package-archive/skill-package-identity'
+import { limits } from './workbench-limits'
 
 function linkObject(path: string, name: string, oid: string) {
   const link = posix.relative(posix.dirname(path), `.agents/skills/${name}`)
@@ -24,7 +24,7 @@ function linkObject(path: string, name: string, oid: string) {
 
 export async function workbenchGitStatus(roots: Roots, linkedPaths: ReadonlySet<string>) {
   const cwd = roots.base
-  const options = { cwd, hostGit: true as const, maxBuffer: 4 * 1024 * 1024 }
+  const options = { cwd, hostGit: true as const, maxBuffer: 8 * 1024 * 1024 }
   const prefix = (await gitExecFileAsync(['rev-parse', '--show-prefix'], options)).stdout.trimEnd()
   const canonical = '.agents/skills/'
   const agentRoots = new Set(roots.agents.map((a) => relative(cwd, a.root).split(sep).join('/')))
@@ -98,7 +98,7 @@ export async function workbenchGitStatus(roots: Roots, linkedPaths: ReadonlySet<
 }
 
 export async function readWorkbenchHead(cwd: string, name: string): Promise<WorkbenchPackage> {
-  const options = { cwd, maxBuffer: 1024 * 1024 }
+  const options = { cwd, maxBuffer: 8 * 1024 * 1024 }
   const folder = `.agents/skills/${name}/`
   const { stdout } = await gitExecFileAsync(
     ['--literal-pathspecs', 'ls-tree', '-rlz', 'HEAD', '--', folder],

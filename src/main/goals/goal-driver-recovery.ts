@@ -106,7 +106,7 @@ export class GoalDriverRecovery {
       }
       return 'skipped'
     }
-    // Lost contact is never evidence the driver died (docs/reference/ssh-execution-boundary.md).
+    // Lost contact is never evidence the driver died (docs/agents-md-refs/ssh-execution-boundary.md).
     if (driver.status !== 'exited') {
       return 'skipped'
     }

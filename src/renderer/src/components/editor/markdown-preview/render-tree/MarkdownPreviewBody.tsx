@@ -1,7 +1,9 @@
-import { memo, useSyncExternalStore } from 'react'
+import { memo, useMemo, useSyncExternalStore } from 'react'
 import 'katex/dist/katex.min.css'
 import '@/assets/markdown-preview.css'
-import Markdown, { type Components } from 'react-markdown'
+import { useTranslate } from '@/i18n/use-translate'
+import type { Components } from 'react-markdown'
+import { KeptMarkdown } from '@/markdown-embed-blocks/KeptMarkdown'
 import { MARKDOWN_REMARK_PLUGINS, MARKDOWN_REHYPE_PLUGINS } from './markdown-preview-plugins'
 import { markdownPreviewUrlTransform } from '../links/markdown-preview-url-transform'
 import {
@@ -30,14 +32,20 @@ export const MarkdownPreviewBody = memo(function MarkdownPreviewBody({
     waitForHighlights ? isPierreHighlightsReady : ALWAYS_READY,
     waitForHighlights ? isPierreHighlightsReady : ALWAYS_READY
   )
+  const footnoteLabel = useTranslate()('markdownReader.footnotes', 'Footnotes')
+  const rehypeOptions = useMemo(
+    () => ({ footnoteLabel, footnoteLabelProperties: {} }),
+    [footnoteLabel]
+  )
   return (
-    <Markdown
+    <KeptMarkdown
       components={components}
       urlTransform={markdownPreviewUrlTransform}
       remarkPlugins={MARKDOWN_REMARK_PLUGINS}
+      remarkRehypeOptions={rehypeOptions}
       rehypePlugins={highlightsReady ? READY_MARKDOWN_REHYPE_PLUGINS : MARKDOWN_REHYPE_PLUGINS}
     >
       {content}
-    </Markdown>
+    </KeptMarkdown>
   )
 })

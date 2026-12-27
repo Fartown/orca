@@ -7,33 +7,6 @@ import { OptionalFiniteNumber, OptionalString, requiredString } from '../rpc-par
 import { OptionalExecutionHostId } from '../workspaces/worktree-params'
 import { AGENT_STATUS_INTERACTIVE_PROMPT_MAX_LENGTH } from '../../agent-status/contracts/agent-status-types'
 
-const TerminalSurfaceCloseIdentity = lazyZodSchema(() =>
-  z.object({
-    worktreeId: requiredString('Missing worktree id'),
-    tabId: requiredString('Missing tab id'),
-    leafId: requiredString('Missing leaf id'),
-    createdAt: z.number().finite().nullable(),
-    generation: z.number().int().nonnegative(),
-    hasLeaf: z.boolean(),
-    ptyId: z.string().nullable(),
-    incarnationId: z.string().nullable()
-  })
-)
-
-const TerminalSurfaceCloseCapture = lazyZodSchema(() =>
-  z.object({
-    identity: TerminalSurfaceCloseIdentity,
-    holders: z
-      .array(
-        z.object({
-          hostId: OptionalExecutionHostId.unwrap(),
-          identity: TerminalSurfaceCloseIdentity.nullable()
-        })
-      )
-      .max(64)
-  })
-)
-
 export const TerminalHandle = lazyZodSchema(() =>
   z.object({
     terminal: requiredString('Missing terminal handle'),
@@ -42,9 +15,10 @@ export const TerminalHandle = lazyZodSchema(() =>
   })
 )
 
-export const TerminalClose = lazyZodSchema(() =>
+export const TerminalAgentStatus = lazyZodSchema(() =>
   TerminalHandle.extend({
-    originalPresentation: TerminalSurfaceCloseCapture.optional()
+    // For callers that only check for `permission`, which the retry never finds; gated on TERMINAL_AGENT_STATUS_NO_RETRY_RUNTIME_CAPABILITY.
+    retryForegroundWrappers: z.literal(false).optional()
   })
 )
 
@@ -86,7 +60,11 @@ export const TerminalReveal = lazyZodSchema(() =>
 
 /** Only inspectProcess accepts the decision-bearing process scan; sibling handle methods must not acquire this option. */
 export const TerminalInspectProcess = lazyZodSchema(() =>
-  TerminalHandle.extend(TERMINAL_FOREGROUND_INSPECTION_PARAMS)
+  TerminalHandle.extend({
+    // Additive request members understood by newer hosts; legacy hosts safely ignore them.
+    ...TERMINAL_FOREGROUND_INSPECTION_PARAMS,
+    includeForegroundCommandLines: z.boolean().optional()
+  })
 )
 
 export const TerminalListParams = lazyZodSchema(() =>
@@ -121,7 +99,9 @@ export const TerminalResolveActive = lazyZodSchema(() =>
 export const TerminalResolvePane = lazyZodSchema(() =>
   z.object({
     paneKey: requiredString('Missing pane key'),
-    worktreeId: OptionalString
+    worktreeId: OptionalString,
+    /** An agent's own session id; the reply then says whether that conversation came from the pane. */
+    conversationId: OptionalString
   })
 )
 
@@ -220,7 +200,7 @@ export const TerminalSend = lazyZodSchema(() =>
       .optional(),
     // Why: terminal-generated replies are valid input but must not transfer the shared terminal floor.
     inputKind: z.enum(['query-reply']).optional(),
-    // Identify the driver; older clients fall back to the latest mobile actor (docs/mobile-presence-lock.md).
+    // Identify the driver; older clients fall back to the latest mobile actor.
     client: z
       .object({
         id: requiredString('Missing client ID'),

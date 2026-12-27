@@ -54,6 +54,33 @@ describe('mobile continuation source', () => {
     expect(withoutLiveAgent.eligible).toBe(true)
   })
 
+  it('continues a live TRAE terminal from its own rollout, like Codex', () => {
+    const traeStatus = (transcriptPath?: string) =>
+      continuationAgentStatus({
+        prompt: 'keep going',
+        agentType: 'trae',
+        providerSession: {
+          key: 'session_id',
+          id: 's',
+          ...(transcriptPath ? { transcriptPath } : {})
+        }
+      })
+    const rollout = '/home/dev/.trae/cli/sessions/2026/12/13/rollout-x.jsonl'
+
+    const result = resolveMobileContinuationSource(
+      tab({ launchAgent: undefined, agentStatus: traeStatus(rollout) })
+    )
+
+    expect(result).toMatchObject({
+      eligible: true,
+      sourceAgent: 'trae',
+      source: { sourceAgent: 'trae', transcriptPath: rollout }
+    })
+    expect(
+      resolveMobileContinuationSource(tab({ launchAgent: undefined, agentStatus: traeStatus() }))
+    ).toEqual({ eligible: false, reason: 'no-transcript' })
+  })
+
   it('refuses a live agent outside the allowed set instead of trusting the launch hint', () => {
     const result = resolveMobileContinuationSource(
       tab({

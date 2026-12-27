@@ -6,7 +6,7 @@ import {
 import {
   getReachableRuntimeEnvironmentIds,
   pickRuntimeEnvironmentSyncState
-} from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
+} from '@/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { useAppStore } from '@/store'
 import { subscribeAppStoreWithStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 

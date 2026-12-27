@@ -4,9 +4,15 @@ import { writeDurableSecureJsonFile } from '../../../shared/secure-storage/secur
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
 import {
   ARTIFACT_SHARE_FILE_VERSION,
-  readVersionedArtifactShareFile
+  readVersionedArtifactShareFile,
+  readVersionedArtifactShareFileAsync
 } from './artifact-share-json-file'
 import { artifactShareRecordsPath } from './artifact-share-store-layout'
+import {
+  ARTIFACT_SHARE_ERROR_CODES,
+  ArtifactShareError
+} from '../../../shared/self-hosted-artifacts/artifact-share-errors'
+import type { ArtifactShareOwnerTarget } from '../artifact-share-owner-paths'
 
 const MAX_LINKED_FILES_PER_WORKSPACE = 200
 
@@ -44,6 +50,15 @@ export function readArtifactShareWorkspaces(home: string): StoredArtifactShareWo
   ).workspaces
 }
 
+export async function findArtifactShareWorkspace(
+  home: string,
+  token: string
+): Promise<StoredArtifactShareWorkspace | undefined> {
+  const path = artifactShareRecordsPath(home)
+  const records = await readVersionedArtifactShareFileAsync(path, StoredRecords)
+  return records?.workspaces.find((workspace) => workspace.token === token)
+}
+
 /** Every change goes through one cross-process lock so the app and a relay never lose each other's writes. */
 async function mutateRecords<T>(home: string, apply: (records: StoredRecords) => T): Promise<T> {
   const path = artifactShareRecordsPath(home)
@@ -57,13 +72,19 @@ async function mutateRecords<T>(home: string, apply: (records: StoredRecords) =>
 
 export function shareArtifactWorkspaceFile(
   home: string,
-  input: { rootPath: string; label: string; relativePath: string; now: Date }
+  input: ArtifactShareOwnerTarget & { now: Date }
 ): Promise<{ workspace: StoredArtifactShareWorkspace; created: boolean }> {
   return mutateRecords(home, (records) => {
     const timestamp = input.now.toISOString()
     let workspace = records.workspaces.find((candidate) => candidate.rootPath === input.rootPath)
     const created = !workspace
     if (!workspace) {
+      if (input.reuseOnly) {
+        throw new ArtifactShareError(
+          ARTIFACT_SHARE_ERROR_CODES.notFound,
+          'The task share was stopped.'
+        )
+      }
       workspace = {
         token: createArtifactShareToken(),
         rootPath: input.rootPath,

@@ -14,7 +14,7 @@ export function projectMailMessageOwnedByRecipient(
   return (
     message.to_handle === ownAddress ||
     (message.to_handle === `run:${message.run_id}` &&
-      db.getRunMailboxOwnerIdsForHandle(ownAddress).includes(message.run_id))
+      db.runs.getRunMailboxOwnerIdsForHandle(ownAddress).includes(message.run_id))
   )
 }
 
@@ -37,7 +37,7 @@ function resolveProjectMailNoticeTarget(
   fallbackTo?: string
 ): { to: string; runId?: string } {
   if (runId !== undefined) {
-    return db.getRunRaw(runId) ? { to, runId } : { to: fallbackTo ?? to }
+    return db.runs.getRunRaw(runId) ? { to, runId } : { to: fallbackTo ?? to }
   }
   if (to.startsWith('run:')) {
     return { to }
@@ -86,7 +86,7 @@ export function insertProjectMailDeliveryNotice(
   }
 ) {
   const target = resolveProjectMailNoticeTarget(db, to, runId, fallbackTo)
-  return db.insertMessage({
+  return db.messages.insertMessage({
     id,
     from: 'Orca',
     to: target.to,
@@ -153,8 +153,8 @@ export async function withProjectMailRejectionNotice<T>(
     const { db, subject, messageId, rootMessageId } = args
     const digest = createHash('sha256').update(`project-mail-rejection\0${messageId}`).digest('hex')
     const id = `msg_${digest.slice(0, 12)}`
-    const notice = db.commitMailboxMutation(() => {
-      if (db.getMessageById(id)) {
+    const notice = db.messages.commitMessageMutation(() => {
+      if (db.inbox.getMessageById(id)) {
         return undefined
       }
       const target = args.resolveTarget?.() ?? { to: args.to, runId: args.runId }

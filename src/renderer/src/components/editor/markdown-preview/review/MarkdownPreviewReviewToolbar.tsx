@@ -1,3 +1,4 @@
+import { deliverNotes } from '../../../markdown-reader/notes/deliver-notes'
 import { MessageSquare } from 'lucide-react'
 import { SendNotesSlot } from '../../review-note-delivery/SendNotesButton'
 import { useTranslate } from '@/i18n/use-translate'
@@ -20,14 +21,7 @@ export function MarkdownPreviewReviewToolbar({
   filePath: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const {
-    markdownReviewNotes,
-    commentOwner,
-    notesKnown,
-    sourceWorktree,
-    unsentMarkdownReviewScope,
-    clearDeliveredDiffComments
-  } = foundation
+  const { markdownReviewNotes, commentOwner, notesKnown, unsentMarkdownReviewScope } = foundation
   const { scrollToReviewNote, handleCopyMarkdownReviewNotes } = reviewActions
   const clearConfirm = useClearNotesConfirm()
 
@@ -52,14 +46,14 @@ export function MarkdownPreviewReviewToolbar({
         <MessageSquare className="size-3.5" />
         <span>{t('auto.components.editor.MarkdownPreview.322afab6ff', 'Review notes')}</span>
       </button>
-      {sourceWorktree ? (
+      {commentOwner ? (
         <SendNotesSlot fitContent>
           <NotesSendMenu
             // Until the shown copy is listed its notes are unknown, not all sent.
             owner={notesKnown ? commentOwner : null}
-            worktreeId={sourceWorktree.id}
-            groupId={sourceWorktree.id}
-            modeIdParts={['markdown-notes', sourceWorktree.id, filePath, 'preview-toolbar']}
+            worktreeId={commentOwner.worktreeId}
+            groupId={commentOwner.worktreeId}
+            modeIdParts={['markdown-notes', commentOwner.worktreeId, filePath, 'preview-toolbar']}
             scopes={unsentMarkdownReviewScope}
             batchTrigger={{}}
             menuFooter={
@@ -74,9 +68,7 @@ export function MarkdownPreviewReviewToolbar({
                 />
               ) : null
             }
-            onDelivered={(notes) =>
-              void (commentOwner && clearDeliveredDiffComments(commentOwner, notes))
-            }
+            onDelivered={(notes, to) => deliverNotes(commentOwner, notes, to)}
           />
         </SendNotesSlot>
       ) : null}

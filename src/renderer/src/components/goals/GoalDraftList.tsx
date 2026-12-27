@@ -1,12 +1,13 @@
 import { useStore } from 'zustand'
 import { GoalDraftDeleteButton } from './GoalDraftDeleteButton'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { goalDomainStore } from '@/goals/goals-domain-store'
 import { goalEditorDraftsStore } from '@/goals/goal-editor-drafts-sync'
 import { goalDraftStatusLabel } from '@/goals/goal-draft-status-copy'
 import { requestGoalDetailRefresh } from '@/goals/GoalDomainSyncGate'
 
 export function GoalDraftList(): React.JSX.Element | null {
+  const t = useTranslate()
   const items = useStore(goalEditorDraftsStore, (s) => s.items)
   const error = useStore(goalEditorDraftsStore, (s) => s.error)
   if (!items.length && !error) {
@@ -15,17 +16,14 @@ export function GoalDraftList(): React.JSX.Element | null {
   return (
     <section
       className="shrink-0 border-b border-border p-2"
-      aria-label={translate('goals.drafts.title', 'Goal drafts')}
+      aria-label={t('goals.drafts.title', 'Goal drafts')}
     >
       <p className="mb-1 text-xs font-semibold">
-        {translate('goals.drafts.title', 'Goal drafts')} · {items.length}
+        {t('goals.drafts.title', 'Goal drafts')} · {items.length}
       </p>
       {error ? (
         <p role="status" className="text-xs text-muted-foreground">
-          {translate(
-            'goals.drafts.listUnavailable',
-            'Drafts are temporarily unavailable. Reconnecting…'
-          )}
+          {t('goals.drafts.listUnavailable', 'Drafts are temporarily unavailable. Reconnecting…')}
         </p>
       ) : null}
       <div className="scrollbar-sleek max-h-48 space-y-1 overflow-y-auto">
@@ -51,11 +49,11 @@ export function GoalDraftList(): React.JSX.Element | null {
               }}
             >
               <span className="block truncate">
-                {item.objectivePreview || translate('goals.drafts.untitled', 'Untitled goal draft')}
+                {item.objectivePreview || t('goals.drafts.untitled', 'Untitled goal draft')}
               </span>
               <span className="block text-muted-foreground">
                 {error
-                  ? translate('goals.drafts.reconnecting', 'Status unavailable · reconnecting')
+                  ? t('goals.drafts.reconnecting', 'Status unavailable · reconnecting')
                   : goalDraftStatusLabel(item.generation, false, item.hasDocument)}
               </span>
             </button>

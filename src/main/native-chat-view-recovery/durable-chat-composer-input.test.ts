@@ -13,6 +13,7 @@ describe('host-owned Chat composer prefix', () => {
   it('keeps clear, separately framed image pastes and settling on the host', async () => {
     const events: (string | number)[] = []
     await writeDurableChatComposerPrefix({
+      agent: 'codex',
       composer,
       text: 'prompt',
       confirmEmpty: async () => true,
@@ -35,6 +36,7 @@ describe('host-owned Chat composer prefix', () => {
     const events: string[] = []
     await expect(
       writeDurableChatComposerPrefix({
+        agent: 'codex',
         composer,
         text: 'prompt',
         confirmEmpty: async () => true,

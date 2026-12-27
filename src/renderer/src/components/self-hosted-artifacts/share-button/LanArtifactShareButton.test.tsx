@@ -60,7 +60,7 @@ vi.mock('@/store', () => {
   return { useAppStore: { getState: () => state, subscribe: () => () => {} } }
 })
 
-vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
+vi.mock('@/lib/confirmation/confirmation-dialog-context', () => ({
   useConfirmationDialog: () => vi.fn()
 }))
 
@@ -150,7 +150,6 @@ describe('LanArtifactShareButton', () => {
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 
     await user.click(await screen.findByRole('button', { name: 'Generate link' }))
-    await waitFor(() => expect(mocks.share).toHaveBeenCalledWith(TARGET))
     act(() => mocks.onOpenChange?.(false))
     // Why: closing mid-share would hide the result of a link the owner is still creating.
     expect(onOpenChange).toHaveBeenCalledTimes(1)

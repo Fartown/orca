@@ -22,11 +22,27 @@ export function formatDiffComment(c: DiffComment): string {
   }
   // Line numbers go stale once the file is edited; the text the note was left on still locates it.
   const excerpt = c.selectedText?.trim()
+  const target = c.htmlAnchor?.html
+  const region = target?.element?.region
+  const excerptLabel = target?.element
+    ? 'Element'
+    : target && target.length > (excerpt?.length ?? 0)
+      ? 'Excerpt (truncated)'
+      : 'Excerpt'
   return [
     `File: ${c.filePath}`,
-    'Source: markdown',
-    locationLabel,
-    ...(excerpt ? [`Excerpt:\n${quoteMarkdownNoteExcerpt(excerpt)}`] : []),
+    c.htmlAnchor ? 'Source: html' : 'Source: markdown',
+    !c.htmlAnchor
+      ? locationLabel
+      : c.lineNumber
+        ? `At capture: ${locationLabel} (verify against current HTML)`
+        : 'Source line unknown',
+    ...(excerpt ? [`${excerptLabel}:\n${quoteMarkdownNoteExcerpt(excerpt)}`] : []),
+    ...(region
+      ? [
+          `Region at capture (relative x, y, width, height): ${region.x}, ${region.y}, ${region.width}, ${region.height}`
+        ]
+      : []),
     `User comment: "${escaped}"`
   ].join('\n')
 }

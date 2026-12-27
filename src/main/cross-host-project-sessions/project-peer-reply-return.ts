@@ -140,7 +140,7 @@ function readProjectReplyReturn(
       throw requestMismatch('The reply does not match the persistent project mail binding.')
     }
   } else {
-    const conversation = db.getPeerMailConversation(conversationId)
+    const conversation = db.peerMail.getPeerMailConversation(conversationId)
     // A reset deletes the queue, but keeps the conversation's authenticated owner.
     if (
       conversation?.role !== 'home' ||
@@ -148,20 +148,24 @@ function readProjectReplyReturn(
       conversation.local_pane_key !== null ||
       conversation.local_party !== mail.binding.dbox.address ||
       conversation.peer_fingerprint !== pairing.fingerprint ||
-      db.getPeerRunForConversation(conversationId) ||
-      db.getFederationRelayItem(conversationId, 'to_worker', 1)
+      db.peerRuns.getPeerRunForConversation(conversationId) ||
+      db.relayItems.getFederationRelayItem(conversationId, 'to_worker', 1)
     ) {
       throw requestMismatch('The reply does not identify a project mail delivery for this pairing.')
     }
   }
-  const row = db.getFederationRelayItem(conversationId, PROJECT_RETURN_DIRECTION, sequence)
+  const row = db.relayItems.getFederationRelayItem(
+    conversationId,
+    PROJECT_RETURN_DIRECTION,
+    sequence
+  )
   if (!row) {
     if (root) {
       return { mail }
     }
     if (
-      db.getPeerMailMessage(messageId) ||
-      db.getMessageById(messageId) ||
+      db.peerMail.getPeerMailMessage(messageId) ||
+      db.inbox.getMessageById(messageId) ||
       projectReplyQueueSequence(db, conversationId, PROJECT_RETURN_DIRECTION, messageId) !==
         undefined
     ) {
@@ -202,7 +206,7 @@ export function commitProjectPeerReplyReturn(
   decide: (thread: DboxProjectReplyThread) => ReturnDecision
 ): ReturnAdmission {
   const { conversationId, messageId, sequence } = item
-  return db.commitMailboxMutation(() => {
+  return db.messages.commitMessageMutation(() => {
     const { mail, replay } = readProjectReplyReturn(db, item, pairing)
     if (replay) {
       return replay
@@ -220,8 +224,8 @@ export function commitProjectPeerReplyReturn(
       decision = { kind: 'rejected', reason: dbox?.rejection ?? 'unauthorized' }
     } else if (
       !hasProjectReplyAnchor(db, thread, mail.replyTo) ||
-      db.getPeerMailMessage(messageId) ||
-      db.getMessageById(messageId) ||
+      db.peerMail.getPeerMailMessage(messageId) ||
+      db.inbox.getMessageById(messageId) ||
       projectReplyQueueSequence(db, conversationId, 'to_worker', messageId) !== undefined
     ) {
       decision = { kind: 'rejected', reason: 'delivery_failed' }
@@ -233,7 +237,7 @@ export function commitProjectPeerReplyReturn(
     if (decision.kind === 'store' && decision.to === mail.binding.dbox.address) {
       const mailboxTo = decision.mailboxTo ?? decision.to
       const from = toSafeDisplayLine(mail.senderLabel) || mail.binding.mini.address
-      const inserted = db.insertPeerMailMessage({
+      const inserted = db.peerMail.insertPeerMailMessage({
         conversationId,
         remoteParty: mail.binding.mini.address,
         message: {

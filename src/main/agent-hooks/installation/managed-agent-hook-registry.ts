@@ -1,11 +1,18 @@
+import { isAgentHookInstallFailure } from '../../../shared/agent-hook-listener/configuration/agent-hook-consent'
+import { reportAgentHookFailure } from './agent-hook-failure-sink'
+import { errorStatus } from './managed-agent-hook-status-report'
 import { codebuddyHookService } from '../../codebuddy/hook-service'
 import { qwenCodeHookService } from '../../qwen-code/hook-service'
 import { qoderCnHookService, qoderHookService } from '../../qoder/hook-service'
-import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
+import type {
+  AgentHookInstallStatus,
+  AgentHookTarget
+} from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { HookInstallAgent } from '../../../shared/telemetry/schemas/telemetry-daemon-event-schemas'
 import type { AgentLaunchProfileSettings } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { ampHookService } from '../../amp/hook-service'
-import { antigravityHookService } from '../../antigravity/hook-service'
+import { antigravityHookService } from '../../antigravity/hooks/hook-service'
 import { claudeHookService } from '../../claude/hook-service'
 import { codexHookService } from '../../codex/hooks/installation/hook-service'
 import { commandCodeHookService } from '../../command-code/hook-service'
@@ -23,6 +30,7 @@ import { kiroHookService } from '../../kiro/hook-service'
 import { museHookService } from '../../muse/hook-service'
 import { openClaudeHookService } from '../../openclaude/hook-service'
 import { zcodeHookService } from '../../zcode/hook-service'
+import { traeHookService } from '../../trae-agent/hooks/trae-hook-service'
 
 export type ManagedAgentHookInstallOptions = {
   userInitiated?: boolean
@@ -30,7 +38,7 @@ export type ManagedAgentHookInstallOptions = {
   /** Re-checked by installers that await before writing, so a mid-install disable wins. */
   shouldContinue?: () => boolean
   /** The agents' launch settings, for an agent whose Arguments pick where it runs. */
-  launchSettings?: AgentLaunchProfileSettings
+  launchSettings?: AgentLaunchProfileSettings & Partial<Pick<GlobalSettings, 'agentCmdOverrides'>>
 }
 export type ManagedAgentHookInstaller = readonly [
   HookInstallAgent,
@@ -38,7 +46,14 @@ export type ManagedAgentHookInstaller = readonly [
     options?: ManagedAgentHookInstallOptions
   ) => AgentHookInstallStatus | Promise<AgentHookInstallStatus>
 ]
-export type ManagedAgentHookScriptRefresher = readonly [HookInstallAgent, () => Promise<void>]
+export type ManagedAgentHookScriptRefreshOptions = {
+  /** Whether to resolve the relocated Windows daemon host path when refreshing scripts; defaults to true. */
+  resolveWindowsRuntimePath?: boolean
+}
+export type ManagedAgentHookScriptRefresher = readonly [
+  HookInstallAgent,
+  (options?: ManagedAgentHookScriptRefreshOptions) => Promise<void>
+]
 export type ManagedAgentHookRemover = readonly [
   HookInstallAgent,
   (
@@ -55,7 +70,14 @@ export type ManagedAgentHookStatusReader = readonly [
 ]
 
 export const MANAGED_AGENT_HOOK_INSTALLERS: readonly ManagedAgentHookInstaller[] = [
-  ['claude', (options) => claudeHookService.install({ claudeVersion: options?.cliVersion })],
+  [
+    'claude',
+    (options) =>
+      claudeHookService.install({
+        claudeVersion: options?.cliVersion,
+        shouldContinue: options?.shouldContinue
+      })
+  ],
   ['openclaude', () => openClaudeHookService.install()],
   ['codex', () => codexHookService.reconcileHooks()],
   ['gemini', () => geminiHookService.install()],
@@ -75,9 +97,10 @@ export const MANAGED_AGENT_HOOK_INSTALLERS: readonly ManagedAgentHookInstaller[]
   ['kimi', () => kimiHookService.install()],
   ['muse', () => museHookService.install()],
   ['zcode', () => zcodeHookService.install()],
-  ['dsh', () => dshHookService.install()],
+  ['dsh', (options) => dshHookService.install(options)],
   ['jcode', () => jcodeHookService.install()],
-  ['kiro', () => kiroHookService.install()]
+  ['kiro', () => kiroHookService.install()],
+  ['trae', () => traeHookService.install()]
 ]
 
 // Refresh shared launchers even after CLI removal; Amp/Hermes manage provider-native plugins separately.
@@ -90,7 +113,7 @@ export const MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS: readonly ManagedAgentHookScri
   ['qoder-cn', () => qoderCnHookService.refreshManagedScripts()],
   ['qwen-code', () => qwenCodeHookService.refreshManagedScripts()],
   ['codebuddy', () => codebuddyHookService.refreshManagedScripts()],
-  ['antigravity', () => antigravityHookService.refreshManagedScripts()],
+  ['antigravity', (options) => antigravityHookService.refreshManagedScripts(options)],
   ['cursor', () => cursorHookService.refreshManagedScripts()],
   ['droid', () => droidHookService.refreshManagedScripts()],
   ['command-code', () => commandCodeHookService.refreshManagedScripts()],
@@ -102,7 +125,8 @@ export const MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS: readonly ManagedAgentHookScri
   ['zcode', () => zcodeHookService.refreshManagedScripts()],
   ['dsh', () => dshHookService.refreshManagedScripts()],
   ['jcode', () => jcodeHookService.refreshManagedScripts()],
-  ['kiro', () => kiroHookService.refreshManagedScripts()]
+  ['kiro', () => kiroHookService.refreshManagedScripts()],
+  ['trae', () => traeHookService.refreshManagedScripts()]
 ]
 
 export const MANAGED_AGENT_HOOK_REMOVERS: readonly ManagedAgentHookRemover[] = [
@@ -128,7 +152,8 @@ export const MANAGED_AGENT_HOOK_REMOVERS: readonly ManagedAgentHookRemover[] = [
   ['zcode', () => zcodeHookService.remove()],
   ['dsh', () => dshHookService.remove()],
   ['jcode', () => jcodeHookService.remove()],
-  ['kiro', () => kiroHookService.remove()]
+  ['kiro', () => kiroHookService.remove()],
+  ['trae', () => traeHookService.remove()]
 ]
 
 export const MANAGED_AGENT_HOOK_ASYNC_REMOVERS: readonly ManagedAgentHookAsyncRemover[] = [
@@ -158,5 +183,43 @@ export const MANAGED_AGENT_HOOK_STATUS_READERS: readonly ManagedAgentHookStatusR
   ['zcode', () => zcodeHookService.getStatus()],
   ['dsh', () => dshHookService.getStatus()],
   ['jcode', () => jcodeHookService.getStatus()],
-  ['kiro', () => kiroHookService.getStatus()]
+  ['kiro', () => kiroHookService.getStatus()],
+  ['trae', () => traeHookService.getStatus()]
 ]
+
+export function selectedInstallers(options: {
+  agents?: readonly AgentHookTarget[]
+}): readonly ManagedAgentHookInstaller[] {
+  if (!options.agents) {
+    return MANAGED_AGENT_HOOK_INSTALLERS
+  }
+  const allowed = new Set(options.agents)
+  return MANAGED_AGENT_HOOK_INSTALLERS.filter(([agent]) => allowed.has(agent))
+}
+
+export async function runInstaller(
+  entry: ManagedAgentHookInstaller,
+  onInstallError: ((agent: AgentHookTarget, error: unknown) => void) | undefined,
+  options: ManagedAgentHookInstallOptions
+): Promise<AgentHookInstallStatus> {
+  const [agent, install] = entry
+  try {
+    const status = await install(options)
+    if (
+      isAgentHookInstallFailure(status) &&
+      status.failureKind !== 'version' &&
+      options.shouldContinue?.() !== false
+    ) {
+      reportAgentHookFailure('setup', agent, status)
+    }
+    return status
+  } catch (error) {
+    console.error(`[agent-hooks] Failed to install ${agent} managed hooks:`, error)
+    try {
+      onInstallError?.(agent, error)
+    } catch (telemetryError) {
+      console.error('[agent-hooks] Failed to record install-failure telemetry:', telemetryError)
+    }
+    return errorStatus(agent, error)
+  }
+}

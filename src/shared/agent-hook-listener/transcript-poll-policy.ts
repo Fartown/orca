@@ -6,13 +6,14 @@ import { hasCodexTranscriptSubagents } from './providers/codex/codex-state'
 import { hasMuseSessionLog } from './providers/muse/muse-events'
 import { hasPendingCodexSubagentIdentity } from './providers/codex/codex-subagent-roster'
 import { parseHookEnvelope } from './hook-envelope'
+import { isCodexFamilyAgent } from '../trae-agent/codex-family'
 
 export function shouldPollHookTranscript(
   state: HookListenerState,
   source: AgentHookSource,
   event: AgentHookEventPayload
 ): boolean {
-  if (source === 'codex') {
+  if (isCodexFamilyAgent(source)) {
     return (
       hasCodexTranscriptSubagents(state, event.paneKey) ||
       hasPendingCodexSubagentIdentity(state.codexSubagentRosterByPaneKey.get(event.paneKey)) ||
@@ -68,7 +69,7 @@ export function hookTranscriptWatchPath(
   source: AgentHookSource,
   paneKey: string
 ): string | undefined {
-  return source === 'codex' && !hasCodexTranscriptSubagents(state, paneKey)
+  return isCodexFamilyAgent(source) && !hasCodexTranscriptSubagents(state, paneKey)
     ? state.codexSubagentTranscriptByPaneKey.get(paneKey)?.parent.filePath
     : undefined
 }
@@ -104,7 +105,8 @@ export function transcriptPollUpdate<T extends AgentHookEventPayload>(
   if (source === 'muse') {
     const changed =
       polled.payload.state !== original.payload.state ||
-      polled.payload.interactivePrompt !== original.payload.interactivePrompt
+      polled.payload.interactivePrompt !== original.payload.interactivePrompt ||
+      polled.providerSession?.effort !== original.providerSession?.effort
     // Replayed prompt bodies cannot create new prompt or turn boundaries.
     return changed
       ? { ...polled, hasExplicitPrompt: undefined, hookEventName: undefined }
@@ -117,7 +119,12 @@ export function transcriptPollUpdate<T extends AgentHookEventPayload>(
   const leadChanged =
     polled.payload.mainAgent?.state !== original.payload.mainAgent?.state ||
     polled.payload.mainAgent?.outcome !== original.payload.mainAgent?.outcome
-  if (!subagentsChanged && !leadChanged) {
+  const promptChanged =
+    polled.hookEventName === 'PostToolUse' &&
+    (polled.payload.interactivePrompt !== original.payload.interactivePrompt ||
+      polled.payload.toolName !== original.payload.toolName ||
+      polled.payload.toolInput !== original.payload.toolInput)
+  if (!subagentsChanged && !leadChanged && !promptChanged) {
     return undefined
   }
   // Keep root Stop for remote turn-end derivation, but unlabel failures so clients cannot derive success.

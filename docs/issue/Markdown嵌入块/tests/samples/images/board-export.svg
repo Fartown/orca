@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="560"
+     height="300"
+     viewBox="-20 -20 560 300">
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" refX="11" refY="0" orient="auto" overflow="visible"><path fill="#bbbfc4" d="M 11 0 L 0 -6 L 0 6 Z"/></marker>
+  </defs>
+  <g font-family="Noto Sans SC, sans-serif" font-size="14" fill="#1f2329" text-anchor="middle">
+    <rect x="0" y="0" width="520" height="260" fill="none" stroke="none" rx="8" ry="8"/>
+    <rect x="0" y="0" width="120" height="44" fill="#e1eaff" stroke="#4e83fd" stroke-width="2" rx="6" ry="6"/>
+    <text x="60" y="27">读者</text>
+    <rect x="200" y="0" width="120" height="44" fill="#e1eaff" stroke="#4e83fd" stroke-width="2" rx="6" ry="6"/>
+    <text x="260" y="27">文档</text>
+    <rect x="400" y="0" width="120" height="44" fill="#e1eaff" stroke="#4e83fd" stroke-width="2" rx="6" ry="6"/>
+    <text x="460" y="27">画板</text>
+    <path d="M60 46v214M260 46v214M460 46v214" stroke="#4e83fd" stroke-width="2" stroke-dasharray="4 4"/>
+    <path d="M60 100h198" stroke="#bbbfc4" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="160" y="90">打开</text>
+    <path d="M260 150h198" stroke="#bbbfc4" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="360" y="140">读取导出的图</text>
+    <path d="M260 210h-198" stroke="#bbbfc4" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+    <text x="160" y="200">显示</text>
+  </g>
+</svg>

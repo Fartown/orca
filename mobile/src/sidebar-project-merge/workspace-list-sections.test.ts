@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { NO_WORKSPACE_ROW_FILTERS } from '../../../src/shared/workspace-view/workspace-row-filters'
 import {
   NO_PROJECT_SECTION_CATALOG,
-  buildSections
-} from '../worktree/workspace-list/workspace-list-sections'
+  type ProjectSectionCatalog
+} from '../worktree/project-sections/project-section-catalog'
+import { buildSections } from '../worktree/workspace-list/workspace-list-sections'
 import { sortWorktrees } from '../worktree/workspace-list/workspace-list-ordering'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
 
@@ -45,16 +46,18 @@ describe('same-name project sections', () => {
       }
     }
     const before = JSON.stringify({ rows, nativeCatalog })
-    const merged = buildSections(
-      (_key, fallback) => fallback,
-      rows,
-      'manual',
-      { ...NO_WORKSPACE_ROW_FILTERS },
-      '',
-      'repo',
-      new Set(),
-      nativeCatalog
-    )
+    const sectionsOf = (projectCatalog: ProjectSectionCatalog) =>
+      buildSections({
+        t: (_key, fallback) => fallback,
+        worktrees: rows,
+        sortMode: 'manual',
+        filters: { ...NO_WORKSPACE_ROW_FILTERS },
+        search: '',
+        groupMode: 'repo',
+        pinnedIds: new Set(),
+        projectCatalog
+      })
+    const merged = sectionsOf(nativeCatalog)
     expect(merged.map(({ key }) => key)).toEqual(['sidebar-name:workspace'])
     expect(merged[0].data.map(({ row }) => row.worktreeId)).toEqual(
       sortWorktrees(rows, 'manual').map(({ worktreeId }) => worktreeId)
@@ -71,16 +74,7 @@ describe('same-name project sections', () => {
         )
       }
     }
-    const separate = buildSections(
-      (_key, fallback) => fallback,
-      rows,
-      'manual',
-      { ...NO_WORKSPACE_ROW_FILTERS },
-      '',
-      'repo',
-      new Set(),
-      renamed
-    )
+    const separate = sectionsOf(renamed)
     expect(separate.map(({ key }) => key)).toEqual(['sidebar-name:workspace', 'project:repo:dbox'])
     expect(JSON.stringify({ rows, nativeCatalog })).toBe(before)
   })

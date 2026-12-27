@@ -33,6 +33,7 @@ import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-a
 
 import { useNativeChatNamingFailure } from '../session-actions/use-native-chat-naming-failure'
 import { ForkMarkedName } from '../../native-chat/fork/ForkMarkedName'
+import { forkMarkedNameText } from '../../native-chat/fork/fork-marked-name-text'
 
 import {
   LazyNativeChatNamingErrorBlock,
@@ -42,6 +43,7 @@ import {
 
 export default function SortableTab({
   tab,
+  titleIsUserNamed = false,
   signalTitle,
   agent: tabAgent,
   unifiedTabId,
@@ -106,7 +108,7 @@ export default function SortableTab({
   // Why: shellOverride is stamped at create time, so changing the default shell later won't repaint existing tabs.
   const shellForIcon = tab.shellOverride
 
-  const { tabTitle, displayTitle } = useSessionTabTitles(tab, tabAgent)
+  const { tabTitle, displayTitle } = useSessionTabTitles(tab, tabAgent, titleIsUserNamed)
 
   // Why: no transform/transition/opacity so tabs stay anchored during drag, only the insertion bar moves (see TabBar.tsx).
   const {
@@ -193,6 +195,7 @@ export default function SortableTab({
       data-testid="sortable-tab"
       data-tab-id={tab.id}
       data-tab-title={tabTitle}
+      data-closes-on-middle-click={middleClickCloses && !isEditing}
       data-pinned={isPinned ? 'true' : 'false'}
       // Expose rendered selection so E2E catches visual regressions missed by store-only assertions.
       data-active={isActive ? 'true' : 'false'}
@@ -295,7 +298,7 @@ export default function SortableTab({
       )}
       {!isEditing && closable && (
         <SortableTabCloseButton
-          tabTitle={fork?.markedTitle ?? tabTitle}
+          tabTitle={fork ? forkMarkedNameText(t, displayTitle) : tabTitle}
           isActive={isActive}
           isPinned={isPinned}
           onClose={() => onClose(tab.id)}

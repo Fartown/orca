@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { AI_VAULT_TITLE_AGENTS } from '../ai-vault/contracts/ai-vault-session-title'
-import { parseProviderNameEvidence } from './session-name-contract'
+import { parseProviderNameEvidence } from './provider-name-evidence-parse'
 
 /** Naming evidence carried beside the legacy slot fields; every boundary that copies a slot keeps it. */
 export const sessionNameSlotEvidenceFields = {

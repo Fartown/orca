@@ -11,9 +11,12 @@ import { PLUGIN_HANDLER_GROUPS } from '../plugins/plugin-handler-groups'
 import { HOST_HANDLER_GROUPS } from '../hosts/host-handler-groups'
 import { WORKTREE_HANDLER_GROUPS } from '../workspaces/worktree-handler-groups'
 
+import { FEISHU_HANDLER_GROUP } from '../feishu/feishu-handler-group'
 import { GOAL_HANDLER_GROUP } from '../goals/goal-handler-group'
+import { MARKDOWN_NOTE_HANDLER_GROUP } from '../markdown-reader/note-commands'
 import { ARTIFACT_SHARE_HANDLER_GROUP } from '../self-hosted-artifacts/artifact-share-handler-group'
 import { PROJECT_SESSIONS_HANDLER_GROUP } from '../cross-host-project-sessions/project-sessions-handler-group'
+import { SESSION_NOTE_HANDLER_GROUP } from '../session-notes/note-commands'
 import { SESSION_STATUS_BOT_WAKE_HANDLER_GROUP } from '../session-status-bot-wake/bot-wake-handler-group'
 
 export type HandlerGroup = {
@@ -165,13 +168,20 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       'emulator devices',
       'emulator attach',
       'emulator tap',
+      'emulator wait',
       'emulator type',
+      'emulator key',
       'emulator gesture',
       'emulator button',
       'emulator rotate',
+      'emulator shake',
+      'emulator open-url',
+      'emulator screenshot',
       'emulator exec',
       'emulator kill',
       'emulator shutdown',
+      'emulator tabs',
+      'emulator close-tab',
       'emulator install',
       'emulator launch',
       'emulator permissions',
@@ -273,6 +283,9 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () =>
       (await import('../windows/tab-window-move-command.js')).TAB_WINDOW_MOVE_HANDLERS
   },
+  SESSION_NOTE_HANDLER_GROUP,
+  MARKDOWN_NOTE_HANDLER_GROUP,
   SESSION_STATUS_BOT_WAKE_HANDLER_GROUP,
-  GOAL_HANDLER_GROUP
+  GOAL_HANDLER_GROUP,
+  FEISHU_HANDLER_GROUP
 ]

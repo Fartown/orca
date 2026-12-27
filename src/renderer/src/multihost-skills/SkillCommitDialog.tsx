@@ -18,8 +18,8 @@ import type {
   WorkbenchResults
 } from '../../../shared/multihost-skills/workbench-contract'
 import {
-  canRead,
   failureText,
+  inventoryReady,
   useInventoryLookup,
   locationKey,
   useWorkbenchState,
@@ -271,7 +271,7 @@ export function SkillCommitDialog({
               disabled={
                 busy ||
                 !inv.data?.reviewedCommitLinks ||
-                !canRead(location) ||
+                !inventoryReady(location, inv) ||
                 !location.host.reviewedLinksSupported ||
                 !names.length ||
                 !message.trim()

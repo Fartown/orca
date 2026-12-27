@@ -55,6 +55,8 @@
               "markdown-preview-search",
               "markdown-preview-search-*",
               "markdown-preview-shell",
+              "markdown-reader",
+              "markdown-reader-*",
               "markdown-review-*",
               "markdown-toc-*",
               "mermaid-*",
@@ -74,9 +76,11 @@
               "scrollbar-sleek",
               "scrollbar-sleek-lg",
               "scrollbar-sleek-parent",
+              "share-*",
               "toaster",
               "worktree-sidebar-scrollbar",
-              "xterm-*"
+              "xterm-*",
+              "tableWrapper"
             ]
           }
         ]

@@ -3,8 +3,9 @@ title: '移动端在新会话中继续'
 slug: '移动端在新会话中继续'
 status: testing
 created: 2026-09-13
-updated: 2026-10-22
-external_ids: []
+updated: 2026-12-13
+external_ids:
+  - 'Fartown/orca#266'
 ---
 
 # 移动端在新会话中继续 开发 Journal
@@ -171,6 +172,42 @@ external_ids: []
 
 ## 3. 开发记录
 
+### 2026-12-13 TRAE 续接按评审补测试与文档
+
+- 本轮目标：按 #272 评审补行为测试，需求状态与真机结果对齐，清掉文档里的内部平台名和内网地址
+- 完成内容：新增测试：实时状态是 trae 且带 rollout 路径时可续接、源 agent 为 trae，没有路径时按 no-transcript 拒绝；名单去掉 trae 后测试失败。需求 REQ-006 状态改为 trae 主流程已验收，变更记录按时间排序；2026-09 两份运行记录与 journal 里的云真机平台名、内网地址删掉
+- 代码或文档变更：分支 feat/mobile-continuation-trae：mobile/src/session-continuation/continuation-source.test.ts、需求、tests/runs 两份记录
+- 验证证据：continuation-source.test.ts 8 条通过
+- 未解决问题：TC-011 需要改主机环境的几步仍未执行；TC-008 旧主机兼容仍无旧版本主机
+- 下一步：#261 合入后改指 fork/integration
+
+### 2026-12-13 更正 TRAE 云真机验证记录的未执行项（评审修复）
+
+- 本轮目标：上一条「TRAE 续接的云真机验证」里的步骤 6、7、8、10 是外部验证脚本的编号，不是 TC-011 的步骤，读者对不上；补一条更正，并把测试功能清单里只写 Codex、Claude 的目标面板改为含 Trae（Fartown/orca#266）
+- 完成内容：更正：上一条的步骤编号来自 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-mobile-session-continuation.md（步骤 1–10），不是用例文档。按用例对应，未执行的场景是：从未信任过的新目录里 TRAE 续接到 Trae（TC-011 步骤 5，脚本步骤 6）；主机 PATH 去掉 traecli 后选 Trae（TC-011 步骤 6，脚本步骤 7）；没装 traecli 的 SSH 远端打开面板（TC-011 步骤 8，脚本步骤 10）；普通 zsh、aider 等终端长按没有入口（TC-002，脚本步骤 8，被悬浮齿轮挡住）。已执行并通过的是 TC-011 步骤 1–4 与 7，其中步骤 3、4 只在 SSH 工作区做；步骤 7 的远端归属靠新会话 cwd 与 rollout 路径判断，因本机就是 SSH 主机，ps 分不出（见 .docs/trae-agent-parity-ui-validation/2026-12-13/recheck/mobile/results.md）。测试功能清单 F-02 改为列出主机检测到的 Claude、Codex、Trae，关联 TC-003、TC-011；TC-003 去掉「仅两个目标」的写法
+- 代码或文档变更：docs/issue/移动端在新会话中继续/tests/cases/移动端续接会话.md（F-02、TC-003）；本条记录。代码不变
+- 验证证据：对照外部脚本 validation-mobile-session-continuation.md 的步骤表与 TC-011 的操作步骤逐条核对编号；check:fork-docs、check:fork-features、check:architecture-policies --base Fartown/main、check:changed --base=b41cbeceb8 全部通过（只改文档，check:changed 跑 2 项）
+- 未解决问题：上面四个场景仍未执行；TC-008 旧主机兼容仍无旧版本主机
+- 下一步：由测试代理补跑 TC-011 步骤 5、6、8 与 TC-002
+
+### 2026-12-13 TRAE 续接的云真机验证
+
+- 本轮目标：在云真机上验证手机端「在新会话中继续」支持 TRAE 终端（Fartown/orca#266），本机与 SSH 都测
+- 完成内容：本机与 SSH 的 TRAE 终端都有入口，目标只有 Claude、Codex、Trae；续到新 TRAE 会话约 4 秒开始处理、只有一条用户消息；完整记录模式下 TRAE 到 Codex 读到 TRAE 的 rollout；Codex 到 TRAE 收到交接并答复；SSH 新会话 cwd 正确
+- 代码或文档变更：分支 feat/mobile-continuation-trae
+- 验证证据：.docs/trae-agent-parity-ui-validation/2026-12-13/recheck/mobile/results.md（Honor PPG-AN00，Google WebView 151，网页包 id 与本次构建一致）；首轮两台云真机因网络和 WebView 过旧未测成，见 .docs/trae-agent-parity-ui-validation/2026-12-13/names-mobile/results.md
+- 未解决问题：TC-011 步骤 6、7、10 需要重启主机或改环境未执行；步骤 8（zsh 终端无入口）在手机上被悬浮齿轮挡住未执行
+- 下一步：PR 以 feat/trae-agent-parity 为基准等作者评审，#261 合入后改指 fork/integration
+
+### 2026-12-13 续接名单加入 TRAE CLI
+
+- 本轮目标：手机上的「在新会话中继续」支持 TRAE 终端，与 codex 同等（Fartown/orca#266）
+- 完成内容：源会话与目标候选名单加入 trae，判断改为按名单；无可用 agent 的提示列出三者；需求 REQ-006、用例 TC-011 与功能登记的标题同步更新。交付流程、prompt 构建与 RPC 调用不变
+- 代码或文档变更：分支 feat/mobile-continuation-trae，叠在 feat/trae-agent-parity（PR #261）上
+- 验证证据：功能自带的两组测试通过；真机验证待做，步骤见 .docs/trae-agent-parity-ui-validation/2026-12-13/validation-mobile-session-continuation.md
+- 未解决问题：新 TRAE 终端在 terminal.wait tui-idle 下的就绪耗时未实测；运行时依赖 #261 的状态上报与目录预信任
+- 下一步：与 #261 合在同一构建里做本机、SSH、手机真机验证，通过后开 PR 关联 #266
+
 ### 2026-11-21：上游同步到 fa60d0a566（testing）
 
 - 本轮目标：`fork/integration` 从 `e723de1bfd` 合入上游到 `fa60d0a566`（四次合并：`22afb84f6a`、`9c3b42f644`、`d725f407e8`、`31df22fb1a`，冲突都在第一次），保持手机端「在新会话中继续」的入口、两种模式与投递参数不丢。
@@ -291,7 +328,7 @@ external_ids: []
 ### 2026-09-13 云真机真机验收：入口、两种模式与投递参数全部通过
 
 - 本轮目标：在真机上跑通移动端「在新会话中继续」的完整用户路径，并核对投递出去的 prompt 与桌面端是否逐字一致
-- 完成内容：BITS 云真机小米 15 装 arm64 debug 包 + 本机 Metro 加载本分支代码，连 mock host（PORT=6769，避开用户在跑的 Orca 占用的 6768）；验证长按入口只在 agent 终端出现、面板三行、模式双向切换且每次重开回到 focused、两种模式 prompt 与共享内核输出逐字一致、投递后自动切到新会话 tab；抓到 createTerminal / wait / send 三组真实入参；临时 fixture 已还原
+- 完成内容：云真机小米 15 装 arm64 debug 包 + 本机 Metro 加载本分支代码，连 mock host（PORT=6769，避开用户在跑的 Orca 占用的 6768）；验证长按入口只在 agent 终端出现、面板三行、模式双向切换且每次重开回到 focused、两种模式 prompt 与共享内核输出逐字一致、投递后自动切到新会话 tab；抓到 createTerminal / wait / send 三组真实入参；临时 fixture 已还原
 - 代码或文档变更：docs/issue/移动端在新会话中继续/requirements/移动端在新会话中继续.md（六条 REQ 状态按真机结果分级更新）；.docs/mobile-session-continuation-ui-validation/2026-09-13/README.md 与 evidence/device、evidence/prompts、scripts/build-expected-prompt.ts；.docs/mobile-real-device-testing/云真机真机测试流程.md（补续期弹窗坑与 mock host 验证章节）
 - 验证证据：full 模式 prompt 1140/1140 字节逐字一致、focused 模式 1252/1252 逐字一致；wait 入参 for=tui-idle timeoutMs=60000；createTerminal 带 cwd=/Users/dev/app/packages/api、clientMutationId=mobile-continuation:surface-claude:*；zsh 终端长按无该入口；截图 evidence/device/13~21；git status 干净
 - 未解决问题：桌面端 UI 回归与旧版本主机兼容未实测（REQ-003 / REQ-004 仍为「已实现」）；失败分支（create-failed / not-ready / send-rejected）仅单测覆盖；本轮主机为 mock，主机侧建终端与 tui-idle 真实行为由 2026-09-13 早些时候的 orca CLI 真机探针覆盖

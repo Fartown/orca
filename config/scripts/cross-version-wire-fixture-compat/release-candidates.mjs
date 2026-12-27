@@ -69,14 +69,3 @@ export function stableReleaseCandidates(repoRoot, runGit = git) {
       })
   )
 }
-
-export function recentStableReleaseCandidates(repoRoot, count, runGit = git) {
-  const candidates = stableReleaseCandidates(repoRoot, runGit)
-  if (candidates.length < count) {
-    throw new Error(
-      `Cross-version harness found ${candidates.length} of ${count} stable desktop release tags; ` +
-        'a shallow CI clone needs `fetch-depth: 0`.'
-    )
-  }
-  return candidates.slice(0, count)
-}

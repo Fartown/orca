@@ -17,6 +17,8 @@ export type LanArtifactShareTarget = {
   sourcePath: string
 }
 
+export type ConfirmedLanArtifactShareTarget = LanArtifactShareTarget & { confirmedRootPath: string }
+
 export async function lookupLanArtifactShare(
   target: LanArtifactShareTarget
 ): Promise<ArtifactShareLookupResult> {
@@ -26,7 +28,7 @@ export async function lookupLanArtifactShare(
 }
 
 export async function shareLanArtifact(
-  target: LanArtifactShareTarget
+  target: ConfirmedLanArtifactShareTarget
 ): Promise<ArtifactShareShareResult> {
   return ArtifactShareShareResult.parse(
     await callRuntimeRpc(LOCAL_RUNTIME, 'artifactShare.share', target)

@@ -1,4 +1,3 @@
-import { readString } from '../agent-hook-listener/tool-input-preview'
 import type { HookListenerState } from '../agent-hook-listener/listener-state'
 import type { AgentHookEventPayload } from '../agent-hook-listener/listener-event'
 import type { ParsedHookEnvelope } from '../agent-hook-listener/hook-envelope'
@@ -12,6 +11,7 @@ import {
   shouldRejectCodexTitleTask,
   shouldRejectUnbackedCodexSessionEvent
 } from './codex-title-task-admission'
+import { isCodexFamilyAgent } from '../trae-agent/codex-family'
 
 export type SessionHookOptions = {
   /** Provider folds may be isolated; process ownership belongs to the execution host. */
@@ -30,9 +30,11 @@ export function routeAdmittedHook(
   session: AgentProviderSessionMetadata | null,
   options: SessionHookOptions
 ): AgentHookEventPayload | null | undefined {
-  const { paneKey, record, hookPayloadRecord } = envelope
+  const { paneKey, record, eventName, hookPayloadRecord } = envelope
+  // Only the owner's own `/clear` starts a session this way; a background call's start says `startup`.
+  const isClearStart = eventName === 'SessionStart' && hookPayloadRecord.source === 'clear'
   if (
-    !admitSessionHook(state, source, paneKey, session, record, options) ||
+    !admitSessionHook(state, source, paneKey, session, record, options, isClearStart) ||
     rejectTitleHook(state, source, paneKey, session, extractPromptText(hookPayloadRecord).text)
   ) {
     return null
@@ -46,13 +48,18 @@ export function admitSessionHook(
   paneKey: string,
   session: AgentProviderSessionMetadata | null,
   envelope: Record<string, unknown>,
-  options: { claudeSessionOwnerState?: HookListenerState }
+  options: { claudeSessionOwnerState?: HookListenerState },
+  isClearStart: boolean
 ): boolean {
-  if (source === 'codex' && shouldRejectUnbackedCodexSessionEvent(state, paneKey, session)) {
+  if (
+    isCodexFamilyAgent(source) &&
+    shouldRejectUnbackedCodexSessionEvent(state, paneKey, session, source)
+  ) {
     return false
   }
   if (source === 'claude') {
     if (
+      !isClearStart &&
       shouldRejectClaudeSessionReplacement(
         options.claudeSessionOwnerState ?? state,
         paneKey,
@@ -75,26 +82,7 @@ export function rejectTitleHook(
   session: AgentProviderSessionMetadata | null,
   prompt: string | undefined
 ): boolean {
-  return source === 'codex' && shouldRejectCodexTitleTask(state, paneKey, session?.id, prompt)
-}
-
-const PROCESS_EXIT_REASONS = new Set([
-  'prompt_input_exit',
-  'logout',
-  'other',
-  'bypass_permissions_disabled'
-])
-
-/** /clear and /resume keep the process alive; unknown reasons need a presence probe. */
-export function isSessionProcessExit(
-  eventName: unknown,
-  payload: Record<string, unknown>
-): boolean {
-  const reason = readString(payload, 'reason')
   return (
-    eventName === 'SessionEnd' &&
-    !readString(payload, 'agent_id') &&
-    reason !== undefined &&
-    PROCESS_EXIT_REASONS.has(reason)
+    isCodexFamilyAgent(source) && shouldRejectCodexTitleTask(state, paneKey, session?.id, prompt)
   )
 }

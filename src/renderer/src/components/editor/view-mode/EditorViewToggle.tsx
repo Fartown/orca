@@ -15,6 +15,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { MarkdownViewMode } from '@/store/slices/editor/types/open-file'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 // Combine markdown modes with orthogonal edit/changes state in one mutually exclusive toggle; edit is the non-markdown source counterpart.
 type BuiltInEditorToggleValue = MarkdownViewMode | 'edit' | 'changes'
@@ -95,6 +96,8 @@ type EditorViewToggleProps = {
   metadataOverride?: Partial<Record<MarkdownViewMode | 'edit', ViewModeMetadata>>
   /** Plugin-chosen editor titles, by toggle value. */
   customEditorTitles?: Readonly<Record<CustomEditorToggleValue, string>>
+  /** Names the views instead of drawing them, for as long as the header has room for it. */
+  showLabels?: boolean
 }
 
 export function isCustomEditorToggleValue(
@@ -121,17 +124,20 @@ export default function EditorViewToggle({
   modes,
   onChange,
   metadataOverride,
-  customEditorTitles
+  customEditorTitles,
+  showLabels = false
 }: EditorViewToggleProps): React.JSX.Element {
+  const t = useTranslate()
   // Metadata uses getters; subscribe here so language changes repaint labels.
   useUiLanguageRevision()
   return (
     <TooltipProvider>
       <ToggleGroup
         type="single"
+        aria-label={t('menu.view', 'View')}
         size="sm"
         className="h-[23px] [&_[data-slot=toggle-group-item]]:h-[23px] [&_[data-slot=toggle-group-item]]:min-w-[24px] [&_[data-slot=toggle-group-item]]:px-2"
-        variant="outline"
+        variant={showLabels ? 'segmented-pill' : 'outline'}
         value={value}
         onValueChange={(v) => {
           if (v) {
@@ -152,6 +158,7 @@ export default function EditorViewToggle({
                   className="h-[23px] min-w-[24px] px-2 aria-[checked=true]:border-foreground/20 aria-[checked=true]:bg-foreground/10 aria-[checked=true]:text-foreground aria-[checked=true]:shadow-xs aria-[checked=true]:hover:bg-foreground/15 aria-[checked=true]:hover:text-foreground data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:hover:bg-foreground/15 data-[state=on]:hover:text-foreground"
                 >
                   <Icon className="size-3.5" />
+                  {showLabels ? <span>{metadata.label}</span> : null}
                 </ToggleGroupItem>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>

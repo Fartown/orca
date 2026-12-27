@@ -1,3 +1,5 @@
+import { fillingRowIndexes } from '@/markdown-embed-blocks/filling-surfaces'
+
 export type NativeChatWindowRange = {
   startIndex: number
   endIndex: number
@@ -42,7 +44,7 @@ export function nativeChatTranscriptRange(
   for (let index = first; index <= last; index += 1) {
     indexes.add(index)
   }
-  for (const index of pinned) {
+  for (const index of [...pinned, ...fillingRowIndexes()]) {
     if (index >= 0 && index < range.count) {
       indexes.add(index)
     }

@@ -18,7 +18,7 @@ import {
   getTerminalContent,
   readPaneIdentitySnapshot
 } from './terminal/layout/terminal-pane-identity'
-import { worktreeRowSurface } from './workspaces/sidebar/worktree-row-locators'
+import { worktreeRow } from './workspaces/sidebar/worktree-row-locators'
 import { dismissSetupScriptPrompts } from './workspaces/sidebar/sidebar-setup-prompt'
 import {
   attachRepoAndOpenTerminal,
@@ -225,7 +225,10 @@ for (const [kind, census] of [
         [0, 1, 2].map(() => phone.call('worktree.activate', { worktree: `id:${workspace.id}` }))
       )
       await dismissSetupScriptPrompts(orcaPage)
-      await worktreeRowSurface(orcaPage, workspace.id).click()
+      await worktreeRow(orcaPage, workspace.id)
+        .locator('[data-worktree-card-surface]')
+        .first()
+        .click()
       await orcaPage.evaluate(
         () =>
           new Promise<void>((resolve) =>
@@ -243,9 +246,15 @@ for (const [kind, census] of [
         probe.fault = false
       })
       await dismissSetupScriptPrompts(orcaPage)
-      await worktreeRowSurface(orcaPage, initialWorktreeId).click()
+      await worktreeRow(orcaPage, initialWorktreeId)
+        .locator('[data-worktree-card-surface]')
+        .first()
+        .click()
       await dismissSetupScriptPrompts(orcaPage)
-      await worktreeRowSurface(orcaPage, workspace.id).click()
+      await worktreeRow(orcaPage, workspace.id)
+        .locator('[data-worktree-card-surface]')
+        .first()
+        .click()
       await expect.poll(() => getTerminalContent(orcaPage), { timeout: 30_000 }).toContain(marker)
       const after = await orcaPage.evaluate(async (worktreeId) => {
         return (await window.api.pty.listSessions()).filter(
@@ -404,14 +413,8 @@ test.describe('local fallback provider recovery', () => {
     const tabId = randomUUID()
     const leafId = randomUUID()
     const original = await orcaPage.evaluate(
-      async ({ workspace, tabId, leafId }) => {
-        window.__store!.getState().createTab(workspace.id, undefined, undefined, {
-          id: tabId,
-          initialLeafId: leafId,
-          activate: false,
-          recordInteraction: false
-        })
-        return window.api.pty.spawn({
+      async ({ workspace, tabId, leafId }) =>
+        window.api.pty.spawn({
           cols: 100,
           rows: 30,
           cwd: workspace.path,
@@ -420,8 +423,7 @@ test.describe('local fallback provider recovery', () => {
           leafId,
           sessionId: '900001',
           initiallyHidden: true
-        })
-      },
+        }),
       { workspace, tabId, leafId }
     )
     // Upstream #43098 replaced numeric fallback IDs with workspace-scoped ones.
@@ -445,32 +447,30 @@ test.describe('local fallback provider recovery', () => {
         ),
       { id: original.id, marker }
     )
+    // The window draws only what main places, so the terminal has no tab here until the phone opens its workspace.
+    expect(await getWorktreeTabs(orcaPage, workspace.id)).toEqual([])
     await orcaPage.evaluate(
-      ({ workspace, tabId, initialWorktreeId, ptyId }) => {
+      ({ initialWorktreeId, ptyId }) => {
         const store = window.__store!
         const stale = store.getState().createTab(initialWorktreeId, undefined, undefined, {
           activate: false,
           recordInteraction: false
         })
-        const s = store.getState()
-        const layouts = { ...s.terminalLayoutsByTabId }
-        const mounted = { ...s.ptyIdsByTabId, [stale.id]: [ptyId] }
-        delete layouts[tabId]
-        delete mounted[tabId]
         store.setState({
-          tabsByWorktree: { ...s.tabsByWorktree, [workspace.id]: [] },
-          terminalLayoutsByTabId: layouts,
-          ptyIdsByTabId: mounted
+          ptyIdsByTabId: { ...store.getState().ptyIdsByTabId, [stale.id]: [ptyId] }
         })
       },
-      { workspace, tabId, initialWorktreeId, ptyId: original.id }
+      { initialWorktreeId, ptyId: original.id }
     )
     const phone = pairMobileClient(await createDesktopMobilePairingOffer(orcaPage))
     try {
       for (let activation = 0; activation < 3; activation += 1) {
         await phone.call('worktree.activate', { worktree: `id:${workspace.id}` })
       }
-      await worktreeRowSurface(orcaPage, workspace.id).click()
+      await worktreeRow(orcaPage, workspace.id)
+        .locator('[data-worktree-card-surface]')
+        .first()
+        .click()
       await expect
         .poll(async () => (await getWorktreeTabs(orcaPage, workspace.id)).map((t) => t.id), {
           timeout: 30_000

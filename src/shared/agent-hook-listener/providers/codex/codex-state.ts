@@ -23,6 +23,7 @@ import {
 import type { HookListenerState } from '../../listener-state'
 import { parentReadDeferred } from './codex-rollout-prefetch-scope'
 import type { CodexLeadTurnState } from '../../main-agent-turn-state'
+import { sameCodexFamilyAgent } from '../../../trae-agent/codex-family'
 
 export function getOrCreateCodexSubagentRoster(
   state: HookListenerState,
@@ -263,7 +264,8 @@ export function reconcileRemoteCodexState(
   previous: ParsedAgentStatusPayload | undefined,
   remoteRosterAuthority?: CodexRemoteRosterAuthority
 ): ParsedAgentStatusPayload {
-  if (previous?.agentType === 'codex') {
+  const continues = sameCodexFamilyAgent(previous?.agentType, payload.agentType)
+  if (previous && continues) {
     seedCodexStateFromSnapshot(state, paneKey, previous)
   } else {
     seedCodexStateFromSnapshot(state, paneKey, payload)
@@ -322,7 +324,7 @@ export function reconcileRemoteCodexState(
   const resolution = resolveCodexPaneStatus(state, paneKey, lead)
   // Child hooks often omit root prompts; keep the last label across relay restarts.
   const prompt =
-    agentId && payload.prompt.length === 0 && previous?.agentType === 'codex'
+    agentId && payload.prompt.length === 0 && previous && continues
       ? previous.prompt
       : payload.prompt
   return {

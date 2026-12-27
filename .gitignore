@@ -11,14 +11,22 @@ src/**/*.d.ts
 !src/renderer/src/env.d.ts
 !src/renderer/src/mermaid.d.ts
 !src/types/build-constants.d.ts
+!src/packages/xterm/typings/*.d.ts
+!src/packages/xterm/addons/*/typings/*.d.ts
+!src/packages/xterm/src/**/*.d.ts
+# Built from the vendored xterm source by `pnpm build:packages`.
+/src/packages/xterm/lib/
+/src/packages/xterm/headless/lib-headless/
+/src/packages/xterm/headless/source/
+/src/packages/xterm/headless/typings/
+/src/packages/xterm/addons/*/lib/
+/src/packages/xterm/.dist-build.lock
 
 node_modules/
 # Match symlinked installs too; the trailing-slash pattern only matches directories.
 node_modules
 
 dist/
-# The declarative sample ships its prebuilt bundle so it installs without a build step.
-!examples/plugins/hello-components/dist/
 dist-electron/
 out/
 /build/
@@ -104,6 +112,7 @@ docs/**
 !docs/bug-reproductions/
 !docs/bug-reproductions/**
 !docs/STYLEGUIDE.md
+!docs/ARCHITECTURE.md
 !docs/development.md
 !docs/styleguide/
 !docs/styleguide/**
@@ -201,6 +210,8 @@ mcp-gateway/
 # Consolidated feature requirements and their lightweight index.
 !docs/issue/
 !docs/issue/README.md
+!docs/issue/项目内多仓库变更查看/
+!docs/issue/项目内多仓库变更查看/**
 !docs/issue/侧栏项目合并/
 !docs/issue/侧栏项目合并/**
 docs/issue/侧栏项目合并/**/.DS_Store
@@ -218,6 +229,8 @@ docs/issue/侧栏项目合并/**/.DS_Store
 !docs/issue/移动端在新会话中继续/**
 !docs/issue/远程主机绝对路径打开/
 !docs/issue/远程主机绝对路径打开/**
+!docs/issue/远程编辑器分屏关闭/
+!docs/issue/远程编辑器分屏关闭/**
 !docs/issue/远程大文件编辑器读取/
 !docs/issue/远程大文件编辑器读取/**
 !docs/issue/HTML预览在当前面板打开/
@@ -247,6 +260,8 @@ ci-shards/
 !docs/issue/终端头部切到聊天视图/**
 !docs/issue/任务页显示Bot工单/
 !docs/issue/任务页显示Bot工单/**
+!docs/issue/trae-cli完整支持/
+!docs/issue/trae-cli完整支持/**
 !docs/issue/本机事件源/
 !docs/issue/本机事件源/**
 !docs/issue/终端对话转聊天退出判定/
@@ -307,3 +322,13 @@ ci-shards/
 
 !docs/issue/会话状态变化唤醒Bot/
 !docs/issue/会话状态变化唤醒Bot/**
+
+!docs/issue/终端来信预览/
+!docs/issue/终端来信预览/**
+
+!docs/issue/Markdown嵌入块/
+!docs/issue/Markdown嵌入块/**
+!docs/issue/Markdown阅读器/
+!docs/issue/Markdown阅读器/**
+!docs/issue/快速打开路径直达与提速/
+!docs/issue/快速打开路径直达与提速/**

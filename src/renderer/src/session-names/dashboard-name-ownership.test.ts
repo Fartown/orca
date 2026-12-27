@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rowConversationName } from '../components/dashboard/snapshot/dashboard-card-labels'
-import type { DashboardAgentRow } from '../components/dashboard/rows/dashboard-agent-row'
+import type { DashboardAgentRow } from '../lib/agent-status/presentation/dashboard-agent-row'
 
 const row = {
   paneKey: 'tab:leaf',

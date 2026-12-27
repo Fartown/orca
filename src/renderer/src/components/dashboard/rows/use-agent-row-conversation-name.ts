@@ -1,6 +1,11 @@
-import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import {
-  useLiveRuntimePaneTitles,
+  useAppStoreEntry,
+  useAppStoreFields,
+  useAppStoreFieldsWhen,
+  useAppStoreKeyWhen
+} from '@/store/use-app-store-keys'
+import {
+  useLivePaneTitlesValue,
   useLiveTerminalTabTitle
 } from '@/store/keyed-subscriptions/use-keyed-store-hooks'
 import { getAgentRowConversationName } from '../../../../../shared/agent-status/presentation/agent-row-conversation-name'
@@ -14,16 +19,18 @@ import { useSessionNameRecord } from '@/session-names/session-name-subscriptions
 import { isAiVaultTitleAgent } from '../../../../../shared/ai-vault/contracts/ai-vault-session-title'
 import { projectSessionNameSlot } from '../../../../../shared/session-names/session-name-slot'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import { structuredChatTabById } from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
+import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
+import { workspaceTabById } from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
 import { useStructuredChatTabNaming } from '@/runtime/native-chat/naming/structured-conversation-name'
 import {
   livePaneNameSessionId,
+  livePaneNameSessionKeys,
   sessionNameSlotForPane
 } from '@/session-names/live-pane-name-session'
 import type { AppState } from '@/store/types'
-import type { DashboardAgentRow } from './dashboard-agent-row'
-import { useBotForChatTab } from '@/components/bots/bot-workspace'
-import { isOwnBotHome } from '../../../../../shared/bots/bot-home-of'
+import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
+import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
+import { isOwnBotHome } from '../../../../../shared/bots/chats/bot-home-of'
 
 type WorktreeTabs = NonNullable<AppState['tabsByWorktree'][string]>
 
@@ -59,21 +66,27 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
     parentPaneKey !== undefined &&
     parsePaneKey(parentPaneKey)?.tabId === agent.tab.id
   const cannotOwnTabName = agent.rowSource === 'subagent' || usesParentTab
-  const generatedTitlesEnabled = useAppStateValue(
-    (s) => !cannotOwnTabName && s.settings?.tabAutoGenerateTitle === true
+  const worktreeId = cannotOwnTabName ? null : agent.tab.worktreeId
+  const tabId = cannotOwnTabName ? null : agent.tab.id
+  const generatedTitlesEnabled = useAppStoreKeyWhen(
+    !cannotOwnTabName,
+    'settings',
+    (s) => s?.tabAutoGenerateTitle === true,
+    false
   )
-  const liveTab = useAppStateValue((s) =>
-    cannotOwnTabName
-      ? undefined
-      : getIndexedTab(s.tabsByWorktree[agent.tab.worktreeId], agent.tab.id)
+  const liveTab = useAppStoreEntry('tabsByWorktree', worktreeId, (tabs) =>
+    getIndexedTab(tabs, agent.tab.id)
   )
-  const executionHostId = useAppStateValue((s) =>
+  const executionHostId = useAppStoreFields(workspaceOwnerKeys, (s) =>
     getExecutionHostIdForWorktree(s, agent.tab.worktreeId)
   )
   const tab = liveTab ?? agent.tab
   const reported = agent.entry.providerSession
-  const rowSessionId = useAppStateValue((s) =>
-    cannotOwnTabName ? undefined : livePaneNameSessionId(s, agent.entry, executionHostId, tab)
+  const rowSessionId = useAppStoreFieldsWhen(
+    !cannotOwnTabName,
+    livePaneNameSessionKeys,
+    (s) => livePaneNameSessionId(s, agent.entry, executionHostId, tab),
+    undefined
   )
   const ownSlot = sessionNameSlotForPane(tab, agent.agentType, rowSessionId)
   // A mirrored tab with a host-published slot already has its owner's resolved name.
@@ -94,11 +107,10 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
       : null,
     Boolean(reported)
   )
-  const structuredTab = useAppStateValue((s) =>
-    cannotOwnTabName
-      ? undefined
-      : structuredChatTabById(s.unifiedTabsByWorktree, agent.tab.worktreeId, agent.tab.id)
-  )
+  const structuredTab = useAppStoreEntry('unifiedTabsByWorktree', worktreeId, (tabs) => {
+    const tab = workspaceTabById(tabs, agent.tab.id)
+    return tab?.contentType === 'agent-session' ? tab : undefined
+  })
   const chatNaming = useStructuredChatTabNaming(structuredTab)
   const homeBot = useBotForChatTab(
     structuredTab ? agent.tab.worktreeId : null,
@@ -107,30 +119,15 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
   // The viewer's own Home is "Home"; every other chat, a teammate's Home too, by the host's name.
   const conversationName =
     structuredTab && isOwnBotHome(homeBot, structuredTab.entityId) ? 'Home' : chatNaming.name
-  // Parse once per render; selectors run on every store write and must stay allocation-free.
   const ownLeafId = cannotOwnTabName ? null : parsePaneKey(agent.paneKey)?.leafId
-  const baselinePaneTitles = useAppStateValue((s) =>
-    cannotOwnTabName ? undefined : s.runtimePaneTitlesByTabId?.[agent.tab.id]
-  )
-  const livePaneTitles = useLiveRuntimePaneTitles(
-    cannotOwnTabName ? null : agent.tab.id,
-    baselinePaneTitles
+  const paneLiveTitle = useLivePaneTitlesValue(tabId, (layout, titles) =>
+    resolveAgentRowPaneLiveTitle(layout, titles, ownLeafId, agent.runtimePaneId)
   )
   const baseTab = liveTab ?? agent.tab
+  // A split pane never takes the tab's title, which follows whichever pane is focused.
   const liveTerminalTitle = useLiveTerminalTabTitle(
-    cannotOwnTabName ? null : agent.tab.id,
+    paneLiveTitle === undefined ? tabId : null,
     baseTab.title
-  )
-  // Select this split pane’s primitive title so sibling focus/title changes cannot rename or re-render its row.
-  const paneLiveTitle = useAppStateValue((s) =>
-    cannotOwnTabName
-      ? undefined
-      : resolveAgentRowPaneLiveTitle(
-          s.terminalLayoutsByTabId?.[agent.tab.id],
-          livePaneTitles,
-          ownLeafId,
-          agent.runtimePaneId
-        )
   )
   // Why: synthetic and same-tab child rows do not own the parent tab's name.
   if (cannotOwnTabName) {

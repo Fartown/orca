@@ -25,6 +25,7 @@ import {
   pdfViewResultSchema,
   documentViewResultSchema,
   fileShareResultSchema,
+  linkOpenResultSchema,
   type BridgeDocumentOpenParams,
   type BridgeFileShareParams,
   type BridgeClipboardMime,
@@ -32,6 +33,7 @@ import {
   type BridgePdfOpenParams
 } from './bridge-native-verbs'
 import { imageResultSchema, type BridgeImageRunParams } from './bridge-image-verbs'
+import { videoSaveResultSchema } from './bridge-video-save-verb'
 import {
   BRIDGE_SPEECH_VERB,
   speechCancelResultSchema,
@@ -72,9 +74,15 @@ export type NativeVerbs = {
   canOpenDocuments: boolean
   openDocument: (params: BridgeDocumentOpenParams) => Promise<void>
   cancelDocument: () => Promise<void>
+  canShareLinks: boolean
+  openPrivateLink: ((url: string) => Promise<boolean>) | null
+  shareLink: (url: string) => Promise<void>
   canShareFiles: boolean
   shareFile: (params: BridgeFileShareParams) => Promise<void>
   cancelFileShare: () => Promise<void>
+  canSaveVideos: boolean
+  saveVideo: (params: BridgeFileShareParams) => Promise<void>
+  cancelVideoSave: () => Promise<void>
   canActOnImages: boolean
   stageImage: (offset: number, base64: string) => Promise<void>
   runImageAction: (params: BridgeImageRunParams) => Promise<void>
@@ -218,12 +226,28 @@ export function useNativeVerbs(): NativeVerbs {
       cancelDocument: async () => {
         await call('native.document.view', { action: 'cancel' }, documentViewResultSchema)
       },
+      canShareLinks: has('native.link.share'),
+      // An older native.link.open may log the full URL if the system rejects it.
+      openPrivateLink: has('native.link.open.private')
+        ? async (url) =>
+            (await call('native.link.open.private', { url }, linkOpenResultSchema)).opened
+        : null,
+      shareLink: async (url) => {
+        await call('native.link.share', { url }, fileShareResultSchema)
+      },
       canShareFiles: has('native.file.share'),
       shareFile: async (params) => {
         await call('native.file.share', { action: 'open', ...params }, fileShareResultSchema)
       },
       cancelFileShare: async () => {
         await call('native.file.share', { action: 'cancel' }, fileShareResultSchema)
+      },
+      canSaveVideos: has('native.video.save'),
+      saveVideo: async (params) => {
+        await call('native.video.save', { action: 'open', ...params }, videoSaveResultSchema)
+      },
+      cancelVideoSave: async () => {
+        await call('native.video.save', { action: 'cancel' }, videoSaveResultSchema)
       },
       canActOnImages: has('native.image.act'),
       stageImage: async (offset, base64) => {

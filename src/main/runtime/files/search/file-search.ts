@@ -11,7 +11,10 @@ import {
   waitForPromiseWithSignal
 } from '../../../../shared/concurrency/abort-signal-reason'
 import { listQuickOpenFiles } from '../../../ipc/filesystem/search/filesystem-list-files'
-import { searchQuickOpenFilePaths as searchHostQuickOpenFilePaths } from '../../../ipc/filesystem/search/filesystem-search-file-paths'
+import {
+  searchQuickOpenFilePaths as searchHostQuickOpenFilePaths,
+  type QuickOpenFilePathSearchResult
+} from '../../../ipc/filesystem/search/filesystem-search-file-paths'
 import { isMobileBinaryPath, isSafeMobileRelativePath } from '../mobile-file-kind'
 import {
   requireRuntimeFileProvider,
@@ -146,13 +149,15 @@ export class RuntimeFileSearch {
       includeIgnored?: boolean
       followSymlinks?: boolean
       allowLegacyIncludeIgnored?: boolean
+      inventorySession?: string
+      awaitRefresh?: boolean
     } = {}
   ): Promise<RuntimeFileListResult> {
     const target = await this.host.resolveRuntimeFileTarget(worktreeSelector)
     const { worktree } = target
     const route = runtimeFileRouteForTarget(target)
     const quickOpenSearchVersion = route.kind === 'ssh' ? 0 : QUICK_OPEN_SEARCH_VERSION
-    const result =
+    const result: QuickOpenFilePathSearchResult =
       !query.trim() || isQuickOpenQueryTooLarge(query) || route.kind === 'ssh'
         ? { paths: [], totalCount: 0, truncated: false }
         : await searchHostQuickOpenFilePaths(worktree.path, this.host.requireStore(), {
@@ -172,7 +177,8 @@ export class RuntimeFileSearch {
       })),
       totalCount: result.totalCount,
       quickOpenSearchVersion,
-      truncated: result.truncated
+      truncated: result.truncated,
+      ...(result.refreshing ? { refreshing: true } : {})
     }
   }
 

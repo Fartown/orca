@@ -49,7 +49,7 @@ vi.mock('../updater/linux-package/linux-update-package-type', () => ({
 vi.mock('../updater/nudges/nudge-campaign', () => ({ fetchNudge: async () => null }))
 vi.mock('../updater/releases/updater-changelog', () => ({ fetchChangelog: async () => null }))
 vi.mock('../updater/updater-lifecycle-diagnostics', () => ({ recordUpdaterLifecycle: vi.fn() }))
-vi.mock('../ipc/pty/provider/kill-all', () => ({ hasInProcessTerminalSessions: () => false }))
+vi.mock('../providers/pty/kill-all', () => ({ hasInProcessTerminalSessions: () => false }))
 
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')
 const arch = Object.getOwnPropertyDescriptor(process, 'arch')

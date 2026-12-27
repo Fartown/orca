@@ -99,27 +99,6 @@ export function resolveEditorFileShareTarget(
   }
 }
 
-/** For surfaces that know the workspace but not an open editor tab (browser pages, doc previews). */
-export function resolveWorkspaceFileShareTarget(
-  state: WorktreeOperationRouteState,
-  input: { worktreeId: string; filePath: string; relativePath: string | null }
-): LanArtifactShareTargetResolution {
-  const host = hostFromRoute(resolveWorktreeOperationRoute(state, input.worktreeId))
-  if (!host.ok) {
-    return host
-  }
-  return {
-    ok: true,
-    target: withWorkspaceRoot(
-      host.executionHostId,
-      input.filePath,
-      input.relativePath === null
-        ? null
-        : deriveLanArtifactShareRoot(input.filePath, input.relativePath)
-    )
-  }
-}
-
 /** A preview keeps the host and root of its minted grant after the selected host changes. */
 export function resolveDocPreviewShareTarget(
   location: DocPreviewGrantLocation,

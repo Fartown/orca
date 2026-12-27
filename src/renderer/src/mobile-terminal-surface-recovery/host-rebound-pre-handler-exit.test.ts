@@ -53,7 +53,7 @@ vi.mock('@/store/index', () => ({
   }
 }))
 
-import { createWorktreeEventRuntime } from '@/hooks/ipc-events/workspace-catalog/worktree-event-runtime'
+import { createWorktreeEventRuntime } from '@/app-shell/ipc-events/workspace-catalog/worktree-event-runtime'
 
 const WORKTREE = 'repo1::/repo1/main'
 const TAB_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'

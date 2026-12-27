@@ -181,7 +181,7 @@ function mini(
     listVisibleProjectGroups: () => [],
     listVisibleProjectHostSetups: () => [],
     listProjects: () => [],
-    getWorktreePs: async () => ({ worktrees: [] }),
+    parts: { overview: { getWorktreePs: async () => ({ worktrees: [] }) } },
     onClientEvent: () => () => undefined,
     notifyMessageArrived: (toHandle: string) => {
       expect(db.db.isTransaction).toBe(false)
@@ -230,7 +230,7 @@ it('stores a live terminal message at its exact mailbox and binds the reply thre
   })
   const result = await receive(terminalMail())
   expect(result.acknowledgment.outcome).toEqual({ kind: 'stored' })
-  expect(db.getMessageById(itemKey.messageId)).toMatchObject({ to_handle: terminalAddress })
+  expect(db.inbox.getMessageById(itemKey.messageId)).toMatchObject({ to_handle: terminalAddress })
   expect(readProjectReplyThread(db, itemKey.conversationId)?.binding).toMatchObject({
     dbox: { address: 'term_dbox_agent' },
     mini: { address: terminalAddress, orcaSessionId: 'terminal-agent-first' }
@@ -245,7 +245,7 @@ it('makes lost contact retryable and rejects mail for a replaced agent in the sa
   }
   const { import: receive } = mini(undefined, undefined, terminal)
   await expect(receive(terminalMail())).rejects.toMatchObject({ code: 'runtime_unavailable' })
-  expect(db.getMessageById(itemKey.messageId)).toBeUndefined()
+  expect(db.inbox.getMessageById(itemKey.messageId)).toBeUndefined()
   terminal.liveness = null
   terminal.issued = false
   await expect(receive(terminalMail())).rejects.toMatchObject({ code: 'runtime_unavailable' })
@@ -256,7 +256,7 @@ it('makes lost contact retryable and rejects mail for a replaced agent in the sa
   terminal.orcaSessionId = 'terminal-agent-replacement'
   const rejected = await receive(terminalMail())
   expect(rejected.acknowledgment.outcome).toEqual({ kind: 'rejected', reason: 'recipient_gone' })
-  expect(db.getMessageById(itemKey.messageId)).toBeUndefined()
+  expect(db.inbox.getMessageById(itemKey.messageId)).toBeUndefined()
 })
 
 it('commits the message and exact custody proof together, including concurrent replay and restart', async () => {
@@ -267,9 +267,9 @@ it('commits the message and exact custody proof together, including concurrent r
     BEGIN SELECT RAISE(ABORT, 'receipt temporarily unavailable'); END;
   `)
   await expect(receiver.import()).rejects.toThrow('receipt temporarily unavailable')
-  expect(db.getPeerMailConversation(item.conversationId)).toBeUndefined()
-  expect(db.getPeerMailMessage(item.messageId)).toBeUndefined()
-  expect(db.getMessageById(item.messageId)).toBeUndefined()
+  expect(db.peerMail.getPeerMailConversation(item.conversationId)).toBeUndefined()
+  expect(db.peerMail.getPeerMailMessage(item.messageId)).toBeUndefined()
+  expect(db.inbox.getMessageById(item.messageId)).toBeUndefined()
   expect(pendingProjectClientMailAcknowledgments(db, pairing)).toEqual([])
   db.db.exec('DROP TRIGGER receipt_failure')
 
@@ -277,27 +277,31 @@ it('commits the message and exact custody proof together, including concurrent r
   const expectedAck = { ...itemKey, outcome: { kind: 'stored' } as const }
   expect(deliveries.map(({ acknowledgment }) => acknowledgment)).toEqual([expectedAck, expectedAck])
   expect(deliveries.filter(({ storedMessage }) => storedMessage)).toHaveLength(1)
-  expect(db.getMessageById(item.messageId)).toMatchObject({
+  expect(db.inbox.getMessageById(item.messageId)).toMatchObject({
     to_handle: 'orca_session_id:mini_native',
     payload: JSON.stringify(mail.binding),
     body: 'Ready for review'
   })
-  expect(db.getPeerMailMessage(item.messageId)).toMatchObject({
+  expect(db.peerMail.getPeerMailMessage(item.messageId)).toMatchObject({
     conversation_id: 'projectconv_59ccbd45e110',
     remote_party: 'orca_session_id:dbox_native'
   })
-  expect(db.listHomePeerMailEnvironments()).toEqual([])
-  expect(db.listPeerConversationIdsWithPendingReplies(pairing.pairingFingerprint)).toEqual([])
+  expect(db.peerMail.listHomePeerMailEnvironments()).toEqual([])
+  expect(db.peerMail.listPeerConversationIdsWithPendingReplies(pairing.pairingFingerprint)).toEqual(
+    []
+  )
 
-  db.enqueueFederationRelay({
+  db.relayQueue.enqueueFederationRelay({
     dispatchId: 'ordinary-task-queue',
     direction: 'to_worker',
     kind: 'project_client_receipt',
     messageId: 'msg_000000000001',
     payload: '{}'
   })
-  db.resetTasks()
-  expect(db.getFederationRelayItem('ordinary-task-queue', 'to_worker', 1)).toBeUndefined()
+  db.resets.resetTasks()
+  expect(
+    db.relayItems.getFederationRelayItem('ordinary-task-queue', 'to_worker', 1)
+  ).toBeUndefined()
   db.close()
   db = new OrchestrationDb(path)
   receiver.repo.displayName = 'Unrelated Project'
@@ -336,7 +340,7 @@ it('persists the authorized grant verdict at commit when revocation wins recipie
   workspace.resolve()
   const rejected = { ...itemKey, outcome: { kind: 'rejected', reason: 'unauthorized' } }
   await expect(arrival).resolves.toMatchObject({ acknowledgment: rejected })
-  expect(db.getMessageById(item.messageId)).toBeUndefined()
+  expect(db.inbox.getMessageById(item.messageId)).toBeUndefined()
   await grants.setEnabled(pairing, true)
   await expect(grants.confirmRevocation(pairing, 2)).resolves.toBe(true)
   await expect(receiver.import()).resolves.toEqual({ acknowledgment: rejected })
@@ -357,7 +361,7 @@ it('rechecks the latest project grouping for the actual recipient workspace befo
   await expect(arrival).resolves.toMatchObject({
     acknowledgment: { ...itemKey, outcome: { kind: 'rejected', reason: 'project_out_of_scope' } }
   })
-  expect(db.getPeerMailMessage(item.messageId)).toBeUndefined()
+  expect(db.peerMail.getPeerMailMessage(item.messageId)).toBeUndefined()
 })
 
 it('leaves no inbox state or custody proof when the authenticated connection changes during preparation', async () => {
@@ -378,21 +382,21 @@ it('leaves no inbox state or custody proof when the authenticated connection cha
   socket.abort(new Error('Shared socket generation changed'))
   workspace.resolve()
   await expect(arrival).rejects.toThrow('Shared socket generation changed')
-  expect(db.getPeerMailConversation(item.conversationId)).toBeUndefined()
-  expect(db.getMessageById(item.messageId)).toBeUndefined()
+  expect(db.peerMail.getPeerMailConversation(item.conversationId)).toBeUndefined()
+  expect(db.inbox.getMessageById(item.messageId)).toBeUndefined()
   expect(pendingProjectClientMailAcknowledgments(db, pairing)).toEqual([])
 })
 
 it('never falls back to a managed worker mailbox even in the shared project', async () => {
   const receiver = mini()
-  const run = db.createRun({
+  const run = db.runs.createRun({
     objective: 'Manage a worker',
     coordinatorHandle: 'term_coord',
     coordinatorPaneKey: null
   })
-  const task = db.createTask({ runId: run.id, spec: 'Worker assignment' })
-  db.updateTaskStatus(task.id, 'ready')
-  db.createDispatchContext({
+  const task = db.tasks.createTask({ runId: run.id, spec: 'Worker assignment' })
+  db.taskStatus.updateTaskStatus(task.id, 'ready')
+  db.dispatches.createDispatchContext({
     taskId: task.id,
     assigneeHandle: mintStructuredWorkerHandle(),
     assigneePaneKey: mintStructuredWorkerPaneKey(sessionId),
@@ -404,7 +408,7 @@ it('never falls back to a managed worker mailbox even in the shared project', as
   await expect(receiver.import()).resolves.toMatchObject({
     acknowledgment: { ...itemKey, outcome: { kind: 'rejected', reason: 'managed_worker' } }
   })
-  expect(db.getMessageById(item.messageId)).toBeUndefined()
+  expect(db.inbox.getMessageById(item.messageId)).toBeUndefined()
 })
 
 it('routes project mail into a Run coordinator mailbox and authorizes its reply while still rejecting its worker', async () => {
@@ -413,19 +417,19 @@ it('routes project mail into a Run coordinator mailbox and authorizes its reply 
     issued: true,
     liveness: { status: 'live', ptyIds: ['pty_fixture'] }
   })
-  const run = db.createRun({
+  const run = db.runs.createRun({
     objective: 'Coordinate a worker',
     coordinatorHandle: terminalAddress,
     coordinatorPaneKey: terminalPane
   })
-  const otherRun = db.createRun({
+  const otherRun = db.runs.createRun({
     objective: 'Unrelated coordinator',
     coordinatorHandle: 'term_other_coord',
     coordinatorPaneKey: null
   })
-  const task = db.createTask({ runId: run.id, spec: 'Worker assignment' })
-  db.updateTaskStatus(task.id, 'ready')
-  db.createDispatchContext({
+  const task = db.tasks.createTask({ runId: run.id, spec: 'Worker assignment' })
+  db.taskStatus.updateTaskStatus(task.id, 'ready')
+  db.dispatches.createDispatchContext({
     taskId: task.id,
     assigneeHandle: mintStructuredWorkerHandle(),
     assigneePaneKey: mintStructuredWorkerPaneKey(sessionId),
@@ -470,7 +474,7 @@ it('routes project mail into a Run coordinator mailbox and authorizes its reply 
       outcome: { kind: 'rejected', reason: 'managed_worker' }
     }
   })
-  expect(db.getMessageById('msg_a1b2c3d4e5f6')).toBeUndefined()
+  expect(db.inbox.getMessageById('msg_a1b2c3d4e5f6')).toBeUndefined()
 })
 
 it('requires Mini to have dispatched the exact reply anchor and keeps the original continuation sequence', async () => {
@@ -503,7 +507,7 @@ it('requires Mini to have dispatched the exact reply anchor and keeps the origin
   }
   const refused = await receiver.import(early)
   expect(refused.acknowledgment.outcome).toEqual({ kind: 'rejected', reason: 'delivery_failed' })
-  expect(db.getMessageById(early.messageId)).toBeUndefined()
+  expect(db.inbox.getMessageById(early.messageId)).toBeUndefined()
   takeProjectPeerReplyBatch(db, { pairing, admits: () => true })
   await expect(receiver.import(early)).resolves.toEqual({ acknowledgment: refused.acknowledgment })
 
@@ -521,7 +525,7 @@ it('requires Mini to have dispatched the exact reply anchor and keeps the origin
     reply_to: 'msg_000000000002',
     body: 'One more check'
   })
-  expect(db.getFederationRelayItem(item.conversationId, 'to_worker', 3)).toBeUndefined()
+  expect(db.relayItems.getFederationRelayItem(item.conversationId, 'to_worker', 3)).toBeUndefined()
   expect(
     pendingProjectClientMailAcknowledgments(db, pairing).map(({ sequence }) => sequence)
   ).toEqual([1, 2, 4])
@@ -653,7 +657,7 @@ it('flushes a queued Mini reply immediately while peerMailPull is in flight with
     expect(returnCalls).toBe(1)
     expect(pullSignal?.aborted).toBe(false)
     await expect
-      .poll(() => db.listPendingFederationRelay(item.conversationId, 'to_home').length)
+      .poll(() => db.relayAcks.listPendingFederationRelay(item.conversationId, 'to_home').length)
       .toBe(0)
     expect(acquire).not.toHaveBeenCalled()
 

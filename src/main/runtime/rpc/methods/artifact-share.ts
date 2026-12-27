@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { MobileArtifactShareRequest } from '../../../../shared/self-hosted-artifacts/mobile-artifact-share'
+import { mobileArtifactShare } from '../../../self-hosted-artifacts/mobile-artifact-share'
 import { listEnvironments } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
 import {
   ARTIFACT_SHARE_RELAY_METHODS,
@@ -15,6 +17,7 @@ import {
   type ArtifactShareListResult
 } from '../../../../shared/self-hosted-artifacts/artifact-share-contract'
 import {
+  ArtifactShareCommentsRequest,
   ArtifactShareCommentsResult,
   ArtifactShareDeleteCommentsRequest,
   ArtifactShareDeleteCommentsResult
@@ -140,6 +143,15 @@ export const ARTIFACT_SHARE_METHODS = [
   defineMethod({
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
+    name: 'artifactShare.mobileFile',
+    params: MobileArtifactShareRequest,
+    handler: mobileArtifactShare
+  }),
+  defineMethod({
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     name: 'artifactShare.hostStatus',
     params: ArtifactShareHostRef,
     handler: (params, context) =>
@@ -155,6 +167,7 @@ export const ARTIFACT_SHARE_METHODS = [
   defineMethod({
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     name: 'artifactShare.lookup',
     params: ArtifactShareFileRequest,
     handler: ({ executionHostId, ...request }, context) =>
@@ -170,6 +183,7 @@ export const ARTIFACT_SHARE_METHODS = [
   defineMethod({
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     name: 'artifactShare.share',
     params: ArtifactShareFileRequest,
     handler: async ({ executionHostId, ...request }, context) => {
@@ -188,6 +202,7 @@ export const ARTIFACT_SHARE_METHODS = [
   defineMethod({
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     name: 'artifactShare.stopWorkspace',
     params: ArtifactShareStopWorkspaceRequest,
     handler: ({ executionHostId, token }, context) =>
@@ -204,8 +219,9 @@ export const ARTIFACT_SHARE_METHODS = [
   defineMethod({
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     name: 'artifactShare.comments',
-    params: ArtifactShareFileRequest,
+    params: ArtifactShareCommentsRequest,
     handler: ({ executionHostId, ...request }, context) =>
       route(
         executionHostId,
@@ -219,6 +235,7 @@ export const ARTIFACT_SHARE_METHODS = [
   defineMethod({
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     name: 'artifactShare.deleteComments',
     params: ArtifactShareDeleteCommentsRequest,
     handler: ({ executionHostId, ...request }, context) =>
@@ -234,6 +251,7 @@ export const ARTIFACT_SHARE_METHODS = [
   defineMethod({
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     name: 'artifactShare.list',
     params: ArtifactShareListRequest,
     handler: (params, context) => listArtifactShareHosts(params, context)
@@ -241,6 +259,7 @@ export const ARTIFACT_SHARE_METHODS = [
   defineMethod({
     permission: 'host-admin',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     name: 'artifactShare.configureLocal',
     params: ArtifactShareConfigureLocalRequest,
     handler: async (params) => {

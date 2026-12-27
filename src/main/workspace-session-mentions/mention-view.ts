@@ -50,6 +50,7 @@ export const MENTION_CLOSE_VIEW = defineMethod({
   name: 'workspaceMentions.closeView',
   permission: 'workspace',
   share: 'not-shared',
+  callers: { phone: 'execution-host', teammate: 'refused' },
   params: mentionCloseViewParams,
   handler: ({ subscriptionId }, ctx) => {
     viewOwner(ctx)
@@ -62,6 +63,7 @@ export const MENTION_OPEN_VIEW = defineStreamingMethod({
   name: 'workspaceMentions.openView',
   permission: 'workspace',
   share: 'not-shared',
+  callers: { phone: 'execution-host', teammate: 'refused' },
   params: mentionOpenViewParams,
   handler: async ({ source }, ctx, emit) => {
     const owner = viewOwner(ctx)

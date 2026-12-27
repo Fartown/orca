@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import { quoteClaudeInsights } from '../../../../../../src/shared/markdown/claude-insight-quotes'
 import { MobileMarkdown } from '../../../../components/markdown/MobileMarkdown'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { useSessionLinkAwareOpenFile } from '../../../../session-status-bot-wake/mobile-session-link-open-context'
@@ -9,5 +10,12 @@ export function MobileNativeChatMarkdown(
   props: Omit<ComponentProps<typeof MobileMarkdown>, 'onOpenFile' | 'chatMath'>
 ): React.JSX.Element {
   const onOpenFile = useSessionLinkAwareOpenFile(useMobileNativeChatOpenFile())
-  return <MobileMarkdown {...props} chatMath onOpenFile={onOpenFile} />
+  return (
+    <MobileMarkdown
+      {...props}
+      content={quoteClaudeInsights(props.content ?? '', props.growing ?? false)}
+      chatMath
+      onOpenFile={onOpenFile}
+    />
+  )
 }

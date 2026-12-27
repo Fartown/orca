@@ -9,7 +9,7 @@ import type {
 import {
   buildActivityTabHostIndex,
   resolveActivityExecutionHostId
-} from '../components/activity/events/activity-event-builder-context'
+} from '../lib/workspace/activity/activity-tab-hosts'
 import { resolveAgentRowPaneLiveTitle } from '../components/dashboard/rows/agent-row-pane-live-title'
 import { canonicalSessionTitleKey, getCanonicalSessionTitle } from '../lib/canonical-session-titles'
 import { isAiVaultTitleAgent } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
@@ -68,10 +68,10 @@ export function useActivitySessionNames(
         target.tab.ptyId
       const worktreeHost = getWorktreeExecutionHostId(target.worktree, target.repo ?? undefined)
       const resolved = resolveActivityExecutionHostId(
-        { worktreeId: target.worktree.id, tab: target.tab },
+        target.tab.id,
         target.entry,
         ptyId,
-        hostIndex
+        hostIndex.get(target.worktree.id)
       )
       if (
         worktreeHost.startsWith('runtime:') &&

@@ -7,9 +7,21 @@ import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly'
 import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
+import type { Root } from 'hast'
+import { visitParents } from 'unist-util-visit-parents'
 import { remarkMarkdownDocLinks } from '../../markdown/documents/markdown-doc-links'
 import { MARKDOWN_FRONT_MATTER_FORMATS } from '../../markdown/source-scanning/markdown-frontmatter'
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../../../../../../shared/github/markdown/github-callouts'
+import {
+  LAYOUT_ATTRIBUTES,
+  LAYOUT_CLASSES
+} from '../../../../../../shared/markdown-embed-blocks/layout-look'
+import { remarkEmbedTags } from '../../../../../../shared/markdown-embed-blocks/remark-embed-tags'
+import {
+  CELL_ATTRIBUTES,
+  COLUMN_TAGS
+} from '../../../../../../shared/markdown-embed-blocks/table-cells'
+import { TEXT_COLORS } from '../../../../../../shared/markdown-embed-blocks/text-colors'
 import { remarkGitHubCallouts } from '../../../../../../shared/markdown/remark-github-callouts'
 import { remarkLineBreaks } from '../../../../../../shared/markdown/remark-line-breaks'
 import { remarkSkipImpossibleGfm } from '../../../../../../shared/markdown/remark-gfm-probes'
@@ -18,6 +30,9 @@ import { remarkAutolinkLiteralProseBoundary } from '@/lib/markdown/remark-autoli
 import { rehypePierreHighlight } from '@/lib/markdown/markdown-code-highlight'
 import { MARKDOWN_MATH_KATEX_SETTINGS } from '../../../../../../shared/markdown/markdown-math-rules'
 import { remarkSingleDollarMath } from '../../../../../../shared/markdown/chat-markdown-math'
+import { splitLongLayoutBlocks } from '@/markdown-embed-blocks/long-layout-blocks'
+import { rehypeCellRoom } from '@/components/markdown-reader/tables/cell-room'
+import { rehypeTextColors } from '@/markdown-embed-blocks/text-colors'
 import {
   escapeLiteralPercent,
   filesystemPathToFileUri
@@ -92,24 +107,51 @@ function remarkLocalFileLinks() {
   }
 }
 
+// Why: GitHub links also jump to `<a name>`; as an id it goes through the same sanitizer and anchor lookup.
+function rehypeNamedAnchorIds() {
+  return (tree: Root): void => {
+    visitParents(tree, 'element', ({ tagName, properties }) => {
+      if (tagName === 'a' && properties.name && !properties.id) {
+        properties.id = properties.name
+      }
+    })
+  }
+}
+
 // Authored ids are prefixed by the sanitizer; heading slugs are not.
 export const MARKDOWN_PREVIEW_HTML_ID_PREFIX = 'user-content-'
 
 const markdownPreviewSanitizeSchema = {
   ...defaultSchema,
   clobberPrefix: MARKDOWN_PREVIEW_HTML_ID_PREFIX,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'details', 'summary', 'kbd', 'sub', 'sup', 'ins'],
+  tagNames: [
+    ...(defaultSchema.tagNames ?? []),
+    'details',
+    'summary',
+    'kbd',
+    'sub',
+    'sup',
+    'ins',
+    'u',
+    'mark',
+    'abbr',
+    'figure',
+    'figcaption',
+    ...COLUMN_TAGS
+  ],
   protocols: {
     ...defaultSchema.protocols,
     // Why: keep file:// through sanitize so the click handler can open the target.
-    href: [...(defaultSchema.protocols?.href ?? []), 'file'],
+    href: [...(defaultSchema.protocols?.href ?? []), 'file', 'tel'],
     // attachment: is inert in a browser; notebook cells map it to the cell's own image data.
-    src: [...(defaultSchema.protocols?.src ?? []), 'file', 'attachment']
+    // A picture inside the document (data:) runs nothing: only `img` keeps its src.
+    src: [...(defaultSchema.protocols?.src ?? []), 'file', 'attachment', 'data']
   },
   attributes: {
     ...defaultSchema.attributes,
     '*': [...(defaultSchema.attributes?.['*'] ?? []), 'id'],
     a: [...(defaultSchema.attributes?.a ?? []), 'href', 'title'],
+    abbr: ['title'],
     blockquote: [
       ...(defaultSchema.attributes?.blockquote ?? []),
       GITHUB_CALLOUT_SANITIZE_ATTRIBUTE
@@ -118,7 +160,12 @@ const markdownPreviewSanitizeSchema = {
       ...(defaultSchema.attributes?.code ?? []),
       ['className', /^language-[\w-]+$/, 'math-inline', 'math-display']
     ],
-    div: [...(defaultSchema.attributes?.div ?? []), ['className', /^language-[\w-]+$/], 'align'],
+    div: [
+      ...(defaultSchema.attributes?.div ?? []),
+      ['className', /^language-[\w-]+$/, ...LAYOUT_CLASSES],
+      ...LAYOUT_ATTRIBUTES,
+      'align'
+    ],
     details: [
       ...(defaultSchema.attributes?.details ?? []),
       'open',
@@ -134,9 +181,13 @@ const markdownPreviewSanitizeSchema = {
     img: [...(defaultSchema.attributes?.img ?? []), 'src', 'alt', 'title', 'width', 'height'],
     input: [...(defaultSchema.attributes?.input ?? []), 'type', 'checked', 'disabled'],
     pre: [...(defaultSchema.attributes?.pre ?? []), ['className', /^language-[\w-]+$/]],
-    span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs(?:-[\w-]+)?$/]],
-    td: [...(defaultSchema.attributes?.td ?? []), 'align'],
-    th: [...(defaultSchema.attributes?.th ?? []), 'align']
+    span: [
+      ...(defaultSchema.attributes?.span ?? []),
+      ['className', /^hljs(?:-[\w-]+)?$/],
+      ['style', TEXT_COLORS]
+    ],
+    td: [...(defaultSchema.attributes?.td ?? []), 'align', ...CELL_ATTRIBUTES],
+    th: [...(defaultSchema.attributes?.th ?? []), 'align', ...CELL_ATTRIBUTES]
   }
 }
 
@@ -146,6 +197,8 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
   remarkSkipImpossibleGfm,
   remarkAutolinkLiteralProseBoundary,
   remarkCjkFriendly,
+  // Before the plugins that rewrite raw HTML, and after the one that replaces the parser.
+  remarkEmbedTags,
   remarkGitHubCallouts,
   remarkLineBreaks,
   remarkGfmTagFilter,
@@ -157,7 +210,11 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
   remarkMarkdownDocLinks
 ]
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [
+  rehypeNamedAnchorIds,
   [rehypeSanitize, markdownPreviewSanitizeSchema],
+  rehypeTextColors,
+  rehypeCellRoom,
+  splitLongLayoutBlocks,
   rehypeSlug
 ]
 export const MARKDOWN_REHYPE_EXPANSION_PLUGINS: MarkdownPluginList = [

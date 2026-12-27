@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { activityThreadMatchesSearchQuery } from '../components/activity/thread-list/activity-thread-grouping'
+import { createActivityThreadSearchMatcher } from '../components/activity/thread-list/activity-thread-grouping'
 import {
   makeActivityResult,
   makeTab,
@@ -19,7 +19,5 @@ it('keeps prompt search while a stable prompt outranks a container alias', () =>
   const threads = makeThreads(makeActivityResult({ entries: { [PANE_KEY]: entry }, tab }))
 
   expect(threads[0].paneTitle).toBe('Investigate activity live prompt search')
-  expect(
-    activityThreadMatchesSearchQuery({ thread: threads[0], searchQuery: 'live prompt search' })
-  ).toBe(true)
+  expect(createActivityThreadSearchMatcher('live prompt search')(threads[0])).toBe(true)
 })

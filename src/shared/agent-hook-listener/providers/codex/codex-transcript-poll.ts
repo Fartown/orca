@@ -24,6 +24,7 @@ import type { AgentHookEventPayload } from '../../listener-event'
 import type { HookListenerState } from '../../listener-state'
 import { buildCodexChildDrivenStatusPayload } from './codex-events'
 import { getOrCreateCodexSubagentRoster, markCodexLeadTurnInterrupted } from './codex-state'
+import { codexFamilySource, withCodexFamilyAgent } from '../../../trae-agent/codex-family'
 
 export type CodexTranscriptPollReads = {
   /** Holds the read buffers' share of the budget; callers release it once the reads are applied or dropped. */
@@ -66,7 +67,7 @@ export async function readCodexTranscriptPoll(
   }
 }
 
-/** Apply polled rollout records without replaying starting hooks; replay ended root turns as Stops skipped for internal subagents. Callers apply only while `original` is still the pane's row. */
+/** Apply polled rollout records without replaying starting hooks; replay ended root turns as the Stops, and rejected root questions as the PostToolUses, Codex never sent. Callers apply only while `original` is still the pane's row. */
 export function pollCodexTranscriptStatus(
   state: HookListenerState,
   original: AgentHookEventPayload,
@@ -76,6 +77,7 @@ export function pollCodexTranscriptStatus(
 ): AgentHookEventPayload | undefined {
   const roster = getOrCreateCodexSubagentRoster(state, original.paneKey)
   const transcript = state.codexSubagentTranscriptByPaneKey.get(original.paneKey)
+  const agent = original.payload.agentType
   const applyIdentities = (): boolean =>
     reads.roster === roster && applyPendingCodexSubagentIdentities(roster, reads.identities)
   if (!transcript?.parent.filePath) {
@@ -85,7 +87,11 @@ export function pollCodexTranscriptStatus(
       ? buildCodexChildDrivenStatusPayload(state, undefined, original.paneKey, {})
       : undefined
     if (payload) {
-      return { ...original, hookEventName: undefined, payload }
+      return {
+        ...original,
+        hookEventName: undefined,
+        payload: withCodexFamilyAgent(payload, agent)
+      }
     }
     return hasPendingCodexSubagentIdentity(roster) ? original : undefined
   }
@@ -97,6 +103,23 @@ export function pollCodexTranscriptStatus(
   const lead = state.codexLeadStateByPaneKey.get(original.paneKey)
   const interrupted = transcript.rootTurn.interrupted && lead?.state !== 'done'
   const envelope = record(body)
+  const replayRootHook = (hook: Record<string, unknown>): AgentHookEventPayload | null => {
+    const replayed = {
+      ...envelope,
+      hook_event_name: undefined,
+      hookEventName: undefined,
+      payload: {
+        ...hook,
+        ...(lead?.sessionId ? { session_id: lead.sessionId } : {}),
+        turn_id: lead?.turnId,
+        transcript_path: transcript.parent.filePath
+      }
+    }
+    // The poll just read this rollout; a replayed hook must not reopen it on the main thread.
+    return withPrefetchedRolloutReads(createPrefetchedRolloutReads(), () =>
+      normalizeHookPayload(state, codexFamilySource(agent), replayed, env)
+    )
+  }
   if (
     !interrupted &&
     envelope &&
@@ -104,22 +127,16 @@ export function pollCodexTranscriptStatus(
     lead.state !== 'done' &&
     codexTranscriptTurnEnd(transcript, lead.turnId)
   ) {
-    const stop = {
-      ...envelope,
-      hook_event_name: undefined,
-      hookEventName: undefined,
-      payload: {
-        hook_event_name: 'Stop',
-        ...(lead.sessionId ? { session_id: lead.sessionId } : {}),
-        turn_id: lead.turnId,
-        transcript_path: transcript.parent.filePath
-      }
-    }
-    // The poll just read this rollout; its replayed Stop must not reopen it on the main thread.
+    return replayRootHook({ hook_event_name: 'Stop' }) ?? undefined
+  }
+  const question = transcript.openQuestion
+  if (!interrupted && envelope && lead?.state === 'waiting' && question?.over) {
     return (
-      withPrefetchedRolloutReads(createPrefetchedRolloutReads(), () =>
-        normalizeHookPayload(state, 'codex', stop, env)
-      ) ?? undefined
+      replayRootHook({
+        hook_event_name: 'PostToolUse',
+        tool_name: question.toolName,
+        tool_use_id: question.callId
+      }) ?? original
     )
   }
   if (!changed && !interrupted) {
@@ -130,5 +147,7 @@ export function pollCodexTranscriptStatus(
   }
   const payload = buildCodexChildDrivenStatusPayload(state, undefined, original.paneKey, {})
   // Why: only a replayed Stop may carry an event name; this row restates the last hook's.
-  return payload ? { ...original, hookEventName: undefined, payload } : undefined
+  return payload
+    ? { ...original, hookEventName: undefined, payload: withCodexFamilyAgent(payload, agent) }
+    : undefined
 }

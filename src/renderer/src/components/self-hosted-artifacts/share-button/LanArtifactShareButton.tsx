@@ -13,7 +13,7 @@ import { useConfirmStopSharing } from '../use-confirm-stop-sharing'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { appStoreActions } from '@/store/actions'
 import {
@@ -22,7 +22,7 @@ import {
   lookupLanArtifactShare,
   shareLanArtifact,
   stopLanArtifactWorkspace,
-  type LanArtifactShareTarget
+  type ConfirmedLanArtifactShareTarget
 } from '../client/lan-artifact-share-client'
 import { lanShareHostLabel, lanShareLabel } from './lan-artifact-share-copy'
 import {
@@ -63,11 +63,12 @@ export function LanArtifactShareButton({
   variant?: ComponentProps<typeof Button>['variant']
   size?: ComponentProps<typeof Button>['size']
 } & LanArtifactShareControl): React.JSX.Element {
+  const t = useTranslate()
   const [ownOpen, setOwnOpen] = useState(false)
   const open = controlledOpen ?? ownOpen
   const setOpen = onOpenChange ?? setOwnOpen
   const [state, dispatch] = useReducer(lanShareReducer, initialLanShareState)
-  const targetRef = useRef<LanArtifactShareTarget | null>(null)
+  const targetRef = useRef<ConfirmedLanArtifactShareTarget | null>(null)
   const sequence = useRef(0)
   const resolveTargetRef = useRef(resolveTarget)
 
@@ -88,10 +89,11 @@ export function LanArtifactShareButton({
       })
       return
     }
-    targetRef.current = resolution.target
+    targetRef.current = null
     try {
       const result = await lookupLanArtifactShare(resolution.target)
       if (current === sequence.current) {
+        targetRef.current = { ...resolution.target, confirmedRootPath: result.file.rootPath }
         dispatch({ type: 'check-succeeded', result })
       }
     } catch (error) {
@@ -122,9 +124,7 @@ export function LanArtifactShareButton({
     try {
       const result = await shareLanArtifact(target)
       dispatch({ type: 'share-succeeded', result })
-      toast.success(
-        translate('auto.components.selfHostedArtifacts.shareButton.created', 'Link created')
-      )
+      toast.success(t('auto.components.selfHostedArtifacts.shareButton.created', 'Link created'))
     } catch (error) {
       dispatch({
         type: 'share-failed',
@@ -142,9 +142,7 @@ export function LanArtifactShareButton({
     dispatch({ type: 'stop-started' })
     try {
       await stopLanArtifactWorkspace(target.executionHostId, workspace.token)
-      toast.success(
-        translate('auto.components.selfHostedArtifacts.shareButton.stopped', 'Sharing stopped')
-      )
+      toast.success(t('auto.components.selfHostedArtifacts.shareButton.stopped', 'Sharing stopped'))
       await check()
     } catch (error) {
       dispatch({ type: 'stop-failed', message: lanArtifactShareErrorMessage(error) })
@@ -223,6 +221,7 @@ function LanArtifactSharePopoverBody({
   onStop: (workspace: ArtifactSharedWorkspace) => void
   onClose: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const confirmStop = useConfirmStopSharing()
   const openSettingsTarget = appStoreActions.openSettingsTarget
   const openSettingsPage = appStoreActions.openSettingsPage
@@ -245,7 +244,7 @@ function LanArtifactSharePopoverBody({
         <h3 className="text-sm font-semibold">{label}</h3>
         <p className="truncate text-xs leading-5 text-muted-foreground">
           {serving
-            ? translate(
+            ? t(
                 'auto.components.selfHostedArtifacts.shareButton.servedByAt',
                 'Served by {{computer}} · {{address}}',
                 {
@@ -253,7 +252,7 @@ function LanArtifactSharePopoverBody({
                   address: serving.host
                 }
               )
-            : translate(
+            : t(
                 'auto.components.selfHostedArtifacts.shareButton.servedBy',
                 'Served by {{computer}}',
                 {

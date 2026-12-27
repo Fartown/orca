@@ -1,3 +1,4 @@
+import type { MarkdownPositionState } from '../../../markdown-review-anchor-recovery/review-anchor-position'
 import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
 import { getCommentBodyLayoutLineCount } from '@/lib/source-control/review/comments/comment-body-line-count'
 
@@ -5,6 +6,7 @@ export type RichMarkdownReviewNotePosition = {
   comment: DiffComment
   top: number
   anchorUnresolved?: boolean
+  anchorState?: MarkdownPositionState
 }
 
 export type RichMarkdownReviewRailState = {

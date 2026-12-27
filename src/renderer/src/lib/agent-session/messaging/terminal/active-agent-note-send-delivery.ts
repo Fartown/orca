@@ -1,4 +1,3 @@
-import type { RuntimeTerminalSend } from '../../../../../../shared/terminal/runtime/runtime-terminal-send-contract'
 import type { RuntimeTerminalSummary } from '../../../../../../shared/terminal/runtime/runtime-terminal-contracts'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { getUtf8ByteLength } from '../../../../../../shared/text/utf8-byte-limits'
@@ -16,7 +15,7 @@ import {
 import {
   resolveRemotePtyOwnerMachine,
   type RemotePtyOwnerMachine
-} from '@/components/terminal-pane/pty-transport/host-ownership/pty-owner-machine-platform'
+} from '@/runtime/hosted-terminals/identity/pty-owner-machine-platform'
 import type { ActiveAgentNotesSendResult } from './active-agent-note-send-result'
 import {
   ACTIVE_AGENT_SEND_RPC_TIMEOUT_MS,
@@ -35,7 +34,7 @@ export async function sendPromptWithLegacyCombinedSend(
   submit = true
 ): Promise<ActiveAgentNotesSendResult> {
   try {
-    const { send } = await callRuntimeRpc<{ send: RuntimeTerminalSend }>(
+    const { send } = await callRuntimeRpc(
       runtimeTarget,
       'terminal.send',
       {
@@ -70,10 +69,12 @@ export async function sendPromptWithGuardedPasteAndEnter(
   options: {
     allowLegacyFallback: boolean
     submit?: boolean
+    beforeReadiness?: () => void
     beforeTerminalSend?: (phase: 'paste' | 'submit') => boolean
   }
 ): Promise<ActiveAgentNotesSendResult> {
   const terminalHandle = terminal.handle
+  options.beforeReadiness?.()
   const initialAgentStatus = await getTerminalAgentSendReadiness(
     runtimeTarget,
     terminalHandle,
@@ -94,7 +95,7 @@ export async function sendPromptWithGuardedPasteAndEnter(
     return { status: 'not-ready', code: 'terminal-send-refused' }
   }
   try {
-    const { send } = await callRuntimeRpc<{ send: RuntimeTerminalSend }>(
+    const { send } = await callRuntimeRpc(
       runtimeTarget,
       'terminal.send',
       {
@@ -139,6 +140,7 @@ export async function sendPromptWithGuardedPasteAndEnter(
     getUtf8ByteLength(pastePayload)
   )
   try {
+    options.beforeReadiness?.()
     const submitAgentStatus = await getTerminalAgentSendReadiness(
       runtimeTarget,
       terminalHandle,
@@ -167,7 +169,7 @@ export async function sendPromptWithGuardedPasteAndEnter(
     if (options.beforeTerminalSend?.('submit') === false) {
       return { status: 'partial-submit-failed', code: 'submit-send-refused' }
     }
-    const { send } = await callRuntimeRpc<{ send: RuntimeTerminalSend }>(
+    const { send } = await callRuntimeRpc(
       runtimeTarget,
       'terminal.send',
       {

@@ -3,7 +3,6 @@ import type { Repo } from '../repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../project/host-setup/project-host-setup-projection'
 import {
   buildProjectGroupingIndex,
-  buildProjectOwnershipIndex,
   buildProjectSections,
   getDisplayedProjectGroupingForRepo,
   getProjectGroupingForRepo
@@ -65,7 +64,6 @@ describe('project sections grouped by display name', () => {
     expect(result.sections[0][1].activityItems).toEqual(result.items)
     expect(result.sections[0][1].repoIds).toEqual(new Set(['local', 'mini', 'dbox']))
     expect(result.sections[0][1].repo?.id).toBe('local')
-    expect(buildProjectOwnershipIndex(result.args).size).toBe(3)
     expect(new Set(result.projection.setups.map((setup) => setup.projectId)).size).toBe(3)
     expect(getProjectGroupingForRepo('dbox', result.repoMap, result.projectIndex).key).toBe(
       'project:repo:dbox'

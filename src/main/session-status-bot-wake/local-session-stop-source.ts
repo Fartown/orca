@@ -54,7 +54,7 @@ function describeLocalStop(
         .getSshTargets?.()
         .find((target) => target.id === row.connectionId)
     : undefined
-  const label = runtime.getWorkspaceLabel(
+  const label = runtime.parts.sessions.getWorkspaceLabel(
     place.worktreeId,
     place.sshHostId ?? LOCAL_EXECUTION_HOST_ID
   )

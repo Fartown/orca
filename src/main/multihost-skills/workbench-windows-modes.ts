@@ -1,3 +1,4 @@
+import { limits } from './workbench-limits'
 import { lstat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { z } from 'zod'
@@ -31,12 +32,12 @@ async function modeRecords(path: string) {
   if (!(await directory(dirname(path))) || !(await statIfPresent(path))) {
     return []
   }
-  const { bytes } = await safeBytes(path, 2 * 1024 * 1024)
+  const { bytes } = await safeBytes(path, 16 * 1024 * 1024)
   return z
     .array(
       z.strictObject({
         directoryId: z.string(),
-        paths: z.array(z.string().max(1024)).max(512)
+        paths: z.array(z.string().max(1024)).max(limits.maximumFiles)
       })
     )
     .max(2)

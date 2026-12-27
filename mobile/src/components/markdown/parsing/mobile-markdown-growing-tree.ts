@@ -2,7 +2,15 @@ import type { Root, RootContent } from 'mdast'
 import type { Token } from '../blocks/mobile-markdown-code-nodes'
 import { hasDetailsSectionTag } from '../blocks/mobile-markdown-details'
 import type { MathEnv } from '../math/mobile-markdown-math'
+import { blocksInsideTags } from '../../../markdown-embed-blocks/mobile-layout-tags'
 import { markdownTokens, parseMobileMarkdownTree } from './mobile-markdown-tree'
+
+const rootSettledCounts = new WeakMap<Root, number>()
+
+/** How many leading blocks of `root` came unchanged from an append-only growing parse. */
+export function mobileMarkdownSettledCount(root: Root): number {
+  return rootSettledCounts.get(root) ?? 0
+}
 
 /** One parse's finished blocks, kept for the next parse of the same text grown longer. */
 export type MobileMarkdownTreeCache = {
@@ -25,13 +33,19 @@ const CONTINUES_AFTER_BLANK = new Set(['bullet_list_open', 'ordered_list_open', 
 /** The token index where the last finished block ends (0: none yet): before a top-level block that has a blank line above it,
  *  under a block no later line can join, and above the block holding a waiting math opener. Text added later starts no earlier. */
 function finishedSplit(tokens: readonly Token[], waitingMathLine = Infinity): number {
+  const inside = blocksInsideTags(tokens)
   let split = 0
   let above: Token | undefined
   for (const [index, token] of tokens.entries()) {
     if (token.level !== 0 || token.nesting === -1 || !token.map) {
       continue
     }
-    if (above?.map && above.map[1] < token.map[0] && !CONTINUES_AFTER_BLANK.has(above.type)) {
+    if (
+      above?.map &&
+      above.map[1] < token.map[0] &&
+      !CONTINUES_AFTER_BLANK.has(above.type) &&
+      !inside.has(index)
+    ) {
       split = index
     }
     if (token.map[1] > waitingMathLine) {
@@ -86,6 +100,14 @@ export function parseGrowingMobileMarkdownTree(
     previous.link === link &&
     source.startsWith(previous.source)
   let { settled, line, offset } = resume ? previous : NOTHING_SETTLED
+  const growingResult = (tail: Root) => {
+    const root: Root = { type: 'root', children: [...settled, ...tail.children] }
+    rootSettledCounts.set(root, settled.length)
+    return {
+      root,
+      cache: { source, chatMath, documentImages, link, settled, line, offset }
+    }
+  }
   const env: MathEnv & { references?: unknown; footnotes?: unknown } = { chatMath }
   const unfinished = offset === 0 ? source : source.slice(offset)
   let tokens = markdownTokens(unfinished, env)
@@ -125,10 +147,7 @@ export function parseGrowingMobileMarkdownTree(
     }
     shiftNodePositions(tail, line)
     link(tail)
-    return {
-      root: { type: 'root', children: [...settled, ...tail.children] },
-      cache: { source, chatMath, documentImages, link, settled, line, offset }
-    }
+    return growingResult(tail)
   }
   const tail = parseMobileMarkdownTree(
     unfinished,
@@ -142,8 +161,5 @@ export function parseGrowingMobileMarkdownTree(
   }
   shiftNodePositions(tail, line)
   link(tail)
-  return {
-    root: { type: 'root', children: [...settled, ...tail.children] },
-    cache: { source, chatMath, documentImages, link, settled, line, offset }
-  }
+  return growingResult(tail)
 }

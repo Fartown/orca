@@ -14,6 +14,7 @@ type Upload = {
   expectedLength: number
   receivedLength: number
   workspaceId?: string
+  expectedWorkspacePath?: string
 }
 type Session = { owner: string; access: 'read' | 'write'; upload?: Upload; packet?: string }
 
@@ -91,7 +92,11 @@ export function workbenchTransfers(ctx: TransferContext, access: Session['access
         throw new Error('Incomplete Skills upload.')
       }
       session.upload = undefined
-      return { workspaceId: upload.workspaceId, packet: upload.chunks.join('') }
+      return {
+        workspaceId: upload.workspaceId,
+        expectedWorkspacePath: upload.expectedWorkspacePath,
+        packet: upload.chunks.join('')
+      }
     },
     result(id: string | undefined, result: unknown): WorkbenchTransferPage {
       const packet = packWorkbenchValue(result)

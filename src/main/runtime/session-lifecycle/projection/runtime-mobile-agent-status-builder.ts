@@ -17,9 +17,11 @@ import {
   resolveRuntimeHookLiveAgentRow,
   selectRuntimeHookAgentRowForPane
 } from './runtime-mobile-agent-status-projection'
-// oxlint-disable-next-line import/no-duplicates -- fork: one-line imports keep this upstream file within max-lines
-import type { RuntimeLeafRecord } from '../../terminal/records/runtime-terminal-state-records'
-import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
+import { publishedSessionFields } from './published-session-fields'
+import type {
+  RuntimeLeafRecord,
+  RuntimePtyWorktreeRecord
+} from '../../terminal/records/runtime-terminal-state-records'
 import type { RuntimeAgentRowSnapshot } from '../../workspaces/process-listing/runtime-hook-agent-row-selection'
 import { restatedShownDone } from './restated-shown-done'
 import { resolveFallbackDoneAgentStatusFields as fallbackDoneFields } from '../../../mobile-terminal-surface-recovery/fallback-done-agent-status'
@@ -57,17 +59,7 @@ export function buildRuntimeMobileAgentStatus(
   if (!pty?.lastAgentStatus && !retained && !hookRow.agentType && !hookRow.providerSession) {
     return {}
   }
-  const providerSession = hookRow.providerSession
-    ? {
-        providerSession: hookRow.providerSession,
-        ...(hookRow.orcaSessionId !== undefined ? { orcaSessionId: hookRow.orcaSessionId } : {})
-      }
-    : retained?.providerSession
-      ? {
-          providerSession: retained.providerSession,
-          ...(retained.orcaSessionId !== undefined ? { orcaSessionId: retained.orcaSessionId } : {})
-        }
-      : {}
+  const providerSession = publishedSessionFields(hookRow.providerSession ? hookRow : retained)
   const leaf = host.getLeaf(tab)
   const trackerOnlyTitle = host.getTrackedTitle(pty?.ptyId ?? leaf?.ptyId ?? null)
   // Pane titles win: a phone or CLI rename stamps pty.title with a name that says nothing of the agent.

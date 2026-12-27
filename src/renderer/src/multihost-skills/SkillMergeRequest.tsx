@@ -9,10 +9,12 @@ import {
 } from '@/components/right-sidebar/hosted-review/provider-actions/hosted-review-create-failure-copy'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
+  callSkillHost,
   getReachableSkillTarget,
   type SkillHost,
   type SkillHostWorkspace
 } from './skill-host-client'
+import type { RpcMethodName } from '../../../shared/rpc-contract/rpc-params-catalog.generated'
 import type { GitStatusResult } from '../../../shared/git/status/git-status-types'
 import type {
   HostedReviewCreationEligibility,
@@ -48,7 +50,7 @@ export function SkillMergeRequest({
     return null
   }
   const selectors = { worktree: `id:${project.id}`, repo: project.repoId }
-  const rpc = <T,>(method: string, params: unknown) =>
+  const rpc = <T,>(method: RpcMethodName, params: unknown): Promise<T> =>
     callRuntimeRpc<T>(getReachableSkillTarget(host), method, params, {
       wake: false,
       expectedEnvironmentPairingRevision: host.pairingRevision,
@@ -104,10 +106,11 @@ export function SkillMergeRequest({
       const next = await check()
       if (action === 'publish' && (next.nextAction === 'publish' || next.nextAction === 'push')) {
         await checkedStatus()
-        await rpc('git.push', {
-          worktree: selectors.worktree,
-          publish: next.nextAction === 'publish'
-        })
+        await callSkillHost(
+          host,
+          { scope: 'project', action: 'publish', branch, commit },
+          project.id
+        )
         await check()
       }
       if (action === 'create' && next.canCreate) {
@@ -170,11 +173,19 @@ export function SkillMergeRequest({
             >
               {t('multihostSkills.checkReview', 'Check review availability')}
             </Button>
-            {(eligibility?.nextAction === 'publish' || eligibility?.nextAction === 'push') && (
-              <Button size="sm" disabled={!canAct} onClick={() => void run('publish')}>
-                {t('multihostSkills.publishBranch', 'Push {{branch}}', { branch })}
-              </Button>
-            )}
+            {(eligibility?.nextAction === 'publish' || eligibility?.nextAction === 'push') &&
+              (host.managementSupported ? (
+                <Button size="sm" disabled={!canAct} onClick={() => void run('publish')}>
+                  {t('multihostSkills.publishBranch', 'Push {{branch}}', { branch })}
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    'multihostSkills.publishUpgrade',
+                    'Update Orca on this host to push the reviewed commit.'
+                  )}
+                </p>
+              ))}
             {eligibility?.canCreate && (
               <Button
                 size="sm"

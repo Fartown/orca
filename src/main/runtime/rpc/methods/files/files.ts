@@ -69,7 +69,9 @@ export const FILE_METHODS = [
         {
           includeIgnored: params.includeIgnored,
           followSymlinks: params.followSymlinks,
-          ...(params.allowLegacyIncludeIgnored ? { allowLegacyIncludeIgnored: true } : {})
+          ...(params.allowLegacyIncludeIgnored ? { allowLegacyIncludeIgnored: true } : {}),
+          ...(params.inventorySession ? { inventorySession: params.inventorySession } : {}),
+          ...(params.awaitRefresh ? { awaitRefresh: true } : {})
         }
       )
       const maxContentBytes = remoteFileContentBudget(clientKind, requestId)
@@ -102,7 +104,8 @@ export const FILE_METHODS = [
         params.staged === true,
         params.navigation ?? 'caller',
         params.oldPath || undefined,
-        params.allowTaskFolderMembers
+        params.allowTaskFolderMembers,
+        params.matchTrackedLetterCase
       )
   }),
   defineMethod({

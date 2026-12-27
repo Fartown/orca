@@ -77,7 +77,11 @@ describe('orca artifacts comments', () => {
     async (command) => {
       vi.stubEnv('ORCA_ENVIRONMENT', 'unrelated-environment')
       runtimeClientConstructorMock.mockClear()
-      callMock.mockResolvedValue(okFixture('comments', { host: HOST, comments: [] }))
+      callMock.mockImplementation(async (method: string) =>
+        method === 'artifactShare.comments'
+          ? okFixture('comments', { host: HOST, comments: [] })
+          : okFixture('catalog', { worktrees: [], folderWorkspaces: [] })
+      )
 
       await main([...command.split(' '), 'docs/plan.md', '--json'], '/work/site')
 

@@ -1,12 +1,10 @@
+import type { AcpSessionStartOptions } from '../protocol/acp-session-setup'
 import type { AcpLaunchSpec } from './acp-launch-contract'
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+import { isPlainRecord } from '../../../shared/validation/plain-record'
 
 function appendedPrompt(antigravity: Record<string, unknown>): string | undefined {
   const prompt = antigravity.systemPrompt
-  return record(prompt) && typeof prompt.append === 'string' ? prompt.append : undefined
+  return isPlainRecord(prompt) && typeof prompt.append === 'string' ? prompt.append : undefined
 }
 
 /** Later layers win, but Antigravity takes one appended prompt, so every layer's text is kept. */
@@ -19,7 +17,7 @@ export function acpSessionStartMeta(
     const base = meta.antigravity
     const added = layer?.antigravity
     meta = { ...meta, ...layer }
-    if (record(base) && record(added)) {
+    if (isPlainRecord(base) && isPlainRecord(added)) {
       const append = [appendedPrompt(base), appendedPrompt(added)].filter(Boolean).join('\n\n')
       meta.antigravity = { ...base, ...added, ...(append ? { systemPrompt: { append } } : {}) }
     }
@@ -31,7 +29,7 @@ export function acpSessionStartMeta(
 function withoutAntigravitySystemPrompt(
   meta: Readonly<Record<string, unknown>> | undefined
 ): Readonly<Record<string, unknown>> | undefined {
-  if (!meta || !record(meta.antigravity) || !('systemPrompt' in meta.antigravity)) {
+  if (!meta || !isPlainRecord(meta.antigravity) || !('systemPrompt' in meta.antigravity)) {
     return meta
   }
   const { systemPrompt: _dropped, ...antigravity } = meta.antigravity
@@ -42,7 +40,7 @@ function withoutAntigravitySystemPrompt(
   return Object.keys(rest).length > 0 ? rest : undefined
 }
 
-/** Session-open `_meta` and `additionalDirectories` for `session/new`, `load`, and `resume`. */
+/** Session-open `systemPrompt`, `_meta` and `additionalDirectories` for `session/new`, `load`, and `resume`. */
 export function acpSessionOpenFields(
   launch: {
     spec: Pick<AcpLaunchSpec, 'sessionMeta'>
@@ -50,11 +48,15 @@ export function acpSessionOpenFields(
     resumeSessionMeta?: Readonly<Record<string, unknown>>
     sessionMetaOptional?: true
     additionalDirectories?: readonly string[]
+    systemPrompt?: AcpSessionStartOptions['systemPrompt']
   },
   resolvedMeta: Readonly<Record<string, unknown>> | undefined,
   sessionMetaRefused: boolean,
   resume: boolean
-): { _meta?: Record<string, unknown>; additionalDirectories?: string[] } {
+): Pick<AcpSessionStartOptions, 'systemPrompt'> & {
+  _meta?: Record<string, unknown>
+  additionalDirectories?: string[]
+} {
   const launchMeta = sessionMetaRefused
     ? undefined
     : resume
@@ -62,6 +64,7 @@ export function acpSessionOpenFields(
       : launch.sessionMeta
   const openResolvedMeta = resume ? withoutAntigravitySystemPrompt(resolvedMeta) : resolvedMeta
   return {
+    ...(launch.systemPrompt ? { systemPrompt: launch.systemPrompt } : {}),
     ...acpSessionStartMeta(launch.spec, openResolvedMeta, launchMeta),
     ...(!sessionMetaRefused && launch.additionalDirectories?.length
       ? { additionalDirectories: [...launch.additionalDirectories] }

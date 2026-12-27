@@ -19,6 +19,7 @@ import type { CommitMessagePlan } from '../../../shared/source-control/ai/genera
 import { isNamingOnlyTextAgent } from '../../../shared/source-control/ai/generation/commit-message-agent-spec'
 import { wslDistroForCommand } from '../../../shared/file-access/wsl-paths'
 import { CODEX_DISABLE_PLUGINS_ARGS } from '../../codex-cli/codex-read-only-app-server-args'
+import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
 import { guestUncPath, wslGuestShellPaths } from '../../wsl/filesystem/wsl-guest-drive-path'
 import { TEXT_TASK_DIRECTORY } from '../prompts/source-control-prompt-files'
@@ -75,7 +76,6 @@ function dshPolicy(
 ): CommitMessagePlan<GenerationArgument> {
   const plugin = `export const inject = ['tools']\nexport function apply(ctx) {\n  ctx.tools.guard(exec => exec.name === 'read' ? undefined : 'This text task permits only file reads')\n  ctx.provide('orcaTextReadPolicy', Object.freeze({}))\n}\n`
   const patch = JSON.stringify([
-    { id: 'tools', config: { mode: 'native' } },
     {
       insert: [{ id: 'orca-text-read-policy', name: `${TEXT_TASK_DIRECTORY}/text-task-policy.mjs` }]
     },
@@ -177,7 +177,7 @@ export function prepareSourceControlReadOnlyPlan(input: {
     if (input.agentId === 'dsh') {
       return dshPolicy(plan)
     }
-    if (input.agentId !== 'codex') {
+    if (!isCodexFamilyAgent(input.agentId)) {
       return plan
     }
     const raw = await probe([

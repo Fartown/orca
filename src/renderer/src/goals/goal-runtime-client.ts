@@ -28,7 +28,8 @@ import type {
   GoalRebindParams,
   GoalSpecRevision,
   GoalStatus,
-  GoalSummary
+  GoalSummary,
+  GoalRpcParams
 } from '../../../shared/goals/goal-control-contract'
 import {
   GoalDetailResult,
@@ -58,6 +59,8 @@ export class GoalRuntimeUnsupportedError extends Error {
 type HostScopedParams<T> = Omit<T, 'authorityExecutionHostId'>
 
 /** Each client pins its execution host for the whole asynchronous operation. */
+type GoalMethodName = keyof typeof GoalRpcParams
+
 export class GoalRuntimeClient {
   readonly target: RuntimeClientTarget
   readonly authorityExecutionHostId: string
@@ -160,14 +163,14 @@ export class GoalRuntimeClient {
   }
 
   private async call<TSchema extends z.ZodType>(
-    method: string,
+    method: GoalMethodName,
     params: Record<string, unknown>,
     schema: TSchema
   ): Promise<z.infer<TSchema>> {
     return schema.parse(await this.callRaw(method, params))
   }
 
-  private async callRaw(method: string, params: Record<string, unknown>): Promise<unknown> {
+  private async callRaw(method: GoalMethodName, params: Record<string, unknown>): Promise<unknown> {
     try {
       return await callRuntimeRpc<unknown>(this.target, method, {
         ...params,

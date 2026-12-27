@@ -3,6 +3,9 @@ import { ChevronDown, ChevronRight, GitBranch } from 'lucide-react'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { MultiRepoWorkspaceStatusSnapshot } from '../../../../../shared/project/source-control/multi-repo-source-control-types'
+import type { WorkspaceNestedReposStatus } from '../../../../../shared/nested-repo-source-control/types'
+import { getWorkspaceNestedRepos } from '@/nested-repo-source-control/nested-repo-source-control-client'
+import { NestedReposIncompleteNotice } from '@/components/nested-repo-source-control/NestedReposIncompleteNotice'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 
@@ -17,43 +20,56 @@ export function FolderWorkspaceNestedReposSection({
 }: FolderWorkspaceNestedReposSectionProps): React.JSX.Element | null {
   const [read, setRead] = useState<{
     folderPath: string
-    snapshot: MultiRepoWorkspaceStatusSnapshot | null
+    status: WorkspaceNestedReposStatus | null
   } | null>(null)
+  const [reloadTick, setReloadTick] = useState(0)
 
   const isLocalFolder =
     !folderWorkspace.connectionId &&
     (!folderWorkspace.executionHostId ||
       folderWorkspace.executionHostId === LOCAL_EXECUTION_HOST_ID)
   const { folderPath, taskFolderMembers } = folderWorkspace
-  const snapshot = isLocalFolder && read?.folderPath === folderPath ? read.snapshot : null
+  const status = isLocalFolder && read?.folderPath === folderPath ? read.status : null
+  const refresh = (): void => setReloadTick((current) => current + 1)
 
   useEffect(() => {
     if (!isLocalFolder) {
       return
     }
     let active = true
-    const settle = (next: MultiRepoWorkspaceStatusSnapshot | null): void => {
+    const settle = (next: WorkspaceNestedReposStatus | null): void => {
       if (active) {
-        setRead({ folderPath, snapshot: next })
+        setRead({ folderPath, status: next })
       }
     }
-    void window.api.projects
-      .getMultiRepoStatus({
+    void getWorkspaceNestedRepos(
+      { kind: 'local' },
+      {
         workspaceRoot: folderPath,
         explicitMembers: taskFolderMembers,
-        discoverNested: true
-      })
-      .then(settle, () => settle(null))
+        discoverNested: true,
+        includeRoot: true
+      }
+    ).then(settle, () => settle(null))
     return () => {
       active = false
     }
-  }, [isLocalFolder, folderPath, taskFolderMembers, refreshTick])
+  }, [isLocalFolder, folderPath, taskFolderMembers, refreshTick, reloadTick])
 
+  const snapshot = status?.snapshot ?? null
+  const incomplete = status?.incomplete ?? null
   if (!snapshot || snapshot.repositories.length === 0) {
-    return null
+    return incomplete ? (
+      <NestedReposIncompleteNotice reason={incomplete} onRefresh={refresh} />
+    ) : null
   }
 
-  return <RepositoryStatusList snapshot={snapshot} />
+  return (
+    <div className="space-y-2">
+      {incomplete ? <NestedReposIncompleteNotice reason={incomplete} onRefresh={refresh} /> : null}
+      <RepositoryStatusList snapshot={snapshot} />
+    </div>
+  )
 }
 
 export function RepositoryStatusList({

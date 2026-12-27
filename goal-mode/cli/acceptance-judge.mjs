@@ -148,6 +148,7 @@ const AGENTS = { ...GOAL_AGENT_PROVIDERS }
  */
 if (process.env.ORCA_GOAL_JUDGE_TEST_AGENT) {
   AGENTS[process.env.ORCA_GOAL_JUDGE_TEST_AGENT] = {
+    command: process.env.ORCA_GOAL_JUDGE_TEST_AGENT,
     args: (prompt, { outFile }) => ['--output-last-message', outFile, prompt],
     read: async ({ outFile }) => (await fs.readFile(outFile, 'utf8')).trim() || null
   }
@@ -164,7 +165,7 @@ async function main(argv) {
   // (c) 只有「一个输入开关都没给」才是用法错误;读不出内容是「没判成」,由 inconclusiveAll 交代。
   if (!criteriaFile && !flags.criteria && !flags['items-file']) {
     process.stderr.write(
-      '用法: acceptance-judge --criteria "验收标准" | --criteria-file 路径 | --items-file 路径 [--cwd 目录] [--agent claude|codex] [--timeout 秒] [--sandbox 模式]\n' +
+      `用法: acceptance-judge --criteria "验收标准" | --criteria-file 路径 | --items-file 路径 [--cwd 目录] [--agent ${Object.keys(GOAL_AGENT_PROVIDERS).join('|')}] [--timeout 秒] [--sandbox 模式]\n` +
         '退出码: 0 通过 · 1 未通过 · 3 无法判定(裁判起不来/没给出判词/判不完)\n' +
         '--items-file 为条目模式:{"items":[{"id","description"}],"notes"},判词逐条按 id 给出\n' +
         '--criteria-file 为整体模式:裁判对目标正文整体判定,判词以 PASS / FAIL / INCONCLUSIVE 开头\n'
@@ -216,7 +217,7 @@ async function main(argv) {
     const prompt = wholeGoal
       ? TEMPLATE(criteria, gateChanges.trim())
       : ITEM_TEMPLATE(itemsPromptSection(items, itemSpec.notes), gateChanges.trim())
-    const result = await runAgent(agentName, agent.args(prompt, { outFile, cwd, sandbox }), {
+    const result = await runAgent(agent.command, agent.args(prompt, { outFile, cwd, sandbox }), {
       cwd,
       timeoutMs
     })

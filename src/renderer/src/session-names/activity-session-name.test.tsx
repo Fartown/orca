@@ -8,7 +8,7 @@ import { buildActivityEvents } from '../components/activity/events/activity-even
 import { makeRepo, makeTab, makeWorktree, PANE_KEY, LEAF_ID } from './activity-test-fixtures'
 import { sessionNameStore } from './session-name-store'
 import { acceptedAgentStatuses } from '../store/slices/agent-status/status-ownership/accepted-agent-statuses'
-import { createAgentStatusEventApplicator } from '../hooks/ipc-events/agent-status/agent-status-event-applicator'
+import { createAgentStatusEventApplicator } from '../app-shell/ipc-events/agent-status/agent-status-event-applicator'
 import type {
   AiVaultSessionTitlesArgs,
   AiVaultSessionTitlesResult
@@ -301,7 +301,8 @@ it('real IPC timing through the mounted Activity cache keeps latest B and histor
   const apply = createAgentStatusEventApplicator({
     pendingAgentStatusEvents: [],
     transientClearWatermarkByConnectionId: new Map(),
-    enqueuePendingAgentStatus: vi.fn()
+    enqueuePendingAgentStatus: vi.fn(),
+    missedPanes: { note: vi.fn(), settled: vi.fn() }
   })
   const sendDone = (id: string, receivedAt: number) =>
     apply({

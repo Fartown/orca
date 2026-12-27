@@ -5,11 +5,22 @@
  * Same shape as build-goal-driver.mjs: a self-contained bundle resolved from out/ in dev and
  * from extraResources when packaged. The Orca app serves these files; readers never need Orca.
  */
+import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { compile } from 'tailwindcss'
+import { HTML_BOX_FRAME_PAGE } from '../../src/shared/markdown-embed-blocks/html-box-frame.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const RENDERER_SRC = join(ROOT, 'src', 'renderer', 'src')
@@ -18,6 +29,7 @@ const VIEWER_DIR = join(RENDERER_SRC, 'components', 'self-hosted-artifacts', 'sh
 const OUT_DIR =
   process.env.ORCA_ARTIFACT_SHARE_VIEWER_OUT_DIR ?? join(ROOT, 'out', 'artifact-share-viewer')
 const APP_STYLES_MODULE = 'orca-share-viewer-app-styles.css'
+const EMBED_BLOCKS_DIR = join(RENDERER_SRC, 'markdown-embed-blocks')
 const require = createRequire(import.meta.url)
 
 /** How the page uses each sheet main.css imports; a new import fails the build until classified. */
@@ -47,33 +59,78 @@ const VIEWER_STAND_INS = [
     specifiers: ['@/store', '@/store/index', '@/store/use-app-store-keys', '@/store/actions'],
     file: 'viewer-store-shim.ts',
     importers: [
-      'components/editor/markdown/navigation/MarkdownTableOfContentsPanel.tsx',
-      'components/editor/diagrams/use-mermaid-diagram-expand.ts',
-      'components/editor/diagrams/DiagramViewerModal.tsx',
       'components/editor/document-images/PanZoomImageDialog.tsx',
-      'components/editor/viewer-viewport/use-image-preview-close-shortcut.ts',
-      'components/self-hosted-artifacts/share-viewer/ShareViewerPage.tsx'
+      'components/editor/viewer-viewport/use-image-preview-close-shortcut.ts'
     ]
   },
   {
-    specifiers: ['@/components/floating-terminal/workspace/floating-workspace-terminal-actions'],
+    specifiers: ['@/store/workspaces/floating/floating-workspace-terminal-actions'],
     file: 'viewer-floating-panel-shim.ts',
     importers: ['components/editor/viewer-viewport/viewer-zoom-request.ts']
   },
   {
     specifiers: ['@/lib/browser/navigation/app-http-link-open'],
     file: 'viewer-app-link-shim.ts',
-    importers: ['components/diff-comments/DiffCommentCard.tsx']
+    importers: [
+      'components/diff-comments/DiffCommentCard.tsx',
+      'markdown-embed-blocks/html-box-run.ts',
+      'markdown-embed-blocks/board/use-board-clicks.ts'
+    ]
   }
 ]
 
+/**
+ * Parts of the page in a file of their own beside the page script, fetched by the first document
+ * that needs them: the name `importShareViewerFile` loads it by, and the module it holds.
+ */
+const LAZY_FILES = {
+  board: 'board/Board.tsx',
+  'html-box': 'HtmlBoxEmbedBlock.tsx'
+}
+
+/** What the app imports when a document needs it: the entry point, by the file it becomes here. */
+const LAZY_IMPORTS = {
+  diagrams: 'pele/lazy',
+  math: 'katex',
+  'html-lines': join(ROOT, 'src/shared/self-hosted-artifacts/html-source-lines.ts')
+}
+const LAZY_IMPORT_NAMES = [
+  [/^pele\/lazy$/, 'diagrams'],
+  [/^katex$/, 'math'],
+  [/\/html-source-lines$/, 'html-lines']
+]
+/** Fetched by its address, for the first document with code in it. */
+const HIGHLIGHTER = 'highlights'
+const HIGHLIGHTER_SOURCE = createRequire(import.meta.url).resolve(
+  '@pierre/highlights/highlights.wasm'
+)
+
+/** What the page script lends those files, so React and the app's own parts ship once. */
+const LENT_MODULES = [
+  'react',
+  'react/jsx-runtime',
+  'react-dom',
+  'sonner',
+  '@/components/self-hosted-artifacts/share-viewer/reader/share-history',
+  '@/components/ui/button',
+  '@/components/ui/LoadingSpinner',
+  '@/components/ui/portal-container-context',
+  '@/components/ui/tooltip',
+  '@/i18n/use-translate',
+  '@/lib/class-names',
+  '@/markdown-embed-blocks/embed-surface',
+  '@/markdown-embed-blocks/use-printing'
+]
+const LENT_MODULES_GLOBAL = '__orcaShareViewerModules'
+
+/** A reader on a phone loads all of it; one import of the app's store or locales is many times this. */
+const MAX_SCRIPT_BYTES = 2_000_000
+
 /** App rules the page depends on; upstream moving a sheet out of the bundle fails the build instead of unstyling the page. */
 const REQUIRED_STYLE_RULES = [
-  /\.rich-markdown-review-note-layer\{position:absolute/,
-  /\.rich-markdown-review-note-card\{position:absolute/,
   /\.orca-diff-comment-card\{/,
   /\.markdown-preview\{/,
-  /\.markdown-toc-panel\{/,
+  /\.share-panel\{/,
   /\.katex\{/
 ]
 
@@ -95,6 +152,9 @@ function splitMainCssImports(mainCss) {
 
 const LOCALES_DIR = join(RENDERER_SRC, 'i18n', 'locales')
 const TRANSLATE_KEY = /\b(?:translate|t)\(\s*['"]([^'"]+)['"]/g
+
+/** A message with a count has one entry for each of these that its language tells apart. */
+const PLURAL_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other']
 
 function lookupMessage(catalog, key) {
   const nested = key.split('.').reduce((node, part) => node?.[part], catalog)
@@ -120,20 +180,22 @@ function collectViewerMessages(sources) {
       continue
     }
     const catalog = JSON.parse(readFileSync(join(LOCALES_DIR, file), 'utf8'))
-    const entries = [...keys].flatMap((key) => {
-      const value = lookupMessage(catalog, key)
-      return value === null ? [] : [[key, value]]
-    })
+    const entries = [...keys].flatMap((key) =>
+      ['', ...PLURAL_FORMS.map((form) => `_${form}`)].flatMap((form) => {
+        const value = lookupMessage(catalog, key + form)
+        return value === null ? [] : [[key + form, value]]
+      })
+    )
     messages[language] = Object.fromEntries(entries)
   }
   return messages
 }
 
-/** Over-collects on purpose: Tailwind drops tokens that are not utilities. */
+/** Over-collects on purpose: Tailwind drops tokens that are not utilities. A comma can be part of one. */
 function collectClassCandidates(sources) {
   const candidates = new Set()
   for (const source of sources) {
-    for (const token of source.split(/[\s'"`{};,]+/)) {
+    for (const token of source.split(/[\s'"`{};]+/)) {
       if (token) {
         candidates.add(token)
       }
@@ -166,6 +228,132 @@ async function compileAppStyles(sourceFiles) {
   ].join('\n')
 }
 
+/** Names what files hold whose own names stay the same from one version to the next. */
+function contentVersion(outDir, files) {
+  const hash = createHash('sha256')
+  for (const file of files) {
+    hash.update(readFileSync(join(outDir, file)))
+  }
+  return hash.digest('hex').slice(0, 12)
+}
+
+/** The page script: the viewer, and the lent modules where the other files look for them. */
+const viewerScript = () => ({
+  contents: [
+    ...LENT_MODULES.map((id, index) => `import * as lent${index} from ${JSON.stringify(id)}`),
+    `import ${JSON.stringify(join(VIEWER_DIR, 'viewer-entry.tsx'))}`,
+    `globalThis.${LENT_MODULES_GLOBAL} = {`,
+    ...LENT_MODULES.map((id, index) => `  ${JSON.stringify(id)}: lent${index},`),
+    '}'
+  ].join('\n'),
+  resolveDir: RENDERER_SRC
+})
+
+const borrowModulesPlugin = {
+  name: 'orca-share-viewer-borrow-modules',
+  setup(pluginBuild) {
+    const namespace = 'orca-borrowed-modules'
+    pluginBuild.onResolve({ filter: /.*/ }, ({ path }) =>
+      LENT_MODULES.includes(path) ? { path, namespace } : undefined
+    )
+    pluginBuild.onLoad({ filter: /.*/, namespace }, ({ path }) => ({
+      contents: `module.exports = globalThis.${LENT_MODULES_GLOBAL}[${JSON.stringify(path)}]`
+    }))
+  }
+}
+
+const sourceFilesOf = (metafile) =>
+  Object.keys(metafile.inputs)
+    .filter((input) => /\.[cm]?[jt]sx?$/.test(input) && !input.includes('node_modules'))
+    .map((input) => resolve(ROOT, input))
+
+/** The empty page html-box frames start from; it is served without the document's own policy. */
+function writeHtmlBoxFramePage(outDir, portable) {
+  const version = createHash('sha256').update(HTML_BOX_FRAME_PAGE).digest('hex').slice(0, 12)
+  const file = portable ? 'html-box-frame.orcad.html' : `html-box-frame.${version}.html`
+  writeFileSync(join(outDir, file), HTML_BOX_FRAME_PAGE)
+  return portable ? `${file}?v=${version}` : file
+}
+
+function writeHighlighter(outDir, portable) {
+  const version = contentVersion(dirname(HIGHLIGHTER_SOURCE), [basename(HIGHLIGHTER_SOURCE)])
+  const file = `${HIGHLIGHTER}.${portable ? 'orcad' : version}.wasm`
+  copyFileSync(HIGHLIGHTER_SOURCE, join(outDir, file))
+  return portable ? `${file}?v=${version}` : file
+}
+
+/** What the page imports late comes from the file it became, beside the page script. */
+function lazyImportsPlugin(addresses) {
+  const namespace = 'orca-share-viewer-highlighter'
+  return {
+    name: 'orca-share-viewer-lazy-imports',
+    setup(pluginBuild) {
+      for (const [filter, name] of LAZY_IMPORT_NAMES) {
+        pluginBuild.onResolve({ filter }, ({ kind }) =>
+          kind === 'dynamic-import' ? { path: `./${addresses[name]}`, external: true } : undefined
+        )
+      }
+      // Formulas are set while the text is drawn, which cannot wait: the page loads this before.
+      pluginBuild.onResolve({ filter: /^katex$/ }, ({ kind }) =>
+        kind === 'dynamic-import' ? undefined : { path: join(VIEWER_DIR, 'viewer-katex-shim.ts') }
+      )
+      pluginBuild.onResolve({ filter: /highlights\.wasm\?url$/ }, ({ path }) => ({
+        path,
+        namespace
+      }))
+      pluginBuild.onLoad({ filter: /.*/, namespace }, () => ({
+        contents: `export default new URL(${JSON.stringify(addresses[HIGHLIGHTER] ?? '')}, document.currentScript.src).href`
+      }))
+      // Every language of its messages, of which the page shows none.
+      pluginBuild.onResolve({ filter: /^\.\.\/locales\/index\.js$/ }, ({ importer }) =>
+        /\/zod\/v4\//.test(importer.split('\\').join('/'))
+          ? { path: 'none', namespace: 'orca-share-viewer-none' }
+          : undefined
+      )
+      pluginBuild.onLoad({ filter: /.*/, namespace: 'orca-share-viewer-none' }, () => ({
+        contents: 'export {}'
+      }))
+    }
+  }
+}
+
+/** Builds the lazy files; their addresses go into the page script, their sources into its styles. */
+async function buildLazyFiles(outDir, portable) {
+  const result = await build({
+    absWorkingDir: ROOT,
+    entryPoints: {
+      ...LAZY_IMPORTS,
+      ...Object.fromEntries(
+        Object.entries(LAZY_FILES).map(([name, module]) => [name, join(EMBED_BLOCKS_DIR, module)])
+      )
+    },
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: ['es2022'],
+    jsx: 'automatic',
+    minify: true,
+    legalComments: 'none',
+    outdir: outDir,
+    entryNames: portable ? '[name].orcad' : '[name].[hash]',
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __ORCA_SHARE_VIEWER_HTML_BOX_FRAME__: JSON.stringify(writeHtmlBoxFramePage(outDir, portable))
+    },
+    metafile: true,
+    logLevel: 'warning',
+    plugins: [borrowModulesPlugin, viewerResolvePlugin(async () => '')]
+  })
+  const addresses = { [HIGHLIGHTER]: writeHighlighter(outDir, portable) }
+  for (const output of Object.keys(result.metafile.outputs)) {
+    const file = basename(output)
+    addresses[file.slice(0, file.indexOf('.'))] = portable
+      ? `${file}?v=${contentVersion(outDir, [file])}`
+      : file
+  }
+  return { addresses, sourceFiles: sourceFilesOf(result.metafile) }
+}
+
 function viewerResolvePlugin(appStyles) {
   return {
     name: 'orca-share-viewer-resolve',
@@ -173,9 +361,22 @@ function viewerResolvePlugin(appStyles) {
       pluginBuild.onResolve({ filter: /^@\/i18n\/i18n$/ }, () => ({
         path: join(VIEWER_DIR, 'viewer-i18n-shim.ts')
       }))
-      // Why: useTranslate reads the catalog through its sibling module, which would ship every locale.
+      // The page says things in one line of its own look, clear of its sheet and its panels.
+      pluginBuild.onResolve({ filter: /^sonner$/ }, () => ({
+        path: join(VIEWER_DIR, 'share-toast.tsx')
+      }))
+      // Why: these reach for the app's window or its bundler chunks, and the page has neither.
+      pluginBuild.onResolve({ filter: /^\.\.?\/[\w-]+$/ }, (args) => {
+        const standIn = `${resolve(args.resolveDir, args.path)}.share-viewer.ts`
+        return dirname(standIn) === EMBED_BLOCKS_DIR && existsSync(standIn)
+          ? { path: standIn }
+          : undefined
+      })
+      // Why: these read the catalog through their sibling module, which would ship every locale.
       pluginBuild.onResolve({ filter: /^\.\/i18n$/ }, (args) =>
-        args.importer.split('\\').join('/').endsWith('i18n/use-translate.ts')
+        /i18n\/(?:use-translate|relative-time-format)\.ts$/.test(
+          args.importer.split('\\').join('/')
+        )
           ? { path: join(VIEWER_DIR, 'viewer-i18n-shim.ts') }
           : undefined
       )
@@ -217,10 +418,10 @@ function viewerResolvePlugin(appStyles) {
   }
 }
 
-function viewerBuildOptions(outDir, portable, appStyles, messages = {}) {
+function viewerBuildOptions(outDir, portable, appStyles, { messages = {}, lazyFiles = {} } = {}) {
   return {
     absWorkingDir: ROOT,
-    entryPoints: [join(VIEWER_DIR, 'viewer-entry.tsx')],
+    stdin: viewerScript(),
     bundle: true,
     format: 'iife',
     platform: 'browser',
@@ -234,18 +435,17 @@ function viewerBuildOptions(outDir, portable, appStyles, messages = {}) {
     loader: {
       '.woff': portable ? 'dataurl' : 'file',
       '.woff2': portable ? 'dataurl' : 'file',
-      '.ttf': portable ? 'dataurl' : 'file',
-      // Why: the app fetches the syntax highlighter by URL; a file URL would resolve against the shared document's path.
-      '.wasm': 'dataurl'
+      '.ttf': portable ? 'dataurl' : 'file'
     },
     define: {
       'process.env.NODE_ENV': '"production"',
       'import.meta.hot': 'undefined',
-      __ORCA_SHARE_VIEWER_MESSAGES__: JSON.stringify(messages)
+      __ORCA_SHARE_VIEWER_MESSAGES__: JSON.stringify(messages),
+      __ORCA_SHARE_VIEWER_FILES__: JSON.stringify(lazyFiles)
     },
     metafile: true,
     logLevel: 'warning',
-    plugins: [viewerResolvePlugin(appStyles)]
+    plugins: [lazyImportsPlugin(lazyFiles), viewerResolvePlugin(appStyles)]
   }
 }
 
@@ -255,22 +455,21 @@ async function collectViewerSourceFiles(outDir, portable) {
     ...viewerBuildOptions(outDir, portable, async () => ''),
     write: false
   })
-  return Object.keys(result.metafile.inputs)
-    .filter((input) => /\.[cm]?[jt]sx?$/.test(input) && !input.includes('node_modules'))
-    .map((input) => resolve(ROOT, input))
+  return sourceFilesOf(result.metafile)
 }
 
 export async function buildArtifactShareViewer(outDir = OUT_DIR, { portable = false } = {}) {
   rmSync(outDir, { recursive: true, force: true })
   mkdirSync(outDir, { recursive: true })
-  const sourceFiles = await collectViewerSourceFiles(outDir, portable)
+  const lazyFiles = await buildLazyFiles(outDir, portable)
+  const sourceFiles = [
+    ...new Set([...(await collectViewerSourceFiles(outDir, portable)), ...lazyFiles.sourceFiles])
+  ]
   const result = await build(
-    viewerBuildOptions(
-      outDir,
-      portable,
-      () => compileAppStyles(sourceFiles),
-      collectViewerMessages(sourceFiles.map((file) => readFileSync(file, 'utf8')))
-    )
+    viewerBuildOptions(outDir, portable, () => compileAppStyles(sourceFiles), {
+      messages: collectViewerMessages(sourceFiles.map((file) => readFileSync(file, 'utf8'))),
+      lazyFiles: lazyFiles.addresses
+    })
   )
   const outputs = Object.keys(result.metafile.outputs).map((output) => basename(output))
   const script = outputs.find((name) => /^viewer\.[^.]+\.js$/.test(name))
@@ -279,12 +478,19 @@ export async function buildArtifactShareViewer(outDir = OUT_DIR, { portable = fa
     throw new Error(`Share viewer build produced no script or stylesheet: ${outputs.join(', ')}`)
   }
   const css = readFileSync(join(outDir, style), 'utf8')
+  const { size } = statSync(join(outDir, script))
+  if (size > MAX_SCRIPT_BYTES) {
+    throw new Error(`Share viewer script is ${size} bytes: a module the page uses imports the app`)
+  }
   const missing = REQUIRED_STYLE_RULES.filter((rule) => !rule.test(css))
   if (missing.length > 0) {
     throw new Error(`Share viewer stylesheet lacks app rules: ${missing.join(', ')}`)
   }
-  writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify({ script, style }, null, 2)}\n`)
-  return { script, style }
+  const manifest = portable
+    ? { script, style, version: contentVersion(outDir, [script, style]) }
+    : { script, style }
+  writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  return manifest
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

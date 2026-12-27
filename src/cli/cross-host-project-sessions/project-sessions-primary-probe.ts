@@ -25,6 +25,7 @@ import type {
   SshTargetSnapshot
 } from '../../shared/cross-host-project-sessions/types'
 import { RuntimeClientError, type RuntimeCallOptions } from '../runtime/connection/types'
+import { errorMessage } from '../../shared/errors/error-message'
 
 export type ProjectSessionsRpcClient = {
   readonly userDataPath: string
@@ -49,7 +50,7 @@ export function errorCodeOf(error: unknown): string | null {
 }
 
 export function errorMessageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  return errorMessage(error)
 }
 
 export function incompleteProjectCatalog(
