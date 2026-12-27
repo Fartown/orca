@@ -26,7 +26,8 @@ export function recoverProjectMailForPairedDevices(
 ): void {
   if (registry) {
     void import('./project-client-device-mail').then(({ settleProjectClientDeviceMail }) => {
-      const known = new Set(registry.listDevices({ fresh: true }).map(({ deviceId }) => deviceId))
+      // The server has just read the file; a forced re-read here would land in a phone's reconnect.
+      const known = new Set(registry.listDevices().map(({ deviceId }) => deviceId))
       settleProjectClientDeviceMail(runtime, (deviceId) => !known.has(deviceId))
     })
   }
