@@ -63,6 +63,10 @@ function markTallDrawings(): void {
     const size = block.querySelector<SVGSVGElement>('.mermaid-block > svg')?.viewBox.baseVal
     const isTall = size && size.height * Math.min(1, PAPER_WIDTH / size.width) > TALL
     block.toggleAttribute('data-tall', Boolean(isTall))
+    // It begins on the next page, and its heading cannot come along.
+    block
+      .closest('.markdown-body > *')
+      ?.previousElementSibling?.toggleAttribute('data-before-tall', Boolean(isTall))
   }
 }
 

@@ -2712,7 +2712,7 @@
         max-height: 220mm !important;
       }
 
-      /* One much taller could not be read then: it goes on from page to page, right below what is before it. */
+      /* One much taller could not be read then: it goes on from page to page. */
       &[data-tall] {
         padding: 0;
         border: 0;
@@ -2724,10 +2724,7 @@
       }
     }
 
-    &
-      .markdown-body
-      > .orca-share-comment-block:has(+ * [data-tall])
-      > :is(h1, h2, h3, h4, h5, h6) {
+    & .markdown-body > [data-before-tall] > :is(h1, h2, h3, h4, h5, h6) {
       break-after: auto;
     }
 

@@ -1508,8 +1508,7 @@
 
 /* The box to go somewhere, as on a shared page. */
 .markdown-reader-jump {
-  top: 12vh;
-  width: min(560px, 90vw);
+  display: contents;
 
   & [data-cmdk-input-wrapper] {
     height: 52px;

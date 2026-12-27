@@ -1,9 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal, flushSync } from 'react-dom'
+import { createPortal } from 'react-dom'
 import { Search } from 'lucide-react'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/lib/editor/view-state/image-viewer-zoom'
 import { PortalContainerContext } from '@/components/ui/portal-container-context'
-import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useTranslate } from '@/i18n/use-translate'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { cn } from '@/lib/class-names'
@@ -11,7 +10,6 @@ import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-v
 import { EmbedBlockToolbar, ToolDivider } from '../EmbedBlockToolbar'
 import { EmbedIconButton } from '../EmbedIconButton'
 import { FILLING_SURFACE, FillingCard, keepFocusInside } from '../FillingCard'
-import { CLOSING, OPENING, playMove } from '../picture-move'
 import { sectionOf } from '../section-of'
 import { startAsInText, toggleDetail } from '../start-as-in-text'
 import { useDocumentDarkMode } from '../use-document-dark-mode'
@@ -41,6 +39,7 @@ import { followBoardWheel } from './board-wheel'
 import { matchMermaidToPage } from './mermaid-page-colors'
 import { useBoardClicks } from './use-board-clicks'
 import { isCommand, useBoardKeys } from './use-board-keys'
+import { useBoardOpening } from './use-board-opening'
 
 export type BoardProps = {
   markup: string
@@ -165,39 +164,7 @@ export function Board({
     setFilling(fills)
     setSearching(0)
   }
-  /** What moves when it opens and closes, and its place in the text. */
-  const moving = () => {
-    const [canvas, layer] = [canvasRef.current, layerRef.current]
-    const place = tools.parentElement?.querySelector('svg')
-    return surface && canvas && layer && place && drawn && !readPrefersReducedMotion()
-      ? { place, parts: { surface, canvas, layer } }
-      : null
-  }
-  const open = (): void => {
-    flushSync(() => fill(true))
-    const move = moving()
-    if (move) {
-      void playMove(OPENING, move.place, move.parts)
-    }
-  }
-  const isClosing = useRef(false)
-  const close = (): void => {
-    const move = moving()
-    if (isClosing.current || !move) {
-      fill(false)
-      return
-    }
-    isClosing.current = true
-    const { surface: around } = move.parts
-    // The text below it can be used already.
-    around.style.setProperty('pointer-events', 'none')
-    void playMove(CLOSING, move.place, move.parts).finally(() => {
-      flushSync(() => fill(false))
-      around.getAnimations({ subtree: true }).forEach((animation) => animation.cancel())
-      around.style.removeProperty('pointer-events')
-      isClosing.current = false
-    })
-  }
+  const { open, close } = useBoardOpening({ surface, canvasRef, layerRef, tools, drawn }, fill)
 
   const zoom = {
     in: () => drawn?.view.zoomBy(IMAGE_VIEWER_ZOOM_STEP),

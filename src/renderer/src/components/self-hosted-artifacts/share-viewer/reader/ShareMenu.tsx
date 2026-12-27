@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Check, Ellipsis, type LucideIcon } from 'lucide-react'
+import { forceLayoutReflow } from '@/lib/overlay-interaction/force-layout-reflow'
 import { useCloseWithBack } from './share-history'
 
 export type ShareMenuItem = {
@@ -85,7 +86,7 @@ export function ShareMenu({
           const { offsetHeight } = event.currentTarget
           style.display = ''
           // Known to be away again, or it would not come in from there.
-          void event.currentTarget.offsetHeight
+          forceLayoutReflow(event.currentTarget)
           const below = at.bottom + GAP
           const fits = below + offsetHeight + GAP <= window.innerHeight
           style.top = `${fits ? below : Math.max(GAP, at.top - GAP - offsetHeight)}px`
