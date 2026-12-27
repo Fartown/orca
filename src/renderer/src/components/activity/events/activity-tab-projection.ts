@@ -1,7 +1,7 @@
 import { readTabMapChanges } from '@/store/record-transitions/keyed-record-change-reads'
 import { replaceTabBuckets } from '@/store/record-transitions/keyed-record-transitions'
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
-import { sessionNameSlotEqual } from '../../../../../shared/session-names/session-name-slot-equal'
+import { sessionNameSlotEqual } from '#shared/session-names/session-name-slot-equal'
 
 /**
  * Stable view of the unified tab map for the activity pipeline.

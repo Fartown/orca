@@ -1,5 +1,5 @@
 import type { AiVaultSessionPreviewMessage } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { parseProviderNameEvidence } from '../../../../shared/session-names/provider-name-evidence-parse'
+import { parseProviderNameEvidence } from '#shared/session-names/provider-name-evidence-parse'
 import type { CodexUsageSnapshot, SessionAccumulator } from '../../session-scanner-types'
 import type { TranscriptMessageSink } from '../../transcripts/session-transcript-consumers'
 import type { CodexSessionParseState } from './session-scanner-codex-parser'

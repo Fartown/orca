@@ -4,7 +4,7 @@ import {
   type AiVaultSessionTitle,
   type AiVaultSessionTitlesResult
 } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
-import { parseProviderNameEvidence } from '../../../shared/session-names/provider-name-evidence-parse'
+import { parseProviderNameEvidence } from '#shared/session-names/provider-name-evidence-parse'
 import type { SessionNameEvidence } from '../../../shared/session-names/session-name-contract'
 import { isCodexFamilyAgent } from '../../../shared/trae-agent/codex-family'
 

@@ -6,7 +6,7 @@ import {
   retainConfirmedProviderName,
   type ProviderNameReader
 } from '../../../../shared/session-names/session-name-contract'
-import { providerNameEvidenceEqual } from '../../../../shared/session-names/session-name-slot-equal'
+import { providerNameEvidenceEqual } from '#shared/session-names/session-name-slot-equal'
 
 /** Refresh cached titles independently: session_index.jsonl can change after the rollout stops growing. */
 export async function refreshCodexTitleFromIndex(

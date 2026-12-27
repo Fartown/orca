@@ -2,7 +2,7 @@
 // provider on this machine reads and this host matches itself.
 import { createHash } from 'node:crypto'
 import type { AutomationLocalTrigger } from '../../shared/local-event-sources/automation-local-triggers'
-import { LOCAL_EVENT_SOURCE_ID_PATTERN } from '../../shared/local-event-sources/local-event-source-id-pattern'
+import { LOCAL_EVENT_SOURCE_ID_PATTERN } from '#shared/local-event-sources/local-event-source-id-pattern'
 import { RuntimeClientError } from '../runtime/connection/types'
 
 type Entry = readonly [key: string, value: string, ...written: string[]]

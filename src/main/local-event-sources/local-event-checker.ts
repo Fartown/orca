@@ -7,7 +7,7 @@ import {
   isLocalTrigger,
   type AutomationLocalTrigger
 } from '../../shared/local-event-sources/automation-local-triggers'
-import { matchesLocalTrigger } from '../../shared/local-event-sources/local-trigger-match'
+import { matchesLocalTrigger } from '#shared/local-event-sources/local-trigger-match'
 import {
   LOCAL_CONVERSATION_SOURCE,
   localConversationId
