@@ -69,4 +69,4 @@ export function isAiVaultTitleAgent(
   return agent === 'claude' || agent === 'codex' || agent === 'antigravity' || agent === 'trae'
 }
 
-export { sessionNameSlotEqual as sameAiVaultSessionTitle } from '../../session-names/session-name-slot'
+export { sessionNameSlotEqual as sameAiVaultSessionTitle } from '../../session-names/session-name-slot-equal'

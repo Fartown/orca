@@ -2,11 +2,11 @@ import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-va
 import type { SessionFileCandidate } from '../../session-scanner-types'
 import { readCodexSessionIndexName } from './session-scanner-codex-title-index'
 import {
-  providerNameEvidenceEqual,
   readProviderNameEvidence,
   retainConfirmedProviderName,
   type ProviderNameReader
 } from '../../../../shared/session-names/session-name-contract'
+import { providerNameEvidenceEqual } from '../../../../shared/session-names/session-name-slot-equal'
 
 /** Refresh cached titles independently: session_index.jsonl can change after the rollout stops growing. */
 export async function refreshCodexTitleFromIndex(

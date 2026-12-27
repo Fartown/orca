@@ -1,4 +1,4 @@
-import { sessionNameSlotEqual } from '../../../../../../shared/session-names/session-name-slot'
+import { sessionNameSlotEqual } from '../../../../../../shared/session-names/session-name-slot-equal'
 import {
   AI_VAULT_ANTIGRAVITY_SESSION_TITLES_RUNTIME_CAPABILITY,
   AI_VAULT_SESSION_TITLE_REFRESH_RUNTIME_CAPABILITY

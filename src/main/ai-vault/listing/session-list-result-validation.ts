@@ -10,7 +10,7 @@ import {
   type AiVaultSession
 } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import { normalizeExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { parseProviderNameEvidence } from '../../../shared/session-names/session-name-contract'
+import { parseProviderNameEvidence } from '../../../shared/session-names/provider-name-evidence-parse'
 import { aiVaultScanIssueText } from '../../../shared/ai-vault/scanning/ai-vault-scan-issue-copy'
 
 const aiVaultAgentSet = new Set<string>(AI_VAULT_AGENTS)

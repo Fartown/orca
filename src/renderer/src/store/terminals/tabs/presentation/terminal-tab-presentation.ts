@@ -25,7 +25,7 @@ import {
 } from '../../ownership/terminal-tab-owner-index'
 import { getTabIdFromPaneKey } from '../../pty/terminal-pty-identities'
 import type { TerminalSlice } from '../../terminal-state'
-import { sessionNameSlotEqual } from '../../../../../../shared/session-names/session-name-slot'
+import { sessionNameSlotEqual } from '../../../../../../shared/session-names/session-name-slot-equal'
 import type { StoreApi } from 'zustand'
 import type { AppState, AppStoreGet, AppStoreSet } from '../../../types'
 

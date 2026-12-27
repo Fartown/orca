@@ -5,7 +5,6 @@ import {
   type SessionDisplayTitleCandidates
 } from '../session-display-title'
 import {
-  providerNameEvidenceEqual,
   retainConfirmedProviderName,
   type ProviderNameEvidence,
   type SessionNameEvidence
@@ -39,22 +38,6 @@ export function sessionNameSlotCandidates(
       slot?.generatedTitle ??
       (slot && !providerName && slot.source !== 'conversation-override' ? legacyTitle : null)
   }
-}
-
-export function sessionNameSlotEqual(
-  left: AiVaultSessionTitle | null | undefined,
-  right: AiVaultSessionTitle | null | undefined
-): boolean {
-  return (
-    left?.agent === right?.agent &&
-    left?.sessionId === right?.sessionId &&
-    left?.title === right?.title &&
-    left?.kind === right?.kind &&
-    left?.source === right?.source &&
-    left?.manualTitle === right?.manualTitle &&
-    left?.generatedTitle === right?.generatedTitle &&
-    providerNameEvidenceEqual(left?.providerName, right?.providerName)
-  )
 }
 
 export function projectSessionNameSlot(args: {
