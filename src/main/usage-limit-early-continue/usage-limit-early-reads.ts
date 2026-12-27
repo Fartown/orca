@@ -1,4 +1,4 @@
-import type { NativeChatUsageLimitCut } from '../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
+import type { NativeChatUsageLimitCut } from '#shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import type { SwitchReset } from '../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-chain'
 import type { UsageLimitAccountScope } from '../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-account-types'
 
@@ -15,16 +15,14 @@ export class UsageLimitEarlyReads {
     { resetsAt, resetFromSwitch }: Pick<NativeChatUsageLimitCut, 'resetsAt'> & SwitchReset,
     provider: string | undefined,
     scope: UsageLimitAccountScope | undefined,
-    now: number,
-    isRelaunched: () => boolean
+    now: number
   ): void {
     if (!provider || !scope || resetFromSwitch || resetsAt === undefined || resetsAt <= now) {
       return
     }
     const key = JSON.stringify([provider, scope.scope])
     const askedAt = this.askedAt.get(key) ?? Number.NEGATIVE_INFINITY
-    // A cut whose runtime relaunched has reads of its own.
-    if (askedAt + USAGE_LIMIT_EARLY_READ_INTERVAL_MS > now || isRelaunched()) {
+    if (askedAt + USAGE_LIMIT_EARLY_READ_INTERVAL_MS > now) {
       return
     }
     const request = scope.account?.refresh ?? scope.bootstrap

@@ -241,8 +241,7 @@ export class UsageLimitAccountHolds {
     now = Date.now()
   ) => {
     accountSwitchRoom(id, cut, this.providers, this.scopes, this.relaunched, now, this.demands)
-    const isRelaunched = () => this.relaunched.at(id, switchFreeIdentity(cut)) !== undefined
-    this.earlyReads.ask(cut, this.providers.get(id), this.scopes.get(id), now, isRelaunched)
+    this.earlyReads.ask(cut, this.providers.get(id), this.scopes.get(id), now)
   }
   verdict(id: string, limited: UsageLimitHoldCut, now: number): UsageLimitAccountVerdict {
     const { cut, movedCut, blocked, outOfQuota } = accountMoveSchedule(
