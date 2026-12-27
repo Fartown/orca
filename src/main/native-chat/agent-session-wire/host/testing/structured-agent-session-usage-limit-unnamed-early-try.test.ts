@@ -1,4 +1,4 @@
-import { afterEach, expect, it, beforeEach, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { agentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
@@ -38,12 +38,6 @@ import {
   LIMITED,
   publishedQueue
 } from './structured-agent-session-usage-limit-relaunched-chat.test-fixture'
-import { UsageLimitEarlyRoom } from '../../../../usage-limit-early-continue/usage-limit-early-room'
-
-// Upstream's rule alone: the fork also releases on any room, which its own test covers.
-beforeEach(() => {
-  vi.spyOn(UsageLimitEarlyRoom.prototype, 'roomAt').mockReturnValue(undefined)
-})
 
 const HOUR_MS = 60 * 60_000
 let rig: QueuedMessageTestRig | undefined

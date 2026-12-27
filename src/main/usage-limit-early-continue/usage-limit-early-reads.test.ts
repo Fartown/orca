@@ -73,20 +73,16 @@ it('asks for usage on an interval while the named reset is ahead, and waits when
   expect(refreshes).toEqual([10 * MINUTE, 10 * MINUTE])
 })
 
-it('continues at the first reading after the cut that shows room', async () => {
-  let current: ProviderRateLimits | null = reading(40, ENDED - 1)
-  const { pass } = waiting(() => current)
-  // Room read before the turn ended says nothing about the limit that ended it.
-  expect(await pass(ENDED + MINUTE)).toEqual({ resetsAt: CUT.resetsAt, ready: false })
+it('continues once a reading it asked for shows the limit gone, not at any room', async () => {
+  let current: ProviderRateLimits | null = null
+  const { pass, refreshes } = waiting(() => current)
+  await pass(ENDED + MINUTE)
+  expect(refreshes).toHaveLength(1)
+  current = reading(60, ENDED + 2 * MINUTE)
+  expect(await pass(ENDED + 3 * MINUTE)).toEqual({ resetsAt: CUT.resetsAt, ready: false })
   current = reading(40, ENDED + 4 * MINUTE)
   expect(await pass(ENDED + 4 * MINUTE + 20_000)).toEqual({
     resetsAt: ENDED + 4 * MINUTE,
     ready: true
   })
-})
-
-it('leaves a continue that hit the limit again to the reset it named', async () => {
-  const { pass, refreshes } = waiting(() => reading(40, ENDED + 4 * MINUTE))
-  expect(await pass(ENDED + 5 * MINUTE, 1)).toEqual({ resetsAt: CUT.resetsAt, ready: false })
-  expect(refreshes).toEqual([])
 })
