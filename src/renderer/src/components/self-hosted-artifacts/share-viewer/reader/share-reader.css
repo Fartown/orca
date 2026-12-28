@@ -530,7 +530,8 @@
 
 .share-meta {
   position: relative;
-  z-index: 21;
+  /* Over the strip that the compare bar has above it. */
+  z-index: 23;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1766,7 +1767,7 @@
   position: sticky;
   top: 64px;
   z-index: 22;
-  margin: -22px 0 28px;
+  margin: -16px 0 28px;
 
   /* No text between it and the bar. */
   &::before {
@@ -2595,7 +2596,7 @@
   & .markdown-reader-compare {
     top: 54px;
     height: 48px;
-    margin: -14px 0 20px;
+    margin: -10px 0 20px;
     padding: 0 6px;
 
     &::before {
