@@ -15,7 +15,8 @@ import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { READER_JUMP_EVENT } from '../reader-session'
 import { READING_WIDTHS, TEXT_SIZES, type TextSize } from './reading-layout'
 import { updateReaderPreferences, useReaderPreferences } from './reader-preferences'
-import { setReadingWidth, useReadingWidthNames } from './reading-width-names'
+import { chooseReadingWidth, useReadingWidthNames } from './reading-width-names'
+import { ReadingWidthSlider } from './ReadingWidthSlider'
 
 /** The share button of the header whose menu is open, when that header has no room for it. */
 function hiddenShareButton(): HTMLButtonElement | null {
@@ -77,13 +78,14 @@ export function ReaderMenuItems(): React.JSX.Element {
           {t('markdownReader.width.label', 'Text width')}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
-          <DropdownMenuRadioGroup value={width} onValueChange={setReadingWidth}>
+          <DropdownMenuRadioGroup value={String(width)} onValueChange={chooseReadingWidth}>
             {READING_WIDTHS.map((value) => (
               <DropdownMenuRadioItem key={value} value={value}>
                 {widths[value][0]}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
+          <ReadingWidthSlider getReader={() => reader} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       {share ? (

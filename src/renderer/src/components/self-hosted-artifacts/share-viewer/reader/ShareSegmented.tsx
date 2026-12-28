@@ -8,7 +8,8 @@ export function ShareSegmented<T extends string>({
 }: {
   label: string
   options: readonly { value: T; label: string; hint?: string }[]
-  value: T
+  /** Undefined when it is none of them. */
+  value: T | undefined
   isTall?: boolean
   onChange: (value: T) => void
 }): React.JSX.Element {

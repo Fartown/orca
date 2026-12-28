@@ -84,7 +84,8 @@ async function exerciseNotes(
   testInfo: TestInfo
 ) {
   const list = noteList(page)
-  const toggle = page.locator('.markdown-reader-side-toggle.is-right')
+  // Beside the text, or in the header of a narrow pane.
+  const toggle = page.getByRole('button', { name: /^((Open|Close) Comments|(打开|收起)评论)/ })
   await expect(toggle).toBeAttached()
   if (!(await list.isVisible())) {
     await toggle.click()

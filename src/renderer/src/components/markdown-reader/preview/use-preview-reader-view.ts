@@ -8,6 +8,7 @@ import type { MarkdownPreviewDocument } from '../../editor/markdown-preview/docu
 import type { MarkdownPreviewReviewActions } from '../../editor/markdown-preview/review/use-markdown-preview-review-actions'
 import type { MarkdownPreviewFoundation } from '../../editor/markdown-preview/surface/use-markdown-preview-foundation'
 import type { MarkdownPreviewViewport } from '../../editor/markdown-preview/viewport/use-markdown-preview-viewport'
+import { firstRowOf } from '@/markdown-embed-blocks/first-row-of'
 import { flatHeadings } from '../contents/flat-headings'
 import { headingAbove, revealSideways, upperPlaceOf } from '../headings-on-screen'
 import { flash } from '../layout/flash'
@@ -92,7 +93,7 @@ export function usePreviewReaderView({
       positions.get(note.id)?.range?.startLine ?? note.startLine ?? note.lineNumber
     const rectOf = (note: DiffComment): DOMRect | null => {
       const spot = spotOf(note.id)
-      const rect = spot?.ranges[0]?.getClientRects()[0] ?? spot?.element.getBoundingClientRect()
+      const rect = spot?.ranges[0]?.getClientRects()[0] ?? (spot && firstRowOf(spot.element))
       return rect && rect.height > 0 ? rect : null
     }
     const noteAt = (x: number, y: number): DiffComment | undefined =>

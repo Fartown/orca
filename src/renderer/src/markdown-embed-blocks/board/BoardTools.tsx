@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useSyncExternalStore } from 'react'
-import { Minus, Plus, ZoomIn, ZoomOut } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/lib/editor/view-state/image-viewer-zoom'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -32,7 +32,7 @@ export const boardBackground = ({ root, paper }: DrawnBoard): string | null => {
 export const boardFileName = (title: string, extension: string): string =>
   `${title.replace(/[\\/:*?"<>|\s]+/g, ' ').trim() || 'board'}.${extension}`
 
-/** The same in what fills the window, with a button of its own for all of it. */
+/** For what fills the window; in the document the reader pinches. */
 export function FillingZoomControls({ view }: { view: BoardView }): React.JSX.Element {
   const t = useTranslate()
   const percent = useSyncExternalStore(view.subscribe, view.percent)
@@ -59,39 +59,6 @@ export function FillingZoomControls({ view }: { view: BoardView }): React.JSX.El
       <Button type="button" variant="ghost" size="xs" onClick={view.fit}>
         {t('markdownEmbedBlocks.fitWindow', 'Fit window')}
       </Button>
-    </>
-  )
-}
-
-export function BoardZoomControls({ view }: { view: BoardView }): React.JSX.Element {
-  const t = useTranslate()
-  const percent = useSyncExternalStore(view.subscribe, view.percent)
-  const canZoomIn = useSyncExternalStore(view.subscribe, view.canZoomIn)
-  const canZoomOut = useSyncExternalStore(view.subscribe, view.canZoomOut)
-  return (
-    <>
-      <EmbedIconButton
-        label={t('auto.components.editor.PanZoomImageDialog.zoomOut', 'Zoom out')}
-        disabled={!canZoomOut}
-        onClick={() => view.zoomBy(1 / IMAGE_VIEWER_ZOOM_STEP)}
-      >
-        <ZoomOut className="size-3.5" />
-      </EmbedIconButton>
-      <EmbedIconButton
-        label={t('markdownEmbedBlocks.fitBoard', 'Fit')}
-        size="xs"
-        className="w-12"
-        onClick={view.fit}
-      >
-        <span className="tabular-nums">{percent}%</span>
-      </EmbedIconButton>
-      <EmbedIconButton
-        label={t('auto.components.editor.PanZoomImageDialog.zoomIn', 'Zoom in')}
-        disabled={!canZoomIn}
-        onClick={() => view.zoomBy(IMAGE_VIEWER_ZOOM_STEP)}
-      >
-        <ZoomIn className="size-3.5" />
-      </EmbedIconButton>
     </>
   )
 }

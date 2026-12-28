@@ -29,6 +29,7 @@ export function FillingCard({
   title,
   tools,
   hint,
+  beside,
   onExit,
   isOpen = true,
   children
@@ -37,6 +38,8 @@ export function FillingCard({
   tools: React.ReactNode
   /** What a pointer and the keys do. */
   hint: string
+  /** The way to other pictures: beside the card, or on a phone in its top row. */
+  beside?: React.ReactNode
   onExit: () => void
   /** Else only what is on it, which stays the same elements. */
   isOpen?: boolean
@@ -51,7 +54,11 @@ export function FillingCard({
             : 'size-full'
         }
       >
-        {isOpen ? <FillingHeader title={title} onExit={onExit} isCard /> : null}
+        {isOpen ? (
+          <FillingHeader title={title} onExit={onExit} isCard>
+            {beside}
+          </FillingHeader>
+        ) : null}
         {children}
       </div>
       {isOpen ? (

@@ -22,7 +22,8 @@ export function ShareMenu({
   className = 'share-icon-button',
   trigger,
   groups,
-  children
+  children,
+  below
 }: {
   label: string
   className?: string
@@ -32,6 +33,8 @@ export function ShareMenu({
   groups: readonly (readonly ShareMenuItem[])[]
   /** Settings above the items. */
   children?: ReactNode
+  /** And below them. */
+  below?: ReactNode
 }): React.JSX.Element {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
@@ -118,6 +121,12 @@ export function ShareMenu({
             ))}
           </Fragment>
         ))}
+        {below ? (
+          <>
+            <hr />
+            {below}
+          </>
+        ) : null}
       </div>
     </>
   )

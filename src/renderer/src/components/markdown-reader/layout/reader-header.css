@@ -53,6 +53,29 @@
   }
 }
 
+/* What opens each side, in a pane without room for that beside the text. */
+.markdown-reader-side-slot {
+  display: contents;
+
+  /* The button for both sides at once. */
+  &:not(:empty) + button {
+    display: none;
+  }
+}
+
+.markdown-reader-side-slot > button {
+  &[aria-expanded='true'] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  /* Large enough to read the number in it. */
+  & > svg.is-counting {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 /* What is left out here is in the menu. */
 @container markdown-reader-header (width < 680px) {
   .markdown-reader-width {

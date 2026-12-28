@@ -1464,6 +1464,12 @@
   &.is-inside {
     left: auto;
     right: 32px;
+
+    /* Over a picture, which it has to stand out from. */
+    & > .is-add {
+      background: var(--share-raised);
+      box-shadow: var(--share-panel-shadow);
+    }
   }
 }
 
@@ -1489,11 +1495,6 @@
   &.is-current {
     background: color-mix(in srgb, var(--reader-mark) 14%, transparent);
     color: var(--reader-mark);
-  }
-
-  &.is-add {
-    background: var(--share-raised);
-    box-shadow: var(--share-panel-shadow);
   }
 
   /* One more of the buttons that are there. */
@@ -2126,6 +2127,75 @@
   font-size: 13px;
 }
 
+.share-width-slider {
+  gap: 12px;
+  min-width: 0;
+  padding-right: 10px;
+
+  & > output {
+    width: 32px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  & > input {
+    flex: 1;
+    min-width: 120px;
+    height: 24px;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(
+        to right,
+        var(--muted-foreground) var(--share-filled),
+        var(--share-chosen) var(--share-filled)
+      );
+    }
+
+    &::-moz-range-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: var(--share-chosen);
+    }
+
+    &::-moz-range-progress {
+      height: 4px;
+      border-radius: 9999px;
+      background: var(--muted-foreground);
+    }
+
+    &::-webkit-slider-thumb {
+      width: 16px;
+      height: 16px;
+      margin-top: -6px;
+      border-radius: 9999px;
+      background: var(--foreground);
+      appearance: none;
+    }
+
+    &::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 0;
+      border-radius: 9999px;
+      background: var(--foreground);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+      border-radius: 9999px;
+    }
+  }
+}
+
 /* A phone */
 .share-phone-bar {
   position: sticky;
@@ -2312,7 +2382,6 @@
       padding: 20px 12px;
       border-radius: 16px;
       background: var(--editor-surface);
-      line-height: 1.75;
     }
   }
 
@@ -2353,10 +2422,6 @@
     & > .orca-share-comment-block > .markdown-reader-code > pre,
     & > .orca-change > .orca-share-comment-block > .markdown-reader-code > pre {
       margin: 16px 0;
-    }
-
-    & .markdown-reader-code > pre {
-      line-height: 1.7;
     }
 
     & > p,

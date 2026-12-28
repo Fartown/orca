@@ -13,6 +13,7 @@ import {
   type ShareCommentPlacements
 } from '../ShareCommentPlacements'
 import { useShareComments } from '../share-viewer-comments-state'
+import { firstRowOf } from '@/markdown-embed-blocks/first-row-of'
 import { BLOCK_POINTED_EVENT } from '@/markdown-embed-blocks/use-pointed-block'
 import { CommentCount } from '@/components/markdown-reader/notes/CommentCount'
 
@@ -50,7 +51,8 @@ function topsIn(body: HTMLElement, placements: ShareCommentPlacements): Map<stri
   const from = body.getBoundingClientRect().top
   const tops = new Map<string, number>()
   for (const [id, placement] of placements) {
-    const [line] = shareCommentRects(placement)
+    const line =
+      placement.kind === 'block' ? firstRowOf(placement.block) : shareCommentRects(placement)[0]
     if (shareCommentFoldedSummary(shareCommentPlacementElement(placement))) {
       continue
     }
@@ -137,7 +139,7 @@ export function ShareCommentBubbles({
           // Still level with it, on the way to its button.
           return !byTouch && rect && clientY >= rect.top && clientY <= rect.bottom ? prior : null
         }
-        const top = block.getBoundingClientRect().top - body.getBoundingClientRect().top + SIZE / 2
+        const top = firstRowOf(block).top - body.getBoundingClientRect().top + SIZE / 2
         const place = (byTouch && besideButtons(block, layer.current)) || { top }
         return prior?.block === block && prior.top === place.top ? prior : { block, ...place }
       })

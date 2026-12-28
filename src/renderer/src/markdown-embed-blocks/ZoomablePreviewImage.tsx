@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
@@ -6,12 +6,15 @@ import { isSvgFilePath, readSvgIntrinsicSize } from '../../../shared/file-previe
 import { dataUrlBlob } from '@/components/markdown-reader/image/data-url-blob'
 import { imageFileName } from '@/components/markdown-reader/image/image-file-name'
 import { PictureWindow } from './PictureWindow'
+import { until, usePictureStop } from './picture-steps'
 
 type Viewer = {
   src: string
   size: PanZoomSize
   isDrawing: boolean
   thumbnail: HTMLImageElement
+  /** From the picture before or after it, which it takes the place of. */
+  isStep?: boolean
 }
 
 /** An SVG sized only by its viewBox loads with a browser default size; its markup has the real one. */
@@ -27,6 +30,11 @@ async function readVectorSize(src: string): Promise<PanZoomSize | null> {
     return null
   }
 }
+
+const isBroken = (image: HTMLImageElement): boolean =>
+  !image.isConnected ||
+  image.hasAttribute('data-picture-missing') ||
+  (image.complete && image.currentSrc !== '' && image.naturalWidth === 0)
 
 /** A height alone has to be said again: the page gives pictures the one that goes with their width. */
 function sizeOf({ width, height }: React.ComponentProps<'img'>): React.CSSProperties | undefined {
@@ -59,10 +67,37 @@ export function ZoomablePreviewImage({
 }: ZoomablePreviewImageProps): React.JSX.Element {
   const t = useTranslate()
   const [viewer, setViewer] = useState<Viewer | null>(null)
+  const imageRef = useRef<HTMLImageElement>(null)
+  const readViewer = async (image: HTMLImageElement): Promise<Viewer> => {
+    const src = image.currentSrc || image.src
+    const natural = { width: image.naturalWidth, height: image.naturalHeight }
+    const vector = await readVectorSize(src)
+    return {
+      src,
+      size: vector ?? natural,
+      isDrawing: vector !== null || isSvgFilePath((source ?? src).replace(/[?#].*$/, '')),
+      thumbnail: image
+    }
+  }
+  usePictureStop(imageRef, async () => {
+    const image = imageRef.current
+    if (!image) {
+      return null
+    }
+    // Far from the reader it would not come by itself.
+    image.loading = 'eager'
+    await until(() => image.naturalWidth > 0 || isBroken(image))
+    if (image.naturalWidth === 0) {
+      return null
+    }
+    const next = await readViewer(image)
+    return () => setViewer({ ...next, isStep: true })
+  })
   return (
     <>
       <img
         {...props}
+        ref={imageRef}
         style={{ ...sizeOf(props), ...props.style }}
         alt={alt ?? ''}
         // A linked image keeps the link's pointer: its click opens the link, not the viewer.
@@ -85,16 +120,7 @@ export function ZoomablePreviewImage({
           }
           // Why: the block around the image jumps to its review note on a click.
           event.stopPropagation()
-          const src = image.currentSrc || image.src
-          const natural = { width: image.naturalWidth, height: image.naturalHeight }
-          void readVectorSize(src).then((vector) =>
-            setViewer({
-              src,
-              size: vector ?? natural,
-              isDrawing: vector !== null || isSvgFilePath((source ?? src).replace(/[?#].*$/, '')),
-              thumbnail: image
-            })
-          )
+          void readViewer(image).then(setViewer)
         }}
       />
       {viewer ? (

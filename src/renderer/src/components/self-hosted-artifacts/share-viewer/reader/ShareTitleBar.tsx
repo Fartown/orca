@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react'
 import { ChevronDown, Columns3, Moon, Search, Sun, type LucideIcon } from 'lucide-react'
+import { READING_WIDTHS } from '@/components/markdown-reader/layout/reading-layout'
 import {
-  READING_WIDTHS,
-  type ReadingWidth
-} from '@/components/markdown-reader/layout/reading-layout'
-import { useReadingWidthNames } from '@/components/markdown-reader/layout/reading-width-names'
+  readingWidthLabel,
+  useReadingWidthNames
+} from '@/components/markdown-reader/layout/reading-width-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { ShareMenu } from './ShareMenu'
+import { ShareWidthSlider } from './ShareWidthSlider'
 import { shareShortcut } from './share-shortcut'
 import { toggleShareTheme, useShareThemeIsDark } from './share-theme'
+import type { ShareWidth } from './use-share-panels'
 
 /** At the top of the window all the time; the text goes below it. */
 export function ShareTitleBar({
@@ -22,8 +24,7 @@ export function ShareTitleBar({
   menu,
   findBar,
   onFind,
-  onTogglePanels,
-  onWidth
+  onTogglePanels
 }: {
   title: string
   /** The large title is gone, so a small one is here. */
@@ -35,14 +36,13 @@ export function ShareTitleBar({
   /** Most buttons are in the menu. */
   isFolded: boolean
   arePanelsShown: boolean
-  width: ReadingWidth
+  /** Undefined when all widths are the same here. */
+  width: ShareWidth | undefined
   menu: ReactNode
   /** In the place of the buttons while something is looked for. */
   findBar: ReactNode
   onFind: () => void
   onTogglePanels: () => void
-  /** Undefined when all widths are the same here. */
-  onWidth: ((width: ReadingWidth) => void) | undefined
 }): React.JSX.Element {
   const t = useTranslate()
   const names = useReadingWidthNames()
@@ -71,13 +71,13 @@ export function ShareTitleBar({
             keys={shareShortcut('F')}
             onPress={onFind}
           />
-          {onWidth && !isFolded ? (
+          {width && !isFolded ? (
             <ShareMenu
               label={t('markdownReader.width.label', 'Text width')}
               className="share-tool"
               trigger={
                 <>
-                  {names[width][0]}
+                  {readingWidthLabel(width.chosen, names)}
                   <ChevronDown aria-hidden />
                 </>
               }
@@ -85,10 +85,11 @@ export function ShareTitleBar({
                 READING_WIDTHS.map((value) => ({
                   label: names[value][0],
                   hint: names[value][1],
-                  isChosen: value === width,
-                  onSelect: () => onWidth(value)
+                  isChosen: value === width.chosen,
+                  onSelect: () => width.choose(value)
                 }))
               ]}
+              below={<ShareWidthSlider width={width} />}
             />
           ) : null}
           {isFolded ? null : (

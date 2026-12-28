@@ -356,6 +356,19 @@
     box-shadow: var(--reader-float-shadow);
   }
 
+  .markdown-reader[data-slim] & {
+    top: 12px;
+    bottom: 12px;
+
+    &.is-nav {
+      left: 12px;
+    }
+
+    &.is-notes {
+      right: 12px;
+    }
+  }
+
   &.is-sliding {
     @media (prefers-reduced-motion: no-preference) {
       transition:
@@ -1171,9 +1184,12 @@
     color: var(--reader-mark);
   }
 
-  &.is-add {
-    background: var(--reader-raised);
-    box-shadow: var(--reader-panel-shadow);
+  .markdown-reader[data-slim] & {
+    left: calc(var(--reader-left) + var(--reader-size));
+    width: 24px;
+    height: 24px;
+    /* Level with the line, as the larger one is. */
+    margin-top: 2px;
   }
 }
 

@@ -33,6 +33,11 @@ const PANEL_CHOICES = ['auto', 'open', 'closed'] as const
 const oneOf = <T extends string>(values: readonly T[], value: unknown, fallback: T): T =>
   values.find((known) => known === value) ?? fallback
 
+const readWidth = (value: unknown): ReadingWidth =>
+  typeof value === 'number' && value > 0 && value <= 100
+    ? value
+    : oneOf(READING_WIDTHS, value, 'medium')
+
 function readStored(): ReaderPreferences {
   let stored: Partial<Record<keyof ReaderPreferences, unknown>> = {}
   try {
@@ -41,7 +46,7 @@ function readStored(): ReaderPreferences {
     // Reading does not depend on storage.
   }
   return {
-    width: oneOf(READING_WIDTHS, stored.width, DEFAULTS.width),
+    width: readWidth(stored.width),
     textSize: oneOf(TEXT_SIZES, stored.textSize, DEFAULTS.textSize),
     nav: oneOf(PANEL_CHOICES, stored.nav, DEFAULTS.nav),
     notes: oneOf(PANEL_CHOICES, stored.notes, DEFAULTS.notes),
