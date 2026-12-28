@@ -3,7 +3,7 @@ title: 'Markdown嵌入块'
 slug: 'markdown嵌入块'
 status: testing
 created: 2026-12-24
-updated: 2026-12-26
+updated: 2026-12-28
 external_ids:
   - 'Fartown/orca#294'
   - 'Fartown/orca#296'
@@ -246,6 +246,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-28 整屏里换到上一张、下一张
+
+- 本轮目标：看完一张图不用退出再点下一张
+- 完成内容：图片、图表、画板共用一套前后切换，按文档先后排；网页（HTML 盒子）不参加
+- 代码或文档变更：分支 fix/markdown-reader-narrow-pane；需求「整屏里」
+- 验证证据：证据在 .docs/markdown-reader-ui-validation/2026-12-28/
+- 未解决问题：无
+- 下一步：无
 
 ### 2026-12-26 统一块的框和按钮，补上刷新和重试
 
