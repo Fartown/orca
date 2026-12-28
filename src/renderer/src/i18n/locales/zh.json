@@ -36748,7 +36748,7 @@
     "width": {
       "label": "正文宽度",
       "medium": "中",
-      "mediumHint": "每行约 64 个字，图文都合适",
+      "mediumHint": "每行约 64 个字，窗口大时更宽",
       "narrow": "窄",
       "narrowHint": "每行约 48 个字，适合读长文",
       "wide": "宽",
@@ -37642,7 +37642,6 @@
     "webPage": "网页",
     "board": "画板",
     "mermaidDiagram": "图表",
-    "fitBoard": "适应大小",
     "findOnBoard": "在画板里查找",
     "downloadAs": "下载 {{format}}",
     "download": "下载",

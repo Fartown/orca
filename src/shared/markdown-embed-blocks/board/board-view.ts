@@ -79,7 +79,7 @@ export function createBoardView(
     const fit = fitScale()
     return keepsEdges && filling
       ? { least: PICTURE_SCALES.smallest / fit, most: PICTURE_SCALES.largest / fit }
-      : { least: getMinPanZoom(fit), most: getMaxPanZoom(fit) }
+      : { least: filling ? getMinPanZoom(fit) : 1, most: getMaxPanZoom(fit) }
   }
   const within = (zoom: number): number => {
     const { least, most } = range()

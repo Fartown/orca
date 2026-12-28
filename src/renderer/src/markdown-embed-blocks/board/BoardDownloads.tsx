@@ -17,6 +17,7 @@ import {
   downloadPicture,
   type BoardOutcome
 } from './board-export'
+import { EmbedIconButton } from '../EmbedIconButton'
 import { BoardOutcomeNote } from './BoardOutcomeNote'
 import { boardBackground, boardFileName, type DrawnBoard } from './BoardTools'
 import { useBoardKeys } from './use-board-keys'
@@ -31,7 +32,14 @@ const DONE_MS = 1_500
  * What a whole board can be taken away as. It is a popover of its own: with the app's menu, the
  * canvas's file would be three and a half times as large for the readers of a shared page.
  */
-export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Element {
+export function BoardDownloads({
+  board,
+  isIcon = false
+}: {
+  board: DrawnBoard
+  /** Among other icons, in the document. */
+  isIcon?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const id = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -102,6 +110,7 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
     background: boardBackground(board),
     name: boardFileName(board.title, 'png')
   })
+  const label = t('markdownEmbedBlocks.download', 'Download')
   const { source } = board
   const actions: { label: string; act: () => Promise<BoardOutcome> }[] = [
     {
@@ -129,18 +138,24 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
   }
   return (
     <>
-      <Button
-        ref={buttonRef}
-        type="button"
-        variant="ghost"
-        size="xs"
-        popoverTarget={id}
-        aria-expanded={open}
-      >
-        <Download className="size-3.5" />
-        {t('markdownEmbedBlocks.download', 'Download')}
-        <ChevronDown className="size-3 text-muted-foreground" />
-      </Button>
+      {isIcon ? (
+        <EmbedIconButton ref={buttonRef} label={label} popoverTarget={id} aria-expanded={open}>
+          <Download className="size-3.5" />
+        </EmbedIconButton>
+      ) : (
+        <Button
+          ref={buttonRef}
+          type="button"
+          variant="ghost"
+          size="xs"
+          popoverTarget={id}
+          aria-expanded={open}
+        >
+          <Download className="size-3.5" />
+          {label}
+          <ChevronDown className="size-3 text-muted-foreground" />
+        </Button>
+      )}
       <div
         ref={menuRef}
         id={id}
@@ -149,18 +164,18 @@ export function BoardDownloads({ board }: { board: DrawnBoard }): React.JSX.Elem
         onBeforeToggle={onBeforeToggle}
         className={cn(MENU_SURFACE_CLASS, 'pointer-events-auto fixed inset-auto m-0 w-44')}
       >
-        {actions.map(({ label, act }) => (
+        {actions.map(({ label: name, act }) => (
           <Button
-            key={label}
+            key={name}
             type="button"
             variant="ghost"
             size="xs"
             className="w-full justify-start"
             aria-disabled={running !== null}
-            onClick={() => run(label, act)}
+            onClick={() => run(name, act)}
           >
-            <span className="font-normal">{label}</span>
-            {running === label ? <LoadingSpinner className="ml-auto size-3" /> : null}
+            <span className="font-normal">{name}</span>
+            {running === name ? <LoadingSpinner className="ml-auto size-3" /> : null}
           </Button>
         ))}
         {outcome ? <BoardOutcomeNote outcome={outcome} className="px-2 pt-1.5 pb-0.5" /> : null}

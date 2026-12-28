@@ -1464,6 +1464,12 @@
   &.is-inside {
     left: auto;
     right: 32px;
+
+    /* Over a picture, which it has to stand out from. */
+    & > .is-add {
+      background: var(--share-raised);
+      box-shadow: var(--share-panel-shadow);
+    }
   }
 }
 
@@ -1489,11 +1495,6 @@
   &.is-current {
     background: color-mix(in srgb, var(--reader-mark) 14%, transparent);
     color: var(--reader-mark);
-  }
-
-  &.is-add {
-    background: var(--share-raised);
-    box-shadow: var(--share-panel-shadow);
   }
 
   /* One more of the buttons that are there. */

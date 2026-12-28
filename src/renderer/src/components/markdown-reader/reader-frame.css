@@ -1184,11 +1184,6 @@
     color: var(--reader-mark);
   }
 
-  &.is-add {
-    background: var(--reader-raised);
-    box-shadow: var(--reader-panel-shadow);
-  }
-
   .markdown-reader[data-slim] & {
     left: calc(var(--reader-left) + var(--reader-size));
     width: 24px;

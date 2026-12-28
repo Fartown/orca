@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { firstRowOf } from '@/markdown-embed-blocks/first-row-of'
 import { BLOCK_POINTED_EVENT } from '@/markdown-embed-blocks/use-pointed-block'
 import { onReading } from '../contents/use-active-heading'
 import { useReaderSession, useReaderSnapshot } from '../reader-session'
@@ -98,7 +99,7 @@ export function NoteBubbles({
         if (prior?.block === block) {
           return prior
         }
-        const top = block.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+        const top = firstRowOf(block).top - scroller.getBoundingClientRect().top
         return { block, top: top + scroller.scrollTop }
       })
     }

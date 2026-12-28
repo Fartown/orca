@@ -16,6 +16,7 @@ import {
   type MarkdownPositionState
 } from '../../markdown-review-anchor-recovery/review-anchor-position'
 import { observeMarkdownVisibility } from '../../markdown-review-anchor-recovery/markdown-visibility'
+import { firstRowOf } from '@/markdown-embed-blocks/first-row-of'
 import { flatHeadings } from '../contents/flat-headings'
 import { headingAbove, upperPlaceOf, type HeadingOnScreen } from '../headings-on-screen'
 import { flash } from '../layout/flash'
@@ -117,19 +118,22 @@ export function useRichReaderView({
       const node = view.nodeDOM(position) ?? view.domAtPos(position).node
       return node instanceof HTMLElement ? node : node.parentElement
     }
-    const outlineOf = (note: DiffComment): DOMRect | null => {
+    const blockOf = (note: DiffComment): HTMLElement | null => {
       const { ranges, isBlock } = locate(note)
       const [range] = ranges
-      return range && isBlock ? (elementAt(range.from)?.getBoundingClientRect() ?? null) : null
+      return range && isBlock ? elementAt(range.from) : null
     }
+    const outlineOf = (note: DiffComment): DOMRect | null =>
+      blockOf(note)?.getBoundingClientRect() ?? null
     const rectOf = (note: DiffComment): DOMRect | null => {
       const [range] = locate(note).ranges
       if (!range || editor.isDestroyed) {
         return null
       }
-      const outline = outlineOf(note)
-      if (outline) {
-        return outline.height > 0 ? outline : null
+      const block = blockOf(note)
+      if (block) {
+        const row = firstRowOf(block)
+        return row.height > 0 ? row : null
       }
       const { left, top, bottom } = view.coordsAtPos(range.from)
       return bottom > top ? new DOMRect(left, top, 0, bottom - top) : null

@@ -45,7 +45,7 @@ import {
 import { BoardDownloads } from './BoardDownloads'
 import { BoardSearch } from './BoardSearch'
 import { BoardSelection } from './BoardSelection'
-import { BoardZoomControls, FillingZoomControls } from './BoardTools'
+import { FillingZoomControls } from './BoardTools'
 import { followBoardWheel } from './board-wheel'
 import { matchMermaidToPage } from './mermaid-page-colors'
 import { useBoardClicks } from './use-board-clicks'
@@ -80,7 +80,7 @@ type Drawn = BoardScene & { view: BoardView }
 /** A diagram is looked at, as a picture is; on a board one works. */
 const DIAGRAM_IN_WINDOW = { upscale: 3, keepsEdges: true }
 
-/** A drawing the reader can zoom and move in the document, and open to pick things from. */
+/** A drawing the reader can pinch and move in the document, and open to pick things from. */
 export function Board({
   markup,
   size,
@@ -179,8 +179,8 @@ export function Board({
   }, [drawn, filling, mermaid, size, tools])
   useEffect(
     () =>
-      filling && drawn && canvasRef.current
-        ? followBoardWheel(canvasRef.current, drawn.view, mermaid)
+      drawn && canvasRef.current
+        ? followBoardWheel(canvasRef.current, drawn.view, filling && mermaid)
         : undefined,
     [drawn, filling, mermaid]
   )
@@ -270,13 +270,7 @@ export function Board({
       {createPortal(
         <div data-board-toolbar="" className="hidden can-hover:contents">
           <EmbedBlockToolbar fillRef={expandRef} onFill={open} reload={reload}>
-            {board ? (
-              <>
-                <BoardDownloads board={board} />
-                <ToolDivider />
-                <BoardZoomControls view={board.view} />
-              </>
-            ) : null}
+            {board ? <BoardDownloads board={board} isIcon /> : null}
           </EmbedBlockToolbar>
         </div>,
         tools

@@ -36931,7 +36931,7 @@
     "width": {
       "label": "Text width",
       "medium": "Medium",
-      "mediumHint": "About 64 characters a line, for text and images",
+      "mediumHint": "About 64 characters a line, more in a large window",
       "narrow": "Narrow",
       "narrowHint": "About 48 characters a line, for long texts",
       "wide": "Wide",
@@ -37663,7 +37663,6 @@
     "webPage": "Web page",
     "board": "Board",
     "mermaidDiagram": "Diagram",
-    "fitBoard": "Fit",
     "findOnBoard": "Find on this board",
     "downloadAs": "Download as {{format}}",
     "download": "Download",

@@ -1,5 +1,6 @@
 import {
   characterSize,
+  idealReadingSize,
   READING_CHARACTERS,
   READING_WIDTHS,
   type PanelChoice,
@@ -99,7 +100,7 @@ export function shareReadingLayout({
 }): ShareReadingLayout {
   const level = READING_WIDTHS.indexOf(width)
   const character = characterSize(textSize)
-  const ideal = READING_CHARACTERS[width] * character
+  const ideal = idealReadingSize(width, character, viewport)
   const least = READING_CHARACTERS.narrow * character
   const widest = viewport - CLOSED_START - CLOSED_END
   const startOf = (docked: boolean): number => (docked ? NAV_SIDE : CLOSED_START)
@@ -125,7 +126,7 @@ export function shareReadingLayout({
         commentsDocked: commentsFit && comments !== 'closed'
       }
     }
-    const enough = READING_CHARACTERS[READING_WIDTHS[level - 1]!] * character * STEP
+    const enough = idealReadingSize(READING_WIDTHS[level - 1]!, character, viewport) * STEP
     const navFits = roomFor(true, false) >= least
     const isNavChosen = hasNav && navFits && nav === 'open'
     const isCommentsChosen = comments === 'open' && roomFor(isNavChosen, true) >= least

@@ -11,6 +11,9 @@ export const READING_CHARACTERS: Record<ReadingWidth, number> = {
   medium: 64,
   wide: Infinity
 }
+/** In a large window the medium width is this much of it, up to so many characters. */
+const MEDIUM_SHARE = 0.6
+const MEDIUM_MOST = 96
 const TEXT_SIZE_PX: Record<TextSize, number> = { small: 14, medium: 15, large: 17 }
 
 /** Panels keep this far from the pane; what opens them is in that margin. */
@@ -33,6 +36,14 @@ export const characterSize = (textSize: TextSize): number => TEXT_SIZE_PX[textSi
 
 export function readerFontSize(textSize: TextSize, zoomLevel: number): number {
   return Math.max(8, TEXT_SIZE_PX[textSize] + zoomLevel)
+}
+
+/** How wide the text is when nothing is in its way. */
+export function idealReadingSize(width: ReadingWidth, fontSize: number, pane: number): number {
+  const size = READING_CHARACTERS[width] * fontSize
+  return width === 'medium'
+    ? Math.max(size, Math.min(MEDIUM_MOST * fontSize, Math.round(pane * MEDIUM_SHARE)))
+    : size
 }
 
 export type ReadingLayout = {
@@ -76,7 +87,7 @@ export function readingLayout({
 }): ReadingLayout {
   const level = READING_WIDTHS.indexOf(width)
   const opensNotes = notes === 'auto' && hasOpenNotes
-  const ideal = READING_CHARACTERS[width] * fontSize
+  const ideal = idealReadingSize(width, fontSize, pane)
   const least = READING_CHARACTERS.narrow * fontSize
   const navSide = EDGE + navWidth + NAV_GAP
   const notesSide = NOTES_GAP + NOTES_PANEL_WIDTH + EDGE
@@ -116,7 +127,7 @@ export function readingLayout({
         notesDocked: notesFit && (notes === 'open' || opensNotes)
       }
     }
-    const enough = READING_CHARACTERS[READING_WIDTHS[level - 1]!] * fontSize * STEP
+    const enough = idealReadingSize(READING_WIDTHS[level - 1]!, fontSize, pane) * STEP
     const navFits = hasNav && roomFor(true, false) >= least
     const notesFit = hasNotes && roomFor(false, true) >= least
     const isNavChosen = navFits && nav === 'open'

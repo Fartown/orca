@@ -63,7 +63,7 @@ describe('readingLayout', () => {
 
   it('is as wide as its characters, in the middle, when there is room', () => {
     expect(layout({ pane: 2000, width: 'narrow' })).toMatchObject({ left: 640, size: 720 })
-    expect(layout({ pane: 2000, width: 'medium', fontSize: 17 })).toMatchObject({ size: 1088 })
+    expect(layout({ pane: 2000, width: 'medium', fontSize: 17 })).toMatchObject({ size: 1200 })
   })
 
   it('keeps the narrow text where it is when a panel opens', () => {
