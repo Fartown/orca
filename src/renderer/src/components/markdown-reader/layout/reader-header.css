@@ -63,7 +63,7 @@
   }
 }
 
-.markdown-reader-header-toggle {
+.markdown-reader-side-slot > button {
   &[aria-expanded='true'] {
     background: var(--accent);
     color: var(--accent-foreground);

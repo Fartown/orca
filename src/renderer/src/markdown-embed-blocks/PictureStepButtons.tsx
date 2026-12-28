@@ -29,7 +29,7 @@ export function PictureStepButtons({ steps }: { steps: PictureSteps }): React.JS
         <div
           key={by}
           className={cn(
-            'flex items-center justify-center md:absolute md:top-1/2 md:h-40 md:w-10 md:-translate-y-1/2',
+            'flex items-center justify-center text-muted-foreground [&>button]:size-8 [&>button]:rounded-full pointer-coarse:[&>button]:size-10 md:absolute md:top-1/2 md:h-40 md:w-10 md:-translate-y-1/2',
             place
           )}
         >
@@ -37,7 +37,6 @@ export function PictureStepButtons({ steps }: { steps: PictureSteps }): React.JS
             label={label}
             data-picture-step={by}
             disabled={!steps.canGo(by)}
-            className="size-8 rounded-full text-muted-foreground hover:text-foreground pointer-coarse:size-10"
             onClick={() => steps.go(by)}
           >
             {steps.slow === by ? (

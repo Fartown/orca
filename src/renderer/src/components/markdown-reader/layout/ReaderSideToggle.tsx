@@ -20,7 +20,6 @@ export function ReaderSideToggle({
         <Button
           variant="ghost"
           size="icon-xs"
-          className="markdown-reader-header-toggle"
           aria-label={action}
           aria-expanded={toggle.isOpen}
           onClick={toggle.onToggle}

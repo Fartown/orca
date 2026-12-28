@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react'
-import type { PanZoomSize } from '../../../shared/document-preview/pan-zoom-view'
-import type { BoardView } from '../../../shared/markdown-embed-blocks/board/board-view'
+import type { PanZoomSize } from '#shared/document-preview/pan-zoom-view'
+import type { BoardView } from '#shared/markdown-embed-blocks/board/board-view'
 import type { PictureSteps } from './picture-steps'
 
 const FAR_ENOUGH = 48
