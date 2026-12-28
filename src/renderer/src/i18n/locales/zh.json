@@ -37663,6 +37663,7 @@
     "fileUnreadable": "读不到这个文件",
     "fileEmpty": "这个文件是空的",
     "fitWindow": "适应窗口",
+    "stepHint": "← → 切换上一张、下一张",
     "pictureHint": "双击放大 · 滚轮缩放 · 拖拽平移 · Esc 关闭",
     "boardHint": "点一下选中 · 滚轮或拖拽平移 · 双指或 {{key}} 加滚轮缩放 · Esc 关闭"
   },

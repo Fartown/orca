@@ -20,10 +20,13 @@ import { followBoardWheel } from './board/board-wheel'
 import { useBoardKeys } from './board/use-board-keys'
 import { EmbedIconButton } from './EmbedIconButton'
 import { FILLING_SURFACE, FillingCard, keepFocusInside } from './FillingCard'
+import { PictureStepButtons } from './PictureStepButtons'
 import { CLOSING, OPENING, playMove } from './picture-move'
+import { pictureStops, usePictureSteps } from './picture-steps'
 import { sectionOf } from './section-of'
 import { startAsInText, toggleDetail } from './start-as-in-text'
 import { useFillingWindow } from './use-filling-window'
+import { useSwipeSteps } from './use-swipe-steps'
 
 /** How far a small picture grows to fill the window: photos blur, drawings do not. */
 const LARGEST = { photo: 2, drawing: 3 }
@@ -38,6 +41,7 @@ export function PictureWindow({
   thumbnail,
   isDrawing,
   canCopy,
+  isStep = false,
   onClose
 }: {
   src: string
@@ -49,11 +53,13 @@ export function PictureWindow({
   thumbnail: HTMLImageElement
   isDrawing: boolean
   canCopy: boolean
+  /** It takes the place of another one, so it does not come out of the text. */
+  isStep?: boolean
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [surface, setSurface] = useState<HTMLDivElement | null>(null)
-  const canvasRef = useRef<HTMLDivElement>(null)
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
   const layerRef = useRef<HTMLImageElement>(null)
   const [view, setView] = useState<BoardView | null>(null)
   const [section] = useState(() => sectionOf(thumbnail))
@@ -61,12 +67,10 @@ export function PictureWindow({
   const isClosing = useRef(false)
 
   useLayoutEffect(() => {
-    const canvas = canvasRef.current
     const layer = layerRef.current
     if (!surface || !canvas || !layer) {
       return
     }
-    const opener = document.activeElement
     surface.focus({ preventScroll: true })
     const next = createBoardView(
       canvas,
@@ -77,7 +81,7 @@ export function PictureWindow({
     )
     next.setFilling(true)
     startAsInText(next, canvas, size, thumbnail)
-    if (!readPrefersReducedMotion()) {
+    if (!isStep && !readPrefersReducedMotion()) {
       void playMove(OPENING, thumbnail, { surface, canvas, layer })
     }
     const stopWheel = followBoardWheel(canvas, next, true)
@@ -85,19 +89,20 @@ export function PictureWindow({
     return () => {
       stopWheel()
       next.dispose()
-      if (opener instanceof HTMLElement) {
-        opener.focus({ preventScroll: true })
-      }
+      thumbnail.focus({ preventScroll: true })
     }
-  }, [isDrawing, size, surface, thumbnail])
+  }, [canvas, isDrawing, isStep, size, surface, thumbnail])
+
+  const steps = usePictureSteps(pictureStops, thumbnail, onClose)
+  useSwipeSteps(canvas, view, size, steps)
 
   const close = (): void => {
-    const canvas = canvasRef.current
     const layer = layerRef.current
     if (isClosing.current) {
       return
     }
     isClosing.current = true
+    steps?.stop()
     if (!surface || !canvas || !layer || !thumbnail.isConnected || readPrefersReducedMotion()) {
       onClose()
       return
@@ -117,7 +122,15 @@ export function PictureWindow({
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return undefined
     }
-    return { Escape: close, '+': zoom.in, '=': zoom.in, '-': zoom.out, '0': zoom.reset }[event.key]
+    return {
+      Escape: close,
+      '+': zoom.in,
+      '=': zoom.in,
+      '-': zoom.out,
+      '0': zoom.reset,
+      ArrowLeft: () => steps?.go(-1),
+      ArrowRight: () => steps?.go(1)
+    }[event.key]
   })
 
   const onClick = (event: React.MouseEvent<HTMLDivElement>): void => {
@@ -137,6 +150,7 @@ export function PictureWindow({
   }
 
   const about = [
+    steps?.place,
     title,
     `${Math.round(size.width)} × ${Math.round(size.height)}`,
     section && t('markdownReader.pictureFrom', 'in “{{section}}”', { section })
@@ -164,10 +178,16 @@ export function PictureWindow({
         <TooltipProvider>
           <FillingCard
             title={about.filter(Boolean).join(' · ')}
-            hint={t(
-              'markdownEmbedBlocks.pictureHint',
-              'Double-click to enlarge · Scroll to zoom · Drag to move · Esc to close'
-            )}
+            hint={[
+              steps && t('markdownEmbedBlocks.stepHint', '← → for the others'),
+              t(
+                'markdownEmbedBlocks.pictureHint',
+                'Double-click to enlarge · Scroll to zoom · Drag to move · Esc to close'
+              )
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            beside={steps ? <PictureStepButtons steps={steps} /> : null}
             onExit={close}
             tools={
               <>
@@ -185,7 +205,7 @@ export function PictureWindow({
             }
           >
             <div
-              ref={canvasRef}
+              ref={setCanvas}
               className="relative min-h-0 flex-1 cursor-grab overflow-hidden select-none data-dragging:cursor-grabbing"
               onClick={onClick}
             >

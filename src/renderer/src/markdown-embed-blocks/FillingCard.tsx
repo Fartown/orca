@@ -29,6 +29,7 @@ export function FillingCard({
   title,
   tools,
   hint,
+  beside,
   onExit,
   isOpen = true,
   children
@@ -37,6 +38,8 @@ export function FillingCard({
   tools: React.ReactNode
   /** What a pointer and the keys do. */
   hint: string
+  /** Around the card: the way to other pictures. */
+  beside?: React.ReactNode
   onExit: () => void
   /** Else only what is on it, which stays the same elements. */
   isOpen?: boolean
@@ -56,6 +59,7 @@ export function FillingCard({
       </div>
       {isOpen ? (
         <>
+          {beside}
           <div className="flex shrink-0 items-center self-center rounded-full bg-popover p-0.5 shadow-xs ring-1 ring-border [&_button]:h-8 [&_button]:min-w-8 [&_button]:rounded-full pointer-coarse:[&_button]:h-11 pointer-coarse:[&_button]:min-w-11">
             {tools}
           </div>

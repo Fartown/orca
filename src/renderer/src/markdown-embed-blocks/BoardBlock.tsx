@@ -11,6 +11,7 @@ import { boardModule } from './board-module'
 import { usePrinting } from '@/markdown-embed-blocks/use-printing'
 import { useWordsWanted } from '@/markdown-embed-blocks/words-wanted'
 import { useWholeMoves } from './use-whole-moves'
+import { pictureStops, until, usePictureStop } from './picture-steps'
 import { useWithinReach } from './use-within-reach'
 
 /** How many times its width a place in the document gets at most; the whole drawing fits into it. */
@@ -59,6 +60,17 @@ export function BoardBlock({
     setBroken(null)
     return boardModule.retry()
   }
+  const fillRef = useRef<(() => void) | null>(null)
+  // By who steps here from another picture, from however far.
+  const [isAskedFor, setIsAskedFor] = useState(false)
+  usePictureStop(boxRef, async () => {
+    if (board === null) {
+      return null
+    }
+    setIsAskedFor(true)
+    await until(() => fillRef.current !== null)
+    return fillRef.current
+  })
   const [memory] = useState<BoardMemory>(() => ({ view: null }))
   useWholeMoves(boxRef)
 
@@ -115,7 +127,7 @@ export function BoardBlock({
               ) : null}
             </svg>
           </div>
-          {board && tools && (within || printing || isSearched) ? (
+          {board && tools && (within || printing || isSearched || isAskedFor) ? (
             <EmbedGuard onFault={() => setBroken(markup)}>
               <board.Board
                 markup={markup}
@@ -126,6 +138,9 @@ export function BoardBlock({
                 memory={memory}
                 tools={tools}
                 reload={reload}
+                pictures={pictureStops}
+                fillRef={fillRef}
+                onLeft={() => setIsAskedFor(false)}
                 onModifierClick={onModifierClick}
               />
             </EmbedGuard>

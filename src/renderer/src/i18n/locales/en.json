@@ -37684,6 +37684,7 @@
     "fileUnreadable": "This file could not be read",
     "fileEmpty": "This file is empty",
     "fitWindow": "Fit window",
+    "stepHint": "← → for the others",
     "pictureHint": "Double-click to enlarge · Scroll to zoom · Drag to move · Esc to close",
     "boardHint": "Click to select · Scroll or drag to move · Pinch or {{key}}+scroll to zoom · Esc to close"
   },

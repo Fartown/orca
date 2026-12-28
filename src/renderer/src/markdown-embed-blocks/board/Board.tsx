@@ -1,4 +1,12 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject
+} from 'react'
 import { createPortal } from 'react-dom'
 import { Search } from 'lucide-react'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/lib/editor/view-state/image-viewer-zoom'
@@ -10,10 +18,13 @@ import type { PanZoomSize } from '../../../../shared/document-preview/pan-zoom-v
 import { EmbedBlockToolbar, ToolDivider } from '../EmbedBlockToolbar'
 import { EmbedIconButton } from '../EmbedIconButton'
 import { FILLING_SURFACE, FillingCard, keepFocusInside } from '../FillingCard'
+import { PictureStepButtons } from '../PictureStepButtons'
+import { usePictureSteps, type pictureStops } from '../picture-steps'
 import { sectionOf } from '../section-of'
 import { startAsInText, toggleDetail } from '../start-as-in-text'
 import { useDocumentDarkMode } from '../use-document-dark-mode'
 import { useFillingWindow } from '../use-filling-window'
+import { useSwipeSteps } from '../use-swipe-steps'
 import {
   drawInto,
   readBoardDrawing
@@ -54,6 +65,12 @@ export type BoardProps = {
   tools: HTMLElement
   /** Reads the file it is from again, if it is from one; false when that fails. */
   reload?: () => Promise<boolean>
+  /** What a reader can go to from it. */
+  pictures: typeof pictureStops
+  /** Gets what fills the window with it at once, while it is drawn. */
+  fillRef: RefObject<(() => void) | null>
+  /** It no longer fills the window. */
+  onLeft: () => void
   /** Handles a modified click in the document; true when it did, so the board does not open. */
   onModifierClick?: (event: React.MouseEvent<HTMLDivElement>) => boolean
 }
@@ -73,6 +90,9 @@ export function Board({
   memory,
   tools,
   reload,
+  pictures,
+  fillRef,
+  onLeft,
   onModifierClick
 }: BoardProps): React.JSX.Element {
   const t = useTranslate()
@@ -84,6 +104,7 @@ export function Board({
   const [drawn, setDrawn] = useState<Drawn | null>(null)
   const [paper, setPaper] = useState<string | null>(null)
   const [filling, setFilling] = useState(false)
+  const isPassedOn = useRef(false)
   const [picked, setPicked] = useState<BoardPick | null>(null)
   /** How often the reader asked to search; zero while the search is closed. */
   const [searching, setSearching] = useState(0)
@@ -142,7 +163,11 @@ export function Board({
       surface.focus({ preventScroll: true })
     } else {
       surface.hidePopover()
-      expandRef.current?.focus({ preventScroll: true })
+      // The next picture has the focus already.
+      if (!isPassedOn.current) {
+        expandRef.current?.focus({ preventScroll: true })
+      }
+      isPassedOn.current = false
     }
   }, [filling, surface])
   // After the canvas has its new size.
@@ -164,7 +189,30 @@ export function Board({
     setFilling(fills)
     setSearching(0)
   }
-  const { open, close } = useBoardOpening({ surface, canvasRef, layerRef, tools, drawn }, fill)
+  const opening = useBoardOpening({ surface, canvasRef, layerRef, tools, drawn }, fill)
+  const { open } = opening
+  const steps = usePictureSteps(
+    pictures,
+    filling ? tools.closest('[data-board-block]') : null,
+    () => {
+      isPassedOn.current = true
+      fill(false)
+    }
+  )
+  useSwipeSteps(filling && mermaid ? surface : null, drawn?.view ?? null, size, steps)
+  const close = (): void => {
+    steps?.stop()
+    opening.close()
+  }
+  const fillAtOnce = useEffectEvent(() => fill(true))
+  useEffect(() => {
+    fillRef.current = drawn ? () => fillAtOnce() : null
+    return () => {
+      fillRef.current = null
+    }
+  }, [drawn, fillRef])
+  const onEnd = useEffectEvent(onLeft)
+  useEffect(() => (filling ? () => onEnd() : undefined), [filling])
 
   const zoom = {
     in: () => drawn?.view.zoomBy(IMAGE_VIEWER_ZOOM_STEP),
@@ -175,7 +223,9 @@ export function Board({
     '+': zoom.in,
     '=': zoom.in,
     '-': zoom.out,
-    '0': zoom.reset
+    '0': zoom.reset,
+    ArrowLeft: () => steps?.go(-1),
+    ArrowRight: () => steps?.go(1)
   }
   useFillingWindow(surface, filling, {
     close,
@@ -257,12 +307,14 @@ export function Board({
           <FillingCard
             isOpen={filling}
             title={[
+              steps?.place,
               title,
               section && t('markdownReader.pictureFrom', 'in “{{section}}”', { section })
             ]
               .filter(Boolean)
               .join(' · ')}
-            hint={
+            hint={[
+              steps && t('markdownEmbedBlocks.stepHint', '← → for the others'),
               mermaid
                 ? t(
                     'markdownEmbedBlocks.pictureHint',
@@ -273,7 +325,10 @@ export function Board({
                     'Click to select · Scroll or drag to move · Pinch or {{key}}+scroll to zoom · Esc to close',
                     { key: getShortcutPlatform() === 'darwin' ? '⌘' : 'Ctrl' }
                   )
-            }
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            beside={steps ? <PictureStepButtons steps={steps} /> : null}
             onExit={close}
             tools={
               board ? (
