@@ -5,7 +5,7 @@ import { cn } from '@/lib/class-names'
 import { EmbedIconButton } from './EmbedIconButton'
 import type { PictureSteps } from './picture-steps'
 
-/** To the picture before and the one after: in the margins beside the card, or on a phone in a row below it. */
+/** To the picture before and the one after: in the margins beside the card, or on a phone in its top row, where they take no height from it. */
 export function PictureStepButtons({ steps }: { steps: PictureSteps }): React.JSX.Element {
   const t = useTranslate()
   const sides = [
@@ -23,7 +23,7 @@ export function PictureStepButtons({ steps }: { steps: PictureSteps }): React.JS
     }
   ] as const
   return (
-    <div className="flex shrink-0 justify-center gap-6 md:contents">
+    <div className="mr-1 flex shrink-0 md:contents">
       {sides.map(({ by, Icon, place, label }) => (
         // Larger than the button: a press just beside it is not one on the page behind, which closes.
         <div
@@ -37,7 +37,7 @@ export function PictureStepButtons({ steps }: { steps: PictureSteps }): React.JS
             label={label}
             data-picture-step={by}
             disabled={!steps.canGo(by)}
-            className="size-8 rounded-full bg-popover shadow-xs ring-1 ring-border pointer-coarse:size-11"
+            className="size-8 rounded-full text-muted-foreground hover:text-foreground pointer-coarse:size-10"
             onClick={() => steps.go(by)}
           >
             {steps.slow === by ? (
