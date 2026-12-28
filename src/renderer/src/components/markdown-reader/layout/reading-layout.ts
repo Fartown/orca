@@ -21,6 +21,11 @@ const NAV_GAP = 32
 const NOTES_GAP = 36
 const COLLAPSED_START = 56
 const COLLAPSED_END = 80
+/**
+ * Either side of a text that has too little room for that; what opens the panels is in the header then.
+ * It holds a bubble, and beside that the scrollbar that macOS lays over the text.
+ */
+const SLIM_SIDE = 34
 /** A width that is less than this much wider than the one before does not look like another. */
 const STEP = 1.2
 
@@ -40,6 +45,8 @@ export type ReadingLayout = {
   navFits: boolean
   notesFit: boolean
   bothFit: boolean
+  /** The pane is too narrow for buttons beside the text. */
+  isSlim: boolean
 }
 
 export function readingLayout({
@@ -50,6 +57,7 @@ export function readingLayout({
   hasNav,
   hasNotes,
   hasOpenNotes,
+  hasHeader,
   nav,
   notes
 }: {
@@ -61,6 +69,8 @@ export function readingLayout({
   hasNotes: boolean
   /** Without any the panel only opens when it is asked for. */
   hasOpenNotes: boolean
+  /** Whether a header is there to take the buttons. */
+  hasHeader: boolean
   nav: PanelChoice
   notes: PanelChoice
 }): ReadingLayout {
@@ -76,7 +86,22 @@ export function readingLayout({
   const roomFor = (navDocked: boolean, notesDocked: boolean): number =>
     Math.max(0, pane - startOf(navDocked) - endOf(notesDocked))
 
-  const placed = (): Omit<ReadingLayout, 'left' | 'bothFit'> => {
+  if (hasHeader && roomFor(false, false) < least) {
+    // No wider than the narrow text, so that it does not jump where the buttons go away.
+    const size = Math.max(0, Math.min(least, pane - 2 * SLIM_SIDE))
+    return {
+      size,
+      left: Math.floor((pane - size) / 2),
+      navDocked: false,
+      notesDocked: false,
+      navFits: false,
+      notesFit: false,
+      bothFit: false,
+      isSlim: true
+    }
+  }
+
+  const placed = (): Omit<ReadingLayout, 'left' | 'bothFit' | 'isSlim'> => {
     if (level === 0) {
       // The narrow text stays in the middle, whatever is opened beside it.
       const size = Math.min(ideal, roomFor(false, false))
@@ -118,6 +143,7 @@ export function readingLayout({
     ...layout,
     // In the middle of the pane, unless a panel is in the way.
     left: Math.max(start, Math.min(Math.floor((pane - size) / 2), end)),
-    bothFit: level === 0 || roomFor(true, true) >= least
+    bothFit: level === 0 || roomFor(true, true) >= least,
+    isSlim: false
   }
 }

@@ -85,6 +85,7 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <span className="markdown-reader-side-slot" />
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

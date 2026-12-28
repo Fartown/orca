@@ -7,7 +7,7 @@
 .rich-markdown-editor-shell .rich-markdown-editor {
   --md-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
 
-  line-height: 1.8667;
+  line-height: 1.6667;
   overflow-wrap: anywhere;
   text-wrap: pretty;
   text-autospace: normal;
@@ -332,6 +332,14 @@
   }
 }
 
+/* The editor has the words of every item in a paragraph, the preview only where a list has empty lines. */
+.rich-markdown-editor-shell .rich-markdown-editor.rich-markdown-editor {
+  & li > p:not(:has(+ p)),
+  & li > div > p:not(:has(+ p)) {
+    margin-bottom: 0;
+  }
+}
+
 /* A fold: a thin arrow that turns, and what is in it one step to the right. */
 .markdown-preview .markdown-body {
   & details,
@@ -464,7 +472,7 @@
   }
 
   & ul[data-type='taskList'] > li > label {
-    height: 1.8667em;
+    height: 1.6667em;
   }
 }
 
@@ -597,7 +605,6 @@
   & > .markdown-reader-code > pre,
   & > :is(.orca-share-comment-block, .markdown-annotation-block) > .markdown-reader-code > pre {
     margin: 6px 0 24px;
-    line-height: 1.8462;
   }
 }
 

@@ -10,6 +10,7 @@ const layout = (over: Partial<Parameters<typeof readingLayout>[0]>) =>
     hasNav: true,
     hasNotes: true,
     hasOpenNotes: true,
+    hasHeader: false,
     nav: 'auto',
     notes: 'auto',
     ...over
@@ -47,6 +48,17 @@ describe('readingLayout', () => {
         expect(left + size).toBeLessThanOrEqual(pane - (notesDocked ? 356 : 80) + 0.001)
       }
     }
+  })
+
+  it('gives the margins to the text where the buttons beside it leave too little', () => {
+    expect(layout({ pane: 856, hasHeader: true })).toMatchObject({ isSlim: false, size: 720 })
+    expect(layout({ pane: 855, hasHeader: true })).toMatchObject({ isSlim: true, size: 720 })
+    expect(layout({ pane: 580, hasHeader: true })).toMatchObject({ left: 34, size: 512 })
+    expect(layout({ pane: 580, hasHeader: true, nav: 'open', notes: 'open' })).toMatchObject({
+      navDocked: false,
+      notesDocked: false
+    })
+    expect(layout({ pane: 580 })).toMatchObject({ isSlim: false, left: 56, size: 444 })
   })
 
   it('is as wide as its characters, in the middle, when there is room', () => {

@@ -36,7 +36,7 @@ import { holdReadingPlace } from './layout/hold-reading-place'
 import { NavPanel } from './layout/NavPanel'
 import { slideText, useIsSettled, usePresence } from './layout/panel-slide'
 import { ReadingProgress } from './layout/ReadingProgress'
-import { SideToggle } from './layout/SideToggle'
+import { ReaderSideToggle } from './layout/ReaderSideToggle'
 import { readerFontSize, readingLayout } from './layout/reading-layout'
 import { useKeysAreFor } from './layout/use-keys-are-for'
 import {
@@ -64,11 +64,18 @@ const NO_DOCUMENTS: readonly MarkdownDocument[] = []
 const EDITABLE = 'input,textarea,select,[contenteditable="true"]'
 const BUBBLE = '.markdown-reader-bubble'
 
+type FrameBox = {
+  pane: number
+  top: number
+  /** Takes the buttons that open the panels when there is no room for them beside the text. */
+  header: Element | null
+}
+
 function useFrameBox(
   frame: React.RefObject<HTMLDivElement | null>,
   view: ReaderView | null
-): { pane: number; top: number } {
-  const [box, setBox] = useState({ pane: 0, top: 0 })
+): FrameBox {
+  const [box, setBox] = useState<FrameBox>({ pane: 0, top: 0, header: null })
   const scroller = view?.scroller
   useLayoutEffect(() => {
     const element = frame.current
@@ -80,9 +87,17 @@ function useFrameBox(
       const top = scroller
         ? Math.round(scroller.getBoundingClientRect().top - element.getBoundingClientRect().top)
         : 0
+      const header =
+        element.parentElement
+          ?.closest(':has(> .editor-header)')
+          ?.querySelector(':scope > .editor-header .markdown-reader-side-slot') ?? null
       // A hidden tab has no size, and keeps the one it had.
       if (pane > 0) {
-        setBox((prior) => (prior.pane === pane && prior.top === top ? prior : { pane, top }))
+        setBox((prior) =>
+          prior.pane === pane && prior.top === top && prior.header === header
+            ? prior
+            : { pane, top, header }
+        )
       }
     }
     measure()
@@ -121,7 +136,7 @@ export function MarkdownReaderFrame({
     session.getSnapshot
   )
   useCarriedPlace(view)
-  const { pane, top } = useFrameBox(frame, view)
+  const { pane, top, header } = useFrameBox(frame, view)
   const preferences = useReaderPreferences()
   const zoomLevel = useAppStoreKey('editorFontZoomLevel')
   const keybindings = useAppStoreKey('keybindings')
@@ -180,13 +195,15 @@ export function MarkdownReaderFrame({
     navWidth,
     hasNav: hasFiles || hasContents,
     hasNotes: notes !== null,
-    hasOpenNotes: waiting > 0
+    hasOpenNotes: waiting > 0,
+    hasHeader: header !== null
   }
   const chosen = readingLayout({ ...room, nav: preferences.nav, notes: preferences.notes })
   const layout = preferences.isFocused
     ? readingLayout({ ...room, nav: 'closed', notes: 'closed' })
     : chosen
-  const { navDocked, notesDocked, navFits, notesFit, bothFit } = layout
+  const { navDocked, notesDocked, navFits, notesFit, bothFit, isSlim } = layout
+  const toggleSlot = isSlim ? header : null
   const isNavShown = navDocked || (over === 'nav' && (hasFiles || hasContents))
   const areNotesShown = notes !== null && (notesDocked || over === 'notes')
   const documentKey = JSON.stringify([file.worktreeId, file.filePath])
@@ -267,7 +284,11 @@ export function MarkdownReaderFrame({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const { target } = event
-      if (event.defaultPrevented || !areKeysForThis(target)) {
+      if (
+        event.defaultPrevented ||
+        !(target instanceof Element) ||
+        !(areKeysForThis(target) || toggleSlot?.contains(target))
+      ) {
         return
       }
       const isFor = (action: 'editor.markdownGoTo' | 'editor.markdownSidePanels'): boolean =>
@@ -287,7 +308,7 @@ export function MarkdownReaderFrame({
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [keybindings, over, areKeysForThis])
+  }, [keybindings, over, areKeysForThis, toggleSlot])
 
   useEffect(() => {
     const element = frame.current
@@ -325,7 +346,12 @@ export function MarkdownReaderFrame({
   return (
     <ReaderSessionContext value={session}>
       <ReaderDocumentContext value={reader}>
-        <div ref={frame} className="markdown-reader" data-kind={kind}>
+        <div
+          ref={frame}
+          className="markdown-reader"
+          data-kind={kind}
+          data-slim={isSlim || undefined}
+        >
           <div className="markdown-reader-text" onPointerDownCapture={over ? closeOver : undefined}>
             {viewKey ? <CarryPlace viewKey={viewKey} kind={kind} /> : null}
             {children}
@@ -370,7 +396,7 @@ export function MarkdownReaderFrame({
               />
             ) : null}
             {hasFiles || hasContents ? (
-              <SideToggle
+              <ReaderSideToggle
                 side="left"
                 label={
                   hasContents
@@ -378,10 +404,11 @@ export function MarkdownReaderFrame({
                     : t('markdownReader.files.title', 'Files')
                 }
                 isOpen={isNavShown}
+                header={toggleSlot}
                 onToggle={() => (isNavShown ? hide('nav') : show('nav'))}
               >
                 <List aria-hidden />
-              </SideToggle>
+              </ReaderSideToggle>
             ) : null}
             {notes && areNotesPresent ? (
               <NotesPanel
@@ -394,7 +421,7 @@ export function MarkdownReaderFrame({
               />
             ) : null}
             {notes ? (
-              <SideToggle
+              <ReaderSideToggle
                 side="right"
                 label={t('markdownReader.notes.title', 'Comments')}
                 detail={t('markdownReader.openNotes', '{{count}} open comments', {
@@ -402,10 +429,11 @@ export function MarkdownReaderFrame({
                   defaultValue_one: '{{count}} open comment'
                 })}
                 isOpen={areNotesShown}
+                header={toggleSlot}
                 onToggle={() => (areNotesShown ? hide('notes') : show('notes'))}
               >
                 <CommentCount count={waiting} />
-              </SideToggle>
+              </ReaderSideToggle>
             ) : null}
           </div>
           {jump ? (

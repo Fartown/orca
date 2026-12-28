@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ChevronsLeft, ChevronsRight } from 'lucide-react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useSideAction } from './side-action'
 import './side-toggle.css'
 
 /** Opens and closes a side from the same place, in the margin outside of its panel. */
@@ -21,13 +21,8 @@ export function SideToggle({
   /** What stands for the panel while it is closed. */
   children: ReactNode
 }): React.JSX.Element {
-  const t = useTranslate()
   const Close = side === 'left' ? ChevronsLeft : ChevronsRight
-  const action = isOpen
-    ? t('markdownReader.closePanel', 'Close {{name}}', { name: label })
-    : detail
-      ? t('markdownReader.openPanelWith', 'Open {{name}}, {{detail}}', { name: label, detail })
-      : t('markdownReader.openPanel', 'Open {{name}}', { name: label })
+  const action = useSideAction({ label, detail, isOpen })
   return (
     <button
       type="button"

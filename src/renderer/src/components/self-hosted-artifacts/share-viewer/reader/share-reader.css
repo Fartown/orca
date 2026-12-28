@@ -2312,7 +2312,6 @@
       padding: 20px 12px;
       border-radius: 16px;
       background: var(--editor-surface);
-      line-height: 1.75;
     }
   }
 
@@ -2353,10 +2352,6 @@
     & > .orca-share-comment-block > .markdown-reader-code > pre,
     & > .orca-change > .orca-share-comment-block > .markdown-reader-code > pre {
       margin: 16px 0;
-    }
-
-    & .markdown-reader-code > pre {
-      line-height: 1.7;
     }
 
     & > p,
