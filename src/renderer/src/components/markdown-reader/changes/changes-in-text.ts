@@ -21,12 +21,12 @@ export function changeTop({ scroller, body }: Text, at: number): number | null {
   const change = changesIn(body)[at]
   // Of a long list, the item.
   const target = change?.querySelector('.orca-added, .orca-removed') ?? change
-  return target
-    ? scroller.scrollTop +
-        target.getBoundingClientRect().top -
-        scrollerTop(scroller) -
-        Math.max(scroller.clientHeight / 4, 160)
-    : null
+  if (!target) {
+    return null
+  }
+  const down = scroller.scrollTop + target.getBoundingClientRect().top - scrollerTop(scroller)
+  // One near the start is seen from there; a little further would cut the line below the title.
+  return down < scroller.clientHeight / 2 ? 0 : down - Math.max(scroller.clientHeight / 4, 160)
 }
 
 export const flashChange = (body: HTMLElement, at: number): void => flash(changesIn(body)[at])
