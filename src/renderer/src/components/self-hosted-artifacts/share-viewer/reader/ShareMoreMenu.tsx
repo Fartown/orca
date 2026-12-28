@@ -12,7 +12,6 @@ import {
 import {
   READING_WIDTHS,
   TEXT_SIZES,
-  type ReadingWidth,
   type TextSize
 } from '@/components/markdown-reader/layout/reading-layout'
 import { useReadingWidthNames } from '@/components/markdown-reader/layout/reading-width-names'
@@ -23,14 +22,15 @@ import { downloadText } from './share-comment-export'
 import { openAppHttpLink } from '../viewer-app-link-shim'
 import { ShareMenu, type ShareMenuItem } from './ShareMenu'
 import { ShareSegmented } from './ShareSegmented'
+import { ShareWidthSlider } from './ShareWidthSlider'
+import type { ShareWidth } from './use-share-panels'
 import { shareShortcut } from './share-shortcut'
 
 /** The buttons a wide window has in its bar, when the title needs their room. */
 export type FoldedTools = {
   arePanelsShown: boolean
   onTogglePanels: () => void
-  width: ReadingWidth
-  onWidth: ((width: ReadingWidth) => void) | undefined
+  width: ShareWidth | undefined
 }
 
 export function ShareMoreMenu({
@@ -146,16 +146,19 @@ export function ShareMoreMenu({
           onChange={onTextSize}
         />
       </div>
-      {folded?.onWidth ? (
-        <div className="share-menu-setting">
-          {widthLabel}
-          <ShareSegmented
-            label={widthLabel}
-            value={folded.width}
-            options={READING_WIDTHS.map((value) => ({ value, label: widthNames[value][0] }))}
-            onChange={folded.onWidth}
-          />
-        </div>
+      {folded?.width ? (
+        <>
+          <div className="share-menu-setting">
+            {widthLabel}
+            <ShareSegmented
+              label={widthLabel}
+              value={READING_WIDTHS.find((name) => name === folded.width?.chosen)}
+              options={READING_WIDTHS.map((value) => ({ value, label: widthNames[value][0] }))}
+              onChange={folded.width.choose}
+            />
+          </div>
+          <ShareWidthSlider width={folded.width} />
+        </>
       ) : null}
     </ShareMenu>
   )

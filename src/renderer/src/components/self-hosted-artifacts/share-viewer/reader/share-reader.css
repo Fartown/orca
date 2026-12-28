@@ -2127,6 +2127,75 @@
   font-size: 13px;
 }
 
+.share-width-slider {
+  gap: 12px;
+  min-width: 0;
+  padding-right: 10px;
+
+  & > output {
+    width: 32px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  & > input {
+    flex: 1;
+    min-width: 120px;
+    height: 24px;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(
+        to right,
+        var(--muted-foreground) var(--share-filled),
+        var(--share-chosen) var(--share-filled)
+      );
+    }
+
+    &::-moz-range-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: var(--share-chosen);
+    }
+
+    &::-moz-range-progress {
+      height: 4px;
+      border-radius: 9999px;
+      background: var(--muted-foreground);
+    }
+
+    &::-webkit-slider-thumb {
+      width: 16px;
+      height: 16px;
+      margin-top: -6px;
+      border-radius: 9999px;
+      background: var(--foreground);
+      appearance: none;
+    }
+
+    &::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 0;
+      border-radius: 9999px;
+      background: var(--foreground);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+      border-radius: 9999px;
+    }
+  }
+}
+
 /* A phone */
 .share-phone-bar {
   position: sticky;

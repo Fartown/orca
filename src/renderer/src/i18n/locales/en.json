@@ -36929,6 +36929,7 @@
       "read": "Read"
     },
     "width": {
+      "any": "Any width",
       "label": "Text width",
       "medium": "Medium",
       "mediumHint": "About 64 characters a line, more in a large window",

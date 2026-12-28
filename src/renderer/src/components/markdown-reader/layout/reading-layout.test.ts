@@ -42,7 +42,7 @@ describe('readingLayout', () => {
 
   it('never puts the text under a docked panel', () => {
     for (let pane = 300; pane < 2400; pane += 7) {
-      for (const width of ['narrow', 'medium', 'wide'] as const) {
+      for (const width of ['narrow', 'medium', 'wide', 40, 66, 95] as const) {
         const { left, size, navDocked, notesDocked } = layout({ pane, width })
         expect(left).toBeGreaterThanOrEqual(navDocked ? 312 : 56)
         expect(left + size).toBeLessThanOrEqual(pane - (notesDocked ? 356 : 80) + 0.001)
@@ -63,7 +63,7 @@ describe('readingLayout', () => {
 
   it('is as wide as its characters, in the middle, when there is room', () => {
     expect(layout({ pane: 2000, width: 'narrow' })).toMatchObject({ left: 640, size: 720 })
-    expect(layout({ pane: 2000, width: 'medium', fontSize: 17 })).toMatchObject({ size: 1200 })
+    expect(layout({ pane: 2000, width: 'medium', fontSize: 17 })).toMatchObject({ size: 1100 })
   })
 
   it('keeps the narrow text where it is when a panel opens', () => {

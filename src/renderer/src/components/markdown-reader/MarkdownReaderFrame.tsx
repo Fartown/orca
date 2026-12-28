@@ -218,7 +218,8 @@ export function MarkdownReaderFrame({
   useLayoutEffect(() => {
     heldView.current = view
   }, [view])
-  const drawn = useRef({ pane: 0, left: 0, isSliding: false })
+  const { width } = preferences
+  const drawn = useRef({ pane: 0, left: 0, width, isSliding: false })
   useLayoutEffect(() => {
     const style = frame.current?.style
     if (!style || pane === 0) {
@@ -230,12 +231,13 @@ export function MarkdownReaderFrame({
       style.setProperty('--reader-font-size', `${fontSize}px`)
     })
     const before = drawn.current
-    drawn.current = { pane, left, isSliding }
-    // With the pane itself the text has to keep up at once.
-    if (heldView.current && before.isSliding && isSliding && before.pane === pane) {
+    drawn.current = { pane, left, width, isSliding }
+    // With the pane itself, and with the slider, the text has to keep up at once.
+    const isDragged = before.pane !== pane || (before.width !== width && typeof width === 'number')
+    if (heldView.current && before.isSliding && isSliding && !isDragged) {
       slideText(heldView.current, before.left - left)
     }
-  }, [pane, left, size, fontSize, isSliding])
+  }, [pane, left, size, fontSize, width, isSliding])
 
   // The text comes first: its headings take a pass over all of it.
   const hasView = view !== null

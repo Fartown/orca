@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { ChevronDown, Columns3, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,15 +15,16 @@ import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { READER_FIND_EVENT, READER_SIDES_EVENT } from '../reader-session'
 import { READING_WIDTHS } from './reading-layout'
 import { useReaderPreferences } from './reader-preferences'
-import { setReadingWidth, useReadingWidthNames } from './reading-width-names'
+import { chooseReadingWidth, readingWidthLabel, useReadingWidthNames } from './reading-width-names'
+import { ReadingWidthSlider } from './ReadingWidthSlider'
 import './reader-header.css'
 
 /** The reader is below the header, in the same part of the window. */
+const readerBelow = (button: Element | null): Element | null =>
+  button?.closest('.editor-header')?.parentElement?.querySelector('.markdown-reader') ?? null
+
 const tellReader = (button: Element, event: string): void => {
-  button
-    .closest('.editor-header')
-    ?.parentElement?.querySelector('.markdown-reader')
-    ?.dispatchEvent(new Event(event))
+  readerBelow(button)?.dispatchEvent(new Event(event))
 }
 
 /** How wide the text is, and the panels beside it. They stay where they are in a view that has neither. */
@@ -32,6 +34,7 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
   const sides = useShortcutKeyDetails('editor.markdownSidePanels')
   const find = useShortcutKeyDetails('editor.find')
   const widths = useReadingWidthNames()
+  const widthButton = useRef<HTMLButtonElement>(null)
   const panels = t('markdownReader.shortcuts.sidePanels', 'Toggle Markdown side panels')
   return (
     <>
@@ -59,12 +62,13 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
                 <Button
+                  ref={widthButton}
                   variant="ghost"
                   size="xs"
                   disabled={disabled}
                   aria-label={t('markdownReader.width.label', 'Text width')}
                 >
-                  {widths[width][0]}
+                  <span className="tabular-nums">{readingWidthLabel(width, widths)}</span>
                   <ChevronDown />
                 </Button>
               </DropdownMenuTrigger>
@@ -74,7 +78,7 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="end">
-            <DropdownMenuRadioGroup value={width} onValueChange={setReadingWidth}>
+            <DropdownMenuRadioGroup value={String(width)} onValueChange={chooseReadingWidth}>
               {READING_WIDTHS.map((value) => (
                 <DropdownMenuRadioItem key={value} value={value}>
                   {widths[value][0]}
@@ -82,6 +86,7 @@ export function ReaderHeaderControls({ disabled }: { disabled: boolean }): React
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
+            <ReadingWidthSlider getReader={() => readerBelow(widthButton.current)} />
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

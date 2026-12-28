@@ -1,18 +1,20 @@
 export const READING_WIDTHS = ['narrow', 'medium', 'wide'] as const
-export type ReadingWidth = (typeof READING_WIDTHS)[number]
+export type NamedWidth = (typeof READING_WIDTHS)[number]
+/** One with a name, or any between the narrow and the wide one, in percent of the pane. */
+export type ReadingWidth = NamedWidth | number
 export const TEXT_SIZES = ['small', 'medium', 'large'] as const
 export type TextSize = (typeof TEXT_SIZES)[number]
 /** `auto`: beside the text when there is room for it. The other two are what the reader chose. */
 export type PanelChoice = 'auto' | 'open' | 'closed'
 
 /** One CJK character is as wide as the font size, so a width is a number of characters. */
-export const READING_CHARACTERS: Record<ReadingWidth, number> = {
+export const READING_CHARACTERS: Record<NamedWidth, number> = {
   narrow: 48,
   medium: 64,
   wide: Infinity
 }
 /** In a large window the medium width is this much of it, up to so many characters. */
-const MEDIUM_SHARE = 0.6
+const MEDIUM_SHARE = 0.55
 const MEDIUM_MOST = 96
 const TEXT_SIZE_PX: Record<TextSize, number> = { small: 14, medium: 15, large: 17 }
 
@@ -40,10 +42,38 @@ export function readerFontSize(textSize: TextSize, zoomLevel: number): number {
 
 /** How wide the text is when nothing is in its way. */
 export function idealReadingSize(width: ReadingWidth, fontSize: number, pane: number): number {
+  if (typeof width === 'number') {
+    return Math.max(READING_CHARACTERS.narrow * fontSize, Math.round((pane * width) / 100))
+  }
   const size = READING_CHARACTERS[width] * fontSize
   return width === 'medium'
     ? Math.max(size, Math.min(MEDIUM_MOST * fontSize, Math.round(pane * MEDIUM_SHARE)))
     : size
+}
+
+/** With less than this for the text, a panel does not open beside it by itself. */
+export function enoughForReading(width: ReadingWidth, fontSize: number, pane: number): number {
+  if (typeof width === 'number') {
+    return idealReadingSize(width, fontSize, pane)
+  }
+  const before = READING_WIDTHS[Math.max(0, READING_WIDTHS.indexOf(width) - 1)]!
+  return idealReadingSize(before, fontSize, pane) * STEP
+}
+
+/** What the slider goes through, and where it is, in percent of the pane. */
+export type ReadingWidthRange = { least: number; most: number; now: number }
+
+/** Null in a pane that is too small for more than one width. */
+export function readingWidthRange(
+  width: ReadingWidth,
+  { pane, fontSize, size }: { pane: number; fontSize: number; size: number }
+): ReadingWidthRange | null {
+  const percent = (pixels: number): number => Math.round((pixels / pane) * 100)
+  const least = percent(READING_CHARACTERS.narrow * fontSize)
+  const most = percent(pane - COLLAPSED_START - COLLAPSED_END)
+  // One with a name can have less room than it would take, and is dragged on from what it has.
+  const now = typeof width === 'number' ? width : percent(size)
+  return most > least ? { least, most, now: Math.min(most, Math.max(least, now)) } : null
 }
 
 export type ReadingLayout = {
@@ -85,7 +115,6 @@ export function readingLayout({
   nav: PanelChoice
   notes: PanelChoice
 }): ReadingLayout {
-  const level = READING_WIDTHS.indexOf(width)
   const opensNotes = notes === 'auto' && hasOpenNotes
   const ideal = idealReadingSize(width, fontSize, pane)
   const least = READING_CHARACTERS.narrow * fontSize
@@ -113,7 +142,7 @@ export function readingLayout({
   }
 
   const placed = (): Omit<ReadingLayout, 'left' | 'bothFit' | 'isSlim'> => {
-    if (level === 0) {
+    if (width === 'narrow') {
       // The narrow text stays in the middle, whatever is opened beside it.
       const size = Math.min(ideal, roomFor(false, false))
       const side = Math.floor((pane - size) / 2)
@@ -127,7 +156,7 @@ export function readingLayout({
         notesDocked: notesFit && (notes === 'open' || opensNotes)
       }
     }
-    const enough = idealReadingSize(READING_WIDTHS[level - 1]!, fontSize, pane) * STEP
+    const enough = enoughForReading(width, fontSize, pane)
     const navFits = hasNav && roomFor(true, false) >= least
     const notesFit = hasNotes && roomFor(false, true) >= least
     const isNavChosen = navFits && nav === 'open'
@@ -154,7 +183,7 @@ export function readingLayout({
     ...layout,
     // In the middle of the pane, unless a panel is in the way.
     left: Math.max(start, Math.min(Math.floor((pane - size) / 2), end)),
-    bothFit: level === 0 || roomFor(true, true) >= least,
+    bothFit: width === 'narrow' || roomFor(true, true) >= least,
     isSlim: false
   }
 }

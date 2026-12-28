@@ -1,8 +1,8 @@
 import {
   characterSize,
+  enoughForReading,
   idealReadingSize,
   READING_CHARACTERS,
-  READING_WIDTHS,
   type PanelChoice,
   type ReadingWidth,
   type TextSize
@@ -21,7 +21,8 @@ const CLOSED_END = 80
 const TITLE_GAP = 24
 /** The buttons on the right of the bar, all of them and the two that always stay. */
 const TOOLS = 176
-const WIDTHS = 54
+/** Room for one in percent all the time, or the buttons would fold away while it is dragged. */
+const WIDTHS = 72
 const FOLDED_TOOLS = 64
 /** With less than this beside the title, it makes way for the search. */
 const LEAST_FIND_WIDTH = 320
@@ -29,8 +30,6 @@ const LEAST_FIND_WIDTH = 320
 const LEAST_ORIGIN_WIDTH = 110
 /** What opens below the title, which is in the bar, is this far down: clear of the shade of the bar. */
 export const BELOW_BAR = 12
-/** A width that is less than this much wider than the one before does not look like another. */
-const STEP = 1.2
 
 export type ShareReadingLayout = {
   left: number
@@ -98,7 +97,6 @@ export function shareReadingLayout({
   nav: PanelChoice
   comments: PanelChoice
 }): ShareReadingLayout {
-  const level = READING_WIDTHS.indexOf(width)
   const character = characterSize(textSize)
   const ideal = idealReadingSize(width, character, viewport)
   const least = READING_CHARACTERS.narrow * character
@@ -112,7 +110,7 @@ export function shareReadingLayout({
     ShareReadingLayout,
     'navDocked' | 'commentsDocked' | 'navFits' | 'commentsFit' | 'size'
   > => {
-    if (level === 0) {
+    if (width === 'narrow') {
       // The narrow text stays in the middle, whatever is opened beside it.
       const size = Math.min(ideal, widest)
       const side = Math.floor((viewport - size) / 2)
@@ -126,7 +124,7 @@ export function shareReadingLayout({
         commentsDocked: commentsFit && comments !== 'closed'
       }
     }
-    const enough = idealReadingSize(READING_WIDTHS[level - 1]!, character, viewport) * STEP
+    const enough = enoughForReading(width, character, viewport)
     const navFits = roomFor(true, false) >= least
     const isNavChosen = hasNav && navFits && nav === 'open'
     const isCommentsChosen = comments === 'open' && roomFor(isNavChosen, true) >= least
@@ -153,7 +151,7 @@ export function shareReadingLayout({
     commentsDocked,
     navFits,
     commentsFit,
-    bothFit: level === 0 || roomFor(true, true) >= least,
+    bothFit: width === 'narrow' || roomFor(true, true) >= least,
     isAdjustable: widest > least
   }
 }

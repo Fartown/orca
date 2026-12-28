@@ -1,22 +1,37 @@
 import { useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import {
   updateReaderPreferences,
   useReaderPreferences
 } from '@/components/markdown-reader/layout/reader-preferences'
-import type {
-  PanelChoice,
-  ReadingWidth,
-  TextSize
+import {
+  characterSize,
+  readingWidthRange,
+  type PanelChoice,
+  type ReadingWidth,
+  type ReadingWidthRange,
+  type TextSize
 } from '@/components/markdown-reader/layout/reading-layout'
+import { setReadingWidth } from '@/components/markdown-reader/layout/reading-width-names'
+import { holdReadingPlace } from '@/components/markdown-reader/layout/hold-reading-place'
 import { useCloseWithBack } from './share-history'
 import { shareReadingLayout, type ShareReadingLayout } from './share-reading-layout'
 import { slideText } from './slide-text'
 
 type Overlay = 'nav' | 'comments' | null
 
+export type ShareWidth = {
+  chosen: ReadingWidth
+  range: ReadingWidthRange
+  choose: (width: ReadingWidth) => void
+  /** While the slider is dragged: at once, without a slide. */
+  drag: (width: number) => void
+}
+
 export type SharePanels = {
   layout: ShareReadingLayout
-  width: ReadingWidth
+  /** Undefined when all widths are the same here. */
+  width: ShareWidth | undefined
   textSize: TextSize
   isNavShown: boolean
   isCommentsShown: boolean
@@ -29,7 +44,6 @@ export type SharePanels = {
   openComments: () => void
   closeOverlay: () => void
   toggleBoth: () => void
-  setWidth: (width: ReadingWidth) => void
   setTextSize: (size: TextSize) => void
 }
 
@@ -129,9 +143,27 @@ export function useSharePanels({
       })
     })
   }
+  const range = readingWidthRange(width, {
+    pane: viewport,
+    fontSize: characterSize(textSize),
+    size: layout.size
+  })
   return {
     layout,
-    width,
+    width: range
+      ? {
+          chosen: width,
+          range,
+          choose: (next) => slide(() => setReadingWidth(next)),
+          drag: (next) => {
+            const view =
+              scroller.current && body.current
+                ? { scroller: scroller.current, body: body.current, isLong: false }
+                : null
+            holdReadingPlace(view, () => flushSync(() => setReadingWidth(next)))
+          }
+        }
+      : undefined,
     textSize,
     overlay: isNavOver ? 'nav' : isCommentsOver ? 'comments' : null,
     isNavDocked,
@@ -143,15 +175,6 @@ export function useSharePanels({
     openComments,
     closeOverlay,
     toggleBoth,
-    // The text gets its width first; what the reader opened is arranged again around it.
-    setWidth: (next) =>
-      slide(() =>
-        updateReaderPreferences({
-          width: next,
-          ...(nav === 'open' ? { nav: 'auto' } : {}),
-          ...(notes === 'open' ? { notes: 'auto' } : {})
-        })
-      ),
     setTextSize: (next) => slide(() => updateReaderPreferences({ textSize: next }))
   }
 }

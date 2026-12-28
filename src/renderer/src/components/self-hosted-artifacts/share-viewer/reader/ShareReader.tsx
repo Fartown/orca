@@ -212,7 +212,6 @@ function Reader({
   )
   const barLayout = shareBarLayout(layout, { viewport, title, isFinding: find.isOpen })
   const arePanelsShown = panels.isNavShown || panels.isCommentsShown
-  const onWidth = layout.isAdjustable ? panels.setWidth : undefined
   const findBar = find.isOpen ? <ShareFindBar find={find} inputRef={findInput} /> : null
   const menu = (
     <ShareMoreMenu
@@ -222,7 +221,7 @@ function Reader({
       isPhone={isPhone}
       folded={
         !isPhone && barLayout.areToolsFolded
-          ? { arePanelsShown, onTogglePanels: panels.toggleBoth, width: panels.width, onWidth }
+          ? { arePanelsShown, onTogglePanels: panels.toggleBoth, width: panels.width }
           : undefined
       }
       textSize={panels.textSize}
@@ -335,7 +334,6 @@ function Reader({
               findBar={findBar}
               onFind={openFind}
               onTogglePanels={panels.toggleBoth}
-              onWidth={onWidth}
             />
           )
         }
