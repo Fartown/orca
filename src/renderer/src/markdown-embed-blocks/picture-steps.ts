@@ -11,6 +11,15 @@ const STOPS = 'img, [data-board-block]'
 const DOCUMENT = '.markdown-body, .ProseMirror'
 /** A linked picture opens its link, and one that is missing has nothing to show. */
 const PASSED = 'a *, [data-picture-missing]'
+/** Lower than this it is a badge or an icon in a line of text. */
+const LEAST_HEIGHT = 40
+
+function isIcon(stop: Element): boolean {
+  // One that has not come yet has no height either.
+  return (
+    stop instanceof HTMLImageElement && stop.naturalWidth > 0 && stop.offsetHeight < LEAST_HEIGHT
+  )
+}
 
 const POLL_MS = 50
 const WAIT_MS = 10_000
@@ -41,7 +50,11 @@ export function usePictureStop(ref: RefObject<Element | null>, opener: Opener): 
 export const pictureStops = {
   around: (current: Element): Element[] =>
     Array.from(current.closest(DOCUMENT)?.querySelectorAll(STOPS) ?? []).filter(
-      (stop) => openers.has(stop) && !stop.matches(PASSED) && stop.checkVisibility()
+      (stop) =>
+        openers.has(stop) &&
+        !stop.matches(PASSED) &&
+        stop.checkVisibility() &&
+        (stop === current || !isIcon(stop))
     ),
   prepare: async (stop: Element): Promise<(() => void) | null> => {
     try {
@@ -73,7 +86,12 @@ export function usePictureSteps(
   current: Element | null,
   leave: () => void
 ): PictureSteps | null {
-  const stops = useMemo(() => (current ? around(current) : []), [around, current])
+  /** Those that turned out to have nothing to show: they are not counted any more. */
+  const [passed, setPassed] = useState<readonly Element[]>([])
+  const stops = useMemo(
+    () => (current ? around(current).filter((stop) => !passed.includes(stop)) : []),
+    [around, current, passed]
+  )
   const [wanted, setWanted] = useState<Element | null>(null)
   const [slow, setSlow] = useState<StepDirection | null>(null)
   const going = useRef<Element | null>(null)
@@ -93,6 +111,7 @@ export function usePictureSteps(
   const go = async (by: StepDirection): Promise<void> => {
     // A second press while the first is on its way goes on from there.
     let next = stops.indexOf(going.current ?? current) + by
+    const empty: Element[] = []
     for (; stops[next]; next += by) {
       const picture = stops[next]!
       // Back again before the other one came.
@@ -107,7 +126,7 @@ export function usePictureSteps(
       if (going.current !== picture) {
         return
       }
-      if (show) {
+      if (show && !isIcon(picture)) {
         // Behind the window, so that it closes to where this one is.
         void picture.scrollIntoView({ block: 'center', behavior: 'instant' })
         // At once, or a key that is pressed between the two would go to the text.
@@ -117,8 +136,10 @@ export function usePictureSteps(
         })
         break
       }
+      empty.push(picture)
     }
     stop()
+    setPassed((before) => [...before, ...empty])
   }
   const ahead = wanted ? stops.indexOf(wanted) : at
   return {
