@@ -3995,6 +3995,8 @@
         "src/shared/app-lifecycle/app-environment.ts",
         "src/shared/artifacts/artifact-cli-bridge.ts",
         "src/shared/artifacts/artifact-sharing-gate.ts",
+        "src/shared/color/browser-color-probe.ts",
+        "src/shared/color/rgba-contrast.ts",
         "src/shared/editor/markdown/markdown-toc-panel-width.ts",
         "src/shared/execution-host/execution-host.ts",
         "src/shared/file-access/cross-platform-path.ts",

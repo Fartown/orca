@@ -17,10 +17,19 @@ function stored(): boolean | null {
 /** What the reader chose; null follows the system. */
 let chosen = stored()
 
+// The frame always receives the reader's preference, even when its page needs a different surround.
 export const isShareThemeDark = (): boolean => !isPrinting() && (chosen ?? system.matches)
+let htmlSurround: boolean | null = null
+
+export function setHtmlSurround(dark: boolean | null): void {
+  if (htmlSurround !== dark) {
+    htmlSurround = dark
+    applyShareTheme()
+  }
+}
 
 export function applyShareTheme(): void {
-  const isDark = isShareThemeDark()
+  const isDark = !isPrinting() && (htmlSurround ?? isShareThemeDark())
   document.documentElement.classList.toggle('dark', isDark)
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
   // The bar of a phone's browser is part of the page to look at.
