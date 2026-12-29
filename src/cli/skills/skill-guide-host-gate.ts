@@ -1,4 +1,5 @@
 import type { HandlerContext } from '../dispatch/dispatch'
+import { isLocalNetworkSharingOn } from '../self-hosted-artifacts/sharing-is-on'
 
 // Guides wrap feature-specific text in these blocks so agents only learn features the host has on.
 export const GUIDE_HOST_CAPABILITIES = ['artifact-publishing', 'skill-publishing'] as const
@@ -28,6 +29,10 @@ export async function readEnabledHostCapabilities(
   ctx: HandlerContext
 ): Promise<ReadonlySet<GuideHostCapability>> {
   const enabled = new Set<GuideHostCapability>()
+  // The settings leave out the switch below: this fork has no cloud service behind it.
+  if (await isLocalNetworkSharingOn(ctx)) {
+    enabled.add('artifact-publishing')
+  }
   try {
     const response = await ctx.client.call<{ settings?: SharingSettings }>(
       'settings.get',

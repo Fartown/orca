@@ -5,7 +5,6 @@ import type {
 import type {
   ArtifactShareListResult,
   ArtifactShareLookupResult,
-  ArtifactShareShareResult,
   ArtifactShareStatusResult
 } from '../../shared/self-hosted-artifacts/artifact-share-contract'
 import type { NotePlace } from '../../shared/markdown-reader/note-place'
@@ -25,6 +24,7 @@ import {
   formatArtifactShareList,
   formatArtifactShareStatus
 } from './artifact-share-cli-format'
+import { formatSharedFile, shareFile } from './share-file'
 
 function stringFlag(ctx: HandlerContext, name: string): string | undefined {
   const value = ctx.flags.get(name)
@@ -76,15 +76,7 @@ export async function readReaderComments(ctx: HandlerContext, places?: NotePlace
 export const ARTIFACT_SHARE_CLI_HANDLERS: Record<string, CommandHandler> = {
   'artifacts share': async (ctx) => {
     reject(ctx)
-    const response = await ctx.client.call<ArtifactShareShareResult>(
-      'artifactShare.share',
-      fileTarget(ctx)
-    )
-    printResult(response, ctx.json, (result) =>
-      result.workspaceCreated && result.file.workspace
-        ? `${result.file.url ?? ''}\nStarted sharing ${result.file.workspace.rootPath}: anyone with a link can open files in it.`
-        : (result.file.url ?? '')
-    )
+    printResult(await shareFile(ctx, fileTarget(ctx)), ctx.json, formatSharedFile)
   },
   'artifacts update': async (ctx) => {
     reject(ctx)

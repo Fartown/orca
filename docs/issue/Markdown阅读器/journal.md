@@ -3,12 +3,13 @@ title: 'Markdown阅读器'
 slug: 'markdown阅读器'
 status: testing
 created: 2026-12-25
-updated: 2026-12-28
+updated: 2026-12-29
 external_ids:
   - 'Fartown/orca#306'
   - 'Fartown/orca#316'
   - 'Fartown/orca#318'
   - 'Fartown/orca#320'
+  - 'Fartown/orca#324'
 ---
 
 # Markdown阅读器 开发 Journal
@@ -341,6 +342,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-29 网页版列不全时写明原因（testing，Fartown/orca#324）
+
+- 本轮目标：超大工作区里分享的文档，左侧不再没有「文件」也不说原因
+- 完成内容：网页版补上需求第 8 节已写明而漏做的一句原因；只有一篇时也显示「文件」
+- 代码或文档变更：share-viewer/reader/ShareFileTree.tsx、use-share-documents.ts
+- 验证证据：两种浏览器引擎、宽窄两种宽度共十六组通过，见 .docs/artifact-share-cli-ui-validation/2026-12-29/
+- 未解决问题：无
+- 下一步：合入后随集成包发布
 
 ### 2026-12-28 对比条不再挡住标题下那一行
 

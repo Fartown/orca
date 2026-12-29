@@ -101,6 +101,14 @@ export function ShareFileTree({
         </p>
       ) : null}
       {rows(group.tree, 0)}
+      {group.isFolderOnly ? (
+        <p className="share-file-note">
+          {t(
+            'markdownReader.files.folderOnly',
+            'This workspace has too many documents to list, so only this folder is here.'
+          )}
+        </p>
+      ) : null}
     </>
   )
 }

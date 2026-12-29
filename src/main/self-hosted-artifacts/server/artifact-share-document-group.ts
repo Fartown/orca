@@ -8,6 +8,7 @@ import {
   collectMarkdownDocuments,
   MARKDOWN_DOCUMENT_LISTING_ARGS
 } from '../../../shared/file-listing/node-markdown-document-listing'
+import { MarkdownDocumentListingCapacityError } from '#shared/file-listing/markdown-document-listing-limits'
 import { spawnBundledRipgrep } from '../../ripgrep/bundled-ripgrep-spawn'
 import { stopBundledRipgrep } from '../../ripgrep/bundled-ripgrep-stop'
 import { resolveBundledRipgrepWslRouting } from '../../ripgrep/bundled-ripgrep-wsl-routing'
@@ -80,6 +81,16 @@ function listPaths(rootPath: string): Promise<string[]> {
   return paths
 }
 
+const isTooMany = (error: unknown): boolean => error instanceof MarkdownDocumentListingCapacityError
+
+/** Whether the page of this file can list only the documents in the same folder. */
+export async function hasTooManyDocuments(
+  rootPath: string,
+  relativePath: string
+): Promise<boolean> {
+  return isShareable(relativePath) && listPaths(rootPath).then(() => false, isTooMany)
+}
+
 /** What is beside the document, when the workspace is too large to be listed. */
 async function listFolder(rootPath: string, folder: string): Promise<string[]> {
   const entries = await readdir(join(rootPath, folder), { withFileTypes: true })
@@ -101,9 +112,11 @@ export async function readSharedDocumentGroup(
     return null
   }
   const { rootPath } = workspace
-  const paths = await listPaths(rootPath).catch(() =>
-    listFolder(rootPath, parentFolder(file.relativePath))
-  )
+  let tooManyDocuments = false
+  const paths = await listPaths(rootPath).catch((error: unknown) => {
+    tooManyDocuments = isTooMany(error)
+    return listFolder(rootPath, parentFolder(file.relativePath))
+  })
   const group = sharedDocumentGroup(
     paths.includes(file.relativePath) ? paths : [...paths, file.relativePath],
     file.relativePath
@@ -131,5 +144,9 @@ export async function readSharedDocumentGroup(
       ]
     })
   )
-  return { folder: group.folder, documents: documents.flat() }
+  return {
+    folder: group.folder,
+    ...(tooManyDocuments ? { tooManyDocuments } : {}),
+    documents: documents.flat()
+  }
 }
