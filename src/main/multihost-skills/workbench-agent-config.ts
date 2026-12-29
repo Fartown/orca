@@ -1,15 +1,17 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, isAbsolute, join, relative } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { parse, type TomlTable, type TomlValue } from 'smol-toml'
 import { z } from 'zod'
+import { errnoCodeOrUnknown } from '#shared/errors/errno-code'
 import { readHostCodexManagedHomeVerdict } from '../codex-accounts/managed-homes/host-codex-managed-home-ownership'
 import {
   getOrcaUserDataPath,
   getSystemCodexHomePath,
   resolveOrcaManagedCodexHomePath
 } from '../codex/configuration/homes/codex-home-paths'
+import { parseTomlStringValue } from '../codex/configuration/toml/config-toml-line-scan'
 import { getTomlSections } from '../codex/configuration/toml/config-toml-runtime-owned-sections'
 import {
   createAgentConfig,
@@ -23,19 +25,49 @@ import { runCodexProbe } from './workbench-agent-probe'
 
 type Edit = { path: string; before: string | null; after: string }
 const permissions = { mode: 0o600 }
+const maxConfigBytes = 8 * 1024 * 1024
 
 function table(value: TomlValue): value is TomlTable {
   return typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)
 }
 
-function settingsExceptSkill(contents: string, path: string, expected?: boolean) {
+async function matchesSkill(value: TomlValue, path: string, configDir?: string) {
+  if (value === path || !configDir || typeof value !== 'string') {
+    return value === path
+  }
+  // A pinned CLI only reports one home. Resolve the other home's overrides on the same host.
+  const candidate =
+    value.startsWith('~/') || value.startsWith(`~${sep}`)
+      ? join(homedir(), value.slice(2))
+      : resolve(configDir, value)
+  if (relative(candidate, path) === '') {
+    return true
+  }
+  try {
+    return relative(await realpath(candidate), path) === ''
+  } catch (error) {
+    if (['ENOENT', 'ENOTDIR'].includes(errnoCodeOrUnknown(error))) {
+      return false
+    }
+    throw error
+  }
+}
+
+async function settingsExceptSkill(
+  contents: string,
+  path: string,
+  configDir?: string,
+  expected?: boolean
+) {
   const config = parse(contents, { integersAsBigInt: 'asNeeded' })
   const skills = config.skills
   const indices: number[] = []
   if (table(skills) && Array.isArray(skills.config)) {
-    skills.config = skills.config.filter((item, index) => {
-      if (!table(item) || item.path !== path) {
-        return true
+    const others: TomlValue[] = []
+    for (const [index, item] of skills.config.entries()) {
+      if (!table(item) || !(await matchesSkill(item.path, path, configDir))) {
+        others.push(item)
+        continue
       }
       if (Object.keys(item).some((key) => key !== 'path' && key !== 'enabled')) {
         throw new Error('Unexpected fields in the Codex skill setting')
@@ -44,14 +76,15 @@ function settingsExceptSkill(contents: string, path: string, expected?: boolean)
         throw new Error('Unexpected Codex skill state')
       }
       indices.push(index)
-      return false
-    })
-    if (!skills.config.length) {
+    }
+    if (others.length) {
+      skills.config = others
+    } else {
       delete skills.config
     }
-  }
-  if (table(skills) && !Object.keys(skills).length) {
-    delete config.skills
+    if (!Object.keys(skills).length) {
+      delete config.skills
+    }
   }
   if (expected === false && !indices.length) {
     throw new Error('Missing Codex skill override')
@@ -59,8 +92,31 @@ function settingsExceptSkill(contents: string, path: string, expected?: boolean)
   return { config, indices }
 }
 
+function skillComments(body: string) {
+  const comments: string[] = []
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === '"' || body[i] === "'") {
+      const value = parseTomlStringValue(body, i)
+      if (!value) {
+        throw new Error('Cannot isolate comments in the Codex skill setting')
+      }
+      i = value.end - 1
+    } else if (body[i] === '#') {
+      const line = body.lastIndexOf('\n', i - 1) + 1
+      const start = body.slice(line, i).trim() ? i : line
+      const end = body.indexOf('\n', i)
+      comments.push(body.slice(start, end === -1 ? body.length : end))
+      if (end === -1) {
+        break
+      }
+      i = end
+    }
+  }
+  return comments
+}
+
 function stageSkillOverride(contents: string, indices: number[], path: string, enabled: boolean) {
-  // Keep comments and unrelated settings byte-for-byte, including account-specific values.
+  // Leave comments in place and preserve unrelated settings byte-for-byte.
   const lines = contents.split('\n')
   if (indices.length) {
     const sections = getTomlSections(contents).filter(
@@ -71,7 +127,7 @@ function stageSkillOverride(contents: string, indices: number[], path: string, e
       if (!section) {
         throw new Error('Cannot isolate the Codex skill setting')
       }
-      lines.splice(section.start, section.body.split('\n').length)
+      lines.splice(section.start, section.body.split('\n').length, ...skillComments(section.body))
     }
   }
   const remaining = lines.join('\n')
@@ -89,7 +145,7 @@ async function configContents(path: string) {
   if (!(await statIfPresent(path))) {
     return null
   }
-  const { bytes } = await safeBytes(path, 8 * 1024 * 1024)
+  const { bytes } = await safeBytes(path, maxConfigBytes)
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
 }
 
@@ -148,7 +204,8 @@ export async function prepareCodexSkillConfig(
         throw new Error('Unexpected Codex home')
       }
       for (const { path, before } of snapshots) {
-        const { config, indices } = settingsExceptSkill(before ?? '', skillPath)
+        const configDir = redirected ? dirname(path) : undefined
+        const { config, indices } = await settingsExceptSkill(before ?? '', skillPath, configDir)
         let after: string | null
         if (redirected) {
           // A wrapper pinned CODEX_HOME. A native write would bypass the conditional publish.
@@ -160,7 +217,10 @@ export async function prepareCodexSkillConfig(
         }
         if (
           after === null ||
-          !isDeepStrictEqual(config, settingsExceptSkill(after, skillPath, enabled).config)
+          !isDeepStrictEqual(
+            config,
+            (await settingsExceptSkill(after, skillPath, configDir, enabled)).config
+          )
         ) {
           throw new Error('Codex changed unrelated settings')
         }
@@ -196,6 +256,10 @@ export async function publishCodexSkillConfig<T>(
   edits: Edit[],
   verify: () => Promise<T>
 ): Promise<T> {
+  // Every result must remain readable for verification and rollback before publishing either file.
+  if (edits.some(({ after }) => Buffer.byteLength(after) > maxConfigBytes)) {
+    throw new Error('Codex configuration would exceed the 8 MiB limit')
+  }
   const written: Edit[] = []
   try {
     for (const edit of edits) {

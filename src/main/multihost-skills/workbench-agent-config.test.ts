@@ -69,11 +69,73 @@ async function codexFixture(
     })
   })
   return {
+    skill,
     disabled,
+    write: (home: 'system' | 'selected', text: string) =>
+      writeFile(join(homes[home], 'config.toml'), text),
     read: (home: keyof typeof homes) => readFile(join(homes[home], 'config.toml'), 'utf8'),
     toggle: (enabled: boolean) => setWorkbenchAgentEnabled(roots, 'demo', 'codex', enabled, skill)
   }
 }
+
+it.each(['system', 'selected'] as const)(
+  'enables the same skill through equivalent paths in both configs (fixed home: %s)',
+  async (fixed) => {
+    const { skill, disabled, write, read, toggle } = await codexFixture(fixed)
+    const mirror = fixed === 'system' ? 'selected' : 'system'
+    const alias = skill.replace('SKILL.md', './SKILL.md')
+    await write(fixed, disabled)
+    await write(mirror, `[[skills.config]]\npath = ${JSON.stringify(alias)}\nenabled = false\n`)
+    expect((await toggle(true)).state).toBe('enabled')
+    expect(await read(fixed)).toBe('')
+    expect(await read(mirror)).toBe('')
+  }
+)
+
+it.each(['system', 'selected'] as const)(
+  'leaves both configs intact if either result exceeds the byte limit (fixed home: %s)',
+  async (fixed) => {
+    const { write, read, toggle } = await codexFixture(fixed)
+    const mirror = fixed === 'system' ? 'selected' : 'system'
+    const original = await read(fixed)
+    const large = `#${'é'.repeat(4_194_298)}\n`
+    await write(mirror, large)
+    await expect(toggle(false)).rejects.toThrow(/Codex/)
+    expect(await read(fixed)).toBe(original)
+    expect((await read(mirror)) === large).toBe(true)
+  }
+)
+
+it('retains comments inside and after a removed skill override', async () => {
+  const { skill, disabled, write, read, toggle } = await codexFixture('system')
+  await write('system', disabled)
+  await write(
+    'selected',
+    [
+      '[[skills.config]] # header',
+      '# why',
+      `path = ${JSON.stringify(skill)} # path`,
+      'enabled = false # state',
+      '# next',
+      '[features]',
+      'example = true'
+    ].join('\r\n')
+  )
+  expect((await toggle(true)).state).toBe('enabled')
+  expect(await read('selected')).toBe(
+    '# header\r\n# why\r\n# path\r\n# state\r\n# next\r\n[features]\r\nexample = true'
+  )
+})
+
+it('rejects a native edit that would consume a commented empty skills table', async () => {
+  const { write, read, toggle } = await codexFixture(null)
+  const original = await read('system')
+  const empty = '[skills] # header\n# keep this table\n'
+  await write('selected', empty)
+  await expect(toggle(false)).rejects.toThrow(/could not process/)
+  expect(await read('system')).toBe(original)
+  expect(await read('selected')).toBe(empty)
+})
 
 it.each([null, 'system', 'selected'] as const)(
   'disables and re-enables both configs without copying account settings (fixed home: %s)',
