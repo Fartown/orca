@@ -1,7 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { MarkdownReviewNote } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import type { DiffComment } from '../../../../shared/file-review/diff-comment-types'
-import type { SourceLines } from '../../../../shared/markdown-reader/note-place'
+import type { DrawnLines } from '../../../../shared/markdown-reader/note-place'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import type { MarkdownTocItem } from '../editor/markdown/navigation/markdown-table-of-contents'
 import type { ComparedDocument } from './changes/compare-documents'
@@ -16,7 +16,7 @@ export type ReaderNotes = {
   notes: readonly MarkdownReviewNote[]
   states: ReadonlyMap<string, MarkdownPositionState>
   /** The lines of the block it is drawn on, where the view knows them. */
-  linesOf?: (note: DiffComment) => SourceLines | undefined
+  linesOf?: (note: DiffComment) => DrawnLines | undefined
   /** Sorts notes as they are in the text. */
   orderOf: (note: DiffComment) => readonly number[]
   /** Where the first line of its text is on the screen now; null when it is not drawn. */

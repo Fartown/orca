@@ -30,11 +30,11 @@ import {
 import type { ShareCommentDraft } from './share-viewer-comments-state'
 
 /**
- * Where a comment lands: on its exact selected text, on its block when it quotes nothing, or
+ * Where a comment lands: on its selected text, on its block when it quotes nothing, or
  * unresolved. A guessed original line is not a navigation target.
  */
 export type ShareCommentPlacement =
-  | { kind: 'text'; block: HTMLElement; ranges: Range[] }
+  | { kind: 'text'; block: HTMLElement; ranges: Range[]; isEdited: boolean }
   | { kind: 'block'; block: HTMLElement }
   | {
       kind: 'unresolved'
@@ -97,6 +97,7 @@ export class ShareCommentPage {
           endLine: range.endLine,
           text,
           hasContent: true,
+          isTable: block.querySelector(':scope > .tableWrapper > table') !== null,
           ...(headingText ? { headingText } : {})
         }
       })
@@ -325,7 +326,7 @@ export function placeShareComment(
   if (!block) {
     return { kind: 'unresolved', block: null, reason: 'missing' }
   }
-  return resolved.kind === 'exact'
-    ? { kind: 'text', block, ranges }
+  return resolved.kind !== 'rewritten'
+    ? { kind: 'text', block, ranges, isEdited: resolved.kind === 'edited' }
     : { kind: 'unresolved', block, reason: 'changed', anchorRanges: ranges }
 }

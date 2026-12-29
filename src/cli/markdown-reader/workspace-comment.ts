@@ -14,8 +14,8 @@ export type WorkspaceComment = {
   body: string
   startLine: number
   endLine: number
-  /** `current`: the lines the text is on now. Otherwise they are those it had when this was written. */
-  lines: 'current' | 'text-changed' | 'not-checked'
+  /** `current` and `text-edited`: the lines the text is on now. Otherwise they are those it had when this was written. */
+  lines: 'current' | 'text-edited' | 'text-changed' | 'not-checked'
   quote?: string
   sentTo?: string
   resolvedBy?: string
@@ -31,7 +31,13 @@ export function workspaceComment(note: DiffComment, now?: NoteLines): WorkspaceC
     body: readShareNote(note)?.text ?? note.body,
     startLine: now?.startLine ?? note.startLine ?? note.lineNumber,
     endLine: now?.endLine ?? note.lineNumber,
-    lines: now ? (now.isFound ? 'current' : 'text-changed') : 'not-checked',
+    lines: !now
+      ? 'not-checked'
+      : !now.isFound
+        ? 'text-changed'
+        : now.isEdited
+          ? 'text-edited'
+          : 'current',
     ...(note.selectedText && { quote: note.selectedText }),
     ...(note.sentAt && note.sentTo && { sentTo: note.sentTo }),
     ...(note.resolved?.by && { resolvedBy: note.resolved.by }),
@@ -52,6 +58,7 @@ const block = (text: string, indent: string): string =>
 
 const WHEN_WRITTEN = {
   current: '',
+  'text-edited': '; that text was edited since',
   'text-changed': ' when this was written; that text has changed since',
   'not-checked': ' when this was written'
 }

@@ -5,7 +5,7 @@ import { noteLinesIn } from '../../../../../../shared/markdown-reader/note-lines
 import {
   placeOfNote,
   type NoteLines,
-  type SourceLines
+  type DrawnLines
 } from '../../../../../../shared/markdown-reader/note-place'
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
 import { getDiffCommentLineLabel } from '../../../source-control/review/comments/diff-comment-compat'
@@ -17,7 +17,7 @@ const MAX_CARD_QUOTE_LENGTH = 60
 export type MarkdownReviewNote = DiffComment & { source: 'markdown' }
 
 /** The lines of the block that a view draws a note on. */
-export type LinesOfNote = (note: DiffComment) => SourceLines | undefined
+export type LinesOfNote = (note: DiffComment) => DrawnLines | undefined
 
 export function sortMarkdownReviewNotes<Note extends MarkdownReviewNote>(
   notes: readonly Note[]
@@ -175,7 +175,7 @@ function escapeMarkdownReviewNoteBody(body: string): string {
 }
 
 function formatMarkdownReviewNoteDetails(
-  { isFound, ...note }: MarkdownReviewNote & Pick<NoteLines, 'isFound'>,
+  { isFound, isEdited, ...note }: MarkdownReviewNote & Pick<NoteLines, 'isFound' | 'isEdited'>,
   content: string
 ): string {
   const excerpt = note.selectedText
@@ -183,7 +183,7 @@ function formatMarkdownReviewNoteDetails(
     : getMarkdownReviewExcerpt(content, note)
   const parts = [
     `Comment ID: ${note.id}`,
-    `${getDiffCommentLineLabel(note)}${isFound ? '' : ' when this was written; that text has changed since'}`,
+    `${getDiffCommentLineLabel(note)}${isFound ? (isEdited ? '; that text was edited since' : '') : ' when this was written; that text has changed since'}`,
     excerpt ? `Excerpt:\n${excerpt}` : null,
     `User comment: "${escapeMarkdownReviewNoteBody(note.body)}"`,
     ...(note.replies ?? []).map(
@@ -208,8 +208,8 @@ export function formatMarkdownReviewNotes(
 ): string {
   const place = noteLinesIn(content)
   const placed = notes.map((note) => {
-    const { startLine, endLine, isFound } = place(placeOfNote(note), linesOf?.(note))
-    return { ...note, startLine, lineNumber: endLine, isFound }
+    const { startLine, endLine, isFound, isEdited } = place(placeOfNote(note), linesOf?.(note))
+    return { ...note, startLine, lineNumber: endLine, isFound, isEdited }
   })
   const groups = new Map<string, typeof placed>()
   for (const note of sortMarkdownReviewNotes(placed)) {

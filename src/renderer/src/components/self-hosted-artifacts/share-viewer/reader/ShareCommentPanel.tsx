@@ -207,13 +207,22 @@ export function ShareCommentPanel({
       ) : (
         <ul className="share-comment-list">
           {shown.map((comment, index) => {
-            const reason = lostReason(placements.get(comment.id))
+            const placement = placements.get(comment.id)
+            const reason = lostReason(placement)
+            const isEdited = placement?.kind === 'text' && placement.isEdited
             return (
               <ShareCommentItem
                 key={comment.id}
                 comment={comment}
                 isCurrent={comment.id === current?.id}
-                reason={reason && reasons[reason]}
+                isLost={reason !== null}
+                reason={
+                  reason
+                    ? reasons[reason]
+                    : isEdited
+                      ? t('markdownReviewAnchorRecovery.edited', 'Original text edited')
+                      : null
+                }
                 onSelect={() => select(comment)}
                 onMove={() => onMove(comment)}
                 onCopy={() =>

@@ -6,7 +6,7 @@ import {
   type MarkdownAnchorDocumentIndex,
   type MarkdownAnchorSegment
 } from './markdown-review-anchor-document'
-import { scoreContextAt } from './markdown-review-anchor-similarity'
+import { scoreContextAt } from '#shared/markdown-review-anchor-recovery/text-similarity'
 
 export type MarkdownExactAnchorMatch = {
   kind: 'exact'

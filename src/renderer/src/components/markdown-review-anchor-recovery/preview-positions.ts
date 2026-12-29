@@ -162,7 +162,8 @@ function place(
   }
   const block = view.blocks[result.segments[0]!.blockIndex]!
   const ranges = result.segments.map((seg) => previewRange(view, seg))
-  if (result.kind === 'exact') {
+  const isThere = result.kind === 'exact' || result.kind === 'edited'
+  if (isThere) {
     spots.set(note.id, { element: block.el, ranges: ranges.filter((range) => range !== null) })
   }
   if (
@@ -176,7 +177,7 @@ function place(
   ) {
     return { state: 'hidden' }
   }
-  if (result.kind === 'exact') {
+  if (isThere) {
     for (const range of ranges) {
       if (range) {
         marks.push(range)

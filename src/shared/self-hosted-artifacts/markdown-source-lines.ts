@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
+import { editedPassages } from '#shared/markdown-review-anchor-recovery/edited-passage'
 import type { ArtifactShareCommentAnchorContext } from './artifact-share-comments-contract'
 import {
   markdownSpanDigest,
@@ -13,8 +14,9 @@ import {
 } from '../markdown-review-anchor-recovery/markdown-span'
 
 type Anchor = { quote: string; anchorContext?: ArtifactShareCommentAnchorContext }
+type Lines = { startLine: number; endLine: number }
 type Result =
-  | { startLine: number; endLine: number }
+  | Lines
   | {
       reason:
         | 'ambiguous'
@@ -24,8 +26,11 @@ type Result =
         | 'too-large'
         | 'timeout'
         | 'unreadable'
+      /** Where the text is with small edits, when there is one such place. */
+      edited?: Lines
     }
-type Block = { start: number; end: number; heading: string; digest?: string }
+type Block = { start: number; end: number; heading: string; isTable: boolean; digest?: string }
+type MarkdownEvidence = NonNullable<ArtifactShareCommentAnchorContext['markdown']>
 type Run = { start: number; line: number; block: number }
 
 /** As the pages that show the text read it. */
@@ -120,7 +125,7 @@ function indexMarkdown(source: string, deadline: number) {
       if (node.type === 'heading') {
         heading = text.slice(start, start + 160).trim()
       }
-      blocks.push({ start, end: text.length, heading })
+      blocks.push({ start, end: text.length, heading, isTable: node.type === 'table' })
       space = true
     }
   }
@@ -166,6 +171,42 @@ export function createMarkdownSourceVerifier(
   function digest(i: number) {
     const block = blocks[i]
     return block && blockDigest(block)
+  }
+  /** The blocks a comment can be in now: those between its neighbors, else those under its heading. */
+  function blocksFor(
+    heading: string,
+    { before, after, block, digest: saved }: MarkdownEvidence
+  ): Block[] {
+    const places = (wanted: string | undefined): number[] =>
+      wanted ? blocks.flatMap((_, i) => (digest(i) === wanted ? [i] : [])) : []
+    const [[left, anotherLeft], [right, anotherRight]] = [places(before), places(after)]
+    const isBetween =
+      left !== undefined &&
+      right !== undefined &&
+      anotherLeft === undefined &&
+      anotherRight === undefined &&
+      (right === left + 1 || (right === left + 2 && block === saved))
+    if (isBetween) {
+      return blocks.slice(left + 1, right)
+    }
+    // What was next to it and still is the same is not it, however alike.
+    return blocks.filter(
+      (one) =>
+        one.heading.toLowerCase() === heading.toLowerCase() &&
+        blockDigest(one) !== before &&
+        blockDigest(one) !== after
+    )
+  }
+  function editedLines(quote: string, heading: string, evidence: MarkdownEvidence) {
+    const [passage, another] = editedPassages(
+      text,
+      blocksFor(heading, evidence),
+      quote,
+      evidence.block === evidence.digest
+    )
+    const first = passage && runAt(runs, passage.start)
+    const last = passage && runAt(runs, passage.end - 1)
+    return first && last && !another ? { startLine: first.line, endLine: last.line } : undefined
   }
   return ({ quote: excerpt, anchorContext }): Result => {
     const { prefix = '', suffix = '', heading = '', markdown } = anchorContext ?? {}
@@ -292,7 +333,12 @@ export function createMarkdownSourceVerifier(
     if (nearly && nearly !== 'several') {
       return nearly
     }
+    const edited =
+      markdown && !markdown.repeated && length === quote.length
+        ? editedLines(quote, normalize(heading), markdown)
+        : undefined
     return {
+      ...(edited && { edited }),
       reason:
         markdown?.repeated || complete > 1
           ? 'ambiguous'

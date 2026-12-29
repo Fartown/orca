@@ -75,9 +75,11 @@ function commentLocation(
   const current =
     source?.state === 'verified'
       ? `${lineLabel(source.range.startLine, source.range.endLine)} (verified)`
-      : source
-        ? `${source.state} (${source.reason})`
-        : 'not checked'
+      : source?.edited
+        ? `${lineLabel(source.edited.startLine, source.edited.endLine)} (text edited since)`
+        : source
+          ? `${source.state} (${source.reason})`
+          : 'not checked'
   const kind =
     markdown || anchorContext?.markdown
       ? 'Markdown'

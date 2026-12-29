@@ -28,7 +28,7 @@ export function writtenNotes({
   })
 }
 
-function linesText({ startLine, endLine, isFound }: NoteLines, t: Translate): string {
+function linesText({ startLine, endLine, isFound, isEdited }: NoteLines, t: Translate): string {
   const lines =
     startLine === endLine
       ? t('markdownReader.commentText.line', 'line {{line}}', { line: startLine })
@@ -36,13 +36,16 @@ function linesText({ startLine, endLine, isFound }: NoteLines, t: Translate): st
           start: startLine,
           end: endLine
         })
-  return isFound
-    ? lines
-    : t(
-        'markdownReader.commentText.moved',
-        '{{lines}} when the comment was written; that text has changed since',
-        { lines }
-      )
+  if (isFound) {
+    return isEdited
+      ? t('markdownReader.commentText.edited', '{{lines}}; that text was edited since', { lines })
+      : lines
+  }
+  return t(
+    'markdownReader.commentText.moved',
+    '{{lines}} when the comment was written; that text has changed since',
+    { lines }
+  )
 }
 
 const written = ({ id, quote, body, replies = [] }: WrittenComment, t: Translate): string[] => [

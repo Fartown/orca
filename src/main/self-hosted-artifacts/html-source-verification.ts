@@ -7,12 +7,17 @@ type SourceLocation = NonNullable<ArtifactShareComment['sourceLocation']>
 type Failure = Exclude<SourceLocation['currentSource'], { state: 'verified' }>['reason']
 type Anchor = Pick<Partial<ArtifactShareComment>, 'quote' | 'anchorContext' | 'startLine'>
 
-function unavailable(anchor: Anchor, reason: Failure): SourceLocation {
+function unavailable(
+  anchor: Anchor,
+  reason: Failure,
+  edited?: { startLine: number; endLine: number }
+): SourceLocation {
   return {
     page: 'not-checked',
     currentSource: {
       state: anchor.startLine ? 'stale' : 'unverified',
-      reason
+      reason,
+      ...(edited && { edited })
     }
   }
 }
@@ -106,7 +111,8 @@ async function verifySourceFile(
         if ('reason' in result) {
           return unavailable(
             anchor,
-            result.reason === 'no-static-match' && anchor.startLine ? 'changed' : result.reason
+            result.reason === 'no-static-match' && anchor.startLine ? 'changed' : result.reason,
+            'edited' in result ? result.edited : undefined
           )
         }
         return {

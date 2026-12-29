@@ -3,7 +3,7 @@ import {
   createMarkdownSourceVerifier,
   markdownSourceParser
 } from '../self-hosted-artifacts/markdown-source-lines'
-import type { NoteLines, NotePlace, SourceLines } from './note-place'
+import type { DrawnLines, NoteLines, NotePlace, SourceLines } from './note-place'
 import { plainWords, plainWordsOf } from './plain-words'
 
 type Wordless = SourceLines & { names: string[] }
@@ -71,7 +71,7 @@ const once = <T>(read: () => T): (() => T) => {
  */
 export function noteLinesIn(
   source: string
-): (note: NotePlace, drawn?: SourceLines | null) => NoteLines {
+): (note: NotePlace, drawn?: DrawnLines | null) => NoteLines {
   const verify = once(() => createMarkdownSourceVerifier(source))
   const words = once(() => plainWords(source))
   const wordless = once(() => wordlessBlocks(source))
@@ -154,7 +154,7 @@ export function noteLinesIn(
     return copies?.of === named.length ? named[copies.nth] : at(saved)
   }
 
-  const find = (note: NotePlace, drawn?: SourceLines | null): SourceLines | undefined => {
+  const find = (note: NotePlace, drawn?: DrawnLines | null): DrawnLines | undefined => {
     const { quote, anchor } = note
     if (!anchor?.digest) {
       return withoutWords(note, drawn) ?? literally(note, drawn) ?? drawn ?? undefined
@@ -171,17 +171,24 @@ export function noteLinesIn(
               markdown: { ...rest, length, digest, repeated }
             }
           })
-        : { reason: 'legacy' as const }
+        : { reason: 'legacy' as const, edited: undefined }
     if ('startLine' in exact) {
       return exact
     }
-    return (drawn && literally(note, drawn)) ?? literally(note) ?? drawn ?? undefined
+    const { edited } = exact
+    return (
+      (drawn && literally(note, drawn)) ??
+      literally(note) ??
+      (edited && { ...edited, isEdited: true }) ??
+      drawn ??
+      undefined
+    )
   }
 
   return (note, drawn) => {
-    const { startLine, endLine } = find(note, drawn) ?? {}
+    const { startLine, endLine, isEdited } = find(note, drawn) ?? {}
     return startLine && endLine
-      ? { startLine, endLine, isFound: true }
+      ? { startLine, endLine, isFound: true, ...(isEdited && { isEdited }) }
       : { startLine: note.startLine, endLine: note.endLine, isFound: false }
   }
 }

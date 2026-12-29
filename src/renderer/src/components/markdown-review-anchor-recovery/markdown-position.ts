@@ -2,9 +2,11 @@ import {
   markdownSpanMatches,
   markdownTextDigest as hash
 } from '../../../../shared/markdown-review-anchor-recovery/markdown-span'
+import { editedPassages } from '#shared/markdown-review-anchor-recovery/edited-passage'
 import {
   blockDigest,
   describeMarkdownSpan,
+  headingsMatch,
   mapFullRangeToSegments,
   normalizeMarkdownAnchorText,
   type MarkdownAnchorDocumentIndex,
@@ -34,7 +36,8 @@ type Target = {
   endLine?: number
 }
 export type MarkdownPositionResult =
-  | { kind: 'exact' | 'rewritten'; segments: MarkdownAnchorSegment[] }
+  /** `edited` is still the same passage; `rewritten` is only what is in its place now. */
+  | { kind: 'exact' | 'edited' | 'rewritten'; segments: MarkdownAnchorSegment[] }
   | { kind: 'ambiguous' | 'deleted' | 'missing' }
 
 type Doc = MarkdownAnchorDocumentIndex
@@ -226,6 +229,46 @@ function classify(
   return 0
 }
 
+/** What a comment is on after small edits: between the blocks it was between, else under its heading. */
+function resolveEdited(
+  doc: Doc,
+  quote: string,
+  evidence: MarkdownPositionEvidence,
+  gap: Interval | undefined
+): MarkdownPositionResult | undefined {
+  if (!evidence.digest || evidence.repeated || (evidence.length ?? 0) > quote.length) {
+    return undefined
+  }
+  const { heading = '' } = evidence
+  const blocks = doc.spans.flatMap(({ blockIndex, from, to }, index) => {
+    const { isTable } = doc.blocks[blockIndex]!
+    if (gap) {
+      const [start, end] = [Math.max(from, gap.start), Math.min(to, gap.end)]
+      return start < end ? [{ start, end, isTable }] : []
+    }
+    const above = doc.sectionHeadings[blockIndex]
+    if (!(heading ? headingsMatch(above, heading) : !above)) {
+      return []
+    }
+    // What was next to it and still is the same is not it, however alike.
+    const digest = blockDigest(doc, index)
+    return digest === evidence.before || digest === evidence.after
+      ? []
+      : [{ start: from, end: to, isTable }]
+  })
+  const isWholeBlock = evidence.block === evidence.digest
+  const [passage, another] = editedPassages(doc.fullText, blocks, quote, isWholeBlock)
+  if (another) {
+    return { kind: 'ambiguous' }
+  }
+  return passage
+    ? {
+        kind: 'edited',
+        segments: mapFullRangeToSegments(doc.spans, passage.start, passage.end)
+      }
+    : undefined
+}
+
 export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPositionResult {
   const quote = normalizeMarkdownAnchorText(target.quote ?? '')
   const evidence = target.anchorContext ?? {}
@@ -263,7 +306,8 @@ export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPosit
       (candidate) => candidate.start >= gap.start && candidate.end <= gap.end
     )
     if (!inside.length) {
-      return resolveGap(doc, gap, length) ?? { kind: 'missing' }
+      const now = resolveGap(doc, gap, length) ?? { kind: 'missing' }
+      return now.kind === 'deleted' ? now : (resolveEdited(doc, quote, evidence, gap) ?? now)
     }
     if (inside.length === 1 && doc.fullText.slice(gap.start, gap.end).trim().length === length) {
       const match = inside[0]!
@@ -275,10 +319,12 @@ export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPosit
   if (chosen && rank >= 2 && !evidence.repeated) {
     return exact(chosen)
   }
-  return {
-    kind:
-      candidates.length > 1 || (evidence.repeated && candidates.length > 0)
-        ? 'ambiguous'
-        : 'missing'
-  }
+  return (
+    resolveEdited(doc, quote, evidence, gap) ?? {
+      kind:
+        candidates.length > 1 || (evidence.repeated && candidates.length > 0)
+          ? 'ambiguous'
+          : 'missing'
+    }
+  )
 }

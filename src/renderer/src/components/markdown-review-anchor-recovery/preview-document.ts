@@ -30,7 +30,8 @@ function content(el: HTMLElement) {
     text,
     startLine: Number(el.dataset.sourceLine),
     endLine: Number(el.dataset.sourceEndLine),
-    headingText: el.firstElementChild?.matches('h1,h2,h3,h4,h5,h6') ? text : undefined
+    headingText: el.firstElementChild?.matches('h1,h2,h3,h4,h5,h6') ? text : undefined,
+    isTable: el.firstElementChild?.tagName === 'TABLE'
   }
 }
 
