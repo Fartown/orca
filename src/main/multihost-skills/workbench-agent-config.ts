@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { parse, stringify, type TomlTable, type TomlValue } from 'smol-toml'
+import { parse, type TomlTable, type TomlValue } from 'smol-toml'
 import { z } from 'zod'
 import { readHostCodexManagedHomeVerdict } from '../codex-accounts/managed-homes/host-codex-managed-home-ownership'
 import {
@@ -79,7 +79,9 @@ function stageSkillOverride(contents: string, indices: number[], path: string, e
     return remaining
   }
   const eol = contents.includes('\r\n') ? '\r\n' : '\n'
-  const block = stringify({ skills: { config: [{ path, enabled }] } }).replaceAll('\n', eol)
+  // TOML basic strings also require escaping DEL, which JSON leaves literal.
+  const quotedPath = JSON.stringify(path).replaceAll('\u007f', '\\u007f')
+  const block = ['[[skills.config]]', `path = ${quotedPath}`, 'enabled = false', ''].join(eol)
   return remaining && !remaining.endsWith('\n') ? remaining + eol + block : remaining + block
 }
 
