@@ -1084,6 +1084,7 @@
         "src/main/codex/app-server/codex-app-server-session.ts",
         "src/main/codex-cli/command.ts",
         "src/main/codex/configuration/homes/codex-home-paths.ts",
+        "src/main/codex/configuration/toml/config-toml-runtime-owned-sections.ts",
         "src/main/mcp-servers/agent-configs/agent-config-file-write.ts",
         "src/main/mcp-servers/agent-configs/agent-config-held-recovery.ts",
         "src/main/codex-accounts/managed-homes/host-codex-managed-home-ownership.ts",

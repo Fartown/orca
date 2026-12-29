@@ -1,10 +1,111 @@
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import type * as NodeOs from 'node:os'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import * as cli from '../codex-cli/command'
+import * as server from '../codex/app-server/codex-app-server-session'
 import { workbenchRoots } from './workbench-roots'
 import { setWorkbenchAgentEnabled } from './workbench-agent-runtime'
 import { publishCodexSkillConfig } from './workbench-agent-config'
+
+vi.mock('node:os', async (original) => ({
+  ...(await original<typeof NodeOs>()),
+  homedir: () => process.env.HOME
+}))
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
+async function codexFixture(
+  fixed: 'system' | 'selected' | 'other' | null,
+  fault?: 'noop' | 'unrelated' | 'stale' | 'startup' | 'concurrent'
+) {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'orca-toggle-')))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const system = join(root, '.codex')
+  const selected = join(root, 'data', 'codex-runtime-home', 'home')
+  const other = join(root, 'other')
+  vi.stubEnv('HOME', root)
+  vi.stubEnv('CODEX_HOME', selected)
+  vi.stubEnv('ORCA_USER_DATA_PATH', join(root, 'data'))
+  const roots = await workbenchRoots('global', { resolveCodexHome: async () => selected })
+  const skill = join(roots.root, 'demo', 'SKILL.md')
+  await mkdir(join(roots.root, 'demo'), { recursive: true })
+  await writeFile(skill, 'demo')
+  const homes = { system, selected, other }
+  for (const [name, home] of Object.entries(homes)) {
+    await mkdir(home, { recursive: true })
+    await writeFile(join(home, 'config.toml'), `# keep\nmodel = "${name}"\n`)
+  }
+  const disabled = `[[skills.config]]\npath = ${JSON.stringify(skill)}\nenabled = false\n`
+  vi.spyOn(cli, 'resolveCodexCommandAsync').mockResolvedValue(join(root, 'codex'))
+  vi.spyOn(server, 'runCodexAppServerSession').mockImplementation(async (invocation, body) => {
+    const codexHome = fixed ? homes[fixed] : invocation.env!.CODEX_HOME!
+    const file = join(codexHome, 'config.toml')
+    if (fault === 'startup' && invocation.env?.CODEX_HOME !== selected) {
+      await writeFile(file, 'model = "concurrent"\n')
+    }
+    return body({
+      initializeResult: { codexHome },
+      notify: () => {},
+      request: async (method, params) => {
+        const contents = await readFile(file, 'utf8')
+        if (method === 'skills/config/write') {
+          if (fault !== 'noop') {
+            const next = params?.enabled ? contents.replace(disabled, '') : contents + disabled
+            await writeFile(file, fault === 'unrelated' ? next.replace('model', 'other') : next)
+          }
+          return {}
+        }
+        const enabled = fault === 'stale' || !contents.includes(disabled)
+        if (fault === 'concurrent' && !enabled) {
+          await writeFile(file, 'model = "concurrent"\n')
+        }
+        return { data: [{ cwd: root, skills: [{ name: 'demo', path: skill, enabled }] }] }
+      }
+    })
+  })
+  return {
+    disabled,
+    read: (home: keyof typeof homes) => readFile(join(homes[home], 'config.toml'), 'utf8'),
+    toggle: (enabled: boolean) => setWorkbenchAgentEnabled(roots, 'demo', 'codex', enabled, skill)
+  }
+}
+
+it.each([null, 'system', 'selected'] as const)(
+  'disables and re-enables both configs without copying account settings (fixed home: %s)',
+  async (fixed) => {
+    const { disabled, read, toggle } = await codexFixture(fixed)
+    expect((await toggle(false)).state).toBe('disabled')
+    expect(await read('system')).toBe(`# keep\nmodel = "system"\n${disabled}`)
+    expect(await read('selected')).toBe(`# keep\nmodel = "selected"\n${disabled}`)
+    expect((await toggle(true)).state).toBe('enabled')
+    expect(await read('system')).toBe('# keep\nmodel = "system"\n')
+    expect(await read('selected')).toBe('# keep\nmodel = "selected"\n')
+  }
+)
+
+it.each([
+  [null, 'noop', /could not process/],
+  [null, 'unrelated', /could not process/],
+  ['selected', 'stale', /did not confirm/],
+  ['selected', 'startup', /configuration changed\. Refresh/],
+  ['selected', 'concurrent', /changed during rollback/],
+  ['other', undefined, /could not process/]
+] as const)('rejects unsafe toggles (fixed home: %s, fault: %s)', async (fixed, fault, error) => {
+  const { read, toggle } = await codexFixture(fixed, fault)
+  await expect(toggle(false)).rejects.toThrow(error)
+  expect(await read('system')).toBe('# keep\nmodel = "system"\n')
+  expect(await read('selected')).toBe(
+    fault === 'startup' || fault === 'concurrent'
+      ? 'model = "concurrent"\n'
+      : '# keep\nmodel = "selected"\n'
+  )
+  expect(await read('other')).toBe('# keep\nmodel = "other"\n')
+})
 
 it('undoes the skill override without replacing a concurrent configuration edit', async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'orca-agent-config-')))

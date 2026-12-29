@@ -1,14 +1,16 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, isAbsolute, join, relative } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { parse, type TomlTable, type TomlValue } from 'smol-toml'
+import { parse, stringify, type TomlTable, type TomlValue } from 'smol-toml'
+import { z } from 'zod'
 import { readHostCodexManagedHomeVerdict } from '../codex-accounts/managed-homes/host-codex-managed-home-ownership'
 import {
   getOrcaUserDataPath,
   getSystemCodexHomePath,
   resolveOrcaManagedCodexHomePath
 } from '../codex/configuration/homes/codex-home-paths'
+import { getTomlSections } from '../codex/configuration/toml/config-toml-runtime-owned-sections'
 import {
   createAgentConfig,
   readAgentConfigText,
@@ -26,27 +28,59 @@ function table(value: TomlValue): value is TomlTable {
   return typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)
 }
 
-function settingsExceptSkill(contents: string, path: string) {
+function settingsExceptSkill(contents: string, path: string, expected?: boolean) {
   const config = parse(contents, { integersAsBigInt: 'asNeeded' })
   const skills = config.skills
+  const indices: number[] = []
   if (table(skills) && Array.isArray(skills.config)) {
-    skills.config = skills.config.filter((item) => {
+    skills.config = skills.config.filter((item, index) => {
       if (!table(item) || item.path !== path) {
         return true
       }
       if (Object.keys(item).some((key) => key !== 'path' && key !== 'enabled')) {
         throw new Error('Unexpected fields in the Codex skill setting')
       }
+      if (expected !== undefined && item.enabled !== expected) {
+        throw new Error('Unexpected Codex skill state')
+      }
+      indices.push(index)
       return false
     })
     if (!skills.config.length) {
       delete skills.config
     }
-    if (!Object.keys(skills).length) {
-      delete config.skills
+  }
+  if (table(skills) && !Object.keys(skills).length) {
+    delete config.skills
+  }
+  if (expected === false && !indices.length) {
+    throw new Error('Missing Codex skill override')
+  }
+  return { config, indices }
+}
+
+function stageSkillOverride(contents: string, indices: number[], path: string, enabled: boolean) {
+  // Keep comments and unrelated settings byte-for-byte, including account-specific values.
+  const lines = contents.split('\n')
+  if (indices.length) {
+    const sections = getTomlSections(contents).filter(
+      ({ table }) => table?.isArray && isDeepStrictEqual(table.segments, ['skills', 'config'])
+    )
+    for (const index of indices.toReversed()) {
+      const section = sections[index]
+      if (!section) {
+        throw new Error('Cannot isolate the Codex skill setting')
+      }
+      lines.splice(section.start, section.body.split('\n').length)
     }
   }
-  return config
+  const remaining = lines.join('\n')
+  if (enabled) {
+    return remaining
+  }
+  const eol = contents.includes('\r\n') ? '\r\n' : '\n'
+  const block = stringify({ skills: { config: [{ path, enabled }] } }).replaceAll('\n', eol)
+  return remaining && !remaining.endsWith('\n') ? remaining + eol + block : remaining + block
 }
 
 async function configContents(path: string) {
@@ -94,21 +128,37 @@ export async function prepareCodexSkillConfig(
   enabled: boolean
 ): Promise<Edit[]> {
   const paths = await configPaths(home)
+  const snapshots = await Promise.all(
+    paths.map(async (path) => ({ path, before: await configContents(path) }))
+  )
   const edits: Edit[] = []
   const scratch = await mkdtemp(join(tmpdir(), 'orca-codex-skill-'))
   try {
     const file = join(await realpath(scratch), 'config.toml')
     // The native writer has no expectedVersion. Stage its output, then publish by content.
     await runCodexProbe(command, scratch, async (rpc) => {
-      for (const path of paths) {
-        const before = await configContents(path)
-        const otherSettings = settingsExceptSkill(before ?? '', skillPath)
-        await writeFile(file, before ?? '', permissions)
-        await rpc.request('skills/config/write', { path: skillPath, enabled })
-        const after = await configContents(file)
+      const { codexHome } = z
+        .object({ codexHome: z.string().refine(isAbsolute).optional() })
+        .parse(rpc.initializeResult ?? {})
+      const actual = codexHome === undefined ? file : join(await realpath(codexHome), 'config.toml')
+      const redirected = relative(actual, file) !== ''
+      if (redirected && !paths.some((path) => relative(path, actual) === '')) {
+        throw new Error('Unexpected Codex home')
+      }
+      for (const { path, before } of snapshots) {
+        const { config, indices } = settingsExceptSkill(before ?? '', skillPath)
+        let after: string | null
+        if (redirected) {
+          // A wrapper pinned CODEX_HOME. A native write would bypass the conditional publish.
+          after = stageSkillOverride(before ?? '', indices, skillPath, enabled)
+        } else {
+          await writeFile(file, before ?? '', permissions)
+          await rpc.request('skills/config/write', { path: skillPath, enabled })
+          after = await configContents(file)
+        }
         if (
           after === null ||
-          !isDeepStrictEqual(otherSettings, settingsExceptSkill(after, skillPath))
+          !isDeepStrictEqual(config, settingsExceptSkill(after, skillPath, enabled).config)
         ) {
           throw new Error('Codex changed unrelated settings')
         }
