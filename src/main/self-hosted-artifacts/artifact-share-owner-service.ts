@@ -34,6 +34,7 @@ import {
   type ArtifactShareOwnerTarget,
   type ArtifactShareTaskFolder
 } from './artifact-share-owner-paths'
+import { hasTooManyDocuments } from './server/artifact-share-document-group'
 import {
   readArtifactShareWorkspaces,
   shareArtifactWorkspaceFile,
@@ -174,7 +175,7 @@ export function createArtifactShareOwnerService(deps: {
       const workspace = stored ? toWorkspace(stored, service) : null
       return { host: deps.host, service, file: fileLink(workspace, target, service) }
     },
-    share: async ({ confirmedRootPath, ...request }) => {
+    share: async ({ confirmedRootPath, checkDocuments, ...request }) => {
       const service = await deps.readStatus()
       const unavailable = serviceUnavailableError(service, deps.host.label)
       if (unavailable) {
@@ -196,7 +197,10 @@ export function createArtifactShareOwnerService(deps: {
         host: deps.host,
         service,
         workspaceCreated: created,
-        file: fileLink(shared, target, service)
+        file: fileLink(shared, target, service),
+        ...(checkDocuments && {
+          tooManyDocuments: await hasTooManyDocuments(target.rootPath, target.relativePath)
+        })
       }
     },
     stopWorkspace: async (token) => ({

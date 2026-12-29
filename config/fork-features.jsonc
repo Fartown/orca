@@ -4001,6 +4001,7 @@
         "src/shared/execution-host/execution-host.ts",
         "src/shared/file-access/cross-platform-path.ts",
         "src/shared/file-listing/file-document.ts",
+        "src/shared/file-listing/markdown-document-listing-limits.ts",
         "src/shared/file-listing/node-markdown-document-listing.ts",
         "src/shared/file-review/diff-comment-types.ts",
         "src/shared/github/markdown/github-callouts.ts",
@@ -4401,6 +4402,21 @@
           "file": "src/main/skills/bundled-skill-install/bundled-skill-sources.ts",
           "mustContain": "Markdown reader comments",
           "why": "the app installs the generated discovery stub"
+        },
+        {
+          "file": "src/cli/files/file-open-call.ts",
+          "mustContain": "fileOutsideWorkspaceError",
+          "why": "opening a file outside the workspace says so and points to sharing the original"
+        },
+        {
+          "file": "src/cli/skills/skill-guide-host-gate.ts",
+          "mustContain": "isLocalNetworkSharingOn",
+          "why": "agents read the sharing rules while local network sharing is on; there is no cloud service to ask"
+        },
+        {
+          "file": "src/cli/discovery/command-scoped-flag-help.ts",
+          "mustContain": "'artifacts share'",
+          "why": "explain --folder in the command help"
         },
         {
           "file": "src/cli/specs/artifacts.ts",

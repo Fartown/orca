@@ -9,6 +9,7 @@ external_ids:
   - 'Fartown/orca#316'
   - 'Fartown/orca#318'
   - 'Fartown/orca#320'
+  - 'Fartown/orca#324'
   - 'Fartown/orca#326'
 ---
 
@@ -349,6 +350,15 @@ external_ids:
 - 完成内容：卡片用灰字写「原文改过」，旁边是「重新选择位置」；复制和发给智能体的文字写现在的行号并注明后来改过
 - 代码或文档变更：NoteCard.tsx、ShareCommentItem.tsx、comments-text.ts
 - 验证证据：见 .docs/comment-edited-passage-ui-validation/2026-12-29/
+- 未解决问题：无
+- 下一步：合入后随集成包发布
+
+### 2026-12-29 网页版列不全时写明原因（testing，Fartown/orca#324）
+
+- 本轮目标：超大工作区里分享的文档，左侧不再没有「文件」也不说原因
+- 完成内容：网页版补上需求第 8 节已写明而漏做的一句原因；只有一篇时也显示「文件」
+- 代码或文档变更：share-viewer/reader/ShareFileTree.tsx、use-share-documents.ts
+- 验证证据：两种浏览器引擎、宽窄两种宽度共十六组通过，见 .docs/artifact-share-cli-ui-validation/2026-12-29/
 - 未解决问题：无
 - 下一步：合入后随集成包发布
 

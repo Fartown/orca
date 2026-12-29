@@ -35,7 +35,7 @@ import { printSharePage } from './share-print'
 import { useShareChangeSteps } from './use-share-change-steps'
 import { useShareChanges } from './use-share-changes'
 import { useShareCommentList } from './use-share-comment-list'
-import { useShareDocuments } from './use-share-documents'
+import { hasFileList, useShareDocuments } from './use-share-documents'
 import { useShareFind } from './use-share-find'
 import { useShareKeys } from './use-share-keys'
 import { useSharePanels } from './use-share-panels'
@@ -99,8 +99,7 @@ function Reader({
     [hasTitle, first, allContents]
   )
   const headings = useMemo(() => flatHeadings(contents), [contents])
-  const hasFiles = group !== null && group.inOrder.length > 1
-  const hasNav = headings.length > 1 || hasFiles
+  const hasNav = headings.length > 1 || hasFileList(group)
 
   const panels = useSharePanels({ viewport, isPhone, hasNav, scroller, body })
   const { layout } = panels

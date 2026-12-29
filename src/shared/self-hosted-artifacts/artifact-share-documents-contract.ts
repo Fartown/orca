@@ -19,6 +19,8 @@ export const ArtifactShareDocuments = lazyZodSchema(() =>
   z.object({
     /** From the workspace root; '' is the root itself. */
     folder: z.string(),
+    /** The shared folder has too many to list, so these are only the ones beside the document. */
+    tooManyDocuments: z.boolean().optional(),
     documents: z.array(
       z.object({
         relativePath: z.string(),

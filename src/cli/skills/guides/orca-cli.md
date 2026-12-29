@@ -184,7 +184,7 @@ ORCA terminal close --terminal <handle> --json
 
 ## Artifacts
 
-Share a file over the local network with `ORCA artifacts` only when the user explicitly asks to share through Orca. "Send me a link" is not that, and a provider the user names wins. The link opens the whole workspace that holds the file, so tell the user that. Only a human can turn sharing on, with "Share on local network from this computer" in Settings → Artifacts. Before you share a file or delete reader comments, open the page: `ORCA skills get orca-cli --reference artifacts`.
+Share a file over the local network with `ORCA artifacts` only when the user explicitly asks to share through Orca. "Send me a link" is not that, and a provider the user names wins. Share the file the user named by its own path, even outside the workspace, never a copy. The link opens the whole workspace that holds the file, so tell the user that. Only a human can turn sharing on, with "Share on local network from this computer" in Settings → Artifacts. Before you share a file or delete reader comments, open the page: `ORCA skills get orca-cli --reference artifacts`.
 
 <!-- /host-capability -->
 

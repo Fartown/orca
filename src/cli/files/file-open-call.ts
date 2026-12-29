@@ -1,6 +1,7 @@
 import type { RuntimeFileOpenResult } from '../../shared/file-access/runtime-editor-file-open'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
+import { fileOutsideWorkspaceError } from '../self-hosted-artifacts/file-outside-workspace'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
 const NO_APP_WINDOW_MESSAGE =
@@ -27,7 +28,7 @@ export async function callFileOpen(
     })
   } catch (error) {
     if (!isRendererUnavailable(error)) {
-      throw error
+      throw fileOutsideWorkspaceError(error, params.relativePath) ?? error
     }
     throw new RuntimeClientError('renderer_unavailable', NO_APP_WINDOW_MESSAGE, {
       nextSteps: [

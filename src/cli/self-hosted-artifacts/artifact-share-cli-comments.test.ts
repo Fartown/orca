@@ -71,6 +71,22 @@ describe('orca artifacts runtime routing', () => {
   })
 })
 
+describe('orca artifacts share --folder', () => {
+  it('shares nothing when the running Orca is too old to keep to the folder', async () => {
+    callMock.mockResolvedValue(
+      okFixture('lookup', {
+        host: HOST,
+        file: { rootPath: '/work/site', relativePath: 'docs/plan.md' }
+      })
+    )
+
+    await main(['artifacts', 'share', '--folder', 'docs/plan.md', '--json'], '/work/site')
+
+    expect(process.exitCode).toBe(1)
+    expect(callMock.mock.calls.map(([method]) => method)).toEqual(['artifactShare.lookup'])
+  })
+})
+
 describe('orca artifacts comments', () => {
   it.each(['file comments', 'artifacts comments list'])(
     '%s reads from the computer holding the file',

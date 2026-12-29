@@ -49,7 +49,12 @@ that computer, agent or human. There is no CLI or RPC way to grant it. `list`, `
 
 **A link opens the whole workspace.** Its token grants read access to every file in the shared
 workspace except `.git`, `.env`, keys, and similar credential paths. Share only files the user asked
-to share, and tell them the workspace is readable through the link.
+to share, and tell them the workspace is readable through the link. With `--folder` it opens only
+the folder that holds the file.
+
+**Share the file the user named, by its own path.** That works outside the workspace too, and then
+opens only the folder of the file. Do not share a copy that lies in the workspace, and do not put a
+link together from one that `list` shows: run `share` and pass on the `url` it returns.
 
 A refused share fails before anything is recorded: `artifact_sharing_disabled` (the switch is off),
 `artifact_share_orca_not_running` (Orca is not open on the file's computer), or
@@ -57,7 +62,7 @@ A refused share fails before anything is recorded: `artifact_sharing_disabled` (
 the error names and re-run after they act.
 
 ```text
-ORCA artifacts share <file> --json
+ORCA artifacts share <file> [--folder] --json
 ORCA artifacts unshare <file> --json
 ORCA artifacts list --json
 ORCA artifacts delete <link-or-token> --json
@@ -70,11 +75,22 @@ ORCA artifacts comments delete <file> --all --json
   host the host's Orca app serves the link; the file never passes through the client.
 - `share` accepts any file. It shares the terminal's Orca workspace when that holds the file;
   otherwise an already-shared folder holding it, or else only the file's folder.
+- `result.notice` names the folder the link opens; tell the user. `result.warnings`, when there are
+  any, says what the page cannot show and what to do about it.
+- The page of a Markdown file has a file list on its left: the Markdown documents in the same folder
+  and below, and in the folders above while that makes 30 or fewer. A folder with more than 30 is
+  listed without its subfolders. Scripts, settings and other files are never in it. A document with
+  no others around it has no list.
+- A workspace with more than 20,000 Markdown files is too large to list. The page then lists only
+  the ones in the same folder and says so, and `share` warns. If the file is a copy, share the
+  original; otherwise share it again with `--folder`.
+- When the user misses the file list, look at those reasons before you answer. The page does have one.
 - The link reads the saved file on every request, so there is no `update`.
 - The first share of a workspace mints its token; later shares in the same workspace reuse it.
   Relative links, images, and scripts in shared HTML or Markdown resolve under the same token.
 - `unshare <file>` and `delete <link-or-token>` revoke the whole workspace token: every link to that
-  workspace stops working. Sharing again mints a new token.
+  workspace stops working. Sharing again mints a new token. A link made with `--folder` has a token of
+  its own: stop it with `delete <link>`.
 - `list` groups shared workspaces by computer; computers that are not connected show as not connected.
 - `service status` reports whether that computer is serving and on which IP and port.
 - `comments delete <file> <comment-id>...` (or `--all`) removes comments from the page, and from
