@@ -31,6 +31,32 @@ function table(value: TomlValue): value is TomlTable {
   return typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)
 }
 
+// config/read always uses the pinned user home, even when a different cwd is supplied.
+function validatePinnedSettings({ model, skills }: TomlTable) {
+  z.string().optional().parse(model)
+  if (skills === undefined) {
+    return
+  }
+  if (!table(skills)) {
+    throw new Error('Invalid Codex skills table')
+  }
+  const { bundled, config } = skills
+  if (Array.isArray(bundled)) {
+    z.array(z.boolean()).max(1).parse(bundled)
+  } else if (bundled !== undefined) {
+    if (!table(bundled)) {
+      throw new Error('Invalid bundled skills table')
+    }
+    z.boolean().optional().parse(bundled.enabled)
+  }
+  const entry = z.object({
+    path: z.string().optional(),
+    name: z.string().optional(),
+    enabled: z.boolean()
+  })
+  z.array(entry).optional().parse(config)
+}
+
 async function matchesSkill(value: TomlValue, path: string, configDir?: string) {
   if (value === path || !configDir || typeof value !== 'string') {
     return value === path
@@ -53,19 +79,32 @@ async function matchesSkill(value: TomlValue, path: string, configDir?: string) 
   }
 }
 
+function hasSkillsHeader(contents: string) {
+  return getTomlSections(contents).some(({ table }) =>
+    isDeepStrictEqual(table?.segments, ['skills'])
+  )
+}
+
 async function settingsExceptSkill(
   contents: string,
   path: string,
-  configDir?: string,
+  pinned?: { dir: string; name: string | undefined },
   expected?: boolean
 ) {
   const config = parse(contents, { integersAsBigInt: 'asNeeded' })
+  if (pinned) {
+    validatePinnedSettings(config)
+  }
   const skills = config.skills
   const indices: number[] = []
+  let disabledByName = false
   if (table(skills) && Array.isArray(skills.config)) {
     const others: TomlValue[] = []
     for (const [index, item] of skills.config.entries()) {
-      if (!table(item) || !(await matchesSkill(item.path, path, configDir))) {
+      if (pinned?.name && table(item) && item.path === undefined && item.name === pinned.name) {
+        disabledByName = item.enabled === false
+      }
+      if (!table(item) || !(await matchesSkill(item.path, path, pinned?.dir))) {
         others.push(item)
         continue
       }
@@ -82,14 +121,15 @@ async function settingsExceptSkill(
     } else {
       delete skills.config
     }
-    if (!Object.keys(skills).length) {
+    // A pinned edit preserves an explicit [skills] header even after removing its last override.
+    if (!Object.keys(skills).length && (!pinned || !hasSkillsHeader(contents))) {
       delete config.skills
     }
   }
-  if (expected === false && !indices.length) {
+  if ((expected === false || (expected && disabledByName)) && !indices.length) {
     throw new Error('Missing Codex skill override')
   }
-  return { config, indices }
+  return { config, indices, disabledByName }
 }
 
 function skillComments(body: string) {
@@ -115,7 +155,12 @@ function skillComments(body: string) {
   return comments
 }
 
-function stageSkillOverride(contents: string, indices: number[], path: string, enabled: boolean) {
+function stageSkillOverride(
+  contents: string,
+  indices: number[],
+  path: string,
+  override: boolean | undefined
+) {
   // Leave comments in place and preserve unrelated settings byte-for-byte.
   const lines = contents.split('\n')
   if (indices.length) {
@@ -131,13 +176,13 @@ function stageSkillOverride(contents: string, indices: number[], path: string, e
     }
   }
   const remaining = lines.join('\n')
-  if (enabled) {
+  if (override === undefined) {
     return remaining
   }
   const eol = contents.includes('\r\n') ? '\r\n' : '\n'
   // TOML basic strings also require escaping DEL, which JSON leaves literal.
   const quotedPath = JSON.stringify(path).replaceAll('\u007f', '\\u007f')
-  const block = ['[[skills.config]]', `path = ${quotedPath}`, 'enabled = false', ''].join(eol)
+  const block = ['[[skills.config]]', `path = ${quotedPath}`, `enabled = ${override}`, ''].join(eol)
   return remaining && !remaining.endsWith('\n') ? remaining + eol + block : remaining + block
 }
 
@@ -183,7 +228,8 @@ export async function prepareCodexSkillConfig(
   home: string,
   command: string,
   skillPath: string,
-  enabled: boolean
+  enabled: boolean,
+  skillName: string | undefined
 ): Promise<Edit[]> {
   const paths = await configPaths(home)
   const snapshots = await Promise.all(
@@ -204,12 +250,17 @@ export async function prepareCodexSkillConfig(
         throw new Error('Unexpected Codex home')
       }
       for (const { path, before } of snapshots) {
-        const configDir = redirected ? dirname(path) : undefined
-        const { config, indices } = await settingsExceptSkill(before ?? '', skillPath, configDir)
+        const pinned = redirected ? { dir: dirname(path), name: skillName } : undefined
+        const { config, indices, disabledByName } = await settingsExceptSkill(
+          before ?? '',
+          skillPath,
+          pinned
+        )
         let after: string | null
         if (redirected) {
-          // A wrapper pinned CODEX_HOME. A native write would bypass the conditional publish.
-          after = stageSkillOverride(before ?? '', indices, skillPath, enabled)
+          // Override a disabled name for this path only, leaving other copies unchanged.
+          const override = enabled && !disabledByName ? undefined : enabled
+          after = stageSkillOverride(before ?? '', indices, skillPath, override)
         } else {
           await writeFile(file, before ?? '', permissions)
           await rpc.request('skills/config/write', { path: skillPath, enabled })
@@ -219,7 +270,7 @@ export async function prepareCodexSkillConfig(
           after === null ||
           !isDeepStrictEqual(
             config,
-            (await settingsExceptSkill(after, skillPath, configDir, enabled)).config
+            (await settingsExceptSkill(after, skillPath, pinned, enabled)).config
           )
         ) {
           throw new Error('Codex changed unrelated settings')

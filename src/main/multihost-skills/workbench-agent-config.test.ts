@@ -78,6 +78,67 @@ async function codexFixture(
   }
 }
 
+it.each([false, true])(
+  'preserves explicit skills tables in pinned configs (enable: %s)',
+  async (enabled) => {
+    const { disabled, write, read, toggle } = await codexFixture('system')
+    const system = '[skills]\n'
+    const selected = '[skills] # user settings\n# keep this table\n'
+    await write('system', system + (enabled ? disabled : ''))
+    await write('selected', selected + (enabled ? disabled : ''))
+    expect((await toggle(enabled)).state).toBe(enabled ? 'enabled' : 'disabled')
+    expect(await read('system')).toBe(system + (enabled ? '' : disabled))
+    expect(await read('selected')).toBe(selected + (enabled ? '' : disabled))
+  }
+)
+
+it('keeps other skills settings through a pinned round trip', async () => {
+  const { write, read, toggle } = await codexFixture('selected')
+  const original = '[skills]\nbundled = { enabled = false } # keep\n'
+  await write('system', original)
+  expect((await toggle(false)).state).toBe('disabled')
+  expect((await toggle(true)).state).toBe('enabled')
+  expect(await read('system')).toBe(original)
+})
+
+it.each([
+  ['system', '[[skills.config]]\npath = "other"\nenabled = "false"\n'],
+  ['selected', '[[skills.config]]\npath = "other"\nenabled = "false"\n'],
+  ['selected', '[[skills.config]]\nname = "other"\n'],
+  ['system', '[skills.bundled]\nenabled = "false"\n'],
+  ['system', 'model = false\n']
+] as const)(
+  'rejects an unreadable mirror before publishing (fixed home: %s, input: %j)',
+  async (fixed, invalid) => {
+    const { write, read, toggle } = await codexFixture(fixed)
+    const mirror = fixed === 'system' ? 'selected' : 'system'
+    const original = await read(fixed)
+    await write(mirror, invalid)
+    await expect(toggle(false)).rejects.toThrow(/could not process/)
+    expect(await read(fixed)).toBe(original)
+    expect(await read(mirror)).toBe(invalid)
+  }
+)
+
+it('overrides a name-based mirror rule only for the requested skill path', async () => {
+  const { disabled, write, read, toggle } = await codexFixture('selected')
+  const named = '[[skills.config]]\nname = "demo"\nenabled = false\n'
+  await write('system', named)
+  await write('selected', disabled)
+  expect((await toggle(true)).state).toBe('enabled')
+  expect(await read('system')).toBe(named + disabled.replace('false', 'true'))
+  expect(await read('selected')).toBe('')
+})
+
+it('rejects a native edit that leaves a duplicate disabled override in the system config', async () => {
+  const { disabled, write, read, toggle } = await codexFixture(null)
+  await write('system', disabled + disabled)
+  await write('selected', disabled)
+  await expect(toggle(true)).rejects.toThrow(/could not process/)
+  expect(await read('system')).toBe(disabled + disabled)
+  expect(await read('selected')).toBe(disabled)
+})
+
 it.each(['system', 'selected'] as const)(
   'enables the same skill through equivalent paths in both configs (fixed home: %s)',
   async (fixed) => {
