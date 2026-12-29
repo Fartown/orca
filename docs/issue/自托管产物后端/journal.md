@@ -13,7 +13,8 @@ external_ids:
     'Fartown/orca#172',
     'Fartown/orca#246',
     'Fartown/orca#297',
-    'Fartown/orca#307'
+    'Fartown/orca#307',
+    'Fartown/orca#322'
   ]
 ---
 
