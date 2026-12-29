@@ -2,9 +2,9 @@ import {
   blockLineDistance,
   headingsMatch,
   mapFullPointToBlockOffset,
-  toLengthPreservingLowerCase,
   type MarkdownAnchorDocumentIndex
 } from './markdown-review-anchor-document'
+import { toLengthPreservingLowerCase } from '#shared/markdown-review-anchor-recovery/text-similarity'
 import type { MarkdownFuzzyAnchorMatch } from './markdown-review-anchor-fuzzy'
 
 const MIN_PINCH_ANCHOR_LENGTH = 4

@@ -113,7 +113,9 @@ export const ArtifactShareComment = z.object({
             'too-large',
             'timeout',
             'not-checked'
-          ])
+          ]),
+          /** Where its text is with small edits. */
+          edited: z.object({ startLine: SourceLine, endLine: SourceLine }).optional()
         })
       ])
     })
@@ -157,7 +159,14 @@ export const ArtifactShareCommentsResult = z.object({
   comments: z.array(ArtifactShareComment),
   /** One for each of `places`; none from a host that does not know of them, or cannot read the file. */
   noteLines: z
-    .array(z.object({ startLine: SourceLine, endLine: SourceLine, isFound: z.boolean() }))
+    .array(
+      z.object({
+        startLine: SourceLine,
+        endLine: SourceLine,
+        isFound: z.boolean(),
+        isEdited: z.boolean().optional()
+      })
+    )
     .optional()
 })
 export type ArtifactShareCommentsResult = z.infer<typeof ArtifactShareCommentsResult>

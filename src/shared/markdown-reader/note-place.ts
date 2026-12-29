@@ -8,6 +8,9 @@ import {
 
 export type SourceLines = { startLine: number; endLine: number }
 
+/** The lines a view draws a comment on; `isEdited` when the text there is not quite what it quotes. */
+export type DrawnLines = SourceLines & { isEdited?: boolean }
+
 /** Where a comment was left, as it was saved. */
 export type NotePlace = SourceLines & {
   quote?: string
@@ -22,4 +25,8 @@ export const placeOfNote = (note: DiffComment): NotePlace => ({
 })
 
 /** `isFound` is false when the text no longer has what the comment is on: these are the lines it had. */
-export type NoteLines = SourceLines & { isFound: boolean }
+export type NoteLines = SourceLines & {
+  isFound: boolean
+  /** The text is still there, with small edits. */
+  isEdited?: boolean
+}

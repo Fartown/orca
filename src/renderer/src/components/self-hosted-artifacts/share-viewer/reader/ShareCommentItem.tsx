@@ -147,6 +147,7 @@ function Reply({
 export function ShareCommentItem({
   comment,
   isCurrent,
+  isLost,
   reason,
   onSelect,
   onMove,
@@ -155,7 +156,9 @@ export function ShareCommentItem({
 }: {
   comment: ArtifactShareComment
   isCurrent: boolean
-  /** Why its text cannot be shown. */
+  /** Its text cannot be shown. */
+  isLost: boolean
+  /** What became of its text. */
   reason: string | null
   onSelect: () => void
   onMove: () => void
@@ -169,7 +172,6 @@ export function ShareCommentItem({
   const isResolved = resolvedAt !== undefined
   const version = comment.updatedAt ?? comment.createdAt
   const original = comment.anchorContext?.markdown?.original?.quote
-  const isLost = reason !== null && !isResolved
   const [isEditing, setIsEditing] = useState(false)
   const [isReplying, setIsReplying] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -199,13 +201,17 @@ export function ShareCommentItem({
       }}
     >
       {reason ? (
-        <div className={isLost ? 'share-comment-reason is-lost' : 'share-comment-reason'}>
+        <div
+          className={
+            isLost && !isResolved ? 'share-comment-reason is-lost' : 'share-comment-reason'
+          }
+        >
           <span>{reason}</span>
-          {isLost ? (
+          {isResolved ? null : (
             <button type="button" onClick={onMove}>
               {relocate}
             </button>
-          ) : null}
+          )}
         </div>
       ) : null}
       {quote ? (
@@ -213,7 +219,7 @@ export function ShareCommentItem({
           type="button"
           className="share-comment-quote"
           title={quote}
-          disabled={reason !== null}
+          disabled={isLost}
           onClick={onSelect}
         >
           <span>{quote}</span>

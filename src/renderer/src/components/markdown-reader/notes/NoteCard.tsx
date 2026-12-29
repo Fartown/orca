@@ -87,7 +87,7 @@ export function NoteCard({
   const change = appStoreActions.changeNoteThread
   const { resolved, replies = [] } = note
   const state = notes.states.get(note.id)
-  const lost = getMarkdownReviewAnchorLabel(isLost(state), state)
+  const reason = getMarkdownReviewAnchorLabel(isLost(state) || state === 'edited', state)
   const isStale = Boolean(edit?.base && !sameReviewNoteRevision(edit.base, note))
   const original = markdownNoteAnchor(note)?.original?.quote
 
@@ -164,9 +164,9 @@ export function NoteCard({
         }
       }}
     >
-      {lost ? (
-        <div className={cn('markdown-reader-note-reason', !resolved && 'is-lost')}>
-          <span>{lost}</span>
+      {reason ? (
+        <div className={cn('markdown-reader-note-reason', !resolved && isLost(state) && 'is-lost')}>
+          <span>{reason}</span>
           {resolved ? null : (
             <button type="button" disabled={notes.isMoving} onClick={() => notes.startMove(note)}>
               {relocate}
@@ -363,7 +363,7 @@ export function NoteCard({
                     <Pencil />
                     {t('markdownReader.notes.edit', 'Edit')}
                   </DropdownMenuItem>
-                  {lost && !resolved ? null : (
+                  {reason && !resolved ? null : (
                     <DropdownMenuItem
                       disabled={notes.isMoving}
                       onSelect={() => notes.startMove(note)}

@@ -22,6 +22,10 @@ type Options = {
   markdownSourceLineOffset: number
 }
 
+/** The words that were commented are in the text, maybe with small edits. */
+export const isMarkdownNoteThere = (kind: MarkdownPositionState | undefined): boolean =>
+  kind === 'exact' || kind === 'edited'
+
 function hidden(editor: Editor, pos: number): boolean {
   const { node } = editor.view.domAtPos(pos)
   return hiddenMarkdownNode(node, editor.view.dom)
@@ -61,7 +65,7 @@ export function resolveMarkdownReviewHighlightRanges(
   options: Options
 ): (MarkdownReviewSourceRange & { isResolved?: boolean })[] {
   const { kind, ranges, isBlock } = locateMarkdownNote(options)
-  if (kind !== 'exact' || isBlock) {
+  if (!isMarkdownNoteThere(kind) || isBlock) {
     return []
   }
   return options.comment.resolved ? ranges.map((range) => ({ ...range, isResolved: true })) : ranges
@@ -74,7 +78,7 @@ export function resolveMarkdownReviewScrollTarget(
   if (!ranges.length) {
     return null
   }
-  return { from: ranges[0]!.from, to: ranges.at(-1)!.to, pulse: kind === 'exact' }
+  return { from: ranges[0]!.from, to: ranges.at(-1)!.to, pulse: isMarkdownNoteThere(kind) }
 }
 
 export function resolveMarkdownReviewAnchorPosition(
@@ -108,6 +112,8 @@ export function getMarkdownReviewAnchorLabel(
       return translate('markdownReviewAnchorRecovery.hidden', 'Original text hidden')
     case 'deleted':
       return translate('markdownReviewAnchorRecovery.deleted', 'Original text deleted')
+    case 'edited':
+      return translate('markdownReviewAnchorRecovery.edited', 'Original text edited')
     case 'rewritten':
       return translate('markdownReviewAnchorRecovery.rewritten', 'Original text rewritten')
     case 'ambiguous':

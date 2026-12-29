@@ -4,7 +4,6 @@ import {
   findNearestBlockIndex,
   headingsMatch,
   normalizeMarkdownAnchorText,
-  toLengthPreservingLowerCase,
   type MarkdownAnchorBlock,
   type MarkdownAnchorDocumentIndex
 } from './markdown-review-anchor-document'
@@ -20,7 +19,10 @@ import {
   resolvePairedPinchFuzzyMatch,
   resolveSingleSidePinchFuzzyMatch
 } from './markdown-review-anchor-pinch'
-import { bigramDice } from './markdown-review-anchor-similarity'
+import {
+  bigramDice,
+  toLengthPreservingLowerCase
+} from '#shared/markdown-review-anchor-recovery/text-similarity'
 
 export {
   buildMarkdownAnchorDocumentIndex,

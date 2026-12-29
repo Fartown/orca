@@ -2,6 +2,7 @@ import {
   markdownSpanDigest,
   markdownTextDigest
 } from '../../../../shared/markdown-review-anchor-recovery/markdown-span'
+import { toLengthPreservingLowerCase } from '#shared/markdown-review-anchor-recovery/text-similarity'
 
 export type MarkdownAnchorBlock = {
   startLine: number
@@ -12,6 +13,8 @@ export type MarkdownAnchorBlock = {
   headingText?: string
   /** Set true for non-text content blocks (images, diagrams, rules); defaults to `text.length > 0`. */
   hasContent?: boolean
+  /** All rows of a table are one block. */
+  isTable?: boolean
 }
 
 export type MarkdownAnchorSegment = {
@@ -42,24 +45,6 @@ const HEADING_COMPARE_LIMIT = 160
 
 export function normalizeMarkdownAnchorText(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
-}
-
-/**
- * Lowercases text while guaranteeing 1:1 UTF-16 index alignment (skips code units like U+0130
- * whose `.toLowerCase()` expands to multiple code units).
- */
-export function toLengthPreservingLowerCase(value: string): string {
-  const lower = value.toLowerCase()
-  if (lower.length === value.length) {
-    return lower
-  }
-  let out = ''
-  for (let index = 0; index < value.length; index += 1) {
-    const ch = value.charAt(index)
-    const mapped = ch.toLowerCase()
-    out += mapped.length === 1 ? mapped : ch
-  }
-  return out
 }
 
 export function headingsMatch(

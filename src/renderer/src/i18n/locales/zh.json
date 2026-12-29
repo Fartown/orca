@@ -36841,6 +36841,7 @@
     "commentText": {
       "answering": "智能体可以用 `{{reply}}` 回复，用 `{{resolve}}` 标为已解决。",
       "anyId": "评论编号",
+      "edited": "{{lines}}，那里的文字后来改过",
       "file": "文件：{{file}}",
       "id": "评论编号：{{id}}",
       "line": "第 {{line}} 行",
@@ -36856,6 +36857,7 @@
     "originalTextChanged": "原文已变更",
     "hidden": "原文已隐藏",
     "deleted": "原文已删除",
+    "edited": "原文改过",
     "rewritten": "原文已变更",
     "ambiguous": "位置不确定",
     "missing": "未找到原文",

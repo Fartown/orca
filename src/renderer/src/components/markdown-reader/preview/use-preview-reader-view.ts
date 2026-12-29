@@ -9,6 +9,7 @@ import type { MarkdownPreviewReviewActions } from '../../editor/markdown-preview
 import type { MarkdownPreviewFoundation } from '../../editor/markdown-preview/surface/use-markdown-preview-foundation'
 import type { MarkdownPreviewViewport } from '../../editor/markdown-preview/viewport/use-markdown-preview-viewport'
 import { firstRowOf } from '@/markdown-embed-blocks/first-row-of'
+import { isMarkdownNoteThere } from '../../markdown-review-anchor-recovery/review-anchor-position'
 import { flatHeadings } from '../contents/flat-headings'
 import { headingAbove, revealSideways, upperPlaceOf } from '../headings-on-screen'
 import { flash } from '../layout/flash'
@@ -117,7 +118,9 @@ export function usePreviewReaderView({
             states: new Map(Array.from(positions, ([id, { state }]) => [id, state])),
             linesOf: (note) => {
               const placed = positions.get(note.id)
-              return placed?.state === 'exact' ? placed.range : undefined
+              return placed?.range && isMarkdownNoteThere(placed.state)
+                ? { ...placed.range, isEdited: placed.state === 'edited' }
+                : undefined
             },
             orderOf: (note) => {
               const rect = rectOf(note)

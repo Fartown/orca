@@ -73,7 +73,12 @@ function wordsIn(
       top += 1
     }
     const block = { ...blocks[top]!, from: pos + 1, to: pos + node.nodeSize }
-    const anchorBlock = { startLine: block.startLine, endLine: block.endLine, text: '' }
+    const anchorBlock = {
+      startLine: block.startLine,
+      endLine: block.endLine,
+      text: '',
+      isTable: node.type.spec.tableRole === 'table'
+    }
     items.push({ block, anchorBlock, charRanges: [] })
     if (node.type.name === 'heading') {
       headings.push(anchorBlock)

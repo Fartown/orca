@@ -13,6 +13,10 @@ export function draftWhereItIsNow(
 ): ShareCommentDraft | null {
   const page = new ShareCommentPage(body)
   const placement = placeShareComment(page, draft)
+  // It goes on quoting what was selected.
+  if (placement.kind === 'text' && placement.isEdited) {
+    return draft
+  }
   if (placement.kind === 'block') {
     return captureShareCommentBlock(placement.block)
   }

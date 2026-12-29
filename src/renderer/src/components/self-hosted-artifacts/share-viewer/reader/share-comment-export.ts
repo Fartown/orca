@@ -1,6 +1,6 @@
 import type { WrittenComment } from '@/components/markdown-reader/notes/comments-text'
 import { noteLinesIn } from '../../../../../../shared/markdown-reader/note-lines'
-import type { SourceLines } from '../../../../../../shared/markdown-reader/note-place'
+import type { DrawnLines } from '../../../../../../shared/markdown-reader/note-place'
 import type { ArtifactShareComment } from '../../../../../../shared/self-hosted-artifacts/artifact-share-comments-contract'
 import { readShareCommentBlockRange, SHARE_COMMENT_BLOCK_SELECTOR } from '../share-comment-blocks'
 import type { ShareCommentPlacements } from '../ShareCommentPlacements'
@@ -8,7 +8,7 @@ import type { ShareCommentPlacements } from '../ShareCommentPlacements'
 type Placement = NonNullable<ReturnType<ShareCommentPlacements['get']>>
 
 /** The lines of the blocks that a comment is drawn on. */
-function drawnLines(placement: Placement | undefined): SourceLines | null {
+function drawnLines(placement: Placement | undefined): DrawnLines | null {
   if (!placement || placement.kind === 'unresolved') {
     return null
   }
@@ -16,7 +16,8 @@ function drawnLines(placement: Placement | undefined): SourceLines | null {
   const last = end?.closest<HTMLElement>(SHARE_COMMENT_BLOCK_SELECTOR) ?? placement.block
   return {
     startLine: readShareCommentBlockRange(placement.block).startLine,
-    endLine: readShareCommentBlockRange(last).endLine
+    endLine: readShareCommentBlockRange(last).endLine,
+    isEdited: placement.kind === 'text' && placement.isEdited
   }
 }
 

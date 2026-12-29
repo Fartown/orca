@@ -10,6 +10,7 @@ external_ids:
   - 'Fartown/orca#318'
   - 'Fartown/orca#320'
   - 'Fartown/orca#324'
+  - 'Fartown/orca#326'
 ---
 
 # Markdown阅读器 开发 Journal
@@ -342,6 +343,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-29 评论列表和网页版显示「原文改过」（testing，Fartown/orca#326）
+
+- 本轮目标：原文改了几个字的评论留在待处理
+- 完成内容：卡片用灰字写「原文改过」，旁边是「重新选择位置」；复制和发给智能体的文字写现在的行号并注明后来改过
+- 代码或文档变更：NoteCard.tsx、ShareCommentItem.tsx、comments-text.ts
+- 验证证据：见 .docs/comment-edited-passage-ui-validation/2026-12-29/
+- 未解决问题：无
+- 下一步：合入后随集成包发布
 
 ### 2026-12-29 网页版列不全时写明原因（testing，Fartown/orca#324）
 

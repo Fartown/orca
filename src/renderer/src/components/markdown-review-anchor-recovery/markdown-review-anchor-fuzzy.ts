@@ -1,7 +1,6 @@
 import {
   blockLineDistance,
   headingsMatch,
-  toLengthPreservingLowerCase,
   type MarkdownAnchorBlockSpan,
   type MarkdownAnchorDocumentIndex
 } from './markdown-review-anchor-document'
@@ -10,8 +9,9 @@ import {
   bigramDiceWithNeedleCounts,
   buildBigramCounts,
   measureTextSimilarity,
-  scoreContextAt
-} from './markdown-review-anchor-similarity'
+  scoreContextAt,
+  toLengthPreservingLowerCase
+} from '#shared/markdown-review-anchor-recovery/text-similarity'
 
 export type MarkdownFuzzyAnchorMatch = {
   kind: 'fuzzy'

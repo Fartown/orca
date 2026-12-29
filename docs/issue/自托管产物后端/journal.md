@@ -5,18 +5,17 @@ status: testing
 created: 2026-09-05
 updated: 2026-12-29
 external_ids:
+  - 'Fartown/orca#84'
+  - 'Fartown/orca#87'
+  - 'Fartown/orca#93'
+  - 'Fartown/orca#167'
+  - 'Fartown/orca#172'
+  - 'Fartown/orca#246'
+  - 'Fartown/orca#297'
+  - 'Fartown/orca#307'
+  - 'Fartown/orca#322'
   - 'Fartown/orca#324'
-  [
-    'Fartown/orca#84',
-    'Fartown/orca#87',
-    'Fartown/orca#93',
-    'Fartown/orca#167',
-    'Fartown/orca#172',
-    'Fartown/orca#246',
-    'Fartown/orca#297',
-    'Fartown/orca#307',
-    'Fartown/orca#322'
-  ]
+  - 'Fartown/orca#326'
 ---
 
 # 自托管产物后端 Journal

@@ -173,7 +173,7 @@ it('keeps the original paragraph when a lookalike shares both 64-character excer
 it('verifies the original paragraph boundaries even when flattened text and endpoints agree', () => {
   const original = ['甲', '乙', '丙 丁', '戊']
   const note = target(original, '甲 乙 丙 丁 戊')
-  expect(resolveMarkdownPosition(doc('甲', '乙 丙', '丁', '戊'), note).kind).toBe('missing')
+  expect(resolveMarkdownPosition(doc('甲', '乙 丙', '丁', '戊'), note).kind).toBe('edited')
   expect(resolveMarkdownPosition(doc('引言', ...original), note).kind).toBe('exact')
 })
 
@@ -209,4 +209,31 @@ it('keeps a repeated passage whose neighbors are the same when text beyond them 
   expect(
     resolveMarkdownPosition(doc('# Other', ...refunds.slice(1), '# Flow', 'Later.'), note).kind
   ).toBe('ambiguous')
+})
+
+it('keeps a comment on its passage after small edits, and never guesses between two', () => {
+  const web = '网页端的缓存时间是 30 秒，到期重取'
+  const app = '桌面端的缓存时间是 60 秒，到期重取'
+  const edited = web.replace('30', '45')
+  const note = target(['# 缓存', '前言', web, app], web)
+  const at = (...texts: string[]) => resolveMarkdownPosition(doc(...texts), note)
+  expect(at('# 缓存', '换了的前言', edited, app)).toEqual({
+    kind: 'edited',
+    segments: [{ blockIndex: 2, start: 0, end: edited.length }]
+  })
+  // Its neighbor is still itself, and says nearly the same.
+  expect(at('# 缓存', '换了的前言', app).kind).toBe('missing')
+  expect(at('# 缓存', '换了的前言', edited, web.replace('网页', '手机')).kind).toBe('ambiguous')
+  expect(at('# 别的标题', '换了的前言', edited, app).kind).toBe('missing')
+})
+
+it('finds a row of a table again only by its own words', () => {
+  const row = '网页端缓存 30 秒到期重取'
+  const table = (text: string) =>
+    buildMarkdownAnchorDocumentIndex([{ text, startLine: 1, endLine: 4, isTable: true }])
+  const old = table(`${row} 桌面端缓存 60 秒到期重取`)
+  const note = { quote: row, anchorContext: captureMarkdownPosition(old, 0, row.length) }
+  const kindIn = (text: string) => resolveMarkdownPosition(table(text), note).kind
+  expect(kindIn(`${row} 桌面端缓存 90 秒到期重取`)).toBe('exact')
+  expect(kindIn('网页端缓存 45 秒到期重取 桌面端缓存 60 秒到期重取')).toBe('missing')
 })

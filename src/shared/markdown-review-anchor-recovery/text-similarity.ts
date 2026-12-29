@@ -1,6 +1,22 @@
-import { toLengthPreservingLowerCase } from './markdown-review-anchor-document'
-
 const MAX_LCS_QUOTE_LENGTH = 160
+
+/**
+ * Lowercases text while guaranteeing 1:1 UTF-16 index alignment (skips code units like U+0130
+ * whose `.toLowerCase()` expands to multiple code units).
+ */
+export function toLengthPreservingLowerCase(value: string): string {
+  const lower = value.toLowerCase()
+  if (lower.length === value.length) {
+    return lower
+  }
+  let out = ''
+  for (let index = 0; index < value.length; index += 1) {
+    const ch = value.charAt(index)
+    const mapped = ch.toLowerCase()
+    out += mapped.length === 1 ? mapped : ch
+  }
+  return out
+}
 
 export function buildBigramCounts(value: string): Map<string, number> {
   const counts = new Map<string, number>()
