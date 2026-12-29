@@ -8,7 +8,7 @@ import {
   collectMarkdownDocuments,
   MARKDOWN_DOCUMENT_LISTING_ARGS
 } from '../../../shared/file-listing/node-markdown-document-listing'
-import { MarkdownDocumentListingCapacityError } from '../../../shared/file-listing/markdown-document-listing-limits'
+import { MarkdownDocumentListingCapacityError } from '#shared/file-listing/markdown-document-listing-limits'
 import { spawnBundledRipgrep } from '../../ripgrep/bundled-ripgrep-spawn'
 import { stopBundledRipgrep } from '../../ripgrep/bundled-ripgrep-stop'
 import { resolveBundledRipgrepWslRouting } from '../../ripgrep/bundled-ripgrep-wsl-routing'

@@ -1,9 +1,9 @@
 import type {
   ArtifactShareLookupResult,
   ArtifactShareShareResult
-} from '../../shared/self-hosted-artifacts/artifact-share-contract'
-import { ARTIFACT_SHARE_ERROR_CODES } from '../../shared/self-hosted-artifacts/artifact-share-errors'
-import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+} from '#shared/self-hosted-artifacts/artifact-share-contract'
+import { ARTIFACT_SHARE_ERROR_CODES } from '#shared/self-hosted-artifacts/artifact-share-errors'
+import type { RuntimeRpcSuccess } from '#shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { ArtifactShareCliFileTarget } from './artifact-share-cli-target'
@@ -59,7 +59,8 @@ export async function shareFile(
     ...request,
     checkDocuments: true
   })
-  return { ...response, result: { ...response.result, ...shareNotices(response.result) } }
+  // First, as agents often read only the start of --json.
+  return { ...response, result: { ...shareNotices(response.result), ...response.result } }
 }
 
 export function formatSharedFile({

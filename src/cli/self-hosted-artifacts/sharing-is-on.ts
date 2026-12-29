@@ -1,4 +1,4 @@
-import type { ArtifactShareStatusResult } from '../../shared/self-hosted-artifacts/artifact-share-contract'
+import type { ArtifactShareStatusResult } from '#shared/self-hosted-artifacts/artifact-share-contract'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { resolveArtifactShareCliHost } from './artifact-share-cli-target'
 

@@ -1,4 +1,4 @@
-import { isRuntimePathAbsolute } from '../../shared/file-access/cross-platform-path'
+import { isRuntimePathAbsolute } from '#shared/file-access/cross-platform-path'
 import { RuntimeClientError } from '../runtime/connection/types'
 
 /** The host answers a path outside the workspace with only its wire code. */
