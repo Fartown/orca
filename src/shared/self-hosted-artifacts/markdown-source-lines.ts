@@ -147,6 +147,59 @@ function runAt(runs: Run[], position: number): Run | undefined {
   return runs[low - 1]
 }
 
+/** Finds the text of a comment again when a few of its words, or only those around it, changed. */
+function editedLinesIn(
+  { text, runs, blocks }: ReturnType<typeof indexMarkdown>,
+  digest: (index: number) => string | undefined
+): (
+  quote: string,
+  heading: string,
+  evidence: MarkdownEvidence
+) => Lines | { edited: Lines } | undefined {
+  /** The blocks a comment can be in now: those between its neighbors, else those under its heading. */
+  function blocksFor(
+    heading: string,
+    { before, after, block, digest: saved }: MarkdownEvidence
+  ): Block[] {
+    const places = (wanted: string | undefined): number[] =>
+      wanted ? blocks.flatMap((_, i) => (digest(i) === wanted ? [i] : [])) : []
+    const [[left, anotherLeft], [right, anotherRight]] = [places(before), places(after)]
+    const isBetween =
+      left !== undefined &&
+      right !== undefined &&
+      anotherLeft === undefined &&
+      anotherRight === undefined &&
+      (right === left + 1 || (right === left + 2 && block === saved))
+    if (isBetween) {
+      return blocks.slice(left + 1, right)
+    }
+    // What was next to it and still is the same is not it, however alike.
+    return blocks.filter(
+      (one, i) =>
+        one.heading.toLowerCase() === heading.toLowerCase() &&
+        digest(i) !== before &&
+        digest(i) !== after
+    )
+  }
+  return (quote, heading, evidence) => {
+    const [passage, another] = editedPassages(
+      text,
+      blocksFor(heading, evidence),
+      quote,
+      evidence.block === evidence.digest
+    )
+    const first = passage && runAt(runs, passage.start)
+    const last = passage && runAt(runs, passage.end - 1)
+    if (!first || !last || another) {
+      return undefined
+    }
+    const lines = { startLine: first.line, endLine: last.line }
+    // Only what is around the words changed.
+    const isSame = first.block === last.block && text.slice(passage.start, passage.end) === quote
+    return isSame ? lines : { edited: lines }
+  }
+}
+
 export function createMarkdownSourceVerifier(
   source: string,
   deadline = Infinity
@@ -172,52 +225,7 @@ export function createMarkdownSourceVerifier(
     const block = blocks[i]
     return block && blockDigest(block)
   }
-  /** The blocks a comment can be in now: those between its neighbors, else those under its heading. */
-  function blocksFor(
-    heading: string,
-    { before, after, block, digest: saved }: MarkdownEvidence
-  ): Block[] {
-    const places = (wanted: string | undefined): number[] =>
-      wanted ? blocks.flatMap((_, i) => (digest(i) === wanted ? [i] : [])) : []
-    const [[left, anotherLeft], [right, anotherRight]] = [places(before), places(after)]
-    const isBetween =
-      left !== undefined &&
-      right !== undefined &&
-      anotherLeft === undefined &&
-      anotherRight === undefined &&
-      (right === left + 1 || (right === left + 2 && block === saved))
-    if (isBetween) {
-      return blocks.slice(left + 1, right)
-    }
-    // What was next to it and still is the same is not it, however alike.
-    return blocks.filter(
-      (one) =>
-        one.heading.toLowerCase() === heading.toLowerCase() &&
-        blockDigest(one) !== before &&
-        blockDigest(one) !== after
-    )
-  }
-  function editedLines(
-    quote: string,
-    heading: string,
-    evidence: MarkdownEvidence
-  ): Lines | { edited: Lines } | undefined {
-    const [passage, another] = editedPassages(
-      text,
-      blocksFor(heading, evidence),
-      quote,
-      evidence.block === evidence.digest
-    )
-    const first = passage && runAt(runs, passage.start)
-    const last = passage && runAt(runs, passage.end - 1)
-    if (!first || !last || another) {
-      return undefined
-    }
-    const lines = { startLine: first.line, endLine: last.line }
-    // Only what is around the words changed.
-    const isSame = first.block === last.block && text.slice(passage.start, passage.end) === quote
-    return isSame ? lines : { edited: lines }
-  }
+  const editedLines = editedLinesIn(index, digest)
   return ({ quote: excerpt, anchorContext }): Result => {
     const { prefix = '', suffix = '', heading = '', markdown } = anchorContext ?? {}
     if (markdown?.ambiguousAtCapture) {
