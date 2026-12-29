@@ -234,6 +234,6 @@ it('finds a row of a table again only by its own words', () => {
   const old = table(`${row} 桌面端缓存 60 秒到期重取`)
   const note = { quote: row, anchorContext: captureMarkdownPosition(old, 0, row.length) }
   const kindIn = (text: string) => resolveMarkdownPosition(table(text), note).kind
-  expect(kindIn(`${row} 桌面端缓存 90 秒到期重取`)).toBe('edited')
+  expect(kindIn(`${row} 桌面端缓存 90 秒到期重取`)).toBe('exact')
   expect(kindIn('网页端缓存 45 秒到期重取 桌面端缓存 60 秒到期重取')).toBe('missing')
 })

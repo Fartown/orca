@@ -261,12 +261,13 @@ function resolveEdited(
   if (another) {
     return { kind: 'ambiguous' }
   }
-  return passage
-    ? {
-        kind: 'edited',
-        segments: mapFullRangeToSegments(doc.spans, passage.start, passage.end)
-      }
-    : undefined
+  if (!passage) {
+    return undefined
+  }
+  const segments = mapFullRangeToSegments(doc.spans, passage.start, passage.end)
+  // Only what is around the words changed.
+  const isSame = segments.length === 1 && doc.fullText.slice(passage.start, passage.end) === quote
+  return { kind: isSame ? 'exact' : 'edited', segments }
 }
 
 export function resolveMarkdownPosition(doc: Doc, target: Target): MarkdownPositionResult {

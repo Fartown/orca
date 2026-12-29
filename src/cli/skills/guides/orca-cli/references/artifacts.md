@@ -15,7 +15,8 @@ there are no saved reader comments for that file. Anyone with the link can leave
 Each has an `id`, `file`, `source` (`orca`, or `share-link` for a reader's comment copied into the
 workspace), `status` (`unresolved`, `resolved`), `body`, `startLine`, `endLine`, `lines` and
 `replies`, and can include a `quote`, `sentTo` and `resolvedBy`. `lines` is `current` when the lines
-are where the quoted text is now, `text-changed` when that text was rewritten or removed, and
+are where the quoted text is now, `text-edited` when they are too but a few of its words were changed
+since, `text-changed` when that text was rewritten or removed, and
 `not-checked` when the file could not be read. A reply whose `author` is null was written by the user.
 
 Without `<file>`, `file comments` lists the workspace comments on every document. `--status

@@ -197,7 +197,11 @@ export function createMarkdownSourceVerifier(
         blockDigest(one) !== after
     )
   }
-  function editedLines(quote: string, heading: string, evidence: MarkdownEvidence) {
+  function editedLines(
+    quote: string,
+    heading: string,
+    evidence: MarkdownEvidence
+  ): Lines | { edited: Lines } | undefined {
     const [passage, another] = editedPassages(
       text,
       blocksFor(heading, evidence),
@@ -206,7 +210,13 @@ export function createMarkdownSourceVerifier(
     )
     const first = passage && runAt(runs, passage.start)
     const last = passage && runAt(runs, passage.end - 1)
-    return first && last && !another ? { startLine: first.line, endLine: last.line } : undefined
+    if (!first || !last || another) {
+      return undefined
+    }
+    const lines = { startLine: first.line, endLine: last.line }
+    // Only what is around the words changed.
+    const isSame = first.block === last.block && text.slice(passage.start, passage.end) === quote
+    return isSame ? lines : { edited: lines }
   }
   return ({ quote: excerpt, anchorContext }): Result => {
     const { prefix = '', suffix = '', heading = '', markdown } = anchorContext ?? {}
@@ -333,12 +343,15 @@ export function createMarkdownSourceVerifier(
     if (nearly && nearly !== 'several') {
       return nearly
     }
-    const edited =
+    const now =
       markdown && !markdown.repeated && length === quote.length
         ? editedLines(quote, normalize(heading), markdown)
         : undefined
+    if (now && 'startLine' in now) {
+      return now
+    }
     return {
-      ...(edited && { edited }),
+      ...now,
       reason:
         markdown?.repeated || complete > 1
           ? 'ambiguous'

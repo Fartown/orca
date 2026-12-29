@@ -150,7 +150,7 @@ ORCA file comments reopen <comment-id> [--body '<text>'] --json
 
 - Without a file, the list covers every document in the current workspace.
 - `result.workspaceComments` holds the comments kept in this workspace: `id`, `file`, `startLine`, `endLine`, `quote`, `body`, `source`, `status` (`unresolved`, `resolved`) and `replies`. It is absent when the current workspace does not hold the file.
-- With `lines: "current"`, the lines are where the quoted text is in the file now. `text-changed` means that text was rewritten or removed, and `not-checked` that the file could not be read: both give the lines it had when the comment was written, so find the place by `quote` and the text around it.
+- With `lines: "current"`, the lines are where the quoted text is in the file now. With `text-edited` they are too, but a few of its words were changed since, so `quote` is not what the file says. `text-changed` means that text was rewritten or removed, and `not-checked` that the file could not be read: both give the lines it had when the comment was written, so find the place by `quote` and the text around it.
 - Lines move as you edit. List the comments again instead of reusing line numbers from before an edit.
 - After handling a comment the user sent you, reply with what you did, or resolve it when nothing is left to do. `reopen` takes back a `resolve`. All three reach only comments in the current workspace.
 - With a file, `result.comments` also holds what readers wrote on its shared page. One with a `workspaceCommentId` is the same comment as that entry of `workspaceComments`: answer it once.
