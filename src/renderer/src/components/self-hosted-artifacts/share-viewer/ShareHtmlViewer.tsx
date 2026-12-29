@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { HtmlCommentPanel } from '../html-comments/HtmlCommentPanel'
+import { useShareThemeIsDark } from './reader/share-theme'
+import { followHtmlTheme } from './share-html-theme'
 import { ShareViewerHeader } from './ShareViewerHeader'
 import { useShareComments } from './share-viewer-comments-state'
 import type { ShareDocument } from './viewer-document'
@@ -16,6 +18,7 @@ export function ShareHtmlViewer({
   document: ShareDocument
 }): React.JSX.Element {
   const { available, comments, submit, editComment, deleteComment } = useShareComments()
+  const isDark = useShareThemeIsDark()
   const [raw] = useState(originalUrl)
   const frame = useRef<HTMLIFrameElement>(null)
   const [generation, setGeneration] = useState(0)
@@ -68,10 +71,12 @@ export function ShareHtmlViewer({
       event.preventDefault()
       location.assign(url)
     }
+    const stopTheme = followHtmlTheme(doc, child)
     child.addEventListener('hashchange', mirrorHash)
     window.addEventListener('hashchange', followHash)
     doc.addEventListener('click', followLink)
     return () => {
+      stopTheme()
       child.removeEventListener('hashchange', mirrorHash)
       window.removeEventListener('hashchange', followHash)
       doc.removeEventListener('click', followLink)
@@ -87,7 +92,7 @@ export function ShareHtmlViewer({
           ref={frame}
           title={shared.title}
           className="min-w-0 flex-1 border-0"
-          style={{ backgroundColor: 'Canvas', colorScheme: 'normal' }}
+          style={{ backgroundColor: 'Canvas', colorScheme: isDark ? 'dark' : 'light' }}
           src={raw}
           onLoad={(event) => {
             const current = event.currentTarget

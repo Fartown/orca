@@ -3,7 +3,7 @@ title: 自托管产物后端
 slug: 自托管产物后端
 status: testing
 created: 2026-09-05
-updated: 2026-12-27
+updated: 2026-12-29
 external_ids:
   [
     'Fartown/orca#84',
@@ -13,11 +13,21 @@ external_ids:
     'Fartown/orca#172',
     'Fartown/orca#246',
     'Fartown/orca#297',
-    'Fartown/orca#307'
+    'Fartown/orca#307',
+    'Fartown/orca#322'
   ]
 ---
 
 # 自托管产物后端 Journal
+
+## 2026-12-29 HTML 分享页配色与 Markdown 两侧回弹
+
+- 本轮目标：消除分享页正文与评论栏的明暗冲突，让目录和评论栏随正文一起回弹。
+- 完成内容：浏览器把阅读偏好传入 iframe，按网页声明及 `html`、`body` 合成底色调整当前页外框，保留原文样式与阅读偏好。桌面 Markdown 两栏和开关与正文共用网格，通过吸顶定位保持正常滚动位置。文件和分享服务仍由本机或 SSH 主机持有，主题与布局仅在读者浏览器处理。
+- 代码或文档变更：`ShareHtmlViewer.tsx`、`share-html-theme.ts`、`reader/share-theme.ts`、`reader/share-reader.css`、复用颜色工具的依赖登记和分享功能验收用例。
+- 验证证据：`.docs/share-html-theme-ui-validation/2026-12-29/`。本机与回环 SSH 的分享服务分别验证 12 种 HTML 在两种偏好下的表现。桌面三栏模拟下拉 70 CSS 像素后同步复位，另验正常滚动、目录独立滚动、收起再展开和手机布局。前端类型检查和分享功能 168 项测试通过。
+- 未解决问题：Linux Chromium 能验证页面位移，无法复现 macOS 触控板的原生回弹动画。
+- 下一步：在 macOS 触控板上复核原生回弹。
 
 ## 2026-12-10 修复分享页评论卡片掉到正文末尾（Fartown/orca#246）
 

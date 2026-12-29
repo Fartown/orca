@@ -724,15 +724,32 @@
   }
 }
 
-/* The panels */
-.share-reader > .markdown-reader-side-toggle {
-  position: fixed;
+/* Keep the panels in the same scrolling layer as the title during native overscroll. */
+@media screen {
+  .share-reader:not(.is-phone) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    --share-panel-top: 76px;
+
+    & > :is(.share-page, .share-panel, .markdown-reader-side-toggle) {
+      grid-area: 1 / 1;
+    }
+
+    & > :is(.share-panel, .markdown-reader-side-toggle) {
+      position: sticky;
+      top: var(--share-panel-top);
+      margin-top: var(--share-panel-top);
+      place-self: start;
+
+      &.is-right {
+        justify-self: end;
+      }
+    }
+  }
 }
 
 .share-panel {
-  position: fixed;
-  top: 76px;
-  bottom: 28px;
+  height: calc(100dvh - var(--share-panel-top) - 28px);
   z-index: 30;
   display: flex;
   flex-direction: column;
