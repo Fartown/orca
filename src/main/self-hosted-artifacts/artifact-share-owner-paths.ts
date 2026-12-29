@@ -142,9 +142,12 @@ function deepestSharedRootContaining(
 export async function resolveArtifactShareOwnerTarget(input: {
   workspaceRoot?: string
   sourcePath: string
+  folderOnly?: boolean
   sharedRoots?: readonly string[]
   tasks?: readonly ArtifactShareTaskFolder[]
 }): Promise<ArtifactShareOwnerTarget> {
+  const workspaceRoot = input.folderOnly ? undefined : input.workspaceRoot
+  const sharedRoots = input.folderOnly ? undefined : input.sharedRoots
   let rootPath: string
   let taskRoot: string | undefined
   let filePath: string
@@ -153,16 +156,16 @@ export async function resolveArtifactShareOwnerTarget(input: {
   try {
     filePath = await realpath(input.sourcePath)
     const task =
-      input.workspaceRoot && input.tasks
-        ? await taskShareScope(input.workspaceRoot, input.sourcePath, filePath, input.tasks)
+      workspaceRoot && input.tasks
+        ? await taskShareScope(workspaceRoot, input.sourcePath, filePath, input.tasks)
         : null
     taskRoot = task?.taskRoot
     // Why the folder last: guessing a wider root (a Git repo at ~) could open far more than asked.
     rootPath =
       task?.rootPath ??
       (await realpath(
-        input.workspaceRoot ??
-          deepestSharedRootContaining(input.sharedRoots ?? [], filePath) ??
+        workspaceRoot ??
+          deepestSharedRootContaining(sharedRoots ?? [], filePath) ??
           dirname(filePath)
       ))
     const [rootStat, fileStat] = await Promise.all([stat(rootPath), stat(filePath)])
@@ -193,7 +196,7 @@ export async function resolveArtifactShareOwnerTarget(input: {
       throw denied('This file is outside its task member.')
     }
     // Older desktops shared the whole task. Never recreate that wider scope after revocation.
-    if (!input.sharedRoots?.includes(rootPath) && input.sharedRoots?.includes(taskRoot)) {
+    if (!sharedRoots?.includes(rootPath) && sharedRoots?.includes(taskRoot)) {
       return {
         rootPath: taskRoot,
         label: basename(taskRoot) || taskRoot,

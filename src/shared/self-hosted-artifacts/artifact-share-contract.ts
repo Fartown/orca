@@ -63,7 +63,11 @@ export const ArtifactShareFileRequest = ArtifactShareHostRef.extend({
   workspaceRoot: HostPath.optional(),
   /** The folder displayed at confirmation. The original workspace still identifies the task. */
   confirmedRootPath: HostPath.optional(),
-  sourcePath: HostPath
+  sourcePath: HostPath,
+  /** Opens only the folder that holds the file, even when a workspace or a shared folder holds it too. */
+  folderOnly: z.boolean().optional(),
+  /** Asks for `tooManyDocuments`, which can take seconds in a large workspace. */
+  checkDocuments: z.boolean().optional()
 })
 export type ArtifactShareFileRequest = z.infer<typeof ArtifactShareFileRequest>
 
@@ -91,7 +95,9 @@ export const ArtifactShareShareResult = z.object({
   host: ArtifactShareHostLabel,
   service: ArtifactShareServiceStatus,
   workspaceCreated: z.boolean(),
-  file: ArtifactShareFileLink
+  file: ArtifactShareFileLink,
+  /** The page of this Markdown file lists only the documents in its own folder. */
+  tooManyDocuments: z.boolean().optional()
 })
 export type ArtifactShareShareResult = z.infer<typeof ArtifactShareShareResult>
 

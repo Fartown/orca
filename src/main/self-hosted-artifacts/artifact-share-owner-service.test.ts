@@ -268,6 +268,20 @@ describe('artifact share owner service', () => {
     expect(result.file.relativePath).toBe('report.md')
   })
 
+  it('opens only the folder when asked, though its workspace is shared already', async () => {
+    await owner().share({ workspaceRoot: workspace, sourcePath: await writeWorkspaceFile('a.md') })
+    const sourcePath = await writeWorkspaceFile('docs/inner/report.md')
+
+    const { file } = await owner().share({
+      workspaceRoot: workspace,
+      sourcePath,
+      folderOnly: true
+    })
+
+    expect(file.rootPath).toBe(join(workspace, 'docs', 'inner'))
+    expect(file.relativePath).toBe('report.md')
+  })
+
   it('refuses a larger share root than the folder confirmed on the phone', async () => {
     const sourcePath = await writeWorkspaceFile('docs/report.md')
     const confirmed = await owner().lookup({ sourcePath })

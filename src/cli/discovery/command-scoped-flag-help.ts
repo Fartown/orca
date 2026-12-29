@@ -241,6 +241,10 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   'terminal set-pane-title': {
     title: '--title <text>         Custom title for one pane (pass "" to reset)'
   },
+  'artifacts share': {
+    folder:
+      '--folder               Open only the folder that holds the file, not the whole workspace'
+  },
   'artifacts list': {
     cursor: '--cursor <cursor>      Opaque cursor returned by a previous artifacts page'
   },

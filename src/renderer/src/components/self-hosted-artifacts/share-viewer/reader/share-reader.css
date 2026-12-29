@@ -974,6 +974,13 @@
   }
 }
 
+.share-file-note {
+  padding: 10px 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .share-file-row {
   display: flex;
   align-items: center;

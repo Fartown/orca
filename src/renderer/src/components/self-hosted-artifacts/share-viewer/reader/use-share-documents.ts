@@ -18,7 +18,13 @@ export type ShareDocumentGroup = {
   tree: DocumentFolder
   inOrder: MarkdownDocument[]
   byPath: ReadonlyMap<string, SharedDocument>
+  /** Only the folder of the document is listed, as there are too many to list. */
+  isFolderOnly: boolean
 }
+
+/** A document that is alone is not listed, unless the others could not be. */
+export const hasFileList = (group: ShareDocumentGroup | null): group is ShareDocumentGroup =>
+  group !== null && (group.inOrder.length > 1 || group.isFolderOnly)
 
 /** The address of a document beside the one that is open; the first segment is the link itself. */
 export function shareDocumentHref(relativePath: string, heading?: string): string {
@@ -88,7 +94,8 @@ export function useShareDocuments(
       name: answer.folder.slice(answer.folder.lastIndexOf('/') + 1),
       tree,
       inOrder: documentsInOrder(tree),
-      byPath: new Map(answer.documents.map((document) => [document.relativePath, document]))
+      byPath: new Map(answer.documents.map((document) => [document.relativePath, document])),
+      isFolderOnly: answer.tooManyDocuments === true
     }
   }, [answer])
 }

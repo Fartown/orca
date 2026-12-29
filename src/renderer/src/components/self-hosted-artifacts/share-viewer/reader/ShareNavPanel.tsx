@@ -10,7 +10,7 @@ import { ShareContentsList } from './ShareContentsList'
 import { ShareFileTree } from './ShareFileTree'
 import { ShareSegmented } from './ShareSegmented'
 import { shareShortcut } from './share-shortcut'
-import type { ShareDocumentGroup } from './use-share-documents'
+import { hasFileList, type ShareDocumentGroup } from './use-share-documents'
 
 /** The headings of the document, and the documents it is read with. With one of them there are no tabs. */
 export function ShareNavPanel({
@@ -43,7 +43,7 @@ export function ShareNavPanel({
   const { navTab } = useReaderPreferences()
   const list = useRef<HTMLDivElement>(null)
   const hasContents = headings.length > 1
-  const hasFiles = group !== null && group.inOrder.length > 1
+  const hasFiles = hasFileList(group)
   const shown = hasContents && hasFiles ? navTab : hasContents ? 'contents' : 'files'
   // Where it is read now is in the middle when the list is opened.
   useEffect(() => {
