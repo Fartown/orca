@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import type { ResolvedRuntimeFileTarget } from '../files/file-target'
 import { RuntimeTerminalPathResolver } from './terminal-path-resolver'
@@ -52,16 +53,19 @@ describe('RuntimeTerminalPathResolver', () => {
       },
       executionHostId: 'local'
     } as ResolvedRuntimeFileTarget
+    const roots: Partial<RuntimeStore> = {
+      getSettings: () => getDefaultSettings(rootDir),
+      getRepos: () => [
+        { id: 'repo-1', path: worktreePath, displayName: 'repo', badgeColor: '', addedAt: 0 }
+      ],
+      getProjects: () => [],
+      getProjectGroups: () => []
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: resolving a local path reads only the registered roots above.
+    const store = roots as RuntimeStore
     const resolver = new RuntimeTerminalPathResolver(
       {
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: file access reads only the registered roots.
-        requireStore: () =>
-          ({
-            getSettings: () => ({}),
-            getRepos: () => [{ id: 'repo-1', path: worktreePath }],
-            getProjects: () => [],
-            getProjectGroups: () => []
-          }) as unknown as RuntimeStore,
+        requireStore: () => store,
         resolveRuntimeFileTarget: vi.fn(async () => target)
       },
       { resolveAbsoluteFileGrant }
