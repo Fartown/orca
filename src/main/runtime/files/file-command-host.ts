@@ -19,6 +19,7 @@ export type RuntimeFileCommandHost = {
     absolutePath: string,
     executionHostId: ExecutionHostId
   ): Promise<(ResolvedRuntimeFileTarget & { relativePath: string }) | null>
+  listLocalWorkspaceFolders?(): Promise<string[]>
   resolveTerminalCwd?(terminalHandle: string): string | null | Promise<string | null>
   resolveTerminalFileUriHostname?(terminalHandle: string): string | null | Promise<string | null>
   resolveNativeChatMediaPath?(

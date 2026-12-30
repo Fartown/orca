@@ -1,6 +1,7 @@
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { resolveNativeChatMediaPath } from '../../native-chat/conversation-files/native-chat-media-path'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { listLocalWorkspaceFolders } from '../../remote-host-path-grant/workspace-folder-spelling'
 import type { RuntimeCommandsDeps } from '../construction/runtime-commands-contract'
 import { TabListFileOpen } from '../session-tabs/person/tab-list-file-open'
 import type { RuntimeWorkspaceFileTargets } from '../workspaces/workspace-file-session-targets'
@@ -55,6 +56,11 @@ function createFileCommands(
     },
     resolveKnownWorkspaceFileTarget: (absolutePath, executionHostId) =>
       catalog.resolveKnownWorkspaceFileTarget(absolutePath, executionHostId),
+    listLocalWorkspaceFolders: () =>
+      listLocalWorkspaceFolders(
+        catalog.listResolvedWorktrees(),
+        host.store?.getFolderWorkspaces?.() ?? []
+      ),
     resolveTerminalCwd: (terminalHandle) => queries.resolveTerminalCwd(terminalHandle),
     resolveTerminalFileUriHostname: (terminalHandle) =>
       queries.resolveTerminalFileUriHostname(terminalHandle),

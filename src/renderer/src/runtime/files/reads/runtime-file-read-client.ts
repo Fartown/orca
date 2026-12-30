@@ -29,6 +29,7 @@ import {
 import { readRuntimeAttachmentPreview } from './runtime-attachment-preview-read'
 import { downloadRemoteRuntimeFile } from './runtime-remote-file-download'
 import { readHostPathFileForTab } from '../../../runtime-host-path/host-path-grant-seams'
+import { readHostDocumentResource } from '../../../runtime-host-path/host-document-resource'
 
 /** SVG opens as editable markup; hosts send it as image bytes, or as a URL if a viewer asks. */
 export async function readRuntimeFileContent(
@@ -169,6 +170,19 @@ export async function readRuntimeFilePreview(
         target: runtimeTarget,
         worktreeId,
         absolutePath: filePath,
+        expectedEnvironmentPairingRevision: context.expectedEnvironmentPairingRevision
+      })
+    }
+    if (
+      access?.kind === 'document-resource' &&
+      runtimeTarget.kind === 'environment' &&
+      worktreeId
+    ) {
+      return readHostDocumentResource({
+        target: runtimeTarget,
+        worktreeId,
+        absolutePath: filePath,
+        documentPath: access.documentPath,
         expectedEnvironmentPairingRevision: context.expectedEnvironmentPairingRevision
       })
     }
