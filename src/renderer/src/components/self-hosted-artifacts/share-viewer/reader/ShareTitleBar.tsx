@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { ChevronDown, Columns3, Moon, Search, Sun, type LucideIcon } from 'lucide-react'
 import { READING_WIDTHS } from '@/components/markdown-reader/layout/reading-layout'
 import {
@@ -7,10 +7,18 @@ import {
 } from '@/components/markdown-reader/layout/reading-width-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { ShareMenu } from './ShareMenu'
+import { ShareTip } from './ShareTip'
 import { ShareWidthSlider } from './ShareWidthSlider'
 import { shareShortcut } from './share-shortcut'
 import { toggleShareTheme, useShareThemeIsDark } from './share-theme'
 import type { ShareWidth } from './use-share-panels'
+
+/** Left on a button by a pointer, the focus would show its ring at the next key. */
+function dropPointerFocus({ detail }: MouseEvent): void {
+  if (detail > 0 && document.activeElement instanceof HTMLButtonElement) {
+    document.activeElement.blur()
+  }
+}
 
 /** At the top of the window all the time; the text goes below it. */
 export function ShareTitleBar({
@@ -64,7 +72,7 @@ export function ShareTitleBar({
         {title}
       </div>
       {findBar ?? (
-        <div className="share-tools">
+        <div className="share-tools" onClick={dropPointerFocus}>
           <ShareTool
             icon={Search}
             label={t('markdownReader.search', 'Search')}
@@ -127,15 +135,16 @@ function ShareTool({
   isPanelToggle?: boolean
 }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className="share-tool"
-      data-share-panel-toggle={isPanelToggle}
-      aria-label={label}
-      data-tip={keys ? `${label}  ${keys}` : label}
-      onClick={onPress}
-    >
-      <Icon aria-hidden />
-    </button>
+    <ShareTip label={label} keys={keys}>
+      <button
+        type="button"
+        className="share-tool"
+        data-share-panel-toggle={isPanelToggle}
+        aria-label={label}
+        onClick={onPress}
+      >
+        <Icon aria-hidden />
+      </button>
+    </ShareTip>
   )
 }
