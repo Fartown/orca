@@ -6478,6 +6478,30 @@
       "checks": ["pnpm --dir mobile exec vitest run src/markdown-host-images"]
     },
     {
+      "id": "mobile-session-list-names",
+      "title": "手机会话列表显示会话名、项目和主机",
+      "goal": "手机会话列表的大字显示会话名，小字显示项目和主机，同一工作区的多个会话能一眼分清；本地与 SSH 一致",
+      "journal": "docs/issue/手机会话列表显示会话名/journal.md",
+      "dependsOn": [],
+      "policyId": "mobile-session-list-names",
+      "ownedPaths": ["docs/issue/手机会话列表显示会话名/**"],
+      "requiredFiles": [],
+      "seams": [
+        {
+          "file": "mobile/src/agents/MobileAgentSimpleRowContent.tsx",
+          "mustContain": "chatTitle: true, detail: row.entry.repo || null, place: at }",
+          "why": "Sessions rows lead with the chat's name over its project and host, not with the workspace"
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/手机会话列表显示会话名/**",
+          "why": "track the feature's requirement documents"
+        }
+      ],
+      "tests": [],
+      "checks": []
+    },
+    {
       "id": "cross-host-project-sessions",
       "title": "跨主机项目会话感知与协作",
       "goal": "通过 orca project sessions 聚合本机、SSH 与已配对主机的同项目活跃会话并输出可直接执行的跨主机 Peer Mail 与读取命令",

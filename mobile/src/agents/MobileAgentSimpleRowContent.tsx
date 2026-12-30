@@ -203,11 +203,11 @@ export type SimpleSessionLines = {
   place: string | null
 }
 
-/** A Simple session row leads with the workspace, the name its owner gave the work, and puts the chat
- *  (its name, else the first message) under it; Feed (`feedLead`) puts its project there instead. A
- *  bot's Home leads with the bot's name, its other chats with their title, over the last request; a
- *  worker, and a row whose section already names its workspace, keep the chat's title. With neither
- *  detail nor place the row is one line, its name centred. */
+/** A Simple session row leads with the chat (its name, else the first message) over its project and
+ *  where it runs; Feed (`feedLead`) leads with the workspace, over its project. A bot's Home leads
+ *  with the bot's name, its other chats with their title, over the last request; a worker, and a row
+ *  whose section already names its workspace, keep the chat's title. With neither detail nor place the
+ *  row is one line, its name centred. */
 export function simpleSessionLines(
   row: AgentListRow,
   footer: AgentListSection['footer'],
@@ -236,6 +236,9 @@ export function simpleSessionLines(
   }
   const workspace = row.entry.workspaceName.trim()
   if (footer === 'workspace' && row.depth === 0 && workspace) {
+    if (!feedLead) {
+      return { title: row.title, chatTitle: true, detail: row.entry.repo || null, place: at }
+    }
     const chat = row.title === workspace ? null : row.title
     if (feedLead === 'chat' && chat) {
       const detail = [workspace, row.entry.repo].filter(Boolean).join(' · ')
