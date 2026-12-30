@@ -2,6 +2,8 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import type { RuntimeStore } from '../construction/runtime-store-contract'
 import type { ResolvedRuntimeFileTarget } from '../files/file-target'
 import { RuntimeTerminalPathResolver } from './terminal-path-resolver'
 
@@ -27,7 +29,7 @@ describe('RuntimeTerminalPathResolver', () => {
     await rm(rootDir, { recursive: true, force: true })
   })
 
-  function createResolver() {
+  function createResolver(worktreePath = workspaceDir) {
     const resolveAbsoluteFileGrant = vi.fn(
       async (args: { worktreeId: string; absolutePath: string }) => ({
         worktree: args.worktreeId,
@@ -47,13 +49,23 @@ describe('RuntimeTerminalPathResolver', () => {
     const target = {
       worktree: {
         id: 'wt-1',
-        path: workspaceDir
+        path: worktreePath
       },
       executionHostId: 'local'
     } as ResolvedRuntimeFileTarget
+    const roots: Partial<RuntimeStore> = {
+      getSettings: () => getDefaultSettings(rootDir),
+      getRepos: () => [
+        { id: 'repo-1', path: worktreePath, displayName: 'repo', badgeColor: '', addedAt: 0 }
+      ],
+      getProjects: () => [],
+      getProjectGroups: () => []
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: resolving a local path reads only the registered roots above.
+    const store = roots as RuntimeStore
     const resolver = new RuntimeTerminalPathResolver(
       {
-        requireStore: vi.fn(),
+        requireStore: () => store,
         resolveRuntimeFileTarget: vi.fn(async () => target)
       },
       { resolveAbsoluteFileGrant }
@@ -101,4 +113,29 @@ describe('RuntimeTerminalPathResolver', () => {
     })
     expect(result.openTarget?.kind).toBe('absolute-file')
   })
+
+  it.skipIf(process.platform === 'win32')(
+    'opens a file named through a symlinked home as the workspace file it is',
+    async () => {
+      const home = join(rootDir, 'home')
+      await symlink(rootDir, home)
+      const inHome = join(home, 'workspace')
+      const { resolver, resolveAbsoluteFileGrant } = createResolver(inHome)
+      const realFile = join(workspaceDir, 'report.md')
+      await writeFile(realFile, '# report')
+
+      const opened = await resolver.resolveTerminalPath('wt-1', realFile, null, 'c', null, true)
+      expect(opened).toMatchObject({
+        worktree: 'wt-1',
+        relativePath: 'report.md',
+        absolutePath: join(inHome, 'report.md'),
+        openTarget: { kind: 'worktree-file' }
+      })
+      expect(resolveAbsoluteFileGrant).not.toHaveBeenCalled()
+
+      // A tab already open through a grant renews it this way; without one its edits could not be saved.
+      const renewed = await resolver.resolveTerminalPath('wt-1', realFile, null, 'c')
+      expect(renewed.openTarget).toMatchObject({ kind: 'absolute-file', absolutePath: realFile })
+    }
+  )
 })
