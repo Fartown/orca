@@ -1066,7 +1066,7 @@
     {
       "id": "multihost-skills",
       "title": "多主机 Skill 管理",
-      "goal": "在 Skills 中审阅、编辑并同步本机和远端主机的全局与项目技能包",
+      "goal": "在 Skills 中审阅、编辑并同步本机和远端主机的全局与项目技能包。Codex 启动脚本固定目录时仅支持单份配置的启停",
       "journal": "docs/issue/multihost-skills/journal.md",
       "policyId": "multihost-skills",
       "ownedPaths": [

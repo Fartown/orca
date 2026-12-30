@@ -68,7 +68,7 @@ export async function codexSkillReport(command: string, home: string, cwd: strin
       enabledNames.set(skill.name, (enabledNames.get(skill.name) ?? 0) + 1)
     }
   }
-  function report(path: string): AgentRuntimeStatus {
+  return (path: string): AgentRuntimeStatus => {
     const match = paths.get(key(path))
     if (match?.enabled === undefined) {
       return { agent: 'codex', state: 'unknown', reason: 'not-reported' }
@@ -81,6 +81,4 @@ export async function codexSkillReport(command: string, home: string, cwd: strin
       ...(other ? { reason: 'other-source' } : {})
     }
   }
-  report.nameAt = (path: string) => paths.get(key(path))?.name
-  return report
 }

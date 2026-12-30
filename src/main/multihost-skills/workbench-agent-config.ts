@@ -4,7 +4,6 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { parse, type TomlTable, type TomlValue } from 'smol-toml'
 import { z } from 'zod'
-import { errnoCodeOrUnknown } from '#shared/errors/errno-code'
 import { readHostCodexManagedHomeVerdict } from '../codex-accounts/managed-homes/host-codex-managed-home-ownership'
 import {
   getOrcaUserDataPath,
@@ -31,105 +30,43 @@ function table(value: TomlValue): value is TomlTable {
   return typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)
 }
 
-// config/read always uses the pinned user home, even when a different cwd is supplied.
-function validatePinnedSettings({ model, skills }: TomlTable) {
-  z.string().optional().parse(model)
-  if (skills === undefined) {
-    return
-  }
-  if (!table(skills)) {
-    throw new Error('Invalid Codex skills table')
-  }
-  const { bundled, config } = skills
-  if (Array.isArray(bundled)) {
-    z.array(z.boolean()).max(1).parse(bundled)
-  } else if (bundled !== undefined) {
-    if (!table(bundled)) {
-      throw new Error('Invalid bundled skills table')
-    }
-    z.boolean().optional().parse(bundled.enabled)
-  }
-  const entry = z.object({
-    path: z.string().optional(),
-    name: z.string().optional(),
-    enabled: z.boolean()
-  })
-  z.array(entry).optional().parse(config)
-}
-
-async function matchesSkill(value: TomlValue, path: string, configDir?: string) {
-  if (value === path || !configDir || typeof value !== 'string') {
-    return value === path
-  }
-  // A pinned CLI only reports one home. Resolve the other home's overrides on the same host.
-  const candidate =
-    value.startsWith('~/') || value.startsWith(`~${sep}`)
-      ? join(homedir(), value.slice(2))
-      : resolve(configDir, value)
-  if (relative(candidate, path) === '') {
-    return true
-  }
-  try {
-    return relative(await realpath(candidate), path) === ''
-  } catch (error) {
-    if (['ENOENT', 'ENOTDIR'].includes(errnoCodeOrUnknown(error))) {
-      return false
-    }
-    throw error
-  }
-}
-
-function hasSkillsHeader(contents: string) {
-  return getTomlSections(contents).some(({ table }) =>
-    isDeepStrictEqual(table?.segments, ['skills'])
-  )
-}
-
-async function settingsExceptSkill(
-  contents: string,
-  path: string,
-  pinned?: { dir: string; name: string | undefined },
-  expected?: boolean
-) {
+function settingsExceptSkill(contents: string, path: string) {
   const config = parse(contents, { integersAsBigInt: 'asNeeded' })
-  if (pinned) {
-    validatePinnedSettings(config)
-  }
   const skills = config.skills
-  const indices: number[] = []
-  let disabledByName = false
   if (table(skills) && Array.isArray(skills.config)) {
-    const others: TomlValue[] = []
-    for (const [index, item] of skills.config.entries()) {
-      if (pinned?.name && table(item) && item.path === undefined && item.name === pinned.name) {
-        disabledByName = item.enabled === false
-      }
-      if (!table(item) || !(await matchesSkill(item.path, path, pinned?.dir))) {
-        others.push(item)
-        continue
+    skills.config = skills.config.filter((item) => {
+      if (!table(item) || item.path !== path) {
+        return true
       }
       if (Object.keys(item).some((key) => key !== 'path' && key !== 'enabled')) {
         throw new Error('Unexpected fields in the Codex skill setting')
       }
-      if (expected !== undefined && item.enabled !== expected) {
-        throw new Error('Unexpected Codex skill state')
-      }
-      indices.push(index)
-    }
-    if (others.length) {
-      skills.config = others
-    } else {
+      return false
+    })
+    if (!skills.config.length) {
       delete skills.config
     }
-    // A pinned edit preserves an explicit [skills] header even after removing its last override.
-    if (!Object.keys(skills).length && (!pinned || !hasSkillsHeader(contents))) {
+    if (!Object.keys(skills).length) {
       delete config.skills
     }
   }
-  if ((expected === false || (expected && disabledByName)) && !indices.length) {
-    throw new Error('Missing Codex skill override')
+  return config
+}
+
+async function matchesSkill(value: TomlValue, path: string, configDir: string) {
+  if (typeof value !== 'string') {
+    return false
   }
-  return { config, indices, disabledByName }
+  try {
+    const candidate =
+      value.startsWith('~/') || value.startsWith(`~${sep}`)
+        ? join(homedir(), value.slice(2))
+        : resolve(configDir, value)
+    return relative(candidate, path) === '' || relative(await realpath(candidate), path) === ''
+  } catch {
+    // Unrelated overrides may point to inaccessible or broken paths.
+    return false
+  }
 }
 
 function skillComments(body: string) {
@@ -155,35 +92,56 @@ function skillComments(body: string) {
   return comments
 }
 
-function stageSkillOverride(
-  contents: string,
-  indices: number[],
-  path: string,
-  override: boolean | undefined
-) {
-  // Leave comments in place and preserve unrelated settings byte-for-byte.
+async function preparePinnedEdit(path: string, skillPath: string, enabled: boolean): Promise<Edit> {
+  const before = await configContents(path)
+  const contents = before ?? ''
+  const config = parse(contents, { integersAsBigInt: 'asNeeded' })
+  const skills = config.skills
   const lines = contents.split('\n')
-  if (indices.length) {
-    const sections = getTomlSections(contents).filter(
+  if (table(skills) && Array.isArray(skills.config)) {
+    const sections = getTomlSections(contents)
+    const entries = sections.filter(
       ({ table }) => table?.isArray && isDeepStrictEqual(table.segments, ['skills', 'config'])
     )
-    for (const index of indices.toReversed()) {
-      const section = sections[index]
-      if (!section) {
+    for (let i = skills.config.length - 1; i >= 0; i--) {
+      const item = skills.config[i]
+      if (!table(item) || !(await matchesSkill(item.path, skillPath, dirname(path)))) {
+        continue
+      }
+      const section = entries[i]
+      if (!section || Object.keys(item).some((key) => key !== 'path' && key !== 'enabled')) {
         throw new Error('Cannot isolate the Codex skill setting')
       }
       lines.splice(section.start, section.body.split('\n').length, ...skillComments(section.body))
+      skills.config.splice(i, 1)
+    }
+    if (!skills.config.length && entries.length) {
+      delete skills.config
+      // Only an implicit parent disappears with its last array entry.
+      if (
+        !Object.keys(skills).length &&
+        !sections.some(({ table }) => isDeepStrictEqual(table?.segments, ['skills']))
+      ) {
+        delete config.skills
+      }
     }
   }
-  const remaining = lines.join('\n')
-  if (override === undefined) {
-    return remaining
+  let after = lines.join('\n')
+  if (!isDeepStrictEqual(config, parse(after, { integersAsBigInt: 'asNeeded' }))) {
+    throw new Error('Codex changed unrelated settings')
   }
-  const eol = contents.includes('\r\n') ? '\r\n' : '\n'
-  // TOML basic strings also require escaping DEL, which JSON leaves literal.
-  const quotedPath = JSON.stringify(path).replaceAll('\u007f', '\\u007f')
-  const block = ['[[skills.config]]', `path = ${quotedPath}`, `enabled = ${override}`, ''].join(eol)
-  return remaining && !remaining.endsWith('\n') ? remaining + eol + block : remaining + block
+  if (!enabled) {
+    const eol = contents.includes('\r\n') ? '\r\n' : '\n'
+    // TOML basic strings also require escaping DEL, which JSON leaves literal.
+    const quotedPath = JSON.stringify(skillPath).replaceAll('\u007f', '\\u007f')
+    const block = ['[[skills.config]]', `path = ${quotedPath}`, 'enabled = false', ''].join(eol)
+    after += after && !after.endsWith('\n') ? eol + block : block
+    parse(after, { integersAsBigInt: 'asNeeded' })
+  }
+  if (Buffer.byteLength(after) > maxConfigBytes) {
+    throw new Error('Codex configuration would exceed the 8 MiB limit')
+  }
+  return { path, before, after }
 }
 
 async function configContents(path: string) {
@@ -228,56 +186,50 @@ export async function prepareCodexSkillConfig(
   home: string,
   command: string,
   skillPath: string,
-  enabled: boolean,
-  skillName: string | undefined
+  enabled: boolean
 ): Promise<Edit[]> {
   const paths = await configPaths(home)
-  const snapshots = await Promise.all(
-    paths.map(async (path) => ({ path, before: await configContents(path) }))
-  )
   const edits: Edit[] = []
   const scratch = await mkdtemp(join(tmpdir(), 'orca-codex-skill-'))
   try {
     const file = join(await realpath(scratch), 'config.toml')
     // The native writer has no expectedVersion. Stage its output, then publish by content.
-    await runCodexProbe(command, scratch, async (rpc) => {
+    const blocked = await runCodexProbe(command, scratch, async (rpc) => {
       const { codexHome } = z
         .object({ codexHome: z.string().refine(isAbsolute).optional() })
         .parse(rpc.initializeResult ?? {})
       const actual = codexHome === undefined ? file : join(await realpath(codexHome), 'config.toml')
-      const redirected = relative(actual, file) !== ''
-      if (redirected && !paths.some((path) => relative(path, actual) === '')) {
-        throw new Error('Unexpected Codex home')
-      }
-      for (const { path, before } of snapshots) {
-        const pinned = redirected ? { dir: dirname(path), name: skillName } : undefined
-        const { config, indices, disabledByName } = await settingsExceptSkill(
-          before ?? '',
-          skillPath,
-          pinned
-        )
-        let after: string | null
-        if (redirected) {
-          // Override a disabled name for this path only, leaving other copies unchanged.
-          const override = enabled && !disabledByName ? undefined : enabled
-          after = stageSkillOverride(before ?? '', indices, skillPath, override)
-        } else {
-          await writeFile(file, before ?? '', permissions)
-          await rpc.request('skills/config/write', { path: skillPath, enabled })
-          after = await configContents(file)
+      if (relative(actual, file) !== '') {
+        if (!paths.some((path) => relative(path, actual) === '')) {
+          throw new Error('Unexpected Codex home')
         }
+        if (paths.length !== 1) {
+          return true
+        }
+        edits.push(await preparePinnedEdit(paths[0], skillPath, enabled))
+        return false
+      }
+      for (const path of paths) {
+        const before = await configContents(path)
+        const otherSettings = settingsExceptSkill(before ?? '', skillPath)
+        await writeFile(file, before ?? '', permissions)
+        await rpc.request('skills/config/write', { path: skillPath, enabled })
+        const after = await configContents(file)
         if (
           after === null ||
-          !isDeepStrictEqual(
-            config,
-            (await settingsExceptSkill(after, skillPath, pinned, enabled)).config
-          )
+          !isDeepStrictEqual(otherSettings, settingsExceptSkill(after, skillPath))
         ) {
           throw new Error('Codex changed unrelated settings')
         }
         edits.push({ path, before, after })
       }
+      return false
     })
+    if (blocked) {
+      throw new Error(
+        'The Codex startup script on this host uses a fixed configuration directory. Orca cannot update both configuration files, so nothing was changed. Update the script to respect the CODEX_HOME passed by Orca and try again.'
+      )
+    }
     return edits
   } finally {
     await rm(scratch, { recursive: true, force: true, maxRetries: 3 })
@@ -307,10 +259,6 @@ export async function publishCodexSkillConfig<T>(
   edits: Edit[],
   verify: () => Promise<T>
 ): Promise<T> {
-  // Every result must remain readable for verification and rollback before publishing either file.
-  if (edits.some(({ after }) => Buffer.byteLength(after) > maxConfigBytes)) {
-    throw new Error('Codex configuration would exceed the 8 MiB limit')
-  }
   const written: Edit[] = []
   try {
     for (const edit of edits) {

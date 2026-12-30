@@ -109,16 +109,16 @@ export async function setWorkbenchAgentEnabled(
       throw new Error('Codex skill path changed. Refresh and try again.')
     }
     const { command, home } = await selectedCodex(roots)
-    const report = await codexSkillReport(command, home, roots.base)
+    const report = async () => (await codexSkillReport(command, home, roots.base))(file)
     const expected = enabled ? 'enabled' : 'disabled'
-    const initial = report(file)
+    const initial = await report()
     if (initial.state === 'unknown') {
       throw new Error('Codex did not report this skill path')
     }
     if (initial.state === expected) {
       return initial
     }
-    const edits = await prepareCodexSkillConfig(home, command, file, enabled, report.nameAt(file))
+    const edits = await prepareCodexSkillConfig(home, command, file, enabled)
     const current = await checkedTarget(roots, name)
     if (
       current.file !== file ||
@@ -130,7 +130,7 @@ export async function setWorkbenchAgentEnabled(
       throw new Error('Codex account or skill changed. Refresh and try again.')
     }
     return await publishCodexSkillConfig(edits, async () => {
-      const verified = (await codexSkillReport(command, home, roots.base))(file)
+      const verified = await report()
       if (verified.state !== expected) {
         throw new Error('Codex did not confirm the requested skill state')
       }
