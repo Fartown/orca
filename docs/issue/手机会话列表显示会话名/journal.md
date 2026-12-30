@@ -1,7 +1,7 @@
 ---
 title: '手机会话列表显示会话名'
 slug: '手机会话列表显示会话名'
-status: implementing
+status: testing
 created: 2026-12-30
 updated: 2026-12-30
 external_ids: ['Fartown/orca#329']
@@ -17,6 +17,7 @@ external_ids: ['Fartown/orca#329']
 | 交互     | -                                                                                | not-required | 用户看过前后对比原型后同意       |
 | 方案     | -                                                                                | not-required | 改动只有一处，要点记在下面的决策 |
 | 测试用例 | [tests/cases/手机会话列表.md](tests/cases/手机会话列表.md)                       | ready        | 本地和 SSH                       |
+| 测试记录 | [tests/runs/2026-12-30-本地与SSH.md](tests/runs/2026-12-30-本地与SSH.md)         | completed    | 本地和 SSH 都通过                |
 
 ## 2. 决策点记录
 
@@ -41,6 +42,6 @@ external_ids: ['Fartown/orca#329']
 - 本轮目标：普通会话的大字显示会话名，小字显示项目和主机
 - 完成内容：会话列表的普通行改用会话名、项目名和已有的主机名；动态页和 Bot 的行走原来的分支
 - 代码或文档变更：一个上游接缝、功能登记、架构策略和 `.gitignore`、需求和测试用例
-- 验证证据：手机端类型检查通过
-- 未解决问题：还没用真实主机和 SSH 主机验证
-- 下一步：用隔离主机和本机 SSH 主机验证，然后提 PR
+- 验证证据：手机端类型检查、静态检查和列表测试通过；本地八种场景和 SSH 场景通过，见 [测试记录](tests/runs/2026-12-30-本地与SSH.md)
+- 未解决问题：还没在手机真机上看过
+- 下一步：合入后装集成包，在手机上确认
