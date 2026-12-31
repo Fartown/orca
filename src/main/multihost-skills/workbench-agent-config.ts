@@ -1,14 +1,17 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { parse, type TomlTable, type TomlValue } from 'smol-toml'
+import { z } from 'zod'
 import { readHostCodexManagedHomeVerdict } from '../codex-accounts/managed-homes/host-codex-managed-home-ownership'
 import {
   getOrcaUserDataPath,
   getSystemCodexHomePath,
   resolveOrcaManagedCodexHomePath
 } from '../codex/configuration/homes/codex-home-paths'
+import { parseTomlStringValue } from '../codex/configuration/toml/config-toml-line-scan'
+import { getTomlSections } from '../codex/configuration/toml/config-toml-runtime-owned-sections'
 import {
   createAgentConfig,
   readAgentConfigText,
@@ -19,8 +22,10 @@ import { newHeldPathOf } from '../mcp-servers/agent-configs/agent-config-held-re
 import { directory, safeBytes, statIfPresent } from './workbench-package'
 import { runCodexProbe } from './workbench-agent-probe'
 
-type Edit = { path: string; before: string | null; after: string }
+type Snapshot = { path: string; before: string | null }
+type Edit = Snapshot & { after: string }
 const permissions = { mode: 0o600 }
+const maxConfigBytes = 8 * 1024 * 1024
 
 function table(value: TomlValue): value is TomlTable {
   return typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)
@@ -49,11 +54,105 @@ function settingsExceptSkill(contents: string, path: string) {
   return config
 }
 
+async function matchesSkill(value: TomlValue, path: string, configDir: string) {
+  if (typeof value !== 'string') {
+    return false
+  }
+  try {
+    const candidate =
+      value.startsWith('~/') || value.startsWith(`~${sep}`)
+        ? join(homedir(), value.slice(2))
+        : resolve(configDir, value)
+    return relative(candidate, path) === '' || relative(await realpath(candidate), path) === ''
+  } catch {
+    // Unrelated overrides may point to inaccessible or broken paths.
+    return false
+  }
+}
+
+function skillComments(body: string) {
+  const comments: string[] = []
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === '"' || body[i] === "'") {
+      const value = parseTomlStringValue(body, i)
+      if (!value) {
+        throw new Error('Cannot isolate comments in the Codex skill setting')
+      }
+      i = value.end - 1
+    } else if (body[i] === '#') {
+      const line = body.lastIndexOf('\n', i - 1) + 1
+      const start = body.slice(line, i).trim() ? i : line
+      const end = body.indexOf('\n', i)
+      comments.push(body.slice(start, end === -1 ? body.length : end))
+      if (end === -1) {
+        break
+      }
+      i = end
+    }
+  }
+  return comments
+}
+
+async function preparePinnedEdit(
+  { path, before }: Snapshot,
+  skillPath: string,
+  enabled: boolean
+): Promise<Edit> {
+  const contents = before ?? ''
+  const config = parse(contents, { integersAsBigInt: 'asNeeded' })
+  const skills = config.skills
+  const lines = contents.split('\n')
+  if (table(skills) && Array.isArray(skills.config)) {
+    const sections = getTomlSections(contents)
+    const entries = sections.filter(
+      ({ table }) => table?.isArray && isDeepStrictEqual(table.segments, ['skills', 'config'])
+    )
+    for (let i = skills.config.length - 1; i >= 0; i--) {
+      const item = skills.config[i]
+      if (!table(item) || !(await matchesSkill(item.path, skillPath, dirname(path)))) {
+        continue
+      }
+      const section = entries[i]
+      if (!section || Object.keys(item).some((key) => key !== 'path' && key !== 'enabled')) {
+        throw new Error('Cannot isolate the Codex skill setting')
+      }
+      lines.splice(section.start, section.body.split('\n').length, ...skillComments(section.body))
+      skills.config.splice(i, 1)
+    }
+    if (!skills.config.length && entries.length) {
+      delete skills.config
+      // Only an implicit parent disappears with its last array entry.
+      if (
+        !Object.keys(skills).length &&
+        !sections.some(({ table }) => isDeepStrictEqual(table?.segments, ['skills']))
+      ) {
+        delete config.skills
+      }
+    }
+  }
+  let after = lines.join('\n')
+  if (!isDeepStrictEqual(config, parse(after, { integersAsBigInt: 'asNeeded' }))) {
+    throw new Error('Codex changed unrelated settings')
+  }
+  if (!enabled) {
+    const eol = contents.includes('\r\n') ? '\r\n' : '\n'
+    // TOML basic strings also require escaping DEL, which JSON leaves literal.
+    const quotedPath = JSON.stringify(skillPath).replaceAll('\u007f', '\\u007f')
+    const block = ['[[skills.config]]', `path = ${quotedPath}`, 'enabled = false', ''].join(eol)
+    after += after && !after.endsWith('\n') ? eol + block : block
+    parse(after, { integersAsBigInt: 'asNeeded' })
+  }
+  if (Buffer.byteLength(after) > maxConfigBytes) {
+    throw new Error('Codex configuration would exceed the 8 MiB limit')
+  }
+  return { path, before, after }
+}
+
 async function configContents(path: string) {
   if (!(await statIfPresent(path))) {
     return null
   }
-  const { bytes } = await safeBytes(path, 8 * 1024 * 1024)
+  const { bytes } = await safeBytes(path, maxConfigBytes)
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
 }
 
@@ -81,27 +180,69 @@ async function configPaths(home: string) {
     }
   }
   // Managed homes receive ordinary settings from the system config on the next launch.
-  if (!(await statIfPresent(system))) {
-    await mkdir(system, { mode: 0o700 })
+  const systemHome = (await statIfPresent(system))
+    ? await realpath(system)
+    : join(await realpath(dirname(system)), basename(system))
+  return [...new Set([join(systemHome, 'config.toml'), selected])]
+}
+
+export async function snapshotCodexSkillConfig(home: string) {
+  const paths = await configPaths(home)
+  // Defer read errors so a pinned dual-home launcher still gets its specific refusal.
+  const files = await Promise.allSettled(
+    paths.map(async (path) => ({ path, before: await configContents(path) }))
+  )
+  return { paths, files }
+}
+
+type ConfigSnapshot = Awaited<ReturnType<typeof snapshotCodexSkillConfig>>
+
+export async function checkCodexSkillConfig({ files }: ConfigSnapshot) {
+  for (const file of files) {
+    if (file.status === 'rejected') {
+      continue
+    }
+    const { path, before } = file.value
+    if (!(await stillCurrent(path, before).catch(() => false))) {
+      throw new Error('Codex configuration changed. Refresh and try again.')
+    }
   }
-  return [...new Set([join(await realpath(system), 'config.toml'), selected])]
 }
 
 export async function prepareCodexSkillConfig(
-  home: string,
+  { paths, files }: ConfigSnapshot,
   command: string,
   skillPath: string,
   enabled: boolean
 ): Promise<Edit[]> {
-  const paths = await configPaths(home)
   const edits: Edit[] = []
   const scratch = await mkdtemp(join(tmpdir(), 'orca-codex-skill-'))
   try {
     const file = join(await realpath(scratch), 'config.toml')
     // The native writer has no expectedVersion. Stage its output, then publish by content.
-    await runCodexProbe(command, scratch, async (rpc) => {
-      for (const path of paths) {
-        const before = await configContents(path)
+    const blocked = await runCodexProbe(command, scratch, async (rpc) => {
+      const { codexHome } = z
+        .object({ codexHome: z.string().refine(isAbsolute).optional() })
+        .parse(rpc.initializeResult ?? {})
+      const actual = codexHome === undefined ? file : join(await realpath(codexHome), 'config.toml')
+      const pinned = relative(actual, file) !== ''
+      if (pinned) {
+        if (!paths.some((path) => relative(path, actual) === '')) {
+          throw new Error('Unexpected Codex home')
+        }
+        if (paths.length !== 1) {
+          return true
+        }
+      }
+      for (const snapshot of files) {
+        if (snapshot.status === 'rejected') {
+          throw snapshot.reason
+        }
+        if (pinned) {
+          edits.push(await preparePinnedEdit(snapshot.value, skillPath, enabled))
+          continue
+        }
+        const { path, before } = snapshot.value
         const otherSettings = settingsExceptSkill(before ?? '', skillPath)
         await writeFile(file, before ?? '', permissions)
         await rpc.request('skills/config/write', { path: skillPath, enabled })
@@ -114,7 +255,13 @@ export async function prepareCodexSkillConfig(
         }
         edits.push({ path, before, after })
       }
+      return false
     })
+    if (blocked) {
+      throw new Error(
+        'The Codex startup script on this host uses a fixed configuration directory. Orca cannot update both configuration files, so nothing was changed. Update the script to respect the CODEX_HOME passed by Orca and try again.'
+      )
+    }
     return edits
   } finally {
     await rm(scratch, { recursive: true, force: true, maxRetries: 3 })
@@ -122,10 +269,16 @@ export async function prepareCodexSkillConfig(
 }
 
 async function stillCurrent(path: string, contents: string | null) {
-  return (await directory(dirname(path))) && (await configContents(path)) === contents
+  if (!(await directory(dirname(path)))) {
+    return contents === null
+  }
+  return (await configContents(path)) === contents
 }
 
 async function replaceConfig(path: string, expected: string | null, next: string | null) {
+  if (expected === null && !(await directory(dirname(path)))) {
+    await mkdir(dirname(path), { mode: 0o700 })
+  }
   if (!(await stillCurrent(path, expected))) {
     return false
   }

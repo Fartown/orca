@@ -12,7 +12,12 @@ import {
   acquireSkillInstallLock,
   skillInstallLockPath
 } from '../skills/transaction-state/skill-install-lock'
-import { prepareCodexSkillConfig, publishCodexSkillConfig } from './workbench-agent-config'
+import {
+  checkCodexSkillConfig,
+  prepareCodexSkillConfig,
+  publishCodexSkillConfig,
+  snapshotCodexSkillConfig
+} from './workbench-agent-config'
 import { codexSkillReport } from './workbench-agent-probe'
 import { placement, selectedAgent, type Roots } from './workbench-inventory'
 import { directory, statIfPresent, validateName } from './workbench-package'
@@ -111,14 +116,26 @@ export async function setWorkbenchAgentEnabled(
     const { command, home } = await selectedCodex(roots)
     const report = async () => (await codexSkillReport(command, home, roots.base))(file)
     const expected = enabled ? 'enabled' : 'disabled'
-    const initial = await report()
-    if (initial.state === 'unknown') {
-      throw new Error('Codex did not report this skill path')
+    const snapshot = await snapshotCodexSkillConfig(home)
+    let edits
+    try {
+      const initial = await report()
+      if (initial.state === 'unknown') {
+        throw new Error('Codex did not report this skill path')
+      }
+      if (initial.state === expected) {
+        if (snapshot.files.some(({ status }) => status === 'rejected')) {
+          throw new Error(
+            'Cannot safely read the Codex configuration. Check config.toml and try again.'
+          )
+        }
+        return initial
+      }
+      edits = await prepareCodexSkillConfig(snapshot, command, file, enabled)
+    } finally {
+      // A concurrent edit can itself make Codex fail to start or omit the skill.
+      await checkCodexSkillConfig(snapshot)
     }
-    if (initial.state === expected) {
-      return initial
-    }
-    const edits = await prepareCodexSkillConfig(home, command, file, enabled)
     const current = await checkedTarget(roots, name)
     if (
       current.file !== file ||
