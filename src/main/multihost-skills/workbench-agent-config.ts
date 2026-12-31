@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { parse, type TomlTable, type TomlValue } from 'smol-toml'
 import { z } from 'zod'
@@ -22,7 +22,8 @@ import { newHeldPathOf } from '../mcp-servers/agent-configs/agent-config-held-re
 import { directory, safeBytes, statIfPresent } from './workbench-package'
 import { runCodexProbe } from './workbench-agent-probe'
 
-type Edit = { path: string; before: string | null; after: string }
+type Snapshot = { path: string; before: string | null }
+type Edit = Snapshot & { after: string }
 const permissions = { mode: 0o600 }
 const maxConfigBytes = 8 * 1024 * 1024
 
@@ -92,8 +93,11 @@ function skillComments(body: string) {
   return comments
 }
 
-async function preparePinnedEdit(path: string, skillPath: string, enabled: boolean): Promise<Edit> {
-  const before = await configContents(path)
+async function preparePinnedEdit(
+  { path, before }: Snapshot,
+  skillPath: string,
+  enabled: boolean
+): Promise<Edit> {
   const contents = before ?? ''
   const config = parse(contents, { integersAsBigInt: 'asNeeded' })
   const skills = config.skills
@@ -176,19 +180,41 @@ async function configPaths(home: string) {
     }
   }
   // Managed homes receive ordinary settings from the system config on the next launch.
-  if (!(await statIfPresent(system))) {
-    await mkdir(system, { mode: 0o700 })
+  const systemHome = (await statIfPresent(system))
+    ? await realpath(system)
+    : join(await realpath(dirname(system)), basename(system))
+  return [...new Set([join(systemHome, 'config.toml'), selected])]
+}
+
+export async function snapshotCodexSkillConfig(home: string) {
+  const paths = await configPaths(home)
+  // Defer read errors so a pinned dual-home launcher still gets its specific refusal.
+  const files = await Promise.allSettled(
+    paths.map(async (path) => ({ path, before: await configContents(path) }))
+  )
+  return { paths, files }
+}
+
+type ConfigSnapshot = Awaited<ReturnType<typeof snapshotCodexSkillConfig>>
+
+export async function checkCodexSkillConfig({ files }: ConfigSnapshot) {
+  for (const file of files) {
+    if (file.status === 'rejected') {
+      continue
+    }
+    const { path, before } = file.value
+    if (!(await stillCurrent(path, before).catch(() => false))) {
+      throw new Error('Codex configuration changed. Refresh and try again.')
+    }
   }
-  return [...new Set([join(await realpath(system), 'config.toml'), selected])]
 }
 
 export async function prepareCodexSkillConfig(
-  home: string,
+  { paths, files }: ConfigSnapshot,
   command: string,
   skillPath: string,
   enabled: boolean
 ): Promise<Edit[]> {
-  const paths = await configPaths(home)
   const edits: Edit[] = []
   const scratch = await mkdtemp(join(tmpdir(), 'orca-codex-skill-'))
   try {
@@ -199,18 +225,24 @@ export async function prepareCodexSkillConfig(
         .object({ codexHome: z.string().refine(isAbsolute).optional() })
         .parse(rpc.initializeResult ?? {})
       const actual = codexHome === undefined ? file : join(await realpath(codexHome), 'config.toml')
-      if (relative(actual, file) !== '') {
+      const pinned = relative(actual, file) !== ''
+      if (pinned) {
         if (!paths.some((path) => relative(path, actual) === '')) {
           throw new Error('Unexpected Codex home')
         }
         if (paths.length !== 1) {
           return true
         }
-        edits.push(await preparePinnedEdit(paths[0], skillPath, enabled))
-        return false
       }
-      for (const path of paths) {
-        const before = await configContents(path)
+      for (const snapshot of files) {
+        if (snapshot.status === 'rejected') {
+          throw snapshot.reason
+        }
+        if (pinned) {
+          edits.push(await preparePinnedEdit(snapshot.value, skillPath, enabled))
+          continue
+        }
+        const { path, before } = snapshot.value
         const otherSettings = settingsExceptSkill(before ?? '', skillPath)
         await writeFile(file, before ?? '', permissions)
         await rpc.request('skills/config/write', { path: skillPath, enabled })
@@ -237,10 +269,16 @@ export async function prepareCodexSkillConfig(
 }
 
 async function stillCurrent(path: string, contents: string | null) {
-  return (await directory(dirname(path))) && (await configContents(path)) === contents
+  if (!(await directory(dirname(path)))) {
+    return contents === null
+  }
+  return (await configContents(path)) === contents
 }
 
 async function replaceConfig(path: string, expected: string | null, next: string | null) {
+  if (expected === null && !(await directory(dirname(path)))) {
+    await mkdir(dirname(path), { mode: 0o700 })
+  }
   if (!(await stillCurrent(path, expected))) {
     return false
   }

@@ -1,13 +1,13 @@
 import { mkdir, mkdtemp, readFile, realpath, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import type * as NodeOs from 'node:os'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import * as cli from '../codex-cli/command'
 import * as server from '../codex/app-server/codex-app-server-session'
 import { workbenchRoots } from './workbench-roots'
 import { setWorkbenchAgentEnabled } from './workbench-agent-runtime'
-import { prepareCodexSkillConfig, publishCodexSkillConfig } from './workbench-agent-config'
+import { publishCodexSkillConfig } from './workbench-agent-config'
 
 vi.mock('node:os', async (original) => ({
   ...(await original<typeof NodeOs>()),
@@ -19,9 +19,14 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+const externalOverride =
+  '# external edit\n[[skills.config]]\npath = "~/.agents/skills/demo/SKILL.md"\nenabled = false\n'
+const probeError = 'Codex could not process the skill request. Check config.toml and try again.'
+const unconfirmed = 'Codex did not confirm the requested skill state'
+
 async function codexFixture(
   fixed: 'single' | 'system' | 'selected' | 'other' | null,
-  fault?: 'noop' | 'unrelated' | 'stale' | 'legacy'
+  fault?: 'noop' | 'unrelated' | 'stale' | 'legacy' | 'startup' | 'concurrent' | 'second-file'
 ) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'orca-toggle-')))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
@@ -44,12 +49,18 @@ async function codexFixture(
   vi.spyOn(server, 'runCodexAppServerSession').mockImplementation(async (invocation, body) => {
     const codexHome = fixed ? homes[fixed] : invocation.env!.CODEX_HOME!
     const file = join(codexHome, 'config.toml')
+    if (fault === 'startup' && invocation.env!.CODEX_HOME !== selected) {
+      await writeFile(file, externalOverride)
+    }
     return body({
       initializeResult: fault === 'legacy' ? {} : { codexHome },
       notify: () => {},
       request: async (method, params) => {
         const contents = await readFile(file, 'utf8')
         if (method === 'skills/config/write') {
+          if (fault === 'second-file' && contents === 'model = "original"\n') {
+            await writeFile(join(selected, 'config.toml'), 'model = "concurrent"\n')
+          }
           if (fault !== 'noop') {
             const next = params?.enabled ? contents.replace(disabled, '') : contents + disabled
             await writeFile(file, fault === 'unrelated' ? next.replace('model', 'other') : next)
@@ -57,15 +68,18 @@ async function codexFixture(
           return {}
         }
         const enabled = fault === 'stale' || !contents.includes(disabled)
+        if (fault === 'concurrent' && !enabled) {
+          await writeFile(file, 'model = "concurrent"\n')
+        }
         return { data: [{ cwd: root, skills: [{ name: 'demo', path: skill, enabled }] }] }
       }
     })
   })
   return {
     disabled,
-    skill,
     system: join(system, 'config.toml'),
     selected: join(selected, 'config.toml'),
+    other: join(homes.other, 'config.toml'),
     toggle: (enabled: boolean) => setWorkbenchAgentEnabled(roots, 'demo', 'codex', enabled, skill)
   }
 }
@@ -89,7 +103,9 @@ it.each(['system', 'selected'] as const)(
         files.map(async (file) => [await readFile(file, 'utf8'), (await stat(file)).mtimeMs])
       )
     const before = await snapshot()
-    await expect(toggle(true)).rejects.toThrow(/CODEX_HOME/)
+    await expect(toggle(true)).rejects.toThrow(
+      'Orca cannot update both configuration files, so nothing was changed. Update the script to respect the CODEX_HOME passed by Orca and try again.'
+    )
     expect(await snapshot()).toEqual(before)
   }
 )
@@ -108,22 +124,53 @@ it.each([
   expect(await readFile(system, 'utf8')).toBe(original)
 })
 
+it('preserves a concurrent replacement while the pinned Codex draft starts', async () => {
+  const { system, disabled, toggle } = await codexFixture('single', 'startup')
+  await writeFile(system, disabled)
+  await expect(toggle(true)).rejects.toThrow('Codex configuration changed. Refresh and try again.')
+  expect(await readFile(system, 'utf8')).toBe(externalOverride)
+})
+
+it('rejects a concurrent edit during the initial Codex read even when it reports the requested state', async () => {
+  const { system, disabled, toggle } = await codexFixture('single', 'concurrent')
+  await writeFile(system, disabled)
+  await expect(toggle(false)).rejects.toThrow('Codex configuration changed. Refresh and try again.')
+  expect(await readFile(system, 'utf8')).toBe('model = "concurrent"\n')
+})
+
+it('preserves a concurrent edit during Codex readback after publication', async () => {
+  const { system, toggle } = await codexFixture('single', 'concurrent')
+  await expect(toggle(false)).rejects.toThrow(
+    'Codex configuration changed during rollback. Refresh to check its current state.'
+  )
+  expect(await readFile(system, 'utf8')).toBe('model = "concurrent"\n')
+})
+
+it('preserves a concurrent edit to the second config while Codex prepares the first', async () => {
+  const { system, selected, toggle } = await codexFixture(null, 'second-file')
+  await writeFile(selected, 'model = "account"\n')
+  await expect(toggle(false)).rejects.toThrow('Codex configuration changed. Refresh and try again.')
+  expect(await readFile(system, 'utf8')).toBe('model = "original"\n')
+  expect(await readFile(selected, 'utf8')).toBe('model = "concurrent"\n')
+})
+
 it('preserves comments when enabling a pinned skill through an equivalent path', async () => {
-  const { system, skill } = await codexFixture('single')
+  const { system, disabled, toggle } = await codexFixture('single')
   await writeFile(
     system,
-    [
-      '[[skills.config]] # header',
-      '# why',
-      'path = "~/.agents/skills/demo/./SKILL.md" # path',
-      'enabled = false # state',
-      '# next',
-      '[features]',
-      'example = true'
-    ].join('\r\n')
+    disabled +
+      [
+        '[[skills.config]] # header',
+        '# why',
+        'path = "~/.agents/skills/demo/./SKILL.md" # path',
+        'enabled = false # state',
+        '# next',
+        '[features]',
+        'example = true'
+      ].join('\r\n')
   )
-  const [edit] = await prepareCodexSkillConfig(dirname(system), 'codex', skill, true)
-  expect(edit.after).toBe(
+  expect((await toggle(true)).state).toBe('enabled')
+  expect(await readFile(system, 'utf8')).toBe(
     '# header\r\n# why\r\n# path\r\n# state\r\n# next\r\n[features]\r\nexample = true'
   )
 })
@@ -132,7 +179,7 @@ it('rejects a pinned edit too large to read back before writing it', async () =>
   const { system, toggle } = await codexFixture('single')
   const large = `#${'é'.repeat(4_194_298)}\n`
   await writeFile(system, large)
-  await expect(toggle(false)).rejects.toThrow(/Codex/)
+  await expect(toggle(false)).rejects.toThrow(probeError)
   expect((await readFile(system, 'utf8')) === large).toBe(true)
 })
 
@@ -163,16 +210,25 @@ it.each([undefined, 'legacy'] as const)(
 )
 
 it.each([
-  [null, 'noop'],
-  [null, 'unrelated'],
-  ['single', 'stale'],
-  ['other', undefined]
-] as const)('rejects unsafe toggles (home: %s, fault: %s)', async (fixed, fault) => {
+  [null, 'noop', unconfirmed],
+  [null, 'unrelated', probeError],
+  ['single', 'stale', unconfirmed]
+] as const)('rejects unsafe toggles (home: %s, fault: %s)', async (fixed, fault, error) => {
   const { system, selected, toggle } = await codexFixture(fixed, fault)
-  await expect(toggle(false)).rejects.toThrow(/Codex/)
+  await expect(toggle(false)).rejects.toThrow(error)
   for (const file of [system, selected]) {
     expect(await readFile(file, 'utf8')).toBe('model = "original"\n')
   }
+})
+
+it('leaves both targets and the unexpected Codex home untouched', async () => {
+  const { system, selected, other, toggle } = await codexFixture('other')
+  await writeFile(system, 'model = "system"\n')
+  await writeFile(selected, 'model = "account"\n')
+  await expect(toggle(false)).rejects.toThrow(probeError)
+  expect(await readFile(system, 'utf8')).toBe('model = "system"\n')
+  expect(await readFile(selected, 'utf8')).toBe('model = "account"\n')
+  expect(await readFile(other, 'utf8')).toBe('model = "original"\n')
 })
 
 it('undoes the skill override without replacing a concurrent configuration edit', async () => {
