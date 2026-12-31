@@ -1047,6 +1047,10 @@
             "src/renderer/src/runtime/files/reads/runtime-remote-file-content.ts",
             "src/renderer/src/runtime-large-file/runtime-file-client-large-read.test.ts",
             "src/main/remote-host-path-grant/**",
+            "src/main/runtime/terminal/terminal-path-resolver.ts",
+            "src/main/runtime/terminal/terminal-path-resolver.test.ts",
+            "src/main/runtime/files/create-runtime-file-controls.ts",
+            "src/main/runtime/files/file-command-host.ts",
             "src/renderer/src/runtime-host-path/**",
             "docs/issue/远程主机绝对路径打开/**",
             "src/main/runtime/rpc/methods/files/files.ts",
@@ -1691,6 +1695,8 @@
             "mobile/src/platform/image-actions/image-actions.web.ts",
             "mobile/src/markdown-host-images/**",
             "docs/issue/手机Markdown图片显示/**",
+            "docs/issue/手机会话列表显示会话名/**",
+            "mobile/src/agents/MobileAgentSimpleRowContent.tsx",
             "mobile/src/files/markdown/mobile-markdown-image-source.ts",
             "mobile/src/files/markdown/MobileMarkdownPreviewImage.tsx",
             "mobile/src/session/native-chat/visual/mobile-native-chat-image-preview.ts",
@@ -2500,6 +2506,10 @@
           ],
           "allowedPaths": [
             "src/main/remote-host-path-grant/**",
+            "src/main/runtime/terminal/terminal-path-resolver.ts",
+            "src/main/runtime/terminal/terminal-path-resolver.test.ts",
+            "src/main/runtime/files/create-runtime-file-controls.ts",
+            "src/main/runtime/files/file-command-host.ts",
             "src/renderer/src/runtime-host-path/**",
             "docs/issue/远程主机绝对路径打开/**",
             "src/main/runtime/rpc/methods/files/files.ts",
@@ -3447,6 +3457,26 @@
             "src/renderer/src/store/slices/editor/markdown/markdown-link-file-open.ts"
           ],
           "message": "Change is outside the Markdown link reader feature and its journal."
+        }
+      ]
+    },
+    {
+      "id": "mobile-session-list-names",
+      "description": "The phone's Sessions rows lead with the chat's name over its project and host, through one branch in the upstream row text.",
+      "rules": [
+        {
+          "id": "mobile-session-list-names-worktree-scope",
+          "type": "change-scope",
+          "comparison": "worktree",
+          "whenChanged": ["docs/issue/手机会话列表显示会话名/**"],
+          "allowedPaths": [
+            "docs/issue/**",
+            "mobile/src/agents/MobileAgentSimpleRowContent.tsx",
+            ".gitignore",
+            "config/fork-features.jsonc",
+            "config/architecture-policies.jsonc"
+          ],
+          "message": "Change is outside the phone session list names feature and its journal."
         }
       ]
     },

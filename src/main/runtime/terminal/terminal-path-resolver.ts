@@ -17,12 +17,14 @@ import { NOT_A_REGULAR_FILE_MESSAGE } from '../../filesystem/local-file-io/local
 import type { RuntimeFileCommandHost } from '../files/file-command-host'
 import type { RuntimeTerminalArtifacts } from './artifacts/terminal-artifacts'
 import { SSH_OUTSIDE_WORKSPACE_UNSUPPORTED_MESSAGE } from '../../../shared/terminal/runtime-terminal-file-path'
+import { spellPathAsItsWorkspaceDoes } from '../../remote-host-path-grant/workspace-folder-spelling'
 
 type RuntimeTerminalPathHost = Pick<
   RuntimeFileCommandHost,
   | 'requireStore'
   | 'resolveRuntimeFileTarget'
   | 'resolveKnownWorkspaceFileTarget'
+  | 'listLocalWorkspaceFolders'
   | 'resolveTerminalCwd'
   | 'resolveTerminalFileUriHostname'
   | 'resolveNativeChatMediaPath'
@@ -168,6 +170,24 @@ export class RuntimeTerminalPathResolver {
       crossWorkspace && relativePath === null
         ? await this.host.resolveKnownWorkspaceFileTarget?.(absolutePath, target.executionHostId)
         : null
+    if (crossWorkspace && !connectionId && relativePath === null && !knownWorkspaceTarget) {
+      const spelled = await spellPathAsItsWorkspaceDoes(
+        absolutePath,
+        worktree.path,
+        async () => (await this.host.listLocalWorkspaceFolders?.()) ?? []
+      )
+      if (spelled) {
+        return this.resolveAbsoluteCandidate({
+          target,
+          connectionId,
+          clientId,
+          crossWorkspace,
+          existenceOnly,
+          absolutePath: spelled,
+          empty
+        })
+      }
+    }
     const ownedWorktree = knownWorkspaceTarget?.worktree ?? worktree
     // Replace the full route with the path owner's; optional connection coalescing could stat a sibling local path on SSH.
     const ownedRoute = runtimeFileRouteForTarget(knownWorkspaceTarget ?? target)

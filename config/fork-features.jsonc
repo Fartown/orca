@@ -4776,7 +4776,7 @@
     {
       "id": "remote-host-path-open",
       "title": "远程主机绝对路径打开：配对客户端可打开主机上 worktree 之外的文件",
-      "goal": "主机为任意绝对路径发放 grant，客户端按 grant 读写，不新增 wire 方法之外的协议面",
+      "goal": "主机为任意绝对路径发放 grant，客户端按 grant 读写，不新增 wire 方法之外的协议面；这样打开的文档能显示旁边的图片，经软链接写出的工作区路径按工作区文件打开",
       "journal": "docs/issue/远程主机绝对路径打开/journal.md",
       "dependsOn": [
         "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
@@ -4790,7 +4790,18 @@
         "src/main/runtime/terminal/artifacts/artifact-integrity.ts",
         "src/main/runtime/files/file-target.ts",
         "src/shared/remote-runtime/host-catalog/runtime-client-target.ts",
-        "src/main/runtime/rpc/core.ts"
+        "src/main/runtime/rpc/core.ts",
+        "src/main/wsl/filesystem/wsl-unc-access-gate.ts",
+        "src/shared/concurrency/map-with-concurrency.ts",
+        "src/shared/concurrency/promise-timeout-fallback.ts",
+        "src/shared/execution-host/execution-host.ts",
+        "src/shared/file-access/wsl-paths.ts",
+        "src/shared/file-preview/file-preview-kind.ts",
+        "src/shared/folder-workspaces/folder-workspace-types.ts",
+        "src/shared/worktree/types.ts",
+        "src/renderer/src/runtime/files/grants/runtime-terminal-artifact-grant.ts",
+        "src/renderer/src/runtime/files/grants/runtime-terminal-artifact-read.ts",
+        "src/renderer/src/runtime/files/reads/runtime-paged-file-read.ts"
       ],
       "policyId": "remote-host-path-open",
       "ownedPaths": [
@@ -4802,7 +4813,9 @@
         "src/main/remote-host-path-grant/host-path-grant-policy.ts",
         "src/renderer/src/runtime-host-path/host-path-file-client.ts",
         "src/renderer/src/runtime-host-path/host-path-grant-seams.ts",
-        "src/main/remote-host-path-grant/grant-host-path.ts"
+        "src/main/remote-host-path-grant/grant-host-path.ts",
+        "src/main/remote-host-path-grant/workspace-folder-spelling.ts",
+        "src/renderer/src/runtime-host-path/host-document-resource.ts"
       ],
       "seams": [
         {
@@ -4839,6 +4852,26 @@
           "file": "src/renderer/src/runtime/files/reads/runtime-file-read-client.ts",
           "mustContain": "readHostPathFileForTab",
           "why": "reads of a granted path go to the host, not this machine (REQ-803)"
+        },
+        {
+          "file": "src/renderer/src/runtime/files/reads/runtime-file-read-client.ts",
+          "mustContain": "return readHostDocumentResource({",
+          "why": "a document outside its workspace loads the images it names (REQ-807)"
+        },
+        {
+          "file": "src/main/runtime/terminal/terminal-path-resolver.ts",
+          "mustContain": "await spellPathAsItsWorkspaceDoes(",
+          "why": "a path through a symlinked home opens as the workspace file it is (REQ-808)"
+        },
+        {
+          "file": "src/main/runtime/files/create-runtime-file-controls.ts",
+          "mustContain": "listLocalWorkspaceFolders(",
+          "why": "the resolver learns every workspace folder of this machine (REQ-808)"
+        },
+        {
+          "file": "src/main/runtime/files/file-command-host.ts",
+          "mustContain": "listLocalWorkspaceFolders?(): Promise<string[]>",
+          "why": "the command host carries those folders to the resolver (REQ-808)"
         },
         {
           "file": "src/renderer/src/runtime/files/mutations/runtime-file-mutation-client.ts",
@@ -4884,10 +4917,12 @@
       "tests": [
         "src/main/remote-host-path-grant/host-path-grant-policy.test.ts",
         "src/renderer/src/runtime-host-path/host-path-file-client.test.ts",
+        "src/renderer/src/runtime-host-path/host-document-resource.test.ts",
+        "src/main/runtime/terminal/terminal-path-resolver.test.ts",
         "src/renderer/src/components/tab-entry-remote-path/tab-create-entry-action-remote-paths.test.ts"
       ],
       "checks": [
-        "pnpm test src/main/remote-host-path-grant src/renderer/src/runtime-host-path src/renderer/src/components/tab-bar"
+        "pnpm test src/main/remote-host-path-grant src/main/runtime/terminal/terminal-path-resolver.test.ts src/renderer/src/runtime-host-path src/renderer/src/components/tab-bar"
       ]
     },
     {
@@ -6478,6 +6513,30 @@
       ],
       "tests": ["mobile/src/markdown-host-images/host-document-image.test.ts"],
       "checks": ["pnpm --dir mobile exec vitest run src/markdown-host-images"]
+    },
+    {
+      "id": "mobile-session-list-names",
+      "title": "手机会话列表显示会话名、项目和主机",
+      "goal": "手机会话列表的大字显示会话名，小字显示项目和主机，同一工作区的多个会话能一眼分清；本地与 SSH 一致",
+      "journal": "docs/issue/手机会话列表显示会话名/journal.md",
+      "dependsOn": [],
+      "policyId": "mobile-session-list-names",
+      "ownedPaths": ["docs/issue/手机会话列表显示会话名/**"],
+      "requiredFiles": [],
+      "seams": [
+        {
+          "file": "mobile/src/agents/MobileAgentSimpleRowContent.tsx",
+          "mustContain": "chatTitle: true, detail: row.entry.repo || null, place: at }",
+          "why": "Sessions rows lead with the chat's name over its project and host, not with the workspace"
+        },
+        {
+          "file": ".gitignore",
+          "mustContain": "!docs/issue/手机会话列表显示会话名/**",
+          "why": "track the feature's requirement documents"
+        }
+      ],
+      "tests": [],
+      "checks": []
     },
     {
       "id": "cross-host-project-sessions",

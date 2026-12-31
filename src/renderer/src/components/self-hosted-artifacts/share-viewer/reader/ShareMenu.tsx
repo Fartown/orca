@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 're
 import { Check, Ellipsis, type LucideIcon } from 'lucide-react'
 import { forceLayoutReflow } from '@/lib/overlay-interaction/force-layout-reflow'
 import { useCloseWithBack } from './share-history'
+import { ShareTip } from './ShareTip'
 
 export type ShareMenuItem = {
   icon?: LucideIcon
@@ -59,19 +60,27 @@ export function ShareMenu({
     }
   }, [isOpen])
   const shown = groups.filter((items) => items.length > 0)
+  const opener = (
+    <button
+      ref={button}
+      type="button"
+      popoverTarget={id}
+      className={className}
+      aria-label={label}
+      title={trigger ? undefined : label}
+    >
+      {trigger ?? <Ellipsis aria-hidden />}
+    </button>
+  )
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        popoverTarget={id}
-        className={className}
-        aria-label={label}
-        title={trigger ? undefined : label}
-        data-tip={trigger ? label : undefined}
-      >
-        {trigger ?? <Ellipsis aria-hidden />}
-      </button>
+      {trigger ? (
+        <ShareTip label={label} isOff={isOpen}>
+          {opener}
+        </ShareTip>
+      ) : (
+        opener
+      )}
       <div
         ref={menu}
         id={id}

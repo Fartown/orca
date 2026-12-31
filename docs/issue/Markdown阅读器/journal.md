@@ -3,7 +3,7 @@ title: 'Markdown阅读器'
 slug: 'markdown阅读器'
 status: testing
 created: 2026-12-25
-updated: 2026-12-29
+updated: 2026-12-30
 external_ids:
   - 'Fartown/orca#306'
   - 'Fartown/orca#316'
@@ -11,6 +11,7 @@ external_ids:
   - 'Fartown/orca#320'
   - 'Fartown/orca#324'
   - 'Fartown/orca#326'
+  - 'Fartown/orca#331'
 ---
 
 # Markdown阅读器 开发 Journal
@@ -343,6 +344,15 @@ external_ids:
 - 无
 
 ## 3. 开发记录
+
+### 2026-12-30 网页版顶栏的提示一次只出一个，不被评论面板盖住（testing，Fartown/orca#331）
+
+- 本轮目标：修好作者截图里的三处：两个提示连成一条黑条、提示下半截被评论面板盖住、点过的按钮留着粗焦点框
+- 完成内容：顶栏按钮的提示原来是用样式画在按钮里的，鼠标和键盘焦点各出各的，又和正文同在一层，压不过评论面板；改用仓库共用的提示组件，一次只出一个，画在整页最上面。用鼠标点过的按钮不再留着焦点，焦点框只在用键盘走到时出现，收窄到不碰旁边的按钮
+- 代码或文档变更：分支 fix/share-toolbar-tips；share-viewer/reader 下新增 ShareTip.tsx，改 ShareTitleBar.tsx、ShareMenu.tsx、share-reader.css
+- 验证证据：改前的页面在 Chrome 和 Safari 引擎里都复现；改后两种引擎、深浅色、1728 和 1100px 共 112 项全过，触屏点按 10 项全过，截图逐张看过；电脑、手机、顶栏的原有走查和改前结果一致。脚本和截图在 .docs/markdown-reader-ui-validation/2026-12-30/
+- 未解决问题：没有在 SSH 主机上单独再跑，分享页在哪台主机上打开都是同一份页面代码，这次没有碰读文件和评论的部分；Windows、Linux 的浏览器没有实测
+- 下一步：作者看过后决定是否合入
 
 ### 2026-12-29 评论列表和网页版显示「原文改过」（testing，Fartown/orca#326）
 
